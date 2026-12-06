@@ -111,27 +111,27 @@ Copy `study_case.py` to `my_first_case.py` and open it in your editor. The progr
 
 #### Change one premise
 
-Make three edits:
+Make three edits to `my_first_case.py`:
 
 1. Change the description to record your friend's release.
 2. Change `duties_violated=[DutyType.FIDELITY]` to `duties_violated=[]`.
 3. Change the save name to `"my_released_shift"` so you keep both JSON files.
 
-The complete changed program is:
-
-```python
-{% include_relative assets/examples/released_shift.py %}
-```
-
-Run it:
+Run your edited file:
 
 ```sh
-python3 released_shift.py
+python3 my_first_case.py
 ```
 
 Expect:
 
 {% include generated/released-shift-output.md %}
+
+The checked-in reference version is `released_shift.py`. It is the same program after those three edits; run it with `python3 released_shift.py` if you want to compare your file with it.
+
+```python
+{% include_relative assets/examples/released_shift.py %}
+```
 
 Try changing only the English description in another copy. The verdict does not change, because the models read the structured fields, not the prose. That is the lesson to carry into your paper: a moral argument has to say which premise it is changing and why.
 

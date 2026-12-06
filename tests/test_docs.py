@@ -37,6 +37,11 @@ def test_guide_includes_complete_scripts_and_outputs() -> None:
 	assert "generated/released-shift-output.md" in GUIDE
 
 
+def test_change_one_premise_runs_the_readers_edited_file() -> None:
+	assert "python3 my_first_case.py" in GUIDE
+	assert "checked-in reference" in GUIDE.lower()
+
+
 def test_guide_has_troubleshooting_and_acceptance_question() -> None:
 	assert "## Troubleshooting" in GUIDE
 	assert "What you should be able to explain" in GUIDE
