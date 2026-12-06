@@ -18,13 +18,13 @@ class MoralValue(Enum):
 	NEUTRAL = auto()  # Permissible... the continent state
 
 	def is_positive(self) -> bool:
-		return self == self.GOOD
+		return self == MoralValue.GOOD
 
 	def is_negative(self) -> bool:
-		return self == self.BAD
+		return self == MoralValue.BAD
 
 	def is_neutral(self) -> bool:
-		return self == self.NEUTRAL
+		return self == MoralValue.NEUTRAL
 
 	def to_core(self) -> "MoralValue":
 		"""Maps any MoralValue to itself. This is the foundation."""
@@ -65,17 +65,17 @@ class RossianMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map Rossian evaluation to core moral values."""
-		if self == self.PERMISSIBLE:
+		if self == RossianMoralValue.PERMISSIBLE:
 			return MoralValue.GOOD
-		elif self == self.IMPERMISSIBLE:
+		elif self == RossianMoralValue.IMPERMISSIBLE:
 			return MoralValue.BAD
 		else:
 			return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
-		if self == self.PERMISSIBLE:
+		if self == RossianMoralValue.PERMISSIBLE:
 			return "All-things-considered duty fulfilled: The balance of prima facie duties favors this action"
-		elif self == self.IMPERMISSIBLE:
+		elif self == RossianMoralValue.IMPERMISSIBLE:
 			return "All-things-considered duty violated: The balance of prima facie duties prohibits this action"
 		else:
 			return "Genuine moral dilemma: Competing prima facie duties are too closely balanced to determine an all-things-considered duty"
@@ -92,17 +92,17 @@ class UtilitarianMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map utilitarian evaluation to core moral values."""
-		if self == self.PERMISSIBLE:
+		if self == UtilitarianMoralValue.PERMISSIBLE:
 			return MoralValue.GOOD
-		elif self == self.IMPERMISSIBLE:
+		elif self == UtilitarianMoralValue.IMPERMISSIBLE:
 			return MoralValue.BAD
 		else:
 			return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
-		if self == self.PERMISSIBLE:
+		if self == UtilitarianMoralValue.PERMISSIBLE:
 			return "Produces net positive utility/consequences"
-		elif self == self.IMPERMISSIBLE:
+		elif self == UtilitarianMoralValue.IMPERMISSIBLE:
 			return "Produces net negative utility/consequences"
 		else:
 			return "Neutral impact on overall utility"
@@ -120,22 +120,22 @@ class AristotelianMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map Aristotle's nuanced evaluation to core moral values."""
-		if self == self.VIRTUOUS:
+		if self == AristotelianMoralValue.VIRTUOUS:
 			return MoralValue.GOOD
-		elif self == self.VICIOUS:
+		elif self == AristotelianMoralValue.VICIOUS:
 			return MoralValue.BAD
 		else:  # CONTINENT or INCONTINENT
 			return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
 		"""Describe the moral quality in Aristotelian terms."""
-		if self == self.VIRTUOUS:
+		if self == AristotelianMoralValue.VIRTUOUS:
 			return "Excellence of character (right action + right desire)"
-		elif self == self.VICIOUS:
+		elif self == AristotelianMoralValue.VICIOUS:
 			return "Corruption of character (wrong action + wrong desire)"
-		elif self == self.CONTINENT:
+		elif self == AristotelianMoralValue.CONTINENT:
 			return "Self-control (right action + wrong desire)"
-		elif self == self.INCONTINENT:
+		elif self == AristotelianMoralValue.INCONTINENT:
 			return "Weakness of will (wrong action + right desire)"
 		else:
 			raise ValueError(f"Unknown value: {self}")
@@ -155,22 +155,22 @@ class NietzscheanMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map Nietzsche's evaluation to core moral values."""
-		if self == self.MASTER_GOOD:
+		if self == NietzscheanMoralValue.MASTER_GOOD:
 			return MoralValue.GOOD  # From the master perspective
-		elif self == self.SLAVE_GOOD:
+		elif self == NietzscheanMoralValue.SLAVE_GOOD:
 			return MoralValue.GOOD  # From the slave perspective
 		else:
 			return MoralValue.BAD
 
 	def moral_quality(self) -> str:
 		"""Describe the moral quality in Nietzschean terms."""
-		if self == self.MASTER_GOOD:
+		if self == NietzscheanMoralValue.MASTER_GOOD:
 			return "Life-affirming master virtue (noble, powerful)"
-		elif self == self.MASTER_BAD:
+		elif self == NietzscheanMoralValue.MASTER_BAD:
 			return "Life-denying master vice (contemptible, weak)"
-		elif self == self.SLAVE_GOOD:
+		elif self == NietzscheanMoralValue.SLAVE_GOOD:
 			return "Slave virtue (meek, humble, pious)"
-		elif self == self.SLAVE_BAD:
+		elif self == NietzscheanMoralValue.SLAVE_BAD:
 			return "Slave vice (proud, powerful, 'evil')"
 		else:
 			raise ValueError(f"Unknown value: {self}")
@@ -191,18 +191,18 @@ class CareMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map care ethics evaluation to core moral values."""
-		if self == self.CARING:
+		if self == CareMoralValue.CARING:
 			return MoralValue.GOOD
-		elif self == self.UNCARING:
+		elif self == CareMoralValue.UNCARING:
 			return MoralValue.BAD
 		else:
 			return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
 		"""Describe the moral quality in care ethics terms."""
-		if self == self.CARING:
+		if self == CareMoralValue.CARING:
 			return "Nurtures and maintains caring relationships"
-		elif self == self.UNCARING:
+		elif self == CareMoralValue.UNCARING:
 			return "Harms or exploits relationships"
 		else:
 			return "Neutral impact on relationships"
@@ -219,18 +219,18 @@ class RawlsianMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map Rawlsian evaluation to core moral values."""
-		if self == self.JUST:
+		if self == RawlsianMoralValue.JUST:
 			return MoralValue.GOOD
-		elif self == self.UNJUST:
+		elif self == RawlsianMoralValue.UNJUST:
 			return MoralValue.BAD
 		else:
 			return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
 		"""Describe the moral quality in Rawlsian terms."""
-		if self == self.JUST:
+		if self == RawlsianMoralValue.JUST:
 			return "Promotes fair social arrangements (just)"
-		elif self == self.UNJUST:
+		elif self == RawlsianMoralValue.UNJUST:
 			return "Creates or maintains unfair inequality (unjust)"
 		else:
 			return "Neutral impact on social justice"
@@ -246,18 +246,18 @@ class KantianMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map Kantian evaluation to core moral values."""
-		if self == self.PERMISSIBLE:
+		if self == KantianMoralValue.PERMISSIBLE:
 			return MoralValue.GOOD
-		elif self == self.IMPERMISSIBLE:
+		elif self == KantianMoralValue.IMPERMISSIBLE:
 			return MoralValue.BAD
 		else:
 			# Should not get here...
 			return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
-		if self == self.PERMISSIBLE:
+		if self == KantianMoralValue.PERMISSIBLE:
 			return "Passes the categorical imperative test (universalizable without contradiction)"
-		elif self == self.IMPERMISSIBLE:
+		elif self == KantianMoralValue.IMPERMISSIBLE:
 			return "Fails the categorical imperative test (cannot be universalized without contradiction)"
 		else:
 			# Should not get here...
@@ -274,18 +274,18 @@ class ContractualistMoralValue(PhilosophicalMoralValue):
 
 	def to_core(self) -> MoralValue:
 		"""Map Contractualist evaluation to core moral values."""
-		if self == self.PERMISSIBLE:
+		if self == ContractualistMoralValue.PERMISSIBLE:
 			return MoralValue.GOOD
-		elif self == self.IMPERMISSIBLE:
+		elif self == ContractualistMoralValue.IMPERMISSIBLE:
 			return MoralValue.BAD
 		else:
 			# Should not get here...
 			return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
-		if self == self.PERMISSIBLE:
+		if self == ContractualistMoralValue.PERMISSIBLE:
 			return "Reasonable persons could not reject this principle"
-		elif self == self.IMPERMISSIBLE:
+		elif self == ContractualistMoralValue.IMPERMISSIBLE:
 			return "Reasonable persons would reject this principle"
 		else:
 			# Should not get here...
