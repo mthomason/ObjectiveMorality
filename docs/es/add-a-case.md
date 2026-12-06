@@ -115,10 +115,10 @@ La demostración de la CLI en `morals/cli/demo.py` ejecuta los casos listados ex
 1. Construye el contexto en `main()`.
 2. Llama a `engine_runner.run_engines("your_case", context)` con un nombre único.
 3. Agrega `display_results("your_case", context, results)` de `morals.cli.render` junto a las demás llamadas de visualización.
-4. Pon las mismas premisas en `moral_data/your_case.json` si el caso debe ser reutilizable.
+4. Pon las mismas premisas en `morals/data/cases/your_case.json` para que `morals run --case your_case` pueda cargarlo, y agrega el nombre a `BUNDLED_CASES` en `morals/data/catalog.py`.
 5. Agrega una prueba que ejecute el caso y fije sus veredictos.
 
-Si el caso pertenece a la galería pública, agrégalo a `PUBLIC_GALLERY_CASES` en `scripts/case_catalog.py` y ejecuta `python3 -m scripts.generate_docs`. La selección pública es deliberada; el caso `suicide` sigue incluido, pero no es público.
+Si el caso pertenece a la galería pública, agrégalo a `PUBLIC_GALLERY_CASES` en `morals/data/catalog.py` y ejecuta `python3 -m scripts.generate_docs`. La selección pública es deliberada; el caso `suicide` sigue incluido, pero no es público y no se puede cargar por nombre con `--case`.
 
 ## Lista de verificación
 

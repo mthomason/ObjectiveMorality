@@ -128,7 +128,7 @@ def test_case_inventory_uses_public_cases_and_excludes_suicide() -> None:
 
 
 def test_trolley_table_has_a_row_per_engine() -> None:
-	rows = build_trolley_rows(ROOT)
+	rows = build_trolley_rows()
 	table = render_trolley_table(rows)
 	assert "| Model | Pull the lever | Push the person |" in table
 	assert len(rows) == 8
@@ -137,7 +137,7 @@ def test_trolley_table_has_a_row_per_engine() -> None:
 
 
 def test_trolley_table_localizes_only_the_headers() -> None:
-	rows = build_trolley_rows(ROOT)
+	rows = build_trolley_rows()
 	assert set(generate_docs.TROLLEY_HEADERS) == {"en", "zh", "es"}
 	for header in generate_docs.TROLLEY_HEADERS.values():
 		table = render_trolley_table(rows, header)

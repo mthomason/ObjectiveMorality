@@ -63,16 +63,23 @@ ObjectiveMorality/
 │   │   └── traditions/            One file per ethical tradition
 │   ├── application/               Provider policy
 │   │   └── guardrail.py           Authorization policy, audit record, replay
-│   ├── adapters/                  Serialization and provenance
+│   ├── adapters/                  Serialization, schema, results, provenance
 │   │   ├── serialization.py       JSON save/load manager
+│   │   ├── schema.py              JSON Schema for a case input, validator
+│   │   ├── results.py             Versioned structured result document
 │   │   └── revision.py            Deterministic engine source hash
+│   ├── data/                      Bundled cases and the public catalog
+│   │   ├── catalog.py             BUNDLED_CASES, PUBLIC_GALLERY_CASES, ...
+│   │   ├── cases.py               load_bundled_case, bundled_case_names
+│   │   └── cases/                 The 15 bundled case JSON files
 │   ├── cli/                       Command-line surfaces
-│   │   ├── demo.py                Nine-case demo
-│   │   └── render.py              Human-readable output
+│   │   ├── main.py                One-shot CLI: arguments and dispatch
+│   │   ├── reporting.py           Text, Markdown, and JSON presentation
+│   │   ├── demo.py                Nine-case demo (`morals demo`)
+│   │   └── render.py              Human-readable demo output
 │   ├── __main__.py                `python3 -m morals`
 │   └── py.typed                   Typed-package marker
-├── moral_data/                    Bundled JSON cases
-├── scripts/                       Generators, checks, replay CLI, case catalog
+├── scripts/                       Generators, checks, and the replay CLI
 ├── docs/                          Jekyll site
 ├── tests/                         Pytest suite and regression fixtures
 ├── AGENTS.md                      Engineering standards for humans and agents
@@ -177,6 +184,8 @@ print(manager.context_exists("library_shift"))
 ```
 
 All keys are required in `from_dict` except `Consequences.individual_impact`, which defaults to `{}`. Enum names are case-sensitive strings in JSON.
+
+The 15 bundled cases ship inside the package at `morals/data/cases/`, so they load from an installed wheel regardless of the working directory. `load_bundled_case(name)` returns one as a `MoralContext`, and `bundled_case_names()` lists them. It accepts a bundled name only: a path, a name with a path separator or `..`, and any name outside the explicit catalog raise `ValueError`. `MoralContextManager` is still the tool for a writable directory: the demo and the examples write to a `moral_data` folder they create at runtime.
 
 ## Enums
 
@@ -418,21 +427,72 @@ The [Add a case]({{ '/guides/add-a-case/' | relative_url }}) guide shows the Pyt
 
 ## CLI
 
-From the repository root:
+The `morals` command is a one-shot interface to the same engine. The installed console script and `python3 -m morals` behave identically, and neither is interactive.
 
 ```sh
-python3 -m morals
+morals --help
+morals --version          # 0.3.0
 ```
 
-The CLI takes no arguments. It runs the nine selected cases defined in `morals/cli/demo.py` (the repository bundles 15) and prints:
+With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.
 
-- `CONTEXT`: the premises for each case.
-- `QUICK CONSENSUS`: engines grouped by `GOOD`, `BAD`, and `NEUTRAL`.
-- `DETAILED ANALYSIS`: each engine's verdict, meaning, and core value.
-- `CORE MORAL VALUE MAPPING`: which engines share each core value.
-- `CROSS-ENGINE CONSISTENCY REPORT`: any logged tensions.
+| Command | What it does |
+| --- | --- |
+| `morals demo` | Run the original nine demonstration cases (text). |
+| `morals run INPUT` | Evaluate one case. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
+| `morals validate INPUT` | Validate the inputs without evaluating them. |
+| `morals schema` | Print the JSON Schema for a case input. |
+| `morals replay FILE` | Replay and verify a saved audit record. |
+| `morals engines` | List the eight engines and their verdict values. |
+| `morals cases` | List the public bundled cases. |
 
-To add a case to the demo, follow the pattern in `morals/cli/demo.py`: construct the context, call `run_engines` with a unique name, add a matching `display_results` call from `morals.cli.render`, and keep the JSON file in `moral_data` in sync.
+`run` and `validate` require exactly one input source. A missing input is a usage error (exit 2), not a wait on standard input; use `-` to read standard input explicitly.
+
+```sh
+morals run --case trolley_switch
+morals run case.json --format json
+morals validate --case trolley_switch
+cat case.json | morals run -o result.md --format markdown
+morals run --case trolley_switch --format json --output result.json
+```
+
+Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, and any consistency notes, so it is reproducible on its own. An output file that resolves to the command's own input file is refused.
+
+### Result contract (versioned)
+
+`run --format json` writes one document. `schema_version` versions the result contract separately from the package version.
+
+```json
+{
+  "schema_version": "1",
+  "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
+  "engine": {"version": "0.3.0", "revision": "sha256 of the engine sources"},
+  "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
+  "consistency": []
+}
+```
+
+The premises are echoed so the document is self-contained for reproducibility. `build_result_document()` in `morals.adapters.results` builds it for any consumer, and the verdict keys are the same `value`/`core`/`quality` the audit record uses.
+
+### Input schema (versioned)
+
+`morals schema` prints JSON Schema draft-07 for a case input, generated from the engine's enums and dataclasses. `INPUT_SCHEMA_VERSION` versions the contract, and `$id` points at `.../schemas/case-input-v1.json`. An AI agent can read the schema, build a case, and call `run`.
+
+The CLI validator (`validate_case`) is deliberately stricter than the Python API: it rejects unknown object keys and reports every error at once, while `MoralContext.from_dict` ignores unknown keys and raises on the first error. One difference is unavoidable: JSON Schema draft-07 counts an integral float such as `4.0` as an integer, but the dataclasses require a true `int`, so `validate_case` rejects `4.0` through its final dataclass round-trip.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success: help, version, demo, a completed run (any verdict), a valid case, schema, a matching replay, engines, cases |
+| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, invalid case, a number too large to evaluate, replay mismatch, output write failure, input/output collision |
+| 2 | Usage error: missing or conflicting input, unknown flag |
+
+An unfavorable moral verdict is not a failure. `run --case mass_surveillance` exits 0 even when the engines return bad verdicts. With `--format json`, a runtime error is written to standard error as `{"error": "..."}`, with an added `"errors"` list when the case failed validation.
+
+`morals cases` lists the curated public cases. The `suicide` case stays bundled for regression and the demo but is never listed and cannot be loaded with `--case`; it can still be run from its file or through `morals demo`.
+
+To add a case to the demo, follow the pattern in `morals/cli/demo.py`: construct the context, call `run_engines` with a unique name, and add a matching `display_results` call from `morals.cli.render`. Add reusable cases to `morals/data/cases/` and `morals/data/catalog.py`.
 
 ## Scripts and generated docs
 
@@ -443,7 +503,7 @@ To add a case to the demo, follow the pattern in `morals/cli/demo.py`: construct
 | `python3 -m scripts.generate_gallery` | Refreshes `docs/_data/gallery.json` for the curated gallery. |
 | `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, and `generate_docs --check`. |
 | `python3 -m scripts.replay_audit <file>` | Replays a saved audit record and compares verdicts, decision, package version, engine source revision, and policy version. Exits 0 only when all five match. |
-| `python3 -m scripts.case_catalog` | Not a command; the module holds the explicit `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES` tuples. |
+| `morals/data/catalog.py` | Not a command; the module holds the explicit `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES` tuples. `scripts/case_catalog.py` re-exports them for older imports. |
 
 CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. Linting is local only; `scripts.check` is the local gate.
 
@@ -454,14 +514,16 @@ The package supports Python 3.9 and later and has no runtime dependencies.
 ```sh
 python3 -m pip install -e .
 python3 -m pip install -e ".[dev]"
-morals            # console script, same as python3 -m morals
+morals --help     # console script, same as python3 -m morals
 ```
 
 The public API is the `morals` package root: `from morals import ...`. It exports
 `MoralContext` and its nested types, the engines and `MoralEngineRunner`, the verdict
-types, `MoralContextManager`, the guardrail policy and replay functions, and
-`context_from_json` / `context_to_json`. The folders under `morals/` are internal and
-may be reorganized between releases.
+types, `MoralContextManager`, the guardrail policy and replay functions,
+`context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`,
+`build_case_schema` / `validate_case`, `build_result_document` / `verdict_summary`, and
+the `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` constants. The folders under
+`morals/` are internal and may be reorganized between releases.
 
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
 and `pyproject.toml`; bump both together at release time. `morals/py.typed` marks the
@@ -471,6 +533,12 @@ In 0.2.0 the `MoralContext.to_json` and `MoralContext.from_json` convenience met
 were removed. Use `context_to_json` / `context_from_json` for one file, or
 `MoralContextManager` for a data directory. The JSON field names and file format are
 unchanged.
+
+In 0.3.0 the console script became a one-shot CLI. Bare `morals` now prints help instead
+of running the demo; use `morals demo` for the nine cases. The bundled cases moved from
+`moral_data/` into the package at `morals/data/cases/`, so they ship with the wheel;
+`moral_data/` is now a writable directory the demo and examples create at runtime. The
+verdicts, JSON case format, and audit-record format are unchanged.
 
 ## Extension points
 

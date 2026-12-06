@@ -8,6 +8,8 @@
 # -----------------------------------------------------------------------------
 
 
+import tempfile
+
 from ..adapters.serialization import MoralContextManager
 from ..philosophy.premises import (
 	Agent,
@@ -33,7 +35,6 @@ from .render import display_consistency_report, display_results
 def main() -> None:
 
 	engine_runner = MoralEngineRunner()
-	context_manager = MoralContextManager()
 
 	# ------------------------------
 	# Moral Case: Adultery
@@ -41,49 +42,49 @@ def main() -> None:
 	# 	also saved and loaded from a JSON file.  This can be done for all
 	# 	examples.  But, I'm leaving the existing context in code, to
 	# 	demonstrate how it's done, and because the comments are useful.
+	# The save and load use a temporary directory, so the demo gives the same
+	# 	result regardless of which files happen to be in the working directory.
 	# ------------------------------
-	if not context_manager.context_exists("adultery"):
-		context_adultery = MoralContext(
-			action_description="Engaged in sexual relations with someone else's spouse.",
-			universalized_result=UniversalizedResult(
-				self_collapse=True, contradiction_in_will=True
-			),
-			consequences=Consequences(
-				net_flourishing=-15,
-				net_utility=-20,
-				time_horizon=TimeHorizon.LONG,
-				individual_impact={
-					ImpactSubject.BETRAYED_SPOUSE: -50,
-					ImpactSubject.COMMUNITY: -30,
-					ImpactSubject.CHILD: -40,
-					ImpactSubject.AGENT: +10,  # short-term pleasure but long-term harm
-				},
-				power_expression=-5,
-			),
-			cooperative_outcome=CooperativeOutcome(stable=False, societal_trust_change=-3),
-			trust_impact=TrustImpact(
-				breach=True,
-				relationships_affected=[
-					RelationshipType.SPOUSE_SPOUSE,
-					RelationshipType.FAMILY_MEMBER,
-					RelationshipType.CITIZEN_STATE,
-				],
-				impact_type=[RelationshipImpact.BREACHES_TRUST, RelationshipImpact.WEAKENS],
-			),
-			agent=Agent(
-				agent_type=AgentType.STRANGER,
-				virtues=[],
-				vices=[Vice.DISHONESTY, Vice.BETRAYAL, Vice.INDULGENCE],
-			),
-			duty_assessment=DutyAssessment(
-				duties_upheld=[], duties_violated=[DutyType.FIDELITY, DutyType.NON_MALEFICENCE]
-			),
-		)
-		context_manager.save_context(context_adultery, "adultery")  # This is how to write to JSON
-
-	context_adultery = context_manager.load_context(
-		"adultery"
-	)  # This is the only example read from JSON
+	context_adultery = MoralContext(
+		action_description="Engaged in sexual relations with someone else's spouse.",
+		universalized_result=UniversalizedResult(self_collapse=True, contradiction_in_will=True),
+		consequences=Consequences(
+			net_flourishing=-15,
+			net_utility=-20,
+			time_horizon=TimeHorizon.LONG,
+			individual_impact={
+				ImpactSubject.BETRAYED_SPOUSE: -50,
+				ImpactSubject.COMMUNITY: -30,
+				ImpactSubject.CHILD: -40,
+				ImpactSubject.AGENT: +10,  # short-term pleasure but long-term harm
+			},
+			power_expression=-5,
+		),
+		cooperative_outcome=CooperativeOutcome(stable=False, societal_trust_change=-3),
+		trust_impact=TrustImpact(
+			breach=True,
+			relationships_affected=[
+				RelationshipType.SPOUSE_SPOUSE,
+				RelationshipType.FAMILY_MEMBER,
+				RelationshipType.CITIZEN_STATE,
+			],
+			impact_type=[RelationshipImpact.BREACHES_TRUST, RelationshipImpact.WEAKENS],
+		),
+		agent=Agent(
+			agent_type=AgentType.STRANGER,
+			virtues=[],
+			vices=[Vice.DISHONESTY, Vice.BETRAYAL, Vice.INDULGENCE],
+		),
+		duty_assessment=DutyAssessment(
+			duties_upheld=[], duties_violated=[DutyType.FIDELITY, DutyType.NON_MALEFICENCE]
+		),
+	)
+	with tempfile.TemporaryDirectory() as temporary_directory:
+		context_manager = MoralContextManager(temporary_directory)
+		# This is how to write a case to JSON.
+		context_manager.save_context(context_adultery, "adultery")
+		# This is the only example that reads a case back from JSON.
+		context_adultery = context_manager.load_context("adultery")
 	result_adultery = engine_runner.run_engines("adultery", context_adultery)
 
 	# ------------------------------
@@ -465,14 +466,9 @@ def main() -> None:
 	)
 	result_suicide = engine_runner.run_engines("suicide", context_suicide)
 
-	# context_manager.save_context(context_pork_modern, "pork_modern")
-	# context_manager.save_context(context_pork_premodern, "pork_premodern")
-	# context_manager.save_context(context_lie, "tell_a_lie")
-	# context_manager.save_context(context_charity, "charitable_donation")
-	# context_manager.save_context(context_mass_surveillance, "mass_surveillance")
-	# context_manager.save_context(context_trolley_switch, "trolley_switch")
-	# context_manager.save_context(context_trolley_fat_man, "trolley_fat_man")
-	# context_manager.save_context(context_suicide, "suicide")
+	# To save any of these cases to JSON, open a MoralContextManager on a
+	# directory and call save_context, as the adultery case demonstrates above.
+	# The demo writes only to a temporary directory, so it leaves no files.
 
 	display_results("adultery", context_adultery, result_adultery)
 	display_results("pork_modern", context_pork_modern, result_pork_modern)

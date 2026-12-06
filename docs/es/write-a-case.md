@@ -95,7 +95,7 @@ Espera:
 La demostración completa de nueve casos es opcional:
 
 ```sh
-python3 -m morals
+python3 -m morals demo
 ```
 
 Ejecuta nueve casos seleccionados e imprime los veredictos, las agrupaciones bueno/malo/neutral y un informe de consistencia. El repositorio incluye 15 casos; la demostración es una selección, no un inventario. No la necesitas para seguir esta guía.
@@ -141,7 +141,7 @@ Dos preguntas de usuario formuladas de manera distinta todavía pueden evaluarse
 
 #### Abre el JSON guardado
 
-El programa guarda `moral_data/my_library_shift.json` (o `my_released_shift.json`). El archivo contiene las mismas premisas que aportaste, en una forma que otro programa puede cargar. El [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/library_shift.json) incluido en el repositorio tiene la misma estructura. La [referencia completa]({{ '/es/reference/' | relative_url }}) explica cada campo, y [Añadir un caso]({{ '/es/guides/add-a-case/' | relative_url }}) muestra la ruta completa de solo JSON.
+El programa guarda `moral_data/my_library_shift.json` (o `my_released_shift.json`). El archivo contiene las mismas premisas que aportaste, en una forma que otro programa puede cargar. El [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases/library_shift.json) incluido en el repositorio tiene la misma estructura. La [referencia completa]({{ '/es/reference/' | relative_url }}) explica cada campo, y [Añadir un caso]({{ '/es/guides/add-a-case/' | relative_url }}) muestra la ruta completa de solo JSON.
 
 #### Convierte la salida en un argumento
 

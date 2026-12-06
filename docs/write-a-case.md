@@ -93,7 +93,7 @@ Expect:
 The full nine-case demo is optional:
 
 ```sh
-python3 -m morals
+python3 -m morals demo
 ```
 
 It runs nine selected cases and prints the verdicts, the good/bad/neutral groupings, and a consistency report. The repository bundles 15 cases; the demo is a selection, not an inventory. You do not need it to follow this guide.
@@ -139,7 +139,7 @@ Two differently worded user questions can still be evaluated against the same sa
 
 #### Open the saved JSON
 
-The program saves `moral_data/my_library_shift.json` (or `my_released_shift.json`). The file contains the same premises you supplied, in a form another program can load. The bundled [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/library_shift.json) has the same shape. The [full reference]({{ '/reference/' | relative_url }}) explains every field, and [Add a case]({{ '/guides/add-a-case/' | relative_url }}) shows the complete JSON-only path.
+The program saves `moral_data/my_library_shift.json` (or `my_released_shift.json`). The file contains the same premises you supplied, in a form another program can load. The bundled [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases/library_shift.json) has the same shape. The [full reference]({{ '/reference/' | relative_url }}) explains every field, and [Add a case]({{ '/guides/add-a-case/' | relative_url }}) shows the complete JSON-only path.
 
 #### Turn the output into an argument
 

@@ -61,7 +61,7 @@ python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-El paso de copia es necesario: el script carga `moral_data` junto a sí mismo y escribe `report_audit.json` en esa misma carpeta. Ejecutarlo desde `docs/assets/examples/` buscaría una carpeta `moral_data` distinta.
+El paso de copia pone el script junto al paquete `morals` para que una copia limpia pueda importarlo sin instalarlo, y el script escribe `report_audit.json` en esa misma carpeta. Los casos incluidos se cargan desde el paquete, así que no se necesita una carpeta `moral_data`.
 
 Espera las tres rutas de autorización y la bandeja de salida:
 

@@ -27,10 +27,11 @@ python3 -m pytest
 python3 -m scripts.generate_docs --check
 ```
 
-运行演示以确认安装：
+运行演示和 CLI 帮助以确认安装：
 
 ```sh
-python3 -m morals
+morals demo
+morals --help
 ```
 
 ## 可以做什么

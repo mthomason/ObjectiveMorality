@@ -1,0 +1,331 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""The one-shot command-line interface.
+
+This module parses arguments and dispatches to small command functions. It is a
+consumer of the engine, the schema validator, the result builder, and the replay
+code; it does not re-implement any of them. Results go to standard output,
+diagnostics go to standard error.
+
+Exit codes: ``0`` for success (an unfavorable moral verdict is still success),
+``1`` for a runtime error, and ``2`` for a usage error (argparse). Running the
+console script ``morals`` and ``python -m morals`` behave identically.
+"""
+
+import argparse
+import json
+import os
+import sys
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from .._version import __version__
+from ..adapters.schema import build_case_schema, validate_case
+from ..application.guardrail import replay_audit_file
+from ..data.cases import load_bundled_case
+from ..data.catalog import PUBLIC_CASES
+from ..philosophy.premises import MoralContext
+from ..philosophy.runner import MoralEngineRunner
+from . import reporting
+from .demo import main as demo_main
+
+
+class UsageError(Exception):
+	"""The arguments cannot be interpreted; this exits with code 2."""
+
+
+class CommandError(Exception):
+	"""A runtime failure; this exits with code 1 and carries optional details."""
+
+	def __init__(self, message: str, errors: Optional[list[str]] = None) -> None:
+		super().__init__(message)
+		self.errors = errors
+
+
+def _add_format_option(subparser: argparse.ArgumentParser, formats: tuple[str, ...]) -> None:
+	subparser.add_argument(
+		"-f",
+		"--format",
+		choices=formats,
+		default="text",
+		help="Output format (default: text).",
+	)
+
+
+def _add_output_option(subparser: argparse.ArgumentParser) -> None:
+	subparser.add_argument(
+		"-o",
+		"--output",
+		metavar="FILE",
+		help="Write output to FILE instead of standard output.",
+	)
+
+
+def _add_input_options(subparser: argparse.ArgumentParser) -> None:
+	subparser.add_argument(
+		"input",
+		nargs="?",
+		metavar="INPUT",
+		help="Case JSON file, or '-' for standard input.",
+	)
+	subparser.add_argument(
+		"--case",
+		metavar="NAME",
+		help="Use a bundled public case by name (see 'morals cases').",
+	)
+
+
+def build_parser() -> argparse.ArgumentParser:
+	"""Build the top-level parser and its subcommands."""
+	parser = argparse.ArgumentParser(
+		prog="morals",
+		description=(
+			"Evaluate a moral case with eight ethical traditions. "
+			"Run 'morals --help' to list the commands."
+		),
+	)
+	parser.add_argument(
+		"--version",
+		action="version",
+		version=__version__,
+		help="Show the installed version and exit.",
+	)
+	subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+	demo_parser = subparsers.add_parser("demo", help="Run the original nine demonstration cases.")
+	_add_output_option(demo_parser)
+
+	run_parser = subparsers.add_parser(
+		"run", help="Evaluate one case and print the eight verdicts."
+	)
+	_add_input_options(run_parser)
+	run_parser.add_argument("--label", help="Name recorded for the case in the result.")
+	_add_format_option(run_parser, reporting.FORMATS)
+	_add_output_option(run_parser)
+
+	validate_parser = subparsers.add_parser(
+		"validate", help="Check a case's inputs without evaluating them."
+	)
+	_add_input_options(validate_parser)
+	_add_format_option(validate_parser, ("text", "json"))
+	_add_output_option(validate_parser)
+
+	schema_parser = subparsers.add_parser("schema", help="Print the JSON Schema for a case input.")
+	_add_output_option(schema_parser)
+
+	replay_parser = subparsers.add_parser("replay", help="Replay and verify a saved audit record.")
+	replay_parser.add_argument("path", metavar="FILE", help="Saved audit JSON file.")
+	_add_format_option(replay_parser, reporting.FORMATS)
+	_add_output_option(replay_parser)
+
+	engines_parser = subparsers.add_parser(
+		"engines", help="List the eight engines and their verdict values."
+	)
+	_add_format_option(engines_parser, reporting.FORMATS)
+	_add_output_option(engines_parser)
+
+	cases_parser = subparsers.add_parser("cases", help="List the public bundled cases.")
+	_add_format_option(cases_parser, reporting.FORMATS)
+	_add_output_option(cases_parser)
+
+	return parser
+
+
+def _paths_collide(first: Path, second: Path) -> bool:
+	"""Return whether two paths refer to the same file, following aliases."""
+	try:
+		if first.resolve() == second.resolve():
+			return True
+	except OSError:
+		pass
+	try:
+		return first.exists() and second.exists() and os.path.samefile(first, second)
+	except OSError:
+		return False
+
+
+def _write_output(text: str, output: Optional[str], input_path: Optional[Path]) -> None:
+	"""Write rendered output to standard output or to a guarded file."""
+	if output is None:
+		sys.stdout.write(text)
+		return
+	output_path = Path(output)
+	if input_path is not None and _paths_collide(output_path, input_path):
+		raise CommandError(
+			f"Refusing to overwrite the input file {input_path}; choose another --output."
+		)
+	try:
+		output_path.write_text(text, encoding="utf-8")
+	except OSError as error:
+		raise CommandError(f"Could not write {output_path}: {error}") from error
+
+
+def _parse_json(text: str, source: str) -> Any:
+	"""Parse JSON text, turning a parse error into a clear runtime error."""
+	try:
+		return json.loads(text)
+	except json.JSONDecodeError as error:
+		raise CommandError(
+			f"{source}: invalid JSON at line {error.lineno}, column {error.colno}: {error.msg}"
+		) from error
+	except RecursionError as error:
+		raise CommandError(f"{source}: the input is nested too deeply to parse.") from error
+
+
+def _read_standard_input() -> str:
+	"""Read standard input as strict UTF-8, turning decode errors into a message."""
+	binary_buffer = getattr(sys.stdin, "buffer", None)
+	if binary_buffer is not None:
+		try:
+			raw: bytes = binary_buffer.read()
+		except OSError as error:
+			raise CommandError(f"Could not read standard input: {error}") from error
+		try:
+			return raw.decode("utf-8")
+		except UnicodeDecodeError as error:
+			raise CommandError(f"standard input is not valid UTF-8: {error}") from error
+	try:
+		return sys.stdin.read()
+	except UnicodeDecodeError as error:
+		raise CommandError(f"standard input is not valid UTF-8: {error}") from error
+	except OSError as error:
+		raise CommandError(f"Could not read standard input: {error}") from error
+
+
+def _read_case_document(
+	args: argparse.Namespace, label_override: Optional[str]
+) -> tuple[str, Any, Optional[Path]]:
+	"""Resolve exactly one input source and return its label, data, and path."""
+	if args.case is not None and args.input is not None:
+		raise UsageError("Provide either an INPUT file or --case, not both.")
+	if args.case is not None:
+		if args.case not in PUBLIC_CASES:
+			available = ", ".join(PUBLIC_CASES)
+			raise CommandError(f"Unknown public case {args.case!r}. Available cases: {available}")
+		label = label_override or args.case
+		return label, load_bundled_case(args.case).to_dict(), None
+	if args.input is None:
+		raise UsageError(
+			"A case input is required: give a JSON file, '-' for standard input, or --case NAME."
+		)
+	if args.input == "-":
+		label = label_override or "stdin"
+		return label, _parse_json(_read_standard_input(), "standard input"), None
+	input_path = Path(args.input)
+	if not input_path.is_file():
+		raise CommandError(f"Input file not found: {input_path}")
+	try:
+		text = input_path.read_text(encoding="utf-8")
+	except UnicodeDecodeError as error:
+		raise CommandError(f"{input_path} is not valid UTF-8: {error}") from error
+	except OSError as error:
+		raise CommandError(f"Could not read {input_path}: {error}") from error
+	label = label_override or input_path.stem
+	return label, _parse_json(text, str(input_path)), input_path
+
+
+def _command_demo(args: argparse.Namespace) -> int:
+	buffer = StringIO()
+	with redirect_stdout(buffer):
+		demo_main()
+	_write_output(buffer.getvalue(), args.output, None)
+	return 0
+
+
+def _command_run(args: argparse.Namespace) -> int:
+	label, data, input_path = _read_case_document(args, args.label)
+	errors = validate_case(data)
+	if errors:
+		raise CommandError("The case is not valid.", errors)
+	context = MoralContext.from_dict(data)
+	runner = MoralEngineRunner()
+	try:
+		results = runner.run_engines(label, context)
+	except ArithmeticError as error:
+		# For example, an integer too large to convert to a float.
+		raise CommandError(f"The case could not be evaluated: {error}") from error
+	text = reporting.render_run(label, context, results, runner.consistency_log, args.format)
+	_write_output(text, args.output, input_path)
+	return 0
+
+
+def _command_validate(args: argparse.Namespace) -> int:
+	label, data, input_path = _read_case_document(args, None)
+	errors = validate_case(data)
+	text = reporting.render_validation(label, errors, args.format)
+	_write_output(text, args.output, input_path)
+	return 0 if not errors else 1
+
+
+def _command_schema(args: argparse.Namespace) -> int:
+	text = reporting.render_json(build_case_schema())
+	_write_output(text, args.output, None)
+	return 0
+
+
+def _command_replay(args: argparse.Namespace) -> int:
+	audit_path = Path(args.path)
+	if not audit_path.is_file():
+		raise CommandError(f"Audit file not found: {audit_path}")
+	try:
+		report = replay_audit_file(str(audit_path))
+	except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError) as error:
+		raise CommandError(f"Could not replay {audit_path}: {error}") from error
+	text = reporting.render_replay(report, args.format)
+	_write_output(text, args.output, audit_path)
+	return 0 if report.all_match else 1
+
+
+def _command_engines(args: argparse.Namespace) -> int:
+	_write_output(reporting.render_engines(args.format), args.output, None)
+	return 0
+
+
+def _command_cases(args: argparse.Namespace) -> int:
+	_write_output(reporting.render_cases(args.format), args.output, None)
+	return 0
+
+
+COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
+	"demo": _command_demo,
+	"run": _command_run,
+	"validate": _command_validate,
+	"schema": _command_schema,
+	"replay": _command_replay,
+	"engines": _command_engines,
+	"cases": _command_cases,
+}
+
+
+def _emit_error(args: argparse.Namespace, error: CommandError) -> None:
+	"""Write a runtime error to standard error, as JSON when asked."""
+	if getattr(args, "format", "text") == "json":
+		document: dict[str, object] = {"error": str(error)}
+		if error.errors:
+			document["errors"] = error.errors
+		sys.stderr.write(reporting.render_json(document))
+	else:
+		sys.stderr.write(f"error: {error}\n")
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+	"""Run the CLI and return a process exit code."""
+	parser = build_parser()
+	args = parser.parse_args(argv)
+	if args.command is None:
+		parser.print_help()
+		return 0
+	try:
+		return COMMANDS[args.command](args)
+	except UsageError as error:
+		parser.error(str(error))
+	except CommandError as error:
+		_emit_error(args, error)
+		return 1
+
+
+if __name__ == "__main__":
+	raise SystemExit(main())

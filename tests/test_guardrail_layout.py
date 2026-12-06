@@ -15,7 +15,7 @@ IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
 def test_literal_guardrail_and_replay_commands(tmp_path: Path) -> None:
 	target = tmp_path / "fresh checkout"
 	target.mkdir()
-	for name in ("morals", "moral_data", "scripts"):
+	for name in ("morals", "scripts"):
 		shutil.copytree(ROOT / name, target / name, ignore=IGNORE)
 	shutil.copy2(ROOT / "docs" / "assets" / "examples" / "guardrail.py", target / "guardrail.py")
 

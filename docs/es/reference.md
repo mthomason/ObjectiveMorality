@@ -65,16 +65,23 @@ ObjectiveMorality/
 │   │   └── traditions/            One file per ethical tradition
 │   ├── application/               Provider policy
 │   │   └── guardrail.py           Authorization policy, audit record, replay
-│   ├── adapters/                  Serialization and provenance
+│   ├── adapters/                  Serialization, schema, results, provenance
 │   │   ├── serialization.py       JSON save/load manager
+│   │   ├── schema.py              JSON Schema for a case input, validator
+│   │   ├── results.py             Versioned structured result document
 │   │   └── revision.py            Deterministic engine source hash
+│   ├── data/                      Bundled cases and the public catalog
+│   │   ├── catalog.py             BUNDLED_CASES, PUBLIC_GALLERY_CASES, ...
+│   │   ├── cases.py               load_bundled_case, bundled_case_names
+│   │   └── cases/                 The 15 bundled case JSON files
 │   ├── cli/                       Command-line surfaces
-│   │   ├── demo.py                Nine-case demo
-│   │   └── render.py              Human-readable output
+│   │   ├── main.py                One-shot CLI: arguments and dispatch
+│   │   ├── reporting.py           Text, Markdown, and JSON presentation
+│   │   ├── demo.py                Nine-case demo (`morals demo`)
+│   │   └── render.py              Human-readable demo output
 │   ├── __main__.py                `python3 -m morals`
 │   └── py.typed                   Typed-package marker
-├── moral_data/                    Bundled JSON cases
-├── scripts/                       Generators, checks, replay CLI, case catalog
+├── scripts/                       Generators, checks, and the replay CLI
 ├── docs/                          Jekyll site
 ├── tests/                         Pytest suite and regression fixtures
 ├── AGENTS.md                      Engineering standards for humans and agents
@@ -175,6 +182,8 @@ print(manager.context_exists("library_shift"))
 ```
 
 Todas las claves son obligatorias en `from_dict` excepto `Consequences.individual_impact`, que tiene `{}` por defecto. Los nombres de enumeración son cadenas sensibles a mayúsculas y minúsculas en JSON.
+
+Los 15 casos incluidos se distribuyen dentro del paquete en `morals/data/cases/`, así que se cargan desde una wheel instalada sin importar el directorio de trabajo. `load_bundled_case(name)` devuelve uno como `MoralContext`, y `bundled_case_names()` los lista. Solo acepta un nombre incluido: una ruta, un nombre con separador de ruta o `..`, y cualquier nombre fuera del catálogo explícito lanzan `ValueError`. `MoralContextManager` sigue siendo la herramienta para un directorio escribible: la demostración y los ejemplos escriben en una carpeta `moral_data` que crean en tiempo de ejecución.
 
 ## Enumeraciones {#enums}
 
@@ -416,21 +425,72 @@ La guía [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}) muestr
 
 ## CLI {#cli}
 
-Desde la raíz del repositorio:
+El comando `morals` es una interfaz de una sola ejecución para el mismo motor. El script de consola instalado y `python3 -m morals` se comportan igual, y ninguno es interactivo.
 
 ```sh
-python3 -m morals
+morals --help
+morals --version          # 0.3.0
 ```
 
-La CLI no toma argumentos. Ejecuta los nueve casos seleccionados definidos en `morals/cli/demo.py` (el repositorio incluye 15) e imprime:
+Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostración; usa `morals demo` para eso.
 
-- `CONTEXT`: las premisas de cada caso.
-- `QUICK CONSENSUS`: motores agrupados por `GOOD`, `BAD` y `NEUTRAL`.
-- `DETAILED ANALYSIS`: el veredicto, el significado y el valor central de cada motor.
-- `CORE MORAL VALUE MAPPING`: qué motores comparten cada valor central.
-- `CROSS-ENGINE CONSISTENCY REPORT`: las tensiones registradas.
+| Comando | Qué hace |
+| --- | --- |
+| `morals demo` | Ejecuta los nueve casos de demostración originales (texto). |
+| `morals run INPUT` | Evalúa un caso. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
+| `morals validate INPUT` | Valida las entradas sin evaluarlas. |
+| `morals schema` | Imprime el JSON Schema para una entrada de caso. |
+| `morals replay FILE` | Reproduce y verifica un registro de auditoría guardado. |
+| `morals engines` | Lista los ocho motores y sus valores de veredicto. |
+| `morals cases` | Lista los casos públicos incluidos. |
 
-Para agregar un caso a la demostración, sigue el patrón de `morals/cli/demo.py`: construye el contexto, llama a `run_engines` con un nombre único, agrega una llamada `display_results` de `morals.cli.render` y mantén sincronizado el archivo JSON en `moral_data`.
+`run` y `validate` requieren exactamente una fuente de entrada. Una entrada ausente es un error de uso (salida 2), no una espera en la entrada estándar; usa `-` para leer la entrada estándar explícitamente.
+
+```sh
+morals run --case trolley_switch
+morals run case.json --format json
+morals validate --case trolley_switch
+cat case.json | morals run -o result.md --format markdown
+morals run --case trolley_switch --format json --output result.json
+```
+
+Cada comando que produce salida acepta `-o/--output FILE`; por defecto es la salida estándar. `run`, `validate`, `replay`, `engines` y `cases` aceptan `-f/--format`. `run`, `replay`, `engines` y `cases` admiten `text`, `json` y `markdown`; `validate` admite `text` y `json`. El informe Markdown de `run` incluye las premisas efectivas, la versión y la revisión del código fuente del motor, la tabla de veredictos y cualquier nota de consistencia, así que se puede reproducir por sí solo. Se rechaza un archivo de salida que resuelva al mismo archivo de entrada del comando.
+
+### Contrato de resultado (con versión) {#result-contract}
+
+`run --format json` escribe un documento. `schema_version` versiona el contrato de resultado por separado de la versión del paquete.
+
+```json
+{
+  "schema_version": "1",
+  "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
+  "engine": {"version": "0.3.0", "revision": "sha256 of the engine sources"},
+  "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
+  "consistency": []
+}
+```
+
+Las premisas se repiten para que el documento sea autocontenido y reproducible. Cualquier consumidor puede construirlo con `build_result_document()` en `morals.adapters.results`, y las claves de veredicto son las mismas `value`/`core`/`quality` que usa el registro de auditoría.
+
+### Esquema de entrada (con versión) {#input-schema}
+
+`morals schema` imprime JSON Schema draft-07 para una entrada de caso, generado a partir de las enumeraciones y dataclasses del motor. `INPUT_SCHEMA_VERSION` versiona el contrato, y `$id` apunta a `.../schemas/case-input-v1.json`. Un agente de IA puede leer el esquema, construir un caso y llamar a `run`.
+
+El validador de la CLI (`validate_case`) es deliberadamente más estricto que la API de Python: rechaza claves de objeto desconocidas e informa todos los errores a la vez, mientras que `MoralContext.from_dict` ignora las claves desconocidas y lanza en el primer error. Una diferencia es inevitable: JSON Schema draft-07 considera entero a un flotante integral como `4.0`, pero las dataclasses requieren un `int` verdadero, así que `validate_case` rechaza `4.0` mediante su comprobación final de ida y vuelta por la dataclass.
+
+### Códigos de salida {#exit-codes}
+
+| Código | Significado |
+| --- | --- |
+| 0 | Éxito: ayuda, versión, demostración, una ejecución completada (cualquier veredicto), un caso válido, esquema, una reproducción coincidente, motores, casos |
+| 1 | Error de ejecución: archivo ausente o ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, caso inválido, un número demasiado grande para evaluar, discrepancia en la reproducción, fallo al escribir la salida, colisión entrada/salida |
+| 2 | Error de uso: entrada ausente o en conflicto, opción desconocida |
+
+Un veredicto moral desfavorable no es un fallo. `run --case mass_surveillance` sale con 0 aunque los motores devuelvan veredictos desfavorables. Con `--format json`, un error de ejecución se escribe en la salida estándar de error como `{"error": "..."}`, con una lista `"errors"` añadida cuando el caso no superó la validación.
+
+`morals cases` lista los casos públicos curados. El caso `suicide` sigue incluido para la regresión y la demostración, pero nunca se lista y no se puede cargar con `--case`; aún puede ejecutarse desde su archivo o mediante `morals demo`.
+
+Para agregar un caso a la demostración, sigue el patrón de `morals/cli/demo.py`: construye el contexto, llama a `run_engines` con un nombre único y agrega una llamada `display_results` de `morals.cli.render`. Agrega casos reutilizables a `morals/data/cases/` y a `morals/data/catalog.py`.
 
 ## Scripts y documentos generados {#scripts-and-generated-docs}
 
@@ -441,7 +501,7 @@ Para agregar un caso a la demostración, sigue el patrón de `morals/cli/demo.py
 | `python3 -m scripts.generate_gallery` | Actualiza `docs/_data/gallery.json` para la galería seleccionada. |
 | `python3 -m scripts.check` | Ejecuta ruff, la verificación de formato de ruff, mypy, pytest y `generate_docs --check`. |
 | `python3 -m scripts.replay_audit <file>` | Reproduce un registro de auditoría guardado y compara veredictos, decisión, versión del paquete, revisión del código fuente del motor y versión de la política. Sale con código 0 solo cuando los cinco coinciden. |
-| `python3 -m scripts.case_catalog` | No es un comando; el módulo contiene las tuplas explícitas `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES` y `PUBLIC_HOMEPAGE_CASES`. |
+| `morals/data/catalog.py` | No es un comando; el módulo contiene las tuplas explícitas `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES` y `PUBLIC_HOMEPAGE_CASES`. `scripts/case_catalog.py` las reexporta para importaciones antiguas. |
 
 CI ejecuta pytest y `generate_docs --check` en Python 3.9, 3.12 y 3.13. El lint es solo local; `scripts.check` es la puerta local.
 
@@ -452,14 +512,16 @@ El paquete es compatible con Python 3.9 y posteriores y no tiene dependencias en
 ```sh
 python3 -m pip install -e .
 python3 -m pip install -e ".[dev]"
-morals            # console script, same as python3 -m morals
+morals --help     # console script, same as python3 -m morals
 ```
 
-La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, y `context_from_json` / `context_to_json`. Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
+La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`, `build_case_schema` / `validate_case`, `build_result_document` / `verdict_summary`, y las constantes `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION`. Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
 
 `morals.__version__` es la versión del paquete. Se declara en `morals/_version.py` y `pyproject.toml`; actualiza ambos juntos al publicar. `morals/py.typed` marca el paquete como tipado.
 
 En 0.2.0 se eliminaron los métodos de conveniencia `MoralContext.to_json` y `MoralContext.from_json`. Usa `context_to_json` / `context_from_json` para un archivo, o `MoralContextManager` para un directorio de datos. Los nombres de campo JSON y el formato de archivo no cambian.
+
+En 0.3.0 el script de consola se convirtió en una CLI de una sola ejecución. `morals` sin argumentos ahora imprime la ayuda en lugar de ejecutar la demostración; usa `morals demo` para los nueve casos. Los casos incluidos se movieron de `moral_data/` al paquete en `morals/data/cases/`, así que se distribuyen con la wheel; `moral_data/` es ahora un directorio escribible que la demostración y los ejemplos crean en tiempo de ejecución. Los veredictos, el formato JSON de los casos y el formato del registro de auditoría no cambian.
 
 ## Puntos de extensión {#extension-points}
 

@@ -31,7 +31,7 @@ Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om
 
 ## Would you pull the lever? Would you push the person?
 
-A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here is how the engine evaluates the bundled [lever case](moral_data/trolley_switch.json) and [bridge case](moral_data/trolley_fat_man.json).
+A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here is how the engine evaluates the bundled [lever case](morals/data/cases/trolley_switch.json) and [bridge case](morals/data/cases/trolley_fat_man.json).
 
 <!-- BEGIN GENERATED: trolley -->
 | Model | Pull the lever | Push the person |
@@ -53,10 +53,20 @@ The utilitarian verdict holds because both scenarios assign the same positive ne
 Clone or download this repository, then run the demo from its root with Python 3.9 or later. It uses only the standard library.
 
 ```sh
-python3 -m morals
+python3 -m morals demo
 ```
 
 The demo runs nine selected cases and prints the premises, the frameworks' verdicts, their broader good/bad/neutral groupings, and a report of selected tensions between engines. The repository bundles 15 cases; the other six are used by the tests and the curated gallery. The full demo is optional; the shorter path below makes one case.
+
+The same `morals` command evaluates one case and exposes a machine-readable interface. Run `python3 -m morals --help` for the command list, or try:
+
+```sh
+python3 -m morals cases
+python3 -m morals run --case trolley_switch
+python3 -m morals schema
+```
+
+An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers the JSON output, the input schema, and the exit codes.
 
 ## Make an ethics case
 
@@ -161,7 +171,7 @@ python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-The copy step is required because the script loads `moral_data` beside itself and writes `report_audit.json` there.
+The copy step puts the script beside the `morals` package so a fresh checkout can import it without installing, and the script writes `report_audit.json` in that same folder. The bundled cases load from the package, so no `moral_data` folder is needed.
 
 ## Framework reference
 

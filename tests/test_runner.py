@@ -3,8 +3,6 @@
 
 """Runner state, extension, and consistency-check behavior."""
 
-from pathlib import Path
-
 import pytest
 
 from morals import (
@@ -17,7 +15,6 @@ from morals import (
 	DutyAssessment,
 	KantianMoralValue,
 	MoralContext,
-	MoralContextManager,
 	MoralEngine,
 	MoralEngineRunner,
 	MoralValue,
@@ -28,6 +25,7 @@ from morals import (
 	TrustImpact,
 	UniversalizedResult,
 	Virtue,
+	load_bundled_case,
 )
 
 DEFAULT_ENGINES = [
@@ -135,5 +133,4 @@ def test_result_entries_have_the_public_shape() -> None:
 
 
 def _load(name: str) -> MoralContext:
-	root = Path(__file__).resolve().parents[1]
-	return MoralContextManager(root / "moral_data").load_context(name)
+	return load_bundled_case(name)

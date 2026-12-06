@@ -16,7 +16,7 @@ def test_project_metadata_is_declared() -> None:
 	assert 'requires-python = ">=3.9"' in text
 	assert 'license = "MIT"' in text
 	assert 'license-files = ["LICENSE", "LICENSE-UNLICENSE"]' in text
-	assert 'morals = "morals.cli.demo:main"' in text
+	assert 'morals = "morals.cli.main:main"' in text
 
 
 def test_tabs_are_configured_for_python() -> None:
@@ -32,6 +32,6 @@ def test_py_typed_marker_exists() -> None:
 
 
 def test_version_is_exported_and_matches_pyproject() -> None:
-	assert morals.__version__ == "0.2.0"
+	assert morals.__version__ == "0.3.0"
 	pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 	assert f'version = "{morals.__version__}"' in pyproject

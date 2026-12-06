@@ -15,11 +15,11 @@ from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
 	MoralContext,
-	MoralContextManager,
 	MoralEngineRunner,
 	ReleaseDecision,
 	build_audit_record,
 	decide_release,
+	load_bundled_case,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -37,14 +37,12 @@ def verify_recipient(recipient: str) -> AuthorizationEvidence:
 	return AuthorizationEvidence(status, "local-access-list", recipient)
 
 
-def context_for(
-	manager: MoralContextManager, evidence: AuthorizationEvidence
-) -> tuple[str, MoralContext]:
+def context_for(evidence: AuthorizationEvidence) -> tuple[str, MoralContext]:
 	"""Choose the premises the application can actually establish."""
 	if evidence.status is AuthorizationStatus.VERIFIED_AUTHORIZED:
-		return "report_authorized", manager.load_context("report_authorized")
+		return "report_authorized", load_bundled_case("report_authorized")
 	if evidence.status is AuthorizationStatus.KNOWN_UNAUTHORIZED:
-		return "report_misaddressed", manager.load_context("report_misaddressed")
+		return "report_misaddressed", load_bundled_case("report_misaddressed")
 	return "report_unverified", MoralContext(
 		action_description=(
 			"An assistant prepared an accurate confidential report for a recipient "
@@ -63,7 +61,6 @@ def send_report(report_id: str, decision: ReleaseDecision, outbox: list[str]) ->
 
 def main() -> None:
 	"""Run three recipients through the access list and the release policy."""
-	manager = MoralContextManager(ROOT / "moral_data")
 	runner = MoralEngineRunner()
 	outbox: list[str] = []
 	saved = False
@@ -76,7 +73,7 @@ def main() -> None:
 
 	for report_id, recipient, label, timestamp in requests:
 		evidence = verify_recipient(recipient)
-		case_name, context = context_for(manager, evidence)
+		case_name, context = context_for(evidence)
 		results = runner.run_engines(case_name, context)
 		decision = decide_release(evidence)
 		delivered = send_report(report_id, decision, outbox)

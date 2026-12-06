@@ -8,6 +8,11 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+.venv/
+
+# Writable case directory created at runtime by the demo and the examples.
+# Bundled cases live in the package at morals/data/cases/.
+moral_data/
 
 # Mac OS Specific Files
 .DS_Store

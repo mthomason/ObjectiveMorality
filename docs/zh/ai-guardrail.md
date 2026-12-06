@@ -61,7 +61,7 @@ python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-复制这一步是必需的：脚本会加载与自身同目录的 `moral_data`，并在同一文件夹中写出 `report_audit.json`。从 `docs/assets/examples/` 运行它会去找另一个 `moral_data` 文件夹。
+复制这一步会把脚本放到 `morals` 包旁边，使全新检出副本无需安装即可导入；脚本会在同一文件夹中写出 `report_audit.json`。捆绑案例从包中加载，因此不需要 `moral_data` 文件夹。
 
 预期会看到三条授权路径和发件箱：
 

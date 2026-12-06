@@ -59,7 +59,7 @@ python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-The copy step is required: the script loads `moral_data` beside itself and writes `report_audit.json` in that same folder. Running it from `docs/assets/examples/` would look for a different `moral_data` folder.
+The copy step puts the script beside the `morals` package so a fresh checkout can import it without installing, and the script writes `report_audit.json` in that same folder. The bundled cases load from the package, so no `moral_data` folder is needed.
 
 Expect the three authorization paths and the outbox:
 

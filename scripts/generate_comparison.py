@@ -6,17 +6,16 @@
 import json
 from pathlib import Path
 
-from morals import MoralContextManager, MoralEngineRunner
+from morals import MoralEngineRunner, load_bundled_case
 from scripts.case_catalog import PUBLIC_HOMEPAGE_CASES
 
 
-def build_trolley_rows(root: Path) -> dict[str, dict[str, str]]:
+def build_trolley_rows() -> dict[str, dict[str, str]]:
 	"""Return each engine's verdict for the two public trolley cases."""
-	contexts = MoralContextManager(root / "moral_data")
 	runner = MoralEngineRunner()
 	rows: dict[str, dict[str, str]] = {}
 	for column, scenario in zip(("lever", "bridge"), PUBLIC_HOMEPAGE_CASES):
-		results = runner.run_engines(scenario, contexts.load_context(scenario))
+		results = runner.run_engines(scenario, load_bundled_case(scenario))
 		for framework, result in results.items():
 			rows.setdefault(framework, {})[column] = result["value_str"]
 	return rows
@@ -30,7 +29,7 @@ def write_trolley_rows(root: Path, rows: dict[str, dict[str, str]]) -> None:
 
 def main() -> None:
 	root = Path(__file__).resolve().parents[1]
-	write_trolley_rows(root, build_trolley_rows(root))
+	write_trolley_rows(root, build_trolley_rows())
 
 
 if __name__ == "__main__":

@@ -20,7 +20,9 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | `MoralContext` tipado y dataclasses anidadas | Premisas explícitas y validadas en lugar de diccionarios sueltos |
 | Ocho motores | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | Ida y vuelta a JSON | Guarda un caso, recárgalo y reproduce la comparación |
-| Demostración de CLI | `python3 -m morals` ejecuta nueve casos seleccionados |
+| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `validate`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
+| Contratos con versión | Un JSON Schema para las entradas y un documento JSON de resultado versionado, reutilizables fuera de la CLI |
+| Casos incluidos empaquetados | Los 15 archivos de caso se distribuyen en la wheel; `morals run --case NAME` funciona sin una copia del repositorio |
 | Datos generados | Tabla del tranvía, datos de la galería, inventarios de enumeraciones, valores y casos, y salida de ejemplo |
 | Guía para principiantes | Dos casos resueltos solo en el navegador y luego la ruta de Python tipado |
 | Sitio de documentación claro y oscuro | Código y prosa legibles en ambos temas |
@@ -34,18 +36,6 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 ## Próximos pasos
 
 Estas son las incorporaciones de mayor valor que no están en la rama actual. Cada entrada dice qué requeriría y por qué importa.
-
-### Un esquema JSON formal
-
-**Qué requeriría:** publicar un esquema versionado para `MoralContext` y `AuditRecord`, validarlo en las pruebas y enlazarlo desde el esbozo de definición de herramienta.
-
-**Por qué importa:** un proveedor de IA puede validar las entradas antes de llamar al motor y fijar la versión del esquema en una integración.
-
-### Exportación a Markdown
-
-**Qué requeriría:** un formateador que convierta un diccionario `EngineResult` y su contexto en un informe Markdown, con una prueba que lo ejecute sobre un caso incluido.
-
-**Por qué importa:** un docente o un revisor puede pegar un informe reproducible en un trabajo o en una revisión de incidentes.
 
 ### Un motor de resolución o de orientación
 
