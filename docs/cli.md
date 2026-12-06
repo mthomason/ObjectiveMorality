@@ -94,7 +94,7 @@ The report contains:
 - Whether each verdict changed and, separately, whether its core classification changed. A tradition can change its verdict while keeping the same core value (for example Nietzschean Master Good to Slave Good, both good).
 - Cross-engine consistency notes for each case, and the engine version and source revision needed to reproduce both evaluations.
 
-Lists are compared as ordered sequences with multiplicity. That is deliberate: the Rossian and Nietzschean rules count entries, and Ethics of Care adds floating-point relationship weights in list order before truncating the total, so reordering identical entries can change a verdict.
+Lists are compared as ordered sequences with multiplicity. The Rossian and Nietzschean rules count entries. The current Ethics of Care implementation also adds floating-point relationship weights in list order before truncating the total, so reordering identical entries can change its verdict. That is a known numerical limitation of the algorithm, not an intended philosophical property; the comparison keeps the order so it reports the difference faithfully. The algorithm is unchanged in this release.
 
 The comparison reports observed differences, not causes. When several premises change at once, it does not identify any one of them as the cause of a changed verdict.
 

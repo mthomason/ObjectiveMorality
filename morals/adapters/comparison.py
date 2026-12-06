@@ -12,10 +12,14 @@ because a comparison may change several premises at once.
 The comparison always works with *effective* premises: both cases are parsed
 into a :class:`MoralContext` before comparison, so a missing optional field and
 an explicit default are treated the same. Lists are compared as ordered
-sequences with multiplicity. That is deliberate: the Rossian and Nietzschean
-rules count duties, virtues, and vices, and Ethics of Care accumulates
-floating-point relationship weights in list order before truncating the total.
-Reordering identical entries can therefore change a verdict.
+sequences with multiplicity. The Rossian and Nietzschean rules count duties,
+virtues, and vices, so multiplicity is meaningful to them. The current Ethics of
+Care implementation also accumulates floating-point relationship weights in list
+order before truncating the total. Reordering identical entries can therefore
+change its verdict. That is a numerical limitation of the implementation, not a
+philosophical claim that the order of relationships carries moral weight; the
+comparison preserves order so it faithfully reports the difference the engine
+sees.
 """
 
 from typing import Any, Literal, TypedDict

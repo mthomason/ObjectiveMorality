@@ -165,13 +165,15 @@ def _care_context(relationships: list[RelationshipType]) -> MoralContext:
 
 
 def test_relationship_order_changes_the_ethics_of_care_verdict() -> None:
-	"""Regression: the care engine accumulates float weights in list order.
+	"""Pin a known numerical limitation of the care engine.
 
 	Both contexts hold the same six relationships (five ``CITIZEN_STATE`` and one
 	``COMMUNITY_MEMBER``) with the same impact. Because the engine adds the
 	floating-point weights in list order and then truncates the total, one order
-	yields 2 and the other yields 1. The comparison must treat that reorder as a
-	real premise change, and the endpoints must see different verdicts.
+	yields 2 and the other yields 1. That is an artifact of the implementation,
+	not an intended philosophical property; the algorithm is unchanged. The
+	comparison must treat the reorder as a real premise change, and the endpoints
+	must see different verdicts.
 	"""
 	five_citizens = [RelationshipType.CITIZEN_STATE] * 5
 	last = _care_context(five_citizens + [RelationshipType.COMMUNITY_MEMBER])
