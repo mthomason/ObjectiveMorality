@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
 from morals.moral_context import Agent, AgentType, DutyAssessment, DutyType, MoralContext
 from morals.moral_engine import MoralEngineRunner
 from morals.moral_json import MoralContextManager

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-# morals/__init__.py
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
 
 __version__ = "0.1.0"
 

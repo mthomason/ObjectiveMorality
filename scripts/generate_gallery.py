@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
 """Generate verdicts for cases selected for the public gallery."""
 import json
 from pathlib import Path

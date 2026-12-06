@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-# Author: Michael Thomason <mthomason@gmail.com>
-# Copyright (C) 2025 Michael Thomason, All rights reserved.
-# With hope and prayer I release this into the public domain.
-# I claim copyright, only to ensure its release into the public domain.
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
 
 from .moral_context import *
 from .moral_value import *
