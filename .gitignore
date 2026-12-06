@@ -12,3 +12,6 @@ __pycache__/
 # Local design and agent notes (not part of the project)
 docs/superpowers/
 .superpowers/
+
+# Local editor metadata
+.obsidian/
