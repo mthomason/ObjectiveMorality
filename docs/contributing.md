@@ -36,6 +36,7 @@ python3 -m morals
 - **A case.** Add a `MoralContext`, a JSON file, or a comparison. See [Add a case]({{ '/guides/add-a-case/' | relative_url }}).
 - **An engine.** Add a tradition with a verdict type, a rule, tests, and docs. See [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}).
 - **Documentation.** Fix an explanation, add an example, or improve a worked case. Every runnable example must be checked in under `docs/assets/examples/` and covered by a test.
+- **A translation.** Keep the Chinese and Spanish mirrors aligned with English, keep README translations in `translations/`, and refresh the generated labels and README blocks with `python3 -m scripts.generate_docs`.
 - **A test.** Add a regression case, a round-trip test, or a consistency check.
 - **A philosophical review.** Challenge a weight, a premise, or a proxy. Open an issue with the case and the reading it relies on.
 

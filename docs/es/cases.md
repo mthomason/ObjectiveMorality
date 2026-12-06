@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Casos éticos y veredictos de los modelos"
 description: "Compara ocho modelos éticos sobre comida, honestidad, caridad y las decisiones que toma un asistente de IA."
 permalink: /es/cases/

@@ -58,13 +58,18 @@ defaults:
         width: 1200
         height: 630
         alt: "Objective Morality — an ethics engine for AI agents"
+  # GitHub Pages builds the site with Jekyll 3.10, where a scope path with a
+  # trailing slash ("zh/") does not match the page path ("zh/index.md") and
+  # silently falls back to the root defaults. Keep these paths without a
+  # trailing slash. Every translated page also declares lang and locale in its
+  # front matter so the page's locale does not depend on this matching rule.
   - scope:
-      path: "zh/"
+      path: "zh"
     values:
       lang: zh-CN
       locale: zh_CN
   - scope:
-      path: "es/"
+      path: "es"
     values:
       lang: es-419
       locale: es_419

@@ -1,11 +1,13 @@
 ---
 layout: landing
-title: "Objective Morality (Moralidad objetiva)"
+lang: es-419
+locale: es_419
+title: "Moralidad objetiva (Objective Morality) — Un motor de ética para agentes de IA"
 description: "Compara ocho modelos éticos con el problema del tranvía y descubre cómo un agente de IA puede usar sus juicios para revisar una respuesta propuesta."
 permalink: /es/
 ---
 
-# ¿Qué juicio guía a un asistente de IA?
+# ¿De quién es el criterio que guía a un asistente de IA?
 
 Imagina que te piden explicar una respuesta de gran consecuencia que la IA de tu empresa le dio a alguien. «Le dijimos al modelo que fuera ético» deja una pregunta obvia: ¿qué principios aplicó y los habría aplicado si la persona hubiera formulado la pregunta de otra manera?
 
@@ -43,8 +45,8 @@ Un tranvía descontrolado está a punto de matar a cinco personas. Puedes desvia
 <table class="comparison">
   <thead><tr><th scope="col">Modelo</th><th scope="col">Tirar de la palanca</th><th scope="col">Empujar a la persona</th></tr></thead>
   <tbody>
-  {% for entry in site.data.trolley %}{% if entry[0] == 'Kantian' or entry[0] == 'Utilitarian' %}
-    <tr><th scope="row">{{ entry[0] }}</th><td>{{ entry[1].lever }}</td><td>{{ entry[1].bridge }}</td></tr>
+  {% for entry in site.data.trolley %}{% if entry[0] == 'Kantian' or entry[0] == 'Utilitarian' %}{% assign model_name = entry[0] %}{% assign lever_verdict = entry[1].lever %}{% assign bridge_verdict = entry[1].bridge %}
+    <tr><th scope="row">{% include localized-label.html kind="models" value=model_name %}</th><td>{% include localized-label.html kind="verdicts" value=lever_verdict %}</td><td>{% include localized-label.html kind="verdicts" value=bridge_verdict %}</td></tr>
   {% endif %}{% endfor %}
   </tbody>
 </table>
@@ -54,12 +56,12 @@ El modelo utilitarista (Utilitarian) obtiene el mismo beneficio neto positivo en
 <details>
 <summary>Compara los ocho modelos</summary>
 <table class="comparison">
-  <caption>Veredictos de los modelos en Python de Objective Morality</caption>
+  <caption>Veredictos de los modelos en Python de Moralidad objetiva (Objective Morality)</caption>
   <thead><tr><th scope="col">Marco</th><th scope="col">Tirar de la palanca</th><th scope="col">Empujar desde el puente</th></tr></thead>
   <tbody>
   {% for entry in site.data.trolley %}
-    {% assign verdict = entry[1] %}
-    <tr><th scope="row">{{ entry[0] }}<small>{% if verdict.lever == verdict.bridge %}Mismo veredicto{% else %}Cambia{% endif %}</small></th><td>{{ verdict.lever }}</td><td>{{ verdict.bridge }}</td></tr>
+    {% assign verdict = entry[1] %}{% assign model_name = entry[0] %}{% assign lever_verdict = verdict.lever %}{% assign bridge_verdict = verdict.bridge %}
+    <tr><th scope="row">{% include localized-label.html kind="models" value=model_name %}<small>{% if lever_verdict == bridge_verdict %}Mismo veredicto{% else %}Cambia{% endif %}</small></th><td>{% include localized-label.html kind="verdicts" value=lever_verdict %}</td><td>{% include localized-label.html kind="verdicts" value=bridge_verdict %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

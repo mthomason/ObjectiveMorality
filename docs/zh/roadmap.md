@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "路线图"
 description: "Objective Morality 已经发布的内容、接下来可能做的事，以及项目不会做的事。"
 permalink: /zh/roadmap/

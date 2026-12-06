@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Agregar un caso"
 description: "Agrega un caso mínimo, un caso completamente especificado y un caso solo JSON a Objective Morality."
 permalink: /es/guides/add-a-case/

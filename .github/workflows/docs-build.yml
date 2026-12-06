@@ -7,6 +7,9 @@ on:
   pull_request:
     paths:
       - "docs/**"
+      - "scripts/check_localized_site.py"
+      - "scripts/generate_docs.py"
+      - "scripts/localized_labels.py"
       - ".github/workflows/docs-build.yml"
   workflow_dispatch:
 
@@ -31,3 +34,9 @@ jobs:
         with:
           source: ./docs
           destination: ./docs/_site
+
+      # A working link is not enough: check the locale, selected menu item,
+      # self-canonical URL, and actual language destinations in the rendered
+      # production build.
+      - name: Check localized rendering
+        run: python3 scripts/check_localized_site.py docs/_site

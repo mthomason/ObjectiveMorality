@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "添加框架"
 description: "实现一个新的道德引擎，为它提供判断类型，并在运行器上注册它。"
 permalink: /zh/guides/add-a-framework/

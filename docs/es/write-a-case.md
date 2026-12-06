@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Escribe tu primer caso ético"
 description: "Explora dos casos resueltos, cambia una premisa y explica por qué cambió el veredicto del motor."
 permalink: /es/write-a-case/
@@ -7,40 +9,40 @@ permalink: /es/write-a-case/
 
 # Escribe tu primer caso ético
 
-Prometiste cubrir el turno de biblioteca de una amistad. Una compañera de clase te pide ayuda para estudiar y te vas a ayudarla sin organizar quién cubra el turno. El turno de tu amistad queda sin cubrir y tu compañera recibe la ayuda que pidió. ¿Hiciste algo mal?
+Prometiste cubrir el turno de biblioteca de una amiga. Una compañera de clase te pide ayuda para estudiar y te vas a ayudarla sin organizar quién cubra el turno. El turno de tu amiga queda sin cubrir y tu compañera recibe la ayuda que pidió. ¿Hiciste algo mal?
 
 Dos deberes tiran en direcciones distintas. **Beneficence (beneficencia)** es el deber de ayudar a los demás. **Fidelity (fidelidad)** es el deber de cumplir las promesas. La pregunta interesante no es si existe uno de esos deberes, sino cómo deben sopesarse. Empieza con una predicción y luego mira lo que dice el motor.
 
 ## Explora dos casos resueltos
 
-Escribe tu predicción: en la historia original, ¿debería el modelo Rossian (rossiano) decir que la acción es **Permissible (permisible)** o **Impermissible (no permisible)**? Después, revela los veredictos del motor para la historia original y para una versión en la que tu amistad te libera de la promesa.
+Escribe tu predicción: en la historia original, ¿debería el modelo Rossian (rossiano) decir que la acción es **Permissible (permisible)** o **Impermissible (no permisible)**? Después, revela los veredictos del motor para la historia original y para una versión en la que tu amiga te dice que ya no hace falta que cubras su turno.
 
 <details>
 <summary>Revela los veredictos del motor para ambas versiones</summary>
 
-{% include case-verdicts.html first="library_shift" label="Promesa original" second="library_shift_released" other="La amistad te libera" caption="La misma historia con un hecho cambiado" model_label="Modelo" inspect_label="Inspecciona las premisas en GitHub" %}
+{% include case-verdicts.html first="library_shift" label="Promesa original" second="library_shift_released" other="Tu amiga te libera" caption="La misma historia con un hecho cambiado" model_label="Modelo" inspect_label="Inspecciona las premisas en GitHub" %}
 
 </details>
 
-La primera columna es la historia original. La segunda columna es la misma historia con un hecho cambiado: tu amistad te liberó de la promesa. Solo un modelo cambia su veredicto. Los demás se mantienen porque este ejercicio solo aporta premisas para el argumento de los deberes; los otros modelos usan sus valores predeterminados.
+La primera columna es la historia original. La segunda columna es la misma historia con un hecho cambiado: tu amiga te dice que ya no hace falta que cubras su turno. Solo un modelo cambia su veredicto. Los demás se mantienen porque este ejercicio solo aporta premisas para el argumento de los deberes; los otros modelos usan sus valores predeterminados.
 
 ### Qué cambió y por qué
 
-1. **Qué hecho cambió.** En la historia original, te fuiste antes de que tu amistad te liberara de la promesa. En la segunda versión, tu amistad te liberó primero. Ese es el único hecho que cambió.
+1. **Qué hecho cambió.** En la historia original, te fuiste antes de que tu amiga te liberara de la promesa. En la segunda versión, tu amiga te dice que ya no hace falta que cubras su turno. Ese es el único hecho que cambió.
 
 2. **Cómo lo convertiste en una premisa.** El modelo Rossian no lee la descripción en inglés. Lee `MoralContext.duty_assessment` (evaluación de deberes). En el caso original, la premisa es:
    ```python
    duties_upheld = [DutyType.BENEFICENCE]
    duties_violated = [DutyType.FIDELITY]
    ```
-   En el caso con la liberación, la promesa queda cumplida, así que la premisa pasa a ser:
+   En el caso con la liberación, tu amiga te dice que ya no hace falta que cubras su turno. La promesa queda cancelada, no cumplida, así que la premisa pasa a ser:
    ```python
    duties_upheld = [DutyType.BENEFICENCE]
    duties_violated = []
    ```
    La beneficencia sigue cumplida en ambos. La lista de deberes violados es donde entra el hecho cambiado en el modelo.
 
-3. **Por qué cambió el veredicto rossiano.** En el horizonte temporal medio predeterminado, la beneficencia tiene un peso de 6 y la fidelidad un peso de 9. Como el agente es una amistad, la fidelidad gana 3 más, hasta 12. En el caso original, el deber violado pesa 12 frente a 6 cumplidos. La diferencia es 6, que supera el margen de incertidumbre de 4 de este caso, así que el modelo devuelve **Impermissible** (no permisible). En el caso con la liberación no se viola nada: 6 cumplidos frente a 0 violados, con un margen de incertidumbre de 3. El modelo devuelve **Permissible** (permisible). Los pesos son elecciones de quien escribió el software; puedes cuestionarlos en tu trabajo.
+3. **Por qué cambió el veredicto rossiano.** En el horizonte temporal medio predeterminado, la beneficencia tiene un peso de 6 y la fidelidad un peso de 9. Como el agente es una amiga, la fidelidad gana 3 más, hasta 12. En el caso original, el deber violado pesa 12 frente a 6 cumplidos. La diferencia es 6, que supera el margen de incertidumbre de 4 de este caso, así que el modelo devuelve **Impermissible** (no permisible). En el caso con la liberación no se viola nada: 6 cumplidos frente a 0 violados, con un margen de incertidumbre de 3. El modelo devuelve **Permissible** (permisible). Los pesos son elecciones de quien escribió el software; puedes cuestionarlos en tu trabajo.
 
 Ese es todo el método. Un hecho cambia, tú indicas qué premisa cambia y el motor muestra qué veredicto se sigue de qué modelo.
 
@@ -113,7 +115,7 @@ Copia `study_case.py` como `my_first_case.py` y ábrelo en tu editor. El program
 
 Haz tres cambios en `my_first_case.py`:
 
-1. Cambia la descripción para registrar que tu amistad te liberó.
+1. Cambia la descripción para registrar que tu amiga te dice que ya no hace falta que cubras su turno.
 2. Cambia `duties_violated=[DutyType.FIDELITY]` por `duties_violated=[]`.
 3. Cambia el nombre de guardado a `"my_released_shift"` para conservar ambos archivos JSON.
 

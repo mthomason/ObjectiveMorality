@@ -50,6 +50,8 @@ def test_every_english_page_has_both_translations() -> None:
 		for locale, _ in LOCALES:
 			translated = _read(f"{locale}/{target}")
 			assert "layout: landing" in translated
+			assert f"lang: {'zh-CN' if locale == 'zh' else 'es-419'}" in translated
+			assert f"locale: {'zh_CN' if locale == 'zh' else 'es_419'}" in translated
 			assert f"permalink: {target_permalink % locale}" in translated
 
 
@@ -62,7 +64,36 @@ def test_translated_pages_keep_code_and_generated_fragments() -> None:
 			for filename in INCLUDE_RELATIVE_RE.findall(english):
 				assert f"{{% include generated/examples/{filename}.txt %}}" in translated
 			for include in INCLUDE_GENERATED_RE.findall(english):
+				if include == "{% include generated/value-table.md %}":
+					continue
 				assert include in translated
+
+
+def test_translated_references_use_localized_value_tables() -> None:
+	for locale in ("zh", "es"):
+		text = _read(f"{locale}/reference.md")
+		assert f"{{% include generated/value-table.{locale}.md %}}" in text
+		assert "{% include generated/value-table.md %}" not in text
+
+
+def test_spanish_homepage_uses_the_reviewed_hook() -> None:
+	text = _read("es/index.md")
+	assert "# ¿De quién es el criterio que guía a un asistente de IA?" in text
+
+
+def test_spanish_library_shift_releases_the_promise() -> None:
+	text = _read("es/write-a-case.md")
+	assert "tu amiga te dice que ya no hace falta que cubras su turno" in text
+	assert "La promesa queda cancelada, no cumplida" in text
+	assert "la promesa queda cumplida" not in text
+
+
+def test_chinese_continent_uses_the_shared_gloss() -> None:
+	text = _read("zh/reference.md")
+	assert "Continent（自制）" in text
+	assert "Continent（节制）" not in text
+	labels = (DOCS / "_data" / "labels.yml").read_text(encoding="utf-8")
+	assert '"Continent": "自制"' in labels
 
 
 def test_translated_case_tables_supply_localized_labels() -> None:
@@ -99,6 +130,8 @@ def test_ui_data_covers_every_locale_and_key() -> None:
 	for locale in ("en-US:", "zh-CN:", "es-419:"):
 		assert locale in ui
 	for key in (
+		"site_name:",
+		"home_title:",
 		"skip:",
 		"primary_nav:",
 		"cases:",
@@ -151,18 +184,32 @@ def test_language_menu_styles_and_outside_click_behavior() -> None:
 
 def test_config_sets_language_defaults_for_the_mirrors() -> None:
 	config = _read("_config.yml")
-	assert 'path: "zh/"' in config
+	# Jekyll 3.10 does not match a directory scope with a trailing slash.
+	assert 'path: "zh"' in config
 	assert "lang: zh-CN" in config
-	assert 'path: "es/"' in config
+	assert 'path: "es"' in config
 	assert "lang: es-419" in config
+	assert 'path: "zh/"' not in config
+	assert 'path: "es/"' not in config
 
 
 def test_translated_readmes_are_navigable_and_complete() -> None:
 	for filename in ("README.zh-CN.md", "README.es.md"):
-		text = (ROOT / filename).read_text(encoding="utf-8")
-		assert "[English](README.md)" in text
+		text = (ROOT / "translations" / filename).read_text(encoding="utf-8")
+		assert "[English](../README.md)" in text
 		assert "<!-- BEGIN GENERATED: trolley -->" in text
 		assert "<!-- BEGIN GENERATED: first-case-code -->" in text
 		assert "<!-- BEGIN GENERATED: first-case-output -->" in text
 		assert "Rossian: Impermissible" in text
 		assert "Saved: moral_data/my_library_shift.json" in text
+
+
+def test_translated_readme_relative_links_resolve() -> None:
+	base = ROOT / "translations"
+	for filename in ("README.zh-CN.md", "README.es.md"):
+		text = (base / filename).read_text(encoding="utf-8")
+		for target in re.findall(r"\]\(([^)]+)\)", text):
+			if target.startswith(("http://", "https://", "#", "mailto:")):
+				continue
+			path = target.split("#", 1)[0]
+			assert (base / path).exists(), f"{filename}: missing {path}"

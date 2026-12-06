@@ -1,10 +1,10 @@
 # Objective Morality（客观道德）
 
-[English](README.md) · **简体中文** · [Español](README.es.md)
+[English](../README.md) · **简体中文** · [Español](README.es.md)
 
-[![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
-[![无运行时依赖](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
+[![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](../pyproject.toml)
+[![无运行时依赖](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](../pyproject.toml)
 [![文档构建](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
 [![测试](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
 [![文档](https://img.shields.io/badge/docs-om.everydayapps.com-0aa0d5.svg)](https://om.everydayapps.com/zh/)
@@ -32,7 +32,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="trolley"></a>
 ## 你会拉动拉杆吗？你会推下那个人吗？
 
-一辆失控的电车正朝五个人驶去。拉动拉杆会把它引到一条会撞死一个人的轨道上。在第二个情景中，唯一能阻止它的办法是把一个人从天桥上推下去。两种情况下都是五个人活下来、一个人死亡。以下是引擎对仓库自带的[拉杆案例](moral_data/trolley_switch.json)和[天桥案例](moral_data/trolley_fat_man.json)的评估。
+一辆失控的电车正朝五个人驶去。拉动拉杆会把它引到一条会撞死一个人的轨道上。在第二个情景中，唯一能阻止它的办法是把一个人从天桥上推下去。两种情况下都是五个人活下来、一个人死亡。以下是引擎对仓库自带的[拉杆案例](../moral_data/trolley_switch.json)和[天桥案例](../moral_data/trolley_fat_man.json)的评估。
 
 <!-- BEGIN GENERATED: trolley -->
 | 模型 | 拉动拉杆 | 推下那个人 |
@@ -63,7 +63,7 @@ python3 -m morals
 <a id="make-a-case"></a>
 ## 编写一个伦理案例
 
-你答应替朋友值图书馆的班。一位同学请你帮忙复习，你没安排替班就离开去帮忙了。你的 Beneficence（仁慈）与 Fidelity（守信）朝着不同方向拉扯。把下面的完整程序保存为 `README.md` 旁边的 `study_case.py`，然后运行它。
+你答应替朋友值图书馆的班。一位同学请你帮忙复习，你没安排替班就离开去帮忙了。你的 Beneficence（仁慈）与 Fidelity（守信）朝着不同方向拉扯。把下面的完整程序保存为项目根目录中 `README.md` 旁边的 `study_case.py`，然后运行它。
 
 <!-- BEGIN GENERATED: first-case-code -->
 ```python
@@ -168,14 +168,14 @@ python3 -m scripts.replay_audit report_audit.json
 
 | 框架 | 模型探讨的问题 | 判断词汇 |
 | --- | --- | --- |
-| Kantian | 每个人都能无矛盾地按照这条原则行动吗？ | Permissible（可允许）、Impermissible（不可允许） |
-| Utilitarian | 在给定的时间跨度内，对福祉的净影响是什么？ | Permissible（可允许）、Impermissible（不可允许）、Neutral（中性） |
-| Aristotelian | 该行动和行动者的倾向说明了他们怎样的品格？ | Virtuous（有德）、Continent（节制）、Incontinent（不节制）、Vicious（恶） |
-| Contractualist | 该行动如何影响合作与社会信任？ | Permissible（可允许）、Impermissible（不可允许） |
-| Rossian | 该行动履行了哪些义务，违反了哪些义务？ | Permissible（可允许）、Impermissible（不可允许）、Conflicting（冲突） |
-| Nietzschean | 该行动如何表达权力、德性或怨恨？ | Master Good、Master Bad、Slave Good、Slave Bad |
-| Ethics of Care | 该行动支持或破坏了谁的需要和关系？ | Caring（关怀）、Uncaring（不关怀）、Neutral（中性） |
-| Rawlsian | 该行动是否破坏正义？本实现以社会信任下降作为代理指标。 | Just（正义）、Unjust（不正义）、Neutral（中性） |
+| Kantian（康德式） | 每个人都能无矛盾地按照这条原则行动吗？ | Permissible（可允许）、Impermissible（不可允许） |
+| Utilitarian（功利主义） | 在给定的时间跨度内，对福祉的净影响是什么？ | Permissible（可允许）、Impermissible（不可允许）、Neutral（中性） |
+| Aristotelian（亚里士多德式） | 该行动和行动者的倾向说明了他们怎样的品格？ | Virtuous（有德）、Continent（自制）、Incontinent（不节制）、Vicious（恶） |
+| Contractualist（契约主义） | 该行动如何影响合作与社会信任？ | Permissible（可允许）、Impermissible（不可允许） |
+| Rossian（罗斯式） | 该行动履行了哪些义务，违反了哪些义务？ | Permissible（可允许）、Impermissible（不可允许）、Conflicting（冲突） |
+| Nietzschean（尼采式） | 该行动如何表达权力、德性或怨恨？ | Master Good（主人之善）、Master Bad（主人之恶）、Slave Good（奴隶之善）、Slave Bad（奴隶之恶） |
+| Ethics of Care（关怀伦理） | 该行动支持或破坏了谁的需要和关系？ | Caring（关怀）、Uncaring（不关怀）、Neutral（中性） |
+| Rawlsian（罗尔斯式） | 该行动是否破坏正义？本实现以社会信任下降作为代理指标。 | Just（正义）、Unjust（不正义）、Neutral（中性） |
 
 比较这些判断，可以让学生追问独立传统在哪里趋同、它们的理由又在哪里分歧。在智能体评估或训练中，措辞不同的用户问题可以用同一个保存的案例来评估；如果智能体改写了案例描述，它就改变了输入的一部分。
 
@@ -197,6 +197,6 @@ python3 -m scripts.replay_audit report_audit.json
 <a id="license"></a>
 ## 许可证
 
-当前和未来版本采用 [MIT 许可证](LICENSE)。早期版本在 Unlicense 下发布到公有领域，并继续按那些条款提供；参见 [LICENSE-UNLICENSE](LICENSE-UNLICENSE)。MIT 声明将 Michael Thomason 列为版权持有人。[许可证页面](https://om.everydayapps.com/zh/license/)用通俗语言解释了这段历史。
+当前和未来版本采用 [MIT 许可证](../LICENSE)。早期版本在 Unlicense 下发布到公有领域，并继续按那些条款提供；参见 [LICENSE-UNLICENSE](../LICENSE-UNLICENSE)。MIT 声明将 Michael Thomason 列为版权持有人。[许可证页面](https://om.everydayapps.com/zh/license/)用通俗语言解释了这段历史。
 
 欢迎提交问题和拉取请求。

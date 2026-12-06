@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "项目参考"
 description: "Objective Morality 的每一个部分：架构、数据模型、枚举、引擎、运行器、JSON、CLI、脚本、打包、扩展点、限制以及审计追踪。"
 permalink: /zh/reference/
@@ -181,9 +183,9 @@ print(manager.context_exists("library_shift"))
 
 ### 判断类型与核心映射 {#verdict-types-and-the-core-mapping}
 
-每个哲学判断都映射到三个核心值之一：`GOOD`、`BAD` 或 `NEUTRAL`。下面生成的表格通过调用每个判断自身的 `to_core()` 与 `moral_quality()` 方法产生。
+每个哲学判断都映射到三个核心值之一：`GOOD`、`BAD` 或 `NEUTRAL`。下面生成的表格通过调用每个判断自身的 `to_core()` 与 `moral_quality()` 方法产生。本表统一使用“自制”翻译亚里士多德的 Continent，指行动正确但欲望错误的自制状态。
 
-{% include generated/value-table.md %}
+{% include generated/value-table.zh.md %}
 
 ## 八种引擎 {#the-eight-engines}
 
@@ -228,7 +230,7 @@ print(manager.context_exists("library_shift"))
 5. 如果繁荣为正且合作不稳定 → 存在德性时返回 `CONTINENT`，否则返回 `INCONTINENT`。
 6. 如果繁荣为零 → 稳定时返回 `CONTINENT`，否则返回 `INCONTINENT`。
 
-**核心：** Virtuous（有德）`GOOD`；Vicious（恶毒）`BAD`；Continent（自制）与 Incontinent（不自制）`NEUTRAL`。
+**核心：** Virtuous（有德）`GOOD`；Vicious（恶）`BAD`；Continent（自制）与 Incontinent（不节制）`NEUTRAL`。
 
 ### Contractualist（契约主义） {#contractualist}
 

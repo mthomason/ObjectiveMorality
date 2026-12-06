@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Referencia del proyecto"
 description: "Cada parte de Objective Morality: arquitectura, modelo de datos, enumeraciones, motores, ejecutor, JSON, CLI, scripts, empaquetado, puntos de extensión, limitaciones y rastro de auditoría."
 permalink: /es/reference/
@@ -183,7 +185,7 @@ El motor usa enumeraciones en lugar de cadenas sueltas para que un deber o una r
 
 Cada veredicto filosófico se asigna a uno de tres valores centrales: `GOOD`, `BAD` o `NEUTRAL`. La tabla generada a continuación se produce llamando a los métodos `to_core()` y `moral_quality()` de cada veredicto.
 
-{% include generated/value-table.md %}
+{% include generated/value-table.es.md %}
 
 ## Los ocho motores {#the-eight-engines}
 
@@ -270,7 +272,7 @@ Cada motor hereda de `MoralEngine` e implementa `evaluate(action: str, context: 
 
 **Núcleo:** Permissible `GOOD`, Impermissible `BAD`, Conflicting `NEUTRAL`.
 
-**Ejemplo desarrollado:** En el caso original del turno de biblioteca, la beneficencia pesa 6 y la fidelidad pesa 9 + 3 por la amistad = 12. La diferencia es 6; el umbral es 4, así que gana el lado violado y el veredicto es Impermissible. Cuando el amigo te libera, la lista de violados está vacía: 6 contra 0, umbral 3, así que el veredicto es Permissible.
+**Ejemplo desarrollado:** En el caso original del turno de biblioteca, la beneficencia pesa 6 y la fidelidad pesa 9 + 3 por la amistad = 12. La diferencia es 6; el umbral es 4, así que gana el lado violado y el veredicto es Impermissible. Cuando tu amiga te dice que ya no hace falta que cubras su turno, la lista de violados está vacía: 6 contra 0, umbral 3, así que el veredicto es Permissible.
 
 ### Nietzschean (nietzscheano) {#nietzschean}
 

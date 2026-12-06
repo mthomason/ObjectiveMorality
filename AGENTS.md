@@ -39,6 +39,7 @@ The original engine and documentation were **written by hand, with love, by Mich
 - `moral_data/` — bundled JSON cases.
 - `scripts/` — generators, catalog, checks, replay CLI.
 - `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`.
+- `translations/` — Simplified Chinese and Spanish READMEs. Their generated blocks are maintained by `scripts.generate_docs`.
 - `tests/` — pytest suite and the pre-change verdict fixture.
 - `docs/superpowers/` — local design and plan notes, git-ignored and excluded from Jekyll. Never commit it.
 
@@ -71,7 +72,8 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 
 - **Hook first, jargon later.** The README and homepage lead with the question, the trolley comparison, and the two starting paths. The reference page carries the detail.
 - **Complete samples.** A runnable sample includes imports, the call, and the expected output. Put it in `docs/assets/examples/`; include it with `include_relative`; generate its output.
-- **Generated blocks.** README regions use `<!-- BEGIN GENERATED: name -->` and `<!-- END GENERATED: name -->`. Never edit inside them by hand; run `python3 -m scripts.generate_docs`.
+- **Generated blocks.** README regions use `<!-- BEGIN GENERATED: name -->` and `<!-- END GENERATED: name -->`. Never edit inside them by hand; run `python3 -m scripts.generate_docs`. The translated READMEs live in `translations/` and use the same markers.
+- **Localization.** English pages live at the site root; translated pages mirror them under `zh/` and `es/`. Every translated page declares `lang` and `locale` in its front matter. Display glosses come from the generated `docs/_data/labels.yml`. Keep canonical code, enum values, JSON keys, case inputs, and generated output in English.
 - **Jekyll.** New pages use `layout: landing` and a stable `permalink`. Guide sources live at the `docs/` root so `include_relative assets/...` works. Add header or footer links and a page test.
 - **Accessibility.** Use real headings, table headers, alt text, and readable contrast in both the light and dark themes.
 - **Voice.** Plain, specific, and honest about what the engine does not do. Do not claim objectivity as moral truth or call a proxy the thing itself.
@@ -84,6 +86,7 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 - Every new engine gets a test for each return value and a test for the default registry order.
 - Every example runs in a temporary directory whose path contains a space.
 - `generate_docs --check` must pass; it is the guard against stale docs.
+- The Pages build runs `scripts/check_localized_site.py` after building, which checks the rendered HTML language, selected language, localized header, self-canonical URL, and reciprocal equivalent-language links for every translated page.
 - The pre-change verdict fixture is the regression gate.
 
 ## Git

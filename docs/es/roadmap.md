@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Hoja de ruta"
 description: "Lo que Objective Morality ya publicó, lo que podría venir después y lo que el proyecto no hará."
 permalink: /es/roadmap/

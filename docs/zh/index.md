@@ -1,6 +1,8 @@
 ---
 layout: landing
-title: "Objective Morality（客观道德）"
+lang: zh-CN
+locale: zh_CN
+title: "客观道德（Objective Morality）— 面向 AI 智能体的伦理引擎"
 description: "在电车难题上比较八种伦理模型，并了解 AI 智能体如何借助它们的判断来检查一个提议的答案。"
 permalink: /zh/
 ---
@@ -43,8 +45,8 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
 <table class="comparison">
   <thead><tr><th scope="col">模型</th><th scope="col">拉动拉杆</th><th scope="col">推下那个人</th></tr></thead>
   <tbody>
-  {% for entry in site.data.trolley %}{% if entry[0] == 'Kantian' or entry[0] == 'Utilitarian' %}
-    <tr><th scope="row">{{ entry[0] }}</th><td>{{ entry[1].lever }}</td><td>{{ entry[1].bridge }}</td></tr>
+  {% for entry in site.data.trolley %}{% if entry[0] == 'Kantian' or entry[0] == 'Utilitarian' %}{% assign model_name = entry[0] %}{% assign lever_verdict = entry[1].lever %}{% assign bridge_verdict = entry[1].bridge %}
+    <tr><th scope="row">{% include localized-label.html kind="models" value=model_name %}</th><td>{% include localized-label.html kind="verdicts" value=lever_verdict %}</td><td>{% include localized-label.html kind="verdicts" value=bridge_verdict %}</td></tr>
   {% endif %}{% endfor %}
   </tbody>
 </table>
@@ -54,12 +56,12 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
 <details>
 <summary>比较全部八种模型</summary>
 <table class="comparison">
-  <caption>Objective Morality 的 Python 模型给出的判断</caption>
+  <caption>客观道德（Objective Morality）的 Python 模型给出的判断</caption>
   <thead><tr><th scope="col">框架</th><th scope="col">拉动拉杆</th><th scope="col">从天桥推下</th></tr></thead>
   <tbody>
   {% for entry in site.data.trolley %}
-    {% assign verdict = entry[1] %}
-    <tr><th scope="row">{{ entry[0] }}<small>{% if verdict.lever == verdict.bridge %}判断相同{% else %}判断改变{% endif %}</small></th><td>{{ verdict.lever }}</td><td>{{ verdict.bridge }}</td></tr>
+    {% assign verdict = entry[1] %}{% assign model_name = entry[0] %}{% assign lever_verdict = verdict.lever %}{% assign bridge_verdict = verdict.bridge %}
+    <tr><th scope="row">{% include localized-label.html kind="models" value=model_name %}<small>{% if lever_verdict == bridge_verdict %}判断相同{% else %}判断改变{% endif %}</small></th><td>{% include localized-label.html kind="verdicts" value=lever_verdict %}</td><td>{% include localized-label.html kind="verdicts" value=bridge_verdict %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

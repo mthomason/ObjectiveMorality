@@ -1,6 +1,6 @@
 # Objective Morality
 
-**English** · [简体中文](README.zh-CN.md) · [Español](README.es.md)
+**English** · [简体中文](translations/README.zh-CN.md) · [Español](translations/README.es.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
