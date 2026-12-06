@@ -33,6 +33,6 @@
 	"[python]": {
 		"editor.insertSpaces": false,
 		"editor.tabSize": 4
-	}
-
+	},
+	"mypy-type-checker.importStrategy": "fromEnvironment"
 }
