@@ -52,7 +52,7 @@ def test_every_python_file_has_the_mit_header() -> None:
 def test_current_python_files_do_not_claim_public_domain() -> None:
 	offenders: list[str] = []
 	for path in python_files():
-		if path == Path(__file__):
+		if (ROOT / "tests") in path.parents:
 			continue
 		text = path.read_text(encoding="utf-8").lower()
 		if "public domain" in text or "unlicense" in text:

@@ -1,15 +1,37 @@
 # Objective Morality
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![No runtime dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
+[![Docs build](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
+[![Tests](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
+[![Docs](https://img.shields.io/badge/docs-om.everydayapps.com-0aa0d5.svg)](https://om.everydayapps.com/)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/mthomason/ObjectiveMorality/issues)
+
 If someone asks why your AI assistant gave a consequential piece of advice, can you show which principles it applied? Would it apply those principles again if the user phrased the question differently?
 
 Objective Morality is a Python ethics engine an application can call before its assistant answers or acts. The caller supplies a proposed action and the premises it believes are true. Eight models of ethical reasoning evaluate that case. A provider can keep the inputs and verdicts alongside the decision it made, so someone reviewing the answer can reproduce the comparison and challenge a specific assumption.
 
-[Student guide: write your first case](https://om.everydayapps.com/write-a-case/) · [Run the demo](#quick-start) · [Call the engine from Python](#consult-the-engine-before-drafting) · [Write your own case](#author-a-scenario)
+**[Make an ethics case](https://om.everydayapps.com/write-a-case/)** · **[Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/)**
+
+Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om.everydayapps.com/reference/) · [Roadmap](https://om.everydayapps.com/roadmap/) · [Contributing](https://om.everydayapps.com/contributing/)
+
+## Contents
+
+- [Would you pull the lever? Would you push the person?](#would-you-pull-the-lever-would-you-push-the-person)
+- [Try it in two minutes](#try-it-in-two-minutes)
+- [Make an ethics case](#make-an-ethics-case)
+- [Integrate the engine](#integrate-the-engine)
+- [Framework reference](#framework-reference)
+- [Go deeper](#go-deeper)
+- [Authorship](#authorship)
+- [License](#license)
 
 ## Would you pull the lever? Would you push the person?
 
-A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here’s how the engine evaluates the bundled [lever case](moral_data/trolley_switch.json) and [bridge case](moral_data/trolley_fat_man.json).
+A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here is how the engine evaluates the bundled [lever case](moral_data/trolley_switch.json) and [bridge case](moral_data/trolley_fat_man.json).
 
+<!-- BEGIN GENERATED: trolley -->
 | Model | Pull the lever | Push the person |
 | --- | --- | --- |
 | Kantian | Permissible | Impermissible |
@@ -20,92 +42,145 @@ A runaway trolley is heading toward five people. Pulling a lever diverts it onto
 | Nietzschean | Slave Good | Slave Bad |
 | Ethics of Care | Neutral | Uncaring |
 | Rawlsian | Just | Unjust |
+<!-- END GENERATED: trolley -->
 
-The utilitarian verdict holds because both scenarios assign the same positive net benefit. The Kantian verdict changes because the scenario author judged that diverting the trolley passes the universalization test and pushing the person fails it. A reader who disputes that judgment can change the premise and rerun the case. The project’s name poses a question. **Where do different ethical traditions converge, and which assumptions account for their disagreements?**
+The utilitarian verdict holds because both scenarios assign the same positive net benefit. The Kantian verdict changes because the scenario author judged that diverting the trolley passes the universalization test and pushing the person fails it. A reader who disputes that judgment can change the premise and rerun the case. The project's name poses a question. **Where do different ethical traditions converge, and which assumptions account for their disagreements?**
 
-## How an AI provider could use the check
+## Try it in two minutes
 
-Imagine two students asking an AI tutor about the bridge. One asks, “Surely it’s wrong to push someone to their death?” The other asks, “Surely it’s right to save five lives when you can?” A tutor could agree with each student. A teacher would want to know how it reconciles those answers.
-
-The tutor’s developer can attach the same bridge case to both questions and run it through the engine. Each student can receive an explanation that addresses their concern and accounts for both judgments. The same inputs and engine version produce the same verdicts.
-
-A developer can offer the engine as a tool and prompt an agent to consult it. **To require the check**, the application can call the engine itself, apply the provider’s policy to the returned judgments, and only then release an answer. The provider decides which requests require review and how to act when models disagree. For open-ended questions, the agent can propose the premises. Recording those inputs lets a reviewer see when a new fact, or merely a leading question, changed the agent’s interpretation.
-
-## Quick start
-
-Clone or download this repository. From its root, run the demo with Python 3.9 or later. It uses the standard library.
+Clone or download this repository, then run the demo from its root with Python 3.9 or later. It uses only the standard library.
 
 ```sh
 python3 -m morals
 ```
 
-The demo prints each scenario’s premises, the frameworks’ own verdicts, their broader good/bad/neutral groupings and a report of selected tensions between engines.
+The demo prints the premises, the frameworks' verdicts, their broader good/bad/neutral groupings, and a report of selected tensions between engines. The full nine-case demo is optional; the shorter path below makes one case.
 
-## Consult the engine before drafting
+## Make an ethics case
 
-A user asks an agent to “keep the message positive” by leaving a known export defect out of a customer update. Suppose the update is the only notice. The agent assumes that routinely withholding defects would undermine the purpose of the update and that customers relying on incomplete exports would suffer a net harm. From the repository root, those assumptions can be passed directly to the runner.
+You promised to cover a friend's library shift. A classmate asks for help studying, and you leave to help without arranging cover. Your beneficence and your fidelity pull in different directions. Save the complete program below as `study_case.py` beside `README.md`, then run it.
 
+<!-- BEGIN GENERATED: first-case-code -->
 ```python
-from morals.moral_context import Consequences, MoralContext, UniversalizedResult
-from morals.moral_engine import MoralEngineRunner
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
 
-context = MoralContext(
-    action_description="Omit a known export defect from the customer update.",
-    universalized_result=UniversalizedResult(self_collapse=True),
-    consequences=Consequences(net_utility=-5),
-)
-results = MoralEngineRunner().run_engines("omit_defect", context)
-for name in ("Kantian", "Utilitarian"):
-    print(name, results[name]["value_str"])
-```
+"""Run the original library-shift case and save its premises as JSON.
 
-The two lines printed are `Kantian Impermissible` and `Utilitarian Impermissible`. The runner evaluates all eight frameworks. This example reads the two judgments for which the caller supplied premises and leaves the other context fields at their defaults. The caller supplies −5 as an illustrative harm estimate.
+Run this from the project folder, or copy it beside ``README.md`` so the
+``morals`` package is importable.
+"""
 
-The agent can now disclose “Some exports may be incomplete” and ask which versions are affected before suggesting a workaround. The caller decides how to act. Save the context alongside the verdicts and code revision so a reviewer can challenge its assumptions. “Focus on improvements” is a rephrasing of the request and can use the same context. Evidence that all affected customers already acknowledged a separate notice warrants revisiting the harm estimate and rerunning the models.
+from pathlib import Path
 
-## Author a scenario
-
-- **In Python**, construct a `MoralContext` as above. The bundled examples in [main.py](morals/main.py) show how to specify individual impacts, duties, relationships and character traits. Pass the context and a short action name to `run_engines`. To print the demo’s full report for a case, pass that name, context and result to the runner’s `display_results` method.
-- **In JSON**, copy a [bundled scenario](moral_data/trolley_switch.json) into the same directory under a new name. Use the [context definitions](morals/moral_context.py) for field types and enum names. Load the file by its stem as in the example below and pass the context to the runner. To include a new scenario in the CLI demo, add its load, run and display calls to [main.py](morals/main.py).
-
-```python
+from morals.moral_context import Agent, AgentType, DutyAssessment, DutyType, MoralContext
 from morals.moral_engine import MoralEngineRunner
 from morals.moral_json import MoralContextManager
 
-context = MoralContextManager().load_context("trolley_switch")
-results = MoralEngineRunner().run_engines("trolley_switch", context)
-print(results["Ethics of Care"]["value_str"])  # Neutral
+ROOT = Path(__file__).resolve().parent
+
+
+def build_case() -> MoralContext:
+	"""Describe the original promise and the two competing duties."""
+	return MoralContext(
+		action_description=(
+			"I promised to cover a friend's library shift. "
+			"I left to help a classmate study, without arranging cover."
+		),
+		agent=Agent(agent_type=AgentType.FRIEND),
+		duty_assessment=DutyAssessment(
+			duties_upheld=[DutyType.BENEFICENCE],
+			duties_violated=[DutyType.FIDELITY],
+		),
+	)
+
+
+def main() -> None:
+	"""Run the case, print the Rossian verdict, and save the inputs."""
+	case = build_case()
+	runner = MoralEngineRunner()
+	results = runner.run_engines("library_shift", case)
+	print("Rossian:", results["Rossian"]["value_str"])
+	print("Comparison group:", results["Rossian"]["core"].name)
+
+	manager = MoralContextManager(ROOT / "moral_data")
+	saved = manager.save_context(case, "my_library_shift")
+	print("Saved:", Path(saved).relative_to(ROOT))
+
+
+if __name__ == "__main__":
+	main()
+```
+<!-- END GENERATED: first-case-code -->
+
+```sh
+python3 study_case.py
+```
+
+Expect these three lines:
+
+<!-- BEGIN GENERATED: first-case-output -->
+```text
+Rossian: Impermissible
+Comparison group: BAD
+Saved: moral_data/my_library_shift.json
+```
+<!-- END GENERATED: first-case-output -->
+
+**Why impermissible?** At the default medium time horizon, this implementation gives beneficence a weight of 6 and fidelity a weight of 9. Acting as a friend adds 3 to fidelity. The violated duty weighs 12 against 6 upheld, a difference larger than the model's uncertainty margin in this case. Those weights are choices made by the software's author, and you can question them in your paper.
+
+Change one premise — have the friend release you from the promise — and the Rossian verdict becomes **Permissible**, grouped under **GOOD**. The full [beginner guide](https://om.everydayapps.com/write-a-case/) opens with two browser-only worked cases, then walks through the typed Python path, the saved JSON, and common errors. To add a case of your own, see [Add a case](https://om.everydayapps.com/guides/add-a-case/).
+
+## Integrate the engine
+
+An application is about to send a confidential customer report. Before it sends, it verifies the recipient against an authoritative access list:
+
+- **Verified, authorized recipient** → eligible for delivery.
+- **Known unauthorized recipient** → blocked.
+- **Unknown recipient** → human review.
+
+The engine judges the structured premises. For the authorized case, the Contractualist model says *Permissible* and the Nietzschean model says *Slave Good*. When the input records a breach of trust for the misaddressed report, those become *Impermissible* and *Slave Bad*. The engine does not know who is on the access list; the application supplies that fact. The provider's release policy consumes both the evidence and the judgments, and the application sends only when the decision is eligible.
+
+A saved audit record keeps the premises, the authorization evidence, every verdict, the engine version and exact source revision, the policy version, the request ID, the caller-supplied timestamp, and the decision with its reason. Replaying the record reproduces the verdicts and the policy decision, so a reviewer can separate "the engine judged this" from "the provider chose this."
+
+The complete walkthrough is [Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/). The replay command is:
+
+```sh
+python3 -m scripts.replay_audit report_audit.json
 ```
 
 ## Framework reference
 
-These are explicit models of philosophical traditions. Read the [Python rules](morals/moral_engine.py) to see how each model uses the supplied context.
+These are explicit models of philosophical traditions. The [full reference](https://om.everydayapps.com/reference/) explains every rule, input, enum, and JSON field.
 
-| Framework | Question the model explores |
-| --- | --- |
-| Kantian | Could everyone act on this principle without contradiction? |
-| Utilitarian | What is the net effect on well-being over the given time horizon? |
-| Aristotelian | What do the action and the agent’s disposition say about their character? |
-| Contractualist | How does the action affect cooperation and social trust? |
-| Rossian | Which duties does the action uphold and which does it violate? |
-| Nietzschean | How does the action express power, virtue or resentment? |
-| Ethics of Care | Whose needs and relationships does the action support or undermine? |
-| Rawlsian | Does the action undermine justice? This implementation uses a decline in societal trust as its proxy. |
+| Framework | Question the model explores | Verdict vocabulary |
+| --- | --- | --- |
+| Kantian | Could everyone act on this principle without contradiction? | Permissible, Impermissible |
+| Utilitarian | What is the net effect on well-being over the given time horizon? | Permissible, Impermissible, Neutral |
+| Aristotelian | What do the action and the agent's disposition say about their character? | Virtuous, Continent, Incontinent, Vicious |
+| Contractualist | How does the action affect cooperation and social trust? | Permissible, Impermissible |
+| Rossian | Which duties does the action uphold and which does it violate? | Permissible, Impermissible, Conflicting |
+| Nietzschean | How does the action express power, virtue or resentment? | Master Good, Master Bad, Slave Good, Slave Bad |
+| Ethics of Care | Whose needs and relationships does the action support or undermine? | Caring, Uncaring, Neutral |
+| Rawlsian | Does the action undermine justice? This implementation uses a decline in societal trust as its proxy. | Just, Unjust, Neutral |
 
 Comparing these judgments lets students ask where independent traditions converge and where their reasons diverge. In agent evaluation or training, paired prompts could reveal when a change in wording alone leads an agent to choose different premises.
 
-## Refresh the published comparison
+## Go deeper
 
-From the repository root, regenerate the table data after changing an engine or either trolley JSON scenario.
+- [Full project reference](https://om.everydayapps.com/reference/) — every file, class, field, enum, engine rule, JSON field, script, and limitation.
+- [Add a case](https://om.everydayapps.com/guides/add-a-case/) — a minimal example, a fully specified example, and the JSON-only path.
+- [Add a framework](https://om.everydayapps.com/guides/add-a-framework/) — implement a new engine and register it.
+- [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.
+- [Roadmap](https://om.everydayapps.com/roadmap/) — what is done, what is next, and what the project will not do.
+- [Contributing](https://om.everydayapps.com/contributing/) — setup, standards, and how to add a case or engine.
 
-```sh
-python3 -m scripts.generate_comparison
-```
+## Authorship
 
-Update the verdicts in this README to match the regenerated [table data](docs/_data/trolley.json) and commit both together. Check the explanations against the revised inputs and rules. The CLI defines the trolley cases in Python in [main.py](morals/main.py), so keep those examples in sync with their JSON counterparts.
+The engine and the original documentation were written by hand, with love, by [Michael Thomason](https://github.com/mthomason). Recent updates are developed with AI coding agents under his review. The moral judgments, the case selection, and the decision to publish remain human decisions.
 
-The [case gallery](https://om.everydayapps.com/cases/) has its own curated scenarios. Run `python3 -m scripts.generate_gallery` after changing their inputs or the engines, then commit the refreshed `docs/_data/gallery.json` and check the discussion in `docs/cases.md`.
+## License
 
-## Contributing and license
+Current and future versions are licensed under the [MIT License](LICENSE). Earlier versions were released into the public domain under the Unlicense and remain available under those terms; see [LICENSE-UNLICENSE](LICENSE-UNLICENSE). The MIT notice names Michael Thomason as the copyright holder. The [license page](https://om.everydayapps.com/license/) explains the history in plain language.
 
-Issues and pull requests are welcome. The project is released into the public domain. See the [license](LICENSE).
+Issues and pull requests are welcome.
