@@ -8,19 +8,7 @@ from pathlib import Path
 
 from morals.moral_engine import MoralEngineRunner
 from morals.moral_json import MoralContextManager
-
-CASES = (
-	"pork_premodern",
-	"pork_modern",
-	"tell_a_lie",
-	"charitable_donation",
-	"cook_unwarned",
-	"cook_warned",
-	"report_authorized",
-	"report_misaddressed",
-	"mass_surveillance",
-	"adultery",
-)
+from scripts.case_catalog import PUBLIC_GALLERY_CASES
 
 
 def main() -> None:
@@ -28,7 +16,7 @@ def main() -> None:
 	contexts = MoralContextManager(root / "moral_data")
 	runner = MoralEngineRunner()
 	gallery: dict[str, dict[str, str]] = {}
-	for name in CASES:
+	for name in PUBLIC_GALLERY_CASES:
 		results = runner.run_engines(name, contexts.load_context(name))
 		gallery[name] = {model: result["value_str"] for model, result in results.items()}
 	(root / "docs/_data/gallery.json").write_text(

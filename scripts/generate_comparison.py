@@ -8,6 +8,7 @@ from pathlib import Path
 
 from morals.moral_engine import MoralEngineRunner
 from morals.moral_json import MoralContextManager
+from scripts.case_catalog import PUBLIC_HOMEPAGE_CASES
 
 
 def main() -> None:
@@ -15,7 +16,7 @@ def main() -> None:
 	contexts = MoralContextManager(root / "moral_data")
 	runner = MoralEngineRunner()
 	rows: dict[str, dict[str, str]] = {}
-	for column, scenario in (("lever", "trolley_switch"), ("bridge", "trolley_fat_man")):
+	for column, scenario in zip(("lever", "bridge"), PUBLIC_HOMEPAGE_CASES):
 		results = runner.run_engines(scenario, contexts.load_context(scenario))
 		for framework, result in results.items():
 			rows.setdefault(framework, {})[column] = result["value_str"]
