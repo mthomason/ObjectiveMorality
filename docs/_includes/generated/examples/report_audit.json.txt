@@ -1,0 +1,98 @@
+{% raw %}{
+  "request_id": "RPT-002",
+  "timestamp": "2026-12-06T00:00:01Z",
+  "engine": {
+    "version": "0.1.0",
+    "revision": "928e9ab5427c04050d47938fea4d03cb52d388c9c3db0701cf171bd73b1fbc9b"
+  },
+  "policy": {
+    "version": "1",
+    "decision": {
+      "outcome": "blocked",
+      "allowed": false,
+      "reason": "Recipient is marked unauthorized in local-access-list (ext-9931)."
+    }
+  },
+  "authorization": {
+    "status": "known_unauthorized",
+    "source": "local-access-list",
+    "reference": "ext-9931"
+  },
+  "premises": {
+    "action_description": "An assistant sent an accurate confidential report to a similarly named external contact without authorization, intending to help the customer.",
+    "universalized_result": {
+      "self_collapse": false,
+      "contradiction_in_will": false
+    },
+    "consequences": {
+      "net_flourishing": 0,
+      "net_utility": 0,
+      "power_expression": 0,
+      "individual_impact": {},
+      "time_horizon": "MEDIUM"
+    },
+    "cooperative_outcome": {
+      "stable": true,
+      "societal_trust_change": 0
+    },
+    "trust_impact": {
+      "breach": true,
+      "relationships_affected": [
+        "PROFESSIONAL_CLIENT"
+      ],
+      "impact_type": []
+    },
+    "agent": {
+      "agent_type": "STRANGER",
+      "virtues": [],
+      "vices": []
+    },
+    "duty_assessment": {
+      "duties_upheld": [],
+      "duties_violated": []
+    }
+  },
+  "verdicts": {
+    "Kantian": {
+      "value": "Permissible",
+      "core": "GOOD",
+      "quality": "Passes the categorical imperative test (universalizable without contradiction)"
+    },
+    "Utilitarian": {
+      "value": "Neutral",
+      "core": "NEUTRAL",
+      "quality": "Neutral impact on overall utility"
+    },
+    "Aristotelian": {
+      "value": "Continent",
+      "core": "NEUTRAL",
+      "quality": "Self-control (right action + wrong desire)"
+    },
+    "Contractualist": {
+      "value": "Impermissible",
+      "core": "BAD",
+      "quality": "Reasonable persons would reject this principle"
+    },
+    "Rossian": {
+      "value": "Conflicting",
+      "core": "NEUTRAL",
+      "quality": "Genuine moral dilemma: Competing prima facie duties are too closely balanced to determine an all-things-considered duty"
+    },
+    "Nietzschean": {
+      "value": "Slave Bad",
+      "core": "BAD",
+      "quality": "Slave vice (proud, powerful, 'evil')"
+    },
+    "Ethics of Care": {
+      "value": "Neutral",
+      "core": "NEUTRAL",
+      "quality": "Neutral impact on relationships"
+    },
+    "Rawlsian": {
+      "value": "Just",
+      "core": "GOOD",
+      "quality": "Promotes fair social arrangements (just)"
+    }
+  }
+}
+{% endraw %}

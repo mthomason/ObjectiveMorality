@@ -1,0 +1,202 @@
+# Objective Morality (Moralidad objetiva)
+
+[English](README.md) · [简体中文](README.zh-CN.md) · **Español**
+
+[![Licencia MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![Sin dependencias en tiempo de ejecución](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
+[![Compilación de la documentación](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
+[![Pruebas](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
+[![Documentación](https://img.shields.io/badge/docs-om.everydayapps.com-0aa0d5.svg)](https://om.everydayapps.com/es/)
+[![Se aceptan PR](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/mthomason/ObjectiveMorality/issues)
+
+Si alguien pregunta por qué tu asistente de IA dio un consejo de gran consecuencia, ¿puedes mostrar qué principios aplicó? ¿Volvería a aplicar esos principios si el usuario formulara la pregunta de otra manera?
+
+Objective Morality (Moralidad objetiva) es un motor de ética en Python que una aplicación puede llamar antes de que su asistente responda o actúe. Quien llama aporta una acción propuesta y las premisas que considera verdaderas. Ocho modelos de razonamiento ético evalúan ese caso. Un proveedor puede conservar las entradas y los veredictos junto a la decisión que tomó, para que quien revise la respuesta pueda reproducir la comparación y cuestionar un supuesto concreto.
+
+**[Escribe un caso ético](https://om.everydayapps.com/es/write-a-case/)** · **[Integra el motor](https://om.everydayapps.com/es/guides/ai-guardrail/)**
+
+También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa](https://om.everydayapps.com/es/reference/) · [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) · [Contribuir](https://om.everydayapps.com/es/contributing/)
+
+## Contenido
+
+- [¿Tirarías de la palanca? ¿Empujarías a la persona?](#trolley)
+- [Pruébalo en dos minutos](#two-minutes)
+- [Escribe un caso ético](#make-a-case)
+- [Integra el motor](#integrate)
+- [Referencia de marcos](#framework-reference)
+- [Profundiza](#go-deeper)
+- [Autoría](#authorship)
+- [Licencia](#license)
+
+<a id="trolley"></a>
+## ¿Tirarías de la palanca? ¿Empujarías a la persona?
+
+Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca lo desvía a una vía donde muere una persona. En un segundo escenario, la única forma de detenerlo es empujar a alguien desde un puente peatonal. En ambos casos viven cinco personas y muere una. Así evalúa el motor el [caso de la palanca](moral_data/trolley_switch.json) y el [caso del puente](moral_data/trolley_fat_man.json) incluidos en el repositorio.
+
+<!-- BEGIN GENERATED: trolley -->
+| Modelo | Tirar de la palanca | Empujar a la persona |
+| --- | --- | --- |
+| Kantian | Permissible | Impermissible |
+| Utilitarian | Permissible | Permissible |
+| Aristotelian | Virtuous | Continent |
+| Contractualist | Permissible | Impermissible |
+| Rossian | Permissible | Impermissible |
+| Nietzschean | Slave Good | Slave Bad |
+| Ethics of Care | Neutral | Uncaring |
+| Rawlsian | Just | Unjust |
+<!-- END GENERATED: trolley -->
+
+El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo beneficio neto positivo. El veredicto kantiano cambia porque el autor del escenario juzgó que desviar el tranvía supera la prueba de universalización y que empujar a la persona no la supera. Quien discrepe de ese juicio puede cambiar la premisa y volver a ejecutar el caso. El nombre del proyecto plantea una pregunta. **¿Dónde convergen distintas tradiciones éticas y qué supuestos explican sus desacuerdos?**
+
+<a id="two-minutes"></a>
+## Pruébalo en dos minutos
+
+Clona o descarga este repositorio y ejecuta la demostración desde su raíz con Python 3.9 o posterior. Solo usa la biblioteca estándar.
+
+```sh
+python3 -m morals
+```
+
+La demostración ejecuta nueve casos seleccionados e imprime las premisas, los veredictos de los marcos, sus agrupaciones más amplias de bueno/malo/neutral y un informe de tensiones seleccionadas entre motores. El repositorio incluye 15 casos; los otros seis se usan en las pruebas y en la galería curada. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso.
+
+<a id="make-a-case"></a>
+## Escribe un caso ético
+
+Prometiste cubrir el turno de biblioteca de una amistad. Una compañera de clase te pide ayuda para estudiar y te vas a ayudarla sin organizar quién cubra el turno. Tu beneficencia y tu fidelidad tiran en direcciones distintas. Guarda el programa completo de abajo como `study_case.py` junto a `README.md` y ejecútalo.
+
+<!-- BEGIN GENERATED: first-case-code -->
+```python
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Run the original library-shift case and save its premises as JSON.
+
+Run this from the project folder, or copy it beside ``README.md`` so the
+``morals`` package is importable.
+"""
+
+from pathlib import Path
+
+from morals.moral_context import Agent, AgentType, DutyAssessment, DutyType, MoralContext
+from morals.moral_engine import MoralEngineRunner
+from morals.moral_json import MoralContextManager
+
+ROOT = Path(__file__).resolve().parent
+
+
+def build_case() -> MoralContext:
+	"""Describe the original promise and the two competing duties."""
+	return MoralContext(
+		action_description=(
+			"I promised to cover a friend's library shift. "
+			"I left to help a classmate study, without arranging cover."
+		),
+		agent=Agent(agent_type=AgentType.FRIEND),
+		duty_assessment=DutyAssessment(
+			duties_upheld=[DutyType.BENEFICENCE],
+			duties_violated=[DutyType.FIDELITY],
+		),
+	)
+
+
+def main() -> None:
+	"""Run the case, print the Rossian verdict, and save the inputs."""
+	case = build_case()
+	runner = MoralEngineRunner()
+	results = runner.run_engines("library_shift", case)
+	print("Rossian:", results["Rossian"]["value_str"])
+	print("Comparison group:", results["Rossian"]["core"].name)
+
+	manager = MoralContextManager(ROOT / "moral_data")
+	saved = manager.save_context(case, "my_library_shift")
+	print("Saved:", Path(saved).relative_to(ROOT))
+
+
+if __name__ == "__main__":
+	main()
+```
+<!-- END GENERATED: first-case-code -->
+
+```sh
+python3 study_case.py
+```
+
+Espera estas tres líneas:
+
+<!-- BEGIN GENERATED: first-case-output -->
+```text
+Rossian: Impermissible
+Comparison group: BAD
+Saved: moral_data/my_library_shift.json
+```
+<!-- END GENERATED: first-case-output -->
+
+**¿Por qué es Impermissible (no permisible)?** En el horizonte temporal medio predeterminado, esta implementación da a la beneficencia un peso de 6 y a la fidelidad un peso de 9. Actuar como amistad añade 3 a la fidelidad. El deber violado pesa 12 frente a 6 cumplidos, una diferencia mayor que el margen de incertidumbre del modelo en este caso. Esos pesos son elecciones de quien escribió el software, y puedes cuestionarlos en tu trabajo.
+
+Cambia una premisa —haz que la amistad te libere de la promesa— y el veredicto rossiano se convierte en **Permissible (permisible)**, agrupado bajo **GOOD (bueno)**. La [guía para principiantes](https://om.everydayapps.com/es/write-a-case/) completa empieza con dos casos resueltos solo en el navegador y luego recorre la ruta de Python tipado, el JSON guardado y los errores comunes. Para añadir un caso propio, consulta [Añadir un caso](https://om.everydayapps.com/es/guides/add-a-case/).
+
+**Qué significa aquí la reproducibilidad.** Dos preguntas de usuario formuladas de manera distinta pueden evaluarse con el mismo caso guardado. Si el agente reescribe la descripción del caso, habrá cambiado parte de la entrada del motor: el modelo de ética del cuidado (Ethics of Care) lee palabras relacionadas con el cuidado, como help, protect y support. La promesa es más estrecha: la misma entrada completa, configuración del motor y revisión del motor producen los mismos veredictos.
+
+<a id="integrate"></a>
+## Integra el motor
+
+Una aplicación está a punto de enviar un informe confidencial de un cliente. Antes de enviarlo, verifica el destinatario contra una lista de acceso autoritativa:
+
+- **Destinatario verificado y autorizado** → apto para el envío.
+- **Destinatario conocido como no autorizado** → bloqueado.
+- **Destinatario desconocido** → revisión humana.
+
+El motor juzga las premisas estructuradas (el modelo de ética del cuidado también lee palabras relacionadas con el cuidado en la descripción). Para el caso autorizado, el modelo contractualista dice *Permissible* (permisible) y el modelo nietzscheano dice *Slave Good*. Cuando la entrada registra una ruptura de confianza para el informe mal dirigido, esos veredictos pasan a *Impermissible* (no permisible) y *Slave Bad*. El motor no sabe quién está en la lista de acceso; la aplicación aporta ese hecho. El ejemplo usa una pequeña lista de acceso local y una bandeja de salida en memoria: la aplicación busca al destinatario, elige las premisas que puede establecer, ejecuta el motor, aplica la política del proveedor y añade el informe solo cuando la decisión permite el envío.
+
+Un registro de auditoría guardado conserva las premisas, la evidencia de autorización, cada veredicto, la versión del motor y la revisión exacta del código fuente, la versión de la política, el ID de la solicitud, la marca de tiempo aportada por quien llama y la decisión con su motivo. Reproducir el registro compara los veredictos, la decisión de política, la versión del paquete, la revisión del código fuente del motor y la versión de la política. Es una comprobación de reproducibilidad, no una prueba de que el registro nunca se editó: una premisa modificada puede producir el mismo veredicto.
+
+El recorrido completo está en [Integra el motor](https://om.everydayapps.com/es/guides/ai-guardrail/). Desde la raíz de una copia recién clonada, ejecuta:
+
+```sh
+cp docs/assets/examples/guardrail.py ./guardrail.py
+python3 guardrail.py
+python3 -m scripts.replay_audit report_audit.json
+```
+
+El paso de copia es necesario porque el script carga `moral_data` junto a sí mismo y escribe `report_audit.json` allí.
+
+<a id="framework-reference"></a>
+## Referencia de marcos
+
+Estos son modelos explícitos de tradiciones filosóficas. La [referencia completa](https://om.everydayapps.com/es/reference/) explica cada regla, entrada, enumeración y campo JSON.
+
+| Marco | Pregunta que explora el modelo | Vocabulario de veredictos |
+| --- | --- | --- |
+| Kantian | ¿Podría todo el mundo actuar según este principio sin contradicción? | Permissible (permisible), Impermissible (no permisible) |
+| Utilitarian | ¿Cuál es el efecto neto sobre el bienestar en el horizonte temporal dado? | Permissible (permisible), Impermissible (no permisible), Neutral (neutral) |
+| Aristotelian | ¿Qué dicen la acción y la disposición del agente sobre su carácter? | Virtuous (virtuoso), Continent (continente), Incontinent (incontinente), Vicious (vicioso) |
+| Contractualist | ¿Cómo afecta la acción a la cooperación y a la confianza social? | Permissible (permisible), Impermissible (no permisible) |
+| Rossian | ¿Qué deberes cumple la acción y cuáles viola? | Permissible (permisible), Impermissible (no permisible), Conflicting (en conflicto) |
+| Nietzschean | ¿Cómo expresa la acción poder, virtud o resentimiento? | Master Good, Master Bad, Slave Good, Slave Bad |
+| Ethics of Care | ¿Qué necesidades y relaciones apoya o socava la acción? | Caring (cuidador), Uncaring (descuidado), Neutral (neutral) |
+| Rawlsian | ¿Socava la acción la justicia? Esta implementación usa la caída de la confianza social como indicador indirecto. | Just (justo), Unjust (injusto), Neutral (neutral) |
+
+Comparar estos juicios permite a los estudiantes preguntar dónde convergen tradiciones independientes y dónde divergen sus razones. En la evaluación o el entrenamiento de agentes, una pregunta de usuario formulada de otra manera puede evaluarse con el mismo caso guardado; si el agente reescribe la descripción del caso, habrá cambiado parte de la entrada.
+
+<a id="go-deeper"></a>
+## Profundiza
+
+- [Referencia completa del proyecto](https://om.everydayapps.com/es/reference/) — cada archivo, clase, campo, enumeración, regla de motor, campo JSON, script y limitación.
+- [Añadir un caso](https://om.everydayapps.com/es/guides/add-a-case/) — un ejemplo mínimo, un ejemplo completamente especificado y la ruta de solo JSON.
+- [Añadir un marco](https://om.everydayapps.com/es/guides/add-a-framework/) — implementa y registra un motor nuevo.
+- [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
+- [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
+- [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
+
+<a id="authorship"></a>
+## Autoría
+
+El motor y la documentación original fueron **escritos a mano, con cariño, por [Michael Thomason](https://github.com/mthomason)**. Las actualizaciones recientes se desarrollan con agentes de programación con IA bajo su revisión. Los juicios morales, la selección de casos y la decisión de publicar siguen siendo decisiones humanas.
+
+<a id="license"></a>
+## Licencia
+
+Las versiones actuales y futuras están licenciadas bajo la [Licencia MIT](LICENSE). Las versiones anteriores se publicaron en el dominio público bajo la Unlicense y siguen disponibles bajo esos términos; consulta [LICENSE-UNLICENSE](LICENSE-UNLICENSE). El aviso MIT nombra a Michael Thomason como titular de los derechos de autor. La [página de licencia](https://om.everydayapps.com/es/license/) explica la historia en lenguaje sencillo.
+
+Se agradecen los informes de problemas y las solicitudes de incorporación.

@@ -31,6 +31,7 @@ from scripts.generate_gallery import build_gallery
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED_DIR = ROOT / "docs" / "_includes" / "generated"
+GENERATED_EXAMPLES_DIR = GENERATED_DIR / "examples"
 EXAMPLES_DIR = ROOT / "docs" / "assets" / "examples"
 
 EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
@@ -56,9 +57,23 @@ def replace_marked_block(text: str, marker: str, block: str) -> str:
 	return updated
 
 
-def render_trolley_table(rows: dict[str, dict[str, str]]) -> str:
-	"""Render the homepage comparison as a Markdown table."""
-	lines = ["| Model | Pull the lever | Push the person |", "| --- | --- | --- |"]
+TROLLEY_HEADERS: Final[dict[str, tuple[str, str, str]]] = {
+	"en": ("Model", "Pull the lever", "Push the person"),
+	"zh": ("模型", "拉动拉杆", "推下那个人"),
+	"es": ("Modelo", "Tirar de la palanca", "Empujar a la persona"),
+}
+
+
+def render_trolley_table(
+	rows: dict[str, dict[str, str]],
+	headers: tuple[str, str, str] = TROLLEY_HEADERS["en"],
+) -> str:
+	"""Render the homepage comparison as a Markdown table.
+
+	The verdict values stay in English because they are the engine's public
+	labels. Only the column headers follow the language of the README.
+	"""
+	lines = [f"| {headers[0]} | {headers[1]} | {headers[2]} |", "| --- | --- | --- |"]
 	for engine, verdict in rows.items():
 		lines.append(f"| {engine} | {verdict['lever']} | {verdict['bridge']} |")
 	return "\n".join(lines)
@@ -160,8 +175,13 @@ def run_example(
 		shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-def _readme_with_generated(example_outputs: dict[str, str]) -> Optional[str]:
-	readme = ROOT / "README.md"
+def _readme_with_generated(
+	readme: Path,
+	example_outputs: dict[str, str],
+	headers: tuple[str, str, str],
+) -> Optional[str]:
+	if not readme.is_file():
+		return None
 	text = readme.read_text(encoding="utf-8")
 	if "<!-- BEGIN GENERATED: trolley -->" not in text:
 		return None
@@ -169,7 +189,7 @@ def _readme_with_generated(example_outputs: dict[str, str]) -> Optional[str]:
 	text = replace_marked_block(
 		text,
 		"trolley",
-		render_trolley_table(build_trolley_rows(ROOT)),
+		render_trolley_table(build_trolley_rows(ROOT), headers),
 	)
 	if "<!-- BEGIN GENERATED: first-case-code -->" in text:
 		code = (EXAMPLES_DIR / "study_case.py").read_text(encoding="utf-8")
@@ -203,9 +223,28 @@ def write_generated(check: bool) -> list[str]:
 		for name, content in artifacts.items():
 			outputs[EXAMPLES_DIR / name] = content
 
-	readme_text = _readme_with_generated(example_outputs)
-	if readme_text is not None:
-		outputs[ROOT / "README.md"] = readme_text
+	# The translated pages cannot use include_relative across a language
+	# directory (Jekyll rejects ".." in the tag). Generate read-only include
+	# copies of the runnable examples instead, wrapped in raw tags so Liquid
+	# never evaluates the source.
+	for example in sorted(EXAMPLES_DIR.iterdir()):
+		if not example.is_file():
+			continue
+		example_content = outputs.get(example)
+		if example_content is None:
+			example_content = example.read_text(encoding="utf-8")
+		outputs[GENERATED_EXAMPLES_DIR / f"{example.name}.txt"] = (
+			f"{{% raw %}}{example_content}{{% endraw %}}\n"
+		)
+
+	for readme, headers in (
+		(ROOT / "README.md", TROLLEY_HEADERS["en"]),
+		(ROOT / "README.zh-CN.md", TROLLEY_HEADERS["zh"]),
+		(ROOT / "README.es.md", TROLLEY_HEADERS["es"]),
+	):
+		readme_text = _readme_with_generated(readme, example_outputs, headers)
+		if readme_text is not None:
+			outputs[readme] = readme_text
 
 	stale: list[str] = []
 	for path, content in outputs.items():

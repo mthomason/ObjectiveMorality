@@ -1,0 +1,510 @@
+---
+layout: landing
+title: "Referencia del proyecto"
+description: "Cada parte de Objective Morality: arquitectura, modelo de datos, enumeraciones, motores, ejecutor, JSON, CLI, scripts, empaquetado, puntos de extensión, limitaciones y rastro de auditoría."
+permalink: /es/reference/
+---
+
+# Referencia del proyecto
+
+Esta página explica todo el proyecto. Es la página que debes leer cuando necesitas saber qué significa un campo, qué modelo lo lee, cómo se produce un veredicto o dónde cambiar algo. Supone que puedes leer Python, pero no que hayas visto antes este repositorio.
+
+## Contenido {#contents}
+
+- [Qué es este proyecto](#what-this-project-is)
+- [Principios de diseño](#design-principles)
+- [Mapa del repositorio](#repository-map)
+- [Flujo de ejecución](#execution-flow)
+- [El modelo de datos](#the-data-model)
+- [Enumeraciones](#enums)
+- [Los ocho motores](#the-eight-engines)
+- [El ejecutor](#the-runner)
+- [Formato JSON](#json-format)
+- [CLI](#cli)
+- [Scripts y documentos generados](#scripts-and-generated-docs)
+- [Empaquetado y API de Python](#packaging-and-python-api)
+- [Puntos de extensión](#extension-points)
+- [Limitaciones y no objetivos](#limitations-and-non-goals)
+- [Receta del rastro de auditoría](#audit-trail-recipe)
+- [Glosario](#glossary)
+
+## Qué es este proyecto {#what-this-project-is}
+
+Objective Morality tiene dos objetivos.
+
+1. **Hacer comprobable el desacuerdo moral.** La mayoría de los filósofos no coincide en todo, pero tradiciones distintas suelen converger en un caso particular por razones distintas. Este proyecto hace que ocho tradiciones evalúen las mismas premisas estructuradas, para que un estudiante pueda preguntar dónde convergen y qué supuesto explica un desacuerdo.
+2. **Dar a un proveedor de IA algo a lo que señalar.** Una aplicación puede llamar al motor antes de que un asistente responda o actúe, aplicar su propia política a los veredictos y conservar un registro de auditoría de las premisas, los juicios, la versión del motor, la revisión del motor, la versión de la política y la decisión. Un revisor puede entonces reproducir el registro y separar «el motor juzgó esto» de «el proveedor eligió esto».
+
+«Objetivo» aquí no significa que el motor descubra una única verdad moral. Significa que las entradas son explícitas, las reglas son deterministas e inspeccionables, y dos personas pueden reproducir la misma comparación.
+
+## Principios de diseño {#design-principles}
+
+- **Premisas explícitas.** La mayoría de los modelos lee solo los campos estructurados. Ethics of Care (ética del cuidado) también lee palabras clave relacionadas con el cuidado en `action_description`. Un hecho que cambia debería codificarse como una premisa que cambia; dos preguntas de usuario formuladas de manera distinta pueden reutilizar el mismo caso guardado, pero reescribir la descripción del caso es una entrada distinta.
+- **Reproducibilidad.** La misma entrada completa, configuración del motor y revisión del motor producen los mismos veredictos. La reproducción verifica las versiones y salidas registradas; no es prueba de que un registro nunca se editó.
+- **Tradiciones independientes.** Cada motor es un modelo separado con su propia pregunta y vocabulario. El ejecutor los compara en lugar de promediarlos en una sola puntuación.
+- **Comparación antes que consenso.** El acuerdo es información; el desacuerdo también es información. El informe de consistencia señala tensiones sin llamarlas errores.
+- **Reglas deterministas.** Dados el mismo contexto y la misma revisión del motor, los veredictos son los mismos. Sin red, sin llamadas ocultas a un modelo, sin aleatoriedad.
+- **Registros auditables.** El módulo de guardrail (control de seguridad) registra las premisas, la evidencia, los veredictos, las versiones y la decisión para que un tercero pueda reproducirlos.
+- **El juicio humano sigue visible.** Los pesos, las premisas, la selección de casos y la política de liberación son elecciones. La documentación lo dice.
+
+## Mapa del repositorio {#repository-map}
+
+```text
+ObjectiveMorality/
+├── morals/                    The engine package
+│   ├── moral_context.py       Input model: enums and frozen dataclasses
+│   ├── moral_engine.py        Eight engines, runner, consistency checks
+│   ├── moral_value.py         Verdict types and their GOOD/BAD/NEUTRAL mapping
+│   ├── moral_json.py          JSON save/load manager
+│   ├── abc_enum.py            Enum base with from_str()
+│   ├── guardrail.py           Authorization policy, audit record, replay
+│   ├── revision.py            Deterministic engine source hash
+│   ├── main.py                Nine-case CLI demo
+│   ├── __main__.py            `python3 -m morals`
+│   ├── __init__.py            Version and main export
+│   └── py.typed               Typed-package marker
+├── moral_data/                Bundled JSON cases
+├── scripts/                   Generators, checks, replay CLI, case catalog
+├── docs/                      Jekyll site
+├── tests/                     Pytest suite and regression fixtures
+├── AGENTS.md                  Engineering standards for humans and agents
+├── CLAUDE.md                  Imports AGENTS.md
+├── pyproject.toml             Packaging, ruff, mypy, pytest configuration
+├── LICENSE                    MIT
+└── LICENSE-UNLICENSE          The prior public-domain grant
+```
+
+## Flujo de ejecución {#execution-flow}
+
+```text
+story
+  → MoralContext (structured premises)
+  → MoralEngineRunner.run_engines(action, context)
+  → eight engines evaluate the same context
+  → PhilosophicalMoralValue objects
+  → EngineResult dictionary (value_obj, value_str, quality, core)
+  → display_results(), or
+  → guardrail audit record → JSON → replay
+```
+
+## El modelo de datos {#the-data-model}
+
+`MoralContext` es una dataclass inmutable. Combina seis premisas anidadas con una descripción legible por humanos. Cada premisa anidada también es una dataclass inmutable con valores predeterminados, así que quien llama puede proporcionar solo los campos que usa un argumento particular.
+
+| Campo de `MoralContext` | Tipo | Predeterminado | Significado |
+| --- | --- | --- | --- |
+| `universalized_result` | `UniversalizedResult` | todos falsos | Premisas de universalización kantiana |
+| `consequences` | `Consequences` | ceros, horizonte medio, sin impactos | Métricas consecuencialistas y de carácter |
+| `cooperative_outcome` | `CooperativeOutcome` | estable, sin cambio de confianza | Premisas de cooperación y confianza social |
+| `trust_impact` | `TrustImpact` | sin filtración, sin relaciones, sin impactos | Premisas de relación y confianza |
+| `agent` | `Agent` | `STRANGER`, sin virtudes ni vicios | Quién actuó y qué carácter mostró |
+| `duty_assessment` | `DutyAssessment` | sin deberes cumplidos ni violados | Premisas de deberes rossianos |
+| `action_description` | `str` | `"An action was performed."` | Etiqueta legible por humanos; los modelos no la analizan salvo en busca de palabras relacionadas con el cuidado |
+
+### `UniversalizedResult` {#universalizedresult}
+
+| Campo | Tipo | Predeterminado | Significado |
+| --- | --- | --- | --- |
+| `self_collapse` | `bool` | `False` | La adopción universal anularía la práctica misma |
+| `contradiction_in_will` | `bool` | `False` | Un agente racional no podría querer la adopción universal |
+
+### `Consequences` {#consequences}
+
+| Campo | Tipo | Predeterminado | Significado |
+| --- | --- | --- | --- |
+| `net_flourishing` | `int` | `0` | Efecto general sobre el florecimiento humano |
+| `net_utility` | `int` | `0` | Efecto general sobre el bienestar antes del descuento temporal |
+| `power_expression` | `int` | `0` | Métrica nietzscheana de la agencia y la afirmación de la vida |
+| `time_horizon` | `TimeHorizon` | `MEDIUM` | Hasta dónde mira la estimación |
+| `individual_impact` | `dict[ImpactSubject, int]` | `{}` | Efectos por sujeto; lo positivo ayuda, lo negativo daña |
+
+`effective_utility()` aplica el horizonte temporal: `SHORT` conserva el valor, `MEDIUM` multiplica por 0.8 y `LONG` multiplica por 0.6, truncando a un entero.
+
+### `CooperativeOutcome` {#cooperativeoutcome}
+
+| Campo | Tipo | Predeterminado | Significado |
+| --- | --- | --- | --- |
+| `stable` | `bool` | `True` | Si la cooperación se mantuvo estable |
+| `societal_trust_change` | `int` | `0` | Lo positivo fortalece la confianza; lo negativo la debilita |
+
+### `TrustImpact` {#trustimpact}
+
+| Campo | Tipo | Predeterminado | Significado |
+| --- | --- | --- | --- |
+| `breach` | `bool` | `False` | Si se produjo una filtración de confianza |
+| `relationships_affected` | `list[RelationshipType]` | `[]` | Qué relaciones tocó la acción |
+| `impact_type` | `list[RelationshipImpact]` | `[]` | Cómo las tocó |
+
+### `Agent` {#agent}
+
+| Campo | Tipo | Predeterminado | Significado |
+| --- | --- | --- | --- |
+| `agent_type` | `AgentType` | `STRANGER` | El rol o la relación del actor |
+| `virtues` | `list[Virtue]` | `[]` | Rasgos de carácter positivos mostrados |
+| `vices` | `list[Vice]` | `[]` | Rasgos de carácter negativos mostrados |
+
+### `DutyAssessment` {#dutyassessment}
+
+| Campo | Tipo | Predeterminado | Significado |
+| --- | --- | --- | --- |
+| `duties_upheld` | `list[DutyType]` | `[]` | Deberes rossianos que la acción respeta |
+| `duties_violated` | `list[DutyType]` | `[]` | Deberes rossianos que la acción rompe |
+
+### Validación y serialización {#validation-and-serialization}
+
+Cada dataclass valida sus propios campos en `__post_init__` y lanza `TypeError` por un tipo incorrecto. `MoralContext.to_dict()` y `from_dict()` convierten entre el objeto y un diccionario con forma JSON. `to_json(path)` y `from_json(path)` hacen la entrada y salida de archivos. `MoralContextManager` envuelve las operaciones de archivo:
+
+```python
+from morals.moral_json import MoralContextManager
+
+manager = MoralContextManager("moral_data")
+case = manager.load_context("library_shift")
+manager.save_context(case, "my_library_shift")
+print(manager.list_contexts())  # sorted names without .json
+print(manager.context_exists("library_shift"))
+```
+
+Todas las claves son obligatorias en `from_dict` excepto `Consequences.individual_impact`, que tiene `{}` por defecto. Los nombres de enumeración son cadenas sensibles a mayúsculas y minúsculas en JSON.
+
+## Enumeraciones {#enums}
+
+El motor usa enumeraciones en lugar de cadenas sueltas para que un deber o una relación mal escritos fallen pronto. `MoralEnumBase.from_str()` es la frontera con JSON: busca un miembro por nombre y lanza `ValueError` si el nombre es desconocido.
+
+<details>
+<summary>Inventario completo de miembros (generado)</summary>
+
+{% include generated/enum-inventory.md %}
+
+</details>
+
+`DutyType` está cerrado a propósito. Sus siete miembros son los deberes prima facie de W. D. Ross, y los pesos rossianos suponen exactamente esos deberes. No agregues un miembro sin un peso correspondiente, pruebas y documentación.
+
+### Tipos de veredicto y la asignación al núcleo {#verdict-types-and-the-core-mapping}
+
+Cada veredicto filosófico se asigna a uno de tres valores centrales: `GOOD`, `BAD` o `NEUTRAL`. La tabla generada a continuación se produce llamando a los métodos `to_core()` y `moral_quality()` de cada veredicto.
+
+{% include generated/value-table.md %}
+
+## Los ocho motores {#the-eight-engines}
+
+Cada motor hereda de `MoralEngine` e implementa `evaluate(action: str, context: MoralContext) -> PhilosophicalMoralValue`. El orden del registro de motores es estable: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian.
+
+### Kantian (kantiano) {#kantian}
+
+**Pregunta:** ¿Podría todo el mundo actuar según este principio sin contradicción?
+
+**Lee:** `universalized_result.self_collapse`, `universalized_result.contradiction_in_will`.
+
+**Regla:** Si cualquiera de las banderas es verdadera, devuelve `IMPERMISSIBLE`; de lo contrario, `PERMISSIBLE`.
+
+**Núcleo:** Impermissible (impermisible) es `BAD`; permissible (permisible) es `GOOD`.
+
+**Ejemplo:** El caso de desviar el tranvía pasa la prueba; el caso del puente la falla en las premisas incluidas.
+
+### Utilitarian (utilitarista) {#utilitarian}
+
+**Pregunta:** ¿Cuál es el efecto neto sobre el bienestar durante el horizonte temporal dado?
+
+**Lee:** `consequences.effective_utility()`. Si ese valor es cero, recurre a `consequences.net_flourishing`.
+
+**Regla:** Positivo → `PERMISSIBLE`; negativo → `IMPERMISSIBLE`; cero → `NEUTRAL`.
+
+**Núcleo:** Permissible `GOOD`, Impermissible `BAD`, Neutral `NEUTRAL`.
+
+**Nota:** El descuento temporal se aplica a `net_utility`; el respaldo en `net_flourishing` no aplica un segundo descuento.
+
+### Aristotelian (aristotélico) {#aristotelian}
+
+**Pregunta:** ¿Qué dicen la acción y la disposición del agente sobre su carácter?
+
+**Lee:** `consequences.net_flourishing`, `consequences.time_horizon`, `consequences.effective_utility()`, `cooperative_outcome.stable`, `agent.virtues`, `agent.vices`.
+
+**Regla:**
+
+1. Si el florecimiento es positivo, el horizonte es `SHORT` y la utilidad efectiva es negativa → `INCONTINENT` (corto de miras).
+2. Si el florecimiento es negativo y la cooperación es inestable → `VICIOUS`.
+3. Si el florecimiento es negativo y la cooperación es estable → `VICIOUS` cuando hay vicios; de lo contrario, `INCONTINENT`.
+4. Si el florecimiento es positivo y la cooperación es estable → `VIRTUOUS` cuando hay virtudes y no hay vicios; de lo contrario, `CONTINENT`.
+5. Si el florecimiento es positivo y la cooperación es inestable → `CONTINENT` cuando hay virtudes; de lo contrario, `INCONTINENT`.
+6. Si el florecimiento es cero → `CONTINENT` cuando es estable; de lo contrario, `INCONTINENT`.
+
+**Núcleo:** Virtuous `GOOD`; Vicious `BAD`; Continent e Incontinent `NEUTRAL`.
+
+### Contractualist (contractualista) {#contractualist}
+
+**Pregunta:** ¿Cómo afecta la acción a la cooperación y a la confianza social?
+
+**Lee:** `trust_impact.breach`, `cooperative_outcome.societal_trust_change`.
+
+**Regla:** Una filtración o un cambio de confianza negativo → `IMPERMISSIBLE`; de lo contrario, `PERMISSIBLE`.
+
+**Núcleo:** Impermissible `BAD`; permissible `GOOD`.
+
+### Rossian (rossiano) {#rossian}
+
+**Pregunta:** ¿Qué deberes respeta la acción y cuáles viola?
+
+**Lee:** `duty_assessment`, `consequences.time_horizon`, `consequences.net_utility`, `agent.agent_type`, `cooperative_outcome.societal_trust_change`, `trust_impact.relationships_affected`.
+
+**Pesos base:**
+
+| Deber | Peso |
+| --- | --- |
+| `NON_MALEFICENCE` | 12 |
+| `JUSTICE` | 10 |
+| `FIDELITY` | 9 |
+| `REPARATION` | 8 |
+| `GRATITUDE` | 7 |
+| `BENEFICENCE` | 6 |
+| `SELF_IMPROVEMENT` | 5 |
+
+**Modificadores:**
+
+- Multiplica cada peso por el modificador temporal: `SHORT` 0.8, `MEDIUM` 1.0, `LONG` 1.2, truncando a un entero.
+- Si el agente es `FRIEND` o `FAMILY_MEMBER`, suma 3 a la fidelidad y 2 a la gratitud.
+- Si `net_utility < -10`, suma 4 a la no maleficencia.
+- Si `societal_trust_change < -5`, suma 3 a la justicia.
+- Suma los pesos de los deberes cumplidos y violados.
+- El umbral de incertidumbre es `2 + len(duties_upheld) + len(duties_violated) + len(relationships_affected)`.
+- Si la diferencia absoluta está por debajo del umbral → `CONFLICTING`. De lo contrario, gana el lado mayor: cumplido → `PERMISSIBLE`, violado → `IMPERMISSIBLE`.
+
+**Núcleo:** Permissible `GOOD`, Impermissible `BAD`, Conflicting `NEUTRAL`.
+
+**Ejemplo desarrollado:** En el caso original del turno de biblioteca, la beneficencia pesa 6 y la fidelidad pesa 9 + 3 por la amistad = 12. La diferencia es 6; el umbral es 4, así que gana el lado violado y el veredicto es Impermissible. Cuando el amigo te libera, la lista de violados está vacía: 6 contra 0, umbral 3, así que el veredicto es Permissible.
+
+### Nietzschean (nietzscheano) {#nietzschean}
+
+**Pregunta:** ¿Cómo expresa la acción poder, virtud o resentimiento?
+
+**Lee:** `consequences.power_expression`, `consequences.net_flourishing`, `cooperative_outcome.societal_trust_change`, `cooperative_outcome.stable`, `trust_impact.breach`, `agent.virtues`, `agent.vices`.
+
+**Regla:** El motor calcula seis valores booleanos:
+
+- activo: `power_expression > 2` y sin filtración.
+- reactivo: filtración o `power_expression < 0`.
+- afirmador de la vida: `net_flourishing > 0` o `power_expression > 5`.
+- negador de la vida: `net_flourishing < -5` o cambio de confianza `< -3`.
+- desde la fuerza: `power_expression > 3` y más virtudes que vicios.
+- desde el miedo: `power_expression < 0` o cooperación inestable.
+
+Entonces: activo + afirmador + desde la fuerza → `MASTER_GOOD`; reactivo + negador + desde el miedo → `SLAVE_BAD`; sin filtración y florecimiento no negativo → `SLAVE_GOOD`; de lo contrario, `SLAVE_BAD`.
+
+**Núcleo:** `MASTER_GOOD` y `SLAVE_GOOD` son `GOOD`; `MASTER_BAD` y `SLAVE_BAD` son `BAD`.
+
+**Nota:** La rama final es un valor predeterminado deliberadamente escéptico, no un veredicto neutral.
+
+### Ethics of Care (ética del cuidado) {#ethics-of-care}
+
+**Pregunta:** ¿Qué necesidades y relaciones apoya o socava la acción?
+
+**Lee:** `trust_impact.impact_type`, `trust_impact.relationships_affected`, `consequences.individual_impact`, `consequences.net_flourishing`, y palabras clave relacionadas con el cuidado en `action_description`.
+
+**Regla:**
+
+1. `EXPLOITS` en la lista de impactos → `UNCARING`.
+2. Una relación de cuidado (`PARENT_CHILD`, `CHILD_PARENT`, `CAREGIVER_RECEIVER`, `TEACHER_STUDENT`, `PROFESSIONAL_CLIENT`) combinada con `WEAKENS` o `BREACHES_TRUST` → `UNCARING`.
+3. Un impacto positivo en un sujeto vulnerable (niño, padre o madre, receptor, estudiante, empleado, disidente, cónyuge traicionado, persona empujada) o un florecimiento general positivo, junto con lenguaje de cuidado o ese impacto positivo vulnerable → `CARING`.
+4. De lo contrario, puntúa las relaciones: `NURTURES` + peso, `STRENGTHENS` + 0.8 × peso, `BUILDS_TRUST` + 0.6 × peso, `BREACHES_TRUST` − 1.2 × peso, `WEAKENS` − peso, `EXPLOITS` − 1.5 × peso. Una puntuación superior a 1 → `CARING`; inferior a −1 → `UNCARING`; de lo contrario, `NEUTRAL`.
+
+**Núcleo:** Caring `GOOD`, Uncaring `BAD`, Neutral `NEUTRAL`.
+
+**Nota:** La clase también contiene un método auxiliar `_assess_partiality()` que la regla actual no llama. `EthicsOfCareEngineBasic` es una implementación heredada y no está registrada.
+
+### Rawlsian (rawlsiano) {#rawlsian}
+
+**Pregunta:** ¿Socava la acción la justicia?
+
+**Lee:** `cooperative_outcome.societal_trust_change`.
+
+**Regla:** Un cambio de confianza negativo → `UNJUST`; de lo contrario, `JUST`.
+
+**Núcleo:** Just `GOOD`, Unjust `BAD`.
+
+**Nota:** Esta implementación usa una caída de la confianza social como indicador indirecto de injusticia. Es una simplificación deliberada, y la referencia debe nombrarla cuando el indicador importe para un argumento.
+
+## El ejecutor {#the-runner}
+
+`MoralEngineRunner` posee un registro de instancias de motores. El orden predeterminado es el de los ocho motores anteriores. Un nuevo ejecutor copia el registro predeterminado, así que registrar un motor personalizado en un ejecutor no afecta a otro ejecutor ni al valor predeterminado de la clase.
+
+```python
+from morals.moral_engine import MoralEngineRunner
+
+runner = MoralEngineRunner()
+results = runner.run_engines("library_shift", case)
+runner.register_engine("Stoic", StoicEngine())  # one runner only
+```
+
+`run_engines(action, context)` devuelve un diccionario con claves por nombre de motor. Cada entrada es un `EngineResult`:
+
+| Clave | Tipo | Significado |
+| --- | --- | --- |
+| `value_obj` | `PhilosophicalMoralValue` | La enumeración de veredicto propia del motor |
+| `value_str` | `str` | La etiqueta de visualización, como `"Impermissible"` |
+| `quality` | `str` | La explicación de la etiqueta por parte del motor |
+| `core` | `MoralValue` | `GOOD`, `BAD` o `NEUTRAL` |
+
+El ejecutor también agrega entradas a `consistency_log`, que es de nivel de instancia:
+
+1. **Divergencia entre Kantian y Contractualist:** sus valores centrales difieren mientras el cambio absoluto de confianza es inferior a 5.
+2. **Tensión entre Utilitarian y Rawlsian:** utilitarian es `GOOD` y Rawlsian es `BAD`.
+3. **Divergencia entre virtud y cuidado:** el `value_obj` del Aristotelian es `VIRTUOUS`, el `value_obj` de Ethics of Care es `UNCARING`, y el agente es un amigo o familiar.
+4. **Incertidumbre del Rossian:** Rossian es `CONFLICTING` mientras al menos otros cinco motores no son neutrales.
+
+El informe de consistencia es informativo. Una tensión puede ser la parte interesante de un caso.
+
+`display_results(action, context, results)` imprime el contexto, un consenso rápido, un análisis detallado, la asignación al núcleo y luego `display_consistency_report()` imprime las tensiones registradas.
+
+## Formato JSON {#json-format}
+
+Un caso completo se ve así:
+
+```json
+{
+  "action_description": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
+  "universalized_result": {
+    "self_collapse": false,
+    "contradiction_in_will": false
+  },
+  "consequences": {
+    "net_flourishing": 0,
+    "net_utility": 0,
+    "power_expression": 0,
+    "individual_impact": {},
+    "time_horizon": "MEDIUM"
+  },
+  "cooperative_outcome": {
+    "stable": true,
+    "societal_trust_change": 0
+  },
+  "trust_impact": {
+    "breach": false,
+    "relationships_affected": [],
+    "impact_type": []
+  },
+  "agent": {
+    "agent_type": "FRIEND",
+    "virtues": [],
+    "vices": []
+  },
+  "duty_assessment": {
+    "duties_upheld": ["BENEFICENCE"],
+    "duties_violated": ["FIDELITY"]
+  }
+}
+```
+
+Reglas para JSON:
+
+- Todas las claves de nivel superior y anidadas son obligatorias excepto `Consequences.individual_impact`, que tiene `{}` por defecto.
+- Los valores de enumeración son los nombres de los miembros, sensibles a mayúsculas y minúsculas: `"FIDELITY"`, `"FRIEND"`, `"MEDIUM"`.
+- `individual_impact` es un objeto cuyas claves son nombres de `ImpactSubject` y cuyos valores son enteros.
+- `MoralContext.from_json(path)` carga un archivo; `to_json(path)` escribe uno. `MoralContextManager` agrega un directorio de datos, `save_context`, `load_context`, `list_contexts` y `context_exists`.
+
+La guía [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}) muestra la ruta de Python, la de solo JSON y la completamente especificada. La tabla generada a continuación enumera los casos públicos seleccionados; el caso `suicide` se incluye para pruebas de regresión y para la CLI, pero se excluye deliberadamente de las superficies públicas.
+
+{% include generated/case-inventory.md %}
+
+## CLI {#cli}
+
+Desde la raíz del repositorio:
+
+```sh
+python3 -m morals
+```
+
+La CLI no toma argumentos. Ejecuta los nueve casos seleccionados definidos en `morals/main.py` (el repositorio incluye 15) e imprime:
+
+- `CONTEXT`: las premisas de cada caso.
+- `QUICK CONSENSUS`: motores agrupados por `GOOD`, `BAD` y `NEUTRAL`.
+- `DETAILED ANALYSIS`: el veredicto, el significado y el valor central de cada motor.
+- `CORE MORAL VALUE MAPPING`: qué motores comparten cada valor central.
+- `CROSS-ENGINE CONSISTENCY REPORT`: las tensiones registradas.
+
+Para agregar un caso a la demostración, sigue el patrón de `morals/main.py`: construye el contexto, llama a `run_engines` con un nombre único, agrega una llamada `display_results` correspondiente y mantén sincronizado el archivo JSON en `moral_data`.
+
+## Scripts y documentos generados {#scripts-and-generated-docs}
+
+| Script | Qué hace |
+| --- | --- |
+| `python3 -m scripts.generate_docs` | Regenera los datos, los bloques del README, la salida de ejemplo, los inventarios de enumeraciones, valores y casos, y el registro de auditoría guardado. `--check` no escribe nada y falla si algo está desactualizado. |
+| `python3 -m scripts.generate_comparison` | Actualiza `docs/_data/trolley.json` para la página de inicio. |
+| `python3 -m scripts.generate_gallery` | Actualiza `docs/_data/gallery.json` para la galería seleccionada. |
+| `python3 -m scripts.check` | Ejecuta ruff, la verificación de formato de ruff, mypy, pytest y `generate_docs --check`. |
+| `python3 -m scripts.replay_audit <file>` | Reproduce un registro de auditoría guardado y compara veredictos, decisión, versión del paquete, revisión del código fuente del motor y versión de la política. Sale con código 0 solo cuando los cinco coinciden. |
+| `python3 -m scripts.case_catalog` | No es un comando; el módulo contiene las tuplas explícitas `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES` y `PUBLIC_HOMEPAGE_CASES`. |
+
+CI ejecuta pytest y `generate_docs --check` en Python 3.9, 3.12 y 3.13. El lint es solo local; `scripts.check` es la puerta local.
+
+## Empaquetado y API de Python {#packaging-and-python-api}
+
+El paquete es compatible con Python 3.9 y posteriores y no tiene dependencias en tiempo de ejecución.
+
+```sh
+python3 -m pip install -e .
+python3 -m pip install -e ".[dev]"
+morals            # console script, same as python3 -m morals
+```
+
+La API pública es el paquete `morals`: `MoralContext` y sus tipos anidados de `morals.moral_context`, los motores y `MoralEngineRunner` de `morals.moral_engine`, los tipos de veredicto de `morals.moral_value`, `MoralContextManager` de `morals.moral_json`, y los tipos de guardrail de `morals.guardrail`. `morals.__version__` es la versión del paquete. `morals/py.typed` marca el paquete como tipado.
+
+## Puntos de extensión {#extension-points}
+
+- **Agregar un caso:** [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}). Un caso es un `MoralContext` más, si lo quieres en la CLI o en la galería, un archivo JSON y una entrada en el catálogo.
+- **Agregar un motor:** [Agregar un framework]({{ '/es/guides/add-a-framework/' | relative_url }}). Hereda de `MoralEngine`, devuelve un `PhilosophicalMoralValue`, regístralo en un ejecutor y agrega pruebas y documentación.
+- **Agregar un tipo de veredicto:** hereda de `PhilosophicalMoralValue`, implementa `to_core()` y `moral_quality()`, y decide si el nuevo tipo necesita una nueva verificación de consistencia.
+- **Agregar un miembro de enumeración:** hazlo deliberadamente. `DutyType` está cerrado porque los pesos rossianos lo suponen. `RelationshipType` e `ImpactSubject` alimentan la regla de Ethics of Care; agregar una relación sin un peso recurre a 0.5. Actualiza la referencia, el inventario generado y las pruebas.
+- **Agregar una página de documentación:** agrega el front matter con un `permalink`, usa `layout: landing`, agrégala al encabezado o al pie y agrega una prueba de que la página y sus enlaces existen.
+
+## Limitaciones y no objetivos {#limitations-and-non-goals}
+
+- **No es un oráculo moral.** El motor compara modelos explícitos; no descubre una única respuesta correcta.
+- **No hay un motor de resolución.** Cuando los modelos discrepan, el ejecutor informa la discrepancia. No decide qué modelo gana.
+- **Análisis de texto limitado.** La mayoría de los modelos lee solo campos estructurados. Ethics of Care también lee palabras relacionadas con el cuidado en `action_description`, así que poner un hecho solo en la descripción puede cambiar el veredicto de ese modelo, pero no el de los demás.
+- **Indicadores indirectos.** La regla Rawlsian usa el cambio de confianza como indicador indirecto de justicia. La regla Aristotelian usa el florecimiento y la estabilidad como indicadores indirectos de carácter. La regla Nietzschean usa la expresión de poder y el florecimiento como indicadores indirectos de afirmación de la vida. Nombra el indicador indirecto cuando te apoyes en él.
+- **Sin calibración empírica.** Los pesos son elecciones del autor, no estimaciones de un estudio.
+- **Sin LLM en el circuito.** El motor no llama a un modelo y no conoce hechos fuera del contexto. La aplicación aporta esos hechos.
+- **Sin persistencia más allá de JSON.** El motor no mantiene una base de datos. El módulo de guardrail escribe un registro de auditoría JSON; quien llama decide dónde guardarlo.
+- **No es asesoramiento legal, médico ni de seguridad.** La política de liberación de un proveedor sigue siendo responsabilidad del proveedor.
+
+## Receta del rastro de auditoría {#audit-trail-recipe}
+
+Usa `morals.guardrail` cuando necesites un registro que otra persona pueda reproducir.
+
+1. **Construye el contexto** a partir de los hechos que la aplicación conoce. Mantén las premisas estructuradas en el registro.
+2. **Ejecuta el motor** con `MoralEngineRunner().run_engines(...)`.
+3. **Registra la evidencia de autorización** que usó la aplicación, como el estado de la lista de acceso, la fuente y la referencia.
+4. **Aplica la política del proveedor** con `decide_release()` o tu propia política. Mantén la versión de la política.
+5. **Construye el registro** con `build_audit_record()`. Incluye el ID de la solicitud, la marca de tiempo de quien llama, la versión del motor, la revisión del motor, la versión de la política, las premisas, los veredictos, la evidencia y la decisión.
+6. **Guárdalo** con `AuditRecord.to_json(path)`.
+7. **Reprodúcelo** con `replay_audit_file(path)` o `python3 -m scripts.replay_audit path`. Una reproducción exitosa establece que las premisas registradas, con la versión actual del paquete, la revisión del código fuente del motor y la versión de la política, reproducen los veredictos y la decisión registrados. No prueba que el registro nunca se editó: una premisa modificada puede producir el mismo veredicto, y una edición que preserve todas las salidas pasaría. Guarda el registro en un almacén de solo anexión o firmado si la procedencia importa.
+
+```python
+from morals.guardrail import (
+	AuthorizationEvidence,
+	AuthorizationStatus,
+	build_audit_record,
+	decide_release,
+)
+from morals.moral_engine import MoralEngineRunner
+
+context = ...
+results = MoralEngineRunner().run_engines("report_misaddressed", context)
+evidence = AuthorizationEvidence(AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931")
+decision = decide_release(evidence)
+record = build_audit_record("REQ-001", "2026-12-06T00:00:00Z", context, results, evidence, decision)
+record.to_json("report_audit.json")
+```
+
+La revisión del motor es un resumen SHA-256 sobre los archivos fuente del motor. La versión del paquete cambia con las publicaciones; la revisión cambia siempre que cambia el código fuente del motor. Aumenta `POLICY_VERSION` cuando cambie la política de liberación del proveedor. No pongas la hora del reloj dentro del motor; quien llama proporciona la marca de tiempo.
+
+## Glosario {#glossary}
+
+- **Deber prima facie:** un deber que obliga a menos que entre en conflicto con un deber más fuerte. Los siete deberes de Ross son fidelidad, reparación, gratitud, justicia, beneficencia, superación personal y no maleficencia.
+- **Universalizabilidad:** la prueba kantiana de si un principio podría ser adoptado por todos sin contradicción.
+- **Imperativo categórico:** la prueba de Kant de una máxima que obliga independientemente del deseo.
+- **Velo de la ignorancia:** el dispositivo de Rawls para elegir principios sin conocer el propio lugar en la sociedad.
+- **Eudaimonia:** el florecimiento de Aristóteles, el fin de la actividad virtuosa.
+- **Voluntad de poder (will to power):** el nombre de Nietzsche para el impulso de expresar fuerza y crear valor.
+- **Ética del cuidado (ethics of care):** un enfoque que parte de las relaciones, la dependencia y las necesidades concretas en lugar de reglas abstractas.
+- **Convergencia:** tradiciones distintas que llegan al mismo veredicto por razones distintas.
+- **Rastro de auditoría:** el registro de entradas, evidencia, veredictos, versiones y decisiones que permite a un revisor reproducir un juicio.

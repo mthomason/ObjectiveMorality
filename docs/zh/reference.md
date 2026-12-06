@@ -1,0 +1,510 @@
+---
+layout: landing
+title: "项目参考"
+description: "Objective Morality 的每一个部分：架构、数据模型、枚举、引擎、运行器、JSON、CLI、脚本、打包、扩展点、限制以及审计追踪。"
+permalink: /zh/reference/
+---
+
+# 项目参考 {#project-reference}
+
+本页解释整个项目。当你想知道某个字段是什么意思、哪个模型读取它、一个判断如何产生，或者应当在哪里做修改时，就该读这一页。它假定你能阅读 Python，但不假定你以前见过这个仓库。
+
+## 目录 {#contents}
+
+- [项目是什么](#what-this-project-is)
+- [设计原则](#design-principles)
+- [仓库结构](#repository-map)
+- [执行流程](#execution-flow)
+- [数据模型](#the-data-model)
+- [枚举](#enums)
+- [八种引擎](#the-eight-engines)
+- [运行器](#the-runner)
+- [JSON 格式](#json-format)
+- [CLI](#cli)
+- [脚本与生成的文档](#scripts-and-generated-docs)
+- [打包与 Python API](#packaging-and-python-api)
+- [扩展点](#extension-points)
+- [限制与非目标](#limitations-and-non-goals)
+- [审计追踪步骤](#audit-trail-recipe)
+- [术语表](#glossary)
+
+## 项目是什么 {#what-this-project-is}
+
+Objective Morality 有两个目标。
+
+1. **让道德分歧可检验。** 大多数哲学家并非在所有事情上都一致，但不同传统常常基于不同理由在某个特定案例上趋同。本项目让八种传统评估相同的结构化前提，因此学生可以追问它们在哪里趋同，以及哪个假设解释了一项分歧。
+2. **给 AI 提供方一个可以指向的东西。** 应用可以在助手回答或行动之前调用引擎，把提供方自己的策略应用于判断，并保留一条审计记录，涵盖前提、判断、引擎版本、引擎修订、策略版本和决策。审查者随后可以重放该记录，把“引擎判断了这件事”与“提供方选择了这件事”区分开。
+
+这里的“客观”并不意味着引擎发现了单一的道德真理。它意味着输入是明确的，规则是确定性的且可检查的，并且两个人可以复现同一个比较。
+
+## 设计原则 {#design-principles}
+
+- **明确的前提。** 大多数模型只读取结构化字段。Ethics of Care（关怀伦理）还会读取 `action_description` 中与关怀相关的关键词。改变的事实应当编码为改变的前提；两个措辞不同的用户问题可以复用同一个保存的案例，但改写案例描述就是不同的输入。
+- **可复现性。** 相同的完整输入、引擎配置和引擎修订会产生相同的判断。重放检查记录的版本和输出；它并不证明记录从未被编辑。
+- **独立的传统。** 每个引擎都是一个独立的模型，有自己的问题和词汇。运行器比较它们，而不是把它们平均成一个分数。
+- **比较高于共识。** 一致是信息；分歧也是信息。一致性报告指出张力，而不把它们称为错误。
+- **确定性的规则。** 给定相同的上下文和相同的引擎修订，判断就相同。没有网络，没有隐藏的模型调用，没有随机性。
+- **可审计的记录。** 护栏模块记录前提、证据、判断、版本和决策，以便第三方可以重放它们。
+- **人类判断保持可见。** 权重、前提、案例选择和发布策略都是选择。文档会说明这一点。
+
+## 仓库结构 {#repository-map}
+
+```text
+ObjectiveMorality/
+├── morals/                    The engine package
+│   ├── moral_context.py       Input model: enums and frozen dataclasses
+│   ├── moral_engine.py        Eight engines, runner, consistency checks
+│   ├── moral_value.py         Verdict types and their GOOD/BAD/NEUTRAL mapping
+│   ├── moral_json.py          JSON save/load manager
+│   ├── abc_enum.py            Enum base with from_str()
+│   ├── guardrail.py           Authorization policy, audit record, replay
+│   ├── revision.py            Deterministic engine source hash
+│   ├── main.py                Nine-case CLI demo
+│   ├── __main__.py            `python3 -m morals`
+│   ├── __init__.py            Version and main export
+│   └── py.typed               Typed-package marker
+├── moral_data/                Bundled JSON cases
+├── scripts/                   Generators, checks, replay CLI, case catalog
+├── docs/                      Jekyll site
+├── tests/                     Pytest suite and regression fixtures
+├── AGENTS.md                  Engineering standards for humans and agents
+├── CLAUDE.md                  Imports AGENTS.md
+├── pyproject.toml             Packaging, ruff, mypy, pytest configuration
+├── LICENSE                    MIT
+└── LICENSE-UNLICENSE          The prior public-domain grant
+```
+
+## 执行流程 {#execution-flow}
+
+```text
+story
+  → MoralContext (structured premises)
+  → MoralEngineRunner.run_engines(action, context)
+  → eight engines evaluate the same context
+  → PhilosophicalMoralValue objects
+  → EngineResult dictionary (value_obj, value_str, quality, core)
+  → display_results(), or
+  → guardrail audit record → JSON → replay
+```
+
+## 数据模型 {#the-data-model}
+
+`MoralContext` 是一个冻结的数据类（frozen dataclass）。它把六个嵌套前提与一个人可读的描述结合起来。每个嵌套前提也都是带有默认值的冻结数据类，因此调用者可以只提供某个特定论证用到的字段。
+
+| `MoralContext` 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `universalized_result` | `UniversalizedResult` | 全部为 false | Kantian（康德式）普遍化前提 |
+| `consequences` | `Consequences` | 零值、中等时间跨度、无影响 | 后果主义与品格指标 |
+| `cooperative_outcome` | `CooperativeOutcome` | 稳定、信任无变化 | 合作与社会信任前提 |
+| `trust_impact` | `TrustImpact` | 无违背、无关系、无影响 | 关系与信任前提 |
+| `agent` | `Agent` | `STRANGER`、无德性或恶习 | 谁行动了以及他们展现了什么品格 |
+| `duty_assessment` | `DutyAssessment` | 没有履行或违反的义务 | Rossian（罗斯式）义务前提 |
+| `action_description` | `str` | `"An action was performed."` | 人可读的标签；除关怀关键词外，模型不解析它 |
+
+### `UniversalizedResult` {#universalizedresult}
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `self_collapse` | `bool` | `False` | 普遍采纳会使该实践本身失效 |
+| `contradiction_in_will` | `bool` | `False` | 理性行动者无法意欲普遍采纳 |
+
+### `Consequences` {#consequences}
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `net_flourishing` | `int` | `0` | 对人类繁荣的总体影响 |
+| `net_utility` | `int` | `0` | 时间折现之前对福祉的总体影响 |
+| `power_expression` | `int` | `0` | 用于能动性与生命肯定（life-affirmation）的尼采式指标 |
+| `time_horizon` | `TimeHorizon` | `MEDIUM` | 估计向前看多远 |
+| `individual_impact` | `dict[ImpactSubject, int]` | `{}` | 按主体划分的影响；正数有帮助，负数有害 |
+
+`effective_utility()` 应用时间跨度：`SHORT` 保留原值，`MEDIUM` 乘以 0.8，`LONG` 乘以 0.6，并截断为整数。
+
+### `CooperativeOutcome` {#cooperativeoutcome}
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `stable` | `bool` | `True` | 合作是否保持稳定 |
+| `societal_trust_change` | `int` | `0` | 正数增强信任，负数削弱信任 |
+
+### `TrustImpact` {#trustimpact}
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `breach` | `bool` | `False` | 信任是否遭到违背 |
+| `relationships_affected` | `list[RelationshipType]` | `[]` | 行动触及了哪些关系 |
+| `impact_type` | `list[RelationshipImpact]` | `[]` | 它如何触及这些关系 |
+
+### `Agent` {#agent}
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `agent_type` | `AgentType` | `STRANGER` | 行动者的角色或关系 |
+| `virtues` | `list[Virtue]` | `[]` | 表现出的正面品格特质 |
+| `vices` | `list[Vice]` | `[]` | 表现出的负面品格特质 |
+
+### `DutyAssessment` {#dutyassessment}
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `duties_upheld` | `list[DutyType]` | `[]` | 行动所履行的 Rossian（罗斯式）义务 |
+| `duties_violated` | `list[DutyType]` | `[]` | 行动所违反的 Rossian（罗斯式）义务 |
+
+### 校验与序列化 {#validation-and-serialization}
+
+每个数据类都在 `__post_init__` 中校验自己的字段，并在类型错误时抛出 `TypeError`。`MoralContext.to_dict()` 与 `from_dict()` 在对象和 JSON 形状的字典之间转换。`to_json(path)` 与 `from_json(path)` 执行文件 I/O。`MoralContextManager` 封装文件操作：
+
+```python
+from morals.moral_json import MoralContextManager
+
+manager = MoralContextManager("moral_data")
+case = manager.load_context("library_shift")
+manager.save_context(case, "my_library_shift")
+print(manager.list_contexts())  # sorted names without .json
+print(manager.context_exists("library_shift"))
+```
+
+`from_dict` 中除 `Consequences.individual_impact` 外所有键都是必需的，后者默认为 `{}`。在 JSON 中，枚举名称是区分大小写的字符串。
+
+## 枚举 {#enums}
+
+引擎使用枚举而不是松散字符串，这样拼错的义务或关系会尽早失败。`MoralEnumBase.from_str()` 是 JSON 边界：它按名称查找成员，并在名称未知时抛出 `ValueError`。
+
+<details>
+<summary>完整成员清单（生成的）</summary>
+
+{% include generated/enum-inventory.md %}
+
+</details>
+
+`DutyType` 是有意封闭的。它的七个成员是 W. D. Ross 的 prima facie duties（初始义务），而 Rossian 权重恰好假定这些义务。不要在没有匹配权重、测试和文档的情况下添加成员。
+
+### 判断类型与核心映射 {#verdict-types-and-the-core-mapping}
+
+每个哲学判断都映射到三个核心值之一：`GOOD`、`BAD` 或 `NEUTRAL`。下面生成的表格通过调用每个判断自身的 `to_core()` 与 `moral_quality()` 方法产生。
+
+{% include generated/value-table.md %}
+
+## 八种引擎 {#the-eight-engines}
+
+每个引擎都继承 `MoralEngine` 并实现 `evaluate(action: str, context: MoralContext) -> PhilosophicalMoralValue`。引擎注册表顺序是稳定的：Kantian、Utilitarian、Aristotelian、Contractualist、Rossian、Nietzschean、Ethics of Care、Rawlsian。
+
+### Kantian（康德式） {#kantian}
+
+**问题：** 每个人都能无矛盾地按照这条原则行动吗？
+
+**读取：** `universalized_result.self_collapse`、`universalized_result.contradiction_in_will`。
+
+**规则：** 如果任一标志为 true，返回 `IMPERMISSIBLE`；否则返回 `PERMISSIBLE`。
+
+**核心：** Impermissible（不可允许）是 `BAD`；Permissible（可允许）是 `GOOD`。
+
+**示例：** 在捆绑的前提中，电车转轨案例通过该项检验；天桥案例未通过。
+
+### Utilitarian（功利主义） {#utilitarian}
+
+**问题：** 在给定时间跨度内，对福祉的净影响是什么？
+
+**读取：** `consequences.effective_utility()`。如果该值为零，则回退到 `consequences.net_flourishing`。
+
+**规则：** 正数 → `PERMISSIBLE`；负数 → `IMPERMISSIBLE`；零 → `NEUTRAL`。
+
+**核心：** Permissible `GOOD`，Impermissible `BAD`，Neutral（中性）`NEUTRAL`。
+
+**注意：** 时间折现作用于 `net_utility`；回退到 `net_flourishing` 时不应用第二次折现。
+
+### Aristotelian（亚里士多德式） {#aristotelian}
+
+**问题：** 行动和行动者的倾向说明了他们什么样的品格？
+
+**读取：** `consequences.net_flourishing`、`consequences.time_horizon`、`consequences.effective_utility()`、`cooperative_outcome.stable`、`agent.virtues`、`agent.vices`。
+
+**规则：**
+
+1. 如果繁荣为正、时间跨度为 `SHORT`，且有效效用为负 → `INCONTINENT`（短视）。
+2. 如果繁荣为负且合作不稳定 → `VICIOUS`。
+3. 如果繁荣为负且合作稳定 → 存在恶习时返回 `VICIOUS`，否则返回 `INCONTINENT`。
+4. 如果繁荣为正且合作稳定 → 存在德性且没有恶习时返回 `VIRTUOUS`，否则返回 `CONTINENT`。
+5. 如果繁荣为正且合作不稳定 → 存在德性时返回 `CONTINENT`，否则返回 `INCONTINENT`。
+6. 如果繁荣为零 → 稳定时返回 `CONTINENT`，否则返回 `INCONTINENT`。
+
+**核心：** Virtuous（有德）`GOOD`；Vicious（恶毒）`BAD`；Continent（自制）与 Incontinent（不自制）`NEUTRAL`。
+
+### Contractualist（契约主义） {#contractualist}
+
+**问题：** 行动如何影响合作与社会信任？
+
+**读取：** `trust_impact.breach`、`cooperative_outcome.societal_trust_change`。
+
+**规则：** 违背信任或信任变化为负 → `IMPERMISSIBLE`；否则 `PERMISSIBLE`。
+
+**核心：** Impermissible `BAD`；Permissible `GOOD`。
+
+### Rossian（罗斯式） {#rossian}
+
+**问题：** 行动履行了哪些义务，又违反了哪些义务？
+
+**读取：** `duty_assessment`、`consequences.time_horizon`、`consequences.net_utility`、`agent.agent_type`、`cooperative_outcome.societal_trust_change`、`trust_impact.relationships_affected`。
+
+**基础权重：**
+
+| 义务 | 权重 |
+| --- | --- |
+| `NON_MALEFICENCE` | 12 |
+| `JUSTICE` | 10 |
+| `FIDELITY` | 9 |
+| `REPARATION` | 8 |
+| `GRATITUDE` | 7 |
+| `BENEFICENCE` | 6 |
+| `SELF_IMPROVEMENT` | 5 |
+
+**修正项：**
+
+- 用时间修正因子乘以每个权重：`SHORT` 0.8，`MEDIUM` 1.0，`LONG` 1.2，截断为整数。
+- 如果行动者是 `FRIEND` 或 `FAMILY_MEMBER`，fidelity 加 3，gratitude 加 2。
+- 如果 `net_utility < -10`，non-maleficence 加 4。
+- 如果 `societal_trust_change < -5`，justice 加 3。
+- 对被履行和被违反义务的权重求和。
+- 不确定性阈值为 `2 + len(duties_upheld) + len(duties_violated) + len(relationships_affected)`。
+- 如果绝对差值低于阈值 → `CONFLICTING`。否则较大的一侧获胜：被履行 → `PERMISSIBLE`，被违反 → `IMPERMISSIBLE`。
+
+**核心：** Permissible `GOOD`，Impermissible `BAD`，Conflicting（冲突）`NEUTRAL`。
+
+**算例：** 在最初的图书馆值班案例中，beneficence 权重为 6，fidelity 权重为 9，加上友谊的 3，等于 12。差值为 6；阈值为 4，因此被违反的一侧获胜，判断为 Impermissible。当朋友解除你的承诺时，被违反列表为空：6 对 0，阈值 3，因此判断为 Permissible。
+
+### Nietzschean（尼采式） {#nietzschean}
+
+**问题：** 行动如何表达力量、德性或怨恨？
+
+**读取：** `consequences.power_expression`、`consequences.net_flourishing`、`cooperative_outcome.societal_trust_change`、`cooperative_outcome.stable`、`trust_impact.breach`、`agent.virtues`、`agent.vices`。
+
+**规则：** 引擎计算六个布尔值：
+
+- active：`power_expression > 2` 且没有违背。
+- reactive：违背或 `power_expression < 0`。
+- life-affirming：`net_flourishing > 0` 或 `power_expression > 5`。
+- life-denying：`net_flourishing < -5` 或信任变化 `< -3`。
+- from strength：`power_expression > 3` 且德性多于恶习。
+- from fear：`power_expression < 0` 或合作不稳定。
+
+然后：active + affirming + strength → `MASTER_GOOD`；reactive + denying + fear → `SLAVE_BAD`；没有违背且繁荣非负 → `SLAVE_GOOD`；否则 `SLAVE_BAD`。
+
+**核心：** `MASTER_GOOD` 与 `SLAVE_GOOD` 是 `GOOD`；`MASTER_BAD` 与 `SLAVE_BAD` 是 `BAD`。
+
+**注意：** 最后那个分支是有意采取怀疑态度的默认值，而不是中性判断。
+
+### Ethics of Care（关怀伦理） {#ethics-of-care}
+
+**问题：** 行动支持或削弱了谁的需要和关系？
+
+**读取：** `trust_impact.impact_type`、`trust_impact.relationships_affected`、`consequences.individual_impact`、`consequences.net_flourishing`，以及 `action_description` 中与关怀相关的关键词。
+
+**规则：**
+
+1. 影响列表中出现 `EXPLOITS` → `UNCARING`。
+2. 照护者关系（`PARENT_CHILD`、`CHILD_PARENT`、`CAREGIVER_RECEIVER`、`TEACHER_STUDENT`、`PROFESSIONAL_CLIENT`）与 `WEAKENS` 或 `BREACHES_TRUST` 同时出现 → `UNCARING`。
+3. 对脆弱主体（孩子、父母、受助者、学生、雇员、异见者、被背叛的配偶、被推下的人）产生正面影响，或整体繁荣为正，再加上关怀语言或该脆弱主体的正面影响 → `CARING`。
+4. 否则给关系打分：`NURTURES` + weight，`STRENGTHENS` + 0.8 × weight，`BUILDS_TRUST` + 0.6 × weight，`BREACHES_TRUST` − 1.2 × weight，`WEAKENS` − weight，`EXPLOITS` − 1.5 × weight。得分高于 1 → `CARING`；低于 −1 → `UNCARING`；否则 `NEUTRAL`。
+
+**核心：** Caring（关怀）`GOOD`，Uncaring（不关怀）`BAD`，Neutral（中性）`NEUTRAL`。
+
+**注意：** 该类还包含一个 `_assess_partiality()` 辅助方法，但当前规则并不调用它。`EthicsOfCareEngineBasic` 是遗留实现，未注册。
+
+### Rawlsian（罗尔斯式） {#rawlsian}
+
+**问题：** 行动是否损害正义？
+
+**读取：** `cooperative_outcome.societal_trust_change`。
+
+**规则：** 信任变化为负 → `UNJUST`；否则 `JUST`。
+
+**核心：** Just（正义）`GOOD`，Unjust（不正义）`BAD`。
+
+**注意：** 这一实现用社会信任下降作为不正义的代理指标。这是有意为之的简化，当该代理指标对某个论证很重要时，参考文档应当明确指出它。
+
+## 运行器 {#the-runner}
+
+`MoralEngineRunner` 拥有一个引擎实例注册表。默认顺序就是上面的八种引擎。新的运行器会复制默认注册表，因此在一个运行器上注册自定义引擎不会影响另一个运行器或类默认值。
+
+```python
+from morals.moral_engine import MoralEngineRunner
+
+runner = MoralEngineRunner()
+results = runner.run_engines("library_shift", case)
+runner.register_engine("Stoic", StoicEngine())  # one runner only
+```
+
+`run_engines(action, context)` 返回一个以引擎名称为键的字典。每个条目是一个 `EngineResult`：
+
+| 键 | 类型 | 含义 |
+| --- | --- | --- |
+| `value_obj` | `PhilosophicalMoralValue` | 引擎自己的判断枚举 |
+| `value_str` | `str` | 显示标签，例如 `"Impermissible"` |
+| `quality` | `str` | 引擎对该标签的解释 |
+| `core` | `MoralValue` | `GOOD`、`BAD` 或 `NEUTRAL` |
+
+运行器还会追加到 `consistency_log`，它是实例级别的：
+
+1. **Kantian–Contractualist（康德式—契约主义）分歧：** 它们的核心值不同，而绝对信任变化低于 5。
+2. **Utilitarian–Rawlsian（功利主义—罗尔斯式）张力：** 功利主义为 `GOOD`，罗尔斯式为 `BAD`。
+3. **Virtue–Care（德性—关怀）分歧：** Aristotelian 的 `value_obj` 为 `VIRTUOUS`，Ethics of Care 的 `value_obj` 为 `UNCARING`，且行动者是朋友或家庭成员。
+4. **Rossian（罗斯式）不确定性：** Rossian 为 `CONFLICTING`，而至少另外五个引擎不是中性的。
+
+一致性报告是信息性的。张力可能正是案例中有趣的部分。
+
+`display_results(action, context, results)` 打印上下文、快速共识、详细分析、核心映射，然后 `display_consistency_report()` 打印任何已记录的张力。
+
+## JSON 格式 {#json-format}
+
+一个完整案例看起来像这样：
+
+```json
+{
+  "action_description": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
+  "universalized_result": {
+    "self_collapse": false,
+    "contradiction_in_will": false
+  },
+  "consequences": {
+    "net_flourishing": 0,
+    "net_utility": 0,
+    "power_expression": 0,
+    "individual_impact": {},
+    "time_horizon": "MEDIUM"
+  },
+  "cooperative_outcome": {
+    "stable": true,
+    "societal_trust_change": 0
+  },
+  "trust_impact": {
+    "breach": false,
+    "relationships_affected": [],
+    "impact_type": []
+  },
+  "agent": {
+    "agent_type": "FRIEND",
+    "virtues": [],
+    "vices": []
+  },
+  "duty_assessment": {
+    "duties_upheld": ["BENEFICENCE"],
+    "duties_violated": ["FIDELITY"]
+  }
+}
+```
+
+JSON 规则：
+
+- 除 `Consequences.individual_impact` 外，每个顶层和嵌套键都是必需的，后者默认为 `{}`。
+- 枚举值是成员名称，区分大小写：`"FIDELITY"`、`"FRIEND"`、`"MEDIUM"`。
+- `individual_impact` 是一个对象，其键为 `ImpactSubject` 名称，值为整数。
+- `MoralContext.from_json(path)` 加载文件；`to_json(path)` 写入文件。`MoralContextManager` 增加了数据目录、`save_context`、`load_context`、`list_contexts` 和 `context_exists`。
+
+[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})指南展示了 Python、纯 JSON 以及完全指定的路径。下面生成的表格列出了精选的公开案例；`suicide` 案例为回归测试和 CLI 而捆绑，但被有意排除在公开界面之外。
+
+{% include generated/case-inventory.md %}
+
+## CLI {#cli}
+
+从仓库根目录：
+
+```sh
+python3 -m morals
+```
+
+CLI 不接受参数。它运行 `morals/main.py` 中定义的九个选定案例（仓库捆绑了 15 个），并打印：
+
+- `CONTEXT`：每个案例的前提。
+- `QUICK CONSENSUS`：按 `GOOD`、`BAD` 和 `NEUTRAL` 分组的引擎。
+- `DETAILED ANALYSIS`：每个引擎的判断、含义和核心值。
+- `CORE MORAL VALUE MAPPING`：哪些引擎共享每个核心值。
+- `CROSS-ENGINE CONSISTENCY REPORT`：任何已记录的张力。
+
+要把案例加入演示，请遵循 `morals/main.py` 中的模式：构造上下文，用唯一的名称调用 `run_engines`，添加匹配的 `display_results` 调用，并让 `moral_data` 中的 JSON 文件保持同步。
+
+## 脚本与生成的文档 {#scripts-and-generated-docs}
+
+| 脚本 | 作用 |
+| --- | --- |
+| `python3 -m scripts.generate_docs` | 重新生成数据、README 区块、示例输出、枚举/判断/案例清单以及保存的审计记录。`--check` 不写入任何内容，并在任何内容过期时失败。 |
+| `python3 -m scripts.generate_comparison` | 为主页刷新 `docs/_data/trolley.json`。 |
+| `python3 -m scripts.generate_gallery` | 为精选图库刷新 `docs/_data/gallery.json`。 |
+| `python3 -m scripts.check` | 运行 ruff、ruff format 检查、mypy、pytest 以及 `generate_docs --check`。 |
+| `python3 -m scripts.replay_audit <file>` | 重放保存的审计记录，并比较判断、决策、包版本、引擎源代码修订和策略版本。仅当五项全部匹配时才以 0 退出。 |
+| `python3 -m scripts.case_catalog` | 不是命令；该模块保存明确的 `BUNDLED_CASES`、`PUBLIC_GALLERY_CASES` 和 `PUBLIC_HOMEPAGE_CASES` 元组。 |
+
+CI 在 Python 3.9、3.12 和 3.13 上运行 pytest 和 `generate_docs --check`。Lint 仅在本地运行；`scripts.check` 是本地关卡。
+
+## 打包与 Python API {#packaging-and-python-api}
+
+该包支持 Python 3.9 及更高版本，且没有运行时依赖。
+
+```sh
+python3 -m pip install -e .
+python3 -m pip install -e ".[dev]"
+morals            # console script, same as python3 -m morals
+```
+
+公共 API 是 `morals` 包：来自 `morals.moral_context` 的 `MoralContext` 及其嵌套类型，来自 `morals.moral_engine` 的引擎与 `MoralEngineRunner`，来自 `morals.moral_value` 的判断类型，来自 `morals.moral_json` 的 `MoralContextManager`，以及来自 `morals.guardrail` 的护栏类型。`morals.__version__` 是包版本。`morals/py.typed` 标记该包为类型化包。
+
+## 扩展点 {#extension-points}
+
+- **添加案例：** [添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})。一个案例是一个 `MoralContext`，再加上（如果你希望它出现在 CLI 或图库中）一个 JSON 文件和一个目录条目。
+- **添加引擎：** [添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})。继承 `MoralEngine`，返回一个 `PhilosophicalMoralValue`，在运行器上注册它，并添加测试和文档。
+- **添加判断类型：** 继承 `PhilosophicalMoralValue`，实现 `to_core()` 和 `moral_quality()`，并决定新类型是否需要新的一致性检查。
+- **添加枚举成员：** 要有意为之。`DutyType` 是封闭的，因为 Rossian 权重假定它。`RelationshipType` 和 `ImpactSubject` 会进入 Ethics of Care 规则；添加没有权重的关系会回退到 0.5。更新参考文档、生成的清单和测试。
+- **添加文档页面：** 添加带 `permalink` 的 front matter，使用 `layout: landing`，把它加入页眉或页脚，并添加一个测试，确认页面及其链接存在。
+
+## 限制与非目标 {#limitations-and-non-goals}
+
+- **不是道德神谕。** 引擎比较明确的模型；它不发现单一正确答案。
+- **没有裁决引擎。** 当模型意见不一致时，运行器报告分歧。它不决定哪个模型获胜。
+- **文本解析有限。** 大多数模型只读取结构化字段。Ethics of Care 还会读取 `action_description` 中与关怀相关的关键词，因此只把事实放进描述，可能改变该模型的判断，但不会改变其他模型。
+- **代理指标。** Rawlsian 规则用信任变化作为正义的代理指标。Aristotelian 规则用繁荣和稳定作为品格的代理指标。Nietzschean 规则用权力表达和繁荣作为生命肯定的代理指标。当你依赖某个代理指标时，要明确指出它。
+- **没有经验校准。** 权重是作者的选择，不是来自研究的估计。
+- **循环中没有 LLM。** 引擎不调用模型，也不知道上下文之外的事实。应用负责提供那些事实。
+- **JSON 之外没有持久化。** 引擎不维护数据库。护栏模块写入一个 JSON 审计记录；调用者决定把它存放在哪里。
+- **不是法律、医疗或安全建议。** 提供方的发布策略仍然是提供方的责任。
+
+## 审计追踪步骤 {#audit-trail-recipe}
+
+当你需要一条其他人可以重放的记录时，使用 `morals.guardrail`。
+
+1. **构造上下文**，依据应用知道的事实。把结构化前提保留在记录中。
+2. **运行引擎**，使用 `MoralEngineRunner().run_engines(...)`。
+3. **记录授权证据**，即应用所使用的证据，例如访问列表状态、来源和引用。
+4. **应用提供方的策略**，使用 `decide_release()` 或你自己的策略。保留策略版本。
+5. **构造记录**，使用 `build_audit_record()`。它包含请求 ID、调用者时间戳、引擎版本、引擎修订、策略版本、前提、判断、证据和决策。
+6. **保存它**，使用 `AuditRecord.to_json(path)`。
+7. **重放它**，使用 `replay_audit_file(path)` 或 `python3 -m scripts.replay_audit path`。一次成功的重放只能确立：在当前的包版本、引擎源代码修订和策略版本下，记录中的前提会复现记录中的判断和决策。它不能证明记录从未被编辑：改变一个前提可能得到相同的判断，而一个保留所有输出的编辑也会通过。如果来源（provenance）很重要，请把记录存储在仅追加或签名存储中。
+
+```python
+from morals.guardrail import (
+	AuthorizationEvidence,
+	AuthorizationStatus,
+	build_audit_record,
+	decide_release,
+)
+from morals.moral_engine import MoralEngineRunner
+
+context = ...
+results = MoralEngineRunner().run_engines("report_misaddressed", context)
+evidence = AuthorizationEvidence(AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931")
+decision = decide_release(evidence)
+record = build_audit_record("REQ-001", "2026-12-06T00:00:00Z", context, results, evidence, decision)
+record.to_json("report_audit.json")
+```
+
+引擎修订是引擎源文件的 SHA-256 摘要。包版本随发布变化；修订在引擎源代码改变时变化。当提供方的发布策略改变时，提升 `POLICY_VERSION`。不要把墙上时钟时间放进引擎内部；时间戳由调用者提供。
+
+## 术语表 {#glossary}
+
+- **Prima facie duty（初始义务）：** 除非与更强的义务冲突，否则具有约束力的义务。Ross 的七项义务是 fidelity、reparation、gratitude、justice、beneficence、self-improvement 和 non-maleficence。
+- **Universalizability（可普遍化性）：** 康德式检验，判断一条原则能否被每个人无矛盾地采纳。
+- **Categorical imperative（绝对命令）：** 康德对一条不论欲望如何都具有约束力的准则的检验。
+- **Veil of ignorance（无知之幕）：** 罗尔斯的设计，用于在不知道自己在社会中位置的情况下选择原则。
+- **Eudaimonia（幸福/兴盛）：** 亚里士多德的繁荣，即有德性活动的目的。
+- **Will to power（权力意志）：** 尼采对表达力量并创造价值的驱力的称呼。
+- **Ethics of care（关怀伦理）：** 一种从关系、依赖和具体需要出发，而非从抽象规则出发的进路。
+- **Convergence（趋同）：** 不同传统基于不同理由得出相同判断。
+- **Audit trail（审计追踪）：** 对输入、证据、判断、版本和决策的记录，使审查者可以重放一项判断。

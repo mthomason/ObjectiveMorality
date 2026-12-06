@@ -1,23 +1,94 @@
 <!DOCTYPE html>
-<html lang="{{ page.lang | default: site.lang | default: "en" }}">
+{%- assign page_lang = page.lang | default: site.lang | default: "en-US" -%}
+{%- assign ui = site.data.ui[page_lang] -%}
+{%- assign is_zh = false -%}
+{%- assign is_es = false -%}
+{%- if page_lang contains "zh" -%}{%- assign is_zh = true -%}{%- endif -%}
+{%- if page_lang contains "es" -%}{%- assign is_es = true -%}{%- endif -%}
+{%- if is_zh -%}
+  {%- assign section_root = "/zh" -%}
+  {%- assign current_language = "简体中文" -%}
+{%- elsif is_es -%}
+  {%- assign section_root = "/es" -%}
+  {%- assign current_language = "Español" -%}
+{%- else -%}
+  {%- assign section_root = "" -%}
+  {%- assign current_language = "English" -%}
+{%- endif -%}
+{%- assign is_en = false -%}
+{%- unless is_zh or is_es -%}{%- assign is_en = true -%}{%- endunless -%}
+
+{%- assign home_url = section_root | append: "/" -%}
+{%- assign cases_url = section_root | append: "/cases/" -%}
+{%- assign write_a_case_url = section_root | append: "/write-a-case/" -%}
+{%- assign reference_url = section_root | append: "/reference/" -%}
+{%- assign roadmap_url = section_root | append: "/roadmap/" -%}
+{%- assign contributing_url = section_root | append: "/contributing/" -%}
+{%- assign license_url = section_root | append: "/license/" -%}
+
+{%- comment -%}
+  Map the current page onto its equivalent in every language. The translated
+  trees use the same path below their language root, so a reader who switches
+  on /guides/ai-guardrail/ lands on /zh/guides/ai-guardrail/ or
+  /es/guides/ai-guardrail/, not on a language home page.
+{%- endcomment -%}
+{%- assign base_url = page.url -%}
+{%- if section_root != "" -%}{%- assign base_url = page.url | remove_first: section_root -%}{%- endif -%}
+{%- if base_url == "" -%}{%- assign base_url = "/" -%}{%- endif -%}
+{%- assign english_candidate = base_url -%}
+{%- assign chinese_candidate = "/zh" | append: base_url -%}
+{%- assign spanish_candidate = "/es" | append: base_url -%}
+{%- assign english_match = site.pages | where: "url", english_candidate | first -%}
+{%- assign chinese_match = site.pages | where: "url", chinese_candidate | first -%}
+{%- assign spanish_match = site.pages | where: "url", spanish_candidate | first -%}
+{%- if english_match -%}{%- assign english_url = english_candidate -%}{%- else -%}{%- assign english_url = "/" -%}{%- endif -%}
+{%- if chinese_match -%}{%- assign chinese_url = chinese_candidate -%}{%- else -%}{%- assign chinese_url = "/zh/" -%}{%- endif -%}
+{%- if spanish_match -%}{%- assign spanish_url = spanish_candidate -%}{%- else -%}{%- assign spanish_url = "/es/" -%}{%- endif -%}
+{%- assign is_home = false -%}
+{%- if page.url == home_url -%}{%- assign is_home = true -%}{%- endif -%}
+<html lang="{{ page_lang }}">
 
   {%- include head.html -%}
 
   <body>
 
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content">{{ ui.skip }}</a>
 
     {%- include header.html -%}
 
-    <main class="page-content" id="main-content" aria-label="Content" tabindex="-1">
+    <main class="page-content" id="main-content" aria-label="{{ ui.content | escape }}" tabindex="-1">
       <div class="wrapper">
-        {{ content }}
+        {%- if is_home -%}
+          {%- comment -%}
+            The landing pages carry their hero heading in content; repeat the
+            switcher under it as plain native language names, so a reader who
+            does not read the current language can switch before the intro.
+          {%- endcomment -%}
+          {%- capture home_language_nav -%}
+          <nav class="home-languages" aria-label="{{ ui.language | escape }}">
+            {% if is_en %}<span aria-current="page" lang="en" hreflang="en">English</span>{% else %}<a href="{{ english_url | relative_url }}" lang="en" hreflang="en">English</a>{% endif %}
+            {% if is_zh %}<span aria-current="page" lang="zh-CN" hreflang="zh-CN">简体中文</span>{% else %}<a href="{{ chinese_url | relative_url }}" lang="zh-CN" hreflang="zh-CN">简体中文</a>{% endif %}
+            {% if is_es %}<span aria-current="page" lang="es-419" hreflang="es-419">Español</span>{% else %}<a href="{{ spanish_url | relative_url }}" lang="es-419" hreflang="es-419">Español</a>{% endif %}
+          </nav>
+          {%- endcapture -%}
+          {%- capture home_heading -%}</h1>{{ home_language_nav }}{%- endcapture -%}
+          {{ content | replace_first: "</h1>", home_heading }}
+        {%- else -%}
+          {{ content }}
+        {%- endif -%}
+
+        {% if is_zh %}
+        <p class="translation-note"><small>本页为英文原文的简体中文翻译；代码、枚举值、JSON 键和程序输出保留英文；如有出入，以<a href="{{ english_url | relative_url }}" hreflang="en">英文原文</a>为准。</small></p>
+        {% elsif is_es %}
+        <p class="translation-note"><small>Esta página es una traducción al español del original en inglés; el código, los valores de enumeración, las claves JSON y la salida del programa se conservan en inglés; en caso de discrepancia, prevalece la <a href="{{ english_url | relative_url }}" hreflang="en">versión original en inglés</a>.</small></p>
+        {% endif %}
       </div>
     </main>
 
     {%- include footer.html -%}
 
     <script src="{{ '/assets/js/theme.js' | relative_url }}" defer></script>
+    <script src="{{ '/assets/js/language.js' | relative_url }}" defer></script>
 
   </body>
 

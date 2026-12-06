@@ -5,6 +5,10 @@ description: >-
   Compare eight ethical models on the trolley problem and see how an AI agent
   can use their judgments to check a proposed answer.
 
+# English pages live at the site root. Simplified Chinese and Spanish pages
+# mirror them under zh/ and es/; every tree shares the layout, the styles, and
+# the language switcher in _layouts/default.html.
+
 # The custom domain is also recorded in docs/CNAME. GitHub Pages serves the site
 # at the domain root, so baseurl must stay empty.
 url: "https://om.everydayapps.com"
@@ -47,8 +51,20 @@ defaults:
   - scope:
       path: ""
     values:
+      lang: en-US
+      locale: en_US
       image:
         path: /assets/images/og-card.png
         width: 1200
         height: 630
         alt: "Objective Morality — an ethics engine for AI agents"
+  - scope:
+      path: "zh/"
+    values:
+      lang: zh-CN
+      locale: zh_CN
+  - scope:
+      path: "es/"
+    values:
+      lang: es-419
+      locale: es_419

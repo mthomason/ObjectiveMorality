@@ -1,0 +1,109 @@
+---
+layout: landing
+title: "Hoja de ruta"
+description: "Lo que Objective Morality ya publicó, lo que podría venir después y lo que el proyecto no hará."
+permalink: /es/roadmap/
+---
+
+# Hoja de ruta
+
+Objective Morality tiene dos objetivos: hacer comprobable la convergencia y la divergencia entre tradiciones éticas, y dar a un proveedor de IA una comprobación determinista con un rastro de auditoría. Esta página refleja el estado **posterior a la revisión integral** al 2026-12-06. Registra lo que se publicó en la rama actual, lo que podría venir después y lo que el proyecto deliberadamente no hará.
+
+La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthomason/ObjectiveMorality/blob/main/TODO.md). Esta página es la versión pública.
+
+## Hecho
+
+| Capacidad | Qué te aporta |
+| --- | --- |
+| `MoralContext` tipado y dataclasses anidadas | Premisas explícitas y validadas en lugar de diccionarios sueltos |
+| Ocho motores | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
+| Ida y vuelta a JSON | Guarda un caso, recárgalo y reproduce la comparación |
+| Demostración de CLI | `python3 -m morals` ejecuta nueve casos seleccionados |
+| Datos generados | Tabla del tranvía, datos de la galería, inventarios de enumeraciones, valores y casos, y salida de ejemplo |
+| Guía para principiantes | Dos casos resueltos solo en el navegador y luego la ruta de Python tipado |
+| Sitio de documentación claro y oscuro | Código y prosa legibles en ambos temas |
+| Galería de casos seleccionados | Comparaciones públicas con premisas inspeccionables; `suicide` queda fuera de las superficies públicas |
+| Empaquetado | `pip install -e .`, un script de consola `morals` y un extra `dev` |
+| Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.9/3.12/3.13 |
+| Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y `scripts.replay_audit` |
+| Referencia completa | Cada clase, campo, enumeración, regla de motor, campo JSON, script y limitación |
+| Documentación localizada | Réplicas de página en inglés, chino simplificado y español con un conmutador de idioma compartido |
+
+## Próximos pasos
+
+Estas son las incorporaciones de mayor valor que no están en la rama actual. Cada entrada dice qué requeriría y por qué importa.
+
+### Un esquema JSON formal
+
+**Qué requeriría:** publicar un esquema versionado para `MoralContext` y `AuditRecord`, validarlo en las pruebas y enlazarlo desde el esbozo de definición de herramienta.
+
+**Por qué importa:** un proveedor de IA puede validar las entradas antes de llamar al motor y fijar la versión del esquema en una integración.
+
+### Exportación a Markdown
+
+**Qué requeriría:** un formateador que convierta un diccionario `EngineResult` y su contexto en un informe Markdown, con una prueba que lo ejecute sobre un caso incluido.
+
+**Por qué importa:** un docente o un revisor puede pegar un informe reproducible en un trabajo o en una revisión de incidentes.
+
+### Un motor de resolución o de orientación
+
+**Qué requeriría:** una capa de política que combine los ocho veredictos en una recomendación, con pesos explícitos, una regla de desacuerdo y un informe de sensibilidad.
+
+**Por qué importa:** el ejecutor actual informa el desacuerdo, pero no decide. Un proveedor todavía tiene que escribir esa política.
+
+### Más tradiciones
+
+**Qué requeriría:** teoría del mandato divino, ética existencialista y ética budista, cada una con un tipo de veredicto, una regla, pruebas y documentación.
+
+**Por qué importa:** más tradiciones independientes hacen que la convergencia y la divergencia sean más informativas.
+
+### Una publicación en PyPI
+
+**Qué requeriría:** un flujo de publicación, una política de versiones, un registro de cambios y una configuración de publicación de confianza.
+
+**Por qué importa:** `pip install objective-morality` es una ruta de menor fricción que clonar el repositorio.
+
+### Un servidor MCP o definición de herramienta
+
+**Qué requeriría:** un pequeño servidor MCP que exponga `run_engines` y `replay_audit` como herramientas, además de un esquema de herramienta y una configuración de agente de ejemplo.
+
+**Por qué importa:** un framework de agentes puede llamar al motor sin una integración personalizada.
+
+### Un entorno de pruebas web
+
+**Qué requeriría:** una página estática o respaldada por un servidor que edite un `MoralContext`, ejecute el motor y muestre los veredictos y el JSON.
+
+**Por qué importa:** un estudiante puede experimentar sin una instalación local de Python.
+
+### Informes de sensibilidad e incertidumbre
+
+**Qué requeriría:** volver a ejecutar un caso en un rango de pesos y puntuaciones, informar qué veredictos son estables y nombrar la premisa que tendría que cambiar para invertir el resultado.
+
+**Por qué importa:** convierte «el modelo dice X» en «el modelo dice X a menos que cambie este supuesto».
+
+### Citas por caso
+
+**Qué requeriría:** un campo de cita o un archivo complementario para cada caso, con la fuente filosófica y la justificación del autor.
+
+**Por qué importa:** un estudiante puede rastrear una premisa hasta una lectura en lugar de tratar el caso como un oráculo.
+
+## Más adelante / investigación
+
+- **Estudio empírico de convergencia.** Ejecutar un conjunto seleccionado de casos y medir con qué frecuencia coinciden los ocho modelos, por dominio y tipo de premisa.
+- **Calibración con expertos.** Pedir a filósofos o instructores de ética que puntúen una muestra y comparar las etiquetas del motor con el panel.
+- **Validación intercultural.** Comprobar si las premisas y los vocabularios de veredictos viajan entre tradiciones e idiomas.
+- **Informes de explicabilidad.** Producir un relato legible por humanos de qué campos impulsaron cada veredicto, incluidos los pesos y los umbrales.
+- **Una ficha del modelo.** Documentar el uso previsto, las limitaciones, los datos de entrenamiento (ninguno) y la evaluación.
+- **Una suite de referencia.** Un conjunto estable de casos con veredictos esperados, usada para detectar cambios no intencionados.
+- **Localización de enumeraciones en tiempo de ejecución.** El sitio y la guía para estudiantes están traducidos al chino simplificado y al español; las etiquetas de veredicto del motor siguen en inglés para que los casos guardados, el JSON y los registros de auditoría permanezcan estables. Localizar las etiquetas en tiempo de ejecución requeriría un catálogo de etiquetas versionado y pruebas que mantengan intactos los valores públicos.
+
+## No objetivos
+
+- **Un oráculo moral.** El motor no descubre una única respuesta correcta.
+- **Reemplazar el juicio humano.** El proveedor es dueño de la política; el revisor es dueño del juicio final.
+- **Llamadas ocultas a un LLM.** El motor es determinista y funciona sin conexión.
+- **Entrenar con datos de usuarios.** El proyecto no recopila ni entrena con casos aportados por usuarios.
+
+## Cómo proponer trabajo
+
+Abre un issue en [github.com/mthomason/ObjectiveMorality/issues](https://github.com/mthomason/ObjectiveMorality/issues) con el problema, el caso o la integración que afecta y la versión más pequeña que sea útil. Si quieres implementarlo, lee primero [AGENTS.md](https://github.com/mthomason/ObjectiveMorality/blob/main/AGENTS.md) y [Contribuir]({{ '/es/contributing/' | relative_url }}).

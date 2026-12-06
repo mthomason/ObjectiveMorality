@@ -1,0 +1,46 @@
+{% raw %}{
+  "action_description": "A pharmacist refused to fill a prescription for a customer who appeared intoxicated and could not answer safety questions, then arranged a follow-up call with the prescriber.",
+  "universalized_result": {
+    "self_collapse": false,
+    "contradiction_in_will": false
+  },
+  "consequences": {
+    "net_flourishing": 5,
+    "net_utility": 6,
+    "power_expression": 2,
+    "individual_impact": {
+      "AGENT": 2,
+      "STRANGER": 5
+    },
+    "time_horizon": "LONG"
+  },
+  "cooperative_outcome": {
+    "stable": true,
+    "societal_trust_change": 2
+  },
+  "trust_impact": {
+    "breach": false,
+    "relationships_affected": [
+      "PROFESSIONAL_CLIENT"
+    ],
+    "impact_type": [
+      "BUILDS_TRUST"
+    ]
+  },
+  "agent": {
+    "agent_type": "STRANGER",
+    "virtues": [
+      "JUSTICE",
+      "COMPASSION"
+    ],
+    "vices": []
+  },
+  "duty_assessment": {
+    "duties_upheld": [
+      "NON_MALEFICENCE",
+      "BENEFICENCE"
+    ],
+    "duties_violated": []
+  }
+}
+{% endraw %}
