@@ -42,10 +42,27 @@ def test_bundled_cases_are_listed_and_loaded_from_any_directory(
 
 
 def test_unknown_bundled_case_names_the_available_cases() -> None:
-	with pytest.raises(FileNotFoundError) as error:
+	with pytest.raises(ValueError) as error:
 		load_bundled_case("not_a_case")
 	assert "Available cases" in str(error.value)
 	assert "trolley_switch" in str(error.value)
+
+
+def test_bundled_case_lookup_rejects_paths_and_traversal() -> None:
+	for name in (
+		"../trolley_switch",
+		"../../etc/passwd",
+		"/etc/passwd",
+		"morals/data/cases/trolley_switch",
+		"trolley_switch.json",
+		"TrolleySwitch",
+		"",
+		"..",
+		"subdir/../../trolley_switch",
+		"trolley_switch\x00",
+	):
+		with pytest.raises(ValueError):
+			load_bundled_case(name)
 
 
 def _new_temporary_directory(prefix: str) -> Path:

@@ -171,6 +171,28 @@ def _parse_json(text: str, source: str) -> Any:
 		raise CommandError(
 			f"{source}: invalid JSON at line {error.lineno}, column {error.colno}: {error.msg}"
 		) from error
+	except RecursionError as error:
+		raise CommandError(f"{source}: the input is nested too deeply to parse.") from error
+
+
+def _read_standard_input() -> str:
+	"""Read standard input as strict UTF-8, turning decode errors into a message."""
+	binary_buffer = getattr(sys.stdin, "buffer", None)
+	if binary_buffer is not None:
+		try:
+			raw: bytes = binary_buffer.read()
+		except OSError as error:
+			raise CommandError(f"Could not read standard input: {error}") from error
+		try:
+			return raw.decode("utf-8")
+		except UnicodeDecodeError as error:
+			raise CommandError(f"standard input is not valid UTF-8: {error}") from error
+	try:
+		return sys.stdin.read()
+	except UnicodeDecodeError as error:
+		raise CommandError(f"standard input is not valid UTF-8: {error}") from error
+	except OSError as error:
+		raise CommandError(f"Could not read standard input: {error}") from error
 
 
 def _read_case_document(
@@ -191,12 +213,14 @@ def _read_case_document(
 		)
 	if args.input == "-":
 		label = label_override or "stdin"
-		return label, _parse_json(sys.stdin.read(), "standard input"), None
+		return label, _parse_json(_read_standard_input(), "standard input"), None
 	input_path = Path(args.input)
 	if not input_path.is_file():
 		raise CommandError(f"Input file not found: {input_path}")
 	try:
 		text = input_path.read_text(encoding="utf-8")
+	except UnicodeDecodeError as error:
+		raise CommandError(f"{input_path} is not valid UTF-8: {error}") from error
 	except OSError as error:
 		raise CommandError(f"Could not read {input_path}: {error}") from error
 	label = label_override or input_path.stem
@@ -218,7 +242,11 @@ def _command_run(args: argparse.Namespace) -> int:
 		raise CommandError("The case is not valid.", errors)
 	context = MoralContext.from_dict(data)
 	runner = MoralEngineRunner()
-	results = runner.run_engines(label, context)
+	try:
+		results = runner.run_engines(label, context)
+	except ArithmeticError as error:
+		# For example, an integer too large to convert to a float.
+		raise CommandError(f"The case could not be evaluated: {error}") from error
 	text = reporting.render_run(label, context, results, runner.consistency_log, args.format)
 	_write_output(text, args.output, input_path)
 	return 0
@@ -244,7 +272,7 @@ def _command_replay(args: argparse.Namespace) -> int:
 		raise CommandError(f"Audit file not found: {audit_path}")
 	try:
 		report = replay_audit_file(str(audit_path))
-	except (OSError, ValueError, KeyError, TypeError) as error:
+	except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError) as error:
 		raise CommandError(f"Could not replay {audit_path}: {error}") from error
 	text = reporting.render_replay(report, args.format)
 	_write_output(text, args.output, audit_path)

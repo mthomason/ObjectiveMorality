@@ -185,7 +185,7 @@ print(manager.context_exists("library_shift"))
 
 All keys are required in `from_dict` except `Consequences.individual_impact`, which defaults to `{}`. Enum names are case-sensitive strings in JSON.
 
-The 15 bundled cases ship inside the package at `morals/data/cases/`, so they load from an installed wheel regardless of the working directory. `load_bundled_case(name)` returns one as a `MoralContext`, and `bundled_case_names()` lists them. `MoralContextManager` is still the tool for a writable directory: the demo and the examples write to a `moral_data` folder they create at runtime.
+The 15 bundled cases ship inside the package at `morals/data/cases/`, so they load from an installed wheel regardless of the working directory. `load_bundled_case(name)` returns one as a `MoralContext`, and `bundled_case_names()` lists them. It accepts a bundled name only: a path, a name with a path separator or `..`, and any name outside the explicit catalog raise `ValueError`. `MoralContextManager` is still the tool for a writable directory: the demo and the examples write to a `moral_data` folder they create at runtime.
 
 ## Enums
 
@@ -456,7 +456,7 @@ cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 ```
 
-Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. An output file that resolves to the command's own input file is refused.
+Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, and any consistency notes, so it is reproducible on its own. An output file that resolves to the command's own input file is refused.
 
 ### Result contract (versioned)
 
@@ -485,7 +485,7 @@ The CLI validator (`validate_case`) is deliberately stricter than the Python API
 | Code | Meaning |
 | --- | --- |
 | 0 | Success: help, version, demo, a completed run (any verdict), a valid case, schema, a matching replay, engines, cases |
-| 1 | Runtime error: missing or unreadable file, invalid JSON, invalid case, replay mismatch, output write failure, input/output collision |
+| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, invalid case, a number too large to evaluate, replay mismatch, output write failure, input/output collision |
 | 2 | Usage error: missing or conflicting input, unknown flag |
 
 An unfavorable moral verdict is not a failure. `run --case mass_surveillance` exits 0 even when the engines return bad verdicts. With `--format json`, a runtime error is written to standard error as `{"error": "..."}`, with an added `"errors"` list when the case failed validation.

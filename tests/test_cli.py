@@ -113,6 +113,11 @@ def test_run_json_markdown_and_output_file(tmp_path: Path) -> None:
 	markdown = _run(["run", "--case", "trolley_switch", "--format", "markdown"])
 	assert markdown.returncode == 0
 	assert "| Engine | Verdict | Core | Meaning |" in markdown.stdout
+	assert "Engine version: `0.3.0`" in markdown.stdout
+	assert "Engine revision: `" in markdown.stdout
+	assert "### Effective premises" in markdown.stdout
+	assert '"action_description": "Pulled a lever' in markdown.stdout
+	assert "### Verdicts" in markdown.stdout
 
 	output = tmp_path / "result.json"
 	exported = _run(
@@ -139,6 +144,51 @@ def test_missing_file_and_bad_json_are_runtime_errors(tmp_path: Path) -> None:
 	assert bad_json.returncode == 1
 	error = json.loads(bad_json.stderr)
 	assert "invalid JSON" in error["error"]
+
+	too_deep = _run(["run", "-"], stdin="[" * 5000 + "]" * 5000)
+	assert too_deep.returncode == 1
+	assert too_deep.stderr.strip() != ""
+
+
+def test_invalid_utf8_is_a_runtime_error(tmp_path: Path) -> None:
+	invalid = tmp_path / "invalid.json"
+	invalid.write_bytes(b"\xff\xfe\x00{")
+
+	completed = _run(["run", str(invalid), "--format", "json"])
+	assert completed.returncode == 1
+	error = json.loads(completed.stderr)
+	assert "not valid UTF-8" in error["error"]
+
+	environment = dict(os.environ)
+	environment["PYTHONPATH"] = str(ROOT) + os.pathsep + environment.get("PYTHONPATH", "")
+	through_stdin = subprocess.run(
+		[sys.executable, "-m", "morals", "run", "-", "--format", "json"],
+		input=b"\xff\xfe\x00",
+		capture_output=True,
+		env=environment,
+		check=False,
+	)
+	assert through_stdin.returncode == 1
+	assert "not valid UTF-8" in through_stdin.stderr.decode("utf-8")
+
+
+def test_non_finite_numbers_are_rejected(tmp_path: Path) -> None:
+	case = load_bundled_case("trolley_switch").to_dict()
+	case["consequences"]["net_utility"] = float("nan")
+	completed = _run(["run", "-", "--format", "json"], stdin=json.dumps(case))
+	assert completed.returncode == 1
+	error = json.loads(completed.stderr)
+	assert "The case is not valid." == error["error"]
+	assert any("expected an integer" in item for item in error["errors"])
+
+
+def test_a_number_too_large_to_evaluate_is_a_runtime_error() -> None:
+	case = load_bundled_case("trolley_switch").to_dict()
+	case["consequences"]["net_utility"] = 10**400
+	completed = _run(["run", "-", "--format", "json"], stdin=json.dumps(case))
+	assert completed.returncode == 1
+	error = json.loads(completed.stderr)
+	assert "could not be evaluated" in error["error"]
 
 
 def test_invalid_case_reports_every_error(tmp_path: Path) -> None:

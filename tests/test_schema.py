@@ -62,6 +62,12 @@ def test_agreement_on_invalid_inputs() -> None:
 	def non_integral_float(data: dict[str, Any]) -> None:
 		data["consequences"]["net_flourishing"] = 4.5
 
+	def not_a_number(data: dict[str, Any]) -> None:
+		data["consequences"]["net_flourishing"] = float("nan")
+
+	def infinite(data: dict[str, Any]) -> None:
+		data["consequences"]["net_flourishing"] = float("inf")
+
 	def missing_field(data: dict[str, Any]) -> None:
 		del data["consequences"]["time_horizon"]
 
@@ -77,6 +83,8 @@ def test_agreement_on_invalid_inputs() -> None:
 	mutations = (
 		boolean_for_integer,
 		non_integral_float,
+		not_a_number,
+		infinite,
 		missing_field,
 		unexpected_field,
 		bad_enum,

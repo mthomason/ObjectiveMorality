@@ -34,49 +34,57 @@ from .render import display_consistency_report, display_results
 
 FORMATS: tuple[str, ...] = ("text", "json", "markdown")
 
-# The engine registry name, its verdict enum, and the question it answers. The
-# registry name is the same key the runner and the audit record use. A test
-# checks that these names match the runner's registry order.
+# The engine registry name, its verdict enum, and what the implementation reads.
+# Each description states the rule the engine actually applies, not the full
+# breadth of the philosophical tradition. The registry name is the same key the
+# runner and the audit record use; a test checks the order.
 ENGINE_INFO: tuple[tuple[str, Type[Enum], str], ...] = (
 	(
 		"Kantian",
 		KantianMoralValue,
-		"Could everyone act this way without contradiction?",
+		"Impermissible when universalizing the action collapses the practice "
+		"or contradicts the will.",
 	),
 	(
 		"Utilitarian",
 		UtilitarianMoralValue,
-		"Does the action maximize net utility, discounted for time?",
+		"Permissible when time-discounted net utility is positive, falling back "
+		"to net flourishing when it is zero.",
 	),
 	(
 		"Aristotelian",
 		AristotelianMoralValue,
-		"Does the action express virtue and support flourishing?",
+		"Reads net flourishing, stability, and the agent's virtues and vices "
+		"to choose a virtuous, continent, incontinent, or vicious verdict.",
 	),
 	(
 		"Contractualist",
 		ContractualistMoralValue,
-		"Could everyone reasonably agree to this action?",
+		"Impermissible when the action breaches trust or lowers societal trust.",
 	),
 	(
 		"Rossian",
 		RossianMoralValue,
-		"Do the prima facie duties, weighted by context, permit it?",
+		"Weighs upheld and violated prima facie duties by context; conflicting "
+		"when the margin is within the uncertainty threshold.",
 	),
 	(
 		"Nietzschean",
 		NietzscheanMoralValue,
-		"Does the action express mastery or ressentiment?",
+		"Reads power expression, trust, flourishing, and the agent's virtues "
+		"and vices for an active or reactive character.",
 	),
 	(
 		"Ethics of Care",
 		CareMoralValue,
-		"Does the action respond to concrete needs without exploiting anyone?",
+		"Uncaring when it exploits a care relationship; caring when it meets "
+		"concrete needs or strengthens relationships.",
 	),
 	(
 		"Rawlsian",
 		RawlsianMoralValue,
-		"Would the action be just behind a veil of ignorance?",
+		"Uses a fall in societal trust as the implementation's justice proxy; "
+		"unjust when trust falls, otherwise just.",
 	),
 )
 
@@ -149,28 +157,46 @@ def _render_run_markdown(
 	results: dict[str, EngineResult],
 	consistency_log: list[str],
 ) -> str:
+	"""Render a self-contained, reproducible Markdown report.
+
+	The report includes the effective premises, the engine version and source
+	revision, the verdict table, and any consistency notes, so a reader can
+	reproduce the run from the report alone.
+	"""
+	document = build_result_document(label, context, results, consistency_log)
 	rows = [
-		(engine_name, result["value_str"], result["core"].name, result["quality"])
-		for engine_name, result in results.items()
+		(engine_name, verdict["value"], verdict["core"], verdict["quality"])
+		for engine_name, verdict in document["verdicts"].items()
 	]
 	lines = [
 		f"## Moral analysis: {label}",
 		"",
 		context.action_description,
 		"",
+		f"- Engine version: `{document['engine']['version']}`",
+		f"- Engine revision: `{document['engine']['revision']}`",
+		"",
+		"### Effective premises",
+		"",
+		"```json",
+		json.dumps(document["case"]["premises"], indent=2, ensure_ascii=False),
+		"```",
+		"",
+		"### Verdicts",
+		"",
 		_markdown_table(("Engine", "Verdict", "Core", "Meaning"), rows),
 	]
-	if consistency_log:
+	if document["consistency"]:
 		lines.append("### Consistency notes")
 		lines.append("")
-		for issue in consistency_log:
+		for issue in document["consistency"]:
 			lines.append(f"- {issue}")
 		lines.append("")
 	return "\n".join(lines)
 
 
 def engine_rows() -> list[dict[str, Any]]:
-	"""Return the eight engines with their verdict values and question."""
+	"""Return the eight engines with their verdict values and implementation note."""
 	rows: list[dict[str, Any]] = []
 	for name, verdict_enum, description in ENGINE_INFO:
 		rows.append(
@@ -199,7 +225,9 @@ def render_engines(output_format: str) -> str:
 			)
 			for row in rows
 		]
-		return _markdown_table(("Engine", "Verdict enum", "Values", "Question"), markdown_rows)
+		return _markdown_table(
+			("Engine", "Verdict enum", "Values", "Implementation"), markdown_rows
+		)
 	text_rows = [
 		(
 			row["name"],
@@ -209,7 +237,7 @@ def render_engines(output_format: str) -> str:
 		)
 		for row in rows
 	]
-	return _text_table(("Engine", "Verdict enum", "Values", "Question"), text_rows)
+	return _text_table(("Engine", "Verdict enum", "Values", "Implementation"), text_rows)
 
 
 def case_rows() -> list[dict[str, str]]:

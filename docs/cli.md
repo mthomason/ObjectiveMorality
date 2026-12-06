@@ -64,7 +64,9 @@ cat case.json | morals run -
 morals run --case trolley_switch --format json --output result.json
 ```
 
-Output defaults to standard output. `-o/--output FILE` writes to a file and refuses to overwrite the command's own input. Formats are `text` (the default), `json`, and `markdown` for `run`, `replay`, `engines`, and `cases`; `validate` supports `text` and `json`.
+Output defaults to standard output. `-o/--output FILE` writes to a file and refuses to overwrite the command's own input. Formats are `text` (the default), `json`, and `markdown` for `run`, `replay`, `engines`, and `cases`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, and any consistency notes, so the report is reproducible on its own.
+
+`--case NAME` accepts a bundled public case name only. It never opens a filesystem path; `load_bundled_case` rejects paths and traversal with `ValueError`.
 
 An unfavorable verdict still exits 0. A runtime problem exits 1. A usage problem exits 2. With `--format json`, a runtime error appears on standard error as `{"error": "..."}`, so a script can parse it.
 
@@ -118,7 +120,7 @@ Expect:
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, including any moral verdict |
-| 1 | Runtime error: unreadable file, invalid JSON, invalid case, replay mismatch, write failure, input/output collision |
+| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, invalid case, a number too large to evaluate, replay mismatch, write failure, input/output collision |
 | 2 | Usage error: missing or conflicting input, unknown flag |
 
 ## Related pages

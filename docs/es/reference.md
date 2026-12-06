@@ -183,7 +183,7 @@ print(manager.context_exists("library_shift"))
 
 Todas las claves son obligatorias en `from_dict` excepto `Consequences.individual_impact`, que tiene `{}` por defecto. Los nombres de enumeración son cadenas sensibles a mayúsculas y minúsculas en JSON.
 
-Los 15 casos incluidos se distribuyen dentro del paquete en `morals/data/cases/`, así que se cargan desde una wheel instalada sin importar el directorio de trabajo. `load_bundled_case(name)` devuelve uno como `MoralContext`, y `bundled_case_names()` los lista. `MoralContextManager` sigue siendo la herramienta para un directorio escribible: la demostración y los ejemplos escriben en una carpeta `moral_data` que crean en tiempo de ejecución.
+Los 15 casos incluidos se distribuyen dentro del paquete en `morals/data/cases/`, así que se cargan desde una wheel instalada sin importar el directorio de trabajo. `load_bundled_case(name)` devuelve uno como `MoralContext`, y `bundled_case_names()` los lista. Solo acepta un nombre incluido: una ruta, un nombre con separador de ruta o `..`, y cualquier nombre fuera del catálogo explícito lanzan `ValueError`. `MoralContextManager` sigue siendo la herramienta para un directorio escribible: la demostración y los ejemplos escriben en una carpeta `moral_data` que crean en tiempo de ejecución.
 
 ## Enumeraciones {#enums}
 
@@ -454,7 +454,7 @@ cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 ```
 
-Cada comando que produce salida acepta `-o/--output FILE`; por defecto es la salida estándar. `run`, `validate`, `replay`, `engines` y `cases` aceptan `-f/--format`. `run`, `replay`, `engines` y `cases` admiten `text`, `json` y `markdown`; `validate` admite `text` y `json`. Se rechaza un archivo de salida que resuelva al mismo archivo de entrada del comando.
+Cada comando que produce salida acepta `-o/--output FILE`; por defecto es la salida estándar. `run`, `validate`, `replay`, `engines` y `cases` aceptan `-f/--format`. `run`, `replay`, `engines` y `cases` admiten `text`, `json` y `markdown`; `validate` admite `text` y `json`. El informe Markdown de `run` incluye las premisas efectivas, la versión y la revisión del código fuente del motor, la tabla de veredictos y cualquier nota de consistencia, así que se puede reproducir por sí solo. Se rechaza un archivo de salida que resuelva al mismo archivo de entrada del comando.
 
 ### Contrato de resultado (con versión) {#result-contract}
 
@@ -483,7 +483,7 @@ El validador de la CLI (`validate_case`) es deliberadamente más estricto que la
 | Código | Significado |
 | --- | --- |
 | 0 | Éxito: ayuda, versión, demostración, una ejecución completada (cualquier veredicto), un caso válido, esquema, una reproducción coincidente, motores, casos |
-| 1 | Error de ejecución: archivo ausente o ilegible, JSON inválido, caso inválido, discrepancia en la reproducción, fallo al escribir la salida, colisión entrada/salida |
+| 1 | Error de ejecución: archivo ausente o ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, caso inválido, un número demasiado grande para evaluar, discrepancia en la reproducción, fallo al escribir la salida, colisión entrada/salida |
 | 2 | Error de uso: entrada ausente o en conflicto, opción desconocida |
 
 Un veredicto moral desfavorable no es un fallo. `run --case mass_surveillance` sale con 0 aunque los motores devuelvan veredictos desfavorables. Con `--format json`, un error de ejecución se escribe en la salida estándar de error como `{"error": "..."}`, con una lista `"errors"` añadida cuando el caso no superó la validación.

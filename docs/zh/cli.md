@@ -66,7 +66,9 @@ cat case.json | morals run -
 morals run --case trolley_switch --format json --output result.json
 ```
 
-输出默认写入标准输出。`-o/--output FILE` 写入文件，并拒绝覆盖命令自身的输入。`run`、`replay`、`engines` 和 `cases` 的格式为 `text`（默认）、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。
+输出默认写入标准输出。`-o/--output FILE` 写入文件，并拒绝覆盖命令自身的输入。`run`、`replay`、`engines` 和 `cases` 的格式为 `text`（默认）、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。`run` 的 Markdown 报告包含有效前提、引擎版本和源代码修订、判断表以及任何一致性说明，因此报告本身即可复现。
+
+`--case NAME` 只接受捆绑的公开案例名称，从不打开文件系统路径；`load_bundled_case` 会以 `ValueError` 拒绝路径和穿越名称。
 
 不利的判断仍以 0 退出。运行时问题以 1 退出。用法问题以 2 退出。使用 `--format json` 时，运行时错误以 `{"error": "..."}` 出现在标准错误，因此脚本可以解析它。
 
@@ -120,7 +122,7 @@ python3 cli_run.py
 | 代码 | 含义 |
 | --- | --- |
 | 0 | 成功，包括任何道德判断 |
-| 1 | 运行时错误：文件无法读取、JSON 无效、案例无效、重放不匹配、写入失败、输入/输出冲突 |
+| 1 | 运行时错误：文件无法读取、UTF-8 无效、JSON 无效或嵌套过深、案例无效、数值过大无法评估、重放不匹配、写入失败、输入/输出冲突 |
 | 2 | 用法错误：输入缺失或冲突、未知标志 |
 
 ## 相关页面

@@ -66,7 +66,9 @@ cat case.json | morals run -
 morals run --case trolley_switch --format json --output result.json
 ```
 
-La salida va a la salida estándar por defecto. `-o/--output FILE` escribe en un archivo y se niega a sobrescribir la propia entrada del comando. Los formatos son `text` (el predeterminado), `json` y `markdown` para `run`, `replay`, `engines` y `cases`; `validate` admite `text` y `json`.
+La salida va a la salida estándar por defecto. `-o/--output FILE` escribe en un archivo y se niega a sobrescribir la propia entrada del comando. Los formatos son `text` (el predeterminado), `json` y `markdown` para `run`, `replay`, `engines` y `cases`; `validate` admite `text` y `json`. El informe Markdown de `run` incluye las premisas efectivas, la versión y la revisión del código fuente del motor, la tabla de veredictos y cualquier nota de consistencia, así que se puede reproducir por sí solo.
+
+`--case NAME` solo acepta el nombre de un caso público incluido. Nunca abre una ruta del sistema de archivos; `load_bundled_case` rechaza rutas y recorridos con `ValueError`.
 
 Un veredicto desfavorable sigue saliendo con 0. Un problema de ejecución sale con 1. Un problema de uso sale con 2. Con `--format json`, un error de ejecución aparece en la salida estándar de error como `{"error": "..."}`, para que un script pueda analizarlo.
 
@@ -120,7 +122,7 @@ Salida esperada:
 | Código | Significado |
 | --- | --- |
 | 0 | Éxito, incluido cualquier veredicto moral |
-| 1 | Error de ejecución: archivo ilegible, JSON inválido, caso inválido, discrepancia en la reproducción, fallo al escribir, colisión entrada/salida |
+| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, caso inválido, un número demasiado grande para evaluar, discrepancia en la reproducción, fallo al escribir, colisión entrada/salida |
 | 2 | Error de uso: entrada ausente o en conflicto, opción desconocida |
 
 ## Páginas relacionadas

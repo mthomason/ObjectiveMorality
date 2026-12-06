@@ -183,7 +183,7 @@ print(manager.context_exists("library_shift"))
 
 `from_dict` 中除 `Consequences.individual_impact` 外所有键都是必需的，后者默认为 `{}`。在 JSON 中，枚举名称是区分大小写的字符串。
 
-15 个捆绑案例随包发布在 `morals/data/cases/` 中，因此无论当前工作目录如何，都能从已安装的 wheel 加载。`load_bundled_case(name)` 返回一个 `MoralContext`，`bundled_case_names()` 列出它们。`MoralContextManager` 仍用于可写目录：演示和示例会写入它们在运行时创建的 `moral_data` 文件夹。
+15 个捆绑案例随包发布在 `morals/data/cases/` 中，因此无论当前工作目录如何，都能从已安装的 wheel 加载。`load_bundled_case(name)` 返回一个 `MoralContext`，`bundled_case_names()` 列出它们。它只接受捆绑案例名称：路径、带路径分隔符或 `..` 的名称，以及显式目录之外的任何名称都会抛出 `ValueError`。`MoralContextManager` 仍用于可写目录：演示和示例会写入它们在运行时创建的 `moral_data` 文件夹。
 
 ## 枚举 {#enums}
 
@@ -454,7 +454,7 @@ cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 ```
 
-每个产生输出的命令都接受 `-o/--output FILE`；默认写入标准输出。`run`、`validate`、`replay`、`engines` 和 `cases` 接受 `-f/--format`。`run`、`replay`、`engines` 和 `cases` 支持 `text`、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。若输出文件解析后与命令自身的输入文件相同，则会被拒绝。
+每个产生输出的命令都接受 `-o/--output FILE`；默认写入标准输出。`run`、`validate`、`replay`、`engines` 和 `cases` 接受 `-f/--format`。`run`、`replay`、`engines` 和 `cases` 支持 `text`、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。`run` 的 Markdown 报告包含有效前提、引擎版本和源代码修订、判断表以及任何一致性说明，因此其本身即可复现。若输出文件解析后与命令自身的输入文件相同，则会被拒绝。
 
 ### 结果契约（带版本） {#result-contract}
 
@@ -483,7 +483,7 @@ CLI 验证器（`validate_case`）有意比 Python API 更严格：它拒绝未�
 | 代码 | 含义 |
 | --- | --- |
 | 0 | 成功：帮助、版本、演示、已完成的运行（任何判断）、有效案例、模式、匹配的重放、引擎、案例 |
-| 1 | 运行时错误：文件缺失或无法读取、JSON 无效、案例无效、重放不匹配、输出写入失败、输入/输出冲突 |
+| 1 | 运行时错误：文件缺失或无法读取、UTF-8 无效、JSON 无效或嵌套过深、案例无效、数值过大无法评估、重放不匹配、输出写入失败、输入/输出冲突 |
 | 2 | 用法错误：输入缺失或冲突、未知标志 |
 
 不利的道德判断不是失败。即使引擎返回不利判断，`run --case mass_surveillance` 仍以 0 退出。使用 `--format json` 时，运行时错误以 `{"error": "..."}` 写入标准错误；当案例验证失败时会附带 `"errors"` 列表。
