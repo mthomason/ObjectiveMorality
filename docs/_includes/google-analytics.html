@@ -1,0 +1,69 @@
+{%- assign ga4_id = site.google_analytics -%}
+{%- if ga4_id -%}
+<!-- Google Analytics 4 with Consent Mode v2. Analytics storage is denied for
+     visitors Google geolocates to the EEA, the UK, or Switzerland, and granted
+     everywhere else unless the visitor has declined. The banner is shown by
+     assets/js/consent.js only in consent regions with no stored choice; the
+     footer's Cookie settings control reopens it on demand. -->
+<script>
+(function () {
+  var key = "om-analytics-consent";
+  var stored = null;
+  try {
+    stored = window.localStorage.getItem(key);
+  } catch (error) {
+    /* Storage can be unavailable in private or embedded contexts. */
+  }
+
+  // The regions where consent is required before storage: the EEA member
+  // states, the UK, and Switzerland, as ISO 3166-1 alpha-2 codes. Google
+  // matches these against the visitor's IP, not their timezone.
+  var consentRegions = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI",
+    "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL",
+    "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"];
+
+  // The banner cannot know the IP geolocation Google uses, so it approximates
+  // the same regions by timezone.
+  var timezone = "";
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch (error) {
+    /* Older browsers without Intl fall back to no banner. */
+  }
+  var consentTimezones = /^(Europe\/(Amsterdam|Andorra|Athens|Belfast|Berlin|Bratislava|Brussels|Bucharest|Budapest|Busingen|Copenhagen|Dublin|Gibraltar|Guernsey|Helsinki|Isle_of_Man|Jersey|Lisbon|Ljubljana|London|Luxembourg|Madrid|Malta|Mariehamn|Monaco|Oslo|Paris|Prague|Riga|Rome|San_Marino|Sofia|Stockholm|Tallinn|Vaduz|Vatican|Vienna|Vilnius|Warsaw|Zagreb|Zurich)|Atlantic\/(Canary|Faroe|Madeira|Reykjavik)|Africa\/(Ceuta|Melilla)|Asia\/(Famagusta|Nicosia)|Arctic\/Longyearbyen)$/;
+
+  window.OM_ANALYTICS_CONSENT = {
+    stored: stored,
+    timezoneRequiresConsent: consentTimezones.test(timezone)
+  };
+
+  // A stored grant applies everywhere. A stored denial is honoured everywhere;
+  // without one, the region default is denied and the global default granted.
+  var regionState = stored === "granted" ? "granted" : "denied";
+  var globalState = stored === "denied" ? "denied" : "granted";
+
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+
+  window.gtag("consent", "default", {
+    "ad_storage": "denied",
+    "ad_user_data": "denied",
+    "ad_personalization": "denied",
+    "analytics_storage": regionState,
+    "region": consentRegions
+  });
+  window.gtag("consent", "default", {
+    "ad_storage": "denied",
+    "ad_user_data": "denied",
+    "ad_personalization": "denied",
+    "analytics_storage": globalState
+  });
+  window.gtag("js", new Date());
+  window.gtag("config", "{{ ga4_id | escape }}", {
+    "allow_google_signals": false,
+    "allow_ad_personalization_signals": false
+  });
+})();
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_id | escape }}"></script>
+{%- endif -%}

@@ -1296,6 +1296,99 @@ details table {
   text-decoration: underline;
 }
 
+/* Cookie settings is a button, but it reads as one more footer link. */
+.footer-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.footer-link-button:hover {
+  color: var(--brand-strong);
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   Analytics consent banner
+   -------------------------------------------------------------------------- */
+
+.analytics-consent {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 -2px 8px rgba(31, 35, 40, 0.08);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.analytics-consent[hidden] {
+  display: none;
+}
+
+.analytics-consent p {
+  max-width: 46rem;
+  margin: 0;
+}
+
+.analytics-consent-actions {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.analytics-consent button {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.analytics-consent button[data-consent="granted"] {
+  border-color: var(--button-bg);
+  background: var(--button-bg);
+  color: var(--button-ink);
+  font-weight: 600;
+}
+
+.analytics-consent button:hover {
+  border-color: var(--button-bg);
+}
+
+.analytics-consent button[data-consent="granted"]:hover {
+  border-color: var(--button-bg-hover);
+  background: var(--button-bg-hover);
+}
+
+.analytics-consent button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .analytics-consent {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
 /* --------------------------------------------------------------------------
    404 page
    -------------------------------------------------------------------------- */
@@ -1327,7 +1420,8 @@ details table {
 @media print {
   .site-header,
   .site-footer,
-  .skip-link {
+  .skip-link,
+  .analytics-consent {
     display: none;
   }
 

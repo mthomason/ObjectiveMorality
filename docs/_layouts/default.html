@@ -100,8 +100,15 @@
 
     {%- include footer.html -%}
 
+    {%- if jekyll.environment == 'production' and site.google_analytics -%}
+    {%- include consent-banner.html -%}
+    {%- endif -%}
+
     <script src="{{ '/assets/js/theme.js' | relative_url }}" defer></script>
     <script src="{{ '/assets/js/language.js' | relative_url }}" defer></script>
+    {%- if jekyll.environment == 'production' and site.google_analytics -%}
+    <script src="{{ '/assets/js/consent.js' | relative_url }}" defer></script>
+    {%- endif -%}
 
   </body>
 
