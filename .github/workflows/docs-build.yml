@@ -1,0 +1,33 @@
+name: Build documentation
+
+# Build the docs with the same GitHub Pages toolchain that deploys them, so a
+# Pages-only failure (for example, an unsupported Sass construct) is caught on
+# the pull request instead of after merge. This job does not deploy anything.
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build site with the Pages toolchain
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./docs/_site
