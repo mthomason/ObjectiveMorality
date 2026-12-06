@@ -760,6 +760,17 @@ td {
   vertical-align: top;
 }
 
+table code {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .home table:not(.comparison) {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 thead th {
   background: var(--surface-alt);
   color: var(--ink);

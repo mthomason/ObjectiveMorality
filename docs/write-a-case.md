@@ -30,13 +30,13 @@ The first column is the original story. The second column is the same story with
 
 2. **How you turned it into a premise.** The Rossian model does not read the English description. It reads `MoralContext.duty_assessment`. In the original case, the premise is:
    ```python
-   duties_upheld=[DutyType.BENEFICENCE]
-   duties_violated=[DutyType.FIDELITY]
+   duties_upheld = [DutyType.BENEFICENCE]
+   duties_violated = [DutyType.FIDELITY]
    ```
    In the released case, the promise is discharged, so the premise becomes:
    ```python
-   duties_upheld=[DutyType.BENEFICENCE]
-   duties_violated=[]
+   duties_upheld = [DutyType.BENEFICENCE]
+   duties_violated = []
    ```
    Beneficence stays upheld in both. The violated-duty list is where the changed fact enters the model.
 
