@@ -1,10 +1,10 @@
 # Objective Morality
 
-Five people live and one dies. Does it matter whether you pull a lever or push someone from a bridge? Seven of the eight models in Objective Morality change their verdict. The utilitarian model judges both actions *Permissible*.
+Objective Morality is a Python ethics engine that an AI agent can consult before it answers a user or acts. The agent supplies a proposed action and its assumptions. Eight models evaluate the same case, so the agent can explain where they agree, where they differ, and which premises someone might reasonably challenge.
 
-**[Compare all eight verdicts and inspect the premises](https://mthomason.github.io/ObjectiveMorality/#trolley-comparison)**
+In the trolley problem, five people live and one dies whether you pull a lever or push someone from a bridge. Our utilitarian model permits both actions. Our Kantian model permits pulling the lever and rejects pushing the person under the supplied premises. Rephrasing the question leaves those verdicts unchanged as long as the agent keeps the same context and engine version.
 
-Objective Morality is a Python ethics engine and a proposed moral guardrail for agents. An LLM can give different ethical advice depending on how a user asks. Between proposing an action and drafting a response, an agent can write down its premises and consult eight explicit models. With the same code version and structured context, the verdicts are reproducible.
+**[Compare the trolley cases and see how the agent uses the result](https://mthomason.github.io/ObjectiveMorality/#trolley-comparison)**
 
 ## Quick start
 

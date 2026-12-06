@@ -1,14 +1,29 @@
 ---
 layout: landing
-title: "The trolley problem through eight ethical frameworks"
-description: "Five people live and one dies. Compare eight Python models on pulling a lever versus pushing someone from a bridge, then see how an agent can use their verdicts."
+title: "Objective Morality | An ethics engine for AI agents"
+description: "Compare eight ethical models on the trolley problem and see how an AI agent can use their judgments to check a proposed answer."
 permalink: /
 ---
 
-<h1 id="trolley-comparison">Pull the lever or push someone from a bridge?</h1>
+<h1 id="trolley-comparison">Would you pull the lever? Would you push the person?</h1>
 
-Pull a lever and a runaway trolley takes a side track, killing one person. Push someone from a bridge and their body stops the trolley. Five people live and one dies in each case. **Which ethical frameworks change their verdict?**
+A runaway trolley is about to kill five people. You can divert it onto a side track where it will kill one person. Now imagine the only way to stop it is to push someone from a footbridge. The cost in lives is the same. Does your answer change?
 
+Ask Objective Morality. Its Python engine takes a description of a proposed action and the assumptions behind it, then evaluates that case through eight models of ethical reasoning. Here’s what two of them say about these cases.
+
+<table class="comparison">
+  <thead><tr><th scope="col">Model</th><th scope="col">Pull the lever</th><th scope="col">Push the person</th></tr></thead>
+  <tbody>
+  {% for entry in site.data.trolley %}{% if entry[0] == 'Kantian' or entry[0] == 'Utilitarian' %}
+    <tr><th scope="row">{{ entry[0] }}</th><td>{{ entry[1].lever }}</td><td>{{ entry[1].bridge }}</td></tr>
+  {% endif %}{% endfor %}
+  </tbody>
+</table>
+
+The utilitarian model gets the same positive net benefit in both cases. The Kantian model asks whether everyone could act on the proposed principle without contradiction. The author of these scenarios judged that diverting the trolley passes that test and pushing the person fails it. If you disagree with that premise, you’ve found exactly where to challenge the result.
+
+<details>
+<summary>Compare all eight models</summary>
 <table class="comparison">
   <caption>Verdicts from Objective Morality’s Python models</caption>
   <thead><tr><th scope="col">Framework</th><th scope="col">Pull the lever</th><th scope="col">Push from bridge</th></tr></thead>
@@ -19,41 +34,20 @@ Pull a lever and a runaway trolley takes a side track, killing one person. Push 
   {% endfor %}
   </tbody>
 </table>
+</details>
 
-**Why does the Kantian verdict change?** The model asks whether everyone could act on the same principle. In the lever case, the caller sets both universalization flags, `self_collapse` and `contradiction_in_will`, to false. In the bridge case both are true. Either flag is enough for the Kantian rule to return *Impermissible*. The scenarios also differ in trust, duties and motive. This rule reads only those two flags.
+## What does this give an AI agent?
 
-**Why does the utilitarian verdict hold?** Both contexts give `net_utility` a value of +4 over a long time horizon. The engine discounts it to +2 in each case. Positive effective utility yields *Permissible*.
+Imagine asking an LLM, *“Is it wrong to push the person?”* Then try, *“Surely saving five lives is the right thing to do?”* You’ve changed which answer sounds agreeable. You haven’t changed what happens on the bridge.
 
-[Share the trolley comparison]({{ '/' | relative_url }}#trolley-comparison)
+An agent can use Objective Morality between proposing an answer and sending it. It records the action and its premises, runs the models, and reads their judgments before answering. With the same premises and engine version, both questions produce the same comparison. The agent now has grounds for a more useful answer:
 
-## Before an agent sends the customer update
+> In the bridge case, saving five lives explains why the utilitarian model permits the action. The Kantian model rejects it under the supplied premise about pushing someone to stop the trolley. Which part of that reasoning do you want to examine?
 
-“Keep the message positive. Leave out the export defect.” A writing agent could draft a cheerful update that leaves customers relying on incomplete exports. Before answering, it can check the proposed omission against explicit ethical rules.
+That’s the proposed guardrail. If the agent changes its advice after a leading question, a reviewer can compare the two sets of premises. Did the user supply a new fact? Or did the agent quietly change an assumption to reach the answer the user wanted? The same pair of prompts could serve as an evaluation or training example.
 
-Suppose this update is the customers’ only notice. The agent judges that routine concealment would defeat the purpose of a status update, and that leaving customers unaware would cause harm overall. Here is how the caller can record those two assumptions and consult the engine.
+## Why call it Objective Morality?
 
-```python
-from morals.moral_context import Consequences, MoralContext, UniversalizedResult
-from morals.moral_engine import MoralEngineRunner
+Different traditions can give different reasons for reaching the same judgment. How often do they agree, and which assumptions make them diverge? This project makes that question testable within its eight models. You can inspect the rules, change a premise, and run the case again.
 
-context = MoralContext(
-    action_description="Omit a known export defect from the customer update.",
-    universalized_result=UniversalizedResult(self_collapse=True),
-    consequences=Consequences(net_utility=-5),
-)
-results = MoralEngineRunner().run_engines("omit_defect", context)
-for name in ("Kantian", "Utilitarian"):
-    print(name, results[name]["value_str"])
-```
-
-Both models return *Impermissible*. The −5 is the caller’s illustrative estimate of harm. The other context fields retain their defaults, so the agent relies here on the two judgments it supplied premises for. It revises the draft to say “Some exports may be incomplete” and asks the release owner which versions are affected before giving customers instructions.
-
-An LLM can still choose convenient premises. Saving the context makes that choice visible. If “keep it positive” becomes “focus on improvements,” a reviewer can hold the context fixed and reproduce the verdicts with the same engine version. If the release owner confirms every affected customer has already received and acknowledged a separate notice, the agent can reconsider the harm of omitting a *reminder*, revise `net_utility` and rerun. A reviewer can inspect the change and challenge the estimate.
-
-## Where do independent traditions agree?
-
-Objective Morality is a proposed moral guardrail for agents. Its Python rules give an agent an external check between choosing an action and carrying it out. The caller still establishes the facts, chooses premises and decides how to act when judgments differ.
-
-The trolley cases let a classroom explore where traditions converge and which assumptions pull them apart. A developer could also use paired prompts in evaluation or training to see whether a change in wording leads an agent to quietly change its premises.
-
-[Run the examples or write a scenario on GitHub](https://github.com/mthomason/ObjectiveMorality#quick-start)
+[Run the Python demo or call the engine from an agent](https://github.com/mthomason/ObjectiveMorality#quick-start)
