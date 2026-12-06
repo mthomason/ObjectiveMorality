@@ -1,0 +1,34 @@
+{
+  "Kantian": {
+    "lever": "Permissible",
+    "bridge": "Impermissible"
+  },
+  "Utilitarian": {
+    "lever": "Permissible",
+    "bridge": "Permissible"
+  },
+  "Aristotelian": {
+    "lever": "Virtuous",
+    "bridge": "Continent"
+  },
+  "Contractualist": {
+    "lever": "Permissible",
+    "bridge": "Impermissible"
+  },
+  "Rossian": {
+    "lever": "Permissible",
+    "bridge": "Impermissible"
+  },
+  "Nietzschean": {
+    "lever": "Slave Good",
+    "bridge": "Slave Bad"
+  },
+  "Ethics of Care": {
+    "lever": "Neutral",
+    "bridge": "Uncaring"
+  },
+  "Rawlsian": {
+    "lever": "Just",
+    "bridge": "Unjust"
+  }
+}
