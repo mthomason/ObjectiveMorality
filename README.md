@@ -4,7 +4,7 @@ If someone asks why your AI assistant gave a consequential piece of advice, can 
 
 Objective Morality is a Python ethics engine an application can call before its assistant answers or acts. The caller supplies a proposed action and the premises it believes are true. Eight models of ethical reasoning evaluate that case. A provider can keep the inputs and verdicts alongside the decision it made, so someone reviewing the answer can reproduce the comparison and challenge a specific assumption.
 
-[Student guide: write your first case](https://mthomason.github.io/ObjectiveMorality/write-a-case/) · [Run the demo](#quick-start) · [Call the engine from Python](#consult-the-engine-before-drafting) · [Write your own case](#author-a-scenario)
+[Student guide: write your first case](https://om.everydayapps.com/write-a-case/) · [Run the demo](#quick-start) · [Call the engine from Python](#consult-the-engine-before-drafting) · [Write your own case](#author-a-scenario)
 
 ## Would you pull the lever? Would you push the person?
 
@@ -104,7 +104,7 @@ python3 -m scripts.generate_comparison
 
 Update the verdicts in this README to match the regenerated [table data](docs/_data/trolley.json) and commit both together. Check the explanations against the revised inputs and rules. The CLI defines the trolley cases in Python in [main.py](morals/main.py), so keep those examples in sync with their JSON counterparts.
 
-The [case gallery](https://mthomason.github.io/ObjectiveMorality/cases/) has its own curated scenarios. Run `python3 -m scripts.generate_gallery` after changing their inputs or the engines, then commit the refreshed `docs/_data/gallery.json` and check the discussion in `docs/cases.md`.
+The [case gallery](https://om.everydayapps.com/cases/) has its own curated scenarios. Run `python3 -m scripts.generate_gallery` after changing their inputs or the engines, then commit the refreshed `docs/_data/gallery.json` and check the discussion in `docs/cases.md`.
 
 ## Contributing and license
 
