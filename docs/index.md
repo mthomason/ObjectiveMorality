@@ -56,4 +56,4 @@ In an open-ended conversation, someone still has to identify the action and supp
 
 Different traditions can give different reasons for reaching the same judgment. How often do they agree, and which assumptions make them diverge? This project makes that question testable within its eight models. You can inspect the rules, change a premise, and run the case again.
 
-[Run the Python demo or call the engine from an agent](https://github.com/mthomason/ObjectiveMorality#quick-start)
+[Explore the cases]({{ '/cases/' | relative_url }}) · [Run the Python demo or call the engine from an agent](https://github.com/mthomason/ObjectiveMorality#quick-start)

@@ -1,0 +1,11 @@
+{% assign left = site.data.gallery[include.first] %}
+{% assign right = site.data.gallery[include.second] %}
+<table class="comparison">
+  <caption>{{ include.caption }}</caption>
+  <thead><tr><th scope="col">Model</th><th scope="col">{{ include.label }}</th>{% if include.second %}<th scope="col">{{ include.other }}</th>{% endif %}</tr></thead>
+  <tbody>{% for row in left %}{% assign model = row[0] %}
+    <tr><th scope="row">{{ model }}</th><td>{{ row[1] }}</td>{% if include.second %}<td>{{ right[model] }}</td>{% endif %}</tr>
+  {% endfor %}</tbody>
+</table>
+<p>Inspect the premises on GitHub:
+<a href="https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/{{ include.first }}.json">{{ include.label }}</a>{% if include.second %} · <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/{{ include.second }}.json">{{ include.other }}</a>{% endif %}.</p>
