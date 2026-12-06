@@ -379,6 +379,59 @@ def test_new_never_overwrites_a_packaged_case() -> None:
 	assert packaged.read_text(encoding="utf-8") == original
 
 
+def test_output_commands_refuse_to_overwrite_a_packaged_case(tmp_path: Path) -> None:
+	packaged = ROOT / "morals" / "data" / "cases" / "trolley_switch.json"
+	original = packaged.read_text(encoding="utf-8")
+	try:
+		through_run = _run(["run", "--case", "trolley_switch", "--output", str(packaged)])
+		assert through_run.returncode == 1
+		assert "packaged case" in through_run.stderr
+
+		through_compare = _run(
+			[
+				"compare",
+				"--case",
+				"trolley_switch",
+				"--case",
+				"trolley_fat_man",
+				"--output",
+				str(packaged),
+			]
+		)
+		assert through_compare.returncode == 1
+		assert "packaged case" in through_compare.stderr
+
+		symlink_alias_path = tmp_path / "alias.json"
+		symlink_alias: Optional[Path] = symlink_alias_path
+		try:
+			symlink_alias_path.symlink_to(packaged)
+		except (OSError, NotImplementedError):
+			symlink_alias = None
+		if symlink_alias is not None:
+			through_symlink = _run(
+				["run", "--case", "trolley_switch", "--output", str(symlink_alias)]
+			)
+			assert through_symlink.returncode == 1
+			assert "packaged case" in through_symlink.stderr
+
+		hard_alias_path = tmp_path / "hard.json"
+		hard_alias: Optional[Path] = hard_alias_path
+		try:
+			os.link(packaged, hard_alias_path)
+		except OSError:
+			hard_alias = None
+		if hard_alias is not None:
+			through_hard_link = _run(
+				["run", "--case", "trolley_switch", "--output", str(hard_alias)]
+			)
+			assert through_hard_link.returncode == 1
+			assert "packaged case" in through_hard_link.stderr
+	finally:
+		# Restore the packaged file if a regressed guard let a write through.
+		packaged.write_text(original, encoding="utf-8")
+	assert packaged.read_text(encoding="utf-8") == original
+
+
 def test_new_rejects_a_private_or_unknown_case(tmp_path: Path) -> None:
 	completed = _run(["new", "--case", "suicide", "-o", str(tmp_path / "nope.json")])
 	assert completed.returncode == 1

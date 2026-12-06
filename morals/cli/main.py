@@ -195,11 +195,19 @@ def _paths_collide(first: Path, second: Path) -> bool:
 		return False
 
 
+def _refuse_packaged_overwrite(output_path: Path) -> None:
+	"""Refuse an output path that would replace a case shipped with the package."""
+	conflict = _packaged_case_conflict(output_path)
+	if conflict is not None:
+		raise CommandError(f"Refusing to overwrite the packaged case {conflict}.")
+
+
 def _write_output(text: str, output: Optional[str], input_paths: Sequence[Optional[Path]]) -> None:
 	"""Write rendered output to standard output or to a guarded file.
 
 	Every input path is protected, not only the first, so a two-input command
-	cannot overwrite either source.
+	cannot overwrite either source. A packaged case is protected from every
+	output-producing command, not only ``morals new``.
 	"""
 	if output is None:
 		sys.stdout.write(text)
@@ -210,6 +218,7 @@ def _write_output(text: str, output: Optional[str], input_paths: Sequence[Option
 			raise CommandError(
 				f"Refusing to overwrite the input file {input_path}; choose another --output."
 			)
+	_refuse_packaged_overwrite(output_path)
 	try:
 		output_path.write_text(text, encoding="utf-8")
 	except OSError as error:
@@ -395,9 +404,7 @@ def _command_new(args: argparse.Namespace) -> int:
 		sys.stdout.write(text)
 		return 0
 	output_path = Path(args.output)
-	conflict = _packaged_case_conflict(output_path)
-	if conflict is not None:
-		raise CommandError(f"Refusing to overwrite the packaged case {conflict}.")
+	_refuse_packaged_overwrite(output_path)
 	try:
 		if args.force:
 			output_path.write_text(text, encoding="utf-8")
