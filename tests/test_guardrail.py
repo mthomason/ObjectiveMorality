@@ -8,18 +8,18 @@ from typing import Any, Callable
 
 import pytest
 
-from morals.guardrail import (
+from morals import (
 	AuditRecord,
 	AuthorizationEvidence,
 	AuthorizationStatus,
+	MoralContextManager,
+	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
 	replay_audit,
 	replay_audit_file,
 )
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
-from morals.revision import engine_revision
+from morals.adapters import engine_revision
 from scripts.replay_audit import main as replay_main
 
 ROOT = Path(__file__).resolve().parents[1]

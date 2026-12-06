@@ -157,8 +157,7 @@ In the shift case, you might agree that release from a promise matters while que
 Your classmate can put the saved file in their own `moral_data` folder and run this complete script beside the README:
 
 ```python
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
+from morals import MoralContextManager, MoralEngineRunner
 
 manager = MoralContextManager()
 case = manager.load_context("my_library_shift")

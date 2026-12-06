@@ -21,10 +21,9 @@ from enum import Enum
 from pathlib import Path
 from typing import Final, Optional
 
-from morals import moral_context
-from morals.abc_enum import MoralEnumBase
-from morals.moral_json import MoralContextManager
-from morals.moral_value import MoralValue, PhilosophicalMoralValue
+from morals import MoralContextManager, MoralValue, PhilosophicalMoralValue
+from morals.philosophy import premises
+from morals.philosophy.base import MoralEnumBase
 from scripts.case_catalog import PUBLIC_CASES
 from scripts.generate_comparison import build_trolley_rows
 from scripts.generate_gallery import build_gallery
@@ -84,7 +83,7 @@ def _context_enums() -> list[type[Enum]]:
 	return sorted(
 		(
 			obj
-			for _, obj in inspect.getmembers(moral_context, inspect.isclass)
+			for _, obj in inspect.getmembers(premises, inspect.isclass)
 			if issubclass(obj, MoralEnumBase) and obj is not MoralEnumBase
 		),
 		key=lambda cls: cls.__name__,

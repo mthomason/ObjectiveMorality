@@ -7,28 +7,27 @@ from pathlib import Path
 
 import pytest
 
-from morals.moral_context import (
+from morals import (
 	Agent,
 	AgentType,
+	AristotelianMoralValue,
+	CareMoralValue,
 	Consequences,
 	CooperativeOutcome,
 	DutyAssessment,
+	KantianMoralValue,
 	MoralContext,
+	MoralContextManager,
+	MoralEngine,
+	MoralEngineRunner,
+	MoralValue,
+	PhilosophicalMoralValue,
 	RelationshipImpact,
 	RelationshipType,
 	TimeHorizon,
 	TrustImpact,
 	UniversalizedResult,
 	Virtue,
-)
-from morals.moral_engine import MoralEngine, MoralEngineRunner
-from morals.moral_json import MoralContextManager
-from morals.moral_value import (
-	AristotelianMoralValue,
-	CareMoralValue,
-	KantianMoralValue,
-	MoralValue,
-	PhilosophicalMoralValue,
 )
 
 DEFAULT_ENGINES = [

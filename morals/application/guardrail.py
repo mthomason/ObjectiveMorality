@@ -14,10 +14,11 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from . import __version__
-from .moral_context import MoralContext
-from .moral_engine import EngineResult, MoralEngineRunner
-from .revision import engine_revision
+from .._version import __version__
+from ..adapters.revision import engine_revision
+from ..philosophy.engine import EngineResult
+from ..philosophy.premises import MoralContext
+from ..philosophy.runner import MoralEngineRunner
 
 POLICY_VERSION = "1"
 

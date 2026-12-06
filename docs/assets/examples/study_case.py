@@ -9,9 +9,15 @@ Run this from the project folder, or copy it beside ``README.md`` so the
 
 from pathlib import Path
 
-from morals.moral_context import Agent, AgentType, DutyAssessment, DutyType, MoralContext
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
+from morals import (
+	Agent,
+	AgentType,
+	DutyAssessment,
+	DutyType,
+	MoralContext,
+	MoralContextManager,
+	MoralEngineRunner,
+)
 
 ROOT = Path(__file__).resolve().parent
 

@@ -3,8 +3,7 @@
 
 """Add a minimal case: an action and two duties, with everything else default."""
 
-from morals.moral_context import DutyAssessment, DutyType, MoralContext
-from morals.moral_engine import MoralEngineRunner
+from morals import DutyAssessment, DutyType, MoralContext, MoralEngineRunner
 
 
 def main() -> None:

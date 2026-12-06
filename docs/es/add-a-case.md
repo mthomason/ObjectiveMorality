@@ -110,11 +110,11 @@ Reglas de JSON:
 
 ## Agrégalo a la demostración
 
-La demostración de la CLI en `morals/main.py` ejecuta los casos listados explícitamente allí. Para agregar tu caso:
+La demostración de la CLI en `morals/cli/demo.py` ejecuta los casos listados explícitamente allí. Para agregar tu caso:
 
 1. Construye el contexto en `main()`.
 2. Llama a `engine_runner.run_engines("your_case", context)` con un nombre único.
-3. Agrega `engine_runner.display_results("your_case", context, results)` junto a las demás llamadas de visualización.
+3. Agrega `display_results("your_case", context, results)` de `morals.cli.render` junto a las demás llamadas de visualización.
 4. Pon las mismas premisas en `moral_data/your_case.json` si el caso debe ser reutilizable.
 5. Agrega una prueba que ejecute el caso y fije sus veredictos.
 

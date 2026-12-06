@@ -159,8 +159,7 @@ python3 my_first_case.py
 你的同学可以把保存的文件放进自己的 `moral_data` 文件夹，并在 README 旁运行下面这个完整脚本：
 
 ```python
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
+from morals import MoralContextManager, MoralEngineRunner
 
 manager = MoralContextManager()
 case = manager.load_context("my_library_shift")

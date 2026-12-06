@@ -108,11 +108,11 @@ JSON rules:
 
 ## Add it to the demo
 
-The CLI demo in `morals/main.py` runs the cases explicitly listed there. To add your case:
+The CLI demo in `morals/cli/demo.py` runs the cases explicitly listed there. To add your case:
 
 1. Construct the context in `main()`.
 2. Call `engine_runner.run_engines("your_case", context)` with a unique name.
-3. Add `engine_runner.display_results("your_case", context, results)` beside the other display calls.
+3. Add `display_results("your_case", context, results)` from `morals.cli.render` beside the other display calls.
 4. Put the same premises in `moral_data/your_case.json` if the case should be reusable.
 5. Add a test that runs the case and pins its verdicts.
 

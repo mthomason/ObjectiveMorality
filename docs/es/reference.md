@@ -53,26 +53,34 @@ Objective Morality tiene dos objetivos.
 
 ```text
 ObjectiveMorality/
-├── morals/                    The engine package
-│   ├── moral_context.py       Input model: enums and frozen dataclasses
-│   ├── moral_engine.py        Eight engines, runner, consistency checks
-│   ├── moral_value.py         Verdict types and their GOOD/BAD/NEUTRAL mapping
-│   ├── moral_json.py          JSON save/load manager
-│   ├── abc_enum.py            Enum base with from_str()
-│   ├── guardrail.py           Authorization policy, audit record, replay
-│   ├── revision.py            Deterministic engine source hash
-│   ├── main.py                Nine-case CLI demo
-│   ├── __main__.py            `python3 -m morals`
-│   ├── __init__.py            Version and main export
-│   └── py.typed               Typed-package marker
-├── moral_data/                Bundled JSON cases
-├── scripts/                   Generators, checks, replay CLI, case catalog
-├── docs/                      Jekyll site
-├── tests/                     Pytest suite and regression fixtures
-├── AGENTS.md                  Engineering standards for humans and agents
-├── CLAUDE.md                  Imports AGENTS.md
-├── pyproject.toml             Packaging, ruff, mypy, pytest configuration
-├── LICENSE                    MIT
+├── morals/                        The engine package
+│   ├── README.md                  Package navigation and reading order
+│   ├── __init__.py                Public API re-exports
+│   ├── _version.py                Runtime version (keep in sync with pyproject.toml)
+│   ├── philosophy/                The coded philosophy: no I/O, no policy
+│   │   ├── premises.py            Input model: enums and frozen dataclasses
+│   │   ├── values.py              Verdict types and GOOD/BAD/NEUTRAL mapping
+│   │   ├── engine.py              EngineResult and MoralEngine abstraction
+│   │   ├── runner.py              Runs the eight engines, consistency checks
+│   │   └── traditions/            One file per ethical tradition
+│   ├── application/               Provider policy
+│   │   └── guardrail.py           Authorization policy, audit record, replay
+│   ├── adapters/                  Serialization and provenance
+│   │   ├── serialization.py       JSON save/load manager
+│   │   └── revision.py            Deterministic engine source hash
+│   ├── cli/                       Command-line surfaces
+│   │   ├── demo.py                Nine-case demo
+│   │   └── render.py              Human-readable output
+│   ├── __main__.py                `python3 -m morals`
+│   └── py.typed                   Typed-package marker
+├── moral_data/                    Bundled JSON cases
+├── scripts/                       Generators, checks, replay CLI, case catalog
+├── docs/                          Jekyll site
+├── tests/                         Pytest suite and regression fixtures
+├── AGENTS.md                      Engineering standards for humans and agents
+├── CLAUDE.md                      Imports AGENTS.md
+├── pyproject.toml                 Packaging, ruff, mypy, pytest configuration
+├── LICENSE                        MIT
 └── LICENSE-UNLICENSE          The prior public-domain grant
 ```
 
@@ -85,7 +93,7 @@ story
   → eight engines evaluate the same context
   → PhilosophicalMoralValue objects
   → EngineResult dictionary (value_obj, value_str, quality, core)
-  → display_results(), or
+  → cli/render.display_results(), or
   → guardrail audit record → JSON → replay
 ```
 
@@ -157,7 +165,7 @@ story
 Cada dataclass valida sus propios campos en `__post_init__` y lanza `TypeError` por un tipo incorrecto. `MoralContext.to_dict()` y `from_dict()` convierten entre el objeto y un diccionario con forma JSON. `to_json(path)` y `from_json(path)` hacen la entrada y salida de archivos. `MoralContextManager` envuelve las operaciones de archivo:
 
 ```python
-from morals.moral_json import MoralContextManager
+from morals import MoralContextManager
 
 manager = MoralContextManager("moral_data")
 case = manager.load_context("library_shift")
@@ -329,7 +337,7 @@ Entonces: activo + afirmador + desde la fuerza → `MASTER_GOOD`; reactivo + neg
 `MoralEngineRunner` posee un registro de instancias de motores. El orden predeterminado es el de los ocho motores anteriores. Un nuevo ejecutor copia el registro predeterminado, así que registrar un motor personalizado en un ejecutor no afecta a otro ejecutor ni al valor predeterminado de la clase.
 
 ```python
-from morals.moral_engine import MoralEngineRunner
+from morals import MoralEngineRunner
 
 runner = MoralEngineRunner()
 results = runner.run_engines("library_shift", case)
@@ -354,7 +362,7 @@ El ejecutor también agrega entradas a `consistency_log`, que es de nivel de ins
 
 El informe de consistencia es informativo. Una tensión puede ser la parte interesante de un caso.
 
-`display_results(action, context, results)` imprime el contexto, un consenso rápido, un análisis detallado, la asignación al núcleo y luego `display_consistency_report()` imprime las tensiones registradas.
+`display_results(action, context, results)` (en `morals/cli/render.py`) imprime el contexto, un consenso rápido, un análisis detallado, la asignación al núcleo y luego `display_consistency_report()` imprime las tensiones registradas.
 
 ## Formato JSON {#json-format}
 
@@ -414,7 +422,7 @@ Desde la raíz del repositorio:
 python3 -m morals
 ```
 
-La CLI no toma argumentos. Ejecuta los nueve casos seleccionados definidos en `morals/main.py` (el repositorio incluye 15) e imprime:
+La CLI no toma argumentos. Ejecuta los nueve casos seleccionados definidos en `morals/cli/demo.py` (el repositorio incluye 15) e imprime:
 
 - `CONTEXT`: las premisas de cada caso.
 - `QUICK CONSENSUS`: motores agrupados por `GOOD`, `BAD` y `NEUTRAL`.
@@ -422,7 +430,7 @@ La CLI no toma argumentos. Ejecuta los nueve casos seleccionados definidos en `m
 - `CORE MORAL VALUE MAPPING`: qué motores comparten cada valor central.
 - `CROSS-ENGINE CONSISTENCY REPORT`: las tensiones registradas.
 
-Para agregar un caso a la demostración, sigue el patrón de `morals/main.py`: construye el contexto, llama a `run_engines` con un nombre único, agrega una llamada `display_results` correspondiente y mantén sincronizado el archivo JSON en `moral_data`.
+Para agregar un caso a la demostración, sigue el patrón de `morals/cli/demo.py`: construye el contexto, llama a `run_engines` con un nombre único, agrega una llamada `display_results` de `morals.cli.render` y mantén sincronizado el archivo JSON en `moral_data`.
 
 ## Scripts y documentos generados {#scripts-and-generated-docs}
 
@@ -447,7 +455,11 @@ python3 -m pip install -e ".[dev]"
 morals            # console script, same as python3 -m morals
 ```
 
-La API pública es el paquete `morals`: `MoralContext` y sus tipos anidados de `morals.moral_context`, los motores y `MoralEngineRunner` de `morals.moral_engine`, los tipos de veredicto de `morals.moral_value`, `MoralContextManager` de `morals.moral_json`, y los tipos de guardrail de `morals.guardrail`. `morals.__version__` es la versión del paquete. `morals/py.typed` marca el paquete como tipado.
+La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, y `context_from_json` / `context_to_json`. Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
+
+`morals.__version__` es la versión del paquete. Se declara en `morals/_version.py` y `pyproject.toml`; actualiza ambos juntos al publicar. `morals/py.typed` marca el paquete como tipado.
+
+En 0.2.0 se eliminaron los métodos de conveniencia `MoralContext.to_json` y `MoralContext.from_json`. Usa `context_to_json` / `context_from_json` para un archivo, o `MoralContextManager` para un directorio de datos. Los nombres de campo JSON y el formato de archivo no cambian.
 
 ## Puntos de extensión {#extension-points}
 
@@ -470,7 +482,7 @@ La API pública es el paquete `morals`: `MoralContext` y sus tipos anidados de `
 
 ## Receta del rastro de auditoría {#audit-trail-recipe}
 
-Usa `morals.guardrail` cuando necesites un registro que otra persona pueda reproducir.
+Usa las funciones de guardrail exportadas por `morals` cuando necesites un registro que otra persona pueda reproducir.
 
 1. **Construye el contexto** a partir de los hechos que la aplicación conoce. Mantén las premisas estructuradas en el registro.
 2. **Ejecuta el motor** con `MoralEngineRunner().run_engines(...)`.
@@ -481,13 +493,13 @@ Usa `morals.guardrail` cuando necesites un registro que otra persona pueda repro
 7. **Reprodúcelo** con `replay_audit_file(path)` o `python3 -m scripts.replay_audit path`. Una reproducción exitosa establece que las premisas registradas, con la versión actual del paquete, la revisión del código fuente del motor y la versión de la política, reproducen los veredictos y la decisión registrados. No prueba que el registro nunca se editó: una premisa modificada puede producir el mismo veredicto, y una edición que preserve todas las salidas pasaría. Guarda el registro en un almacén de solo anexión o firmado si la procedencia importa.
 
 ```python
-from morals.guardrail import (
+from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
+	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
 )
-from morals.moral_engine import MoralEngineRunner
 
 context = ...
 results = MoralEngineRunner().run_engines("report_misaddressed", context)
@@ -497,7 +509,7 @@ record = build_audit_record("REQ-001", "2026-12-06T00:00:00Z", context, results,
 record.to_json("report_audit.json")
 ```
 
-La revisión del motor es un resumen SHA-256 sobre los archivos fuente del motor. La versión del paquete cambia con las publicaciones; la revisión cambia siempre que cambia el código fuente del motor. Aumenta `POLICY_VERSION` cuando cambie la política de liberación del proveedor. No pongas la hora del reloj dentro del motor; quien llama proporciona la marca de tiempo.
+La revisión del motor es un resumen SHA-256 sobre cada módulo que puede cambiar un veredicto: todo `morals/philosophy/` más `morals/adapters/serialization.py`. La política del proveedor, el seguimiento de revisión y la CLI quedan excluidos. La versión del paquete cambia con las publicaciones; la revisión cambia cuando cambia ese código fuente o sus rutas de archivo. Los registros de auditoría históricos conservan la revisión que registraron; la reproducción informa una discrepancia en lugar de reescribirlos. Aumenta `POLICY_VERSION` cuando cambie la política de liberación del proveedor. No pongas la hora del reloj dentro del motor; quien llama proporciona la marca de tiempo.
 
 ## Glosario {#glossary}
 

@@ -1,0 +1,40 @@
+# Inside the `morals` package
+
+This package has two ways in.
+
+**If you came for the philosophy,** start at [`philosophy/README.md`](philosophy/README.md).
+You do not need to read the JSON, policy, or CLI code to understand how the eight
+traditions judge a case.
+
+**If you are writing software,** import from the package root:
+
+```python
+from morals import MoralContext, MoralEngineRunner
+```
+
+`morals/__init__.py` is the public API. The folders below it are internal and may
+change between releases.
+
+## The layers
+
+| Folder | Responsibility | Depends on |
+|---|---|---|
+| `philosophy/` | Structured premises, verdict types, the eight engines, the runner | nothing outside itself |
+| `application/` | Provider policy: what to do with the verdicts, audit record, replay | `philosophy`, `adapters` |
+| `adapters/` | JSON serialization and the deterministic engine revision | `philosophy` |
+| `cli/` | The demonstration command and its rendering | `application`, `adapters`, `philosophy` |
+
+Dependencies point inward. Nothing in `philosophy/` imports a file I/O module, a
+provider policy, or the CLI. That is what keeps the philosophy readable on its own.
+
+## Where to make a change
+
+- **A new ethical tradition:** add a file under `philosophy/traditions/`.
+- **A new verdict type:** add it to `philosophy/values.py`.
+- **A new premise:** add it to `philosophy/premises.py`.
+- **A new file format or storage rule:** `adapters/serialization.py`.
+- **A new provider policy:** `application/guardrail.py`.
+- **A new command:** `cli/`; the current demo is `cli/demo.py`.
+
+The package-root `__init__.py` re-exports anything consumers should rely on. Add new
+public names there and to `__all__`.

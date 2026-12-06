@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "objective-morality"
-version = "0.1.0"
+version = "0.2.0"
 description = "A deterministic, inspectable ethics engine for AI agents and philosophy students."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -30,7 +30,7 @@ classifiers = [
 dev = ["pytest>=7", "mypy>=1.8,<2", "ruff>=0.6"]
 
 [project.scripts]
-morals = "morals.main:main"
+morals = "morals.cli.demo:main"
 
 [project.urls]
 Homepage = "https://om.everydayapps.com/"

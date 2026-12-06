@@ -3,8 +3,7 @@
 
 """Pin the one model that reads the action description."""
 
-from morals.moral_context import Consequences, MoralContext
-from morals.moral_engine import MoralEngineRunner
+from morals import Consequences, MoralContext, MoralEngineRunner
 
 
 def _care_verdict(action_description: str) -> str:

@@ -110,11 +110,11 @@ JSON 规则：
 
 ## 把它加入演示
 
-`morals/main.py` 中的 CLI 演示会运行其中明确列出的案例。要添加你的案例：
+`morals/cli/demo.py` 中的 CLI 演示会运行其中明确列出的案例。要添加你的案例：
 
 1. 在 `main()` 中构造上下文。
 2. 用唯一的名称调用 `engine_runner.run_engines("your_case", context)`。
-3. 在其他显示调用旁边添加 `engine_runner.display_results("your_case", context, results)`。
+3. 在其他显示调用旁边添加来自 `morals.cli.render` 的 `display_results("your_case", context, results)`。
 4. 如果案例应当可复用，把相同的前提放进 `moral_data/your_case.json`。
 5. 添加一个运行该案例并固定其判断的测试。
 

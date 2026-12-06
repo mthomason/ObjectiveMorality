@@ -53,26 +53,34 @@ Objective Morality 有两个目标。
 
 ```text
 ObjectiveMorality/
-├── morals/                    The engine package
-│   ├── moral_context.py       Input model: enums and frozen dataclasses
-│   ├── moral_engine.py        Eight engines, runner, consistency checks
-│   ├── moral_value.py         Verdict types and their GOOD/BAD/NEUTRAL mapping
-│   ├── moral_json.py          JSON save/load manager
-│   ├── abc_enum.py            Enum base with from_str()
-│   ├── guardrail.py           Authorization policy, audit record, replay
-│   ├── revision.py            Deterministic engine source hash
-│   ├── main.py                Nine-case CLI demo
-│   ├── __main__.py            `python3 -m morals`
-│   ├── __init__.py            Version and main export
-│   └── py.typed               Typed-package marker
-├── moral_data/                Bundled JSON cases
-├── scripts/                   Generators, checks, replay CLI, case catalog
-├── docs/                      Jekyll site
-├── tests/                     Pytest suite and regression fixtures
-├── AGENTS.md                  Engineering standards for humans and agents
-├── CLAUDE.md                  Imports AGENTS.md
-├── pyproject.toml             Packaging, ruff, mypy, pytest configuration
-├── LICENSE                    MIT
+├── morals/                        The engine package
+│   ├── README.md                  Package navigation and reading order
+│   ├── __init__.py                Public API re-exports
+│   ├── _version.py                Runtime version (keep in sync with pyproject.toml)
+│   ├── philosophy/                The coded philosophy: no I/O, no policy
+│   │   ├── premises.py            Input model: enums and frozen dataclasses
+│   │   ├── values.py              Verdict types and GOOD/BAD/NEUTRAL mapping
+│   │   ├── engine.py              EngineResult and MoralEngine abstraction
+│   │   ├── runner.py              Runs the eight engines, consistency checks
+│   │   └── traditions/            One file per ethical tradition
+│   ├── application/               Provider policy
+│   │   └── guardrail.py           Authorization policy, audit record, replay
+│   ├── adapters/                  Serialization and provenance
+│   │   ├── serialization.py       JSON save/load manager
+│   │   └── revision.py            Deterministic engine source hash
+│   ├── cli/                       Command-line surfaces
+│   │   ├── demo.py                Nine-case demo
+│   │   └── render.py              Human-readable output
+│   ├── __main__.py                `python3 -m morals`
+│   └── py.typed                   Typed-package marker
+├── moral_data/                    Bundled JSON cases
+├── scripts/                       Generators, checks, replay CLI, case catalog
+├── docs/                          Jekyll site
+├── tests/                         Pytest suite and regression fixtures
+├── AGENTS.md                      Engineering standards for humans and agents
+├── CLAUDE.md                      Imports AGENTS.md
+├── pyproject.toml                 Packaging, ruff, mypy, pytest configuration
+├── LICENSE                        MIT
 └── LICENSE-UNLICENSE          The prior public-domain grant
 ```
 
@@ -85,7 +93,7 @@ story
   → eight engines evaluate the same context
   → PhilosophicalMoralValue objects
   → EngineResult dictionary (value_obj, value_str, quality, core)
-  → display_results(), or
+  → cli/render.display_results(), or
   → guardrail audit record → JSON → replay
 ```
 
@@ -157,7 +165,7 @@ story
 每个数据类都在 `__post_init__` 中校验自己的字段，并在类型错误时抛出 `TypeError`。`MoralContext.to_dict()` 与 `from_dict()` 在对象和 JSON 形状的字典之间转换。`to_json(path)` 与 `from_json(path)` 执行文件 I/O。`MoralContextManager` 封装文件操作：
 
 ```python
-from morals.moral_json import MoralContextManager
+from morals import MoralContextManager
 
 manager = MoralContextManager("moral_data")
 case = manager.load_context("library_shift")
@@ -329,7 +337,7 @@ print(manager.context_exists("library_shift"))
 `MoralEngineRunner` 拥有一个引擎实例注册表。默认顺序就是上面的八种引擎。新的运行器会复制默认注册表，因此在一个运行器上注册自定义引擎不会影响另一个运行器或类默认值。
 
 ```python
-from morals.moral_engine import MoralEngineRunner
+from morals import MoralEngineRunner
 
 runner = MoralEngineRunner()
 results = runner.run_engines("library_shift", case)
@@ -354,7 +362,7 @@ runner.register_engine("Stoic", StoicEngine())  # one runner only
 
 一致性报告是信息性的。张力可能正是案例中有趣的部分。
 
-`display_results(action, context, results)` 打印上下文、快速共识、详细分析、核心映射，然后 `display_consistency_report()` 打印任何已记录的张力。
+`display_results(action, context, results)`（位于 `morals/cli/render.py`）打印上下文、快速共识、详细分析、核心映射，然后 `display_consistency_report()` 打印任何已记录的张力。
 
 ## JSON 格式 {#json-format}
 
@@ -414,7 +422,7 @@ JSON 规则：
 python3 -m morals
 ```
 
-CLI 不接受参数。它运行 `morals/main.py` 中定义的九个选定案例（仓库捆绑了 15 个），并打印：
+CLI 不接受参数。它运行 `morals/cli/demo.py` 中定义的九个选定案例（仓库捆绑了 15 个），并打印：
 
 - `CONTEXT`：每个案例的前提。
 - `QUICK CONSENSUS`：按 `GOOD`、`BAD` 和 `NEUTRAL` 分组的引擎。
@@ -422,7 +430,7 @@ CLI 不接受参数。它运行 `morals/main.py` 中定义的九个选定案例�
 - `CORE MORAL VALUE MAPPING`：哪些引擎共享每个核心值。
 - `CROSS-ENGINE CONSISTENCY REPORT`：任何已记录的张力。
 
-要把案例加入演示，请遵循 `morals/main.py` 中的模式：构造上下文，用唯一的名称调用 `run_engines`，添加匹配的 `display_results` 调用，并让 `moral_data` 中的 JSON 文件保持同步。
+要把案例加入演示，请遵循 `morals/cli/demo.py` 中的模式：构造上下文，用唯一的名称调用 `run_engines`，添加来自 `morals.cli.render` 的 `display_results` 调用，并让 `moral_data` 中的 JSON 文件保持同步。
 
 ## 脚本与生成的文档 {#scripts-and-generated-docs}
 
@@ -447,7 +455,11 @@ python3 -m pip install -e ".[dev]"
 morals            # console script, same as python3 -m morals
 ```
 
-公共 API 是 `morals` 包：来自 `morals.moral_context` 的 `MoralContext` 及其嵌套类型，来自 `morals.moral_engine` 的引擎与 `MoralEngineRunner`，来自 `morals.moral_value` 的判断类型，来自 `morals.moral_json` 的 `MoralContextManager`，以及来自 `morals.guardrail` 的护栏类型。`morals.__version__` 是包版本。`morals/py.typed` 标记该包为类型化包。
+公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数，以及 `context_from_json` / `context_to_json`。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
+
+`morals.__version__` 是包版本。它声明在 `morals/_version.py` 和 `pyproject.toml` 中；发布时请同时更新两者。`morals/py.typed` 标记该包为类型化包。
+
+0.2.0 移除了 `MoralContext.to_json` 和 `MoralContext.from_json` 便捷方法。请使用 `context_to_json` / `context_from_json` 处理单个文件，或使用 `MoralContextManager` 处理数据目录。JSON 字段名和文件格式不变。
 
 ## 扩展点 {#extension-points}
 
@@ -470,7 +482,7 @@ morals            # console script, same as python3 -m morals
 
 ## 审计追踪步骤 {#audit-trail-recipe}
 
-当你需要一条其他人可以重放的记录时，使用 `morals.guardrail`。
+当你需要一条其他人可以重放的记录时，使用由 `morals` 导出的护栏函数。
 
 1. **构造上下文**，依据应用知道的事实。把结构化前提保留在记录中。
 2. **运行引擎**，使用 `MoralEngineRunner().run_engines(...)`。
@@ -481,13 +493,13 @@ morals            # console script, same as python3 -m morals
 7. **重放它**，使用 `replay_audit_file(path)` 或 `python3 -m scripts.replay_audit path`。一次成功的重放只能确立：在当前的包版本、引擎源代码修订和策略版本下，记录中的前提会复现记录中的判断和决策。它不能证明记录从未被编辑：改变一个前提可能得到相同的判断，而一个保留所有输出的编辑也会通过。如果来源（provenance）很重要，请把记录存储在仅追加或签名存储中。
 
 ```python
-from morals.guardrail import (
+from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
+	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
 )
-from morals.moral_engine import MoralEngineRunner
 
 context = ...
 results = MoralEngineRunner().run_engines("report_misaddressed", context)
@@ -497,7 +509,7 @@ record = build_audit_record("REQ-001", "2026-12-06T00:00:00Z", context, results,
 record.to_json("report_audit.json")
 ```
 
-引擎修订是引擎源文件的 SHA-256 摘要。包版本随发布变化；修订在引擎源代码改变时变化。当提供方的发布策略改变时，提升 `POLICY_VERSION`。不要把墙上时钟时间放进引擎内部；时间戳由调用者提供。
+引擎修订是每个可能改变判断的模块的 SHA-256 摘要：`morals/philosophy/` 下的全部内容加上 `morals/adapters/serialization.py`。提供方策略、修订跟踪和 CLI 不在其中。包版本随发布变化；当这些源代码或其文件路径改变时，修订也会变化。历史审计记录保留它们记录的修订；重放会报告不一致，而不是改写它们。当提供方的发布策略改变时，提升 `POLICY_VERSION`。不要把墙上时钟时间放进引擎内部；时间戳由调用者提供。
 
 ## 术语表 {#glossary}
 

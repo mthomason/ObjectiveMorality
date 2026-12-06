@@ -32,7 +32,7 @@ When two versions are equally correct, choose the one a student can read aloud a
 
 1. **Tabs in Python.** Indentation is tabs, four columns wide. `.editorconfig` and `ruff format` enforce it. Never reindent a Python file with spaces.
 2. **Type everything.** Every new or changed function, method, and data structure has annotations, including `-> None`. Use `dict[str, Any]` only at a JSON boundary. Add a `TypedDict` when a dictionary has a public shape.
-3. **Preserve the public API.** Engine registry keys, `value_str` labels, JSON field names, enum member names, CLI output sections, and URLs are compatibility promises. Add fields with defaults; do not rename existing ones.
+3. **Preserve the public API.** The public API is the set of names exported by `morals/__init__.py`. Module paths below the package root are internal and may change between releases. Engine registry keys, `value_str` labels, JSON field names, enum member names, CLI output sections, and URLs are compatibility promises. Add fields with defaults; do not rename existing ones.
 4. **Do not change a verdict silently.** `tests/fixtures/bundled_verdicts_before.json` pins every bundled case. If a change intentionally alters a verdict, update the fixture in the same commit, add a test for the new behavior, and explain the reason in the pull request.
 5. **Public case selection is deliberate.** `scripts/case_catalog.py` lists `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES`. The `suicide` case stays bundled for regression and the CLI but is excluded from every public inventory and gallery. Never switch a public surface to a directory glob.
 6. **Every documented example runs.** Runnable examples live in `docs/assets/examples/`, are included by reference, are executed by `scripts.generate_docs`, and are tested. Inline fragments that are not complete are labeled as fragments. Do not add a runnable example outside that directory.
@@ -40,15 +40,41 @@ When two versions are equally correct, choose the one a student can read aloud a
 8. **Lint locally, test in CI.** Run `python3 -m scripts.check` before opening a pull request. CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. There is **no lint in CI**.
 9. **Do not merge.** Agents push branches and open pull requests. The maintainer reviews and merges.
 
+## Package architecture
+
+`morals/` is a lightweight layered package. Dependencies point inward:
+
+```text
+cli/ ──► application/ ──► philosophy/
+ │            │
+ └──► adapters/ ◄──┘
+```
+
+- `morals/philosophy/` is the coded philosophy: premises, verdict types, the eight
+  engines (one per file in `traditions/`), and the runner. It imports nothing from
+  the other layers.
+- `morals/application/` is provider policy: `guardrail.py` and replay.
+- `morals/adapters/` is serialization and the deterministic engine revision.
+- `morals/cli/` is the demo and its rendering. A future one-shot CLI belongs here.
+
+Consumers import from the package root, never from these internal paths. Each layer
+has a README with a reading order; `morals/philosophy/README.md` is the place to send
+a philosophy student.
+
 ## Repository map
 
-- `morals/moral_context.py` — input enums and frozen dataclasses.
-- `morals/moral_engine.py` — eight engines, runner, consistency checks.
-- `morals/moral_value.py` — verdict types and the `GOOD`/`BAD`/`NEUTRAL` mapping.
-- `morals/moral_json.py` — JSON manager.
-- `morals/guardrail.py` — authorization policy, audit record, replay.
-- `morals/revision.py` — SHA-256 engine source revision.
-- `morals/main.py` — nine-case CLI demo.
+- `morals/__init__.py` — the full public API.
+- `morals/_version.py` — runtime version; keep it in sync with `pyproject.toml`.
+- `morals/README.md` — package navigation and reading order.
+- `morals/philosophy/premises.py` — input enums and frozen dataclasses.
+- `morals/philosophy/values.py` — verdict types and the `GOOD`/`BAD`/`NEUTRAL` mapping.
+- `morals/philosophy/engine.py` — `EngineResult` and the `MoralEngine` abstraction.
+- `morals/philosophy/traditions/` — one engine per ethical tradition.
+- `morals/philosophy/runner.py` — runs the eight engines, consistency checks.
+- `morals/application/guardrail.py` — authorization policy, audit record, replay.
+- `morals/adapters/serialization.py` — JSON save/load manager.
+- `morals/adapters/revision.py` — SHA-256 engine source revision.
+- `morals/cli/demo.py` — nine-case CLI demo; `render.py` — its output.
 - `moral_data/` — bundled JSON cases.
 - `scripts/` — generators, catalog, checks, replay CLI.
 - `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`.
@@ -74,8 +100,9 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 
 - Tabs for indentation; line length 100; target Python 3.9. Do not use `match`, `X | Y` type unions, or other 3.10+ syntax.
 - Imports: standard library, then local, sorted. Keep `__all__` current on public modules.
+- Examples, docs, and tests import from the `morals` package root. Internal modules use relative imports and may be reorganized.
 - Use frozen dataclasses for context objects and validate in `__post_init__`.
-- Use `MoralEnumBase` for JSON-facing enums and `from_str()` at the JSON boundary.
+- Use `MoralEnumBase` from `morals/philosophy/base.py` for JSON-facing enums and `from_str()` at the JSON boundary.
 - Do not add to `DutyType`. Its seven members are Ross's prima facie duties and the Rossian weights assume them. If an engine needs another obligation, give the engine its own field.
 - No mutable class-level state. Runner state is per instance. Register custom engines per runner unless you are deliberately extending the default registry.
 - Docstrings on public classes and functions. Comments explain the philosophical rationale, not the syntax.
@@ -104,7 +131,7 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 
 ## Git
 
-- Branch from `main`: `docs/...`, `feat/...`, `fix/...`, `test/...`.
+- Branch from `main`: `docs/...`, `feat/...`, `fix/...`, `refactor/...`, `test/...`.
 - Commit in reviewable chunks. Imperative, scoped messages.
 - Commit generated files with the source change that caused them.
 - Push the branch and open a pull request. Do not merge.
