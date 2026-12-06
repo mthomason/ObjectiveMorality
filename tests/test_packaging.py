@@ -14,7 +14,8 @@ def test_project_metadata_is_declared() -> None:
 	text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 	assert 'name = "objective-morality"' in text
 	assert 'requires-python = ">=3.9"' in text
-	assert 'license = { text = "MIT" }' in text
+	assert 'license = "MIT"' in text
+	assert 'license-files = ["LICENSE", "LICENSE-UNLICENSE"]' in text
 	assert 'morals = "morals.main:main"' in text
 
 

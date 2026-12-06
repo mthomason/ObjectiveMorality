@@ -5,6 +5,9 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+build/
+dist/
+*.egg-info/
 
 # Mac OS Specific Files
 .DS_Store
@@ -13,5 +16,6 @@ __pycache__/
 docs/superpowers/
 .superpowers/
 
-# Local editor metadata
+# Local editor and browser artifacts
 .obsidian/
+.playwright-mcp/

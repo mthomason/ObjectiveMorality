@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,14 +8,14 @@ version = "0.1.0"
 description = "A deterministic, inspectable ethics engine for AI agents and philosophy students."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-UNLICENSE"]
 authors = [{ name = "Michael Thomason" }]
 keywords = ["ethics", "philosophy", "ai", "guardrail", "audit", "moral-reasoning"]
 classifiers = [
 	"Development Status :: 3 - Alpha",
 	"Intended Audience :: Developers",
 	"Intended Audience :: Education",
-	"License :: OSI Approved :: MIT License",
 	"Programming Language :: Python :: 3",
 	"Programming Language :: Python :: 3.9",
 	"Programming Language :: Python :: 3.10",
@@ -37,9 +37,6 @@ Homepage = "https://om.everydayapps.com/"
 Repository = "https://github.com/mthomason/ObjectiveMorality"
 Documentation = "https://om.everydayapps.com/reference/"
 Issues = "https://github.com/mthomason/ObjectiveMorality/issues"
-
-[tool.setuptools]
-license-files = ["LICENSE", "LICENSE-UNLICENSE"]
 
 [tool.setuptools.packages.find]
 include = ["morals*"]
