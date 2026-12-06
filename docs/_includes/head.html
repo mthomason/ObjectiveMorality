@@ -3,7 +3,13 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {%- seo -%}
+  {%- assign seo_description = page.description | default: site.description -%}
+  {%- if seo_description -%}
+  <meta name="twitter:description" content="{{ seo_description | strip | escape }}">
+  {%- endif -%}
   <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}">
+  <link rel="apple-touch-icon" href="{{ '/assets/images/logo.png' | relative_url }}">
+  <link rel="manifest" href="{{ '/site.webmanifest' | relative_url }}">
   <meta name="theme-color" content="#ffffff">
   <script>
     /* Apply the saved theme before first paint so the page never flashes. */

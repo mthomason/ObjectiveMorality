@@ -1,29 +1,34 @@
-# Welcome to Jekyll!
-#
-# This config file is meant for settings that affect your whole blog, values
-# which you are expected to set up once and rarely edit after that. If you find
-# yourself editing this file very often, consider using Jekyll's data files
-# feature for the data you need to update frequently.
-#
-# For technical reasons, this file is *NOT* reloaded automatically when you use
-# 'bundle exec jekyll serve'. If you change this file, please restart the server process.
-#
-# If you need help with YAML syntax, here are some quick references for you:
-# https://learn-the-web.algonquindesign.ca/topics/markdown-yaml-cheat-sheet/#yaml
-# https://learnxinyminutes.com/docs/yaml/
-#
 # Site settings
-# These are used to personalize your new site. If you look in the HTML files,
-# you will see them accessed via {{ site.title }}, {{ site.email }}, and so on.
-# You can create any custom variable you would like, and they will be accessible
-# in the templates via {{ site.myvariable }}.
-
 title: Objective Morality
-description: "A Python project for analyzing ethical dilemmas from various philosophical perspectives."
-baseurl: "/ObjectiveMorality"
-url: "https://mthomason.github.io"
+tagline: An ethics engine for AI agents
+description: >-
+  Compare eight ethical models on the trolley problem and see how an AI agent
+  can use their judgments to check a proposed answer.
+
+# The custom domain is also recorded in docs/CNAME. GitHub Pages serves the site
+# at the domain root, so baseurl must stay empty.
+url: "https://om.everydayapps.com"
+baseurl: ""
+lang: en-US
+locale: en_US
+
+github_username: mthomason
 twitter_username: MichaelThomason
-github_username:  mthomason
+
+# Social metadata used by jekyll-seo-tag for Open Graph, Twitter cards, and
+# JSON-LD. Image defaults live under `defaults` below.
+author:
+  name: Objective Morality
+  type: Organization
+  twitter: MichaelThomason
+social:
+  name: Objective Morality
+  links:
+    - https://github.com/mthomason/ObjectiveMorality
+twitter:
+  username: MichaelThomason
+  card: summary_large_image
+logo: /assets/images/logo.png
 
 # Build settings
 theme: minima
@@ -32,22 +37,12 @@ plugins:
 
 header_pages: []
 
-# Exclude from processing.
-# The following items will not be processed, by default.
-# Any item listed under the `exclude:` key here will be automatically added to
-# the internal "default list".
-#
-# Excluded items can be processed by explicitly listing the directories or
-# their entries' file path in the `include:` list.
-#
-# exclude:
-#   - .sass-cache/
-#   - .jekyll-cache/
-#   - gemfiles/
-#   - Gemfile
-#   - Gemfile.lock
-#   - node_modules/
-#   - vendor/bundle/
-#   - vendor/cache/
-#   - vendor/gems/
-#   - vendor/ruby/
+defaults:
+  - scope:
+      path: ""
+    values:
+      image:
+        path: /assets/images/og-card.png
+        width: 1200
+        height: 630
+        alt: "Objective Morality — an ethics engine for AI agents"
