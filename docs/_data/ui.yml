@@ -21,6 +21,11 @@ en-US:
   language: Language
   theme_light: Switch to light theme
   theme_dark: Switch to dark theme
+  cookie_settings: Cookie settings
+  consent_label: Analytics cookies
+  consent_text: This site uses Google Analytics to understand how the documentation is used. You can accept or decline analytics cookies.
+  consent_accept: Accept
+  consent_decline: Decline
   footer_license: earlier versions public domain.
   footer_authorship: Originally written by hand, with love; now maintained with AI agents under human review.
 
@@ -44,6 +49,11 @@ zh-CN:
   language: 语言
   theme_light: 切换到浅色主题
   theme_dark: 切换到深色主题
+  cookie_settings: Cookie 设置
+  consent_label: 分析 Cookie
+  consent_text: 本网站使用 Google Analytics 了解文档的使用情况。您可以接受或拒绝分析 Cookie。
+  consent_accept: 接受
+  consent_decline: 拒绝
   footer_license: 早期版本为公有领域。
   footer_authorship: 最初由人工用爱编写；现由 AI 编码智能体在人工审核下维护。
 
@@ -67,5 +77,10 @@ es-419:
   language: Idioma
   theme_light: Cambiar al tema claro
   theme_dark: Cambiar al tema oscuro
+  cookie_settings: Configuración de cookies
+  consent_label: Cookies de análisis
+  consent_text: Este sitio usa Google Analytics para entender cómo se utiliza la documentación. Puedes aceptar o rechazar las cookies de análisis.
+  consent_accept: Aceptar
+  consent_decline: Rechazar
   footer_license: las versiones anteriores son de dominio público.
   footer_authorship: Escrito originalmente a mano, con cariño; ahora mantenido por agentes de programación con IA bajo revisión humana.

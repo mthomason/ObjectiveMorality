@@ -34,6 +34,13 @@ twitter:
   card: summary_large_image
 logo: /assets/images/logo.png
 
+# Google Analytics 4 measurement ID. The tag is emitted in production by
+# _includes/google-analytics.html with Consent Mode v2 defaults: storage is
+# denied only in the EEA, the UK, and Switzerland (matched by Google on IP),
+# and the banner that asks is shown to those regions' timezones (see that file
+# and assets/js/consent.js). Removing this key disables analytics entirely.
+google_analytics: G-3CN00BD8NY
+
 # Build settings
 theme: minima
 plugins:

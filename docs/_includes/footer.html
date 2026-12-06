@@ -13,6 +13,9 @@
       <a href="{{ contributing_url | relative_url }}">{{ ui.contribute }}</a>
       <a href="{{ license_url | relative_url }}">{{ ui.license }}</a>
       <a href="https://github.com/mthomason/ObjectiveMorality">{{ ui.github }}</a>
+      {%- if jekyll.environment == 'production' and site.google_analytics %}
+      <button type="button" class="footer-link-button" data-cookie-settings>{{ ui.cookie_settings }}</button>
+      {%- endif %}
     </nav>
     <p class="footer-meta">
       {{ site.copyright }} · <a href="{{ license_url | relative_url }}">MIT</a>; {{ ui.footer_license }}
