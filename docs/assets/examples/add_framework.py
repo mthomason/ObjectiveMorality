@@ -18,16 +18,16 @@ class StoicMoralValue(PhilosophicalMoralValue):
 	INDIFFERENT = auto()
 
 	def to_core(self) -> MoralValue:
-		if self == self.VIRTUOUS:
+		if self == StoicMoralValue.VIRTUOUS:
 			return MoralValue.GOOD
-		if self == self.VICIOUS:
+		if self == StoicMoralValue.VICIOUS:
 			return MoralValue.BAD
 		return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
-		if self == self.VIRTUOUS:
+		if self == StoicMoralValue.VIRTUOUS:
 			return "Accords with virtue and a well-ordered life"
-		if self == self.VICIOUS:
+		if self == StoicMoralValue.VICIOUS:
 			return "Corrupts character or undermines flourishing"
 		return "Outside the agent's control; morally indifferent"
 
