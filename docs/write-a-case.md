@@ -1,91 +1,195 @@
 ---
 layout: landing
 title: "Write your first ethics case"
-description: "Turn a dilemma into a typed Python case, change one premise, and explain the resulting judgment in your own argument."
+description: "Explore two worked cases, change one premise, and explain why the engine's verdict changed."
 permalink: /write-a-case/
 ---
 
 # Write your first ethics case
 
-You promised to cover a friend’s library shift. A classmate asks for help studying, and you leave to help. **Would your judgment change if your friend had released you from the promise?** In this exercise you’ll make both cases, run them, and explain the difference.
+You promised to cover a friend's library shift. A classmate asks for help studying, and you leave to help without arranging cover. Your friend's shift is uncovered, and your classmate gets the help they asked for. Did you do something wrong?
 
-## Start on paper
+Two duties pull in different directions. **Beneficence** is the duty to help others. **Fidelity** is the duty to keep promises. The interesting question is not whether one duty exists, but how they should be weighed. Start with a prediction, then look at what the engine says.
 
-Write down the action, then separate the facts from your interpretation. The original promise and the decision to leave are facts of this story. Calling the help an act of *beneficence* and leaving a breach of *fidelity* are judgments you’ll have to defend. Predict which duty should carry more weight. We’ll use the Rossian model because it lets you represent both duties in the same decision.
+## Explore two worked cases
 
-If you’d like to practice before installing anything, pick a pair in the [case gallery]({{ '/cases/' | relative_url }}). Cover the verdicts, predict one, then follow the premise links and explain one result that surprised you.
+Write down your prediction: in the original story, should the Rossian model say the action is **permissible** or **impermissible**? Then reveal the engine's verdicts for the original story and for a version where your friend releases you from the promise.
 
-## Run the typed example
+<details>
+<summary>Reveal the engine's verdicts for both versions</summary>
 
-1. [Download the project ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip), extract it, and open the folder containing `README.md` and `morals` in a Python editor. You’ll need Python 3.9 or later. The exercise uses only the standard library.
-2. Copy `docs/assets/examples/study_case.py` to that top folder, beside `README.md`. You can also [get the starter here]({{ '/assets/examples/study_case.py' | relative_url }}). Open your working copy in the editor.
-3. Read the case below. A *type* gives a field a specific kind of value. For example, `DutyType` offers named choices. In an editor with Python completion, typing `DutyType.` shows the available duties. Choosing one supplies the spelling the engine expects.
+{% include case-verdicts.html first="library_shift" label="Original promise" second="library_shift_released" other="Friend releases you" caption="The same story with one changed fact" %}
+
+</details>
+
+The first column is the original story. The second column is the same story with one changed fact: your friend released you from the promise. Only one model changes its verdict. The rest hold steady because this exercise supplies premises only for the duty argument; the other models use their defaults.
+
+### What changed, and why
+
+1. **Which fact changed.** In the original story, you left before your friend released you from the promise. In the second version, your friend released you first. That is the only fact that changed.
+
+2. **How you turned it into a premise.** The Rossian model does not read the English description. It reads `MoralContext.duty_assessment`. In the original case, the premise is:
+   ```python
+   duties_upheld=[DutyType.BENEFICENCE]
+   duties_violated=[DutyType.FIDELITY]
+   ```
+   In the released case, the promise is discharged, so the premise becomes:
+   ```python
+   duties_upheld=[DutyType.BENEFICENCE]
+   duties_violated=[]
+   ```
+   Beneficence stays upheld in both. The violated-duty list is where the changed fact enters the model.
+
+3. **Why the Rossian verdict changed.** At the default medium time horizon, beneficence has a weight of 6 and fidelity has a weight of 9. Because the agent is a friend, fidelity gains 3 more, for 12. In the original case, the violated duty weighs 12 against 6 upheld. The difference is 6, which exceeds this case's uncertainty margin of 4, so the model returns **Impermissible**. In the released case, nothing is violated: 6 upheld against 0 violated, with an uncertainty margin of 3. The model returns **Permissible**. The weights are choices made by the software's author; you can question them in your paper.
+
+That is the whole method. A fact changes, you state which premise it changes, and the engine shows which model's verdict follows.
+
+## Choose your path
+
+You can stop here and use the comparison in a paper, or take one of two next steps.
+
+### Run these cases on your computer
+
+This path runs the two cases above as Python programs and saves their inputs as JSON.
+
+#### What you need
+
+- A computer with **Python 3.9 or later**. Check by opening a terminal and running `python3 --version` (macOS) or `py --version` (Windows). If neither works, install Python from [python.org](https://www.python.org/downloads/).
+- A text editor. VS Code, TextEdit in plain-text mode, and Notepad all work.
+- A terminal. On macOS, open **Terminal** from Spotlight. On Windows, open **PowerShell** from the Start menu.
+
+#### Get the project
+
+[Download the project ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) and extract it, or run `git clone https://github.com/mthomason/ObjectiveMorality.git`. The **project folder** is the one containing `README.md` and the `morals` folder side by side. Open a terminal in that folder. On macOS or Linux, `cd` followed by the folder path works; on Windows, use `cd` as well, and quote paths that contain spaces.
+
+#### Run the two cases
+
+Copy `docs/assets/examples/study_case.py` and `docs/assets/examples/released_shift.py` into the project folder, beside `README.md`. They must sit beside `morals` so the import works. The complete original program is:
 
 ```python
 {% include_relative assets/examples/study_case.py %}
 ```
 
-The first block describes your premises. The runner evaluates them. The last line saves your inputs as JSON so another student can reproduce your case without retyping it.
-
-Open the editor’s terminal in the folder containing your working copy and run:
+Run it from the project folder:
 
 ```sh
 python3 study_case.py
 ```
 
-On Windows, try `py study_case.py`. If Python cannot find `morals`, check that your copy of `study_case.py` sits beside the `morals` folder. Expect these three lines:
+On Windows, use `py study_case.py`. Expect:
 
-```text
-Rossian: Impermissible
-Comparison group: BAD
-Saved: moral_data/my_library_shift.json
+{% include generated/study-case-output.md %}
+
+Now run the released version:
+
+```sh
+python3 released_shift.py
 ```
 
-**Why impermissible?** At the default medium time horizon, this implementation gives beneficence a weight of 6 and fidelity a weight of 9. Acting as a friend adds 3 to fidelity. The violated duty weighs 12 against 6 upheld, a difference larger than the model’s uncertainty margin in this case. Those weights are choices made by the software’s author. You can question them in your paper.
+Expect:
 
-## Change one premise
+{% include generated/released-shift-output.md %}
 
-Save a copy as `released_shift.py`. In this version your friend has agreed to cover the shift after all. Make three edits:
+The full nine-case demo is optional:
 
-1. Change the description to record your friend’s agreement.
-2. Change `duties_violated=[DutyType.FIDELITY]` to `duties_violated=[]`. The empty list expresses your judgment that the promise was discharged. Keep beneficence and the actor’s role the same.
+```sh
+python3 -m morals
+```
+
+It prints every bundled case, the verdicts, the good/bad/neutral groupings, and a consistency report. You do not need it to follow this guide.
+
+### Write a case of your own
+
+Copy `study_case.py` to `my_first_case.py` and open it in your editor. The program has five parts:
+
+- **The imports** bring in the context types, the runner, and the JSON manager.
+- **`MoralContext`** holds the story and the premises. `action_description` is for humans; the structured fields are what the models read.
+- **`Agent`** records who acted and how they are related. `AgentType.FRIEND` gives the Rossian model its friendship modifier.
+- **`DutyAssessment`** lists the duties upheld and violated. This is where the changed fact enters.
+- **`MoralEngineRunner`** runs all eight models. `results` is a dictionary; `value_str` is the label, and `core` groups it under GOOD, BAD, or NEUTRAL.
+- **`MoralContextManager`** saves the inputs as JSON so someone else can reproduce the case.
+
+#### Change one premise
+
+Make three edits:
+
+1. Change the description to record your friend's release.
+2. Change `duties_violated=[DutyType.FIDELITY]` to `duties_violated=[]`.
 3. Change the save name to `"my_released_shift"` so you keep both JSON files.
 
-Run `python3 released_shift.py`. The Rossian result becomes **Permissible**, grouped under **GOOD**. Of the inputs used by the rule, only the fidelity violation changed. Try changing the English description alone in another copy: the models read the structured fields, so that edit alone preserves the verdict.
+The complete changed program is:
 
-## Which fields does my own case need?
+```python
+{% include_relative assets/examples/released_shift.py %}
+```
 
-| Question to ask | Where to put your answer |
-| --- | --- |
-| Could everyone act on this principle? | In `UniversalizedResult`, set `self_collapse=True` if universal adoption would defeat the practice itself, or `contradiction_in_will=True` if you judge a rational agent could not will its universal adoption. Explain why. |
-| Who benefits or suffers? | `Consequences` holds integer estimates for `net_utility` and `net_flourishing`, a `TimeHorizon`, and effects on individuals such as `ImpactSubject.STUDENT`. Supply the overall estimate separately and explain the scale you chose. |
-| What happens to cooperation or public trust? | `CooperativeOutcome` records stability and change in societal trust. The current Rawlsian rule uses a decline in trust as a proxy for injustice. Consider whether that proxy fits your case. |
-| Whose relationship changed? | In `TrustImpact`, record any breach, the relationship (such as `RelationshipType.FRIEND_FRIEND`), and its change (such as `RelationshipImpact.WEAKENS`). |
-| What does the act express about the actor? | `Agent` records role, virtues, and vices. The Nietzschean rule also reads `Consequences.power_expression`. Explain what evidence supports any trait or score you assign. |
-| Which obligations compete? | In `DutyAssessment`, list the duties upheld and violated. The choices are fidelity, reparation, gratitude, justice, beneficence, self-improvement, and non-maleficence. |
+Run it:
 
-The runner returns eight verdicts even when you fill in only a few fields. Omitted fields have defaults: for instance, net utility starts at zero and universalization flags start false. In the library exercise you supplied premises for a duty argument. To discuss consequences in your paper, first give and defend your own consequence estimates.
+```sh
+python3 released_shift.py
+```
 
-## Turn the output into an argument
+Expect:
 
-Use the framework’s own verdict. The result’s `value_str` gives its label, `quality` explains the label’s meaning, and `core` groups it under GOOD, BAD, or NEUTRAL. For example, Rossian *Conflicting* maps to NEUTRAL because the rule finds competing duties too close to resolve. Describing that as “nothing morally important happened” would miss the dilemma.
+{% include generated/released-shift-output.md %}
 
-A useful homework paragraph answers four questions. **What did I predict? Which premise did I encode? Which rule explains the result? What could a reasonable reader dispute?** In the shift case, you might agree that release from a promise matters while questioning the extra weight assigned to friendship. Cite your assigned reading for the philosopher’s position. Cite Objective Morality for the behavior you observed, naming the case and the Git commit you ran. Include the saved inputs so someone else can repeat the comparison.
+Try changing only the English description in another copy. The verdict does not change, because the models read the structured fields, not the prose. That is the lesson to carry into your paper: a moral argument has to say which premise it is changing and why.
 
-## Share a case or add it to the app
+#### Open the saved JSON
 
-Your classmate can put the saved file in their own `moral_data` folder and run the following as a script beside the README. The loader takes the filename without `.json`.
+The program saves `moral_data/my_library_shift.json` (or `my_released_shift.json`). The file contains the same premises you supplied, in a form another program can load. The bundled [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/library_shift.json) has the same shape. The [full reference]({{ '/reference/' | relative_url }}) explains every field, and [Add a case]({{ '/guides/add-a-case/' | relative_url }}) shows the complete JSON-only path.
+
+#### Turn the output into an argument
+
+A useful homework paragraph answers four questions:
+
+1. **What did I predict?**
+2. **Which premise did I encode?**
+3. **Which rule explains the result?**
+4. **What could a reasonable reader dispute?**
+
+In the shift case, you might agree that release from a promise matters while questioning the extra weight assigned to friendship. Cite your assigned reading for the philosopher's position. Cite Objective Morality for the behavior you observed, naming the case and the Git commit you ran. Include the saved inputs so someone else can repeat the comparison.
+
+#### Share and reuse
+
+Your classmate can put the saved file in their own `moral_data` folder and run this complete script beside the README:
 
 ```python
 from morals.moral_engine import MoralEngineRunner
 from morals.moral_json import MoralContextManager
 
-case = MoralContextManager().load_context("my_library_shift")
+manager = MoralContextManager()
+case = manager.load_context("my_library_shift")
 runner = MoralEngineRunner()
 results = runner.run_engines("library_shift", case)
 runner.display_results("library_shift", case, results)
 ```
 
-Prefer working in the app itself? Open [the typed examples in main()](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/main.py) and search for `context_charity`. Follow its pattern inside `main()`: construct a context, call `engine_runner.run_engines` with a unique case name, and add the matching `engine_runner.display_results` call alongside the others at the end. Run `python3 -m morals` from the top folder. The demo runs the cases explicitly listed there.
+To put the case in the app itself, follow the pattern in [Add a case]({{ '/guides/add-a-case/' | relative_url }}) or [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}).
 
-When you want to look under the hood, [moral_context.py](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/moral_context.py) defines the inputs you can choose, [moral_engine.py](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/moral_engine.py) shows how each model evaluates them, and [moral_value.py](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/moral_value.py) defines the verdicts and their meanings.
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| `python3: command not found` | Install Python 3.9 or later. On Windows, try `py` instead of `python3`. |
+| `ModuleNotFoundError: No module named 'morals'` | The script must sit beside the `morals` folder. Run the command from the project folder. |
+| `No such file or directory` | Quote paths that contain spaces. Check that you are in the project folder with `ls` (macOS) or `dir` (Windows). |
+| `IndentationError` or `TabError` | Python is sensitive to indentation. Use tabs consistently; do not mix tabs and spaces. |
+| `FileNotFoundError` for a JSON file | Run from the project folder. The manager creates `moral_data` beside the script, so the path depends on where you run it. |
+| A JSON case will not load | Every key is required except `individual_impact`; enum names are case-sensitive. |
+| The verdicts look identical | Check that you changed `duties_violated`, not only the English description. |
+
+## What you should be able to explain
+
+After the two worked cases, can you explain in your own words **which fact changed**, **which premise you chose to change because of it**, and **why the engine returned a different verdict**? If you can, you have done the exercise. If one of those three steps is fuzzy, reread that step above; it is the part a paper will ask you to defend.
+
+This question is also the review standard for this page. Actual feedback from a new reader is collected separately and is never invented.
+
+## Where to go next
+
+- [Full project reference]({{ '/reference/' | relative_url }}) — every class, field, enum, engine rule, and JSON field.
+- [Add a case]({{ '/guides/add-a-case/' | relative_url }}) — a minimal case, a fully specified case, and the JSON-only path.
+- [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}) — implement and register a new engine.
+- [Integrate the engine]({{ '/guides/ai-guardrail/' | relative_url }}) — use the engine as an authorization guardrail with a replayable audit record.
+- [Explore the cases]({{ '/cases/' | relative_url }}) — more curated comparisons.
+- [Roadmap]({{ '/roadmap/' | relative_url }}) — what is done and what is next.
