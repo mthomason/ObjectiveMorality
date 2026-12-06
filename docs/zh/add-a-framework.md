@@ -54,13 +54,14 @@ python3 add_framework.py
 
 要让引擎成为默认的“八加”注册表的一部分：
 
-1. **实现它**，放在 `morals/moral_engine.py` 中，或放在由 `moral_engine.py` 导入的一个聚焦模块中。
-2. **添加判断类型**，加入 `morals/moral_value.py` 及其 `__all__`。
-3. **添加引擎类**，加入 `moral_engine.py` 及其 `__all__`。
+1. **实现它**，放在 `morals/philosophy/traditions/` 下以该传统命名的新文件中。
+2. **添加判断类型**，加入 `morals/philosophy/values.py` 及其 `__all__`。
+3. **重新导出引擎类**，从 `morals/philosophy/traditions/__init__.py`、`morals/philosophy/__init__.py` 和包根 `morals/__init__.py` 导出。
 4. **注册它**，在 `MoralEngineRunner.engines` 中用稳定的名称。该名称是 JSON、文档和下游代码使用的公共键；以后不要重命名它。
-5. **添加测试**，覆盖引擎可能返回的每个判断、一个检验每个分支的案例，以及一个确认默认注册表顺序仍符合预期的测试。
-6. **更新文档**：引擎表、参考规则、枚举清单以及任何生成的数据。
-7. **重新生成**，运行 `python3 -m scripts.generate_docs`，并运行 `python3 -m scripts.check`。
+5. **加入修订清单**，在 `morals/adapters/revision.py` 中。若缺少哲学模块，`tests/test_revision.py` 会失败。
+6. **添加测试**，覆盖引擎可能返回的每个判断、一个检验每个分支的案例，以及一个确认默认注册表顺序仍符合预期的测试。
+7. **更新文档**：引擎表、参考规则、枚举清单以及任何生成的数据。
+8. **重新生成**，运行 `python3 -m scripts.generate_docs`，并运行 `python3 -m scripts.check`。
 
 对于一次性实验，`runner.register_engine("Stoic", StoicEngine())` 就足够了。注册是按运行器进行的；它不会修改类默认值，因此测试和其他调用者不受影响。
 

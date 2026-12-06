@@ -52,13 +52,14 @@ The case returns `INDIFFERENT` because the action has zero net flourishing and s
 
 To make the engine part of the default eight-plus registry:
 
-1. **Implement it** in `morals/moral_engine.py`, or in a focused module that `moral_engine.py` imports.
-2. **Add the verdict type** to `morals/moral_value.py` and to its `__all__`.
-3. **Add the engine class** to `moral_engine.py` and to its `__all__`.
+1. **Implement it** in a new file under `morals/philosophy/traditions/`, named for the tradition.
+2. **Add the verdict type** to `morals/philosophy/values.py` and to its `__all__`.
+3. **Re-export the engine class** from `morals/philosophy/traditions/__init__.py`, `morals/philosophy/__init__.py`, and the package root `morals/__init__.py`.
 4. **Register it** in `MoralEngineRunner.engines` with a stable name. The name is a public key used by JSON, docs, and downstream code; do not rename it later.
-5. **Add tests** for each verdict the engine can return, a case that exercises each branch, and a test that the default registry order is still what you expect.
-6. **Update the docs**: the engine table, the reference rule, the enum inventory, and any generated data.
-7. **Regenerate** with `python3 -m scripts.generate_docs` and run `python3 -m scripts.check`.
+5. **Add it to the revision inventory** in `morals/adapters/revision.py`. `tests/test_revision.py` fails if a philosophy module is missing.
+6. **Add tests** for each verdict the engine can return, a case that exercises each branch, and a test that the default registry order is still what you expect.
+7. **Update the docs**: the engine table, the reference rule, the enum inventory, and any generated data.
+8. **Regenerate** with `python3 -m scripts.generate_docs` and run `python3 -m scripts.check`.
 
 For a one-off experiment, `runner.register_engine("Stoic", StoicEngine())` is enough. Registration is per runner; it does not mutate the class default, so tests and other callers are unaffected.
 

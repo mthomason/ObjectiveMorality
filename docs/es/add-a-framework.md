@@ -54,13 +54,14 @@ El caso devuelve `INDIFFERENT` porque la acción tiene florecimiento neto cero y
 
 Para que el motor forme parte del registro predeterminado de ocho motores o más:
 
-1. **Impleméntalo** en `morals/moral_engine.py`, o en un módulo enfocado que `moral_engine.py` importe.
-2. **Agrega el tipo de veredicto** a `morals/moral_value.py` y a su `__all__`.
-3. **Agrega la clase del motor** a `moral_engine.py` y a su `__all__`.
+1. **Impleméntalo** en un archivo nuevo bajo `morals/philosophy/traditions/`, con el nombre de la tradición.
+2. **Agrega el tipo de veredicto** a `morals/philosophy/values.py` y a su `__all__`.
+3. **Vuelve a exportar la clase del motor** desde `morals/philosophy/traditions/__init__.py`, `morals/philosophy/__init__.py` y la raíz del paquete `morals/__init__.py`.
 4. **Regístralo** en `MoralEngineRunner.engines` con un nombre estable. El nombre es una clave pública que usan JSON, la documentación y el código dependiente; no lo cambies después.
-5. **Agrega pruebas** para cada veredicto que el motor pueda devolver, un caso que ejercite cada rama y una prueba de que el orden del registro predeterminado sigue siendo el esperado.
-6. **Actualiza la documentación**: la tabla de motores, la regla de referencia, el inventario de enumeraciones y cualquier dato generado.
-7. **Regenera** con `python3 -m scripts.generate_docs` y ejecuta `python3 -m scripts.check`.
+5. **Agrégalo al inventario de revisión** en `morals/adapters/revision.py`. `tests/test_revision.py` falla si falta un módulo de filosofía.
+6. **Agrega pruebas** para cada veredicto que el motor pueda devolver, un caso que ejercite cada rama y una prueba de que el orden del registro predeterminado sigue siendo el esperado.
+7. **Actualiza la documentación**: la tabla de motores, la regla de referencia, el inventario de enumeraciones y cualquier dato generado.
+8. **Regenera** con `python3 -m scripts.generate_docs` y ejecuta `python3 -m scripts.check`.
 
 Para un experimento puntual, `runner.register_engine("Stoic", StoicEngine())` es suficiente. El registro es por ejecutor; no modifica el valor predeterminado de la clase, así que las pruebas y otros llamadores no se ven afectados.
 

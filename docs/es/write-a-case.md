@@ -159,8 +159,7 @@ En el caso del turno, podrías aceptar que la liberación de una promesa importa
 Tu compañera puede poner el archivo guardado en su propia carpeta `moral_data` y ejecutar este script completo junto al README:
 
 ```python
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
+from morals import MoralContextManager, MoralEngineRunner
 
 manager = MoralContextManager()
 case = manager.load_context("my_library_shift")

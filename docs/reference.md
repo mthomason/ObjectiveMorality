@@ -51,28 +51,40 @@ Objective Morality has two goals.
 
 ```text
 ObjectiveMorality/
-├── morals/                    The engine package
-│   ├── moral_context.py       Input model: enums and frozen dataclasses
-│   ├── moral_engine.py        Eight engines, runner, consistency checks
-│   ├── moral_value.py         Verdict types and their GOOD/BAD/NEUTRAL mapping
-│   ├── moral_json.py          JSON save/load manager
-│   ├── abc_enum.py            Enum base with from_str()
-│   ├── guardrail.py           Authorization policy, audit record, replay
-│   ├── revision.py            Deterministic engine source hash
-│   ├── main.py                Nine-case CLI demo
-│   ├── __main__.py            `python3 -m morals`
-│   ├── __init__.py            Version and main export
-│   └── py.typed               Typed-package marker
-├── moral_data/                Bundled JSON cases
-├── scripts/                   Generators, checks, replay CLI, case catalog
-├── docs/                      Jekyll site
-├── tests/                     Pytest suite and regression fixtures
-├── AGENTS.md                  Engineering standards for humans and agents
-├── CLAUDE.md                  Imports AGENTS.md
-├── pyproject.toml             Packaging, ruff, mypy, pytest configuration
-├── LICENSE                    MIT
-└── LICENSE-UNLICENSE          The prior public-domain grant
+├── morals/                        The engine package
+│   ├── README.md                  Package navigation and reading order
+│   ├── __init__.py                Public API re-exports
+│   ├── _version.py                Runtime version (keep in sync with pyproject.toml)
+│   ├── philosophy/                The coded philosophy: no I/O, no policy
+│   │   ├── premises.py            Input model: enums and frozen dataclasses
+│   │   ├── values.py              Verdict types and GOOD/BAD/NEUTRAL mapping
+│   │   ├── engine.py              EngineResult and MoralEngine abstraction
+│   │   ├── runner.py              Runs the eight engines, consistency checks
+│   │   └── traditions/            One file per ethical tradition
+│   ├── application/               Provider policy
+│   │   └── guardrail.py           Authorization policy, audit record, replay
+│   ├── adapters/                  Serialization and provenance
+│   │   ├── serialization.py       JSON save/load manager
+│   │   └── revision.py            Deterministic engine source hash
+│   ├── cli/                       Command-line surfaces
+│   │   ├── demo.py                Nine-case demo
+│   │   └── render.py              Human-readable output
+│   ├── __main__.py                `python3 -m morals`
+│   └── py.typed                   Typed-package marker
+├── moral_data/                    Bundled JSON cases
+├── scripts/                       Generators, checks, replay CLI, case catalog
+├── docs/                          Jekyll site
+├── tests/                         Pytest suite and regression fixtures
+├── AGENTS.md                      Engineering standards for humans and agents
+├── CLAUDE.md                      Imports AGENTS.md
+├── pyproject.toml                 Packaging, ruff, mypy, pytest configuration
+├── LICENSE                        MIT
+└── LICENSE-UNLICENSE              The prior public-domain grant
 ```
+
+Dependencies point inward: `cli/` and `application/` depend on `philosophy/`; `adapters/`
+depends on `philosophy/`; `philosophy/` imports nothing outside its folder. Consumers
+import from the package root, `from morals import ...`.
 
 ## Execution flow
 
@@ -83,7 +95,7 @@ story
   → eight engines evaluate the same context
   → PhilosophicalMoralValue objects
   → EngineResult dictionary (value_obj, value_str, quality, core)
-  → display_results(), or
+  → cli/render.display_results(), or
   → guardrail audit record → JSON → replay
 ```
 
@@ -155,7 +167,7 @@ story
 Every dataclass validates its own fields in `__post_init__` and raises `TypeError` for a wrong type. `MoralContext.to_dict()` and `from_dict()` convert between the object and a JSON-shaped dictionary. `to_json(path)` and `from_json(path)` do the file I/O. `MoralContextManager` wraps the file operations:
 
 ```python
-from morals.moral_json import MoralContextManager
+from morals import MoralContextManager
 
 manager = MoralContextManager("moral_data")
 case = manager.load_context("library_shift")
@@ -327,7 +339,7 @@ Then: active + affirming + strength → `MASTER_GOOD`; reactive + denying + fear
 `MoralEngineRunner` owns a registry of engine instances. The default order is the eight engines above. A new runner copies the default registry, so registering a custom engine on one runner does not affect another runner or the class default.
 
 ```python
-from morals.moral_engine import MoralEngineRunner
+from morals import MoralEngineRunner
 
 runner = MoralEngineRunner()
 results = runner.run_engines("library_shift", case)
@@ -412,7 +424,7 @@ From the repository root:
 python3 -m morals
 ```
 
-The CLI takes no arguments. It runs the nine selected cases defined in `morals/main.py` (the repository bundles 15) and prints:
+The CLI takes no arguments. It runs the nine selected cases defined in `morals/cli/demo.py` (the repository bundles 15) and prints:
 
 - `CONTEXT`: the premises for each case.
 - `QUICK CONSENSUS`: engines grouped by `GOOD`, `BAD`, and `NEUTRAL`.
@@ -420,7 +432,7 @@ The CLI takes no arguments. It runs the nine selected cases defined in `morals/m
 - `CORE MORAL VALUE MAPPING`: which engines share each core value.
 - `CROSS-ENGINE CONSISTENCY REPORT`: any logged tensions.
 
-To add a case to the demo, follow the pattern in `morals/main.py`: construct the context, call `run_engines` with a unique name, add a matching `display_results` call, and keep the JSON file in `moral_data` in sync.
+To add a case to the demo, follow the pattern in `morals/cli/demo.py`: construct the context, call `run_engines` with a unique name, add a matching `display_results` call from `morals.cli.render`, and keep the JSON file in `moral_data` in sync.
 
 ## Scripts and generated docs
 
@@ -445,7 +457,20 @@ python3 -m pip install -e ".[dev]"
 morals            # console script, same as python3 -m morals
 ```
 
-The public API is the `morals` package: `MoralContext` and its nested types from `morals.moral_context`, the engines and `MoralEngineRunner` from `morals.moral_engine`, the verdict types from `morals.moral_value`, `MoralContextManager` from `morals.moral_json`, and the guardrail types from `morals.guardrail`. `morals.__version__` is the package version. `morals/py.typed` marks the package as typed.
+The public API is the `morals` package root: `from morals import ...`. It exports
+`MoralContext` and its nested types, the engines and `MoralEngineRunner`, the verdict
+types, `MoralContextManager`, the guardrail policy and replay functions, and
+`context_from_json` / `context_to_json`. The folders under `morals/` are internal and
+may be reorganized between releases.
+
+`morals.__version__` is the package version. It is declared in `morals/_version.py`
+and `pyproject.toml`; bump both together at release time. `morals/py.typed` marks the
+package as typed.
+
+In 0.2.0 the `MoralContext.to_json` and `MoralContext.from_json` convenience methods
+were removed. Use `context_to_json` / `context_from_json` for one file, or
+`MoralContextManager` for a data directory. The JSON field names and file format are
+unchanged.
 
 ## Extension points
 
@@ -468,7 +493,7 @@ The public API is the `morals` package: `MoralContext` and its nested types from
 
 ## Audit-trail recipe
 
-Use `morals.guardrail` when you need a record that someone else can replay.
+Use the guardrail functions exported by `morals` when you need a record that someone else can replay.
 
 1. **Build the context** from the facts the application knows. Keep the structured premises in the record.
 2. **Run the engine** with `MoralEngineRunner().run_engines(...)`.
@@ -479,13 +504,13 @@ Use `morals.guardrail` when you need a record that someone else can replay.
 7. **Replay it** with `replay_audit_file(path)` or `python3 -m scripts.replay_audit path`. A successful replay establishes that the recorded premises, under the current package version, engine source revision, and policy version, reproduce the recorded verdicts and decision. It does not prove the record was never edited: a changed premise can yield the same verdict, and an edit that preserves every output would pass. Store the record in an append-only or signed store if provenance matters.
 
 ```python
-from morals.guardrail import (
+from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
+	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
 )
-from morals.moral_engine import MoralEngineRunner
 
 context = ...
 results = MoralEngineRunner().run_engines("report_misaddressed", context)
@@ -495,7 +520,13 @@ record = build_audit_record("REQ-001", "2026-12-06T00:00:00Z", context, results,
 record.to_json("report_audit.json")
 ```
 
-The engine revision is a SHA-256 digest over the engine source files. The package version changes on releases; the revision changes whenever the engine source changes. Bump `POLICY_VERSION` when the provider's release policy changes. Do not put wall-clock time inside the engine; the caller supplies the timestamp.
+The engine revision is a SHA-256 digest over every module that can change a verdict:
+all of `morals/philosophy/` plus `morals/adapters/serialization.py`. Provider policy,
+revision tracking, and the CLI are excluded. The package version changes on releases;
+the revision changes whenever that engine source or its file paths change. Historical
+audit records keep the revision they recorded; replay reports a mismatch rather than
+rewriting them. Bump `POLICY_VERSION` when the provider's release policy changes. Do
+not put wall-clock time inside the engine; the caller supplies the timestamp.
 
 ## Glossary
 
