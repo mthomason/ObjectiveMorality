@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""The Chinese and Spanish mirrors must stay structurally identical to English."""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+
+# (English source, English permalink, translated source, translated permalink)
+PAGE_PAIRS: tuple[tuple[str, str, str, str], ...] = (
+	("index.md", "/", "index.md", "/%s/"),
+	("cases.md", "/cases/", "cases.md", "/%s/cases/"),
+	("reference.md", "/reference/", "reference.md", "/%s/reference/"),
+	("write-a-case.md", "/write-a-case/", "write-a-case.md", "/%s/write-a-case/"),
+	("roadmap.md", "/roadmap/", "roadmap.md", "/%s/roadmap/"),
+	("contributing.md", "/contributing/", "contributing.md", "/%s/contributing/"),
+	("license.md", "/license/", "license.md", "/%s/license/"),
+	(
+		"ai-guardrail.md",
+		"/guides/ai-guardrail/",
+		"ai-guardrail.md",
+		"/%s/guides/ai-guardrail/",
+	),
+	("add-a-case.md", "/guides/add-a-case/", "add-a-case.md", "/%s/guides/add-a-case/"),
+	(
+		"add-a-framework.md",
+		"/guides/add-a-framework/",
+		"add-a-framework.md",
+		"/%s/guides/add-a-framework/",
+	),
+)
+
+LOCALES: tuple[tuple[str, str], ...] = (("zh", "zh-CN"), ("es", "es-419"))
+
+INCLUDE_RELATIVE_RE = re.compile(r"\{%\s*include_relative assets/examples/([\w.]+)\s*%\}")
+INCLUDE_GENERATED_RE = re.compile(r"\{%\s*include generated/[^%]+%\}")
+
+
+def _read(relative: str) -> str:
+	return (DOCS / relative).read_text(encoding="utf-8")
+
+
+def test_every_english_page_has_both_translations() -> None:
+	for source, source_permalink, target, target_permalink in PAGE_PAIRS:
+		english = _read(source)
+		assert f"permalink: {source_permalink}" in english
+		for locale, _ in LOCALES:
+			translated = _read(f"{locale}/{target}")
+			assert "layout: landing" in translated
+			assert f"permalink: {target_permalink % locale}" in translated
+
+
+def test_translated_pages_keep_code_and_generated_fragments() -> None:
+	for source, _, target, _ in PAGE_PAIRS:
+		english = _read(source)
+		for locale, _ in LOCALES:
+			translated = _read(f"{locale}/{target}")
+			assert "include_relative" not in translated
+			for filename in INCLUDE_RELATIVE_RE.findall(english):
+				assert f"{{% include generated/examples/{filename}.txt %}}" in translated
+			for include in INCLUDE_GENERATED_RE.findall(english):
+				assert include in translated
+
+
+def test_translated_case_tables_supply_localized_labels() -> None:
+	for source, _, target, _ in PAGE_PAIRS:
+		english = _read(source)
+		if "case-verdicts.html" not in english:
+			continue
+		for locale, _ in LOCALES:
+			translated = _read(f"{locale}/{target}")
+			assert "model_label=" in translated
+			assert "inspect_label=" in translated
+
+
+def test_translated_pages_preserve_the_case_action_descriptions() -> None:
+	action = (
+		"I promised to cover a friend's library shift. "
+		"I left to help a classmate study, without arranging cover."
+	)
+	for locale, _ in LOCALES:
+		assert action in _read(f"{locale}/reference.md")
+
+
+def test_reference_contents_links_resolve_to_explicit_anchors() -> None:
+	for locale, _ in LOCALES:
+		text = _read(f"{locale}/reference.md")
+		anchors = set(re.findall(r"\{#([\w-]+)\}", text))
+		links = set(re.findall(r"\]\(#([\w-]+)\)", text))
+		assert links
+		assert links <= anchors
+
+
+def test_ui_data_covers_every_locale_and_key() -> None:
+	ui = (DOCS / "_data" / "ui.yml").read_text(encoding="utf-8")
+	for locale in ("en-US:", "zh-CN:", "es-419:"):
+		assert locale in ui
+	for key in (
+		"skip:",
+		"primary_nav:",
+		"cases:",
+		"write_a_case:",
+		"reference:",
+		"roadmap:",
+		"language:",
+		"theme_light:",
+		"theme_dark:",
+		"footer_license:",
+		"footer_authorship:",
+	):
+		assert ui.count(key) == len(LOCALES) + 1
+
+
+def test_layout_has_the_switcher_and_equivalent_page_navigation() -> None:
+	layout = _read("_layouts/default.html")
+	for fragment in (
+		'hreflang="zh-CN"',
+		'hreflang="es-419"',
+		"chinese_candidate",
+		"spanish_candidate",
+		"home-languages",
+		"translation-note",
+		"remove_first: section_root",
+	):
+		assert fragment in layout
+	assert 'class="lang-menu"' in _read("_includes/header.html")
+
+
+def test_header_and_footer_use_localized_strings() -> None:
+	header = _read("_includes/header.html")
+	footer = _read("_includes/footer.html")
+	assert 'class="lang-nav"' in header
+	assert "简体中文" in header
+	assert "Español" in header
+	assert "ui.language" in header
+	assert "ui.footer_authorship" in footer
+	assert "ui.contribute" in footer
+
+
+def test_language_menu_styles_and_outside_click_behavior() -> None:
+	css = _read("assets/css/style.scss")
+	for selector in (".lang-menu", ".lang-links", ".lang-current", ".translation-note"):
+		assert selector in css
+	script = _read("assets/js/language.js")
+	assert 'querySelectorAll(".lang-menu")' in script
+	assert 'removeAttribute("open")' in script
+
+
+def test_config_sets_language_defaults_for_the_mirrors() -> None:
+	config = _read("_config.yml")
+	assert 'path: "zh/"' in config
+	assert "lang: zh-CN" in config
+	assert 'path: "es/"' in config
+	assert "lang: es-419" in config
+
+
+def test_translated_readmes_are_navigable_and_complete() -> None:
+	for filename in ("README.zh-CN.md", "README.es.md"):
+		text = (ROOT / filename).read_text(encoding="utf-8")
+		assert "[English](README.md)" in text
+		assert "<!-- BEGIN GENERATED: trolley -->" in text
+		assert "<!-- BEGIN GENERATED: first-case-code -->" in text
+		assert "<!-- BEGIN GENERATED: first-case-output -->" in text
+		assert "Rossian: Impermissible" in text
+		assert "Saved: moral_data/my_library_shift.json" in text

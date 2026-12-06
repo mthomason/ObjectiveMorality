@@ -82,6 +82,29 @@ def test_trolley_table_has_a_row_per_engine() -> None:
 		assert f"| {engine} |" in table
 
 
+def test_trolley_table_localizes_only_the_headers() -> None:
+	rows = build_trolley_rows(ROOT)
+	assert set(generate_docs.TROLLEY_HEADERS) == {"en", "zh", "es"}
+	for header in generate_docs.TROLLEY_HEADERS.values():
+		table = render_trolley_table(rows, header)
+		assert f"| {header[0]} | {header[1]} | {header[2]} |" in table
+		assert "| Kantian | Permissible | Impermissible |" in table
+		assert "| Ethics of Care | Neutral | Uncaring |" in table
+
+
+def test_generated_example_includes_match_the_runnable_sources() -> None:
+	examples = ROOT / "docs" / "assets" / "examples"
+	includes = ROOT / "docs" / "_includes" / "generated" / "examples"
+	for source in sorted(examples.iterdir()):
+		if not source.is_file():
+			continue
+		include = includes / f"{source.name}.txt"
+		assert include.is_file(), f"Missing generated include for {source.name}"
+		assert include.read_text(encoding="utf-8") == (
+			"{% raw %}" + source.read_text(encoding="utf-8") + "{% endraw %}\n"
+		)
+
+
 def test_check_mode_passes_on_current_files() -> None:
 	assert generate_docs.main(["--check"]) == 0
 

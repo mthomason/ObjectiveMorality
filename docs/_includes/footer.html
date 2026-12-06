@@ -3,21 +3,21 @@
     <p class="footer-copy">
       <span class="footer-title">{{ site.title | escape }}</span>
       <span class="footer-sep" aria-hidden="true">·</span>
-      <span>An ethics engine for AI agents</span>
+      <span>{{ ui.tagline | escape }}</span>
     </p>
-    <nav class="footer-nav" aria-label="Footer">
-      <a href="{{ '/cases/' | relative_url }}">Cases</a>
-      <a href="{{ '/write-a-case/' | relative_url }}">Write a case</a>
-      <a href="{{ '/reference/' | relative_url }}">Reference</a>
-      <a href="{{ '/roadmap/' | relative_url }}">Roadmap</a>
-      <a href="{{ '/contributing/' | relative_url }}">Contribute</a>
-      <a href="{{ '/license/' | relative_url }}">License</a>
-      <a href="https://github.com/mthomason/ObjectiveMorality">GitHub</a>
+    <nav class="footer-nav" aria-label="{{ ui.footer_nav | escape }}">
+      <a href="{{ cases_url | relative_url }}">{{ ui.cases }}</a>
+      <a href="{{ write_a_case_url | relative_url }}">{{ ui.write_a_case }}</a>
+      <a href="{{ reference_url | relative_url }}">{{ ui.reference }}</a>
+      <a href="{{ roadmap_url | relative_url }}">{{ ui.roadmap }}</a>
+      <a href="{{ contributing_url | relative_url }}">{{ ui.contribute }}</a>
+      <a href="{{ license_url | relative_url }}">{{ ui.license }}</a>
+      <a href="https://github.com/mthomason/ObjectiveMorality">{{ ui.github }}</a>
     </nav>
     <p class="footer-meta">
-      {{ site.copyright }} · <a href="{{ '/license/' | relative_url }}">MIT</a>; earlier versions public domain.
+      {{ site.copyright }} · <a href="{{ license_url | relative_url }}">MIT</a>; {{ ui.footer_license }}
       <span class="footer-sep" aria-hidden="true">·</span>
-      Originally written by hand, with love; now maintained with AI agents under human review.
+      {{ ui.footer_authorship }}
     </p>
   </div>
 </footer>

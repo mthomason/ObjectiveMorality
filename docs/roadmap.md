@@ -27,6 +27,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Tests and CI | pytest, generated-doc checks, and Python 3.9/3.12/3.13 |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and `scripts.replay_audit` |
 | Comprehensive reference | Every class, field, enum, engine rule, JSON field, script, and limitation |
+| Localized documentation | English, Simplified Chinese, and Spanish page mirrors with a shared language switcher |
 
 ## Next
 
@@ -94,7 +95,7 @@ These are the highest-value additions that are not in the current branch. Each e
 - **Explainability reports.** Produce a human-readable account of which fields drove each verdict, including the weights and thresholds.
 - **A model card.** Document intended use, limitations, training data (none), and evaluation.
 - **A benchmark suite.** A stable set of cases with expected verdicts, used to detect unintended changes.
-- **Internationalization.** Translate the student guide and the site; keep the engine's labels stable.
+- **Runtime enum localization.** The site and the student guide are translated into Simplified Chinese and Spanish; the engine's verdict labels remain English so saved cases, JSON, and audit records stay stable. Localizing runtime labels would need a versioned label catalog and tests that keep the public values unchanged.
 
 ## Non-goals
 

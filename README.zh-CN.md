@@ -1,0 +1,202 @@
+# Objective Morality（客观道德）
+
+[English](README.md) · **简体中文** · [Español](README.es.md)
+
+[![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![无运行时依赖](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
+[![文档构建](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
+[![测试](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
+[![文档](https://img.shields.io/badge/docs-om.everydayapps.com-0aa0d5.svg)](https://om.everydayapps.com/zh/)
+[![欢迎提交 PR](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/mthomason/ObjectiveMorality/issues)
+
+如果有人问你，你的 AI 助手为什么给出了一条影响重大的建议，你能说明它应用了哪些原则吗？如果用户换一种方式提问，它还会应用同样的原则吗？
+
+Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以在助手回答或行动之前调用它。调用方提供拟议的行动以及它认为真实的前提。八种伦理推理模型会评估该案例。提供方可以把输入和判断与自己的决定保存在一起，这样审查答复的人就能复现这项比较，并质疑某个具体假设。
+
+**[编写一个伦理案例](https://om.everydayapps.com/zh/write-a-case/)** · **[集成引擎](https://om.everydayapps.com/zh/guides/ai-guardrail/)**
+
+另见：[案例](https://om.everydayapps.com/zh/cases/) · [完整参考](https://om.everydayapps.com/zh/reference/) · [路线图](https://om.everydayapps.com/zh/roadmap/) · [参与贡献](https://om.everydayapps.com/zh/contributing/)
+
+## 目录
+
+- [你会拉动拉杆吗？你会推下那个人吗？](#trolley)
+- [两分钟上手](#two-minutes)
+- [编写一个伦理案例](#make-a-case)
+- [集成引擎](#integrate)
+- [框架参考](#framework-reference)
+- [深入了解](#go-deeper)
+- [作者身份](#authorship)
+- [许可证](#license)
+
+<a id="trolley"></a>
+## 你会拉动拉杆吗？你会推下那个人吗？
+
+一辆失控的电车正朝五个人驶去。拉动拉杆会把它引到一条会撞死一个人的轨道上。在第二个情景中，唯一能阻止它的办法是把一个人从天桥上推下去。两种情况下都是五个人活下来、一个人死亡。以下是引擎对仓库自带的[拉杆案例](moral_data/trolley_switch.json)和[天桥案例](moral_data/trolley_fat_man.json)的评估。
+
+<!-- BEGIN GENERATED: trolley -->
+| 模型 | 拉动拉杆 | 推下那个人 |
+| --- | --- | --- |
+| Kantian | Permissible | Impermissible |
+| Utilitarian | Permissible | Permissible |
+| Aristotelian | Virtuous | Continent |
+| Contractualist | Permissible | Impermissible |
+| Rossian | Permissible | Impermissible |
+| Nietzschean | Slave Good | Slave Bad |
+| Ethics of Care | Neutral | Uncaring |
+| Rawlsian | Just | Unjust |
+<!-- END GENERATED: trolley -->
+
+功利主义的判断成立，是因为两个情景都赋予相同的正向净收益。康德的判断发生变化，是因为情景作者认为改变电车方向能通过普遍化检验，而把那个人推下去则不能。质疑这一判断的读者可以改变前提并重新运行案例。这个项目的名称本身就是一个问题。**不同的伦理传统在哪里趋同，哪些假设解释了它们的分歧？**
+
+<a id="two-minutes"></a>
+## 两分钟上手
+
+克隆或下载本仓库，然后在仓库根目录用 Python 3.9 或更高版本运行演示。它只使用标准库。
+
+```sh
+python3 -m morals
+```
+
+该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。仓库捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。
+
+<a id="make-a-case"></a>
+## 编写一个伦理案例
+
+你答应替朋友值图书馆的班。一位同学请你帮忙复习，你没安排替班就离开去帮忙了。你的 Beneficence（仁慈）与 Fidelity（守信）朝着不同方向拉扯。把下面的完整程序保存为 `README.md` 旁边的 `study_case.py`，然后运行它。
+
+<!-- BEGIN GENERATED: first-case-code -->
+```python
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Run the original library-shift case and save its premises as JSON.
+
+Run this from the project folder, or copy it beside ``README.md`` so the
+``morals`` package is importable.
+"""
+
+from pathlib import Path
+
+from morals.moral_context import Agent, AgentType, DutyAssessment, DutyType, MoralContext
+from morals.moral_engine import MoralEngineRunner
+from morals.moral_json import MoralContextManager
+
+ROOT = Path(__file__).resolve().parent
+
+
+def build_case() -> MoralContext:
+	"""Describe the original promise and the two competing duties."""
+	return MoralContext(
+		action_description=(
+			"I promised to cover a friend's library shift. "
+			"I left to help a classmate study, without arranging cover."
+		),
+		agent=Agent(agent_type=AgentType.FRIEND),
+		duty_assessment=DutyAssessment(
+			duties_upheld=[DutyType.BENEFICENCE],
+			duties_violated=[DutyType.FIDELITY],
+		),
+	)
+
+
+def main() -> None:
+	"""Run the case, print the Rossian verdict, and save the inputs."""
+	case = build_case()
+	runner = MoralEngineRunner()
+	results = runner.run_engines("library_shift", case)
+	print("Rossian:", results["Rossian"]["value_str"])
+	print("Comparison group:", results["Rossian"]["core"].name)
+
+	manager = MoralContextManager(ROOT / "moral_data")
+	saved = manager.save_context(case, "my_library_shift")
+	print("Saved:", Path(saved).relative_to(ROOT))
+
+
+if __name__ == "__main__":
+	main()
+```
+<!-- END GENERATED: first-case-code -->
+
+```sh
+python3 study_case.py
+```
+
+预期输出以下三行：
+
+<!-- BEGIN GENERATED: first-case-output -->
+```text
+Rossian: Impermissible
+Comparison group: BAD
+Saved: moral_data/my_library_shift.json
+```
+<!-- END GENERATED: first-case-output -->
+
+**为什么是 Impermissible（不可允许）？** 在默认的中等时间跨度下，本实现给 Beneficence 的权重是 6，给 Fidelity 的权重是 9。作为朋友行动会为 Fidelity 增加 3。被违反的义务权重为 12，对上履行的 6，差值大于该模型在本案例中的不确定性余量。这些权重是软件作者的取值选择，你可以在论文中质疑它们。
+
+改变一个前提——让朋友解除你的承诺——Rossian 的判断就会变为 **Permissible（可允许）**，归入 **GOOD（善）**。完整的[初学者指南](https://om.everydayapps.com/zh/write-a-case/)从两个仅需浏览器的已解案例开始，然后讲解类型化 Python 路径、保存的 JSON 和常见错误。要添加你自己的案例，请参阅[添加案例](https://om.everydayapps.com/zh/guides/add-a-case/)。
+
+**这里的可复现性意味着什么。** 两个措辞不同的用户问题可以用同一个保存的案例来评估。如果智能体改写了案例描述，它就改变了引擎输入的一部分：关怀伦理模型（Ethics of Care）会读取与关怀相关的词，例如 help、protect 和 support。承诺的范围更窄：相同的完整输入、引擎配置和引擎修订版本会产生相同的判断。
+
+<a id="integrate"></a>
+## 集成引擎
+
+一个应用即将发送一份保密的客户报告。发送之前，它会对照权威访问列表验证收件人：
+
+- **已验证、获授权的收件人** → 可以发送。
+- **已知未获授权的收件人** → 阻止发送。
+- **未知收件人** → 由人工审查。
+
+引擎判断的是结构化前提（关怀伦理模型还会读取描述中与关怀相关的词）。对于获授权的案例，契约论模型（Contractualist）给出 *Permissible*（可允许），尼采模型（Nietzschean）给出 *Slave Good*。当输入记录发错地址的报告存在信任破坏时，这两项判断会变为 *Impermissible*（不可允许）和 *Slave Bad*。引擎不知道谁在访问列表中；该事实由应用提供。示例使用一个小型本地访问列表和内存中的发件箱：应用查找收件人，选择它能够确立的前提，运行引擎，应用提供方的策略，并且只在决定允许发送时才追加报告。
+
+保存的审计记录会保留前提、授权证据、每一项判断、引擎版本和确切源代码修订版本、策略版本、请求 ID、调用方提供的时间戳，以及带有理由的决定。重放记录时会比较判断、策略决定、包版本、引擎源代码修订版本和策略版本。这是一项可复现性检查，并不证明记录从未被编辑：改变一个前提可能得到相同的判断。
+
+完整演练见[集成引擎](https://om.everydayapps.com/zh/guides/ai-guardrail/)。在全新检出副本的根目录运行：
+
+```sh
+cp docs/assets/examples/guardrail.py ./guardrail.py
+python3 guardrail.py
+python3 -m scripts.replay_audit report_audit.json
+```
+
+必须执行复制步骤，因为脚本会从自身所在位置加载 `moral_data`，并在那里写入 `report_audit.json`。
+
+<a id="framework-reference"></a>
+## 框架参考
+
+这些是哲学传统的明确模型。[完整参考](https://om.everydayapps.com/zh/reference/)解释了每条规则、输入、枚举和 JSON 字段。
+
+| 框架 | 模型探讨的问题 | 判断词汇 |
+| --- | --- | --- |
+| Kantian | 每个人都能无矛盾地按照这条原则行动吗？ | Permissible（可允许）、Impermissible（不可允许） |
+| Utilitarian | 在给定的时间跨度内，对福祉的净影响是什么？ | Permissible（可允许）、Impermissible（不可允许）、Neutral（中性） |
+| Aristotelian | 该行动和行动者的倾向说明了他们怎样的品格？ | Virtuous（有德）、Continent（节制）、Incontinent（不节制）、Vicious（恶） |
+| Contractualist | 该行动如何影响合作与社会信任？ | Permissible（可允许）、Impermissible（不可允许） |
+| Rossian | 该行动履行了哪些义务，违反了哪些义务？ | Permissible（可允许）、Impermissible（不可允许）、Conflicting（冲突） |
+| Nietzschean | 该行动如何表达权力、德性或怨恨？ | Master Good、Master Bad、Slave Good、Slave Bad |
+| Ethics of Care | 该行动支持或破坏了谁的需要和关系？ | Caring（关怀）、Uncaring（不关怀）、Neutral（中性） |
+| Rawlsian | 该行动是否破坏正义？本实现以社会信任下降作为代理指标。 | Just（正义）、Unjust（不正义）、Neutral（中性） |
+
+比较这些判断，可以让学生追问独立传统在哪里趋同、它们的理由又在哪里分歧。在智能体评估或训练中，措辞不同的用户问题可以用同一个保存的案例来评估；如果智能体改写了案例描述，它就改变了输入的一部分。
+
+<a id="go-deeper"></a>
+## 深入了解
+
+- [完整项目参考](https://om.everydayapps.com/zh/reference/)——每个文件、类、字段、枚举、引擎规则、JSON 字段、脚本和限制。
+- [添加案例](https://om.everydayapps.com/zh/guides/add-a-case/)——一个最小示例、一个完整示例和纯 JSON 路径。
+- [添加框架](https://om.everydayapps.com/zh/guides/add-a-framework/)——实现并注册一个新引擎。
+- [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
+- [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
+- [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
+
+<a id="authorship"></a>
+## 作者身份
+
+引擎和原始文档是由 [Michael Thomason](https://github.com/mthomason) **用爱手工编写**的。最近的更新由 AI 编码智能体在他审核下开发。道德判断、案例选择和发布决定仍然由人做出。
+
+<a id="license"></a>
+## 许可证
+
+当前和未来版本采用 [MIT 许可证](LICENSE)。早期版本在 Unlicense 下发布到公有领域，并继续按那些条款提供；参见 [LICENSE-UNLICENSE](LICENSE-UNLICENSE)。MIT 声明将 Michael Thomason 列为版权持有人。[许可证页面](https://om.everydayapps.com/zh/license/)用通俗语言解释了这段历史。
+
+欢迎提交问题和拉取请求。

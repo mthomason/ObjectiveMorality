@@ -4,6 +4,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Michael Thomason">
   {%- seo -%}
+  <link rel="alternate" hreflang="en" href="{{ english_url | absolute_url }}">
+  <link rel="alternate" hreflang="zh-CN" href="{{ chinese_url | absolute_url }}">
+  <link rel="alternate" hreflang="es-419" href="{{ spanish_url | absolute_url }}">
+  <link rel="alternate" hreflang="es" href="{{ spanish_url | absolute_url }}">
+  <link rel="alternate" hreflang="x-default" href="{{ english_url | absolute_url }}">
   {%- assign seo_description = page.description | default: site.description -%}
   {%- if seo_description -%}
   <meta name="twitter:description" content="{{ seo_description | strip | escape }}">

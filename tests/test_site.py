@@ -18,18 +18,24 @@ def test_homepage_has_two_prominent_next_steps() -> None:
 
 
 def test_header_links_every_public_section() -> None:
-	text = (DOCS / "_includes" / "header.html").read_text(encoding="utf-8")
+	header = (DOCS / "_includes" / "header.html").read_text(encoding="utf-8")
+	layout = (DOCS / "_layouts" / "default.html").read_text(encoding="utf-8")
 	for path in ("/cases/", "/write-a-case/", "/reference/", "/roadmap/"):
-		assert path in text
+		assert path in layout
+	for name in ("cases_url", "write_a_case_url", "reference_url", "roadmap_url"):
+		assert name in header
 
 
 def test_footer_has_license_copyright_and_authorship() -> None:
-	text = (DOCS / "_includes" / "footer.html").read_text(encoding="utf-8")
-	for path in ("/contributing/", "/license/", "/reference/", "/roadmap/"):
-		assert path in text
-	assert "site.copyright" in text
-	assert "written by hand" in text.lower()
-	assert "AI agents" in text
+	footer = (DOCS / "_includes" / "footer.html").read_text(encoding="utf-8")
+	ui = (DOCS / "_data" / "ui.yml").read_text(encoding="utf-8")
+	for name in ("contributing_url", "license_url", "reference_url", "roadmap_url"):
+		assert name in footer
+	assert "site.copyright" in footer
+	assert "ui.footer_authorship" in footer
+	assert "written by hand" in ui.lower()
+	assert "AI agents" in ui
+	assert "public domain" in ui
 
 
 def test_config_records_copyright_and_excludes_notes() -> None:
