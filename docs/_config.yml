@@ -18,8 +18,8 @@ twitter_username: MichaelThomason
 # Social metadata used by jekyll-seo-tag for Open Graph, Twitter cards, and
 # JSON-LD. Image defaults live under `defaults` below.
 author:
-  name: Objective Morality
-  type: Organization
+  name: Michael Thomason
+  type: Person
   twitter: MichaelThomason
 social:
   name: Objective Morality
@@ -34,6 +34,12 @@ logo: /assets/images/logo.png
 theme: minima
 plugins:
   - jekyll-feed
+
+copyright: "© 2025–2026 Michael Thomason"
+
+# Local design and agent notes are never published.
+exclude:
+  - superpowers
 
 header_pages: []
 

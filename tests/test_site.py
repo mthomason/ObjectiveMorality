@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Homepage, navigation, footer, metadata, and style contract."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+
+
+def test_homepage_has_two_prominent_next_steps() -> None:
+	text = (DOCS / "index.md").read_text(encoding="utf-8")
+	assert "Make an ethics case" in text
+	assert "Integrate the engine" in text
+	assert 'class="next-steps"' in text
+	assert 'class="badge-row"' in text
+
+
+def test_header_links_every_public_section() -> None:
+	text = (DOCS / "_includes" / "header.html").read_text(encoding="utf-8")
+	for path in ("/cases/", "/write-a-case/", "/reference/", "/roadmap/"):
+		assert path in text
+
+
+def test_footer_has_license_copyright_and_authorship() -> None:
+	text = (DOCS / "_includes" / "footer.html").read_text(encoding="utf-8")
+	for path in ("/contributing/", "/license/", "/reference/", "/roadmap/"):
+		assert path in text
+	assert "site.copyright" in text
+	assert "written by hand" in text.lower()
+	assert "AI agents" in text
+
+
+def test_config_records_copyright_and_excludes_notes() -> None:
+	text = (DOCS / "_config.yml").read_text(encoding="utf-8")
+	assert "copyright:" in text
+	assert "superpowers" in text
+	assert "Michael Thomason" in text
+
+
+def test_head_has_author_metadata() -> None:
+	text = (DOCS / "_includes" / "head.html").read_text(encoding="utf-8")
+	assert 'name="author"' in text
+	assert "Michael Thomason" in text
+
+
+def test_styles_for_new_page_elements() -> None:
+	text = (DOCS / "assets" / "css" / "style.scss").read_text(encoding="utf-8")
+	for selector in (".next-steps", ".badge-row", ".callout", ".toc", ".footer-meta"):
+		assert selector in text
