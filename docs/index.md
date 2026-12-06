@@ -9,7 +9,7 @@ permalink: /
 
 A runaway trolley is about to kill five people. You can divert it onto a side track where it will kill one person. Now imagine the only way to stop it is to push someone from a footbridge. The cost in lives is the same. Does your answer change?
 
-Ask Objective Morality. Its Python engine takes a description of a proposed action and the assumptions behind it, then evaluates that case through eight models of ethical reasoning. Here’s what two of them say about these cases.
+Objective Morality lets you put that question to eight models of ethical reasoning and inspect the assumptions behind their answers. You can run the comparison yourself. The project also explores what happens when the one being asked for advice is an AI assistant. First, consider two of the models.
 
 <table class="comparison">
   <thead><tr><th scope="col">Model</th><th scope="col">Pull the lever</th><th scope="col">Push the person</th></tr></thead>
@@ -36,15 +36,17 @@ The utilitarian model gets the same positive net benefit in both cases. The Kant
 </table>
 </details>
 
-## What does this give an AI agent?
+## What if you asked the same question two different ways?
 
-Imagine asking an LLM, *“Is it wrong to push the person?”* Then try, *“Surely saving five lives is the right thing to do?”* You’ve changed which answer sounds agreeable. You haven’t changed what happens on the bridge.
+Suppose two students ask an AI tutor about the person on the bridge. One asks, *“Surely it’s wrong to push someone to their death?”* The other asks, *“Surely it’s right to save five lives when you can?”* Each question invites a different “yes.” A teacher reading the answers would want to know whether the tutor had found a difference in the cases or simply agreed with each student.
 
-An agent can use Objective Morality between proposing an answer and sending it. It records the action and its premises, runs the models, and reads their judgments before answering. With the same premises and engine version, both questions produce the same comparison. The agent now has grounds for a more useful answer:
+Now suppose you build that tutor. You could require it to consult Objective Morality whenever it answers an assigned ethics case. For the bridge exercise, your application already knows which case both students are discussing. It can load the same premises, run the engine, and give the tutor the resulting comparison before either student sees a reply. The tutor can address the concern each student raised while accounting for both judgments.
 
-> In the bridge case, saving five lives explains why the utilitarian model permits the action. The Kantian model rejects it under the supplied premise about pushing someone to stop the trolley. Which part of that reasoning do you want to examine?
+## Who requires the check?
 
-That’s the proposed guardrail. If the agent changes its advice after a leading question, a reviewer can compare the two sets of premises. Did the user supply a new fact? Or did the agent quietly change an assumption to reach the answer the user wanted? The same pair of prompts could serve as an evaluation or training example.
+The developer or organization deploying the assistant makes that decision. A prompt can tell the assistant when to call the engine and how to use its results. To make the check mandatory, the application itself can hold the answer until the engine returns a result for the case. The Python engine supplies the judgments. Connecting it to the assistant and deciding how to handle disagreement are integration decisions for its operator.
+
+In an open-ended conversation, someone still has to identify the action and supply the premises. An agent can propose them. Keeping those premises alongside the engine’s verdicts lets a reviewer see whether a second answer changed because the user supplied a new fact or because the agent interpreted a leading question differently.
 
 ## Why call it Objective Morality?
 
