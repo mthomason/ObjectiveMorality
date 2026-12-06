@@ -102,3 +102,29 @@ h1, h2, h3, h4, h5, h6 {
     th, td { padding: 0.5rem 0.25rem; overflow-wrap: anywhere; }
   }
 }
+
+.project-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+
+  &::after { display: none; }
+  .site-title { float: none; line-height: 1.25; }
+}
+
+.project-tagline { color: #dee2e6; font-size: 0.875rem; }
+
+.project-repository, .project-repository:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  height: 44px;
+  color: #f8f9fa;
+}
+
+.project-repository:hover { color: #74c0fc; }
+.project-repository:focus-visible { outline: 2px solid #74c0fc; outline-offset: 2px; }
