@@ -2,12 +2,19 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-import json
+"""The structured premises a case supplies to every engine.
+
+These dataclasses are the facts the eight traditions reason from: the action,
+its consequences, the agent's duties and character, and the relationships
+affected. Validation lives in `__post_init__`; JSON conversion lives in
+`morals.adapters.serialization`.
+"""
+
 from dataclasses import dataclass, field
-from enum import Enum, auto
+from enum import auto
 from typing import Any
 
-from .abc_enum import MoralEnumBase  # Has `from_str()` for JSON export
+from .base import MoralEnumBase  # Has `from_str()` for JSON export
 
 # -----------------------------------------------------------------------------
 # Enums Defining Types and Categories
@@ -479,27 +486,6 @@ class MoralContext:
 			duty_assessment=DutyAssessment.from_dict(data["duty_assessment"]),
 		)
 
-	def to_json(self, filepath: str) -> None:
-		"""Save MoralContext to JSON file"""
-		with open(filepath, "w", encoding="utf-8") as f:
-			json.dump(self.to_dict(), f, indent=2, cls=JSONEncoder, ensure_ascii=False)
-
-	@classmethod
-	def from_json(cls, filepath: str) -> "MoralContext":
-		"""Load MoralContext from JSON file"""
-		with open(filepath, "r", encoding="utf-8") as f:
-			data = json.load(f)
-		return cls.from_dict(data)
-
-
-class JSONEncoder(json.JSONEncoder):
-	def default(self, obj: Any) -> Any:
-		if isinstance(obj, Enum):
-			return obj.name
-		if hasattr(obj, "to_dict"):
-			return obj.to_dict()
-		return super().default(obj)
-
 
 __all__ = [
 	"MoralContext",
@@ -517,5 +503,4 @@ __all__ = [
 	"RelationshipImpact",
 	"ImpactSubject",
 	"TimeHorizon",
-	"JSONEncoder",
 ]

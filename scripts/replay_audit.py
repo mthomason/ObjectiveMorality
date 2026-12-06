@@ -7,7 +7,7 @@ import argparse
 from pathlib import Path
 from typing import Optional
 
-from morals.guardrail import replay_audit_file
+from morals import replay_audit_file
 
 
 def main(argv: Optional[list[str]] = None) -> int:

@@ -5,15 +5,14 @@
 
 from pathlib import Path
 
-from morals.moral_context import MoralContext
-from morals.moral_engine import MoralEngineRunner
+from morals import MoralEngineRunner, context_from_json
 
 ROOT = Path(__file__).resolve().parent
 
 
 def main() -> None:
 	"""Load ``full_case.json`` and print the Rossian verdict."""
-	case = MoralContext.from_json(str(ROOT / "full_case.json"))
+	case = context_from_json(ROOT / "full_case.json")
 	results = MoralEngineRunner().run_engines("full_case_json", case)
 	print("Rossian:", results["Rossian"]["value_str"], f"({results['Rossian']['core'].name})")
 

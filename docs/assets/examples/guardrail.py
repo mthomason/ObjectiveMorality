@@ -11,16 +11,16 @@ saved as ``report_audit.json`` for replay.
 
 from pathlib import Path
 
-from morals.guardrail import (
+from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
+	MoralContext,
+	MoralContextManager,
+	MoralEngineRunner,
 	ReleaseDecision,
 	build_audit_record,
 	decide_release,
 )
-from morals.moral_context import MoralContext
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
 
 ROOT = Path(__file__).resolve().parent
 

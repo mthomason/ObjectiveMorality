@@ -5,7 +5,7 @@
 
 from pathlib import Path
 
-from morals.moral_context import (
+from morals import (
 	Agent,
 	AgentType,
 	Consequences,
@@ -14,6 +14,8 @@ from morals.moral_context import (
 	DutyType,
 	ImpactSubject,
 	MoralContext,
+	MoralContextManager,
+	MoralEngineRunner,
 	RelationshipImpact,
 	RelationshipType,
 	TimeHorizon,
@@ -21,8 +23,6 @@ from morals.moral_context import (
 	UniversalizedResult,
 	Virtue,
 )
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
 
 ROOT = Path(__file__).resolve().parent
 

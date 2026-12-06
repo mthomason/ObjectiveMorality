@@ -8,7 +8,8 @@
 # -----------------------------------------------------------------------------
 
 
-from .moral_context import (
+from ..adapters.serialization import MoralContextManager
+from ..philosophy.premises import (
 	Agent,
 	AgentType,
 	Consequences,
@@ -25,8 +26,8 @@ from .moral_context import (
 	Vice,
 	Virtue,
 )
-from .moral_engine import MoralEngineRunner
-from .moral_json import MoralContextManager
+from ..philosophy.runner import MoralEngineRunner
+from .render import display_consistency_report, display_results
 
 
 def main() -> None:
@@ -473,20 +474,16 @@ def main() -> None:
 	# context_manager.save_context(context_trolley_fat_man, "trolley_fat_man")
 	# context_manager.save_context(context_suicide, "suicide")
 
-	engine_runner.display_results("adultery", context_adultery, result_adultery)
-	engine_runner.display_results("pork_modern", context_pork_modern, result_pork_modern)
-	engine_runner.display_results("pork_premodern", context_pork_premodern, result_pork_premodern)
-	engine_runner.display_results("tell_a_lie", context_lie, result_tell_a_lie)
-	engine_runner.display_results("charitable_donation", context_charity, result_charity)
-	engine_runner.display_results(
-		"mass_surveillance", context_mass_surveillance, result_mass_surveillance
-	)
-	engine_runner.display_results("trolley_switch", context_trolley_switch, result_trolley_switch)
-	engine_runner.display_results(
-		"trolley_fat_man", context_trolley_fat_man, result_trolley_fat_man
-	)
-	engine_runner.display_results("suicide", context_suicide, result_suicide)
-	engine_runner.display_consistency_report()
+	display_results("adultery", context_adultery, result_adultery)
+	display_results("pork_modern", context_pork_modern, result_pork_modern)
+	display_results("pork_premodern", context_pork_premodern, result_pork_premodern)
+	display_results("tell_a_lie", context_lie, result_tell_a_lie)
+	display_results("charitable_donation", context_charity, result_charity)
+	display_results("mass_surveillance", context_mass_surveillance, result_mass_surveillance)
+	display_results("trolley_switch", context_trolley_switch, result_trolley_switch)
+	display_results("trolley_fat_man", context_trolley_fat_man, result_trolley_fat_man)
+	display_results("suicide", context_suicide, result_suicide)
+	display_consistency_report(engine_runner.consistency_log)
 
 
 if __name__ == "__main__":

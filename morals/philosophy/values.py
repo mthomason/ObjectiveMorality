@@ -2,10 +2,17 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
+"""Verdict types: the shared scale and each tradition's own vocabulary.
+
+`MoralValue` is the GOOD/BAD/NEUTRAL scale used to compare traditions. Each
+tradition also has a more precise verdict type with a short explanation of its
+moral quality. Both are defined here so the comparison table stays in one place.
+"""
+
 from abc import ABC, abstractmethod
 from enum import Enum, auto
 
-from .abc_enum import AbcEnumMeta
+from .base import AbcEnumMeta
 
 
 class MoralValue(Enum):

@@ -2,8 +2,8 @@
   "request_id": "RPT-002",
   "timestamp": "2026-12-06T00:00:01Z",
   "engine": {
-    "version": "0.1.0",
-    "revision": "d2eb5f8417835b00da20451b39c6fe06a04528496b926d56a5f5d371b62858d8"
+    "version": "0.2.0",
+    "revision": "46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292"
   },
   "policy": {
     "version": "1",

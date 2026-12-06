@@ -6,9 +6,7 @@
 import json
 from pathlib import Path
 
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
-from morals.moral_value import MoralValue
+from morals import MoralContextManager, MoralEngineRunner, MoralValue
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "bundled_verdicts_before.json"

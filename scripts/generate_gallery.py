@@ -6,8 +6,7 @@
 import json
 from pathlib import Path
 
-from morals.moral_engine import MoralEngineRunner
-from morals.moral_json import MoralContextManager
+from morals import MoralContextManager, MoralEngineRunner
 from scripts.case_catalog import PUBLIC_GALLERY_CASES
 
 

@@ -7,17 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from morals.moral_context import (
+from morals import (
 	AgentType,
 	DutyType,
 	ImpactSubject,
+	MoralValue,
+	PhilosophicalMoralValue,
 	RelationshipImpact,
 	RelationshipType,
 	TimeHorizon,
 	Vice,
 	Virtue,
 )
-from morals.moral_value import MoralValue, PhilosophicalMoralValue
 from scripts import generate_docs
 from scripts.generate_comparison import build_trolley_rows
 from scripts.generate_docs import (

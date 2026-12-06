@@ -2,8 +2,125 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-from .main import main
+"""Objective Morality: a deterministic ethics engine with eight verdicts.
 
-__version__ = "0.1.0"
+Import from the package root. The module layout under ``philosophy/``,
+``application/``, and ``adapters/`` is internal and may change.
+"""
 
-__all__ = ["main", "__version__"]
+from ._version import __version__
+from .adapters.serialization import (
+	MoralContextManager,
+	context_from_json,
+	context_to_json,
+)
+from .application.guardrail import (
+	POLICY_VERSION,
+	AuditRecord,
+	AuthorizationEvidence,
+	AuthorizationStatus,
+	ReleaseDecision,
+	ReplayReport,
+	build_audit_record,
+	decide_release,
+	replay_audit,
+	replay_audit_file,
+)
+from .philosophy import (
+	Agent,
+	AgentType,
+	AristotelianEngine,
+	AristotelianMoralValue,
+	CareMoralValue,
+	Consequences,
+	ContractualistEngine,
+	ContractualistMoralValue,
+	CooperativeOutcome,
+	DutyAssessment,
+	DutyType,
+	EngineResult,
+	EthicsOfCareEngine,
+	EthicsOfCareEngineBasic,
+	ImpactSubject,
+	KantianEngine,
+	KantianMoralValue,
+	MoralContext,
+	MoralEngine,
+	MoralEngineRunner,
+	MoralValue,
+	NietzscheanEngine,
+	NietzscheanMoralValue,
+	PhilosophicalMoralValue,
+	RawlsianEngine,
+	RawlsianMoralValue,
+	RelationshipImpact,
+	RelationshipType,
+	RossianEngine,
+	RossianMoralValue,
+	TimeHorizon,
+	TrustImpact,
+	UniversalizedResult,
+	UtilitarianEngine,
+	UtilitarianMoralValue,
+	Vice,
+	Virtue,
+)
+
+__all__ = [
+	"__version__",
+	# Premises
+	"Agent",
+	"AgentType",
+	"Consequences",
+	"CooperativeOutcome",
+	"DutyAssessment",
+	"DutyType",
+	"ImpactSubject",
+	"MoralContext",
+	"RelationshipImpact",
+	"RelationshipType",
+	"TimeHorizon",
+	"TrustImpact",
+	"UniversalizedResult",
+	"Vice",
+	"Virtue",
+	# Verdicts
+	"AristotelianMoralValue",
+	"CareMoralValue",
+	"ContractualistMoralValue",
+	"KantianMoralValue",
+	"MoralValue",
+	"NietzscheanMoralValue",
+	"PhilosophicalMoralValue",
+	"RawlsianMoralValue",
+	"RossianMoralValue",
+	"UtilitarianMoralValue",
+	# Engines and orchestration
+	"AristotelianEngine",
+	"ContractualistEngine",
+	"EngineResult",
+	"EthicsOfCareEngine",
+	"EthicsOfCareEngineBasic",
+	"KantianEngine",
+	"MoralEngine",
+	"MoralEngineRunner",
+	"NietzscheanEngine",
+	"RawlsianEngine",
+	"RossianEngine",
+	"UtilitarianEngine",
+	# Serialization
+	"MoralContextManager",
+	"context_from_json",
+	"context_to_json",
+	# Provider policy and replay
+	"POLICY_VERSION",
+	"AuditRecord",
+	"AuthorizationEvidence",
+	"AuthorizationStatus",
+	"ReplayReport",
+	"ReleaseDecision",
+	"build_audit_record",
+	"decide_release",
+	"replay_audit",
+	"replay_audit_file",
+]

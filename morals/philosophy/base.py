@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
+"""Small enum helpers shared by the premises and the verdict types."""
+
 from abc import ABCMeta
 from enum import Enum, EnumMeta
 from typing import Type, TypeVar

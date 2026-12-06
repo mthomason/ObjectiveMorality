@@ -30,7 +30,8 @@ def test_readme_has_two_prominent_starting_points() -> None:
 
 def test_readme_is_useful_on_its_own() -> None:
 	assert "python3 -m morals" in README
-	assert "from morals.moral_engine import MoralEngineRunner" in README
+	assert "from morals import (" in README
+	assert "MoralEngineRunner" in README
 	assert "run_engines(" in README
 	assert "Rossian: Impermissible" in README
 

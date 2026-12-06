@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from morals.moral_context import Consequences, ImpactSubject, MoralContext
-from morals.moral_json import MoralContextManager
+from morals import Consequences, ImpactSubject, MoralContextManager, TimeHorizon
+from morals.adapters import context_from_json
 
 
 def test_list_contexts_is_sorted(tmp_path: Path) -> None:
@@ -63,13 +63,11 @@ def test_missing_individual_impact_defaults_to_empty(tmp_path: Path) -> None:
 	}
 	path = tmp_path / "case.json"
 	path.write_text(json.dumps(payload), encoding="utf-8")
-	context = MoralContext.from_json(str(path))
+	context = context_from_json(str(path))
 	assert context.consequences.individual_impact == {}
 
 
 def test_effective_utility_discounts_by_time_horizon() -> None:
-	from morals.moral_context import TimeHorizon
-
 	assert Consequences(net_utility=100, time_horizon=TimeHorizon.SHORT).effective_utility() == 100
 	assert Consequences(net_utility=100, time_horizon=TimeHorizon.MEDIUM).effective_utility() == 80
 	assert Consequences(net_utility=100, time_horizon=TimeHorizon.LONG).effective_utility() == 60

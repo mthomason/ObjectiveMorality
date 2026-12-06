@@ -5,9 +5,15 @@
 
 from enum import auto
 
-from morals.moral_context import DutyAssessment, DutyType, MoralContext
-from morals.moral_engine import MoralEngine, MoralEngineRunner
-from morals.moral_value import MoralValue, PhilosophicalMoralValue
+from morals import (
+	DutyAssessment,
+	DutyType,
+	MoralContext,
+	MoralEngine,
+	MoralEngineRunner,
+	MoralValue,
+	PhilosophicalMoralValue,
+)
 
 
 class StoicMoralValue(PhilosophicalMoralValue):
