@@ -35,6 +35,12 @@ EXPECTED = {
 	),
 	"add_case_json.py": ("Rossian: Permissible (GOOD)",),
 	"add_framework.py": ("Stoic: Indifferent (NEUTRAL)",),
+	"guardrail.py": (
+		"Authorized recipient: eligible (Contractualist: Permissible)",
+		"Known unauthorized recipient: blocked (Contractualist: Impermissible)",
+		"Unknown recipient: review (Contractualist: Permissible)",
+		"Saved audit: report_audit.json",
+	),
 }
 
 
@@ -59,11 +65,13 @@ def _run(script: str, target: Path) -> str:
 def test_every_example_runs_from_a_folder_with_spaces(tmp_path: Path) -> None:
 	target = tmp_path / "a project folder with spaces"
 	shutil.copytree(EXAMPLES, target, ignore=shutil.ignore_patterns("__pycache__"))
+	shutil.copytree(ROOT / "moral_data", target / "moral_data")
 
 	outputs = {script: _run(script, target) for script in EXPECTED}
 	for script, lines in EXPECTED.items():
 		for line in lines:
 			assert line in outputs[script], f"{script}: missing {line!r}\n{outputs[script]}"
+	assert (target / "report_audit.json").is_file()
 
 
 def test_study_case_saves_the_public_library_case(tmp_path: Path) -> None:

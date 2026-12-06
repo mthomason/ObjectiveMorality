@@ -40,6 +40,7 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("add_case_full", "add-case-full-output"),
 	("add_case_json", "add-case-json-output"),
 	("add_framework", "add-framework-output"),
+	("guardrail", "guardrail-output"),
 )
 
 
@@ -122,8 +123,10 @@ def _fence(text: str, language: str = "text") -> str:
 	return f"```{language}\n{text.rstrip()}\n```\n"
 
 
-def run_example(script_stem: str) -> str:
-	"""Run one example in a throwaway directory and return its stdout."""
+def run_example(
+	script_stem: str, artifact_names: tuple[str, ...] = ()
+) -> tuple[str, dict[str, str]]:
+	"""Run one example in a throwaway directory and return stdout and artifacts."""
 	script = EXAMPLES_DIR / f"{script_stem}.py"
 	if not script.is_file():
 		raise FileNotFoundError(f"Missing documented example: {script}")
@@ -131,6 +134,7 @@ def run_example(script_stem: str) -> str:
 	try:
 		target = temp_dir / "examples"
 		shutil.copytree(EXAMPLES_DIR, target)
+		shutil.copytree(ROOT / "moral_data", target / "moral_data")
 		env = dict(os.environ)
 		env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
 		completed = subprocess.run(
@@ -146,7 +150,12 @@ def run_example(script_stem: str) -> str:
 				f"{script_stem}.py failed with exit code {completed.returncode}:\n"
 				f"{completed.stdout}{completed.stderr}"
 			)
-		return completed.stdout
+		artifacts: dict[str, str] = {}
+		for name in artifact_names:
+			artifact = target / name
+			if artifact.is_file():
+				artifacts[name] = artifact.read_text(encoding="utf-8")
+		return completed.stdout, artifacts
 	finally:
 		shutil.rmtree(temp_dir, ignore_errors=True)
 
@@ -187,9 +196,12 @@ def write_generated(check: bool) -> list[str]:
 
 	example_outputs: dict[str, str] = {}
 	for script_stem, output_stem in EXAMPLES:
-		output = run_example(script_stem)
+		artifact_names = ("report_audit.json",) if script_stem == "guardrail" else ()
+		output, artifacts = run_example(script_stem, artifact_names)
 		example_outputs[script_stem] = output
 		outputs[GENERATED_DIR / f"{output_stem}.md"] = _fence(output)
+		for name, content in artifacts.items():
+			outputs[EXAMPLES_DIR / name] = content
 
 	readme_text = _readme_with_generated(example_outputs)
 	if readme_text is not None:
