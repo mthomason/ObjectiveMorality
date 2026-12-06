@@ -84,6 +84,17 @@ def _array_of(definition_name: str) -> dict[str, Any]:
 	return {"type": "array", "items": _enum_ref(definition_name)}
 
 
+def build_case_template() -> dict[str, Any]:
+	"""Return a complete, valid, editable case template as a JSON-ready dict.
+
+	The template is built from the :class:`MoralContext` defaults, so it cannot
+	drift from the data model and it passes :func:`validate_case` as written. It
+	is a starting point for editing, not an evaluation of a real action: the
+	defaults do not promise morally neutral verdicts.
+	"""
+	return MoralContext(action_description="Describe the action being evaluated.").to_dict()
+
+
 def build_case_schema() -> dict[str, Any]:
 	"""Return the JSON Schema (draft-07) describing one case input.
 
@@ -306,5 +317,6 @@ __all__ = [
 	"INPUT_SCHEMA_VERSION",
 	"SCHEMA_ID",
 	"build_case_schema",
+	"build_case_template",
 	"validate_case",
 ]

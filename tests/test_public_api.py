@@ -23,6 +23,9 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 		MoralValue,
 		PhilosophicalMoralValue,
 		build_audit_record,
+		build_case_template,
+		build_comparison_document,
+		compare_premises,
 		context_from_json,
 		context_to_json,
 	)
@@ -36,5 +39,8 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 	assert AuthorizationEvidence is not None
 	assert AuditRecord is not None
 	assert build_audit_record is not None
+	assert build_case_template is not None
+	assert build_comparison_document is not None
+	assert compare_premises is not None
 	assert context_from_json is not None
 	assert context_to_json is not None

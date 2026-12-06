@@ -9,7 +9,7 @@ permalink: /es/roadmap/
 
 # Hoja de ruta
 
-Objective Morality tiene dos objetivos: hacer comprobable la convergencia y la divergencia entre tradiciones éticas, y dar a un proveedor de IA una comprobación determinista con un rastro de auditoría. Esta página refleja el estado **posterior a la revisión integral** al 2026-12-06. Registra lo que se publicó en la rama actual, lo que podría venir después y lo que el proyecto deliberadamente no hará.
+Objective Morality tiene dos objetivos: hacer comprobable la convergencia y la divergencia entre tradiciones éticas, y dar a un proveedor de IA una comprobación determinista con un rastro de auditoría. Esta página describe el estado **posterior a la revisión integral**. Registra lo que ya se publicó, lo que podría venir después y lo que el proyecto deliberadamente no hará. Nombra capacidades, no fechas de publicación ni números de versión.
 
 La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthomason/ObjectiveMorality/blob/main/TODO.md). Esta página es la versión pública.
 
@@ -20,7 +20,9 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | `MoralContext` tipado y dataclasses anidadas | Premisas explícitas y validadas en lugar de diccionarios sueltos |
 | Ocho motores | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | Ida y vuelta a JSON | Guarda un caso, recárgalo y reproduce la comparación |
-| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `validate`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
+| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `validate`, `new`, `compare`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
+| Autoría de casos | `morals new` escribe una plantilla válida y editable o exporta un caso incluido, con protección contra sobrescritura |
+| Análisis comparativo | `morals compare` informa diferencias de premisas, veredictos lado a lado, cambios de veredicto y valor central, notas de consistencia y datos de reproducción |
 | Contratos con versión | Un JSON Schema para las entradas y un documento JSON de resultado versionado, reutilizables fuera de la CLI |
 | Casos incluidos empaquetados | Los 15 archivos de caso se distribuyen en la wheel; `morals run --case NAME` funciona sin una copia del repositorio |
 | Datos generados | Tabla del tranvía, datos de la galería, inventarios de enumeraciones, valores y casos, y salida de ejemplo |
@@ -35,7 +37,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 
 ## Próximos pasos
 
-Estas son las incorporaciones de mayor valor que no están en la rama actual. Cada entrada dice qué requeriría y por qué importa.
+Estas son las incorporaciones de mayor valor que aún no están implementadas. Cada entrada dice qué requeriría y por qué importa.
 
 ### Un motor de resolución o de orientación
 

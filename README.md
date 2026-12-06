@@ -62,11 +62,13 @@ The same `morals` command evaluates one case and exposes a machine-readable inte
 
 ```sh
 python3 -m morals cases
+python3 -m morals new --case trolley_switch -o my_case.json
 python3 -m morals run --case trolley_switch
+python3 -m morals compare --case trolley_switch --case trolley_fat_man
 python3 -m morals schema
 ```
 
-An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers the JSON output, the input schema, and the exit codes.
+`morals new` writes a valid, editable starting point: the model defaults, or a copy of a bundled public case. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and whether their good/bad/neutral classification changed too. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, the JSON output, the input schema, and the exit codes.
 
 ## Make an ethics case
 

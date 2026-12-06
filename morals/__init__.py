@@ -9,6 +9,12 @@ Import from the package root. The module layout under ``philosophy/``,
 """
 
 from ._version import __version__
+from .adapters.comparison import (
+	COMPARISON_SCHEMA_VERSION,
+	PremiseDiff,
+	build_comparison_document,
+	compare_premises,
+)
 from .adapters.results import (
 	RESULT_SCHEMA_VERSION,
 	build_result_document,
@@ -17,6 +23,7 @@ from .adapters.results import (
 from .adapters.schema import (
 	INPUT_SCHEMA_VERSION,
 	build_case_schema,
+	build_case_template,
 	validate_case,
 )
 from .adapters.serialization import (
@@ -125,8 +132,13 @@ __all__ = [
 	"context_to_json",
 	"INPUT_SCHEMA_VERSION",
 	"RESULT_SCHEMA_VERSION",
+	"COMPARISON_SCHEMA_VERSION",
+	"PremiseDiff",
 	"build_case_schema",
+	"build_case_template",
+	"build_comparison_document",
 	"build_result_document",
+	"compare_premises",
 	"validate_case",
 	"verdict_summary",
 	# Bundled case data

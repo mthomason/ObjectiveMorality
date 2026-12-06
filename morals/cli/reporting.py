@@ -195,6 +195,162 @@ def _render_run_markdown(
 	return "\n".join(lines)
 
 
+def _format_compare_value(value: Any) -> str:
+	"""Render one premise value for a text or Markdown difference line."""
+	if isinstance(value, str):
+		return value
+	return json.dumps(value, ensure_ascii=False)
+
+
+def _comparison_names(document: dict[str, Any]) -> tuple[str, str]:
+	"""Return the left and right case labels from a comparison document."""
+	return document["cases"][0]["name"], document["cases"][1]["name"]
+
+
+def _comparison_rows(document: dict[str, Any]) -> list[tuple[str, str, str, str]]:
+	"""Return one side-by-side table row per engine, in registry order."""
+	rows: list[tuple[str, str, str, str]] = []
+	for entry in document["verdicts"]:
+		left = entry["left"]
+		right = entry["right"]
+		if entry["core_changed"]:
+			change = "core changed"
+		elif entry["value_changed"]:
+			change = "verdict changed"
+		else:
+			change = "unchanged"
+		left_text = f"{left['value']} ({left['core']})"
+		right_text = f"{right['value']} ({right['core']})"
+		rows.append((entry["engine"], left_text, right_text, change))
+	return rows
+
+
+def _comparison_difference_lines(document: dict[str, Any], code_path: bool = False) -> list[str]:
+	"""Render each premise difference as one plain-text or Markdown bullet."""
+	lines: list[str] = []
+	for difference in document["premise_diff"]:
+		path = f"`{difference['path']}`" if code_path else difference["path"]
+		operation = difference["op"]
+		if operation == "added":
+			lines.append(f"{path}: (absent) -> {_format_compare_value(difference['right'])}")
+		elif operation == "removed":
+			lines.append(f"{path}: {_format_compare_value(difference['left'])} -> (absent)")
+		else:
+			left_text = _format_compare_value(difference["left"])
+			right_text = _format_compare_value(difference["right"])
+			lines.append(f"{path}: {left_text} -> {right_text}")
+	return lines
+
+
+NO_CAUSATION_NOTE = (
+	"A changed verdict is an observed difference. When several premises change, "
+	"the comparison cannot say which one caused it."
+)
+
+
+def render_compare(document: dict[str, Any], output_format: str) -> str:
+	"""Render a comparison document as text, Markdown, or JSON."""
+	if output_format == "json":
+		return render_json(document)
+	if output_format == "markdown":
+		return _render_compare_markdown(document)
+	return _render_compare_text(document)
+
+
+def _render_compare_text(document: dict[str, Any]) -> str:
+	"""Render a comparison as an aligned plain-text report."""
+	left_name, right_name = _comparison_names(document)
+	lines = [f"Comparing {left_name!r} vs {right_name!r}", ""]
+	lines.append("Premise differences:")
+	difference_lines = _comparison_difference_lines(document)
+	if difference_lines:
+		lines.extend(f"  - {line}" for line in difference_lines)
+	else:
+		lines.append("  (none)")
+	lines.append("")
+	lines.append(
+		_text_table(("Engine", left_name, right_name, "Change"), _comparison_rows(document))
+	)
+	summary = document["summary"]
+	lines.append(
+		f"Verdicts: {summary['value_changed']} changed, "
+		f"{summary['core_changed']} core changed, "
+		f"{summary['unchanged']} unchanged."
+	)
+	lines.append(NO_CAUSATION_NOTE)
+	lines.append(
+		f"Engine version: {document['engine']['version']}; "
+		f"revision: {document['engine']['revision']}"
+	)
+	for side, name in (("left", left_name), ("right", right_name)):
+		notes = document["consistency"][side]
+		if notes:
+			lines.append(f"Consistency notes for {name}:")
+			lines.extend(f"  - {note}" for note in notes)
+	return "\n".join(lines) + "\n"
+
+
+def _render_compare_markdown(document: dict[str, Any]) -> str:
+	"""Render a self-contained, reproducible Markdown comparison report.
+
+	The report includes the premise differences, the summary counts, the
+	effective premises of both cases, both evaluations' consistency notes, and
+	the engine version and source revision. A reader can reproduce both runs
+	from the report alone.
+	"""
+	left_name, right_name = _comparison_names(document)
+	lines = [
+		f"## Comparing {left_name} vs {right_name}",
+		"",
+		f"- Engine version: `{document['engine']['version']}`",
+		f"- Engine revision: `{document['engine']['revision']}`",
+		"",
+		"### Premise differences",
+		"",
+	]
+	difference_lines = _comparison_difference_lines(document, code_path=True)
+	if difference_lines:
+		lines.extend(f"- {line}" for line in difference_lines)
+	else:
+		lines.append("No premise differences.")
+	lines.append("")
+	lines.append("### Verdicts")
+	lines.append("")
+	lines.append(
+		_markdown_table(("Engine", left_name, right_name, "Change"), _comparison_rows(document))
+	)
+	summary = document["summary"]
+	lines.append("### Summary")
+	lines.append("")
+	lines.append(
+		f"- Verdicts compared: {summary['engines']}\n"
+		f"- Verdicts changed: {summary['value_changed']}\n"
+		f"- Core values changed: {summary['core_changed']}\n"
+		f"- Verdict changed but core stayed the same: {summary['value_changed_only']}\n"
+		f"- Verdicts unchanged: {summary['unchanged']}"
+	)
+	lines.append("")
+	lines.append(NO_CAUSATION_NOTE)
+	lines.append("")
+	for side, name in (("left", left_name), ("right", right_name)):
+		index = 0 if side == "left" else 1
+		lines.append(f"### Effective premises: {name}")
+		lines.append("")
+		lines.append("```json")
+		lines.append(json.dumps(document["cases"][index]["premises"], indent=2, ensure_ascii=False))
+		lines.append("```")
+		lines.append("")
+		notes = document["consistency"][side]
+		lines.append(f"### Consistency notes: {name}")
+		lines.append("")
+		if notes:
+			lines.extend(f"- {note}" for note in notes)
+		else:
+			lines.append("None.")
+		lines.append("")
+	return "\n".join(lines)
+
+
 def engine_rows() -> list[dict[str, Any]]:
 	"""Return the eight engines with their verdict values and implementation note."""
 	rows: list[dict[str, Any]] = []
@@ -308,6 +464,7 @@ __all__ = [
 	"case_rows",
 	"engine_rows",
 	"render_cases",
+	"render_compare",
 	"render_engines",
 	"render_json",
 	"render_replay",

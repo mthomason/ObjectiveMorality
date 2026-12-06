@@ -73,8 +73,9 @@ a philosophy student.
 - `morals/philosophy/runner.py` — runs the eight engines, consistency checks.
 - `morals/application/guardrail.py` — authorization policy, audit record, replay.
 - `morals/adapters/serialization.py` — JSON save/load manager.
-- `morals/adapters/schema.py` — JSON Schema for a case input, and `validate_case`.
+- `morals/adapters/schema.py` — JSON Schema for a case input, `build_case_template`, and `validate_case`.
 - `morals/adapters/results.py` — versioned structured result document.
+- `morals/adapters/comparison.py` — versioned two-case comparison document and premise diff.
 - `morals/adapters/revision.py` — SHA-256 engine source revision.
 - `morals/data/catalog.py` — the explicit `BUNDLED_CASES` and public case tuples.
 - `morals/data/cases/` — the 15 bundled case JSON files, shipped as package data.
@@ -95,6 +96,9 @@ morals --help                         # discover the commands
 morals demo                           # run the original nine-case demo
 morals run --case trolley_switch      # evaluate one bundled case
 morals validate --case trolley_switch # validate inputs without evaluating
+morals new -o my_case.json            # write an editable case template
+morals new --case trolley_switch -o my_case.json  # export a bundled case
+morals compare original.json modified.json        # compare two cases
 morals schema                         # print the case-input JSON Schema
 morals replay FILE                    # replay an audit record
 morals cases                          # list the public bundled cases

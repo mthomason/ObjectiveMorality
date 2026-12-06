@@ -64,11 +64,13 @@ python3 -m morals demo
 
 ```sh
 python3 -m morals cases
+python3 -m morals new --case trolley_switch -o my_case.json
 python3 -m morals run --case trolley_switch
+python3 -m morals compare --case trolley_switch --case trolley_fat_man
 python3 -m morals schema
 ```
 
-不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖 JSON 输出、输入模式和退出码。
+`morals new` 写出一个有效、可编辑的起点：模型默认值，或捆绑公开案例的副本。`morals compare` 评估两个案例，报告哪些前提不同、哪些判断发生了变化，以及它们的善/恶/中性分类是否也改变了。不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖案例编写、比较、JSON 输出、输入模式和退出码。
 
 <a id="make-a-case"></a>
 ## 编写一个伦理案例

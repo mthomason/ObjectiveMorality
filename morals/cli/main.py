@@ -20,17 +20,22 @@ import sys
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Sequence
 
 from .._version import __version__
-from ..adapters.schema import build_case_schema, validate_case
+from ..adapters.comparison import build_comparison_document
+from ..adapters.schema import build_case_schema, build_case_template, validate_case
 from ..application.guardrail import replay_audit_file
 from ..data.cases import load_bundled_case
-from ..data.catalog import PUBLIC_CASES
+from ..data.catalog import BUNDLED_CASES, PUBLIC_CASES
 from ..philosophy.premises import MoralContext
 from ..philosophy.runner import MoralEngineRunner
 from . import reporting
 from .demo import main as demo_main
+
+# The packaged case directory is writable in an editable install. ``morals new``
+# must never overwrite a case that ships with the package.
+BUNDLED_CASES_DIRECTORY = Path(__file__).resolve().parents[1] / "data" / "cases"
 
 
 class UsageError(Exception):
@@ -131,6 +136,49 @@ def build_parser() -> argparse.ArgumentParser:
 	_add_format_option(cases_parser, reporting.FORMATS)
 	_add_output_option(cases_parser)
 
+	new_parser = subparsers.add_parser(
+		"new", help="Write an editable case template or export a bundled case."
+	)
+	new_parser.add_argument(
+		"--case",
+		metavar="NAME",
+		help="Start from a bundled public case (see 'morals cases').",
+	)
+	_add_output_option(new_parser)
+	new_parser.add_argument(
+		"--force",
+		action="store_true",
+		help="Replace an existing output file.",
+	)
+
+	compare_parser = subparsers.add_parser(
+		"compare", help="Compare two cases, their premises, and their eight verdicts."
+	)
+	compare_parser.add_argument(
+		"inputs",
+		nargs="*",
+		metavar="INPUT",
+		help="Two case JSON files, or '-' for standard input.",
+	)
+	compare_parser.add_argument(
+		"--case",
+		dest="cases",
+		action="append",
+		default=[],
+		metavar="NAME",
+		help="Use a bundled public case; give it twice to compare two bundled cases.",
+	)
+	compare_parser.add_argument(
+		"--label",
+		dest="labels",
+		action="append",
+		default=[],
+		metavar="TEXT",
+		help="Label the left and right case, in that order.",
+	)
+	_add_format_option(compare_parser, reporting.FORMATS)
+	_add_output_option(compare_parser)
+
 	return parser
 
 
@@ -147,16 +195,30 @@ def _paths_collide(first: Path, second: Path) -> bool:
 		return False
 
 
-def _write_output(text: str, output: Optional[str], input_path: Optional[Path]) -> None:
-	"""Write rendered output to standard output or to a guarded file."""
+def _refuse_packaged_overwrite(output_path: Path) -> None:
+	"""Refuse an output path that would replace a case shipped with the package."""
+	conflict = _packaged_case_conflict(output_path)
+	if conflict is not None:
+		raise CommandError(f"Refusing to overwrite the packaged case {conflict}.")
+
+
+def _write_output(text: str, output: Optional[str], input_paths: Sequence[Optional[Path]]) -> None:
+	"""Write rendered output to standard output or to a guarded file.
+
+	Every input path is protected, not only the first, so a two-input command
+	cannot overwrite either source. A packaged case is protected from every
+	output-producing command, not only ``morals new``.
+	"""
 	if output is None:
 		sys.stdout.write(text)
 		return
 	output_path = Path(output)
-	if input_path is not None and _paths_collide(output_path, input_path):
-		raise CommandError(
-			f"Refusing to overwrite the input file {input_path}; choose another --output."
-		)
+	for input_path in input_paths:
+		if input_path is not None and _paths_collide(output_path, input_path):
+			raise CommandError(
+				f"Refusing to overwrite the input file {input_path}; choose another --output."
+			)
+	_refuse_packaged_overwrite(output_path)
 	try:
 		output_path.write_text(text, encoding="utf-8")
 	except OSError as error:
@@ -173,6 +235,11 @@ def _parse_json(text: str, source: str) -> Any:
 		) from error
 	except RecursionError as error:
 		raise CommandError(f"{source}: the input is nested too deeply to parse.") from error
+	except ValueError as error:
+		# On Python 3.11 and later, json.loads raises ValueError when an integer
+		# literal has more digits than the interpreter will convert. Catch it so
+		# the command reports a parse error instead of a traceback.
+		raise CommandError(f"{source}: a number is too large to parse.") from error
 
 
 def _read_standard_input() -> str:
@@ -195,6 +262,22 @@ def _read_standard_input() -> str:
 		raise CommandError(f"Could not read standard input: {error}") from error
 
 
+def _load_file_input(source: str) -> tuple[str, Any, Optional[Path]]:
+	"""Read one file or standard input and return its default label, data, and path."""
+	if source == "-":
+		return "stdin", _parse_json(_read_standard_input(), "standard input"), None
+	input_path = Path(source)
+	if not input_path.is_file():
+		raise CommandError(f"Input file not found: {input_path}")
+	try:
+		text = input_path.read_text(encoding="utf-8")
+	except UnicodeDecodeError as error:
+		raise CommandError(f"{input_path} is not valid UTF-8: {error}") from error
+	except OSError as error:
+		raise CommandError(f"Could not read {input_path}: {error}") from error
+	return input_path.stem, _parse_json(text, str(input_path)), input_path
+
+
 def _read_case_document(
 	args: argparse.Namespace, label_override: Optional[str]
 ) -> tuple[str, Any, Optional[Path]]:
@@ -211,27 +294,16 @@ def _read_case_document(
 		raise UsageError(
 			"A case input is required: give a JSON file, '-' for standard input, or --case NAME."
 		)
-	if args.input == "-":
-		label = label_override or "stdin"
-		return label, _parse_json(_read_standard_input(), "standard input"), None
-	input_path = Path(args.input)
-	if not input_path.is_file():
-		raise CommandError(f"Input file not found: {input_path}")
-	try:
-		text = input_path.read_text(encoding="utf-8")
-	except UnicodeDecodeError as error:
-		raise CommandError(f"{input_path} is not valid UTF-8: {error}") from error
-	except OSError as error:
-		raise CommandError(f"Could not read {input_path}: {error}") from error
-	label = label_override or input_path.stem
-	return label, _parse_json(text, str(input_path)), input_path
+	default_label, data, input_path = _load_file_input(args.input)
+	label = label_override or default_label
+	return label, data, input_path
 
 
 def _command_demo(args: argparse.Namespace) -> int:
 	buffer = StringIO()
 	with redirect_stdout(buffer):
 		demo_main()
-	_write_output(buffer.getvalue(), args.output, None)
+	_write_output(buffer.getvalue(), args.output, ())
 	return 0
 
 
@@ -248,7 +320,7 @@ def _command_run(args: argparse.Namespace) -> int:
 		# For example, an integer too large to convert to a float.
 		raise CommandError(f"The case could not be evaluated: {error}") from error
 	text = reporting.render_run(label, context, results, runner.consistency_log, args.format)
-	_write_output(text, args.output, input_path)
+	_write_output(text, args.output, (input_path,))
 	return 0
 
 
@@ -256,13 +328,13 @@ def _command_validate(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, None)
 	errors = validate_case(data)
 	text = reporting.render_validation(label, errors, args.format)
-	_write_output(text, args.output, input_path)
+	_write_output(text, args.output, (input_path,))
 	return 0 if not errors else 1
 
 
 def _command_schema(args: argparse.Namespace) -> int:
 	text = reporting.render_json(build_case_schema())
-	_write_output(text, args.output, None)
+	_write_output(text, args.output, ())
 	return 0
 
 
@@ -275,17 +347,133 @@ def _command_replay(args: argparse.Namespace) -> int:
 	except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError) as error:
 		raise CommandError(f"Could not replay {audit_path}: {error}") from error
 	text = reporting.render_replay(report, args.format)
-	_write_output(text, args.output, audit_path)
+	_write_output(text, args.output, (audit_path,))
 	return 0 if report.all_match else 1
 
 
 def _command_engines(args: argparse.Namespace) -> int:
-	_write_output(reporting.render_engines(args.format), args.output, None)
+	_write_output(reporting.render_engines(args.format), args.output, ())
 	return 0
 
 
 def _command_cases(args: argparse.Namespace) -> int:
-	_write_output(reporting.render_cases(args.format), args.output, None)
+	_write_output(reporting.render_cases(args.format), args.output, ())
+	return 0
+
+
+def _public_case_document(name: str) -> dict[str, Any]:
+	"""Load one bundled public case as a JSON-ready dict."""
+	if name not in PUBLIC_CASES:
+		available = ", ".join(PUBLIC_CASES)
+		raise CommandError(f"Unknown public case {name!r}. Available cases: {available}")
+	return load_bundled_case(name).to_dict()
+
+
+def _packaged_case_conflict(output_path: Path) -> Optional[Path]:
+	"""Return the packaged case an output path would overwrite, if any.
+
+	An editable install puts the case files in a writable directory, so a plain
+	exclusive-create is not enough. Resolve aliases and compare with
+	``os.path.samefile`` so a symbolic or hard link to a packaged case is caught.
+	"""
+	bundled_directory = BUNDLED_CASES_DIRECTORY.resolve()
+	try:
+		resolved_output = output_path.resolve()
+	except OSError:
+		resolved_output = output_path
+	if resolved_output.parent == bundled_directory:
+		return resolved_output
+	if output_path.exists():
+		for case_name in BUNDLED_CASES:
+			case_path = BUNDLED_CASES_DIRECTORY / f"{case_name}.json"
+			try:
+				if case_path.exists() and os.path.samefile(output_path, case_path):
+					return case_path
+			except OSError:
+				continue
+	return None
+
+
+def _command_new(args: argparse.Namespace) -> int:
+	if args.case is not None:
+		document = _public_case_document(args.case)
+	else:
+		document = build_case_template()
+	text = reporting.render_json(document)
+	if args.output is None:
+		sys.stdout.write(text)
+		return 0
+	output_path = Path(args.output)
+	_refuse_packaged_overwrite(output_path)
+	try:
+		if args.force:
+			output_path.write_text(text, encoding="utf-8")
+		else:
+			# Exclusive creation refuses an existing file without a check-then-write
+			# race, so the user's file is never clobbered by accident.
+			with open(output_path, "x", encoding="utf-8") as handle:
+				handle.write(text)
+	except FileExistsError as error:
+		raise CommandError(
+			f"Refusing to overwrite existing file {output_path}; use --force to replace it."
+		) from error
+	except OSError as error:
+		raise CommandError(f"Could not write {output_path}: {error}") from error
+	return 0
+
+
+def _read_comparison_inputs(
+	args: argparse.Namespace,
+) -> list[tuple[str, Any, Optional[Path]]]:
+	"""Resolve the two comparison inputs to (label, data, path) entries.
+
+	Exactly one form is accepted: two file inputs (with at most one standard
+	input) or two bundled case names. Mixing them is a usage error, so the left
+	and right sides are never ambiguous.
+	"""
+	file_inputs: list[str] = args.inputs
+	case_inputs: list[str] = args.cases
+	if file_inputs and case_inputs:
+		raise UsageError("compare takes either two file inputs or two --case names, not a mixture.")
+	if len(file_inputs) + len(case_inputs) != 2:
+		raise UsageError("compare needs exactly two inputs: two files, or two --case names.")
+	if len(args.labels) > 2:
+		raise UsageError("compare accepts at most two --label values.")
+	if file_inputs.count("-") > 1:
+		raise UsageError("compare can read standard input for at most one input.")
+
+	entries: list[tuple[str, Any, Optional[Path]]] = []
+	if case_inputs:
+		for name in case_inputs:
+			entries.append((name, _public_case_document(name), None))
+	else:
+		for source in file_inputs:
+			entries.append(_load_file_input(source))
+
+	for index, label in enumerate(args.labels):
+		default_label, data, input_path = entries[index]
+		entries[index] = (label, data, input_path)
+	return entries
+
+
+def _command_compare(args: argparse.Namespace) -> int:
+	entries = _read_comparison_inputs(args)
+	contexts: list[tuple[str, MoralContext]] = []
+	input_paths: list[Optional[Path]] = []
+	for label, data, input_path in entries:
+		errors = validate_case(data)
+		if errors:
+			raise CommandError(f"The case {label!r} is not valid.", errors)
+		contexts.append((label, MoralContext.from_dict(data)))
+		input_paths.append(input_path)
+	try:
+		document = build_comparison_document(
+			contexts[0][0], contexts[0][1], contexts[1][0], contexts[1][1]
+		)
+	except ArithmeticError as error:
+		raise CommandError(f"The cases could not be evaluated: {error}") from error
+	text = reporting.render_compare(document, args.format)
+	_write_output(text, args.output, tuple(input_paths))
 	return 0
 
 
@@ -297,6 +485,8 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 	"replay": _command_replay,
 	"engines": _command_engines,
 	"cases": _command_cases,
+	"new": _command_new,
+	"compare": _command_compare,
 }
 
 

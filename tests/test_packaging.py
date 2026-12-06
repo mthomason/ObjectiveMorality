@@ -32,6 +32,6 @@ def test_py_typed_marker_exists() -> None:
 
 
 def test_version_is_exported_and_matches_pyproject() -> None:
-	assert morals.__version__ == "0.3.0"
+	assert morals.__version__ == "0.4.0"
 	pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 	assert f'version = "{morals.__version__}"' in pyproject

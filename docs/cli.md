@@ -27,6 +27,8 @@ The commands are:
 | `morals demo` | Run the original nine demonstration cases (text). |
 | `morals run INPUT` | Evaluate one case. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
 | `morals validate INPUT` | Validate the inputs without evaluating them. |
+| `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
+| `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
 | `morals schema` | Print the JSON Schema for a case input. |
 | `morals replay FILE` | Replay and verify a saved audit record. |
 | `morals engines` | List the eight engines and their verdict values. |
@@ -54,6 +56,48 @@ morals demo
 
 The `suicide` case is part of the demo and the regression tests, but it is never listed by `morals cases` and cannot be loaded with `--case`.
 
+## Author a case
+
+`morals new` writes a complete, valid case document you can edit. With no options it writes the model defaults, which are a starting point and not an evaluation of a real action:
+
+```sh
+morals new
+morals new -o my_case.json
+morals new --case trolley_switch -o my_case.json
+```
+
+The output is always JSON. `--case NAME` exports one of the public bundled cases so you can change a single premise. Once the file exists, validate and evaluate it with the usual commands:
+
+```sh
+morals validate my_case.json
+morals run my_case.json
+```
+
+`new` protects your work. Without `--force` it refuses to replace an existing file (it creates the file exclusively, so there is no check-then-write race), and it never overwrites a case that ships with the package, even in an editable install.
+
+## Compare two cases
+
+`morals compare` evaluates two cases and reports the observed differences. It accepts exactly one of two forms.
+
+```sh
+morals compare original.json modified.json
+morals compare --case trolley_switch --case trolley_fat_man
+morals compare original.json modified.json -f markdown -o comparison.md
+```
+
+The two inputs are either two file paths (with at most one `-` for standard input) or two `--case` names. Mixing a file and a bundled name is a usage error, so the left and right sides are never ambiguous. Export a bundled case first with `morals new --case NAME -o name.json` if you want to compare it with your own file. Default labels are the file stem, `stdin`, or the case name; `--label` overrides them in order.
+
+The report contains:
+
+- The effective premises of both cases and a structured list of the premises that differ, including nested fields such as `consequences.individual_impact.AGENT`.
+- A side-by-side table of all eight verdicts, each with its GOOD/BAD/NEUTRAL core value.
+- Whether each verdict changed and, separately, whether its core classification changed. A tradition can change its verdict while keeping the same core value (for example Nietzschean Master Good to Slave Good, both good).
+- Cross-engine consistency notes for each case, and the engine version and source revision needed to reproduce both evaluations.
+
+Lists are compared as ordered sequences with multiplicity. The Rossian and Nietzschean rules count entries. The current Ethics of Care implementation also adds floating-point relationship weights in list order before truncating the total, so reordering identical entries can change its verdict. That is a known numerical limitation of the algorithm, not an intended philosophical property; the comparison keeps the order so it reports the difference faithfully. The algorithm is unchanged in this release.
+
+The comparison reports observed differences, not causes. When several premises change at once, it does not identify any one of them as the cause of a changed verdict.
+
 ## For developers
 
 `run` and `validate` need exactly one input: a JSON file, `-` for standard input, or `--case NAME`. A missing input is a usage error (exit 2); the command will not silently wait on standard input.
@@ -79,6 +123,8 @@ morals cases --format json
 morals schema
 morals validate --case trolley_switch --format json
 morals run --case trolley_switch --format json
+morals new --case trolley_switch -o my_case.json
+morals compare my_case.json my_case.json --format json
 ```
 
 `morals schema` prints JSON Schema draft-07 generated from the engine's own enums and dataclasses. `validate` uses the same rules as `run`, reports every problem at once, and rejects unknown fields. That is stricter than the Python deserializer, which ignores unknown keys and stops at the first error.
@@ -89,7 +135,7 @@ The JSON result is a versioned document:
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.3.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -115,13 +161,29 @@ Expect:
 
 {% include generated/cli-run-output.md %}
 
+This second complete program authors a case and compares two evaluations:
+
+```python
+{% include_relative assets/examples/cli_compare.py %}
+```
+
+Run it the same way:
+
+```sh
+python3 cli_compare.py
+```
+
+Expect:
+
+{% include generated/cli-compare-output.md %}
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, including any moral verdict |
-| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, invalid case, a number too large to evaluate, replay mismatch, write failure, input/output collision |
-| 2 | Usage error: missing or conflicting input, unknown flag |
+| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision |
+| 2 | Usage error: missing or conflicting input, mixed comparison inputs, unknown flag |
 
 ## Related pages
 
