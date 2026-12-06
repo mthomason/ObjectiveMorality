@@ -4,7 +4,7 @@ If someone asks why your AI assistant gave a consequential piece of advice, can 
 
 Objective Morality is a Python ethics engine an application can call before its assistant answers or acts. The caller supplies a proposed action and the premises it believes are true. Eight models of ethical reasoning evaluate that case. A provider can keep the inputs and verdicts alongside the decision it made, so someone reviewing the answer can reproduce the comparison and challenge a specific assumption.
 
-[Run the demo](#quick-start) · [Call the engine from Python](#consult-the-engine-before-drafting) · [Write your own case](#author-a-scenario)
+[Student guide: write your first case](https://mthomason.github.io/ObjectiveMorality/write-a-case/) · [Run the demo](#quick-start) · [Call the engine from Python](#consult-the-engine-before-drafting) · [Write your own case](#author-a-scenario)
 
 ## Would you pull the lever? Would you push the person?
 

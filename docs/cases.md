@@ -7,6 +7,8 @@ permalink: /cases/
 
 # Explore the cases
 
+[Write your first case]({{ '/write-a-case/' | relative_url }}) to try a homework exercise or build your own comparison.
+
 ## Same food, different circumstances. Should the advice change?
 
 Imagine two people eating pork. One eats an undercooked meal from an unregulated source where parasites are known to be present. The other eats properly cooked pork from a regulated source. **Four models change their verdict. Four hold steady.**
