@@ -21,7 +21,7 @@ change between releases.
 |---|---|---|
 | `philosophy/` | Structured premises, verdict types, the eight engines, the runner | nothing outside itself |
 | `application/` | Provider policy: what to do with the verdicts, audit record, replay | `philosophy`, `adapters` |
-| `adapters/` | JSON serialization, the input JSON Schema, structured results, and the engine revision | `philosophy` |
+| `adapters/` | JSON serialization, the input JSON Schema and template, structured results, two-case comparison, and the engine revision | `philosophy` |
 | `data/` | The bundled case files and the explicit public catalog | `philosophy` |
 | `cli/` | The one-shot CLI, the demonstration command, and their rendering | `application`, `adapters`, `data`, `philosophy` |
 
@@ -34,7 +34,8 @@ provider policy, or the CLI. That is what keeps the philosophy readable on its o
 - **A new verdict type:** add it to `philosophy/values.py`.
 - **A new premise:** add it to `philosophy/premises.py`.
 - **A new file format or storage rule:** `adapters/serialization.py`.
-- **A new provider policy:** `application/guardrail.py`.
+- **A new structured document:** `adapters/results.py` or `adapters/comparison.py`.
+- **A provider policy:** `application/guardrail.py`.
 - **A new command:** `cli/main.py`; the original demo is `cli/demo.py`.
 - **A bundled case:** add the JSON file under `data/cases/` and its name to `data/catalog.py`.
 

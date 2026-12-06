@@ -181,6 +181,8 @@ def test_installed_console_script_and_module_behave_identically(tmp_path: Path) 
 		("run", "--case", "trolley_switch", "--format", "json"),
 		("run", "--case", "not_a_case"),
 		("run",),
+		("new",),
+		("compare", "--case", "trolley_switch", "--case", "trolley_fat_man", "--format", "json"),
 	)
 	for arguments in commands:
 		through_script = _run([console_script, *arguments], working_directory)
@@ -202,3 +204,37 @@ def test_installed_case_runs_outside_the_repository(tmp_path: Path) -> None:
 	document: dict[str, Any] = json.loads(completed.stdout)
 	assert document["case"]["name"] == "trolley_switch"
 	assert document["verdicts"]["Kantian"]["value"] == "Permissible"
+
+
+def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -> None:
+	venv_directory = _installed_venv()
+	venv_python = _venv_python(venv_directory)
+	console_script = _venv_script(venv_directory, "morals")
+	working_directory = tmp_path / "outside the checkout"
+	working_directory.mkdir()
+
+	template_path = working_directory / "my_case.json"
+	created = _run(
+		[console_script, "new", "--case", "trolley_switch", "--output", str(template_path)],
+		working_directory,
+	)
+	assert created.returncode == 0, created.stderr
+	assert template_path.is_file()
+
+	validated = _run(
+		[venv_python, "-m", "morals", "validate", str(template_path)], working_directory
+	)
+	assert validated.returncode == 0, validated.stderr
+
+	compared = _run(
+		[console_script, "compare", str(template_path), str(template_path), "--format", "json"],
+		working_directory,
+	)
+	assert compared.returncode == 0, compared.stderr
+	comparison: dict[str, Any] = json.loads(compared.stdout)
+	assert comparison["summary"]["unchanged"] == 8
+	assert comparison["premise_diff"] == []
+
+	refused = _run([console_script, "new", "--output", str(template_path)], working_directory)
+	assert refused.returncode == 1
+	assert "use --force" in refused.stderr

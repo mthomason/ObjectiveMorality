@@ -2,6 +2,30 @@
 
 Plumbing that the philosophy does not need to know about.
 
+## `schema.py`
+
+`build_case_schema()` builds the draft-07 input schema from the same enums and
+dataclasses the engine uses, and `validate_case()` reports every problem at once.
+`build_case_template()` returns a complete, valid starting document built from the
+`MoralContext` defaults, which `morals new` writes as JSON.
+
+## `results.py`
+
+`build_result_document()` and `verdict_summary()` build the versioned result document
+for one evaluated case. The `value`/`core`/`quality` keys match the audit record.
+
+## `comparison.py`
+
+`build_comparison_document()` evaluates two cases with separate runners and returns a
+versioned document: both effective premise sets, the leaf-level `premise_diff`, the
+registry-ordered verdicts, per-engine `value_changed`/`core_changed` flags, a summary,
+and each run's consistency notes. `compare_premises()` is the pure diff used on its own.
+
+Premise differences use effective premises and compare lists as ordered sequences with
+multiplicity, because the engine rules count entries and Ethics of Care accumulates
+floating-point weights in list order. The document reports observed differences and does
+not claim that one premise caused a verdict change.
+
 ## `serialization.py`
 
 `MoralContextManager` saves and loads a context by name in a data directory. The

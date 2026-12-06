@@ -43,6 +43,7 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("add_framework", "add-framework-output"),
 	("guardrail", "guardrail-output"),
 	("cli_run", "cli-run-output"),
+	("cli_compare", "cli-compare-output"),
 )
 
 

@@ -41,7 +41,16 @@ def test_cli_guide_uses_every_example() -> None:
 	assert "permalink: /guides/cli/" in text
 	assert "assets/examples/cli_run.py" in text
 	assert "generated/cli-run-output.md" in text
-	for command in ("morals run", "morals validate", "morals schema", "morals cases"):
+	assert "assets/examples/cli_compare.py" in text
+	assert "generated/cli-compare-output.md" in text
+	for command in (
+		"morals run",
+		"morals validate",
+		"morals schema",
+		"morals cases",
+		"morals new",
+		"morals compare",
+	):
 		assert command in text
 
 

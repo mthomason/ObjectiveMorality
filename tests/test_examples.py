@@ -54,6 +54,16 @@ EXPECTED = {
 		"Result schema: 1",
 		"Kantian core: GOOD",
 	),
+	"cli_compare.py": (
+		"Compare exit code: 0",
+		"Left case: trolley_switch",
+		"Right case: trolley_fat_man",
+		"Verdicts changed: 7",
+		"Core values changed: 7",
+		"Export exit code: 0",
+		"Identical premise differences: 0",
+		"Identical verdicts unchanged: 8",
+	),
 }
 
 
