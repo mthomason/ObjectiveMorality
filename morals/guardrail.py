@@ -241,20 +241,36 @@ class ReplayReport:
 
 	verdicts_match: bool
 	decision_match: bool
-	revision_matches: bool
+	package_version_matches: bool
+	engine_revision_matches: bool
+	policy_version_matches: bool
 	differences: list[str]
+
+	@property
+	def all_match(self) -> bool:
+		"""True only when every required comparison matches."""
+		return (
+			self.verdicts_match
+			and self.decision_match
+			and self.package_version_matches
+			and self.engine_revision_matches
+			and self.policy_version_matches
+		)
 
 	def to_dict(self) -> dict[str, Any]:
 		return {
 			"verdicts_match": self.verdicts_match,
 			"decision_match": self.decision_match,
-			"revision_matches": self.revision_matches,
+			"package_version_matches": self.package_version_matches,
+			"engine_revision_matches": self.engine_revision_matches,
+			"policy_version_matches": self.policy_version_matches,
+			"all_match": self.all_match,
 			"differences": self.differences,
 		}
 
 
 def replay_audit(record: AuditRecord) -> ReplayReport:
-	"""Re-run a saved record and compare verdicts and policy decision."""
+	"""Re-run a saved record and compare verdicts, decision, and versions."""
 	context = MoralContext.from_dict(record.premises)
 	results = MoralEngineRunner().run_engines(record.request_id, context)
 	actual_verdicts = _verdict_summary(results)
@@ -268,20 +284,35 @@ def replay_audit(record: AuditRecord) -> ReplayReport:
 
 	decision = decide_release(record.authorization)
 	decision_match = decision.to_dict() == record.decision.to_dict()
-	revision_matches = engine_revision() == record.engine_revision
+	package_version_matches = __version__ == record.engine_version
+	current_revision = engine_revision()
+	engine_revision_matches = current_revision == record.engine_revision
+	policy_version_matches = POLICY_VERSION == record.policy_version
 
 	differences = list(verdict_differences)
 	if not decision_match:
 		differences.append(
 			f"decision: expected {record.decision.to_dict()!r}, got {decision.to_dict()!r}"
 		)
-	if not revision_matches:
-		differences.append("engine revision differs from the recorded revision")
+	if not package_version_matches:
+		differences.append(
+			f"engine package version: expected {record.engine_version!r}, got {__version__!r}"
+		)
+	if not engine_revision_matches:
+		differences.append(
+			f"engine source revision: expected {record.engine_revision!r}, got {current_revision!r}"
+		)
+	if not policy_version_matches:
+		differences.append(
+			f"policy version: expected {record.policy_version!r}, got {POLICY_VERSION!r}"
+		)
 
 	return ReplayReport(
 		verdicts_match=not verdict_differences,
 		decision_match=decision_match,
-		revision_matches=revision_matches,
+		package_version_matches=package_version_matches,
+		engine_revision_matches=engine_revision_matches,
+		policy_version_matches=policy_version_matches,
 		differences=differences,
 	)
 

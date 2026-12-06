@@ -18,7 +18,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Typed `MoralContext` and nested dataclasses | Explicit, validated premises instead of loose dictionaries |
 | Eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
-| CLI demo | `python3 -m morals` runs nine bundled cases |
+| CLI demo | `python3 -m morals` runs nine selected cases |
 | Generated data | Trolley table, gallery data, enum/value/case inventories, and example output |
 | Beginner guide | Two browser-only worked cases, then the typed Python path |
 | Light/dark documentation site | Readable code and prose in both themes |

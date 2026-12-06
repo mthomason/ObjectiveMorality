@@ -42,6 +42,12 @@ def test_change_one_premise_runs_the_readers_edited_file() -> None:
 	assert "checked-in reference" in GUIDE.lower()
 
 
+def test_guide_scopes_the_description_claim_to_rossian() -> None:
+	assert "For this Rossian exercise" in GUIDE
+	assert "Ethics of Care" in GUIDE
+	assert "care-related" in GUIDE.lower()
+
+
 def test_guide_has_troubleshooting_and_acceptance_question() -> None:
 	assert "## Troubleshooting" in GUIDE
 	assert "What you should be able to explain" in GUIDE

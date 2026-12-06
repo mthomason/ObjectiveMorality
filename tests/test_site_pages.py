@@ -69,7 +69,10 @@ def test_guardrail_guide_uses_the_confidential_report_cases() -> None:
 	assert "assets/examples/guardrail.py" in text
 	assert "generated/guardrail-output.md" in text
 	assert "assets/examples/report_audit.json" in text
+	assert "cp docs/assets/examples/guardrail.py" in text
+	assert "python3 guardrail.py" in text
 	assert "python3 -m scripts.replay_audit" in text
+	assert "outbox" in text.lower()
 	assert "verified" in text.lower()
 	assert "unknown" in text.lower()
 

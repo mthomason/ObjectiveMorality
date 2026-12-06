@@ -96,14 +96,14 @@ The full nine-case demo is optional:
 python3 -m morals
 ```
 
-It prints every bundled case, the verdicts, the good/bad/neutral groupings, and a consistency report. You do not need it to follow this guide.
+It runs nine selected cases and prints the verdicts, the good/bad/neutral groupings, and a consistency report. The repository bundles 15 cases; the demo is a selection, not an inventory. You do not need it to follow this guide.
 
 ### Write a case of your own
 
 Copy `study_case.py` to `my_first_case.py` and open it in your editor. The program has five parts:
 
 - **The imports** bring in the context types, the runner, and the JSON manager.
-- **`MoralContext`** holds the story and the premises. `action_description` is for humans; the structured fields are what the models read.
+- **`MoralContext`** holds the story and the premises. `action_description` is mostly for humans, but the Ethics of Care model also reads care-related words such as help, protect, and support.
 - **`Agent`** records who acted and how they are related. `AgentType.FRIEND` gives the Rossian model its friendship modifier.
 - **`DutyAssessment`** lists the duties upheld and violated. This is where the changed fact enters.
 - **`MoralEngineRunner`** runs all eight models. `results` is a dictionary; `value_str` is the label, and `core` groups it under GOOD, BAD, or NEUTRAL.
@@ -133,7 +133,9 @@ The checked-in reference version is `released_shift.py`. It is the same program 
 {% include_relative assets/examples/released_shift.py %}
 ```
 
-Try changing only the English description in another copy. The verdict does not change, because the models read the structured fields, not the prose. That is the lesson to carry into your paper: a moral argument has to say which premise it is changing and why.
+Try changing only the English description in another copy. **For this Rossian exercise**, the verdict does not change, because the Rossian model reads `duty_assessment`, not the prose. That is not a general rule: the Ethics of Care model reads `action_description` for care-related words such as help, protect, and support, so rewriting the description can change that model's verdict. Keep the exercise focused on Ross; the [full reference]({{ '/reference/' | relative_url }}#the-data-model) lists which models read which fields.
+
+Two differently worded user questions can still be evaluated against the same saved case. If an agent rewrites the case description, it has changed part of the engine input. That is the lesson to carry into your paper: a moral argument has to say which premise it is changing and why.
 
 #### Open the saved JSON
 
@@ -177,7 +179,7 @@ To put the case in the app itself, follow the pattern in [Add a case]({{ '/guide
 | `IndentationError` or `TabError` | Python is sensitive to indentation. Use tabs consistently; do not mix tabs and spaces. |
 | `FileNotFoundError` for a JSON file | Run from the project folder. The manager creates `moral_data` beside the script, so the path depends on where you run it. |
 | A JSON case will not load | Every key is required except `individual_impact`; enum names are case-sensitive. |
-| The verdicts look identical | Check that you changed `duties_violated`, not only the English description. |
+| The verdicts look identical | For the Rossian exercise, check that you changed `duties_violated`, not only the English description. |
 
 ## What you should be able to explain
 

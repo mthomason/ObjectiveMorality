@@ -71,6 +71,8 @@ Suppose two students ask an AI tutor about the person on the bridge. One asks, *
 
 Now suppose you build that tutor. You could require it to consult Objective Morality whenever it answers an assigned ethics case. For the bridge exercise, your application already knows which case both students are discussing. It can load the same premises, run the engine, and give the tutor the resulting comparison before either student sees a reply. The tutor can address the concern each student raised while accounting for both judgments.
 
+The saved case is what the engine compares. Two differently worded user questions can reuse it. If the tutor rewrites the case description, it has changed part of the engine input: the Ethics of Care model reads care-related words such as help, protect, and support.
+
 ## How would a provider make the check mandatory?
 
 The provider decides which requests require review and what should happen when the models disagree. A prompt can instruct the assistant to consult the engine. To enforce the requirement, the application can run the check itself and release a reply only after applying the provider’s policy to the result. The engine supplies the comparison. The provider owns the policy and the answer its product sends.

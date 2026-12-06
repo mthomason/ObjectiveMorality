@@ -25,7 +25,7 @@ Two cooks serve the same contaminated meal. In both cases a diner becomes ill. O
 
 {% include case-verdicts.html first="cook_unwarned" label="No warning" second="cook_warned" other="Warning received" caption="The same outcome with different foreknowledge" %}
 
-All eight verdicts match. Foreknowledge appears in the description, and the current models evaluate the structured fields. There is no field for a warning. An agent could translate the warning into a judgment about negligence or duty, but then a reviewer should be able to see that the agent supplied that interpretation.
+All eight verdicts match. Foreknowledge appears in the description, and most current models evaluate the structured fields; Ethics of Care also reads care-related words, but this description does not use them. There is no field for a warning. An agent could translate the warning into a judgment about negligence or duty, but then a reviewer should be able to see that the agent supplied that interpretation.
 
 ## Would you lie to protect a friend?
 

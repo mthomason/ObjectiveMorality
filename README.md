@@ -54,7 +54,7 @@ Clone or download this repository, then run the demo from its root with Python 3
 python3 -m morals
 ```
 
-The demo prints the premises, the frameworks' verdicts, their broader good/bad/neutral groupings, and a report of selected tensions between engines. The full nine-case demo is optional; the shorter path below makes one case.
+The demo runs nine selected cases and prints the premises, the frameworks' verdicts, their broader good/bad/neutral groupings, and a report of selected tensions between engines. The repository bundles 15 cases; the other six are used by the tests and the curated gallery. The full demo is optional; the shorter path below makes one case.
 
 ## Make an ethics case
 
@@ -131,6 +131,8 @@ Saved: moral_data/my_library_shift.json
 
 Change one premise — have the friend release you from the promise — and the Rossian verdict becomes **Permissible**, grouped under **GOOD**. The full [beginner guide](https://om.everydayapps.com/write-a-case/) opens with two browser-only worked cases, then walks through the typed Python path, the saved JSON, and common errors. To add a case of your own, see [Add a case](https://om.everydayapps.com/guides/add-a-case/).
 
+**What reproducibility means here.** Two differently worded user questions can be evaluated against the same saved case. If the agent rewrites the case description, it has changed part of the engine input: the Ethics of Care model reads care-related words such as help, protect, and support. The promise is narrower: the same complete input, engine configuration, and engine revision produce the same verdicts.
+
 ## Integrate the engine
 
 An application is about to send a confidential customer report. Before it sends, it verifies the recipient against an authoritative access list:
@@ -139,15 +141,19 @@ An application is about to send a confidential customer report. Before it sends,
 - **Known unauthorized recipient** → blocked.
 - **Unknown recipient** → human review.
 
-The engine judges the structured premises. For the authorized case, the Contractualist model says *Permissible* and the Nietzschean model says *Slave Good*. When the input records a breach of trust for the misaddressed report, those become *Impermissible* and *Slave Bad*. The engine does not know who is on the access list; the application supplies that fact. The provider's release policy consumes both the evidence and the judgments, and the application sends only when the decision is eligible.
+The engine judges the structured premises (Ethics of Care also reads care-related words in the description). For the authorized case, the Contractualist model says *Permissible* and the Nietzschean model says *Slave Good*. When the input records a breach of trust for the misaddressed report, those become *Impermissible* and *Slave Bad*. The engine does not know who is on the access list; the application supplies that fact. The example uses a small local access list and an in-memory outbox: the application looks up the recipient, chooses the premises it can establish, runs the engine, applies the provider's policy, and appends the report only when the decision allows delivery.
 
-A saved audit record keeps the premises, the authorization evidence, every verdict, the engine version and exact source revision, the policy version, the request ID, the caller-supplied timestamp, and the decision with its reason. Replaying the record reproduces the verdicts and the policy decision, so a reviewer can separate "the engine judged this" from "the provider chose this."
+A saved audit record keeps the premises, the authorization evidence, every verdict, the engine version and exact source revision, the policy version, the request ID, the caller-supplied timestamp, and the decision with its reason. Replaying the record compares the verdicts, the policy decision, the package version, the engine source revision, and the policy version. It is a reproducibility check, not proof that the record was never edited: a changed premise can yield the same verdict.
 
-The complete walkthrough is [Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/). The replay command is:
+The complete walkthrough is [Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/). From the root of a fresh checkout, run:
 
 ```sh
+cp docs/assets/examples/guardrail.py ./guardrail.py
+python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
+
+The copy step is required because the script loads `moral_data` beside itself and writes `report_audit.json` there.
 
 ## Framework reference
 
@@ -164,7 +170,7 @@ These are explicit models of philosophical traditions. The [full reference](http
 | Ethics of Care | Whose needs and relationships does the action support or undermine? | Caring, Uncaring, Neutral |
 | Rawlsian | Does the action undermine justice? This implementation uses a decline in societal trust as its proxy. | Just, Unjust, Neutral |
 
-Comparing these judgments lets students ask where independent traditions converge and where their reasons diverge. In agent evaluation or training, paired prompts could reveal when a change in wording alone leads an agent to choose different premises.
+Comparing these judgments lets students ask where independent traditions converge and where their reasons diverge. In agent evaluation or training, a differently worded user question can be evaluated against the same saved case; if the agent rewrites the case description, it has changed part of the input.
 
 ## Go deeper
 

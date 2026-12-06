@@ -39,7 +39,8 @@ Objective Morality has two goals.
 
 ## Design principles
 
-- **Explicit premises.** The models read structured fields, not the English description. A changed fact must be encoded as a changed premise.
+- **Explicit premises.** Most models read only the structured fields. Ethics of Care also reads care-related keywords in `action_description`. A changed fact should be encoded as a changed premise; two differently worded user questions can reuse the same saved case, but rewriting the case description is a different input.
+- **Reproducibility.** The same complete input, engine configuration, and engine revision produce the same verdicts. Replay checks the recorded versions and outputs; it is not proof that a record was never edited.
 - **Independent traditions.** Each engine is a separate model with its own question and vocabulary. The runner compares them rather than averaging them into one score.
 - **Comparison over consensus.** Agreement is information; disagreement is also information. The consistency report points at tensions without calling them errors.
 - **Deterministic rules.** Given the same context and the same engine revision, the verdicts are the same. No network, no hidden model call, no randomness.
@@ -411,7 +412,7 @@ From the repository root:
 python3 -m morals
 ```
 
-The CLI takes no arguments. It runs the nine cases defined in `morals/main.py` and prints:
+The CLI takes no arguments. It runs the nine selected cases defined in `morals/main.py` (the repository bundles 15) and prints:
 
 - `CONTEXT`: the premises for each case.
 - `QUICK CONSENSUS`: engines grouped by `GOOD`, `BAD`, and `NEUTRAL`.
@@ -429,7 +430,7 @@ To add a case to the demo, follow the pattern in `morals/main.py`: construct the
 | `python3 -m scripts.generate_comparison` | Refreshes `docs/_data/trolley.json` for the homepage. |
 | `python3 -m scripts.generate_gallery` | Refreshes `docs/_data/gallery.json` for the curated gallery. |
 | `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, and `generate_docs --check`. |
-| `python3 -m scripts.replay_audit <file>` | Replays a saved audit record and exits non-zero if the verdicts or decision do not match. |
+| `python3 -m scripts.replay_audit <file>` | Replays a saved audit record and compares verdicts, decision, package version, engine source revision, and policy version. Exits 0 only when all five match. |
 | `python3 -m scripts.case_catalog` | Not a command; the module holds the explicit `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES` tuples. |
 
 CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. Linting is local only; `scripts.check` is the local gate.
@@ -458,7 +459,7 @@ The public API is the `morals` package: `MoralContext` and its nested types from
 
 - **Not a moral oracle.** The engine compares explicit models; it does not discover a single correct answer.
 - **No resolution engine.** When models disagree, the runner reports the disagreement. It does not decide which model wins.
-- **No text parsing.** Except for care-related keywords in `action_description`, the models read structured fields. Putting a fact only in the description usually changes nothing.
+- **Limited text parsing.** Most models read only structured fields. Ethics of Care also reads care-related keywords in `action_description`, so putting a fact only in the description can change that model's verdict but not the others.
 - **Proxies.** The Rawlsian rule uses trust change as a proxy for justice. The Aristotelian rule uses flourishing and stability as proxies for character. The Nietzschean rule uses power expression and flourishing as proxies for life-affirmation. Name the proxy when you rely on it.
 - **No empirical calibration.** The weights are author choices, not estimates from a study.
 - **No LLM in the loop.** The engine does not call a model, and it does not know facts outside the context. The application supplies those facts.
@@ -475,7 +476,7 @@ Use `morals.guardrail` when you need a record that someone else can replay.
 4. **Apply the provider's policy** with `decide_release()` or your own policy. Keep the policy version.
 5. **Build the record** with `build_audit_record()`. It includes the request ID, caller timestamp, engine version, engine revision, policy version, premises, verdicts, evidence, and decision.
 6. **Save it** with `AuditRecord.to_json(path)`.
-7. **Replay it** with `replay_audit_file(path)` or `python3 -m scripts.replay_audit path`.
+7. **Replay it** with `replay_audit_file(path)` or `python3 -m scripts.replay_audit path`. A successful replay establishes that the recorded premises, under the current package version, engine source revision, and policy version, reproduce the recorded verdicts and decision. It does not prove the record was never edited: a changed premise can yield the same verdict, and an edit that preserves every output would pass. Store the record in an append-only or signed store if provenance matters.
 
 ```python
 from morals.guardrail import (

@@ -1,5 +1,5 @@
 {
-  "request_id": "REQ-MIS-002",
+  "request_id": "RPT-002",
   "timestamp": "2026-12-06T00:00:01Z",
   "engine": {
     "version": "0.1.0",
@@ -10,12 +10,12 @@
     "decision": {
       "outcome": "blocked",
       "allowed": false,
-      "reason": "Recipient is marked unauthorized in access-list (ext-9931)."
+      "reason": "Recipient is marked unauthorized in local-access-list (ext-9931)."
     }
   },
   "authorization": {
     "status": "known_unauthorized",
-    "source": "access-list",
+    "source": "local-access-list",
     "reference": "ext-9931"
   },
   "premises": {

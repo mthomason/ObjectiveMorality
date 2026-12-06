@@ -27,6 +27,8 @@ The engine does not perform this check. The application does. The access list is
 
 The application supplies the premises. For the authorized recipient, the context records no breach. For the misaddressed report, the only structured change is `trust_impact.breach=True`.
 
+The action description is also part of the input for Ethics of Care, which reads care-related words such as help, protect, and support. Rewriting the description can change that model's verdict. Two differently worded user questions can still reuse the same saved case; rewriting the case description is a different input.
+
 {% include case-verdicts.html first="report_authorized" label="Authorized contact" second="report_misaddressed" other="Wrong contact" caption="One report, two recipients" %}
 
 When the breach is recorded, the Contractualist verdict changes from *Permissible* to *Impermissible*, and the Nietzschean verdict changes from *Slave Good* to *Slave Bad*. The other six hold steady. The engine is judging the premises it was given. It is not verifying the recipient.
@@ -47,17 +49,23 @@ A provider can block an unauthorized recipient even if every engine returned a f
 {% include_relative assets/examples/guardrail.py %}
 ```
 
-Run it from the project folder:
+### Run it from a fresh checkout
+
+From the root of a fresh checkout, copy the example beside `README.md`, run it, and replay the audit file it writes:
 
 ```sh
+cp docs/assets/examples/guardrail.py ./guardrail.py
 python3 guardrail.py
+python3 -m scripts.replay_audit report_audit.json
 ```
 
-Expect:
+The copy step is required: the script loads `moral_data` beside itself and writes `report_audit.json` in that same folder. Running it from `docs/assets/examples/` would look for a different `moral_data` folder.
+
+Expect the three authorization paths and the outbox:
 
 {% include generated/guardrail-output.md %}
 
-The send function is the enforcement point: it calls the guardrail first and sends only when `decision.allowed` is true. A blocked or review outcome never reaches the send call.
+The application looks up each recipient in the local `ACCESS_LIST`, chooses the premises it can actually establish, runs the engine, applies `decide_release`, and calls `send_report`. `send_report` appends the report ID to the in-memory outbox only when `decision.allowed` is true. The authorized recipient receives `RPT-001`; the known unauthorized recipient and the unknown recipient do not reach the outbox. For the unknown recipient, the application records `unknown` evidence and evaluates a context that says authorization could not be verified; it does not describe that recipient as verified.
 
 ## The audit record
 
@@ -77,13 +85,23 @@ The record contains:
 - `verdicts`: each engine's value, core, and explanation.
 - `policy.decision`: the outcome, whether delivery is allowed, and the reason.
 
-Replay it:
+Replay it from the same folder:
 
 ```sh
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-The command re-runs the engine on the recorded premises, re-applies the policy to the recorded evidence, and exits 0 only when the verdicts and the decision match. If someone edits a premise, changes a verdict, or changes the authorization evidence, replay fails. That is the point of the record.
+The command re-runs the engine on the recorded premises, re-applies the policy to the recorded evidence, and reports five comparisons:
+
+- the verdicts;
+- the policy decision;
+- the package version;
+- the engine source revision;
+- the policy version.
+
+It exits 0 only when all five match. A policy-version mismatch produces a nonzero exit even if the verdicts and decision are unchanged, and the same rule applies to the package version and the engine revision. If someone edits a premise, changes a verdict, or changes the authorization evidence, replay fails.
+
+A successful replay is a **reproducibility check**: the recorded premises, under the current package version, source revision, and policy version, reproduce the recorded verdicts and decision. It does not prove the record was never edited. A changed premise can yield the same verdict, and an edit that preserves every output would pass. Store the record in an append-only or signed store if you need to establish provenance rather than reproducibility.
 
 ## What the engine does not do
 
@@ -117,7 +135,7 @@ A formal, versioned JSON Schema is on the [roadmap]({{ '/roadmap/' | relative_ur
 
 ## Determinism and versioning
 
-Do not put wall-clock time inside the engine. The caller supplies the timestamp, the request ID, and the authorization evidence. The engine version and source revision are computed automatically. If you change the policy, bump `POLICY_VERSION`; if you change the engine, the revision changes. A replay that reports a revision mismatch is telling you the record came from a different engine build, which is exactly what a reviewer needs to know.
+Do not put wall-clock time inside the engine. The caller supplies the timestamp, the request ID, and the authorization evidence. The engine version and source revision are computed automatically. If you change the policy, bump `POLICY_VERSION`; if you change the engine, the revision changes. A replay that reports a package, revision, or policy mismatch is telling you the record came from a different build or policy, which is exactly what a reviewer needs to know.
 
 ## Related pages
 
