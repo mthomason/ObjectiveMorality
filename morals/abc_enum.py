@@ -2,20 +2,24 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-from enum import Enum, EnumMeta
 from abc import ABCMeta
-from typing import TypeVar, Type
+from enum import Enum, EnumMeta
+from typing import Type, TypeVar
 
-_MEB = TypeVar('_MEB', bound='MoralEnumBase')	# Used for type hints.
+_MEB = TypeVar("_MEB", bound="MoralEnumBase")  # Used for type hints.
+
 
 class AbcEnumMeta(ABCMeta, EnumMeta):
 	"""Metaclass for combining ABC and Enum functionality"""
+
 	pass
+
 
 class MoralEnumBase(Enum, metaclass=AbcEnumMeta):
 	"""
 	Base class for Enum types with `from_str()` function.
 	"""
+
 	@classmethod
 	def from_str(cls: Type[_MEB], value: str) -> _MEB:
 		"""

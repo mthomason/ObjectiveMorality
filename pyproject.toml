@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "objective-morality"
+version = "0.1.0"
+description = "A deterministic, inspectable ethics engine for AI agents and philosophy students."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Michael Thomason" }]
+keywords = ["ethics", "philosophy", "ai", "guardrail", "audit", "moral-reasoning"]
+classifiers = [
+	"Development Status :: 3 - Alpha",
+	"Intended Audience :: Developers",
+	"Intended Audience :: Education",
+	"License :: OSI Approved :: MIT License",
+	"Programming Language :: Python :: 3",
+	"Programming Language :: Python :: 3.9",
+	"Programming Language :: Python :: 3.10",
+	"Programming Language :: Python :: 3.11",
+	"Programming Language :: Python :: 3.12",
+	"Programming Language :: Python :: 3.13",
+	"Topic :: Education",
+	"Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "mypy>=1.8,<2", "ruff>=0.6"]
+
+[project.scripts]
+morals = "morals.main:main"
+
+[project.urls]
+Homepage = "https://om.everydayapps.com/"
+Repository = "https://github.com/mthomason/ObjectiveMorality"
+Documentation = "https://om.everydayapps.com/reference/"
+Issues = "https://github.com/mthomason/ObjectiveMorality/issues"
+
+[tool.setuptools]
+license-files = ["LICENSE", "LICENSE-UNLICENSE"]
+
+[tool.setuptools.packages.find]
+include = ["morals*"]
+
+[tool.setuptools.package-data]
+morals = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+exclude = [
+	".git",
+	".mypy_cache",
+	".ruff_cache",
+	".superpowers",
+	"venv",
+	"docs/_site",
+	"docs/.jekyll-cache",
+	"docs/.sass-cache",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.format]
+indent-style = "tab"
+
+[tool.mypy]
+python_version = "3.9"
+files = ["morals", "scripts", "tests", "docs/assets/examples"]
+strict = true
+warn_unused_ignores = true
+exclude = ["venv", "docs/_site"]
+
+[[tool.mypy.overrides]]
+module = ["pytest", "_pytest", "pytest.*", "_pytest.*"]
+follow_imports = "skip"
