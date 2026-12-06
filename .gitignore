@@ -8,3 +8,7 @@ __pycache__/
 
 # Mac OS Specific Files
 .DS_Store
+
+# Local design and agent notes (not part of the project)
+docs/superpowers/
+.superpowers/
