@@ -112,10 +112,10 @@ h1, h2, h3, h4, h5, h6 {
   padding-bottom: 0.6rem;
 
   &::after { display: none; }
-  .site-title { float: none; line-height: 1.25; }
+  .site-title { display: block; float: none; line-height: 1.2; }
 }
 
-.project-tagline { color: #dee2e6; font-size: 0.875rem; }
+.project-tagline { margin-top: 0.125rem; color: #c2cad2; font-size: 0.875rem; }
 
 .project-repository, .project-repository:visited {
   display: inline-flex;
