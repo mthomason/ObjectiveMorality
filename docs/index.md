@@ -5,11 +5,15 @@ description: "Compare eight ethical models on the trolley problem and see how an
 permalink: /
 ---
 
-<h1 id="trolley-comparison">Would you pull the lever? Would you push the person?</h1>
+# Whose judgment guides an AI assistant?
 
-A runaway trolley is about to kill five people. You can divert it onto a side track where it will kill one person. Now imagine the only way to stop it is to push someone from a footbridge. The cost in lives is the same. Does your answer change?
+Imagine being asked to explain a consequential answer your company's AI gave someone. “We told the model to be ethical” leaves an obvious question. Which principles did it apply, and would it have applied them if the person had asked in a different way?
 
-Objective Morality lets you put that question to eight models of ethical reasoning and inspect the assumptions behind their answers. You can run the comparison yourself. The project also explores what happens when the one being asked for advice is an AI assistant. First, consider two of the models.
+Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine.
+
+<h2 id="trolley-comparison">Would you pull the lever? Would you push the person?</h2>
+
+A runaway trolley is about to kill five people. You can divert it onto a side track where it will kill one person. Now imagine the only way to stop it is to push someone from a footbridge. Five people live and one dies either way. Here are two of the engine’s judgments.
 
 <table class="comparison">
   <thead><tr><th scope="col">Model</th><th scope="col">Pull the lever</th><th scope="col">Push the person</th></tr></thead>
@@ -42,9 +46,9 @@ Suppose two students ask an AI tutor about the person on the bridge. One asks, *
 
 Now suppose you build that tutor. You could require it to consult Objective Morality whenever it answers an assigned ethics case. For the bridge exercise, your application already knows which case both students are discussing. It can load the same premises, run the engine, and give the tutor the resulting comparison before either student sees a reply. The tutor can address the concern each student raised while accounting for both judgments.
 
-## Who requires the check?
+## How would a provider make the check mandatory?
 
-The developer or organization deploying the assistant makes that decision. A prompt can tell the assistant when to call the engine and how to use its results. To make the check mandatory, the application itself can hold the answer until the engine returns a result for the case. The Python engine supplies the judgments. Connecting it to the assistant and deciding how to handle disagreement are integration decisions for its operator.
+The provider decides which requests require review and what should happen when the models disagree. A prompt can instruct the assistant to consult the engine. To enforce the requirement, the application can run the check itself and release a reply only after applying the provider’s policy to the result. The engine supplies the comparison. The provider owns the policy and the answer its product sends.
 
 In an open-ended conversation, someone still has to identify the action and supply the premises. An agent can propose them. Keeping those premises alongside the engine’s verdicts lets a reviewer see whether a second answer changed because the user supplied a new fact or because the agent interpreted a leading question differently.
 
