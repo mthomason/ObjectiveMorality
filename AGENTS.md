@@ -1,0 +1,119 @@
+# AGENTS.md — engineering standards for Objective Morality
+
+Read this before changing code, cases, examples, or documentation. `CLAUDE.md` imports this file with `@AGENTS.md`.
+
+## What this project is
+
+Objective Morality is a deterministic Python ethics engine with two audiences:
+
+- **Students and teachers** who want to compare eight ethical traditions on the same explicit premises, change one assumption, and explain the result.
+- **AI providers** who want a check they can call before an assistant answers or acts, with an audit record a reviewer can replay.
+
+The engine returns eight verdicts. It does not average them into one answer. The provider owns its policy; the engine owns the comparison.
+
+## Authorship
+
+The original engine and documentation were **written by hand, with love, by Michael Thomason**. Current maintenance is done with **AI coding agents under human review**. Do not describe the original as agent-written, and do not remove the authorship note. The moral judgments, case selection, and publication decisions remain human.
+
+## Non-negotiables
+
+1. **Tabs in Python.** Indentation is tabs, four columns wide. `.editorconfig` and `ruff format` enforce it. Never reindent a Python file with spaces.
+2. **Type everything.** Every new or changed function, method, and data structure has annotations, including `-> None`. Use `dict[str, Any]` only at a JSON boundary. Add a `TypedDict` when a dictionary has a public shape.
+3. **Preserve the public API.** Engine registry keys, `value_str` labels, JSON field names, enum member names, CLI output sections, and URLs are compatibility promises. Add fields with defaults; do not rename existing ones.
+4. **Do not change a verdict silently.** `tests/fixtures/bundled_verdicts_before.json` pins every bundled case. If a change intentionally alters a verdict, update the fixture in the same commit, add a test for the new behavior, and explain the reason in the pull request.
+5. **Public case selection is deliberate.** `scripts/case_catalog.py` lists `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES`. The `suicide` case stays bundled for regression and the CLI but is excluded from every public inventory and gallery. Never switch a public surface to a directory glob.
+6. **Every documented example runs.** Runnable examples live in `docs/assets/examples/`, are included by reference, are executed by `scripts.generate_docs`, and are tested. Inline fragments that are not complete are labeled as fragments. Do not add a runnable example outside that directory.
+7. **License history.** Current and future versions are MIT with a Michael Thomason copyright notice. `LICENSE-UNLICENSE` preserves the earlier public-domain grant. Keep both files and the SPDX MIT header on every Python file.
+8. **Lint locally, test in CI.** Run `python3 -m scripts.check` before opening a pull request. CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. There is **no lint in CI**.
+9. **Do not merge.** Agents push branches and open pull requests. The maintainer reviews and merges.
+
+## Repository map
+
+- `morals/moral_context.py` — input enums and frozen dataclasses.
+- `morals/moral_engine.py` — eight engines, runner, consistency checks.
+- `morals/moral_value.py` — verdict types and the `GOOD`/`BAD`/`NEUTRAL` mapping.
+- `morals/moral_json.py` — JSON manager.
+- `morals/guardrail.py` — authorization policy, audit record, replay.
+- `morals/revision.py` — SHA-256 engine source revision.
+- `morals/main.py` — nine-case CLI demo.
+- `moral_data/` — bundled JSON cases.
+- `scripts/` — generators, catalog, checks, replay CLI.
+- `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`.
+- `tests/` — pytest suite and the pre-change verdict fixture.
+- `docs/superpowers/` — local design and plan notes, git-ignored and excluded from Jekyll. Never commit it.
+
+The full architecture is in `docs/reference.md`.
+
+## Commands
+
+```sh
+python3 -m morals                     # run the demo
+python3 -m pytest                     # run the tests
+python3 -m scripts.generate_docs      # refresh data, README blocks, examples, inventories
+python3 -m scripts.generate_docs --check  # fail if generated files are stale
+python3 -m scripts.check              # ruff, format, mypy, pytest, docs check
+python3 -m scripts.replay_audit FILE  # replay an audit record
+python3 -m pip install -e ".[dev]"    # install the dev extra
+```
+
+## Python style
+
+- Tabs for indentation; line length 100; target Python 3.9. Do not use `match`, `X | Y` type unions, or other 3.10+ syntax.
+- Imports: standard library, then local, sorted. Keep `__all__` current on public modules.
+- Use frozen dataclasses for context objects and validate in `__post_init__`.
+- Use `MoralEnumBase` for JSON-facing enums and `from_str()` at the JSON boundary.
+- Do not add to `DutyType`. Its seven members are Ross's prima facie duties and the Rossian weights assume them. If an engine needs another obligation, give the engine its own field.
+- No mutable class-level state. Runner state is per instance. Register custom engines per runner unless you are deliberately extending the default registry.
+- Docstrings on public classes and functions. Comments explain the philosophical rationale, not the syntax.
+- Error messages are specific: name the field and the expected type.
+
+## Documentation
+
+- **Hook first, jargon later.** The README and homepage lead with the question, the trolley comparison, and the two starting paths. The reference page carries the detail.
+- **Complete samples.** A runnable sample includes imports, the call, and the expected output. Put it in `docs/assets/examples/`; include it with `include_relative`; generate its output.
+- **Generated blocks.** README regions use `<!-- BEGIN GENERATED: name -->` and `<!-- END GENERATED: name -->`. Never edit inside them by hand; run `python3 -m scripts.generate_docs`.
+- **Jekyll.** New pages use `layout: landing` and a stable `permalink`. Guide sources live at the `docs/` root so `include_relative assets/...` works. Add header or footer links and a page test.
+- **Accessibility.** Use real headings, table headers, alt text, and readable contrast in both the light and dark themes.
+- **Voice.** Plain, specific, and honest about what the engine does not do. Do not claim objectivity as moral truth or call a proxy the thing itself.
+
+## Testing
+
+- pytest, tests under `tests/`.
+- Test public behavior: verdicts, result shapes, JSON round-trips, policy decisions, replay, and generated output.
+- Every bug fix gets a failing test first.
+- Every new engine gets a test for each return value and a test for the default registry order.
+- Every example runs in a temporary directory whose path contains a space.
+- `generate_docs --check` must pass; it is the guard against stale docs.
+- The pre-change verdict fixture is the regression gate.
+
+## Git
+
+- Branch from `main`: `docs/...`, `feat/...`, `fix/...`, `test/...`.
+- Commit in reviewable chunks. Imperative, scoped messages.
+- Commit generated files with the source change that caused them.
+- Push the branch and open a pull request. Do not merge.
+
+## Definition of done
+
+A change is done when:
+
+- `python3 -m scripts.check` passes.
+- `python3 -m scripts.generate_docs --check` passes.
+- Every documented example has run and matches its generated output.
+- Public cases still exclude `suicide` and match the curated catalog.
+- The pre-change verdicts are preserved, or the intentional change is documented and tested.
+- The site builds and the new links resolve in both themes.
+- No authorship or license note was removed.
+- The beginner guide still passes this acceptance question, reviewed by a human:
+
+  > After the first exercise, can someone new to the repository explain in their own words which fact changed, which premise they chose to change because of it, and why the engine returned a different verdict?
+
+Actual novice feedback is recorded separately if someone tries it; it is never fabricated.
+
+## Agent-specific notes
+
+- Read the code before editing. Verify APIs; do not invent them.
+- Prefer a small, focused file over a large one that does too much.
+- Run the tests and the docs check before claiming success. Report failures honestly.
+- When the plan and the spec disagree, the spec wins; record the decision.
+- Do not commit `docs/superpowers/`, `.superpowers/`, `.obsidian/`, or local environment files.
