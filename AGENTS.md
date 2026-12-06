@@ -11,9 +11,22 @@ Objective Morality is a deterministic Python ethics engine with two audiences:
 
 The engine returns eight verdicts. It does not average them into one answer. The provider owns its policy; the engine owns the comparison.
 
+Some of the student audience is new to programming. They may be comfortable with logic and moral argument but not with Python, so the code is teaching material as much as an implementation. Write for that reader.
+
 ## Authorship
 
 The original engine and documentation were **written by hand, with love, by Michael Thomason**. Current maintenance is done with **AI coding agents under human review**. Do not describe the original as agent-written, and do not remove the authorship note. The moral judgments, case selection, and publication decisions remain human.
+
+## Readability
+
+Readability outranks brevity and cleverness.
+
+- Prefer explicit, literal names over abbreviations and idioms.
+- Prefer plain `if`/`elif`/`else` and straightforward loops over compressed or clever expressions.
+- Name the enum in a comparison (`MoralValue.GOOD`, not `self.GOOD`) so the line says which value it means.
+- If a line needs a comment to explain its syntax, rewrite the line.
+
+When two versions are equally correct, choose the one a student can read aloud and explain to a classmate.
 
 ## Non-negotiables
 
