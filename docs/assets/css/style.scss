@@ -78,3 +78,27 @@ h1, h2, h3, h4, h5, h6 {
     width: -webkit-calc(45% - (30px / 2));
     width: calc(45% - 30px / 2);
 }
+
+.comparison {
+  width: 100%;
+  table-layout: fixed;
+  color: #dee2e6;
+
+  caption { text-align: left; margin-bottom: 0.5rem; }
+  th, td { background: #292f34; border-color: #495057; text-align: left; }
+  thead th { background: #343a40; color: #fff; }
+  small { display: block; color: #b3daff; font-weight: normal; }
+}
+
+.home a:visited { color: #b8b2ff; }
+.home a:hover { color: #fff; }
+.home pre { overflow-x: auto; }
+.home .highlight pre, .home pre code { background: #343a40; color: #f8f9fa; }
+.home pre code span { color: inherit; }
+
+@media (max-width: 480px) {
+  .comparison {
+    font-size: 0.875rem;
+    th, td { padding: 0.5rem 0.25rem; overflow-wrap: anywhere; }
+  }
+}
