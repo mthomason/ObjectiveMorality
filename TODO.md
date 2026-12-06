@@ -1,29 +1,34 @@
-# Morals - Todo
+# Objective Morality — TODO
 
-- [x] Use enum types for the responses from the moral engine, so that they can be compared. 
-	1. A type of `AristotelianResponse` can be created with values of `Vicious` and `Virtuous`.
-	2. Another type of `ContractualistResponse` can be created with values of `Impermissible` and `Permissible`
-	3. These types are different ways of saying the same things, so that can be given the same values.
-	4. Then those values can be compared.
-- [x] Implement other moral engines to represent other philosophies
-- [x] Create a class to represent the input
-	1. Right now it's just taking a dictionary
-	2. This dictionary is untyped
-	3. This can create confusion as the project grows
-- [ ] Create a resolution engine, to make decisions (provide guidance), when there are conflicts between the different schools of thought
-- [x] Maybe add typing as project grows. Right now, typing is omitted, to make it easier to read for people who do not program.
-	* I have a hard time using just dictionaries without types, because it just seems a mess to me
-	* I like to have more clear and well defined types, just to avoid error.
-- [x] Create new models:
-	- [x] Nieizschean
-	- [x] Rossian
-	- [x] Ethics of Care
-	- [ ] Divine Command Theory
-	- [ ] Existentialist
-	- [ ] Buddhist Ethics
-- [ ] Could make more poetic or philosophical by adding axioms of truth that span across all philosophies.  This would basically be adding my own philosophy.  Currently it's summing up all philosophies, which is useful.
-- [x] Output context along with results.
-- [ ] Provide output in markdown.
-- [x] Allow JSON input.
+The public roadmap, with the reasoning and the "what it would take" notes, is at
+[docs/roadmap.md](docs/roadmap.md) and on the site at
+<https://om.everydayapps.com/roadmap/>. This file is the short developer
+checklist.
 
-_Do good work, not evil.  Leave a positive impact upon society._
+## Done
+
+- [x] Typed `MoralContext` and nested dataclasses
+- [x] Eight moral engines
+- [x] JSON input and output
+- [x] Nine-case CLI demo
+- [x] Generated trolley, gallery, enum, value, and case data
+- [x] Beginner guide with two browser-only worked cases
+- [x] Comprehensive project reference
+- [x] Curated public case selection; `suicide` stays out of public surfaces
+- [x] MIT license with the prior Unlicense preserved
+- [x] Packaging, tests, local lint/type checks, and CI tests
+- [x] Authorization guardrail, audit record, and replay
+
+## Next
+
+- [ ] Formal versioned JSON Schema for `MoralContext` and `AuditRecord`
+- [ ] Markdown export for a case report
+- [ ] Resolution or guidance engine
+- [ ] Divine Command, Existentialist, and Buddhist engines
+- [ ] PyPI release and changelog
+- [ ] MCP server or tool definition
+- [ ] Web playground
+- [ ] Sensitivity and uncertainty reporting
+- [ ] Per-case citations
+
+_Do good work, not evil. Leave a positive impact upon society._
