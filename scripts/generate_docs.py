@@ -119,7 +119,7 @@ def render_case_inventory() -> str:
 
 
 def _fence(text: str, language: str = "text") -> str:
-	return f"```{language}\n{text.rstrip()}\n```"
+	return f"```{language}\n{text.rstrip()}\n```\n"
 
 
 def run_example(script_stem: str) -> str:

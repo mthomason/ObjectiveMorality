@@ -1,0 +1,3 @@
+```text
+Rossian: Permissible (GOOD)
+```
