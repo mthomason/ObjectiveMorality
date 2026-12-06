@@ -3,6 +3,27 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {%- seo -%}
+  <link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    /* Apply the saved theme before first paint so the page never flashes. */
+    (function () {
+      var theme = "light";
+      try {
+        var saved = window.localStorage.getItem("theme");
+        if (saved === "dark" || saved === "light") {
+          theme = saved;
+        }
+      } catch (error) {
+        /* Storage can be unavailable in private or embedded contexts. */
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute("content", theme === "dark" ? "#0d1117" : "#ffffff");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="{{ "/assets/css/style.css" | relative_url }}?v={{ site.github.build_revision | default: site.time | escape }}">
   {%- if jekyll.environment == 'production' and site.google_analytics -%}
     {%- include google-analytics.html -%}
