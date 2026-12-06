@@ -90,6 +90,8 @@ h1, h2, h3, h4, h5, h6 {
   small { display: block; color: #b3daff; font-weight: normal; }
 }
 
+.home details + h2 { margin-top: $spacing-unit / 2; }
+
 .home a:visited { color: #b8b2ff; }
 .home a:hover { color: #fff; }
 .home pre { overflow-x: auto; }
