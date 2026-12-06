@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "集成引擎"
 description: "把 Objective Morality 用作授权护栏，并保留可重放的审计记录。"
 permalink: /zh/guides/ai-guardrail/

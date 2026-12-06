@@ -1,0 +1,10 @@
+{%- assign label_locale = site.data.labels[page.lang] | default: site.data.labels["en-US"] -%}
+{%- assign label_maps = label_locale -%}
+{%- case include.kind -%}
+  {%- when "models" -%}{%- assign label_gloss = label_maps.models[include.value] -%}
+  {%- when "types" -%}{%- assign label_gloss = label_maps.types[include.value] -%}
+  {%- when "verdicts" -%}{%- assign label_gloss = label_maps.verdicts[include.value] -%}
+  {%- when "cores" -%}{%- assign label_gloss = label_maps.cores[include.value] -%}
+  {%- else -%}{%- assign label_gloss = nil -%}
+{%- endcase -%}
+{%- if label_gloss -%}{{ include.value }}{{ label_maps.open }}{{ label_gloss }}{{ label_maps.close }}{%- else -%}{{ include.value }}{%- endif -%}

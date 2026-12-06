@@ -2,6 +2,8 @@
 # English pages live at the site root; Simplified Chinese and Spanish pages
 # mirror them under zh/ and es/. Keep this file's keys in sync across locales.
 en-US:
+  site_name: Objective Morality
+  home_title: "Objective Morality — An ethics engine for AI agents"
   skip: Skip to content
   content: Content
   primary_nav: Primary
@@ -23,6 +25,8 @@ en-US:
   footer_authorship: Originally written by hand, with love; now maintained with AI agents under human review.
 
 zh-CN:
+  site_name: 客观道德（Objective Morality）
+  home_title: "客观道德（Objective Morality）— 面向 AI 智能体的伦理引擎"
   skip: 跳到内容
   content: 内容
   primary_nav: 主导航
@@ -35,7 +39,7 @@ zh-CN:
   license: 许可证
   github: GitHub
   repository: 在 GitHub 上查看 Objective Morality 仓库
-  home: Objective Morality 首页
+  home: 客观道德（Objective Morality）首页
   tagline: 面向 AI 智能体的伦理引擎
   language: 语言
   theme_light: 切换到浅色主题
@@ -44,6 +48,8 @@ zh-CN:
   footer_authorship: 最初由人工用爱编写；现由 AI 编码智能体在人工审核下维护。
 
 es-419:
+  site_name: Moralidad objetiva (Objective Morality)
+  home_title: "Moralidad objetiva (Objective Morality) — Un motor de ética para agentes de IA"
   skip: Saltar al contenido
   content: Contenido
   primary_nav: Navegación principal
@@ -56,7 +62,7 @@ es-419:
   license: Licencia
   github: GitHub
   repository: Ver el repositorio de Objective Morality en GitHub
-  home: Inicio de Objective Morality
+  home: Inicio de Moralidad objetiva (Objective Morality)
   tagline: Un motor de ética para agentes de IA
   language: Idioma
   theme_light: Cambiar al tema claro

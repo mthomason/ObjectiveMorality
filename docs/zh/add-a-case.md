@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "添加案例"
 description: "向 Objective Morality 添加一个最小案例、一个完全指定的案例和一个纯 JSON 案例。"
 permalink: /zh/guides/add-a-case/

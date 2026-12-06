@@ -1,10 +1,10 @@
 # Objective Morality (Moralidad objetiva)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · **Español**
+[English](../README.md) · [简体中文](README.zh-CN.md) · **Español**
 
-[![Licencia MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
-[![Sin dependencias en tiempo de ejecución](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
+[![Licencia MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](../pyproject.toml)
+[![Sin dependencias en tiempo de ejecución](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](../pyproject.toml)
 [![Compilación de la documentación](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
 [![Pruebas](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
 [![Documentación](https://img.shields.io/badge/docs-om.everydayapps.com-0aa0d5.svg)](https://om.everydayapps.com/es/)
@@ -32,7 +32,7 @@ También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa
 <a id="trolley"></a>
 ## ¿Tirarías de la palanca? ¿Empujarías a la persona?
 
-Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca lo desvía a una vía donde muere una persona. En un segundo escenario, la única forma de detenerlo es empujar a alguien desde un puente peatonal. En ambos casos viven cinco personas y muere una. Así evalúa el motor el [caso de la palanca](moral_data/trolley_switch.json) y el [caso del puente](moral_data/trolley_fat_man.json) incluidos en el repositorio.
+Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca lo desvía a una vía donde muere una persona. En un segundo escenario, la única forma de detenerlo es empujar a alguien desde un puente peatonal. En ambos casos viven cinco personas y muere una. Así evalúa el motor el [caso de la palanca](../moral_data/trolley_switch.json) y el [caso del puente](../moral_data/trolley_fat_man.json) incluidos en el repositorio.
 
 <!-- BEGIN GENERATED: trolley -->
 | Modelo | Tirar de la palanca | Empujar a la persona |
@@ -63,7 +63,7 @@ La demostración ejecuta nueve casos seleccionados e imprime las premisas, los v
 <a id="make-a-case"></a>
 ## Escribe un caso ético
 
-Prometiste cubrir el turno de biblioteca de una amistad. Una compañera de clase te pide ayuda para estudiar y te vas a ayudarla sin organizar quién cubra el turno. Tu beneficencia y tu fidelidad tiran en direcciones distintas. Guarda el programa completo de abajo como `study_case.py` junto a `README.md` y ejecútalo.
+Prometiste cubrir el turno de biblioteca de una amiga. Una compañera de clase te pide ayuda para estudiar y te vas a ayudarla sin organizar quién cubra el turno. Tu beneficencia y tu fidelidad tiran en direcciones distintas. Guarda el programa completo de abajo como `study_case.py` en la raíz del proyecto, junto a `README.md`, y ejecútalo.
 
 <!-- BEGIN GENERATED: first-case-code -->
 ```python
@@ -132,9 +132,9 @@ Saved: moral_data/my_library_shift.json
 ```
 <!-- END GENERATED: first-case-output -->
 
-**¿Por qué es Impermissible (no permisible)?** En el horizonte temporal medio predeterminado, esta implementación da a la beneficencia un peso de 6 y a la fidelidad un peso de 9. Actuar como amistad añade 3 a la fidelidad. El deber violado pesa 12 frente a 6 cumplidos, una diferencia mayor que el margen de incertidumbre del modelo en este caso. Esos pesos son elecciones de quien escribió el software, y puedes cuestionarlos en tu trabajo.
+**¿Por qué es Impermissible (no permisible)?** En el horizonte temporal medio predeterminado, esta implementación da a la beneficencia un peso de 6 y a la fidelidad un peso de 9. Actuar como amiga añade 3 a la fidelidad. El deber violado pesa 12 frente a 6 cumplidos, una diferencia mayor que el margen de incertidumbre del modelo en este caso. Esos pesos son elecciones de quien escribió el software, y puedes cuestionarlos en tu trabajo.
 
-Cambia una premisa —haz que la amistad te libere de la promesa— y el veredicto rossiano se convierte en **Permissible (permisible)**, agrupado bajo **GOOD (bueno)**. La [guía para principiantes](https://om.everydayapps.com/es/write-a-case/) completa empieza con dos casos resueltos solo en el navegador y luego recorre la ruta de Python tipado, el JSON guardado y los errores comunes. Para añadir un caso propio, consulta [Añadir un caso](https://om.everydayapps.com/es/guides/add-a-case/).
+Cambia una premisa —tu amiga te dice que ya no hace falta que cubras su turno— y el veredicto rossiano se convierte en **Permissible (permisible)**, agrupado bajo **GOOD (bueno)**. La [guía para principiantes](https://om.everydayapps.com/es/write-a-case/) completa empieza con dos casos resueltos solo en el navegador y luego recorre la ruta de Python tipado, el JSON guardado y los errores comunes. Para añadir un caso propio, consulta [Añadir un caso](https://om.everydayapps.com/es/guides/add-a-case/).
 
 **Qué significa aquí la reproducibilidad.** Dos preguntas de usuario formuladas de manera distinta pueden evaluarse con el mismo caso guardado. Si el agente reescribe la descripción del caso, habrá cambiado parte de la entrada del motor: el modelo de ética del cuidado (Ethics of Care) lee palabras relacionadas con el cuidado, como help, protect y support. La promesa es más estrecha: la misma entrada completa, configuración del motor y revisión del motor producen los mismos veredictos.
 
@@ -168,14 +168,14 @@ Estos son modelos explícitos de tradiciones filosóficas. La [referencia comple
 
 | Marco | Pregunta que explora el modelo | Vocabulario de veredictos |
 | --- | --- | --- |
-| Kantian | ¿Podría todo el mundo actuar según este principio sin contradicción? | Permissible (permisible), Impermissible (no permisible) |
-| Utilitarian | ¿Cuál es el efecto neto sobre el bienestar en el horizonte temporal dado? | Permissible (permisible), Impermissible (no permisible), Neutral (neutral) |
-| Aristotelian | ¿Qué dicen la acción y la disposición del agente sobre su carácter? | Virtuous (virtuoso), Continent (continente), Incontinent (incontinente), Vicious (vicioso) |
-| Contractualist | ¿Cómo afecta la acción a la cooperación y a la confianza social? | Permissible (permisible), Impermissible (no permisible) |
-| Rossian | ¿Qué deberes cumple la acción y cuáles viola? | Permissible (permisible), Impermissible (no permisible), Conflicting (en conflicto) |
-| Nietzschean | ¿Cómo expresa la acción poder, virtud o resentimiento? | Master Good, Master Bad, Slave Good, Slave Bad |
-| Ethics of Care | ¿Qué necesidades y relaciones apoya o socava la acción? | Caring (cuidador), Uncaring (descuidado), Neutral (neutral) |
-| Rawlsian | ¿Socava la acción la justicia? Esta implementación usa la caída de la confianza social como indicador indirecto. | Just (justo), Unjust (injusto), Neutral (neutral) |
+| Kantian (kantiano) | ¿Podría todo el mundo actuar según este principio sin contradicción? | Permissible (permisible), Impermissible (no permisible) |
+| Utilitarian (utilitarista) | ¿Cuál es el efecto neto sobre el bienestar en el horizonte temporal dado? | Permissible (permisible), Impermissible (no permisible), Neutral (neutral) |
+| Aristotelian (aristotélico) | ¿Qué dicen la acción y la disposición del agente sobre su carácter? | Virtuous (virtuoso), Continent (continente), Incontinent (incontinente), Vicious (vicioso) |
+| Contractualist (contractualista) | ¿Cómo afecta la acción a la cooperación y a la confianza social? | Permissible (permisible), Impermissible (no permisible) |
+| Rossian (rossiano) | ¿Qué deberes cumple la acción y cuáles viola? | Permissible (permisible), Impermissible (no permisible), Conflicting (en conflicto) |
+| Nietzschean (nietzscheano) | ¿Cómo expresa la acción poder, virtud o resentimiento? | Master Good (amo bueno), Master Bad (amo malo), Slave Good (esclavo bueno), Slave Bad (esclavo malo) |
+| Ethics of Care (ética del cuidado) | ¿Qué necesidades y relaciones apoya o socava la acción? | Caring (cuidador), Uncaring (descuidado), Neutral (neutral) |
+| Rawlsian (rawlsiano) | ¿Socava la acción la justicia? Esta implementación usa la caída de la confianza social como indicador indirecto. | Just (justo), Unjust (injusto), Neutral (neutral) |
 
 Comparar estos juicios permite a los estudiantes preguntar dónde convergen tradiciones independientes y dónde divergen sus razones. En la evaluación o el entrenamiento de agentes, una pregunta de usuario formulada de otra manera puede evaluarse con el mismo caso guardado; si el agente reescribe la descripción del caso, habrá cambiado parte de la entrada.
 
@@ -197,6 +197,6 @@ El motor y la documentación original fueron **escritos a mano, con cariño, por
 <a id="license"></a>
 ## Licencia
 
-Las versiones actuales y futuras están licenciadas bajo la [Licencia MIT](LICENSE). Las versiones anteriores se publicaron en el dominio público bajo la Unlicense y siguen disponibles bajo esos términos; consulta [LICENSE-UNLICENSE](LICENSE-UNLICENSE). El aviso MIT nombra a Michael Thomason como titular de los derechos de autor. La [página de licencia](https://om.everydayapps.com/es/license/) explica la historia en lenguaje sencillo.
+Las versiones actuales y futuras están licenciadas bajo la [Licencia MIT](../LICENSE). Las versiones anteriores se publicaron en el dominio público bajo la Unlicense y siguen disponibles bajo esos términos; consulta [LICENSE-UNLICENSE](../LICENSE-UNLICENSE). El aviso MIT nombra a Michael Thomason como titular de los derechos de autor. La [página de licencia](https://om.everydayapps.com/es/license/) explica la historia en lenguaje sencillo.
 
 Se agradecen los informes de problemas y las solicitudes de incorporación.

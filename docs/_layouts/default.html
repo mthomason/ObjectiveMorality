@@ -1,5 +1,12 @@
 <!DOCTYPE html>
 {%- assign page_lang = page.lang | default: site.lang | default: "en-US" -%}
+{%- comment -%}
+  The URL is the last word on the locale. Jekyll 3.10 silently ignores a
+  directory default when its scope path has a trailing slash, and a stale
+  page.lang must not turn a translated URL back into an English page.
+{%- endcomment -%}
+{%- if page.url contains "/zh/" -%}{%- assign page_lang = "zh-CN" -%}{%- endif -%}
+{%- if page.url contains "/es/" -%}{%- assign page_lang = "es-419" -%}{%- endif -%}
 {%- assign ui = site.data.ui[page_lang] -%}
 {%- assign is_zh = false -%}
 {%- assign is_es = false -%}
@@ -46,6 +53,12 @@
 {%- if spanish_match -%}{%- assign spanish_url = spanish_candidate -%}{%- else -%}{%- assign spanish_url = "/es/" -%}{%- endif -%}
 {%- assign is_home = false -%}
 {%- if page.url == home_url -%}{%- assign is_home = true -%}{%- endif -%}
+{%- if is_home -%}
+  {%- assign browser_title = page.title | default: ui.home_title -%}
+{%- else -%}
+  {%- assign browser_title = page.title | default: site.title -%}
+  {%- assign browser_title = browser_title | append: " | " | append: ui.site_name -%}
+{%- endif -%}
 <html lang="{{ page_lang }}">
 
   {%- include head.html -%}
@@ -66,9 +79,9 @@
           {%- endcomment -%}
           {%- capture home_language_nav -%}
           <nav class="home-languages" aria-label="{{ ui.language | escape }}">
-            {% if is_en %}<span aria-current="page" lang="en" hreflang="en">English</span>{% else %}<a href="{{ english_url | relative_url }}" lang="en" hreflang="en">English</a>{% endif %}
-            {% if is_zh %}<span aria-current="page" lang="zh-CN" hreflang="zh-CN">简体中文</span>{% else %}<a href="{{ chinese_url | relative_url }}" lang="zh-CN" hreflang="zh-CN">简体中文</a>{% endif %}
-            {% if is_es %}<span aria-current="page" lang="es-419" hreflang="es-419">Español</span>{% else %}<a href="{{ spanish_url | relative_url }}" lang="es-419" hreflang="es-419">Español</a>{% endif %}
+            {% if is_en %}<span aria-current="page" lang="en" hreflang="en">English</span>{% else %}<a href="{{ english_url | relative_url }}" lang="en"{% if english_match %} hreflang="en"{% endif %}>English</a>{% endif %}
+            {% if is_zh %}<span aria-current="page" lang="zh-CN" hreflang="zh-CN">简体中文</span>{% else %}<a href="{{ chinese_url | relative_url }}" lang="zh-CN"{% if chinese_match %} hreflang="zh-CN"{% endif %}>简体中文</a>{% endif %}
+            {% if is_es %}<span aria-current="page" lang="es-419" hreflang="es">Español</span>{% else %}<a href="{{ spanish_url | relative_url }}" lang="es-419"{% if spanish_match %} hreflang="es"{% endif %}>Español</a>{% endif %}
           </nav>
           {%- endcapture -%}
           {%- capture home_heading -%}</h1>{{ home_language_nav }}{%- endcapture -%}

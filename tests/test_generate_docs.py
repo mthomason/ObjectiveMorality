@@ -23,10 +23,12 @@ from scripts.generate_comparison import build_trolley_rows
 from scripts.generate_docs import (
 	render_case_inventory,
 	render_enum_inventory,
+	render_labels_yaml,
 	render_trolley_table,
 	render_value_table,
 	replace_marked_block,
 )
+from scripts.localized_labels import LABELS, MEANINGS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,6 +66,57 @@ def test_value_table_lists_every_philosophical_value() -> None:
 		for member in value_type:
 			assert str(member) in table
 			assert member.to_core().name in table
+
+
+def test_localized_value_tables_gloss_and_translate_meanings() -> None:
+	english = render_value_table()
+	zh = render_value_table("zh-CN")
+	es = render_value_table("es-419")
+	assert "| 类型 | 判断 | 核心 | 含义 |" in zh
+	assert "| Tipo | Veredicto | Núcleo | Significado |" in es
+	assert "Continent（自制）" in zh
+	assert "Virtuous (virtuoso)" in es
+	assert "GOOD（善）" in zh
+	assert "GOOD (bueno)" in es
+	for line in english.splitlines()[2:]:
+		meaning = line.rsplit("|", 2)[1].strip()
+		assert meaning in MEANINGS["zh-CN"]
+		assert meaning in MEANINGS["es-419"]
+
+
+def test_labels_cover_every_model_and_verdict() -> None:
+	labels = LABELS["zh-CN"]
+	for model in (
+		"Kantian",
+		"Utilitarian",
+		"Aristotelian",
+		"Contractualist",
+		"Rossian",
+		"Nietzschean",
+		"Ethics of Care",
+		"Rawlsian",
+	):
+		assert model in labels["models"]
+	for verdict in (
+		"Permissible",
+		"Impermissible",
+		"Virtuous",
+		"Vicious",
+		"Continent",
+		"Incontinent",
+		"Caring",
+		"Uncaring",
+		"Neutral",
+		"Just",
+		"Unjust",
+		"Conflicting",
+		"Master Good",
+		"Master Bad",
+		"Slave Good",
+		"Slave Bad",
+	):
+		assert verdict in labels["verdicts"]
+	assert '"Continent": "自制"' in render_labels_yaml()
 
 
 def test_case_inventory_uses_public_cases_and_excludes_suicide() -> None:

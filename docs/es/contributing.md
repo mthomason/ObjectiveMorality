@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Contribuir"
 description: "Configura el proyecto, ejecuta las verificaciones y contribuye con un caso, un motor o una corrección de documentación."
 permalink: /es/contributing/
@@ -36,6 +38,7 @@ python3 -m morals
 - **Un caso.** Agrega un `MoralContext`, un archivo JSON o una comparación. Consulta [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}).
 - **Un motor.** Agrega una tradición con un tipo de veredicto, una regla, pruebas y documentación. Consulta [Agregar un framework]({{ '/es/guides/add-a-framework/' | relative_url }}).
 - **Documentación.** Corrige una explicación, agrega un ejemplo o mejora un caso resuelto. Cada ejemplo ejecutable debe estar registrado en `docs/assets/examples/` y cubierto por una prueba.
+- **Una traducción.** Mantén las réplicas en chino simplificado y español alineadas con el inglés, guarda las traducciones del README en `translations/` y actualiza las etiquetas generadas y los bloques del README con `python3 -m scripts.generate_docs`.
 - **Una prueba.** Agrega un caso de regresión, una prueba de ida y vuelta o una verificación de consistencia.
 - **Una revisión filosófica.** Cuestiona un peso, una premisa o un indicador indirecto. Abre un issue con el caso y la lectura en la que se apoya.
 

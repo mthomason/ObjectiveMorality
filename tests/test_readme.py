@@ -9,6 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 
+def test_readme_links_the_translations() -> None:
+	assert "[简体中文](translations/README.zh-CN.md)" in README
+	assert "[Español](translations/README.es.md)" in README
+
+
 def test_readme_has_generated_blocks() -> None:
 	assert "<!-- BEGIN GENERATED: trolley -->" in README
 	assert "<!-- END GENERATED: trolley -->" in README

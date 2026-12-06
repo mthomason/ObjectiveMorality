@@ -1,6 +1,6 @@
 ---
 layout: landing
-title: "Objective Morality"
+title: "Objective Morality — An ethics engine for AI agents"
 description: "Compare eight ethical models on the trolley problem and see how an AI agent can use their judgments to check a proposed answer."
 permalink: /
 ---

@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "编写你的第一个伦理案例"
 description: "探索两个已解案例，改变一个前提，并解释为什么引擎的判断发生了变化。"
 permalink: /zh/write-a-case/

@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "伦理案例与模型判断"
 description: "在食物、诚实、慈善以及 AI 助手所做的决策上比较八种伦理模型。"
 permalink: /zh/cases/

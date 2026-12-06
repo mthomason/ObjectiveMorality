@@ -51,6 +51,12 @@ def test_head_has_author_metadata() -> None:
 	assert "Michael Thomason" in text
 
 
+def test_docs_build_runs_the_rendered_localization_check() -> None:
+	workflow = (ROOT / ".github" / "workflows" / "docs-build.yml").read_text(encoding="utf-8")
+	assert "python3 scripts/check_localized_site.py docs/_site" in workflow
+	assert "actions/jekyll-build-pages@v1" in workflow
+
+
 def test_styles_for_new_page_elements() -> None:
 	text = (DOCS / "assets" / "css" / "style.scss").read_text(encoding="utf-8")
 	for selector in (".next-steps", ".badge-row", ".callout", ".toc", ".footer-meta"):

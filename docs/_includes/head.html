@@ -3,12 +3,19 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Michael Thomason">
-  {%- seo -%}
-  <link rel="alternate" hreflang="en" href="{{ english_url | absolute_url }}">
-  <link rel="alternate" hreflang="zh-CN" href="{{ chinese_url | absolute_url }}">
-  <link rel="alternate" hreflang="es-419" href="{{ spanish_url | absolute_url }}">
-  <link rel="alternate" hreflang="es" href="{{ spanish_url | absolute_url }}">
-  <link rel="alternate" hreflang="x-default" href="{{ english_url | absolute_url }}">
+  <meta name="content-language" content="{{ page_lang }}">
+  <title>{{ browser_title | escape }}</title>
+  {%- capture seo_markup -%}{%- seo title=false -%}{%- endcapture -%}
+  {%- assign json_ld_language = '"inLanguage":"' | append: page_lang | append: '",' -%}
+  {%- assign json_ld_webpage = '"@type":"WebPage",' | append: json_ld_language -%}
+  {%- assign json_ld_website = '"@type":"WebSite",' | append: json_ld_language -%}
+  {%- assign seo_markup = seo_markup | replace_first: '"@type":"WebPage",', json_ld_webpage -%}
+  {%- assign seo_markup = seo_markup | replace_first: '"@type":"WebSite",', json_ld_website -%}
+  {{ seo_markup }}
+  {% if english_match %}<link rel="alternate" hreflang="en" href="{{ english_url | absolute_url }}">{% endif %}
+  {% if chinese_match %}<link rel="alternate" hreflang="zh-CN" href="{{ chinese_url | absolute_url }}">{% endif %}
+  {% if spanish_match %}<link rel="alternate" hreflang="es" href="{{ spanish_url | absolute_url }}">{% endif %}
+  {% if english_match %}<link rel="alternate" hreflang="x-default" href="{{ english_url | absolute_url }}">{% endif %}
   {%- assign seo_description = page.description | default: site.description -%}
   {%- if seo_description -%}
   <meta name="twitter:description" content="{{ seo_description | strip | escape }}">

@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Licencia"
 description: "Objective Morality usa la licencia MIT en adelante, con la concesión anterior de Unlicense preservada."
 permalink: /es/license/

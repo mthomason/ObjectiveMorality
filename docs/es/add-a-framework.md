@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Agregar un framework"
 description: "Implementa un motor moral nuevo, dale un tipo de veredicto y regístralo en un ejecutor."
 permalink: /es/guides/add-a-framework/

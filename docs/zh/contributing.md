@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "参与贡献"
 description: "设置项目、运行检查，并贡献一个案例、一个引擎或一处文档修复。"
 permalink: /zh/contributing/
@@ -36,6 +38,7 @@ python3 -m morals
 - **一个案例。** 添加一个 `MoralContext`、一个 JSON 文件或一项比较。参见[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})。
 - **一个引擎。** 添加一个传统，包括判断类型、规则、测试和文档。参见[添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})。
 - **文档。** 修正解释、添加示例或改进一个已解案例。每个可运行示例都必须检入 `docs/assets/examples/` 下，并由测试覆盖。
+- **一处翻译。** 让简体中文和西班牙语镜像与英文保持一致，把 README 翻译放在 `translations/` 中，并用 `python3 -m scripts.generate_docs` 刷新生成的标签和 README 区块。
 - **一个测试。** 添加回归案例、往返测试或一致性检查。
 - **一次哲学审查。** 质疑一个权重、一个前提或一个代理指标。提交一个 issue，附上案例及其依赖的阅读材料。
 

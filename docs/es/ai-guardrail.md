@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: es-419
+locale: es_419
 title: "Integra el motor"
 description: "Usa Objective Morality como guardrail de autorización (control de seguridad) con un registro de auditoría reproducible."
 permalink: /es/guides/ai-guardrail/

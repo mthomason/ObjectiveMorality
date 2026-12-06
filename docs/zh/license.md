@@ -1,5 +1,7 @@
 ---
 layout: landing
+lang: zh-CN
+locale: zh_CN
 title: "许可证"
 description: "Objective Morality 今后采用 MIT 许可证，并保留此前的 Unlicense 授权。"
 permalink: /zh/license/
