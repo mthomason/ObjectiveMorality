@@ -9,6 +9,16 @@ Import from the package root. The module layout under ``philosophy/``,
 """
 
 from ._version import __version__
+from .adapters.results import (
+	RESULT_SCHEMA_VERSION,
+	build_result_document,
+	verdict_summary,
+)
+from .adapters.schema import (
+	INPUT_SCHEMA_VERSION,
+	build_case_schema,
+	validate_case,
+)
 from .adapters.serialization import (
 	MoralContextManager,
 	context_from_json,
@@ -26,6 +36,7 @@ from .application.guardrail import (
 	replay_audit,
 	replay_audit_file,
 )
+from .data.cases import bundled_case_names, load_bundled_case
 from .philosophy import (
 	Agent,
 	AgentType,
@@ -108,10 +119,19 @@ __all__ = [
 	"RawlsianEngine",
 	"RossianEngine",
 	"UtilitarianEngine",
-	# Serialization
+	# Serialization and structured results
 	"MoralContextManager",
 	"context_from_json",
 	"context_to_json",
+	"INPUT_SCHEMA_VERSION",
+	"RESULT_SCHEMA_VERSION",
+	"build_case_schema",
+	"build_result_document",
+	"validate_case",
+	"verdict_summary",
+	# Bundled case data
+	"bundled_case_names",
+	"load_bundled_case",
 	# Provider policy and replay
 	"POLICY_VERSION",
 	"AuditRecord",

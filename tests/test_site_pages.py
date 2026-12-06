@@ -36,6 +36,15 @@ def test_reference_covers_every_part() -> None:
 	assert "generated/case-inventory.md" in text
 
 
+def test_cli_guide_uses_every_example() -> None:
+	text = _read("cli.md")
+	assert "permalink: /guides/cli/" in text
+	assert "assets/examples/cli_run.py" in text
+	assert "generated/cli-run-output.md" in text
+	for command in ("morals run", "morals validate", "morals schema", "morals cases"):
+		assert command in text
+
+
 def test_add_a_case_guide_uses_every_example() -> None:
 	text = _read("add-a-case.md")
 	assert "permalink: /guides/add-a-case/" in text

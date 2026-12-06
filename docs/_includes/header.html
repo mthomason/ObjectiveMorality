@@ -15,6 +15,7 @@
     <nav class="site-nav" aria-label="{{ ui.primary_nav | escape }}">
       <a href="{{ cases_url | relative_url }}"{% if page.url == cases_url %} aria-current="page"{% endif %}>{{ ui.cases }}</a>
       <a href="{{ write_a_case_url | relative_url }}"{% if page.url == write_a_case_url %} aria-current="page"{% endif %}>{{ ui.write_a_case }}</a>
+      <a href="{{ cli_url | relative_url }}"{% if page.url == cli_url %} aria-current="page"{% endif %}>{{ ui.cli }}</a>
       <a href="{{ reference_url | relative_url }}"{% if page.url == reference_url %} aria-current="page"{% endif %}>{{ ui.reference }}</a>
       <a href="{{ roadmap_url | relative_url }}"{% if page.url == roadmap_url %} aria-current="page"{% endif %}>{{ ui.roadmap }}</a>
     </nav>

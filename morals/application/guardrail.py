@@ -15,6 +15,7 @@ from enum import Enum
 from typing import Any
 
 from .._version import __version__
+from ..adapters.results import verdict_summary
 from ..adapters.revision import engine_revision
 from ..philosophy.engine import EngineResult
 from ..philosophy.premises import MoralContext
@@ -203,17 +204,6 @@ class AuditRecord:
 			return cls.from_dict(json.load(file))
 
 
-def _verdict_summary(results: dict[str, EngineResult]) -> dict[str, dict[str, str]]:
-	return {
-		name: {
-			"value": result["value_str"],
-			"core": result["core"].name,
-			"quality": result["quality"],
-		}
-		for name, result in results.items()
-	}
-
-
 def build_audit_record(
 	request_id: str,
 	timestamp: str,
@@ -231,7 +221,7 @@ def build_audit_record(
 		policy_version=POLICY_VERSION,
 		authorization=evidence,
 		premises=context.to_dict(),
-		verdicts=_verdict_summary(results),
+		verdicts=verdict_summary(results),
 		decision=decision,
 	)
 
@@ -274,7 +264,7 @@ def replay_audit(record: AuditRecord) -> ReplayReport:
 	"""Re-run a saved record and compare verdicts, decision, and versions."""
 	context = MoralContext.from_dict(record.premises)
 	results = MoralEngineRunner().run_engines(record.request_id, context)
-	actual_verdicts = _verdict_summary(results)
+	actual_verdicts = verdict_summary(results)
 
 	verdict_differences: list[str] = []
 	for engine in sorted(set(record.verdicts) | set(actual_verdicts)):

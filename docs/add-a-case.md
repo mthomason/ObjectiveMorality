@@ -113,10 +113,10 @@ The CLI demo in `morals/cli/demo.py` runs the cases explicitly listed there. To 
 1. Construct the context in `main()`.
 2. Call `engine_runner.run_engines("your_case", context)` with a unique name.
 3. Add `display_results("your_case", context, results)` from `morals.cli.render` beside the other display calls.
-4. Put the same premises in `moral_data/your_case.json` if the case should be reusable.
+4. Put the same premises in `morals/data/cases/your_case.json` so `morals run --case your_case` can load it, and add the name to `BUNDLED_CASES` in `morals/data/catalog.py`.
 5. Add a test that runs the case and pins its verdicts.
 
-If the case belongs in the public gallery, add it to `PUBLIC_GALLERY_CASES` in `scripts/case_catalog.py` and run `python3 -m scripts.generate_docs`. Public selection is deliberate; the `suicide` case stays bundled but is not public.
+If the case belongs in the public gallery, add it to `PUBLIC_GALLERY_CASES` in `morals/data/catalog.py` and run `python3 -m scripts.generate_docs`. Public selection is deliberate; the `suicide` case stays bundled but is not public and cannot be loaded by name with `--case`.
 
 ## Checklist
 

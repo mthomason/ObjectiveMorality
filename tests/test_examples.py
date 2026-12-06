@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from morals import load_bundled_case
+
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "docs" / "assets" / "examples"
 
@@ -45,6 +47,13 @@ EXPECTED = {
 		"Outbox: ['RPT-001']",
 		"Saved audit: report_audit.json",
 	),
+	"cli_run.py": (
+		"Validate: trolley_switch: valid",
+		"Validate exit code: 0",
+		"Run exit code: 0",
+		"Result schema: 1",
+		"Kantian core: GOOD",
+	),
 }
 
 
@@ -69,7 +78,6 @@ def _run(script: str, target: Path) -> str:
 def test_every_example_runs_from_a_folder_with_spaces(tmp_path: Path) -> None:
 	target = tmp_path / "a project folder with spaces"
 	shutil.copytree(EXAMPLES, target, ignore=shutil.ignore_patterns("__pycache__"))
-	shutil.copytree(ROOT / "moral_data", target / "moral_data")
 
 	outputs = {script: _run(script, target) for script in EXPECTED}
 	for script, lines in EXPECTED.items():
@@ -85,8 +93,7 @@ def test_study_case_saves_the_public_library_case(tmp_path: Path) -> None:
 	saved = json.loads(
 		(target / "moral_data" / "my_library_shift.json").read_text(encoding="utf-8")
 	)
-	public = json.loads((ROOT / "moral_data" / "library_shift.json").read_text(encoding="utf-8"))
-	assert saved == public
+	assert saved == load_bundled_case("library_shift").to_dict()
 
 
 def test_released_shift_saves_the_public_released_case(tmp_path: Path) -> None:
@@ -96,7 +103,4 @@ def test_released_shift_saves_the_public_released_case(tmp_path: Path) -> None:
 	saved = json.loads(
 		(target / "moral_data" / "my_released_shift.json").read_text(encoding="utf-8")
 	)
-	public = json.loads(
-		(ROOT / "moral_data" / "library_shift_released.json").read_text(encoding="utf-8")
-	)
-	assert saved == public
+	assert saved == load_bundled_case("library_shift_released").to_dict()

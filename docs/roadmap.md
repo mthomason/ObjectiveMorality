@@ -18,7 +18,9 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Typed `MoralContext` and nested dataclasses | Explicit, validated premises instead of loose dictionaries |
 | Eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
-| CLI demo | `python3 -m morals` runs nine selected cases |
+| One-shot CLI | `morals` runs `demo`, `run`, `validate`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
+| Versioned contracts | A JSON Schema for inputs and a versioned JSON result document, reusable outside the CLI |
+| Packaged bundled cases | The 15 case files ship in the wheel; `morals run --case NAME` works without a checkout |
 | Generated data | Trolley table, gallery data, enum/value/case inventories, and example output |
 | Beginner guide | Two browser-only worked cases, then the typed Python path |
 | Light/dark documentation site | Readable code and prose in both themes |
@@ -32,18 +34,6 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 ## Next
 
 These are the highest-value additions that are not in the current branch. Each entry says what it would take and why it matters.
-
-### A formal JSON Schema
-
-**What it would take:** publish a versioned schema for `MoralContext` and `AuditRecord`, validate it in tests, and link it from the tool-definition sketch.
-
-**Why it matters:** an AI provider can validate inputs before calling the engine and can pin the schema version in an integration.
-
-### Markdown export
-
-**What it would take:** a formatter that turns an `EngineResult` dictionary and its context into a Markdown report, with a test that runs it on a bundled case.
-
-**Why it matters:** a teacher or reviewer can paste a reproducible report into a paper or an incident review.
 
 ### A resolution or guidance engine
 

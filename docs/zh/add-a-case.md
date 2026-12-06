@@ -115,10 +115,10 @@ JSON 规则：
 1. 在 `main()` 中构造上下文。
 2. 用唯一的名称调用 `engine_runner.run_engines("your_case", context)`。
 3. 在其他显示调用旁边添加来自 `morals.cli.render` 的 `display_results("your_case", context, results)`。
-4. 如果案例应当可复用，把相同的前提放进 `moral_data/your_case.json`。
+4. 如果案例应当可复用，把相同的前提放进 `morals/data/cases/your_case.json`，以便 `morals run --case your_case` 能加载它，并把名称加入 `morals/data/catalog.py` 中的 `BUNDLED_CASES`。
 5. 添加一个运行该案例并固定其判断的测试。
 
-如果案例属于公开图库，把它加入 `scripts/case_catalog.py` 中的 `PUBLIC_GALLERY_CASES`，并运行 `python3 -m scripts.generate_docs`。公开选择是有意为之；`suicide` 案例保持捆绑，但不公开。
+如果案例属于公开图库，把它加入 `morals/data/catalog.py` 中的 `PUBLIC_GALLERY_CASES`，并运行 `python3 -m scripts.generate_docs`。公开选择是有意为之；`suicide` 案例保持捆绑，但不公开，也无法用 `--case` 按名称加载。
 
 ## 检查清单
 

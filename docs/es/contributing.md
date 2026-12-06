@@ -27,10 +27,11 @@ python3 -m pytest
 python3 -m scripts.generate_docs --check
 ```
 
-Ejecuta la demostración para confirmar la instalación:
+Ejecuta la demostración y la ayuda de la CLI para confirmar la instalación:
 
 ```sh
-python3 -m morals
+morals demo
+morals --help
 ```
 
 ## En qué trabajar

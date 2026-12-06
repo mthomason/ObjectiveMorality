@@ -32,7 +32,7 @@ También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa
 <a id="trolley"></a>
 ## ¿Tirarías de la palanca? ¿Empujarías a la persona?
 
-Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca lo desvía a una vía donde muere una persona. En un segundo escenario, la única forma de detenerlo es empujar a alguien desde un puente peatonal. En ambos casos viven cinco personas y muere una. Así evalúa el motor el [caso de la palanca](../moral_data/trolley_switch.json) y el [caso del puente](../moral_data/trolley_fat_man.json) incluidos en el repositorio.
+Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca lo desvía a una vía donde muere una persona. En un segundo escenario, la única forma de detenerlo es empujar a alguien desde un puente peatonal. En ambos casos viven cinco personas y muere una. Así evalúa el motor el [caso de la palanca](../morals/data/cases/trolley_switch.json) y el [caso del puente](../morals/data/cases/trolley_fat_man.json) incluidos en el repositorio.
 
 <!-- BEGIN GENERATED: trolley -->
 | Modelo | Tirar de la palanca | Empujar a la persona |
@@ -55,10 +55,20 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 Clona o descarga este repositorio y ejecuta la demostración desde su raíz con Python 3.9 o posterior. Solo usa la biblioteca estándar.
 
 ```sh
-python3 -m morals
+python3 -m morals demo
 ```
 
 La demostración ejecuta nueve casos seleccionados e imprime las premisas, los veredictos de los marcos, sus agrupaciones más amplias de bueno/malo/neutral y un informe de tensiones seleccionadas entre motores. El repositorio incluye 15 casos; los otros seis se usan en las pruebas y en la galería curada. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso.
+
+El mismo comando `morals` evalúa un caso y ofrece una interfaz legible por máquina. Ejecuta `python3 -m morals --help` para ver la lista de comandos, o prueba:
+
+```sh
+python3 -m morals cases
+python3 -m morals run --case trolley_switch
+python3 -m morals schema
+```
+
+Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la salida JSON, el esquema de entrada y los códigos de salida.
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético
@@ -165,7 +175,7 @@ python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-El paso de copia es necesario porque el script carga `moral_data` junto a sí mismo y escribe `report_audit.json` allí.
+El paso de copia pone el script junto al paquete `morals` para que una copia limpia pueda importarlo sin instalarlo, y el script escribe `report_audit.json` en esa misma carpeta. Los casos incluidos se cargan desde el paquete, así que no se necesita una carpeta `moral_data`.
 
 <a id="framework-reference"></a>
 ## Referencia de marcos

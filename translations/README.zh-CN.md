@@ -32,7 +32,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="trolley"></a>
 ## 你会拉动拉杆吗？你会推下那个人吗？
 
-一辆失控的电车正朝五个人驶去。拉动拉杆会把它引到一条会撞死一个人的轨道上。在第二个情景中，唯一能阻止它的办法是把一个人从天桥上推下去。两种情况下都是五个人活下来、一个人死亡。以下是引擎对仓库自带的[拉杆案例](../moral_data/trolley_switch.json)和[天桥案例](../moral_data/trolley_fat_man.json)的评估。
+一辆失控的电车正朝五个人驶去。拉动拉杆会把它引到一条会撞死一个人的轨道上。在第二个情景中，唯一能阻止它的办法是把一个人从天桥上推下去。两种情况下都是五个人活下来、一个人死亡。以下是引擎对仓库自带的[拉杆案例](../morals/data/cases/trolley_switch.json)和[天桥案例](../morals/data/cases/trolley_fat_man.json)的评估。
 
 <!-- BEGIN GENERATED: trolley -->
 | 模型 | 拉动拉杆 | 推下那个人 |
@@ -55,10 +55,20 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 克隆或下载本仓库，然后在仓库根目录用 Python 3.9 或更高版本运行演示。它只使用标准库。
 
 ```sh
-python3 -m morals
+python3 -m morals demo
 ```
 
 该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。仓库捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。
+
+同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
+
+```sh
+python3 -m morals cases
+python3 -m morals run --case trolley_switch
+python3 -m morals schema
+```
+
+不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖 JSON 输出、输入模式和退出码。
 
 <a id="make-a-case"></a>
 ## 编写一个伦理案例
@@ -165,7 +175,7 @@ python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-必须执行复制步骤，因为脚本会从自身所在位置加载 `moral_data`，并在那里写入 `report_audit.json`。
+复制步骤会把脚本放到 `morals` 包旁边，使全新检出副本无需安装即可导入；脚本会在同一文件夹写出 `report_audit.json`。捆绑案例从包中加载，因此不需要 `moral_data` 文件夹。
 
 <a id="framework-reference"></a>
 ## 框架参考

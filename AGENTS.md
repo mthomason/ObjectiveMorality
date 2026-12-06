@@ -34,7 +34,7 @@ When two versions are equally correct, choose the one a student can read aloud a
 2. **Type everything.** Every new or changed function, method, and data structure has annotations, including `-> None`. Use `dict[str, Any]` only at a JSON boundary. Add a `TypedDict` when a dictionary has a public shape.
 3. **Preserve the public API.** The public API is the set of names exported by `morals/__init__.py`. Module paths below the package root are internal and may change between releases. Engine registry keys, `value_str` labels, JSON field names, enum member names, CLI output sections, and URLs are compatibility promises. Add fields with defaults; do not rename existing ones.
 4. **Do not change a verdict silently.** `tests/fixtures/bundled_verdicts_before.json` pins every bundled case. If a change intentionally alters a verdict, update the fixture in the same commit, add a test for the new behavior, and explain the reason in the pull request.
-5. **Public case selection is deliberate.** `scripts/case_catalog.py` lists `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES`. The `suicide` case stays bundled for regression and the CLI but is excluded from every public inventory and gallery. Never switch a public surface to a directory glob.
+5. **Public case selection is deliberate.** `morals/data/catalog.py` lists `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES`. The `suicide` case stays bundled for regression and the demo but is excluded from every public inventory, gallery, and the CLI's `cases` command. Never switch a public surface to a directory glob.
 6. **Every documented example runs.** Runnable examples live in `docs/assets/examples/`, are included by reference, are executed by `scripts.generate_docs`, and are tested. Inline fragments that are not complete are labeled as fragments. Do not add a runnable example outside that directory.
 7. **License history.** Current and future versions are MIT with a Michael Thomason copyright notice. `LICENSE-UNLICENSE` preserves the earlier public-domain grant. Keep both files and the SPDX MIT header on every Python file.
 8. **Lint locally, test in CI.** Run `python3 -m scripts.check` before opening a pull request. CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. There is **no lint in CI**.
@@ -73,10 +73,14 @@ a philosophy student.
 - `morals/philosophy/runner.py` — runs the eight engines, consistency checks.
 - `morals/application/guardrail.py` — authorization policy, audit record, replay.
 - `morals/adapters/serialization.py` — JSON save/load manager.
+- `morals/adapters/schema.py` — JSON Schema for a case input, and `validate_case`.
+- `morals/adapters/results.py` — versioned structured result document.
 - `morals/adapters/revision.py` — SHA-256 engine source revision.
-- `morals/cli/demo.py` — nine-case CLI demo; `render.py` — its output.
-- `moral_data/` — bundled JSON cases.
-- `scripts/` — generators, catalog, checks, replay CLI.
+- `morals/data/catalog.py` — the explicit `BUNDLED_CASES` and public case tuples.
+- `morals/data/cases/` — the 15 bundled case JSON files, shipped as package data.
+- `morals/cli/main.py` — one-shot CLI; `reporting.py` — its presentation.
+- `morals/cli/demo.py` — nine-case demo; `render.py` — its output.
+- `scripts/` — generators, checks, and the replay CLI.
 - `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`.
 - `translations/` — Simplified Chinese and Spanish READMEs. Their generated blocks are maintained by `scripts.generate_docs`.
 - `tests/` — pytest suite and the pre-change verdict fixture.
@@ -87,7 +91,13 @@ The full architecture is in `docs/reference.md`.
 ## Commands
 
 ```sh
-python3 -m morals                     # run the demo
+morals --help                         # discover the commands
+morals demo                           # run the original nine-case demo
+morals run --case trolley_switch      # evaluate one bundled case
+morals validate --case trolley_switch # validate inputs without evaluating
+morals schema                         # print the case-input JSON Schema
+morals replay FILE                    # replay an audit record
+morals cases                          # list the public bundled cases
 python3 -m pytest                     # run the tests
 python3 -m scripts.generate_docs      # refresh data, README blocks, examples, inventories
 python3 -m scripts.generate_docs --check  # fail if generated files are stale

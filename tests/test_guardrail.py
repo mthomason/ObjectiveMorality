@@ -12,10 +12,10 @@ from morals import (
 	AuditRecord,
 	AuthorizationEvidence,
 	AuthorizationStatus,
-	MoralContextManager,
 	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
+	load_bundled_case,
 	replay_audit,
 	replay_audit_file,
 )
@@ -42,7 +42,7 @@ def test_policy_outcomes() -> None:
 
 
 def test_audit_record_round_trip(tmp_path: Path) -> None:
-	context = MoralContextManager(ROOT / "moral_data").load_context("report_misaddressed")
+	context = load_bundled_case("report_misaddressed")
 	results = MoralEngineRunner().run_engines("report_misaddressed", context)
 	evidence = AuthorizationEvidence(
 		AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931"

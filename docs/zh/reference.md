@@ -65,16 +65,23 @@ ObjectiveMorality/
 │   │   └── traditions/            One file per ethical tradition
 │   ├── application/               Provider policy
 │   │   └── guardrail.py           Authorization policy, audit record, replay
-│   ├── adapters/                  Serialization and provenance
+│   ├── adapters/                  Serialization, schema, results, provenance
 │   │   ├── serialization.py       JSON save/load manager
+│   │   ├── schema.py              JSON Schema for a case input, validator
+│   │   ├── results.py             Versioned structured result document
 │   │   └── revision.py            Deterministic engine source hash
+│   ├── data/                      Bundled cases and the public catalog
+│   │   ├── catalog.py             BUNDLED_CASES, PUBLIC_GALLERY_CASES, ...
+│   │   ├── cases.py               load_bundled_case, bundled_case_names
+│   │   └── cases/                 The 15 bundled case JSON files
 │   ├── cli/                       Command-line surfaces
-│   │   ├── demo.py                Nine-case demo
-│   │   └── render.py              Human-readable output
+│   │   ├── main.py                One-shot CLI: arguments and dispatch
+│   │   ├── reporting.py           Text, Markdown, and JSON presentation
+│   │   ├── demo.py                Nine-case demo (`morals demo`)
+│   │   └── render.py              Human-readable demo output
 │   ├── __main__.py                `python3 -m morals`
 │   └── py.typed                   Typed-package marker
-├── moral_data/                    Bundled JSON cases
-├── scripts/                       Generators, checks, replay CLI, case catalog
+├── scripts/                       Generators, checks, and the replay CLI
 ├── docs/                          Jekyll site
 ├── tests/                         Pytest suite and regression fixtures
 ├── AGENTS.md                      Engineering standards for humans and agents
@@ -175,6 +182,8 @@ print(manager.context_exists("library_shift"))
 ```
 
 `from_dict` 中除 `Consequences.individual_impact` 外所有键都是必需的，后者默认为 `{}`。在 JSON 中，枚举名称是区分大小写的字符串。
+
+15 个捆绑案例随包发布在 `morals/data/cases/` 中，因此无论当前工作目录如何，都能从已安装的 wheel 加载。`load_bundled_case(name)` 返回一个 `MoralContext`，`bundled_case_names()` 列出它们。`MoralContextManager` 仍用于可写目录：演示和示例会写入它们在运行时创建的 `moral_data` 文件夹。
 
 ## 枚举 {#enums}
 
@@ -416,21 +425,72 @@ JSON 规则：
 
 ## CLI {#cli}
 
-从仓库根目录：
+`morals` 命令是同一个引擎的一次性接口。已安装的控制台脚本和 `python3 -m morals` 行为完全相同，且都不进行交互。
 
 ```sh
-python3 -m morals
+morals --help
+morals --version          # 0.3.0
 ```
 
-CLI 不接受参数。它运行 `morals/cli/demo.py` 中定义的九个选定案例（仓库捆绑了 15 个），并打印：
+不带参数时，`morals` 打印帮助并以 0 退出。它不会运行演示；请使用 `morals demo`。
 
-- `CONTEXT`：每个案例的前提。
-- `QUICK CONSENSUS`：按 `GOOD`、`BAD` 和 `NEUTRAL` 分组的引擎。
-- `DETAILED ANALYSIS`：每个引擎的判断、含义和核心值。
-- `CORE MORAL VALUE MAPPING`：哪些引擎共享每个核心值。
-- `CROSS-ENGINE CONSISTENCY REPORT`：任何已记录的张力。
+| 命令 | 作用 |
+| --- | --- |
+| `morals demo` | 运行最初的九个演示案例（文本）。 |
+| `morals run INPUT` | 评估一个案例。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
+| `morals validate INPUT` | 仅验证输入，不进行评估。 |
+| `morals schema` | 打印案例输入的 JSON Schema。 |
+| `morals replay FILE` | 重放并验证保存的审计记录。 |
+| `morals engines` | 列出八个引擎及其判断值。 |
+| `morals cases` | 列出公开的捆绑案例。 |
 
-要把案例加入演示，请遵循 `morals/cli/demo.py` 中的模式：构造上下文，用唯一的名称调用 `run_engines`，添加来自 `morals.cli.render` 的 `display_results` 调用，并让 `moral_data` 中的 JSON 文件保持同步。
+`run` 和 `validate` 需要恰好一个输入源。缺少输入是用法错误（退出 2），而不是等待标准输入；请用 `-` 显式读取标准输入。
+
+```sh
+morals run --case trolley_switch
+morals run case.json --format json
+morals validate --case trolley_switch
+cat case.json | morals run -o result.md --format markdown
+morals run --case trolley_switch --format json --output result.json
+```
+
+每个产生输出的命令都接受 `-o/--output FILE`；默认写入标准输出。`run`、`validate`、`replay`、`engines` 和 `cases` 接受 `-f/--format`。`run`、`replay`、`engines` 和 `cases` 支持 `text`、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。若输出文件解析后与命令自身的输入文件相同，则会被拒绝。
+
+### 结果契约（带版本） {#result-contract}
+
+`run --format json` 写出一个文档。`schema_version` 是结果契约的版本，与包版本相互独立。
+
+```json
+{
+  "schema_version": "1",
+  "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
+  "engine": {"version": "0.3.0", "revision": "sha256 of the engine sources"},
+  "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
+  "consistency": []
+}
+```
+
+前提会被原样回显，因此文档可自包含以利复现。任何消费者都可以用 `morals.adapters.results` 中的 `build_result_document()` 构造它，判断键与审计记录使用的 `value`/`core`/`quality` 相同。
+
+### 输入模式（带版本） {#input-schema}
+
+`morals schema` 打印案例输入的 JSON Schema draft-07，由引擎的枚举和 dataclass 生成。`INPUT_SCHEMA_VERSION` 为该契约定版本，`$id` 指向 `.../schemas/case-input-v1.json`。AI 智能体可以读取该模式、构造案例并调用 `run`。
+
+CLI 验证器（`validate_case`）有意比 Python API 更严格：它拒绝未知对象键并一次性报告所有错误，而 `MoralContext.from_dict` 忽略未知键并在第一个错误处抛出。有一个差异无法避免：JSON Schema draft-07 将像 `4.0` 这样的整数值浮点数视为整数，但 dataclass 要求真正的 `int`，因此 `validate_case` 会通过最后的 dataclass 往返拒绝 `4.0`。
+
+### 退出码 {#exit-codes}
+
+| 代码 | 含义 |
+| --- | --- |
+| 0 | 成功：帮助、版本、演示、已完成的运行（任何判断）、有效案例、模式、匹配的重放、引擎、案例 |
+| 1 | 运行时错误：文件缺失或无法读取、JSON 无效、案例无效、重放不匹配、输出写入失败、输入/输出冲突 |
+| 2 | 用法错误：输入缺失或冲突、未知标志 |
+
+不利的道德判断不是失败。即使引擎返回不利判断，`run --case mass_surveillance` 仍以 0 退出。使用 `--format json` 时，运行时错误以 `{"error": "..."}` 写入标准错误；当案例验证失败时会附带 `"errors"` 列表。
+
+`morals cases` 列出精选的公开案例。`suicide` 案例为回归和演示保留在捆绑中，但从不列出，也无法用 `--case` 加载；它仍可从文件或通过 `morals demo` 运行。
+
+要把案例加入演示，请遵循 `morals/cli/demo.py` 中的模式：构造上下文，用唯一的名称调用 `run_engines`，添加来自 `morals.cli.render` 的 `display_results` 调用。可复用案例请加入 `morals/data/cases/` 和 `morals/data/catalog.py`。
 
 ## 脚本与生成的文档 {#scripts-and-generated-docs}
 
@@ -441,7 +501,7 @@ CLI 不接受参数。它运行 `morals/cli/demo.py` 中定义的九个选定案
 | `python3 -m scripts.generate_gallery` | 为精选图库刷新 `docs/_data/gallery.json`。 |
 | `python3 -m scripts.check` | 运行 ruff、ruff format 检查、mypy、pytest 以及 `generate_docs --check`。 |
 | `python3 -m scripts.replay_audit <file>` | 重放保存的审计记录，并比较判断、决策、包版本、引擎源代码修订和策略版本。仅当五项全部匹配时才以 0 退出。 |
-| `python3 -m scripts.case_catalog` | 不是命令；该模块保存明确的 `BUNDLED_CASES`、`PUBLIC_GALLERY_CASES` 和 `PUBLIC_HOMEPAGE_CASES` 元组。 |
+| `morals/data/catalog.py` | 不是命令；该模块保存明确的 `BUNDLED_CASES`、`PUBLIC_GALLERY_CASES` 和 `PUBLIC_HOMEPAGE_CASES` 元组。`scripts/case_catalog.py` 为旧导入重新导出它们。 |
 
 CI 在 Python 3.9、3.12 和 3.13 上运行 pytest 和 `generate_docs --check`。Lint 仅在本地运行；`scripts.check` 是本地关卡。
 
@@ -452,14 +512,16 @@ CI 在 Python 3.9、3.12 和 3.13 上运行 pytest 和 `generate_docs --check`�
 ```sh
 python3 -m pip install -e .
 python3 -m pip install -e ".[dev]"
-morals            # console script, same as python3 -m morals
+morals --help     # console script, same as python3 -m morals
 ```
 
-公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数，以及 `context_from_json` / `context_to_json`。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
+公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `validate_case`、`build_result_document` / `verdict_summary`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` 常量。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
 
 `morals.__version__` 是包版本。它声明在 `morals/_version.py` 和 `pyproject.toml` 中；发布时请同时更新两者。`morals/py.typed` 标记该包为类型化包。
 
 0.2.0 移除了 `MoralContext.to_json` 和 `MoralContext.from_json` 便捷方法。请使用 `context_to_json` / `context_from_json` 处理单个文件，或使用 `MoralContextManager` 处理数据目录。JSON 字段名和文件格式不变。
+
+0.3.0 将控制台脚本变为一次性 CLI。不带参数的 `morals` 现在打印帮助，而不是运行演示；九个案例请使用 `morals demo`。捆绑案例从 `moral_data/` 移入包内的 `morals/data/cases/`，因此随 wheel 发布；`moral_data/` 现在是演示和示例在运行时创建的可写目录。判断、JSON 案例格式和审计记录格式不变。
 
 ## 扩展点 {#extension-points}
 

@@ -6,6 +6,7 @@
 import json
 from pathlib import Path
 
+from morals import bundled_case_names
 from scripts.case_catalog import (
 	BUNDLED_CASES,
 	PUBLIC_CASES,
@@ -16,9 +17,8 @@ from scripts.case_catalog import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_bundled_cases_match_the_data_directory() -> None:
-	files = tuple(sorted(path.stem for path in (ROOT / "moral_data").glob("*.json")))
-	assert files == BUNDLED_CASES
+def test_bundled_cases_match_the_packaged_files() -> None:
+	assert tuple(bundled_case_names()) == BUNDLED_CASES
 
 
 def test_suicide_is_bundled_but_never_public() -> None:
@@ -29,9 +29,10 @@ def test_suicide_is_bundled_but_never_public() -> None:
 
 
 def test_every_public_case_exists_and_is_bundled() -> None:
+	bundled = bundled_case_names()
 	for name in PUBLIC_CASES:
 		assert name in BUNDLED_CASES
-		assert (ROOT / "moral_data" / f"{name}.json").is_file()
+		assert name in bundled
 
 
 def test_public_cases_are_the_deduplicated_union() -> None:

@@ -263,6 +263,7 @@ def check_page(
 	for label, key, path_part in (
 		(ui[locale]["cases"], "cases", "/cases/"),
 		(ui[locale]["write_a_case"], "write_a_case", "/write-a-case/"),
+		(ui[locale]["cli"], "cli", "/guides/cli/"),
 		(ui[locale]["reference"], "reference", "/reference/"),
 		(ui[locale]["roadmap"], "roadmap", "/roadmap/"),
 	):

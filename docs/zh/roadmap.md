@@ -20,7 +20,9 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 类型化的 `MoralContext` 与嵌套数据类 | 明确、经过校验的前提，而不是松散的字典 |
 | 八种引擎 | Kantian、Utilitarian、Aristotelian、Contractualist、Rossian、Nietzschean、Ethics of Care、Rawlsian |
 | JSON 往返 | 保存一个案例，重新加载，并复现比较 |
-| CLI 演示 | `python3 -m morals` 运行九个选定案例 |
+| 一次性 CLI | `morals` 运行 `demo`、`run`、`validate`、`schema`、`replay`、`engines` 和 `cases`；无参数时打印帮助 |
+| 带版本的契约 | 输入 JSON Schema 和带版本的 JSON 结果文档，可在 CLI 之外复用 |
+| 打包的捆绑案例 | 15 个案例文件随 wheel 发布；`morals run --case NAME` 无需检出即可运行 |
 | 生成的数据 | 电车表格、图库数据、枚举/判断/案例清单以及示例输出 |
 | 初学者指南 | 两个仅在浏览器中完成的已解案例，然后是类型化 Python 路径 |
 | 亮色/暗色文档站点 | 两种主题下都可读的代码和正文 |
@@ -34,18 +36,6 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 ## 后续
 
 这些是当前分支中没有的最高价值增补。每个条目说明需要什么以及为什么重要。
-
-### 正式的 JSON Schema
-
-**需要什么：** 为 `MoralContext` 和 `AuditRecord` 发布带版本的 schema，在测试中校验它，并从工具定义草图中链接到它。
-
-**为什么重要：** AI 提供方可以在调用引擎前校验输入，并可在集成中固定 schema 版本。
-
-### Markdown 导出
-
-**需要什么：** 一个格式化器，把 `EngineResult` 字典及其上下文转换为 Markdown 报告，并有一个在捆绑案例上运行它的测试。
-
-**为什么重要：** 教师或审查者可以把可复现的报告粘贴到论文或事件复盘里。
 
 ### 裁决或指导引擎
 

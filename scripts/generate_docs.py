@@ -21,7 +21,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Final, Optional
 
-from morals import MoralContextManager, MoralValue, PhilosophicalMoralValue
+from morals import MoralValue, PhilosophicalMoralValue, load_bundled_case
 from morals.philosophy import premises
 from morals.philosophy.base import MoralEnumBase
 from scripts.case_catalog import PUBLIC_CASES
@@ -42,6 +42,7 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("add_case_json", "add-case-json-output"),
 	("add_framework", "add-framework-output"),
 	("guardrail", "guardrail-output"),
+	("cli_run", "cli-run-output"),
 )
 
 
@@ -169,12 +170,11 @@ def render_labels_yaml() -> str:
 
 def render_case_inventory() -> str:
 	"""Render the curated public cases, never the private regression cases."""
-	manager = MoralContextManager(ROOT / "moral_data")
 	lines = ["| Case | Premises | JSON |", "| --- | --- | --- |"]
 	for name in PUBLIC_CASES:
-		context = manager.load_context(name)
+		context = load_bundled_case(name)
 		premises = context.action_description.replace("|", "\\|").replace("\n", " ")
-		url = f"https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/{name}.json"
+		url = f"https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases/{name}.json"
 		lines.append(f"| `{name}` | {premises} | [open]({url}) |")
 	return "\n".join(lines) + "\n"
 
@@ -194,7 +194,6 @@ def run_example(
 	try:
 		target = temp_dir / "examples"
 		shutil.copytree(EXAMPLES_DIR, target)
-		shutil.copytree(ROOT / "moral_data", target / "moral_data")
 		env = dict(os.environ)
 		env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
 		completed = subprocess.run(
@@ -234,7 +233,7 @@ def _readme_with_generated(
 	text = replace_marked_block(
 		text,
 		"trolley",
-		render_trolley_table(build_trolley_rows(ROOT), headers),
+		render_trolley_table(build_trolley_rows(), headers),
 	)
 	if "<!-- BEGIN GENERATED: first-case-code -->" in text:
 		code = (EXAMPLES_DIR / "study_case.py").read_text(encoding="utf-8")
@@ -251,10 +250,8 @@ def _readme_with_generated(
 def write_generated(check: bool) -> list[str]:
 	"""Generate every artifact; return the paths that changed or are stale."""
 	outputs: dict[Path, str] = {}
-	outputs[ROOT / "docs/_data/trolley.json"] = (
-		json.dumps(build_trolley_rows(ROOT), indent=2) + "\n"
-	)
-	outputs[ROOT / "docs/_data/gallery.json"] = json.dumps(build_gallery(ROOT), indent=2) + "\n"
+	outputs[ROOT / "docs/_data/trolley.json"] = json.dumps(build_trolley_rows(), indent=2) + "\n"
+	outputs[ROOT / "docs/_data/gallery.json"] = json.dumps(build_gallery(), indent=2) + "\n"
 	outputs[ROOT / "docs/_data/labels.yml"] = render_labels_yaml()
 	outputs[GENERATED_DIR / "enum-inventory.md"] = render_enum_inventory()
 	outputs[GENERATED_DIR / "value-table.md"] = render_value_table()

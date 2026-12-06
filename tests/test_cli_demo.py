@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The demo still runs every original case, in order, and saves the JSON example."""
+"""The demo still runs every original case, in order, and leaves the cwd alone."""
 
 from pathlib import Path
 
@@ -22,7 +22,7 @@ CASES = (
 )
 
 
-def test_demo_prints_every_case_in_order(
+def test_demo_prints_every_case_in_order_without_writing_files(
 	tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
 	monkeypatch.chdir(tmp_path)
@@ -30,4 +30,6 @@ def test_demo_prints_every_case_in_order(
 	output = capsys.readouterr().out
 	positions = [output.index(f"MORAL ANALYSIS: {case}") for case in CASES]
 	assert positions == sorted(positions)
-	assert (tmp_path / "moral_data" / "adultery.json").is_file()
+	# The JSON save/load round-trip happens in a temporary directory, so the demo
+	# gives the same verdicts regardless of files in the working directory.
+	assert not (tmp_path / "moral_data").exists()

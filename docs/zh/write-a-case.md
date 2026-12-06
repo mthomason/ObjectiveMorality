@@ -95,7 +95,7 @@ python3 released_shift.py
 完整的九案例演示是可选的：
 
 ```sh
-python3 -m morals
+python3 -m morals demo
 ```
 
 它会运行九个选定的案例，打印各项判断、善/恶/中性分组以及一致性报告。仓库捆绑了 15 个案例；演示只是其中一部分，并不是完整清单。你不需要它来跟随本指南。
@@ -141,7 +141,7 @@ python3 my_first_case.py
 
 #### 打开保存的 JSON
 
-程序会保存 `moral_data/my_library_shift.json`（或 `my_released_shift.json`）。文件包含你提供的相同前提，其形式可以被另一个程序加载。仓库中的 [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/library_shift.json) 具有相同的结构。[完整参考]({{ '/zh/reference/' | relative_url }})解释了每个字段，[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})则展示了完整的纯 JSON 路径。
+程序会保存 `moral_data/my_library_shift.json`（或 `my_released_shift.json`）。文件包含你提供的相同前提，其形式可以被另一个程序加载。仓库中的 [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases/library_shift.json) 具有相同的结构。[完整参考]({{ '/zh/reference/' | relative_url }})解释了每个字段，[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})则展示了完整的纯 JSON 路径。
 
 #### 把输出转化为论证
 

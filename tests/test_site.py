@@ -20,9 +20,15 @@ def test_homepage_has_two_prominent_next_steps() -> None:
 def test_header_links_every_public_section() -> None:
 	header = (DOCS / "_includes" / "header.html").read_text(encoding="utf-8")
 	layout = (DOCS / "_layouts" / "default.html").read_text(encoding="utf-8")
-	for path in ("/cases/", "/write-a-case/", "/reference/", "/roadmap/"):
+	for path in ("/cases/", "/write-a-case/", "/guides/cli/", "/reference/", "/roadmap/"):
 		assert path in layout
-	for name in ("cases_url", "write_a_case_url", "reference_url", "roadmap_url"):
+	for name in (
+		"cases_url",
+		"write_a_case_url",
+		"cli_url",
+		"reference_url",
+		"roadmap_url",
+	):
 		assert name in header
 
 
