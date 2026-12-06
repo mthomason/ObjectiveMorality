@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Run every checked-in documentation example from a copied project folder."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "docs" / "assets" / "examples"
+
+EXPECTED = {
+	"study_case.py": (
+		"Rossian: Impermissible",
+		"Comparison group: BAD",
+		"Saved: moral_data/my_library_shift.json",
+	),
+	"released_shift.py": (
+		"Rossian: Permissible",
+		"Comparison group: GOOD",
+		"Saved: moral_data/my_released_shift.json",
+	),
+	"add_case_simple.py": (
+		"Action: Returned a lost wallet with the cash still inside.",
+		"Rossian: Permissible (GOOD)",
+	),
+	"add_case_full.py": (
+		"Rossian: Permissible (GOOD)",
+		"Saved: moral_data/my_full_case.json",
+		"Reloaded verdicts match: True",
+	),
+	"add_case_json.py": ("Rossian: Permissible (GOOD)",),
+	"add_framework.py": ("Stoic: Indifferent (NEUTRAL)",),
+	"guardrail.py": (
+		"Authorized recipient (acct-1042): verified_authorized -> eligible; "
+		"delivered=True (Contractualist: Permissible)",
+		"Known unauthorized recipient (ext-9931): known_unauthorized -> blocked; "
+		"delivered=False (Contractualist: Impermissible)",
+		"Unknown recipient (new-contact@example.com): unknown -> review; "
+		"delivered=False (Contractualist: Permissible)",
+		"Outbox: ['RPT-001']",
+		"Saved audit: report_audit.json",
+	),
+}
+
+
+def _run(script: str, target: Path) -> str:
+	env = dict(os.environ)
+	env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+	completed = subprocess.run(
+		[sys.executable, script],
+		cwd=target,
+		env=env,
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	assert completed.returncode == 0, (
+		f"{script} failed with exit code {completed.returncode}:\n"
+		f"{completed.stdout}{completed.stderr}"
+	)
+	return completed.stdout
+
+
+def test_every_example_runs_from_a_folder_with_spaces(tmp_path: Path) -> None:
+	target = tmp_path / "a project folder with spaces"
+	shutil.copytree(EXAMPLES, target, ignore=shutil.ignore_patterns("__pycache__"))
+	shutil.copytree(ROOT / "moral_data", target / "moral_data")
+
+	outputs = {script: _run(script, target) for script in EXPECTED}
+	for script, lines in EXPECTED.items():
+		for line in lines:
+			assert line in outputs[script], f"{script}: missing {line!r}\n{outputs[script]}"
+	assert (target / "report_audit.json").is_file()
+
+
+def test_study_case_saves_the_public_library_case(tmp_path: Path) -> None:
+	target = tmp_path / "study case folder"
+	shutil.copytree(EXAMPLES, target, ignore=shutil.ignore_patterns("__pycache__"))
+	_run("study_case.py", target)
+	saved = json.loads(
+		(target / "moral_data" / "my_library_shift.json").read_text(encoding="utf-8")
+	)
+	public = json.loads((ROOT / "moral_data" / "library_shift.json").read_text(encoding="utf-8"))
+	assert saved == public
+
+
+def test_released_shift_saves_the_public_released_case(tmp_path: Path) -> None:
+	target = tmp_path / "released shift folder"
+	shutil.copytree(EXAMPLES, target, ignore=shutil.ignore_patterns("__pycache__"))
+	_run("released_shift.py", target)
+	saved = json.loads(
+		(target / "moral_data" / "my_released_shift.json").read_text(encoding="utf-8")
+	)
+	public = json.loads(
+		(ROOT / "moral_data" / "library_shift_released.json").read_text(encoding="utf-8")
+	)
+	assert saved == public

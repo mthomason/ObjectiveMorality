@@ -11,6 +11,31 @@ Imagine being asked to explain a consequential answer your company's AI gave som
 
 Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine.
 
+<p class="badge-row">
+  <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.9%2B-blue.svg" alt="Python 3.9 or later"></a>
+  <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/dependencies-none-brightgreen.svg" alt="No runtime dependencies"></a>
+  <a href="https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml"><img src="https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/mthomason/ObjectiveMorality"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="Pull requests welcome"></a>
+</p>
+
+<div class="next-steps">
+  <a href="{{ '/write-a-case/' | relative_url }}">
+    <strong>Make an ethics case</strong>
+    <span>Start with two worked cases in your browser, then write and run your own.</span>
+  </a>
+  <a href="{{ '/guides/ai-guardrail/' | relative_url }}">
+    <strong>Integrate the engine</strong>
+    <span>Check a consequential action, apply a release policy, and keep a replayable audit record.</span>
+  </a>
+</div>
+
+## Who it is for
+
+- **Students and teachers** — compare traditions on the same explicit premises, change one assumption, and explain the result.
+- **AI providers** — require a deterministic check before a consequential answer, apply your own policy, and keep an audit trail a reviewer can replay.
+- **Researchers** — inspect every rule, weight, and proxy, and test where independent traditions converge and diverge.
+
 <h2 id="trolley-comparison">Would you pull the lever? Would you push the person?</h2>
 
 A runaway trolley is about to kill five people. You can divert it onto a side track where it will kill one person. Now imagine the only way to stop it is to push someone from a footbridge. Five people live and one dies either way. Here are two of the engine’s judgments.
@@ -46,6 +71,8 @@ Suppose two students ask an AI tutor about the person on the bridge. One asks, *
 
 Now suppose you build that tutor. You could require it to consult Objective Morality whenever it answers an assigned ethics case. For the bridge exercise, your application already knows which case both students are discussing. It can load the same premises, run the engine, and give the tutor the resulting comparison before either student sees a reply. The tutor can address the concern each student raised while accounting for both judgments.
 
+The saved case is what the engine compares. Two differently worded user questions can reuse it. If the tutor rewrites the case description, it has changed part of the engine input: the Ethics of Care model reads care-related words such as help, protect, and support.
+
 ## How would a provider make the check mandatory?
 
 The provider decides which requests require review and what should happen when the models disagree. A prompt can instruct the assistant to consult the engine. To enforce the requirement, the application can run the check itself and release a reply only after applying the provider’s policy to the result. The engine supplies the comparison. The provider owns the policy and the answer its product sends.
@@ -57,7 +84,8 @@ In an open-ended conversation, someone still has to identify the action and supp
 Different traditions can give different reasons for reaching the same judgment. How often do they agree, and which assumptions make them diverge? This project makes that question testable within its eight models. You can inspect the rules, change a premise, and run the case again.
 
 <p class="action-links">
-  <a href="{{ '/write-a-case/' | relative_url }}">Write your first case</a>
   <a href="{{ '/cases/' | relative_url }}">Explore the cases</a>
-  <a href="https://github.com/mthomason/ObjectiveMorality#quick-start">Run the demo or call the engine</a>
+  <a href="{{ '/reference/' | relative_url }}">Full reference</a>
+  <a href="{{ '/roadmap/' | relative_url }}">Roadmap</a>
+  <a href="{{ '/contributing/' | relative_url }}">Contribute</a>
 </p>

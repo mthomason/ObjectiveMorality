@@ -1,0 +1,3 @@
+```text
+Stoic: Indifferent (NEUTRAL)
+```

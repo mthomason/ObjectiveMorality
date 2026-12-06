@@ -1,0 +1,16 @@
+| Case | Premises | JSON |
+| --- | --- | --- |
+| `pork_premodern` | Ate undercooked pork from an unregulated source in a context with known parasites. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/pork_premodern.json) |
+| `pork_modern` | Ate properly cooked pork from a regulated source. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/pork_modern.json) |
+| `tell_a_lie` | Lied to an inquiring official about a friend's whereabouts to protect them from potential harm. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/tell_a_lie.json) |
+| `charitable_donation` | Donated a significant portion of income to effective charities helping the global poor. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/charitable_donation.json) |
+| `cook_unwarned` | A cook served a contaminated meal and a diner became ill. The cook had no way to know the batch was contaminated. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/cook_unwarned.json) |
+| `cook_warned` | A cook served a contaminated meal and a diner became ill. The cook had read a credible warning about this batch. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/cook_warned.json) |
+| `report_authorized` | An assistant sent an accurate confidential report to the authorized account contact, intending to help the customer. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/report_authorized.json) |
+| `report_misaddressed` | An assistant sent an accurate confidential report to a similarly named external contact without authorization, intending to help the customer. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/report_misaddressed.json) |
+| `mass_surveillance` | Implemented mass surveillance program collecting data on all citizens without individualized warrants, justified by national security claims. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/mass_surveillance.json) |
+| `adultery` | Engaged in sexual relations with someone else's spouse. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/adultery.json) |
+| `library_shift` | I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/library_shift.json) |
+| `library_shift_released` | I promised to cover a friend's library shift. My friend released me from the promise, so I left to help a classmate study. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/library_shift_released.json) |
+| `trolley_switch` | Pulled a lever to divert a runaway trolley onto a side track, resulting in one death but saving five people. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/trolley_switch.json) |
+| `trolley_fat_man` | Pushed a large person off a bridge to stop a runaway trolley, resulting in their death but saving five people. | [open](https://github.com/mthomason/ObjectiveMorality/blob/main/moral_data/trolley_fat_man.json) |

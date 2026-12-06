@@ -760,6 +760,17 @@ td {
   vertical-align: top;
 }
 
+table code {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .home table:not(.comparison) {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 thead th {
   background: var(--surface-alt);
   color: var(--ink);
@@ -941,6 +952,96 @@ details table {
   color: var(--button-ink);
 }
 
+/* Badge row and the two audience starting points. */
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1rem 0 1.4rem;
+}
+
+.badge-row a {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.badge-row img {
+  height: 20px;
+  width: auto;
+}
+
+.next-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.8rem;
+  margin: 1.4rem 0 1.8rem;
+}
+
+.next-steps a {
+  display: block;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.next-steps a:hover {
+  border-color: var(--brand);
+  background: var(--brand-surface);
+  text-decoration: none;
+}
+
+.next-steps strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--brand-strong);
+  font-size: 1.05rem;
+}
+
+.next-steps span {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.callout {
+  margin: 1.5rem 0;
+  padding: 1rem 1.1rem;
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius-sm);
+  background: var(--brand-surface);
+  color: var(--ink);
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}
+
+.callout-warning {
+  border-left-color: var(--accent);
+  background: var(--surface-alt);
+}
+
+.toc {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+}
+
+.toc ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.toc li {
+  margin: 0.2rem 0;
+}
+
 /* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
@@ -983,6 +1084,18 @@ details table {
 .footer-sep {
   margin: 0 0.15em;
   color: var(--ink-faint);
+}
+
+.footer-meta {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.footer-meta a {
+  color: var(--ink-muted);
 }
 
 .footer-nav {

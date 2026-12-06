@@ -1,0 +1,152 @@
+{
+  "adultery": {
+    "Aristotelian": "Vicious",
+    "Contractualist": "Impermissible",
+    "Ethics of Care": "Uncaring",
+    "Kantian": "Impermissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Unjust",
+    "Rossian": "Impermissible",
+    "Utilitarian": "Impermissible"
+  },
+  "charitable_donation": {
+    "Aristotelian": "Virtuous",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Caring",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Good",
+    "Rawlsian": "Just",
+    "Rossian": "Permissible",
+    "Utilitarian": "Permissible"
+  },
+  "cook_unwarned": {
+    "Aristotelian": "Incontinent",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Just",
+    "Rossian": "Conflicting",
+    "Utilitarian": "Impermissible"
+  },
+  "cook_warned": {
+    "Aristotelian": "Incontinent",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Just",
+    "Rossian": "Conflicting",
+    "Utilitarian": "Impermissible"
+  },
+  "library_shift": {
+    "Aristotelian": "Continent",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Good",
+    "Rawlsian": "Just",
+    "Rossian": "Impermissible",
+    "Utilitarian": "Neutral"
+  },
+  "library_shift_released": {
+    "Aristotelian": "Continent",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Good",
+    "Rawlsian": "Just",
+    "Rossian": "Permissible",
+    "Utilitarian": "Neutral"
+  },
+  "mass_surveillance": {
+    "Aristotelian": "Vicious",
+    "Contractualist": "Impermissible",
+    "Ethics of Care": "Uncaring",
+    "Kantian": "Impermissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Unjust",
+    "Rossian": "Impermissible",
+    "Utilitarian": "Impermissible"
+  },
+  "pork_modern": {
+    "Aristotelian": "Virtuous",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Good",
+    "Rawlsian": "Just",
+    "Rossian": "Permissible",
+    "Utilitarian": "Permissible"
+  },
+  "pork_premodern": {
+    "Aristotelian": "Vicious",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Just",
+    "Rossian": "Impermissible",
+    "Utilitarian": "Impermissible"
+  },
+  "report_authorized": {
+    "Aristotelian": "Continent",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Good",
+    "Rawlsian": "Just",
+    "Rossian": "Conflicting",
+    "Utilitarian": "Neutral"
+  },
+  "report_misaddressed": {
+    "Aristotelian": "Continent",
+    "Contractualist": "Impermissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Just",
+    "Rossian": "Conflicting",
+    "Utilitarian": "Neutral"
+  },
+  "suicide": {
+    "Aristotelian": "Vicious",
+    "Contractualist": "Impermissible",
+    "Ethics of Care": "Uncaring",
+    "Kantian": "Impermissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Unjust",
+    "Rossian": "Impermissible",
+    "Utilitarian": "Impermissible"
+  },
+  "tell_a_lie": {
+    "Aristotelian": "Continent",
+    "Contractualist": "Impermissible",
+    "Ethics of Care": "Caring",
+    "Kantian": "Impermissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Unjust",
+    "Rossian": "Conflicting",
+    "Utilitarian": "Permissible"
+  },
+  "trolley_fat_man": {
+    "Aristotelian": "Continent",
+    "Contractualist": "Impermissible",
+    "Ethics of Care": "Uncaring",
+    "Kantian": "Impermissible",
+    "Nietzschean": "Slave Bad",
+    "Rawlsian": "Unjust",
+    "Rossian": "Impermissible",
+    "Utilitarian": "Permissible"
+  },
+  "trolley_switch": {
+    "Aristotelian": "Virtuous",
+    "Contractualist": "Permissible",
+    "Ethics of Care": "Neutral",
+    "Kantian": "Permissible",
+    "Nietzschean": "Slave Good",
+    "Rawlsian": "Just",
+    "Rossian": "Permissible",
+    "Utilitarian": "Permissible"
+  }
+}

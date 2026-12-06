@@ -1,47 +1,48 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
 
-# Author: Michael Thomason <mthomason@gmail.com>
-# Copyright (C) 2025 Michael Thomason, All rights reserved.
-# With hope and prayer I release this into the public domain.
-# I claim copyright, only to ensure its release into the public domain.
-
-from enum import Enum, auto
 from abc import ABC, abstractmethod
+from enum import Enum, auto
+
 from .abc_enum import AbcEnumMeta
+
 
 class MoralValue(Enum):
 	"""
 	The fundamental, shared moral valuations for cross-philosophical comparison.
 	"""
-	GOOD = auto()			# Good, excellent, permissible, righteous
-	BAD = auto()			# Bad, impermissible, vicious, corrupt
-	NEUTRAL = auto()		# Permissible... the continent state
 
-	def is_positive(self):
+	GOOD = auto()  # Good, excellent, permissible, righteous
+	BAD = auto()  # Bad, impermissible, vicious, corrupt
+	NEUTRAL = auto()  # Permissible... the continent state
+
+	def is_positive(self) -> bool:
 		return self == self.GOOD
-	
-	def is_negative(self):
+
+	def is_negative(self) -> bool:
 		return self == self.BAD
-	
-	def is_neutral(self):
+
+	def is_neutral(self) -> bool:
 		return self == self.NEUTRAL
 
-	def to_core(self):
+	def to_core(self) -> "MoralValue":
 		"""Maps any MoralValue to itself. This is the foundation."""
 		return self
 
-	def __str__(self):
+	def __str__(self) -> str:
 		"""Pretty print value."""
 		return self.name.title()
+
 
 class PhilosophicalMoralValue(ABC, Enum, metaclass=AbcEnumMeta):
 	"""
 	Abstract base class for all philosophical moral value enum types.
 	"""
+
 	@abstractmethod
 	def to_core(self) -> MoralValue:
-		"""Maps this specific philosophical value to the universal MoralValue. """
+		"""Maps this specific philosophical value to the universal MoralValue."""
 		pass
 
 	@abstractmethod
@@ -52,10 +53,12 @@ class PhilosophicalMoralValue(ABC, Enum, metaclass=AbcEnumMeta):
 		"""Pretty print value."""
 		return self.name.title()
 
+
 class RossianMoralValue(PhilosophicalMoralValue):
 	"""
 	A Rossian moral state.
 	"""
+
 	PERMISSIBLE = auto()
 	IMPERMISSIBLE = auto()
 	CONFLICTING = auto()
@@ -77,10 +80,12 @@ class RossianMoralValue(PhilosophicalMoralValue):
 		else:
 			return "Genuine moral dilemma: Competing prima facie duties are too closely balanced to determine an all-things-considered duty"
 
+
 class UtilitarianMoralValue(PhilosophicalMoralValue):
 	"""
 	A utilitarian moral state.
 	"""
+
 	PERMISSIBLE = auto()
 	IMPERMISSIBLE = auto()
 	NEUTRAL = auto()
@@ -102,14 +107,16 @@ class UtilitarianMoralValue(PhilosophicalMoralValue):
 		else:
 			return "Neutral impact on overall utility"
 
+
 class AristotelianMoralValue(PhilosophicalMoralValue):
 	"""
 	Aristotle's four character states from Nicomachean Ethics.
 	"""
-	VIRTUOUS = auto()		# Excellence (ἀρετή): right action + right desire
-	VICIOUS = auto()		# Corruption (κακία): wrong action + wrong desire
-	CONTINENT = auto()		# Self-control (ἐγκράτεια): right action + wrong desire  
-	INCONTINENT = auto()	# Weakness (ἀκρασία): wrong action + right desire
+
+	VIRTUOUS = auto()  # Excellence (ἀρετή): right action + right desire
+	VICIOUS = auto()  # Corruption (κακία): wrong action + wrong desire
+	CONTINENT = auto()  # Self-control (ἐγκράτεια): right action + wrong desire
+	INCONTINENT = auto()  # Weakness (ἀκρασία): wrong action + right desire
 
 	def to_core(self) -> MoralValue:
 		"""Map Aristotle's nuanced evaluation to core moral values."""
@@ -133,14 +140,16 @@ class AristotelianMoralValue(PhilosophicalMoralValue):
 		else:
 			raise ValueError(f"Unknown value: {self}")
 
+
 class NietzscheanMoralValue(PhilosophicalMoralValue):
 	"""
 	Nietzsche's moral valuations based on master vs. slave morality and will to power.
 	"""
-	MASTER_GOOD = auto()			# Life-affirming, noble, powerful (for the exceptional)
-	MASTER_BAD = auto()				# Life-denying, contemptible, weak (for the exceptional)
-	SLAVE_GOOD = auto()				# Meek, humble, pious (from perspective of slave morality)
-	SLAVE_BAD = auto()				# Proud, powerful, selfish (from perspective of slave morality)
+
+	MASTER_GOOD = auto()  # Life-affirming, noble, powerful (for the exceptional)
+	MASTER_BAD = auto()  # Life-denying, contemptible, weak (for the exceptional)
+	SLAVE_GOOD = auto()  # Meek, humble, pious (from perspective of slave morality)
+	SLAVE_BAD = auto()  # Proud, powerful, selfish (from perspective of slave morality)
 	# DESCRIPTIVE_SLAVE_GOOD = auto()	# "This is considered good in slave morality"
 	# EVALUATIVE_SLAVE_BAD = auto()		# "But I critique it as life-denying"
 
@@ -170,13 +179,15 @@ class NietzscheanMoralValue(PhilosophicalMoralValue):
 		"""Pretty print value with underscore removed."""
 		return self.name.title().replace("_", " ")
 
+
 class CareMoralValue(PhilosophicalMoralValue):
 	"""
 	Ethics of Care moral valuations focused on relational nurturing.
 	"""
-	CARING = auto()			# Nurtures, maintains, or strengthens relationships
-	UNCARING = auto()		# Harms, exploits, or weakens relationships
-	NEUTRAL = auto()		# No significant impact on relationships
+
+	CARING = auto()  # Nurtures, maintains, or strengthens relationships
+	UNCARING = auto()  # Harms, exploits, or weakens relationships
+	NEUTRAL = auto()  # No significant impact on relationships
 
 	def to_core(self) -> MoralValue:
 		"""Map care ethics evaluation to core moral values."""
@@ -196,13 +207,15 @@ class CareMoralValue(PhilosophicalMoralValue):
 		else:
 			return "Neutral impact on relationships"
 
+
 class RawlsianMoralValue(PhilosophicalMoralValue):
 	"""
 	Rawls' moral valuations focused on justice and fairness from behind the veil of ignorance.
 	"""
-	JUST = auto()			# Promotes fairness, especially for least advantaged
-	UNJUST = auto()			# Creates or exacerbates unfair inequality
-	NEUTRAL = auto()		# No significant impact on social justice
+
+	JUST = auto()  # Promotes fairness, especially for least advantaged
+	UNJUST = auto()  # Creates or exacerbates unfair inequality
+	NEUTRAL = auto()  # No significant impact on social justice
 
 	def to_core(self) -> MoralValue:
 		"""Map Rawlsian evaluation to core moral values."""
@@ -222,10 +235,12 @@ class RawlsianMoralValue(PhilosophicalMoralValue):
 		else:
 			return "Neutral impact on social justice"
 
+
 class KantianMoralValue(PhilosophicalMoralValue):
 	"""
 	A Kantian deontological moral state.
 	"""
+
 	PERMISSIBLE = auto()
 	IMPERMISSIBLE = auto()
 
@@ -248,10 +263,12 @@ class KantianMoralValue(PhilosophicalMoralValue):
 			# Should not get here...
 			return "No clear violation or adherence to moral law"
 
+
 class ContractualistMoralValue(PhilosophicalMoralValue):
 	"""
 	A Contractualist moral state (Scanlon-style).
 	"""
+
 	PERMISSIBLE = auto()
 	IMPERMISSIBLE = auto()
 
@@ -274,15 +291,16 @@ class ContractualistMoralValue(PhilosophicalMoralValue):
 			# Should not get here...
 			return "No clear agreement among reasonable persons"
 
+
 __all__ = [
-	'MoralValue',
-	'PhilosophicalMoralValue',
-	'AristotelianMoralValue',
-	'UtilitarianMoralValue',
-	'RossianMoralValue',
-	'NietzscheanMoralValue',
-	'CareMoralValue',
-	'RawlsianMoralValue',
-	'KantianMoralValue',
-	'ContractualistMoralValue'
+	"MoralValue",
+	"PhilosophicalMoralValue",
+	"AristotelianMoralValue",
+	"UtilitarianMoralValue",
+	"RossianMoralValue",
+	"NietzscheanMoralValue",
+	"CareMoralValue",
+	"RawlsianMoralValue",
+	"KantianMoralValue",
+	"ContractualistMoralValue",
 ]

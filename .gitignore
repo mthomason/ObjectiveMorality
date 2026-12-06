@@ -5,6 +5,17 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+build/
+dist/
+*.egg-info/
 
 # Mac OS Specific Files
 .DS_Store
+
+# Local design and agent notes (not part of the project)
+docs/superpowers/
+.superpowers/
+
+# Local editor and browser artifacts
+.obsidian/
+.playwright-mcp/

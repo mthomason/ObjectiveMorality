@@ -98,5 +98,25 @@
     "Nietzschean": "Slave Bad",
     "Ethics of Care": "Uncaring",
     "Rawlsian": "Unjust"
+  },
+  "library_shift": {
+    "Kantian": "Permissible",
+    "Utilitarian": "Neutral",
+    "Aristotelian": "Continent",
+    "Contractualist": "Permissible",
+    "Rossian": "Impermissible",
+    "Nietzschean": "Slave Good",
+    "Ethics of Care": "Neutral",
+    "Rawlsian": "Just"
+  },
+  "library_shift_released": {
+    "Kantian": "Permissible",
+    "Utilitarian": "Neutral",
+    "Aristotelian": "Continent",
+    "Contractualist": "Permissible",
+    "Rossian": "Permissible",
+    "Nietzschean": "Slave Good",
+    "Ethics of Care": "Neutral",
+    "Rawlsian": "Just"
   }
 }
