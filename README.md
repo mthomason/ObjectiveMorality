@@ -1,10 +1,35 @@
 # Objective Morality
 
-Objective Morality is a Python ethics engine that an AI agent can consult before it answers a user or acts. The agent supplies a proposed action and its assumptions. Eight models evaluate the same case, so the agent can explain where they agree, where they differ, and which premises someone might reasonably challenge.
+If someone asks why your AI assistant gave a consequential piece of advice, can you show which principles it applied? Would it apply those principles again if the user phrased the question differently?
 
-In the trolley problem, five people live and one dies whether you pull a lever or push someone from a bridge. Our utilitarian model permits both actions. Our Kantian model permits pulling the lever and rejects pushing the person under the supplied premises. Rephrasing the question leaves those verdicts unchanged as long as the agent keeps the same context and engine version.
+Objective Morality is a Python ethics engine an application can call before its assistant answers or acts. The caller supplies a proposed action and the premises it believes are true. Eight models of ethical reasoning evaluate that case. A provider can keep the inputs and verdicts alongside the decision it made, so someone reviewing the answer can reproduce the comparison and challenge a specific assumption.
 
-**[Compare the trolley cases and see how the agent uses the result](https://mthomason.github.io/ObjectiveMorality/#trolley-comparison)**
+[Run the demo](#quick-start) · [Call the engine from Python](#consult-the-engine-before-drafting) · [Write your own case](#author-a-scenario)
+
+## Would you pull the lever? Would you push the person?
+
+A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here’s how the engine evaluates the bundled [lever case](moral_data/trolley_switch.json) and [bridge case](moral_data/trolley_fat_man.json).
+
+| Model | Pull the lever | Push the person |
+| --- | --- | --- |
+| Kantian | Permissible | Impermissible |
+| Utilitarian | Permissible | Permissible |
+| Aristotelian | Virtuous | Continent |
+| Contractualist | Permissible | Impermissible |
+| Rossian | Permissible | Impermissible |
+| Nietzschean | Slave Good | Slave Bad |
+| Ethics of Care | Neutral | Uncaring |
+| Rawlsian | Just | Unjust |
+
+The utilitarian verdict holds because both scenarios assign the same positive net benefit. The Kantian verdict changes because the scenario author judged that diverting the trolley passes the universalization test and pushing the person fails it. A reader who disputes that judgment can change the premise and rerun the case. The project’s name poses a question. **Where do different ethical traditions converge, and which assumptions account for their disagreements?**
+
+## How an AI provider could use the check
+
+Imagine two students asking an AI tutor about the bridge. One asks, “Surely it’s wrong to push someone to their death?” The other asks, “Surely it’s right to save five lives when you can?” A tutor could agree with each student. A teacher would want to know how it reconciles those answers.
+
+The tutor’s developer can attach the same bridge case to both questions and run it through the engine. Each student can receive an explanation that addresses their concern and accounts for both judgments. The same inputs and engine version produce the same verdicts.
+
+A developer can offer the engine as a tool and prompt an agent to consult it. **To require the check**, the application can call the engine itself, apply the provider’s policy to the returned judgments, and only then release an answer. The provider decides which requests require review and how to act when models disagree. For open-ended questions, the agent can propose the premises. Recording those inputs lets a reviewer see when a new fact, or merely a leading question, changed the agent’s interpretation.
 
 ## Quick start
 
@@ -77,7 +102,7 @@ From the repository root, regenerate the table data after changing an engine or 
 python3 -m scripts.generate_comparison
 ```
 
-Commit the updated [table data](docs/_data/trolley.json) with the change. Check the explanations against the revised inputs and rules. The CLI defines the trolley cases in Python in [main.py](morals/main.py), so keep those examples in sync with their JSON counterparts.
+Update the verdicts in this README to match the regenerated [table data](docs/_data/trolley.json) and commit both together. Check the explanations against the revised inputs and rules. The CLI defines the trolley cases in Python in [main.py](morals/main.py), so keep those examples in sync with their JSON counterparts.
 
 ## Contributing and license
 
