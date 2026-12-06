@@ -67,8 +67,9 @@ ObjectiveMorality/
 │   │   └── guardrail.py           Authorization policy, audit record, replay
 │   ├── adapters/                  Serialization, schema, results, provenance
 │   │   ├── serialization.py       JSON save/load manager
-│   │   ├── schema.py              JSON Schema for a case input, validator
+│   │   ├── schema.py              JSON Schema, template, and validator
 │   │   ├── results.py             Versioned structured result document
+│   │   ├── comparison.py          Versioned two-case comparison document
 │   │   └── revision.py            Deterministic engine source hash
 │   ├── data/                      Bundled cases and the public catalog
 │   │   ├── catalog.py             BUNDLED_CASES, PUBLIC_GALLERY_CASES, ...
@@ -429,7 +430,7 @@ JSON 规则：
 
 ```sh
 morals --help
-morals --version          # 0.3.0
+morals --version          # 0.4.0
 ```
 
 不带参数时，`morals` 打印帮助并以 0 退出。它不会运行演示；请使用 `morals demo`。
@@ -439,6 +440,8 @@ morals --version          # 0.3.0
 | `morals demo` | 运行最初的九个演示案例（文本）。 |
 | `morals run INPUT` | 评估一个案例。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
 | `morals validate INPUT` | 仅验证输入，不进行评估。 |
+| `morals new [--case NAME]` | 写出有效、可编辑的案例模板，或导出捆绑的公开案例。 |
+| `morals compare INPUT INPUT` | 比较两个案例的前提和八个判断。 |
 | `morals schema` | 打印案例输入的 JSON Schema。 |
 | `morals replay FILE` | 重放并验证保存的审计记录。 |
 | `morals engines` | 列出八个引擎及其判断值。 |
@@ -452,6 +455,8 @@ morals run case.json --format json
 morals validate --case trolley_switch
 cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
+morals new --case trolley_switch -o my_case.json
+morals compare --case trolley_switch --case trolley_fat_man --format json
 ```
 
 每个产生输出的命令都接受 `-o/--output FILE`；默认写入标准输出。`run`、`validate`、`replay`、`engines` 和 `cases` 接受 `-f/--format`。`run`、`replay`、`engines` 和 `cases` 支持 `text`、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。`run` 的 Markdown 报告包含有效前提、引擎版本和源代码修订、判断表以及任何一致性说明，因此其本身即可复现。若输出文件解析后与命令自身的输入文件相同，则会被拒绝。
@@ -464,7 +469,7 @@ morals run --case trolley_switch --format json --output result.json
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.3.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -472,9 +477,40 @@ morals run --case trolley_switch --format json --output result.json
 
 前提会被原样回显，因此文档可自包含以利复现。任何消费者都可以用 `morals.adapters.results` 中的 `build_result_document()` 构造它，判断键与审计记录使用的 `value`/`core`/`quality` 相同。
 
+### 比较契约（带版本） {#comparison-contract}
+
+`morals compare --format json` 写出一个 `schema_version` 为 `"1"` 的文档。任何消费者都可以用 `morals.adapters.comparison` 中的 `build_comparison_document()` 构造它。
+
+```json
+{
+  "schema_version": "1",
+  "cases": [
+    {"name": "original", "premises": {}},
+    {"name": "modified", "premises": {}}
+  ],
+  "premise_diff": [{"path": "consequences.net_utility", "op": "changed", "left": 4, "right": 10}],
+  "verdicts": [
+    {"engine": "Kantian",
+     "left": {"value": "Permissible", "core": "GOOD", "quality": "..."},
+     "right": {"value": "Permissible", "core": "GOOD", "quality": "..."},
+     "value_changed": false, "core_changed": false}
+  ],
+  "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
+              "value_changed_only": 1, "unchanged": 6},
+  "consistency": {"left": [], "right": []},
+  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+判断条目遵循运行器注册顺序，而不是单独的 CLI 列表。`value_changed` 比较各传统自己的判断标签；`core_changed` 比较 GOOD/BAD/NEUTRAL 映射。二者相互独立：判断可以改变而核心值保持不变。`premise_diff` 条目包含 `path`、`op`（`changed`、`added` 或 `removed`），以及该操作适用的 `left`/`right` 值。
+
+前提差异基于*有效*前提计算：两个案例都先解析为 `MoralContext`，因此缺失的可选字段与显式默认值比较为相等。字典逐键比较，列表按有序序列和重数比较。顺序很重要，因为 Rossian 和 Nietzschean 规则会计数条目，而 Ethics of Care 按列表顺序累加浮点关系权重后再取整。
+
+比较报告的是观察到的差异。它绝不会把单个前提认定为某个判断改变的原因，因为一次比较可能同时改变多个前提。
+
 ### 输入模式（带版本） {#input-schema}
 
-`morals schema` 打印案例输入的 JSON Schema draft-07，由引擎的枚举和 dataclass 生成。`INPUT_SCHEMA_VERSION` 为该契约定版本，`$id` 指向 `.../schemas/case-input-v1.json`。AI 智能体可以读取该模式、构造案例并调用 `run`。
+`morals schema` 打印案例输入的 JSON Schema draft-07，由引擎的枚举和 dataclass 生成。`INPUT_SCHEMA_VERSION` 为该契约定版本，`$id` 指向 `.../schemas/case-input-v1.json`。AI 智能体可以读取该模式、构造案例并调用 `run`。`morals.adapters.schema` 中的 `build_case_template()` 返回由模型默认值构造的完整、有效起点文档；`morals new` 将其写为 JSON。
 
 CLI 验证器（`validate_case`）有意比 Python API 更严格：它拒绝未知对象键并一次性报告所有错误，而 `MoralContext.from_dict` 忽略未知键并在第一个错误处抛出。有一个差异无法避免：JSON Schema draft-07 将像 `4.0` 这样的整数值浮点数视为整数，但 dataclass 要求真正的 `int`，因此 `validate_case` 会通过最后的 dataclass 往返拒绝 `4.0`。
 
@@ -482,9 +518,9 @@ CLI 验证器（`validate_case`）有意比 Python API 更严格：它拒绝未�
 
 | 代码 | 含义 |
 | --- | --- |
-| 0 | 成功：帮助、版本、演示、已完成的运行（任何判断）、有效案例、模式、匹配的重放、引擎、案例 |
-| 1 | 运行时错误：文件缺失或无法读取、UTF-8 无效、JSON 无效或嵌套过深、案例无效、数值过大无法评估、重放不匹配、输出写入失败、输入/输出冲突 |
-| 2 | 用法错误：输入缺失或冲突、未知标志 |
+| 0 | 成功：帮助、版本、演示、已完成的运行或比较（任何判断）、有效案例、已写出的案例文件、模式、匹配的重放、引擎、案例 |
+| 1 | 运行时错误：文件缺失或无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例无效、重放不匹配、输出写入失败、未经 `--force` 拒绝替换已有文件、拒绝覆盖随包案例、输入/输出冲突 |
+| 2 | 用法错误：输入缺失或冲突、比较输入混合、未知标志 |
 
 不利的道德判断不是失败。即使引擎返回不利判断，`run --case mass_surveillance` 仍以 0 退出。使用 `--format json` 时，运行时错误以 `{"error": "..."}` 写入标准错误；当案例验证失败时会附带 `"errors"` 列表。
 
@@ -515,13 +551,15 @@ python3 -m pip install -e ".[dev]"
 morals --help     # console script, same as python3 -m morals
 ```
 
-公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `validate_case`、`build_result_document` / `verdict_summary`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` 常量。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
+公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `build_case_template` / `validate_case`、`build_result_document` / `verdict_summary`、`build_comparison_document` / `compare_premises` / `PremiseDiff`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` 常量。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
 
 `morals.__version__` 是包版本。它声明在 `morals/_version.py` 和 `pyproject.toml` 中；发布时请同时更新两者。`morals/py.typed` 标记该包为类型化包。
 
 0.2.0 移除了 `MoralContext.to_json` 和 `MoralContext.from_json` 便捷方法。请使用 `context_to_json` / `context_from_json` 处理单个文件，或使用 `MoralContextManager` 处理数据目录。JSON 字段名和文件格式不变。
 
 0.3.0 将控制台脚本变为一次性 CLI。不带参数的 `morals` 现在打印帮助，而不是运行演示；九个案例请使用 `morals demo`。捆绑案例从 `moral_data/` 移入包内的 `morals/data/cases/`，因此随 wheel 发布；`moral_data/` 现在是演示和示例在运行时创建的可写目录。判断、JSON 案例格式和审计记录格式不变。
+
+0.4.0 为 CLI 增加了 `morals new` 和 `morals compare`。`new` 写出有效、可编辑的模板或导出捆绑案例；`compare` 评估两个案例并报告前提差异和判断变化。比较新增了带版本的文档契约；引擎规则、判断、捆绑案例内容、输入格式、结果格式和审计记录均不变。JSON 解析现在会将过大的整数字面量报告为清晰的错误，而不是回溯。
 
 ## 扩展点 {#extension-points}
 

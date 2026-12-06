@@ -64,11 +64,13 @@ El mismo comando `morals` evalúa un caso y ofrece una interfaz legible por máq
 
 ```sh
 python3 -m morals cases
+python3 -m morals new --case trolley_switch -o my_case.json
 python3 -m morals run --case trolley_switch
+python3 -m morals compare --case trolley_switch --case trolley_fat_man
 python3 -m morals schema
 ```
 
-Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la salida JSON, el esquema de entrada y los códigos de salida.
+`morals new` escribe un punto de partida válido y editable: los valores predeterminados del modelo, o una copia de un caso público incluido. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si su clasificación bueno/malo/neutral también cambió. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, la salida JSON, el esquema de entrada y los códigos de salida.
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético

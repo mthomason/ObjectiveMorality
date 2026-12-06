@@ -7,7 +7,7 @@ permalink: /roadmap/
 
 # Roadmap
 
-Objective Morality has two goals: make convergence and disagreement between ethical traditions testable, and give an AI provider a deterministic check with an audit trail. This page is the **post-overhaul** status as of 2026-12-06. It records what shipped in the current branch, what could come next, and what the project deliberately will not do.
+Objective Morality has two goals: make convergence and disagreement between ethical traditions testable, and give an AI provider a deterministic check with an audit trail. This page describes the **post-overhaul** status. It records what has shipped, what could come next, and what the project deliberately will not do. It names capabilities, not release dates or version numbers.
 
 The developer checklist lives in [TODO.md](https://github.com/mthomason/ObjectiveMorality/blob/main/TODO.md). This page is the public version.
 
@@ -18,7 +18,9 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Typed `MoralContext` and nested dataclasses | Explicit, validated premises instead of loose dictionaries |
 | Eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
-| One-shot CLI | `morals` runs `demo`, `run`, `validate`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
+| One-shot CLI | `morals` runs `demo`, `run`, `validate`, `new`, `compare`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
+| Case authoring | `morals new` writes a valid, editable template or exports a bundled case, with overwrite protection |
+| Comparative analysis | `morals compare` reports premise differences, side-by-side verdicts, verdict and core-value changes, consistency notes, and reproduction data |
 | Versioned contracts | A JSON Schema for inputs and a versioned JSON result document, reusable outside the CLI |
 | Packaged bundled cases | The 15 case files ship in the wheel; `morals run --case NAME` works without a checkout |
 | Generated data | Trolley table, gallery data, enum/value/case inventories, and example output |
@@ -33,7 +35,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 
 ## Next
 
-These are the highest-value additions that are not in the current branch. Each entry says what it would take and why it matters.
+These are the highest-value additions that are not implemented yet. Each entry says what it would take and why it matters.
 
 ### A resolution or guidance engine
 

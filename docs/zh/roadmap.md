@@ -9,7 +9,7 @@ permalink: /zh/roadmap/
 
 # 路线图
 
-Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变得可检验，并给 AI 提供方一个带有审计追踪的确定性检查。本页是截至 2026-12-06 的**全面改造后**状态。它记录当前分支中已经发布的内容、接下来可能做的事，以及项目有意不会做的事。
+Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变得可检验，并给 AI 提供方一个带有审计追踪的确定性检查。本页描述**全面改造后**的状态。它记录已经发布的内容、接下来可能做的事，以及项目有意不会做的事。它列出能力，而不是发布日期或版本号。
 
 开发者清单位于 [TODO.md](https://github.com/mthomason/ObjectiveMorality/blob/main/TODO.md)。本页是面向公众的版本。
 
@@ -20,7 +20,9 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 类型化的 `MoralContext` 与嵌套数据类 | 明确、经过校验的前提，而不是松散的字典 |
 | 八种引擎 | Kantian、Utilitarian、Aristotelian、Contractualist、Rossian、Nietzschean、Ethics of Care、Rawlsian |
 | JSON 往返 | 保存一个案例，重新加载，并复现比较 |
-| 一次性 CLI | `morals` 运行 `demo`、`run`、`validate`、`schema`、`replay`、`engines` 和 `cases`；无参数时打印帮助 |
+| 一次性 CLI | `morals` 运行 `demo`、`run`、`validate`、`new`、`compare`、`schema`、`replay`、`engines` 和 `cases`；无参数时打印帮助 |
+| 案例编写 | `morals new` 写出有效、可编辑的模板或导出捆绑案例，并提供覆盖保护 |
+| 比较分析 | `morals compare` 报告前提差异、并排判断、判断与核心值变化、一致性说明和复现数据 |
 | 带版本的契约 | 输入 JSON Schema 和带版本的 JSON 结果文档，可在 CLI 之外复用 |
 | 打包的捆绑案例 | 15 个案例文件随 wheel 发布；`morals run --case NAME` 无需检出即可运行 |
 | 生成的数据 | 电车表格、图库数据、枚举/判断/案例清单以及示例输出 |
@@ -35,7 +37,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 
 ## 后续
 
-这些是当前分支中没有的最高价值增补。每个条目说明需要什么以及为什么重要。
+这些是尚未实现的最高价值增补。每个条目说明需要什么以及为什么重要。
 
 ### 裁决或指导引擎
 

@@ -65,8 +65,9 @@ ObjectiveMorality/
 │   │   └── guardrail.py           Authorization policy, audit record, replay
 │   ├── adapters/                  Serialization, schema, results, provenance
 │   │   ├── serialization.py       JSON save/load manager
-│   │   ├── schema.py              JSON Schema for a case input, validator
+│   │   ├── schema.py              JSON Schema, template, and validator
 │   │   ├── results.py             Versioned structured result document
+│   │   ├── comparison.py          Versioned two-case comparison document
 │   │   └── revision.py            Deterministic engine source hash
 │   ├── data/                      Bundled cases and the public catalog
 │   │   ├── catalog.py             BUNDLED_CASES, PUBLIC_GALLERY_CASES, ...
@@ -431,7 +432,7 @@ The `morals` command is a one-shot interface to the same engine. The installed c
 
 ```sh
 morals --help
-morals --version          # 0.3.0
+morals --version          # 0.4.0
 ```
 
 With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.
@@ -441,6 +442,8 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | `morals demo` | Run the original nine demonstration cases (text). |
 | `morals run INPUT` | Evaluate one case. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
 | `morals validate INPUT` | Validate the inputs without evaluating them. |
+| `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
+| `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
 | `morals schema` | Print the JSON Schema for a case input. |
 | `morals replay FILE` | Replay and verify a saved audit record. |
 | `morals engines` | List the eight engines and their verdict values. |
@@ -454,6 +457,8 @@ morals run case.json --format json
 morals validate --case trolley_switch
 cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
+morals new --case trolley_switch -o my_case.json
+morals compare --case trolley_switch --case trolley_fat_man --format json
 ```
 
 Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, and any consistency notes, so it is reproducible on its own. An output file that resolves to the command's own input file is refused.
@@ -466,7 +471,7 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.3.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -474,9 +479,40 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 
 The premises are echoed so the document is self-contained for reproducibility. `build_result_document()` in `morals.adapters.results` builds it for any consumer, and the verdict keys are the same `value`/`core`/`quality` the audit record uses.
 
+### Comparison contract (versioned)
+
+`morals compare --format json` writes one document with `schema_version` `"1"`. `build_comparison_document()` in `morals.adapters.comparison` builds it for any consumer.
+
+```json
+{
+  "schema_version": "1",
+  "cases": [
+    {"name": "original", "premises": {}},
+    {"name": "modified", "premises": {}}
+  ],
+  "premise_diff": [{"path": "consequences.net_utility", "op": "changed", "left": 4, "right": 10}],
+  "verdicts": [
+    {"engine": "Kantian",
+     "left": {"value": "Permissible", "core": "GOOD", "quality": "..."},
+     "right": {"value": "Permissible", "core": "GOOD", "quality": "..."},
+     "value_changed": false, "core_changed": false}
+  ],
+  "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
+              "value_changed_only": 1, "unchanged": 6},
+  "consistency": {"left": [], "right": []},
+  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+The verdict entries follow the runner registry order, not a separate CLI list. `value_changed` compares the traditions' own verdict labels; `core_changed` compares the GOOD/BAD/NEUTRAL mapping. They are independent: a verdict can change while its core value stays the same. A `premise_diff` entry has `path`, `op` (`changed`, `added`, or `removed`), and the `left`/`right` values that apply to that operation.
+
+Premise differences are computed over *effective* premises, after both cases are parsed into a `MoralContext`, so a missing optional field and an explicit default compare as equal. Dictionaries are compared key by key and lists are compared as ordered sequences with multiplicity. Order matters because the Rossian and Nietzschean rules count entries and Ethics of Care accumulates floating-point relationship weights in list order before truncating the total.
+
+The comparison reports observed differences. It never names a single premise as the cause of a changed verdict, because a comparison may change several premises at once.
+
 ### Input schema (versioned)
 
-`morals schema` prints JSON Schema draft-07 for a case input, generated from the engine's enums and dataclasses. `INPUT_SCHEMA_VERSION` versions the contract, and `$id` points at `.../schemas/case-input-v1.json`. An AI agent can read the schema, build a case, and call `run`.
+`morals schema` prints JSON Schema draft-07 for a case input, generated from the engine's enums and dataclasses. `INPUT_SCHEMA_VERSION` versions the contract, and `$id` points at `.../schemas/case-input-v1.json`. An AI agent can read the schema, build a case, and call `run`. `build_case_template()` in `morals.adapters.schema` returns a complete, valid starting document built from the model defaults; `morals new` writes it as JSON.
 
 The CLI validator (`validate_case`) is deliberately stricter than the Python API: it rejects unknown object keys and reports every error at once, while `MoralContext.from_dict` ignores unknown keys and raises on the first error. One difference is unavoidable: JSON Schema draft-07 counts an integral float such as `4.0` as an integer, but the dataclasses require a true `int`, so `validate_case` rejects `4.0` through its final dataclass round-trip.
 
@@ -484,9 +520,9 @@ The CLI validator (`validate_case`) is deliberately stricter than the Python API
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success: help, version, demo, a completed run (any verdict), a valid case, schema, a matching replay, engines, cases |
-| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, invalid case, a number too large to evaluate, replay mismatch, output write failure, input/output collision |
-| 2 | Usage error: missing or conflicting input, unknown flag |
+| 0 | Success: help, version, demo, a completed run or comparison (any verdict), a valid case, a written case file, schema, a matching replay, engines, cases |
+| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision |
+| 2 | Usage error: missing or conflicting input, mixed comparison inputs, unknown flag |
 
 An unfavorable moral verdict is not a failure. `run --case mass_surveillance` exits 0 even when the engines return bad verdicts. With `--format json`, a runtime error is written to standard error as `{"error": "..."}`, with an added `"errors"` list when the case failed validation.
 
@@ -521,8 +557,10 @@ The public API is the `morals` package root: `from morals import ...`. It export
 `MoralContext` and its nested types, the engines and `MoralEngineRunner`, the verdict
 types, `MoralContextManager`, the guardrail policy and replay functions,
 `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`,
-`build_case_schema` / `validate_case`, `build_result_document` / `verdict_summary`, and
-the `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` constants. The folders under
+`build_case_schema` / `build_case_template` / `validate_case`,
+`build_result_document` / `verdict_summary`, `build_comparison_document` /
+`compare_premises` / `PremiseDiff`, and the `INPUT_SCHEMA_VERSION` /
+`RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` constants. The folders under
 `morals/` are internal and may be reorganized between releases.
 
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
@@ -539,6 +577,13 @@ of running the demo; use `morals demo` for the nine cases. The bundled cases mov
 `moral_data/` into the package at `morals/data/cases/`, so they ship with the wheel;
 `moral_data/` is now a writable directory the demo and examples create at runtime. The
 verdicts, JSON case format, and audit-record format are unchanged.
+
+In 0.4.0 the CLI gained `morals new` and `morals compare`. `new` writes a valid, editable
+template or exports a bundled case; `compare` evaluates two cases and reports premise
+differences and verdict changes. The comparison adds a versioned document contract; the
+engine rules, verdicts, bundled case contents, input format, result format, and audit
+records are unchanged. JSON parsing now reports an integer literal that is too large as
+a clean error instead of a traceback.
 
 ## Extension points
 
