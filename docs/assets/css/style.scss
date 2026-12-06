@@ -452,7 +452,7 @@ h1 {
   margin-bottom: 1.1rem;
   padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--border-soft);
-  font-size: clamp(1.9rem, 1.5rem + 1.1vw, 2.35rem);
+  font-size: clamp(1.9rem, 3vw, 2.35rem);
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
@@ -878,7 +878,7 @@ details table {
 .home > h1:first-child {
   padding-bottom: 0;
   border-bottom: 0;
-  font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  font-size: clamp(2rem, 4vw, 2.75rem);
   line-height: 1.16;
   letter-spacing: -0.025em;
   text-wrap: balance;
