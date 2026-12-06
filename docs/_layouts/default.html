@@ -79,9 +79,9 @@
           {%- endcomment -%}
           {%- capture home_language_nav -%}
           <nav class="home-languages" aria-label="{{ ui.language | escape }}">
-            {% if is_en %}<span aria-current="page" lang="en" hreflang="en">English</span>{% else %}<a href="{{ english_url | relative_url }}" lang="en" hreflang="en">English</a>{% endif %}
-            {% if is_zh %}<span aria-current="page" lang="zh-CN" hreflang="zh-CN">简体中文</span>{% else %}<a href="{{ chinese_url | relative_url }}" lang="zh-CN" hreflang="zh-CN">简体中文</a>{% endif %}
-            {% if is_es %}<span aria-current="page" lang="es-419" hreflang="es-419">Español</span>{% else %}<a href="{{ spanish_url | relative_url }}" lang="es-419" hreflang="es-419">Español</a>{% endif %}
+            {% if is_en %}<span aria-current="page" lang="en" hreflang="en">English</span>{% else %}<a href="{{ english_url | relative_url }}" lang="en"{% if english_match %} hreflang="en"{% endif %}>English</a>{% endif %}
+            {% if is_zh %}<span aria-current="page" lang="zh-CN" hreflang="zh-CN">简体中文</span>{% else %}<a href="{{ chinese_url | relative_url }}" lang="zh-CN"{% if chinese_match %} hreflang="zh-CN"{% endif %}>简体中文</a>{% endif %}
+            {% if is_es %}<span aria-current="page" lang="es-419" hreflang="es">Español</span>{% else %}<a href="{{ spanish_url | relative_url }}" lang="es-419"{% if spanish_match %} hreflang="es"{% endif %}>Español</a>{% endif %}
           </nav>
           {%- endcapture -%}
           {%- capture home_heading -%}</h1>{{ home_language_nav }}{%- endcapture -%}

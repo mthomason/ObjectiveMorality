@@ -151,7 +151,8 @@ def test_layout_has_the_switcher_and_equivalent_page_navigation() -> None:
 	layout = _read("_layouts/default.html")
 	for fragment in (
 		'hreflang="zh-CN"',
-		'hreflang="es-419"',
+		'hreflang="es"',
+		'lang="es-419"',
 		"chinese_candidate",
 		"spanish_candidate",
 		"home-languages",
@@ -159,6 +160,9 @@ def test_layout_has_the_switcher_and_equivalent_page_navigation() -> None:
 		"remove_first: section_root",
 	):
 		assert fragment in layout
+	head = _read("_includes/head.html")
+	assert 'hreflang="es-419"' not in head
+	assert "{% if spanish_match %}" in head
 	assert 'class="lang-menu"' in _read("_includes/header.html")
 
 

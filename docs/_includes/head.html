@@ -12,11 +12,10 @@
   {%- assign seo_markup = seo_markup | replace_first: '"@type":"WebPage",', json_ld_webpage -%}
   {%- assign seo_markup = seo_markup | replace_first: '"@type":"WebSite",', json_ld_website -%}
   {{ seo_markup }}
-  <link rel="alternate" hreflang="en" href="{{ english_url | absolute_url }}">
-  <link rel="alternate" hreflang="zh-CN" href="{{ chinese_url | absolute_url }}">
-  <link rel="alternate" hreflang="es-419" href="{{ spanish_url | absolute_url }}">
-  <link rel="alternate" hreflang="es" href="{{ spanish_url | absolute_url }}">
-  <link rel="alternate" hreflang="x-default" href="{{ english_url | absolute_url }}">
+  {% if english_match %}<link rel="alternate" hreflang="en" href="{{ english_url | absolute_url }}">{% endif %}
+  {% if chinese_match %}<link rel="alternate" hreflang="zh-CN" href="{{ chinese_url | absolute_url }}">{% endif %}
+  {% if spanish_match %}<link rel="alternate" hreflang="es" href="{{ spanish_url | absolute_url }}">{% endif %}
+  {% if english_match %}<link rel="alternate" hreflang="x-default" href="{{ english_url | absolute_url }}">{% endif %}
   {%- assign seo_description = page.description | default: site.description -%}
   {%- if seo_description -%}
   <meta name="twitter:description" content="{{ seo_description | strip | escape }}">

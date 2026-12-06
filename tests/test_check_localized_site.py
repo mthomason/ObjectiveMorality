@@ -21,26 +21,44 @@ def test_front_matter_reads_language_and_title() -> None:
 	assert es["title"] == "Escribe tu primer caso ético"
 
 
+def test_pages_are_discovered_from_front_matter() -> None:
+	groups = checker.discover_pages()
+	assert sum(len(group) for group in groups.values()) >= 30
+	assert set(groups["/write-a-case/"]) == {"en-US", "zh-CN", "es-419"}
+	assert groups["/write-a-case/"]["zh-CN"].url == "/zh/write-a-case/"
+
+
 def test_expected_titles_include_the_localized_site_name_once() -> None:
 	ui = checker.read_ui()
-	home = checker.PAGES[0]
-	guide = next(page for page in checker.PAGES if page.source == "write-a-case.md")
-	assert checker.expected_title(home, "zh-CN", ui) == ui["zh-CN"]["home_title"]
-	assert checker.expected_title(guide, "zh-CN", ui) == (
+	groups = checker.discover_pages()
+	assert checker.expected_title(groups["/"]["zh-CN"], ui) == ui["zh-CN"]["home_title"]
+	assert checker.expected_title(groups["/write-a-case/"]["zh-CN"], ui) == (
 		"编写你的第一个伦理案例 | 客观道德（Objective Morality）"
 	)
-	assert checker.expected_title(guide, "es-419", ui) == (
+	assert checker.expected_title(groups["/write-a-case/"]["es-419"], ui) == (
 		"Escribe tu primer caso ético | Moralidad objetiva (Objective Morality)"
 	)
 
 
-def test_alternates_are_self_and_reciprocal() -> None:
-	spec = next(page for page in checker.PAGES if page.source == "add-a-case.md")
-	alternates = checker.expected_alternates(spec, "https://om.everydayapps.com")
+def test_alternates_use_actual_pages_and_es_for_spanish() -> None:
+	groups = checker.discover_pages()
+	alternates = checker.expected_alternates(
+		groups["/guides/add-a-case/"], "https://om.everydayapps.com"
+	)
 	assert alternates["en"] == "https://om.everydayapps.com/guides/add-a-case/"
 	assert alternates["zh-CN"] == "https://om.everydayapps.com/zh/guides/add-a-case/"
-	assert alternates["es-419"] == "https://om.everydayapps.com/es/guides/add-a-case/"
+	assert alternates["es"] == "https://om.everydayapps.com/es/guides/add-a-case/"
+	assert "es-419" not in alternates
 	assert alternates["x-default"] == alternates["en"]
+
+
+def test_alternates_omit_missing_translations() -> None:
+	page = checker.discover_pages()["/"]["en-US"]
+	alternates = checker.expected_alternates({"en-US": page}, "https://om.everydayapps.com")
+	assert alternates == {
+		"en": "https://om.everydayapps.com/",
+		"x-default": "https://om.everydayapps.com/",
+	}
 
 
 def test_markdown_cell_escapes_pipes() -> None:

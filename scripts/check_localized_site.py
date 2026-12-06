@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Check the rendered locale of every translated documentation page.
+"""Check the rendered locale of every public documentation page.
 
-Run this after the production Pages build. It inspects the generated HTML, not
-the Liquid source: the HTML language, selected menu item, localized header,
-self-canonical URL, reciprocal language alternates, Open Graph/X text, and
-JSON-LD. A working HTTP link is not enough; the destinations must be the actual
-equivalent pages.
+Run this after the production Pages build. Pages are discovered from the
+Markdown sources' front matter, so a newly added page cannot silently escape
+verification. The checks inspect the generated HTML, not the Liquid source:
+HTML language, selected menu item, localized header, self-canonical URL,
+reciprocal language alternates for actual equivalent pages, Open Graph/X text,
+and JSON-LD.
 """
 
 import argparse
@@ -17,66 +18,35 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, Iterable, Optional
-from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 DEFAULT_SITE = DOCS / "_site"
 
-LANGUAGES: Final[dict[str, tuple[str, str]]] = {
-	"en-US": ("English", "en"),
-	"zh-CN": ("简体中文", "zh-CN"),
-	"es-419": ("Español", "es-419"),
+# Native name, menu lang, and the SEO hreflang code. HTML and internal
+# localization keep es-419; Google Search expects es in hreflang annotations.
+LANGUAGES: Final[dict[str, tuple[str, str, str]]] = {
+	"en-US": ("English", "en", "en"),
+	"zh-CN": ("简体中文", "zh-CN", "zh-CN"),
+	"es-419": ("Español", "es-419", "es"),
+}
+LANGUAGE_HOME: Final[dict[str, str]] = {
+	"en-US": "/",
+	"zh-CN": "/zh/",
+	"es-419": "/es/",
 }
 
 
 @dataclass(frozen=True)
-class PageSpec:
-	"""One public page and its three equivalent URLs."""
+class PageSource:
+	"""The public URL and front matter for one localized page."""
 
-	source: str
-	en_url: str
-	zh_url: str
-	es_url: str
-
-
-PAGES: Final[tuple[PageSpec, ...]] = (
-	PageSpec("index.md", "/", "/zh/", "/es/"),
-	PageSpec("cases.md", "/cases/", "/zh/cases/", "/es/cases/"),
-	PageSpec("reference.md", "/reference/", "/zh/reference/", "/es/reference/"),
-	PageSpec(
-		"write-a-case.md",
-		"/write-a-case/",
-		"/zh/write-a-case/",
-		"/es/write-a-case/",
-	),
-	PageSpec("roadmap.md", "/roadmap/", "/zh/roadmap/", "/es/roadmap/"),
-	PageSpec(
-		"contributing.md",
-		"/contributing/",
-		"/zh/contributing/",
-		"/es/contributing/",
-	),
-	PageSpec("license.md", "/license/", "/zh/license/", "/es/license/"),
-	PageSpec(
-		"ai-guardrail.md",
-		"/guides/ai-guardrail/",
-		"/zh/guides/ai-guardrail/",
-		"/es/guides/ai-guardrail/",
-	),
-	PageSpec(
-		"add-a-case.md",
-		"/guides/add-a-case/",
-		"/zh/guides/add-a-case/",
-		"/es/guides/add-a-case/",
-	),
-	PageSpec(
-		"add-a-framework.md",
-		"/guides/add-a-framework/",
-		"/zh/guides/add-a-framework/",
-		"/es/guides/add-a-framework/",
-	),
-)
+	url: str
+	base_url: str
+	lang: str
+	title: str
+	description: str
+	path: Path
 
 
 def _unescape(value: Optional[str]) -> Optional[str]:
@@ -97,7 +67,7 @@ def _all(pattern: str, text: str, flags: int = 0) -> list[tuple[str, ...]]:
 
 def _normalize_text(value: Optional[str]) -> str:
 	"""Normalize typographic quotes and whitespace before comparing text."""
-	text = (value or "").replace("’", "'").replace("‘", "'")
+	text = html.unescape(value or "").replace("’", "'").replace("‘", "'")
 	text = text.replace("“", '"').replace("”", '"')
 	return " ".join(text.split())
 
@@ -155,18 +125,49 @@ def read_site_url() -> str:
 	return match.group(1).rstrip("/")
 
 
-def source_path(spec: PageSpec, locale: str) -> Path:
-	"""Return the Markdown source for one locale."""
-	if locale == "en-US":
-		return DOCS / spec.source
-	return DOCS / ("zh" if locale == "zh-CN" else "es") / spec.source
+def _base_url(url: str, lang: str) -> str:
+	"""Strip a language prefix to find the page's language-neutral path."""
+	if lang == "zh-CN":
+		if not url.startswith("/zh/"):
+			raise ValueError(f"zh-CN page has a non-zh permalink: {url}")
+		return url[3:] or "/"
+	if lang == "es-419":
+		if not url.startswith("/es/"):
+			raise ValueError(f"es-419 page has a non-es permalink: {url}")
+		return url[3:] or "/"
+	return url
 
 
-def page_url(spec: PageSpec, locale: str) -> str:
-	"""Return the public URL for one locale."""
-	if locale == "en-US":
-		return spec.en_url
-	return spec.zh_url if locale == "zh-CN" else spec.es_url
+def discover_pages() -> dict[str, dict[str, PageSource]]:
+	"""Discover every public docs page from its source front matter.
+
+	The key is the language-neutral path. A new English page, a new
+	translation, or a new guide is picked up automatically.
+	"""
+	pages: dict[str, dict[str, PageSource]] = {}
+	for path in sorted(DOCS.rglob("*.md")):
+		parts = path.relative_to(DOCS).parts
+		if any(part in {"superpowers", "_includes", "_site"} for part in parts):
+			continue
+		meta = read_front_matter(path)
+		url = meta.get("permalink")
+		if not url:
+			raise ValueError(f"Public docs page has no permalink: {path}")
+		lang = meta.get("lang", "en-US")
+		if lang not in LANGUAGES:
+			raise ValueError(f"Unknown language {lang!r} on {path}")
+		base = _base_url(url, lang)
+		if base in pages and lang in pages[base]:
+			raise ValueError(f"Duplicate {lang} page for {base}")
+		pages.setdefault(base, {})[lang] = PageSource(
+			url=url,
+			base_url=base,
+			lang=lang,
+			title=meta.get("title", ""),
+			description=meta.get("description", ""),
+			path=path,
+		)
+	return pages
 
 
 def output_path(site: Path, url: str) -> Path:
@@ -175,57 +176,54 @@ def output_path(site: Path, url: str) -> Path:
 	return path / "index.html" if url.endswith("/") else path
 
 
-def expected_title(spec: PageSpec, locale: str, ui: dict[str, dict[str, str]]) -> str:
+def expected_title(page: PageSource, ui: dict[str, dict[str, str]]) -> str:
 	"""Return the browser title, including the localized site name once."""
-	title = read_front_matter(source_path(spec, locale))["title"]
-	if spec.source == "index.md":
-		return title
-	return f"{title} | {ui[locale]['site_name']}"
+	if page.base_url == "/":
+		return page.title
+	return f"{page.title} | {ui[page.lang]['site_name']}"
 
 
-def expected_alternates(spec: PageSpec, site_url: str) -> dict[str, str]:
-	"""Return the exact reciprocal hreflang map for a page."""
-	return {
-		"en": site_url + spec.en_url,
-		"zh-CN": site_url + spec.zh_url,
-		"es-419": site_url + spec.es_url,
-		"es": site_url + spec.es_url,
-		"x-default": site_url + spec.en_url,
-	}
+def expected_alternates(group: dict[str, PageSource], site_url: str) -> dict[str, str]:
+	"""Return hreflang entries for pages that actually exist.
+
+	The language homepage fallback used by the navigation is deliberately not
+	included: it is not an equivalent translation.
+	"""
+	alternates = {LANGUAGES[locale][2]: site_url + page.url for locale, page in group.items()}
+	if "en-US" in group:
+		alternates["x-default"] = site_url + group["en-US"].url
+	return alternates
 
 
 def check_page(
 	site: Path,
-	spec: PageSpec,
-	locale: str,
+	page: PageSource,
+	group: dict[str, PageSource],
 	ui: dict[str, dict[str, str]],
 	site_url: str,
 ) -> list[str]:
-	"""Return every rendered-page problem for one locale."""
+	"""Return every rendered-page problem for one page."""
 	problems: list[str] = []
-	tag = f"{page_url(spec, locale)} [{locale}]"
-	path = output_path(site, page_url(spec, locale))
+	locale = page.lang
+	native_name, menu_lang, seo_lang = LANGUAGES[locale]
+	tag = f"{page.url} [{locale}]"
+	path = output_path(site, page.url)
 	if not path.is_file():
 		return [f"{tag}: missing built page {path}"]
 	raw = path.read_text(encoding="utf-8")
-	meta = read_front_matter(source_path(spec, locale))
-	expected_lang = locale
 	expected_locale = locale.replace("-", "_")
-	expected_browser_title = expected_title(spec, locale, ui)
-	expected_short_title = meta["title"]
-	expected_description = meta["description"]
-	expected_canonical = site_url + page_url(spec, locale)
-	native_name, _ = LANGUAGES[locale]
-	prefix = "" if locale == "en-US" else page_url(spec, locale).split("/")[1]
-	nav_prefix = f"/{prefix}" if prefix else ""
+	expected_browser_title = expected_title(page, ui)
+	expected_description = page.description
+	expected_canonical = site_url + page.url
+	nav_prefix = LANGUAGE_HOME[locale].rstrip("/")
 
 	def check(condition: bool, message: str) -> None:
 		if not condition:
 			problems.append(f"{tag}: {message}")
 
-	check(_first(r'<html lang="([^"]+)"', raw) == expected_lang, "wrong html lang")
+	check(_first(r'<html lang="([^"]+)"', raw) == locale, "wrong html lang")
 	check(
-		_first(r'<meta name="content-language" content="([^"]+)"', raw) == expected_lang,
+		_first(r'<meta name="content-language" content="([^"]+)"', raw) == locale,
 		"wrong content-language",
 	)
 	check(
@@ -248,15 +246,18 @@ def check_page(
 	)
 
 	current = _all(
-		r'<span aria-current="page" lang="([^"]+)" hreflang="([^"]+)">([^<]+)</span>', raw
+		r'<span aria-current="page" lang="([^"]+)"(?: hreflang="([^"]+)")?>([^<]+)</span>',
+		raw,
+		re.DOTALL,
 	)
-	menu_lang = LANGUAGES[locale][1]
 	check(bool(current), "no selected language item")
 	check(
-		all(item[0] == menu_lang and item[1] == menu_lang for item in current),
+		all(
+			item[0] == menu_lang and item[1] == seo_lang and item[2] == native_name
+			for item in current
+		),
 		"selected language mismatch",
 	)
-	check(all(item[2] == native_name for item in current), "selected language text mismatch")
 
 	nav = _first(r'<nav class="site-nav"[^>]*>(.*?)</nav>', raw, re.DOTALL) or ""
 	for label, key, path_part in (
@@ -277,17 +278,15 @@ def check_page(
 		lang: href
 		for lang, href in _all(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"', raw)
 	}
-	expected = expected_alternates(spec, site_url)
+	expected = expected_alternates(group, site_url)
 	check(alternates == expected, f"wrong hreflang map: {alternates!r}")
-	for lang, href in expected.items():
-		check(href in alternates.values(), f"missing {lang} alternate")
 
 	check(
-		_first(r'<meta property="og:title" content="([^"]*)"', raw) == expected_short_title,
+		_first(r'<meta property="og:title" content="([^"]*)"', raw) == page.title,
 		"wrong og:title",
 	)
 	check(
-		_first(r'<meta property="twitter:title" content="([^"]*)"', raw) == expected_short_title,
+		_first(r'<meta property="twitter:title" content="([^"]*)"', raw) == page.title,
 		"wrong twitter:title",
 	)
 	check(
@@ -318,8 +317,8 @@ def check_page(
 		except json.JSONDecodeError as error:
 			problems.append(f"{tag}: invalid JSON-LD: {error}")
 		else:
-			check(json_ld.get("inLanguage") == expected_lang, "wrong JSON-LD inLanguage")
-			check(json_ld.get("headline") == expected_short_title, "wrong JSON-LD headline")
+			check(json_ld.get("inLanguage") == locale, "wrong JSON-LD inLanguage")
+			check(json_ld.get("headline") == page.title, "wrong JSON-LD headline")
 			check(
 				_normalize_text(json_ld.get("description"))
 				== _normalize_text(expected_description),
@@ -328,25 +327,38 @@ def check_page(
 			check(json_ld.get("url") == expected_canonical, "wrong JSON-LD url")
 
 	lang_links = _first(r'<div class="lang-links">(.*?)</div>', raw, re.DOTALL) or ""
-	for other_locale, (_, other_lang) in LANGUAGES.items():
+	anchor_tags = re.findall(r"<a\b[^>]*>.*?</a>", lang_links, re.DOTALL)
+	anchors_by_href = {_first(r'href="([^"]+)"', anchor): anchor for anchor in anchor_tags}
+	for other_locale, (_, _, other_hreflang) in LANGUAGES.items():
 		if other_locale == locale:
 			continue
-		destination = site_url + page_url(spec, other_locale)
-		check(
-			f'href="{urlparse(destination).path}"' in lang_links,
-			f"language menu missing {other_locale} equivalent",
-		)
+		if other_locale in group:
+			href = group[other_locale].url
+			anchor = anchors_by_href.get(href)
+			check(anchor is not None, f"language menu missing {other_locale} equivalent")
+			check(
+				anchor is not None and f'hreflang="{other_hreflang}"' in anchor,
+				f"language menu missing {other_hreflang} hreflang",
+			)
+		else:
+			fallback = LANGUAGE_HOME[other_locale]
+			anchor = anchors_by_href.get(fallback)
+			check(anchor is not None, f"language menu missing {other_locale} fallback")
+			check(
+				anchor is not None and "hreflang=" not in anchor,
+				f"language menu advertises a fallback as {other_locale}",
+			)
 	return problems
 
 
 def check_site(site: Path) -> list[str]:
-	"""Check every translated content page and return all problems."""
+	"""Check every discovered public page and return all problems."""
 	ui = read_ui()
 	site_url = read_site_url()
 	problems: list[str] = []
-	for spec in PAGES:
-		for locale in ("en-US", "zh-CN", "es-419"):
-			problems.extend(check_page(site, spec, locale, ui, site_url))
+	for group in discover_pages().values():
+		for page in group.values():
+			problems.extend(check_page(site, page, group, ui, site_url))
 	return problems
 
 
@@ -357,27 +369,33 @@ def _markdown_cell(value: Optional[str]) -> str:
 
 def guide_table(site: Path) -> str:
 	"""Render the student-guide handoff table from the built pages."""
-	spec = next(page for page in PAGES if page.source == "write-a-case.md")
+	groups = discover_pages()
+	group = groups.get("/write-a-case/")
+	if group is None:
+		raise ValueError("No student guide found at /write-a-case/")
 	rows = [
 		"| URL | HTML language | Browser title | Visible tagline | Selected language | Switch destinations |",
 		"| --- | --- | --- | --- | --- | --- |",
 	]
 	for locale in ("en-US", "zh-CN", "es-419"):
-		raw = output_path(site, page_url(spec, locale)).read_text(encoding="utf-8")
-		language, _ = LANGUAGES[locale]
+		page = group.get(locale)
+		if page is None:
+			continue
+		raw = output_path(site, page.url).read_text(encoding="utf-8")
 		destinations = "<br>".join(
-			f"{LANGUAGES[other][0]}: `{page_url(spec, other)}`"
+			f"{LANGUAGES[other][0]}: `{other_page.url}`"
 			for other in ("en-US", "zh-CN", "es-419")
+			if (other_page := group.get(other)) is not None
 		)
 		rows.append(
 			"| `{}` | `{}` | {} | {} | {} | {} |".format(
-				page_url(spec, locale),
+				page.url,
 				_first(r'<html lang="([^"]+)"', raw),
 				_markdown_cell(_first(r"<title>(.*?)</title>", raw, re.DOTALL)),
 				_markdown_cell(
 					_first(r'<span class="project-tagline">(.*?)</span>', raw, re.DOTALL)
 				),
-				language,
+				LANGUAGES[locale][0],
 				destinations,
 			)
 		)
@@ -393,7 +411,12 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 	site = Path(args.site)
 	if not site.is_dir():
 		parser.error(f"Built site directory not found: {site}")
-	problems = check_site(site)
+	try:
+		pages = discover_pages()
+		problems = check_site(site)
+	except ValueError as error:
+		print(error)
+		return 1
 	if args.table:
 		print(guide_table(site))
 	if problems:
@@ -401,7 +424,9 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 			print(problem)
 		print(f"{len(problems)} rendered localization problem(s).")
 		return 1
-	print(f"Rendered localization checks passed for {len(PAGES) * 3} pages.")
+	print(
+		f"Rendered localization checks passed for {sum(len(group) for group in pages.values())} pages."
+	)
 	return 0
 
 
