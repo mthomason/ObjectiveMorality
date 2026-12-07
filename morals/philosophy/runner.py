@@ -380,8 +380,8 @@ class MoralEngineRunner:
 		if plan is None:
 			outcome = self._evaluate_source(action, case)
 		else:
-			decisions, notes, scope = plan.evaluate(action, case)
 			self.consistency_log.clear()
+			decisions, notes, scope = plan.evaluate(action, case)
 			self.consistency_log.extend(note.message for note in notes)
 			outcome = _RunOutcome(decisions, notes, scope)
 		return ProfileResult._from_evaluated(
@@ -401,8 +401,8 @@ class MoralEngineRunner:
 			raise TypeError("context must be a MoralContext")
 		plan = self._ensure_complete_plan()
 		if plan is not None:
-			planned_results, notes, _scope = plan.evaluate(action, context)
 			self.consistency_log.clear()
+			planned_results, notes, _scope = plan.evaluate(action, context)
 			self.consistency_log.extend(note.message for note in notes)
 			return planned_results
 		source = CompleteContextCase(context, action)

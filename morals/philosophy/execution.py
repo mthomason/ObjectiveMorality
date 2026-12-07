@@ -244,10 +244,11 @@ class AssessedPlan:
 			return tuple(decisions), tuple(notes), self.scope
 
 		flat = tuple(exact.get(key) for key in self.keys)
+		if not builtin_case:
+			for step in self.steps:
+				case.validate_contract(step.contract)
 		decisions = []
 		for step in self.steps:
-			if not builtin_case:
-				case.validate_contract(step.contract)
 			keys = tuple(binding.definition.key for binding in step.contract.bindings)
 			if all(key in exact for key in keys):
 				contract = step.contract
@@ -306,7 +307,7 @@ def _exact_values(case: AssessedCase) -> dict[str, Any]:
 	return values
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=32)
 def _reader_for(key: str) -> Reader:
 	"""Compile one validated, frozen complete-context premise reader.
 
@@ -342,10 +343,9 @@ def _reader_for(key: str) -> Reader:
 			if (type(raw) is expected_type) if exact_type else isinstance(raw, expected_type):
 				return raw
 			try:
-				freeze(raw)
+				return freeze(raw)
 			except TypeError as error:
 				raise ValueError(f"{key}: {error}") from None
-			raise AssertionError("unreachable")
 		try:
 			frozen = freeze(raw)
 		except TypeError as error:
@@ -357,7 +357,7 @@ def _reader_for(key: str) -> Reader:
 	return read
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=1024)
 def _getter_for(indices: tuple[int, ...]) -> ValueGetter:
 	"""Compile a flat-value tuple reader for one view's arguments."""
 	if len(indices) == 1:
@@ -370,7 +370,7 @@ def _getter_for(indices: tuple[int, ...]) -> ValueGetter:
 	return itemgetter(*indices)
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=512)
 def _static_checks(
 	selected_ids: tuple[str, ...],
 ) -> tuple[tuple[ConsistencyCheck, ...], tuple[SkippedCheck, ...]]:
@@ -485,7 +485,8 @@ def build_assessed_plan(
 	if not selected:
 		return None
 	if any(
-		registration.contract.premise_type is None
+		not registration.canonical
+		or registration.contract.premise_type is None
 		or not registration.contract.uses_builtin_definitions
 		for registration in selected
 	):

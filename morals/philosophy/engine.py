@@ -115,11 +115,18 @@ class EngineDecision:
 		}
 
 
+_CANONICAL_VERDICT_TYPES = frozenset(PhilosophicalMoralValue.__subclasses__())
 _RESULT_FIELDS: dict[PhilosophicalMoralValue, tuple[str, str, MoralValue]] = {}
 
 
 def _result_fields(value: PhilosophicalMoralValue) -> tuple[str, str, MoralValue]:
-	"""Cache the immutable display fields of one verdict member."""
+	"""Return display fields, caching only the finite canonical verdict set.
+
+	Custom verdict types are not retained in a process-wide dictionary and are
+	not assumed to have immutable display methods.
+	"""
+	if type(value) not in _CANONICAL_VERDICT_TYPES:
+		return (str(value), value.moral_quality(), value.to_core())
 	try:
 		return _RESULT_FIELDS[value]
 	except KeyError:
