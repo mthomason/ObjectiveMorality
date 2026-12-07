@@ -2172,12 +2172,12 @@ later mutation.
 start of each evaluation. The benchmark harness and this document describe the change. The
 compatibility attribute keeps its `list[str]` shape.
 
-Measured result (CPython 3.13.9 / 3.15.2): a warm complete-case profile is 37.6 / 35.1 µs for
+Measured result (CPython 3.13.9 / 3.15.2): a warm complete-case profile is 38.6 / 34.8 µs for
 `trolley_switch`, about 1.7× the milestone 2 profile and about 4× the pre-milestone baseline. The
 2× budget is **not met**. The validated per-run snapshot (about 11–13 µs for the 18 unique leaves),
 status-aware decisions and scope records, and the scoped consistency pass account for the gap.
-Cold runner construction is about 52 µs, inside the 100 µs first-call composition target; a
-selected single-engine profile is 5.7 / 5.0 µs and a three-engine profile is 11.3 / 10.3 µs.
+Cold runner construction is 52.0 / 53.1 µs, inside the 100 µs first-call composition target; a
+selected single-engine profile is 5.6 / 5.1 µs and a three-engine profile is 11.1 / 11.2 µs.
 `AssessedCase.from_context` remains about 24 µs, so conversion alone is not a remedy. Milestone 3
 does not claim the full-profile budget.
 

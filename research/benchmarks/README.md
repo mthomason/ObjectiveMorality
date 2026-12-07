@@ -128,16 +128,16 @@ adapter over a lightweight validated source. On the recorded machine:
 
 | Workload | CPython 3.13.9 | CPython 3.15.2 |
 | --- | ---: | ---: |
-| Cold default runner construction | 52.2 µs | 52.0 µs |
-| Cold selected runner construction | 54.4 µs | 56.5 µs |
+| Cold default runner construction | 52.0 µs | 53.1 µs |
+| Cold selected runner construction | 56.1 µs | 57.0 µs |
 | `select` on an existing runner | 3.2 µs | 3.2 µs |
-| Warm default profile, `trolley_switch` | 37.6 µs | 35.1 µs |
-| Warm default profile, `charitable_donation` | 37.0 µs | 32.9 µs |
-| Warm default profile, `tell_a_lie` | 40.8 µs | 35.7 µs |
-| Selected Rawlsian profile | 5.7 µs | 5.0 µs |
-| Selected three-engine profile, `tell_a_lie` | 11.3 µs | 10.3 µs |
-| `run_case` with a complete assessed case | 32.8 µs | 29.4 µs |
-| `run_case` with a partial assessed case | 29.7 µs | 27.3 µs |
+| Warm default profile, `trolley_switch` | 38.6 µs | 34.8 µs |
+| Warm default profile, `charitable_donation` | 35.1 µs | 33.9 µs |
+| Warm default profile, `tell_a_lie` | 37.2 µs | 35.8 µs |
+| Selected Rawlsian profile | 5.6 µs | 5.1 µs |
+| Selected three-engine profile, `tell_a_lie` | 11.1 µs | 11.2 µs |
+| `run_case` with a complete assessed case | 32.4 µs | 32.2 µs |
+| `run_case` with a partial assessed case | 29.6 µs | 28.4 µs |
 
 Memory for a warm default run: 3.5 KB net retained / 5.5 KB peak traced on 3.13 and 3.8 KB / 5.7 KB
 on 3.15.
