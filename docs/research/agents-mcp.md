@@ -1,0 +1,108 @@
+---
+layout: landing
+title: Agents and MCP
+description: "How an agent could use Objective Morality without knowing its implementation, and which responsibilities must stay separate."
+permalink: /research/agents-mcp/
+untranslated: true
+---
+
+# Agents and MCP
+
+An AI provider that calls Objective Morality should not have to know that the Rawlsian engine
+reads one integer or that the Care engine reads keywords in `action_description`. This page
+sketches the interaction the [premise-sufficiency](/research/premise-sufficiency/) analysis makes
+possible, and the responsibilities that must stay separate. It is a research sketch, not a
+production design or an MCP implementation.
+
+## The workflow
+
+1. **Select traditions.** The caller names the engines it wants (for example, Kantian, Rawlsian,
+   and Contractualist).
+2. **Identify available premises.** The system reports which of those engines' premise leaves the
+   caller has already supplied.
+3. **Determine what is already settled.** Using the sufficiency rules, it reports which verdicts
+   the current partial premises already determine, and which remain open.
+4. **Request only what is needed.** It asks for an additional premise only where a leaf can still
+   change a verdict. Choosing the *best* next question is an expected-information problem that
+   needs probabilities; the current research only gives a minimax depth.
+5. **Continue until determined or exhausted.** Evaluation stops when every selected verdict is
+   determined, or when the available evidence is exhausted; the latter is reported as unresolved,
+   not guessed.
+6. **Report.** It returns the verdicts, the premises each relied on, the unresolved questions,
+   and any disagreement among the selected traditions.
+
+The premise-sufficiency probe shows the shape: from no premises, the Rawlsian verdict needs one
+assessment, while the Kantian and Contractualist verdicts need at most two. A caller that supplies
+`self_collapse=True` needs no further Kantian assessment.
+
+## Separate responsibilities
+
+| Responsibility | Owner | What it must not do |
+| --- | --- | --- |
+| Premise acquisition | Caller / agent | Invent a moral assessment |
+| Philosophical assessment | Caller or a human expert | Claim the engine verified the assessment |
+| Deterministic evaluation | Objective Morality | Read fields the engine does not declare |
+| Explanation | Objective Morality | Claim that computational sufficiency is philosophical sufficiency |
+| Decision policy | Provider | Hide the disagreement or the missing premises |
+
+This separation lets the engine stay what it is — a deterministic comparator — while an agent
+supplies the facts and an expert owns the judgment.
+
+## What the current API supports
+
+- `MoralContext` carries explicit premises and validates their types.
+- `MoralEngineRunner` evaluates all eight engines. Its constructor accepts a custom engine
+  dictionary, but `_perform_consistency_checks` unconditionally reads several default engine names,
+  so running a strict subset currently raises `KeyError` (reproduced by the premise probe). True
+  engine selection is a future implementation task.
+- `build_result_document`, `compare_premises`, `build_sweep_document`, and
+  `build_batch_document` (and the `morals sweep` and `morals batch` commands) provide reproducible
+  outputs.
+- The sufficiency analysis is research code in `docs/assets/examples/research_premises.py`, not a
+  public API.
+
+## What it lacks
+
+- **Engine selection in the runner.** The constructor accepts a custom dictionary, but the
+  consistency checks read default engine names, so a strict subset raises `KeyError`. Selecting
+  engines is a production change.
+- **Partial premises.** `MoralContext` requires every field; defaults fill the rest, so unknown
+  and neutral are indistinguishable.
+- **An engine-requirements manifest.** The dependencies are recoverable from the source (and the
+  research probe does so), but they are not a public, versioned contract.
+- **A sufficiency report.** The engine does not say "this verdict is determined by these
+  premises" or "this verdict is underdetermined."
+- **A refusal to invent.** A defaulted premise is still a value; the engine cannot tell that the
+  caller never assessed it.
+
+## A minimal research protocol
+
+The following is a sketch, not an API:
+
+- `requirements(engines) -> {engine: [leaf]}` — the declared premise leaves per engine.
+- `sufficiency(engine, partial) -> {verdict?, determined: bool, relevant: [leaf]}` — what the
+  partial premises already settle, and which leaves can still change the verdict.
+- `next_question(engines, partial) -> leaf` — the highest-information unassessed leaf.
+- `evaluate(engines, partial) -> {verdicts, used_premises, unresolved}` — evaluation that records
+  which premises were assessed and which were defaulted.
+
+A future MCP tool could expose `requirements`, `sufficiency`, and `evaluate` as three tools, with
+a schema that marks each premise as assessed, defaulted, or unknown. That is a production change
+and is deliberately out of scope for this workstream.
+
+## The hard rule
+
+**The engine must not silently invent missing moral assessments.** If a premise is unknown, the
+engine should say so, not substitute a default and report the resulting verdict as if the premise
+had been assessed. This is a design constraint, not a formatting preference: it is the difference
+between a comparator that reports its inputs and one that manufactures them.
+
+## Open questions
+
+- Should a partial-premise input be a new type, or a `MoralContext` with an explicit "assessed"
+  set?
+- Should sufficiency be a public, versioned contract per engine?
+- How should the engine report a verdict that is determined but rests on a proxy premise?
+- Can the agent workflow be built without changing the premise-driven architecture? The sketch
+  above suggests yes, by adding a requirements/sufficiency layer rather than replacing the
+  engines.

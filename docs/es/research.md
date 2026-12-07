@@ -1,0 +1,86 @@
+---
+layout: landing
+lang: es-419
+locale: es_419
+title: "Investigación"
+description: "Los fundamentos intelectuales de Objective Morality: qué codifican los ocho motores, cómo se relacionan con la literatura filosófica, qué han logrado otros proyectos de ética computacional y dónde nuestra interpretación es incierta o errónea."
+permalink: /es/research/
+---
+
+# Investigación
+
+Objective Morality devuelve ocho veredictos a partir de ocho tradiciones éticas. El motor es
+un programa de Python determinista con una API pública y un registro de auditoría, pero la
+pregunta interesante nunca fue *¿funciona?*, sino *¿significa algo lo que calcula?*.
+
+Este espacio de investigación es donde hacemos esa pregunta con honestidad. Es
+**investigación, no justificación**. No damos por sentado que los ocho motores representan
+fielmente las tradiciones cuyos nombres llevan. Leemos la literatura primaria, comparamos
+nuestras implementaciones con ella, revisamos lo que otras personas han construido y
+registramos — con claridad — dónde somos fieles, dónde elegimos una interpretación entre
+varias y dónde sencillamente nos equivocamos.
+
+## Por qué existe
+
+Un motor de ética determinista es fácil de sobrevalorar. Es fácil decir que el motor
+kantiano *es* Kant, o que la coincidencia con un banco de datos *es* corrección moral.
+Ninguna de las dos cosas es cierta. El propósito de este trabajo es que la distancia entre
+nuestro software y la filosofía que lo sustenta sea pequeña, visible y honesta — para que un
+estudiante, un docente o un proveedor de IA vea exactamente en qué se apoya.
+
+## Alcance y no-objetivos
+
+**Dentro del alcance:** el contenido filosófico de cada uno de los ocho motores (contrastado
+con la literatura); la relación entre nuestras implementaciones y los textos originales; el
+estado del arte en ética computacional; cómo evaluar la filosofía moral computacional de
+forma significativa y reproducible; y un registro de deficiencias, simplificaciones y
+oportunidades de investigación.
+
+**Fuera del alcance por ahora:** modificar el algoritmo de cualquier motor (primero
+investigación, luego implementación, por separado y con revisión); demostrar la conclusión
+que sugiere el nombre del proyecto (estudiamos el realismo y el antirrealismo moral sin
+presuponer una conclusión); reclamar verdad moral (el motor compara, no decide; estas notas
+tampoco deciden).
+
+## Orden de lectura (el contenido completo está en inglés)
+
+1. [Bibliografía](/research/bibliography/)
+2. [Trabajo previo](/research/prior-art/)
+3. [Tradiciones](/research/traditions/)
+4. [Experimentos del motor](/research/experiments/)
+5. [Reproducir los experimentos](/research/reproduce/) — ejecuta las pruebas públicas con la versión 0.5.0.
+6. [Suficiencia de premisas](/research/premise-sufficiency/) — qué premisas necesita cada motor y cuándo un conjunto parcial determina el veredicto.
+7. [Agentes y MCP](/research/agents-mcp/) — cómo un agente podría usar el motor sin conocer su implementación.
+8. [Metodología](/research/methodology/)
+9. [Limitaciones](/research/limitations/)
+10. [Próximos pasos](/research/next-steps/)
+
+## Hallazgos principales
+
+- Los motores clasifican premisas ya codificadas; el razonamiento filosófico vive en la entrada,
+  y un contexto vacío produce cuatro veredictos GOOD.
+- «Permisible» se asigna a GOOD en la escala compartida, lo que difumina la diferencia entre
+  permiso, obligación y bondad.
+- Hay defectos reproducibles: el motor de cuidado descarta la mayoría de los vínculos de cuidado;
+  añadir relaciones puede convertir un veredicto definido en CONFLICTING; una pérdida pequeña de
+  utilidad se descarta y se sustituye por el florecimiento.
+- El motor nietzscheano nunca devuelve un veredicto «amo» en los casos incluidos, y el rawlsiano
+  es una prueba de signo sobre un solo indicador de confianza.
+- Un conjunto parcial de premisas ya determina algunos veredictos (el rawlsiano depende solo del
+  signo de un entero), y los valores por defecto impiden distinguir «desconocido» de «neutral».
+
+## Acerca de esta página
+
+Esta página es el índice y resumen de investigación en español. Para no mantener tres copias
+completas de notas de investigación que aún no son estables, la colección académica completa
+se publica por ahora solo en inglés bajo `/research/`; el código, los valores de enumeración,
+las claves JSON y la salida del programa se mantienen en inglés. Cuando los documentos se
+estabilicen, se considerará una traducción completa.
+
+La colección en inglés ha pasado por una revisión crítica asistida por IA (verificación de citas
+y repetición de las pruebas); esto **no es una revisión por pares académica**, y los hallazgos
+marcados como «preliminares» siguen siendo el juicio de este trabajo.
+
+La biblioteca de investigación vive en `~/Projects/OMResearch/`, separada de este repositorio
+y no se distribuye con el paquete. Este proyecto no copia ningún texto de terceros: cita y
+enlaza, no reproduce.

@@ -1,0 +1,25 @@
+; Rawlsian rule over unbounded mathematical integers: verdict = 1 iff t < 0.
+(set-logic QF_LIA)
+(declare-const t Int)
+(define-fun verdict () Int (ite (< t 0) 1 0))
+; Is t < 0 sufficient for UNJUST over all integers? Expect unsat.
+(assert (< t 0))
+(assert (not (= verdict 1)))
+(check-sat)
+(reset)
+(set-logic QF_LIA)
+(declare-const t Int)
+(define-fun verdict () Int (ite (< t 0) 1 0))
+; Is t <= 0 sufficient for UNJUST? Expect sat with t = 0.
+(assert (<= t 0))
+(assert (not (= verdict 1)))
+(check-sat)
+(get-value (t))
+(reset)
+(set-logic QF_LIA)
+(declare-const t Int)
+(define-fun verdict () Int (ite (< t 0) 1 0))
+; Is t >= 0 sufficient for JUST over all integers? Expect unsat.
+(assert (>= t 0))
+(assert (not (= verdict 0)))
+(check-sat)

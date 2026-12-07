@@ -1,0 +1,21 @@
+; Contractualist verdict: 1 = IMPERMISSIBLE, 0 = PERMISSIBLE; verdict = (or breach (t < 0)). t in [-2, 2].
+(set-logic QF_LIA)
+(declare-const breach Bool)
+(declare-const t Int)
+(assert (and (>= t -2) (<= t 2)))
+(define-fun verdict () Int (ite (or breach (< t 0)) 1 0))
+; {breach = true} sufficient for IMPERMISSIBLE? Expect unsat.
+(assert breach)
+(assert (not (= verdict 1)))
+(check-sat)
+(reset)
+(set-logic QF_LIA)
+(declare-const breach Bool)
+(declare-const t Int)
+(assert (and (>= t -2) (<= t 2)))
+(define-fun verdict () Int (ite (or breach (< t 0)) 1 0))
+; {breach = false, t in [0, 2]} sufficient for PERMISSIBLE? Expect unsat.
+(assert (not breach))
+(assert (and (>= t 0) (<= t 2)))
+(assert (not (= verdict 0)))
+(check-sat)

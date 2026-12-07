@@ -81,6 +81,34 @@ EXPECTED = {
 		"Non-unanimous cases: 2",
 		"Kantian core counts: 2 good, 1 bad",
 	),
+	"research_rossian.py": (
+		"Engine revision: 46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292",
+		"MEDIUM/stranger: upheld-add 0, violated-add 0",
+		"SHORT/friend: upheld-add 0, violated-add 0",
+		"LONG/family + harm/trust modifiers: upheld-add 0, violated-add 0",
+		"empty -> CONFLICTING",
+		"BENEFICENCE case, plus SELF_IMPROVEMENT upheld -> CONFLICTING",
+		"FIDELITY vs SELF_IMPROVEMENT -> PERMISSIBLE",
+		"FIDELITY case, plus three FRIEND relationships -> CONFLICTING",
+	),
+	"research_utilitarian.py": (
+		"Monotone-in-net_utility reversals: 0",
+		"net_utility -2 -> IMPERMISSIBLE",
+		"net_utility -1 -> PERMISSIBLE",
+	),
+	"research_engines.py": (
+		"PARENT_CHILD     + NURTURES       -> CARING",
+		"FRIEND_FRIEND    + NURTURES       -> NEUTRAL",
+		"SLAVE_BAD: 8",
+		"SLAVE_GOOD: 6",
+	),
+	"research_premises.py": (
+		"Context chains each engine reads",
+		"{'self_collapse': True} => IMPERMISSIBLE",
+		"trust in (-2, -1) => UNJUST",
+		"Adaptive worst-case number of additional assessments",
+		"A one-engine runner raises KeyError: 'Contractualist'",
+	),
 }
 
 

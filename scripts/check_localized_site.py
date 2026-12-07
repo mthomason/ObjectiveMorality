@@ -47,6 +47,7 @@ class PageSource:
 	title: str
 	description: str
 	path: Path
+	untranslated: bool = False
 
 
 def _unescape(value: Optional[str]) -> Optional[str]:
@@ -166,8 +167,47 @@ def discover_pages() -> dict[str, dict[str, PageSource]]:
 			title=meta.get("title", ""),
 			description=meta.get("description", ""),
 			path=path,
+			untranslated=meta.get("untranslated", "").strip().lower() == "true",
 		)
 	return pages
+
+
+def untranslated_problems(pages: dict[str, dict[str, PageSource]]) -> list[str]:
+	"""Enforce the explicit convention for intentionally English-only pages.
+
+	A page that has no Chinese or Spanish counterpart yet must say so with
+	``untranslated: true`` in its front matter. This keeps a missing translation
+	a deliberate, declared choice instead of a silent gap, without weakening the
+	rendered-page checks: an untranslated page is still verified as an English
+	page with homepage language fallbacks. The flag is truthful only while the
+	page really has no translation, and it is never valid on a translated page.
+	"""
+	problems: list[str] = []
+	for group in pages.values():
+		english = group.get("en-US")
+		translations = sorted(locale for locale in group if locale != "en-US")
+		for locale, page in group.items():
+			if locale != "en-US" and page.untranslated:
+				problems.append(
+					f"{page.url} [{locale}]: untranslated is only valid on the English page"
+				)
+		if english is None:
+			for locale, page in group.items():
+				problems.append(f"{page.url} [{locale}]: no English page for this URL")
+			continue
+		if english.untranslated:
+			if translations:
+				problems.append(
+					f"{english.url} [en-US]: marked untranslated but translations exist: {translations}"
+				)
+			continue
+		missing = [locale for locale in ("zh-CN", "es-419") if locale not in group]
+		if missing:
+			problems.append(
+				f"{english.url} [en-US]: missing translation(s) {missing}; "
+				"add the translation or mark the page 'untranslated: true'"
+			)
+	return problems
 
 
 def output_path(site: Path, url: str) -> Path:
@@ -266,6 +306,7 @@ def check_page(
 		(ui[locale]["cli"], "cli", "/guides/cli/"),
 		(ui[locale]["reference"], "reference", "/reference/"),
 		(ui[locale]["roadmap"], "roadmap", "/roadmap/"),
+		(ui[locale]["research"], "research", "/research/"),
 	):
 		check(f'href="{nav_prefix}{path_part}"' in nav, f"header missing {key} link")
 		check(f">{label}</a>" in nav, f"header missing localized {key} label")
@@ -356,8 +397,9 @@ def check_site(site: Path) -> list[str]:
 	"""Check every discovered public page and return all problems."""
 	ui = read_ui()
 	site_url = read_site_url()
-	problems: list[str] = []
-	for group in discover_pages().values():
+	pages = discover_pages()
+	problems = untranslated_problems(pages)
+	for group in pages.values():
 		for page in group.values():
 			problems.extend(check_page(site, page, group, ui, site_url))
 	return problems
