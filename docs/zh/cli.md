@@ -197,7 +197,7 @@ JSON 结果是一个带版本的文档：
 {% include generated/examples/cli_run.py.txt %}
 ```
 
-在项目位于导入路径上，或执行 `pip install -e .` 之后运行它：
+安装包（`python3 -m pip install objective-morality`），或使用可编辑检出副本（`pip install -e .`），然后运行：
 
 ```sh
 python3 cli_run.py

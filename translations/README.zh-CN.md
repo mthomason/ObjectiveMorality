@@ -3,6 +3,7 @@
 [English](../README.md) · **简体中文** · [Español](README.es.md)
 
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/objective-morality.svg)](https://pypi.org/project/objective-morality/)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](../pyproject.toml)
 [![无运行时依赖](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](../pyproject.toml)
 [![文档构建](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
@@ -21,6 +22,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 ## 目录
 
 - [你会拉动拉杆吗？你会推下那个人吗？](#trolley)
+- [安装](#install)
 - [两分钟上手](#two-minutes)
 - [编写一个伦理案例](#make-a-case)
 - [集成引擎](#integrate)
@@ -49,16 +51,29 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 
 功利主义的判断成立，是因为两个情景都赋予相同的正向净收益。康德的判断发生变化，是因为情景作者认为改变电车方向能通过普遍化检验，而把那个人推下去则不能。质疑这一判断的读者可以改变前提并重新运行案例。这个项目的名称本身就是一个问题。**不同的伦理传统在哪里趋同，哪些假设解释了它们的分歧？**
 
+<a id="install"></a>
+## 安装
+
+Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。需要 Python 3.9 或更高版本，且没有运行时依赖。
+
+```sh
+python3 -m pip install objective-morality
+```
+
+这会安装 `morals` 控制台脚本和 `morals` Python 包，其中包括 15 个捆绑案例。`python3 -m morals` 的行为完全相同。
+
+想要修改引擎的贡献者应克隆仓库并以可编辑模式安装；参见[参与贡献](https://om.everydayapps.com/zh/contributing/)。
+
 <a id="two-minutes"></a>
 ## 两分钟上手
 
-克隆或下载本仓库，然后在仓库根目录用 Python 3.9 或更高版本运行演示。它只使用标准库。
+安装包后，使用 Python 3.9 或更高版本运行演示：
 
 ```sh
 python3 -m morals demo
 ```
 
-该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。仓库捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。
+该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。包捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
 
 同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
 
@@ -86,8 +101,9 @@ python3 -m morals schema
 
 """Run the original library-shift case and save its premises as JSON.
 
-Run this from the project folder, or copy it beside ``README.md`` so the
-``morals`` package is importable.
+Run this after installing the package (``python3 -m pip install
+objective-morality``), or from a checkout where the ``morals`` package is on
+the import path.
 """
 
 from pathlib import Path
@@ -171,15 +187,15 @@ Saved: moral_data/my_library_shift.json
 
 保存的审计记录会保留前提、授权证据、每一项判断、引擎版本和确切源代码修订版本、策略版本、请求 ID、调用方提供的时间戳，以及带有理由的决定。重放记录时会比较判断、策略决定、包版本、引擎源代码修订版本和策略版本。这是一项可复现性检查，并不证明记录从未被编辑：改变一个前提可能得到相同的判断。
 
-完整演练见[集成引擎](https://om.everydayapps.com/zh/guides/ai-guardrail/)。在全新检出副本的根目录运行：
+完整演练见[集成引擎](https://om.everydayapps.com/zh/guides/ai-guardrail/)。安装包（`python3 -m pip install objective-morality`）并运行示例：
 
 ```sh
-cp docs/assets/examples/guardrail.py ./guardrail.py
+cp docs/assets/examples/guardrail.py ./guardrail.py   # 从克隆副本复制
 python3 guardrail.py
-python3 -m scripts.replay_audit report_audit.json
+morals replay report_audit.json
 ```
 
-复制步骤会把脚本放到 `morals` 包旁边，使全新检出副本无需安装即可导入；脚本会在同一文件夹写出 `report_audit.json`。捆绑案例从包中加载，因此不需要 `moral_data` 文件夹。
+复制步骤需要克隆副本；也可以从仓库下载示例。安装包后，脚本可以从任意文件夹导入 `morals`。`morals replay` 是 `python3 -m scripts.replay_audit` 的已安装等价命令。脚本会在当前文件夹写出 `report_audit.json`；捆绑案例从包中加载，因此不需要 `moral_data` 文件夹。
 
 <a id="framework-reference"></a>
 ## 框架参考
@@ -207,7 +223,8 @@ python3 -m scripts.replay_audit report_audit.json
 - [添加框架](https://om.everydayapps.com/zh/guides/add-a-framework/)——实现并注册一个新引擎。
 - [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
 - [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
-- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——开发里程碑和待发布的首次正式发布。
+- [PyPI 包](https://pypi.org/project/objective-morality/)——安装已发布的包并查看其元数据。
+- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——开发里程碑和 0.5.0 发布。
 - [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
 
 <a id="authorship"></a>

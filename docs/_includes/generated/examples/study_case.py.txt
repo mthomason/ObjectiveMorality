@@ -3,8 +3,9 @@
 
 """Run the original library-shift case and save its premises as JSON.
 
-Run this from the project folder, or copy it beside ``README.md`` so the
-``morals`` package is importable.
+Run this after installing the package (``python3 -m pip install
+objective-morality``), or from a checkout where the ``morals`` package is on
+the import path.
 """
 
 from pathlib import Path

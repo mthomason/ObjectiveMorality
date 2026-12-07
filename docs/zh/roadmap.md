@@ -33,7 +33,8 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 精选案例图库 | 带有可检查前提的公开比较；`suicide` 不进入公开界面 |
 | 打包 | `pip install -e .`、`morals` 控制台脚本以及 `dev` 附加项 |
 | 测试与 CI | pytest、生成文档检查以及 Python 3.9/3.12/3.13 |
-| 发布工程 | 变更日志、1.0 之前的版本策略、构建与验证工作流，以及维护者发布流程；发布尚待批准 |
+| 发布工程 | 变更日志、1.0 之前的版本策略、构建与验证工作流，以及维护者发布流程 |
+| 已发布的包 | 已发布的包在 [PyPI](https://pypi.org/project/objective-morality/) 上提供，并配有不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0)、经过验证的来源，以及 TestPyPI 和 PyPI 上完全相同的摘要 |
 | 护栏与重放 | 授权策略、审计记录、引擎修订以及 `scripts.replay_audit` |
 | 全面参考 | 每个类、字段、枚举、引擎规则、JSON 字段、脚本和限制 |
 | 本地化文档 | 英文、简体中文和西班牙语页面镜像，共用同一个语言切换器 |
@@ -53,12 +54,6 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 **需要什么：** Divine Command Theory（神圣命令论）、Existentialist ethics（存在主义伦理学）和 Buddhist ethics（佛教伦理学），各自带有判断类型、规则、测试和文档。
 
 **为什么重要：** 更多独立传统会让趋同与分歧提供更多信息。
-
-### PyPI 发布
-
-**状态：** 发布工作流、版本策略、变更日志和可信发布配置已就绪，其中包括一个单独手动触发的发布工作流，用于发布已有且经过验证的 GitHub Release。首次发布等待维护者批准；该包尚未在 PyPI 上提供，其名称也未被保留。
-
-**为什么重要：** 一旦发布并经过验证，`pip install objective-morality` 将比克隆仓库的阻力更小。
 
 ### MCP 服务器或工具定义
 

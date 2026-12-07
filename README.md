@@ -3,6 +3,7 @@
 **English** · [简体中文](translations/README.zh-CN.md) · [Español](translations/README.es.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/objective-morality.svg)](https://pypi.org/project/objective-morality/)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 [![No runtime dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
 [![Docs build](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
@@ -21,6 +22,7 @@ Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om
 ## Contents
 
 - [Would you pull the lever? Would you push the person?](#would-you-pull-the-lever-would-you-push-the-person)
+- [Install](#install)
 - [Try it in two minutes](#try-it-in-two-minutes)
 - [Make an ethics case](#make-an-ethics-case)
 - [Integrate the engine](#integrate-the-engine)
@@ -48,15 +50,27 @@ A runaway trolley is heading toward five people. Pulling a lever diverts it onto
 
 The utilitarian verdict holds because both scenarios assign the same positive net benefit. The Kantian verdict changes because the scenario author judged that diverting the trolley passes the universalization test and pushing the person fails it. A reader who disputes that judgment can change the premise and rerun the case. The project's name poses a question. **Where do different ethical traditions converge, and which assumptions account for their disagreements?**
 
+## Install
+
+Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). Python 3.9 or later is required, and there are no runtime dependencies.
+
+```sh
+python3 -m pip install objective-morality
+```
+
+This installs the `morals` console script and the `morals` Python package, including the 15 bundled cases. `python3 -m morals` behaves identically.
+
+Contributors who want to change the engine should clone the repository and install it editable instead; see [Contributing](https://om.everydayapps.com/contributing/).
+
 ## Try it in two minutes
 
-Clone or download this repository, then run the demo from its root with Python 3.9 or later. It uses only the standard library.
+With the package installed, run the demo using Python 3.9 or later:
 
 ```sh
 python3 -m morals demo
 ```
 
-The demo runs nine selected cases and prints the premises, the frameworks' verdicts, their broader good/bad/neutral groupings, and a report of selected tensions between engines. The repository bundles 15 cases; the other six are used by the tests and the curated gallery. The full demo is optional; the shorter path below makes one case.
+The demo runs nine selected cases and prints the premises, the frameworks' verdicts, their broader good/bad/neutral groupings, and a report of selected tensions between engines. The package bundles 15 cases; the other six are used by the tests and the curated gallery. The full demo is optional; the shorter path below makes one case. From a clone, `python3 -m morals demo` also works without installing; [Contributing](https://om.everydayapps.com/contributing/) covers the editable setup.
 
 The same `morals` command evaluates one case and exposes a machine-readable interface. Run `python3 -m morals --help` for the command list, or try:
 
@@ -83,8 +97,9 @@ You promised to cover a friend's library shift. A classmate asks for help studyi
 
 """Run the original library-shift case and save its premises as JSON.
 
-Run this from the project folder, or copy it beside ``README.md`` so the
-``morals`` package is importable.
+Run this after installing the package (``python3 -m pip install
+objective-morality``), or from a checkout where the ``morals`` package is on
+the import path.
 """
 
 from pathlib import Path
@@ -167,15 +182,15 @@ The engine judges the structured premises (Ethics of Care also reads care-relate
 
 A saved audit record keeps the premises, the authorization evidence, every verdict, the engine version and exact source revision, the policy version, the request ID, the caller-supplied timestamp, and the decision with its reason. Replaying the record compares the verdicts, the policy decision, the package version, the engine source revision, and the policy version. It is a reproducibility check, not proof that the record was never edited: a changed premise can yield the same verdict.
 
-The complete walkthrough is [Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/). From the root of a fresh checkout, run:
+The complete walkthrough is [Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/). Install the package (`python3 -m pip install objective-morality`) and run the example:
 
 ```sh
-cp docs/assets/examples/guardrail.py ./guardrail.py
+cp docs/assets/examples/guardrail.py ./guardrail.py   # from a clone
 python3 guardrail.py
-python3 -m scripts.replay_audit report_audit.json
+morals replay report_audit.json
 ```
 
-The copy step puts the script beside the `morals` package so a fresh checkout can import it without installing, and the script writes `report_audit.json` in that same folder. The bundled cases load from the package, so no `moral_data` folder is needed.
+The copy step requires a clone; you can also download the example from the repository. With the package installed, the script imports `morals` from any folder. `morals replay` is the installed equivalent of `python3 -m scripts.replay_audit`. The script writes `report_audit.json` in the current folder; the bundled cases load from the package, so no `moral_data` folder is needed.
 
 ## Framework reference
 
@@ -201,7 +216,8 @@ Comparing these judgments lets students ask where independent traditions converg
 - [Add a framework](https://om.everydayapps.com/guides/add-a-framework/) — implement a new engine and register it.
 - [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.
 - [Roadmap](https://om.everydayapps.com/roadmap/) — what is done, what is next, and what the project will not do.
-- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the development milestones and the pending first release.
+- [PyPI package](https://pypi.org/project/objective-morality/) — install the published package and inspect its metadata.
+- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the development milestones and the 0.5.0 release.
 - [Contributing](https://om.everydayapps.com/contributing/) — setup, standards, and how to add a case or engine.
 
 ## Authorship

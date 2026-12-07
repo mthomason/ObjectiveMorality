@@ -60,13 +60,21 @@ Esta ruta ejecuta los dos casos anteriores como programas de Python y guarda sus
 - Un editor de texto. VS Code, TextEdit en modo texto sin formato y Notepad funcionan.
 - Una terminal. En macOS, abre **Terminal** desde Spotlight. En Windows, abre **PowerShell** desde el menú Inicio.
 
-#### Obtén el proyecto
+#### Obtén el paquete
 
-[Descarga el ZIP del proyecto](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) y extráelo, o ejecuta `git clone https://github.com/mthomason/ObjectiveMorality.git`. La **carpeta del proyecto** es la que contiene `README.md` y la carpeta `morals` una al lado de la otra. Abre una terminal en esa carpeta. En macOS o Linux funciona `cd` seguido de la ruta de la carpeta; en Windows usa `cd` también y pon entre comillas las rutas que contengan espacios.
+Instala el paquete publicado:
+
+```sh
+python3 -m pip install objective-morality
+```
+
+Luego descarga `docs/assets/examples/study_case.py` y `docs/assets/examples/released_shift.py` del repositorio (o cópialos desde un clon) en cualquier carpeta desde la que puedas ejecutarlos. Los scripts importan el paquete `morals` instalado.
+
+Si prefieres una copia completa sin instalar, [descarga el ZIP del proyecto](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) o ejecuta `git clone https://github.com/mthomason/ObjectiveMorality.git`. En ese caso, mantén los scripts de ejemplo junto a la carpeta `morals` para que la importación funcione.
 
 #### Ejecuta los dos casos
 
-Copia `docs/assets/examples/study_case.py` y `docs/assets/examples/released_shift.py` en la carpeta del proyecto, junto a `README.md`. Deben estar junto a `morals` para que la importación funcione. El programa original completo es:
+Copia `docs/assets/examples/study_case.py` y `docs/assets/examples/released_shift.py` en la carpeta desde la que vas a ejecutar. Si instalaste el paquete, los scripts pueden ejecutarse desde cualquier lugar; si usas una copia sin instalar, mantenlos junto a la carpeta `morals`. El programa original completo es:
 
 ```python
 {% include generated/examples/study_case.py.txt %}

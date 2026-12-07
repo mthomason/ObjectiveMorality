@@ -620,11 +620,11 @@ CI 在 Python 3.9、3.12 和 3.13 上运行 pytest 和 `generate_docs --check`�
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-该包支持 Python 3.9 及更高版本，且没有运行时依赖。
+Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。该包支持 Python 3.9 及更高版本，且没有运行时依赖。
 
 ```sh
-python3 -m pip install -e .
-python3 -m pip install -e ".[dev]"
+python3 -m pip install objective-morality
+python3 -m pip install -e ".[dev]"   # 贡献者，从克隆副本安装
 morals --help     # console script, same as python3 -m morals
 ```
 

@@ -31,7 +31,8 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Curated case gallery | Public comparisons with inspectable premises; `suicide` stays out of public surfaces |
 | Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
 | Tests and CI | pytest, generated-doc checks, and Python 3.9/3.12/3.13 |
-| Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure; publication is pending approval |
+| Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
+| Published package | The released package is on [PyPI](https://pypi.org/project/objective-morality/) with an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), verified provenance, and identical digests on TestPyPI and PyPI |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and `scripts.replay_audit` |
 | Comprehensive reference | Every class, field, enum, engine rule, JSON field, script, and limitation |
 | Localized documentation | English, Simplified Chinese, and Spanish page mirrors with a shared language switcher |
@@ -51,12 +52,6 @@ These are the highest-value additions that are not implemented yet. Each entry s
 **What it would take:** Divine Command Theory, Existentialist ethics, and Buddhist ethics, each with a verdict type, a rule, tests, and documentation.
 
 **Why it matters:** more independent traditions make convergence and divergence more informative.
-
-### A PyPI release
-
-**Status:** the release workflow, versioning policy, changelog, and Trusted Publishing configuration are in place, including a separately dispatched workflow that publishes an existing verified GitHub Release. The first publication awaits maintainer approval; the package is not yet available on PyPI and its name is not reserved.
-
-**Why it matters:** once published and verified, `pip install objective-morality` would be a lower-friction path than cloning the repository.
 
 ### An MCP server or tool definition
 

@@ -17,6 +17,14 @@ permalink: /zh/contributing/
 
 需要 Python 3.9 或更高版本。引擎没有运行时依赖；开发工具位于 `dev` 附加项中。
 
+如果你只想使用这个包，请从 [PyPI](https://pypi.org/project/objective-morality/) 安装：
+
+```sh
+python3 -m pip install objective-morality
+```
+
+以下步骤面向在仓库中工作的贡献者。
+
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
 cd ObjectiveMorality

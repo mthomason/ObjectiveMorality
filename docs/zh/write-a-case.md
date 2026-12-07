@@ -60,13 +60,21 @@ permalink: /zh/write-a-case/
 - 一个文本编辑器。VS Code、纯文本模式的 TextEdit 和 Notepad 都可以。
 - 一个终端。在 macOS 上，从 Spotlight 打开 **Terminal**。在 Windows 上，从开始菜单打开 **PowerShell**。
 
-#### 获取项目
+#### 获取软件包
 
-[下载项目 ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) 并解压，或者运行 `git clone https://github.com/mthomason/ObjectiveMorality.git`。**项目文件夹**是同时包含 `README.md` 和 `morals` 文件夹的那一个。在该文件夹中打开终端。在 macOS 或 Linux 上，可以使用 `cd` 加上文件夹路径；在 Windows 上同样使用 `cd`，并给包含空格的路径加上引号。
+安装已发布的包：
+
+```sh
+python3 -m pip install objective-morality
+```
+
+然后从仓库下载 `docs/assets/examples/study_case.py` 和 `docs/assets/examples/released_shift.py`（或从克隆副本复制），放到任意可运行文件夹中。脚本会导入已安装的 `morals` 包。
+
+如果你更希望使用完整检出副本而不安装，请[下载项目 ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) 或运行 `git clone https://github.com/mthomason/ObjectiveMorality.git`。在这种情况下，请把示例脚本放在 `morals` 文件夹旁边，以便导入正常工作。
 
 #### 运行这两个案例
 
-把 `docs/assets/examples/study_case.py` 和 `docs/assets/examples/released_shift.py` 复制到项目文件夹中，放在 `README.md` 旁边。它们必须与 `morals` 位于同一层，导入才能正常工作。完整的原始程序如下：
+把 `docs/assets/examples/study_case.py` 和 `docs/assets/examples/released_shift.py` 复制到你将运行程序的文件夹中。如果已安装包，脚本可以在任意位置运行；如果使用未安装的检出副本，请把它们放在 `morals` 文件夹旁边。完整的原始程序如下：
 
 ```python
 {% include generated/examples/study_case.py.txt %}

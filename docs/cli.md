@@ -195,7 +195,7 @@ This complete program runs the CLI in a subprocess and reads the result:
 {% include_relative assets/examples/cli_run.py %}
 ```
 
-Run it with the project on the import path, or after `pip install -e .`:
+Install the package (`python3 -m pip install objective-morality`), or use an editable checkout (`pip install -e .`), then run:
 
 ```sh
 python3 cli_run.py

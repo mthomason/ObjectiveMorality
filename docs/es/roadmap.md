@@ -33,7 +33,8 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Galería de casos seleccionados | Comparaciones públicas con premisas inspeccionables; `suicide` queda fuera de las superficies públicas |
 | Empaquetado | `pip install -e .`, un script de consola `morals` y un extra `dev` |
 | Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.9/3.12/3.13 |
-| Ingeniería de publicación | Un registro de cambios, una política de versiones anterior a 1.0, un flujo de compilación y verificación, y un procedimiento de publicación para el mantenedor; la publicación está pendiente de aprobación |
+| Ingeniería de publicación | Un registro de cambios, una política de versiones anterior a 1.0, un flujo de compilación y verificación, y un procedimiento de publicación para el mantenedor |
+| Paquete publicado | El paquete publicado está en [PyPI](https://pypi.org/project/objective-morality/) con una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable, procedencia verificada y los mismos digests en TestPyPI y PyPI |
 | Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y `scripts.replay_audit` |
 | Referencia completa | Cada clase, campo, enumeración, regla de motor, campo JSON, script y limitación |
 | Documentación localizada | Réplicas de página en inglés, chino simplificado y español con un conmutador de idioma compartido |
@@ -53,12 +54,6 @@ Estas son las incorporaciones de mayor valor que aún no están implementadas. C
 **Qué requeriría:** teoría del mandato divino, ética existencialista y ética budista, cada una con un tipo de veredicto, una regla, pruebas y documentación.
 
 **Por qué importa:** más tradiciones independientes hacen que la convergencia y la divergencia sean más informativas.
-
-### Una publicación en PyPI
-
-**Estado:** el flujo de publicación, la política de versiones, el registro de cambios y la configuración de publicación de confianza ya existen, incluido un flujo que se ejecuta manualmente por separado y publica una GitHub Release existente y verificada. La primera publicación espera la aprobación del mantenedor; el paquete aún no está disponible en PyPI y su nombre no está reservado.
-
-**Por qué importa:** una vez publicado y verificado, `pip install objective-morality` sería una ruta de menor fricción que clonar el repositorio.
 
 ### Un servidor MCP o definición de herramienta
 
