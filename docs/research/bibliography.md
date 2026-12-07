@@ -124,7 +124,7 @@ Each is pinned to the exact commit inspected and was read for its prior-art page
 | LogiKEy | github.com/cbenzmueller/LogiKEy | `34f2369cc779d0b35b363a40459286ddd2749013` | none found |
 | automatedkantianethics | github.com/lsingh123/automatedkantianethics | `ea6936cd1599476e0985d14dcd0ec7f82d2a61a5` | none found |
 | ETHICS | github.com/hendrycks/ethics | `fa022dbc62dc6736c2f3780ced6412cae97efb90` | MIT (Hendrycks 2020) |
-| deliberatio | github.com/milanjuza/deliberatio | `a172dbee6e3ddb31ca3915f00f1e99b81eb1f736` | none found |
+| deliberatio | github.com/milanjuza/deliberatio | `a172dbee6e3ddb31ca3915f00f1e99b81eb1f736` | no LICENSE file; README at this commit says "Free for personal use"; the v1.0 tag `b0d6bab` README declares MIT |
 | switchyard | github.com/3243dwon/switchyard | `cf73a1368314c8c697b99eb35d0fa3476326aed8` | MIT (3243dwon 2026) |
 
 "None found" means no license file was located, not that reuse is permitted. LogiKEy is ~1.1 GB

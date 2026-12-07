@@ -71,6 +71,32 @@ instruments.
   OCR.
 - **`z3` (optional)** — for small SMT consistency checks if we formalize any invariant.
 
+## Concrete ideas to reimplement
+
+These are actionable, and none requires copying third-party code.
+
+- **Seeded case generator and consistency probe** (switchyard, MIT). A typed generator that
+  emits a machine-readable dilemma, plus a reframing probe with a measured noise floor.
+  Reimplement in Python under the MIT terms.
+- **Causal agency model with but-for and INUS explanations** (HERA, MIT-style). A boolean DAG of
+  actions, consequences, and intentions; counterfactual but-for checks; sufficient/necessary
+  reason sets. The idea is reimplementable without HERA's CUDD dependency.
+- **Maxim and universalisation types** (automated Kantian, no license). A `(circumstance, act,
+  goal)` maxim, a willing predicate, and a universalisation relation. Reimplement the structure,
+  not the Isabelle code.
+- **Runner invariants as property tests** (a LogiKEy idea, no license to reuse). Totality and
+  determinism, a declared return value per engine, monotonicity where the design claims it, and
+  premise consistency.
+- **Expected choice-worthiness as an optional policy layer** (deliberatio; the theory is
+  MacAskill, Bykvist, and Ord). Keep it out of the core engine; state the intertheoretic scale
+  explicitly and version the output.
+- **Adversarial filtering and a contentious set** (ETHICS, MIT code; the dataset license is
+  separate). Borrow the construction method, not the labels as moral truth.
+
+The data structures that recur: an alternatives set (to make the engines comparative), a
+distribution with a worst-off position (Rawls), credence intervals (moral uncertainty), a
+directed relationship relation (care), and degrees of duty (Ross).
+
 ## Open questions
 
 - Which of the eight engines are defensibly described by the tradition's name, and which should

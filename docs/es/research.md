@@ -51,6 +51,7 @@ tampoco deciden).
 5. [Reproducir los experimentos](/research/reproduce/)
 6. [Metodología](/research/methodology/)
 7. [Limitaciones](/research/limitations/)
+8. [Próximos pasos](/research/next-steps/)
 
 ## Acerca de esta página
 

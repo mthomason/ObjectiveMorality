@@ -104,13 +104,14 @@ same duties, three relationships listed               -> CONFLICTING   (margin 6
 ```
 
 Adding an upheld duty moved `IMPERMISSIBLE` to `CONFLICTING` — in the core order an
-improvement (BAD to NEUTRAL), but a loss of determinacy. Listing three relationships, with no
-change to the duties, does the same: the threshold counts a list whose moral relevance is not
-established. **Established:** the engine is monotone in the core order, and the threshold
-depends on counts. **Preliminary:** whether counting duties and relationships as uncertainty is
-a justified design or a defect is a design judgment, not a proven reversal; the same duty on
-both sides (as with `tell_a_lie`'s `FIDELITY`) cancels silently, which is a separate
-input-model issue.
+improvement (BAD to NEUTRAL), but a loss of determinacy. The threshold effect is
+direction-agnostic: adding three `FRIEND_FRIEND` relationships to a `PERMISSIBLE` case
+(`FIDELITY` upheld against `SELF_IMPROVEMENT` violated) makes it `CONFLICTING` — a *lowering* of
+a definite verdict, with no duty change. **Established:** adding a duty to a side is monotone in
+the core order, and the threshold depends on counts. **Preliminary:** whether counting duties and
+relationships as uncertainty is a justified design or a defect is a design judgment, not a
+proven reversal; the same duty on both sides (as with `tell_a_lie`'s `FIDELITY`) cancels from the
+margin, though each side still raises the threshold, which is a separate input-model issue.
 
 Contextual weights are also truncated with `int(weight * modifier)`:
 

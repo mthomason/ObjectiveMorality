@@ -76,19 +76,19 @@ These are reproducible and are implementation artifacts, not philosophy.
   `int(score)` and compares to `> 1` / `< -1`, so a net-positive relational impact below 2 is
   read as neutral. Nurturing a friendship, sibling bond, or marriage is `NEUTRAL`
   (Experiments, Finding 2). Weakening a friendship is also `NEUTRAL`.
-- **Rossian uncertainty-threshold artifact (established).** The engine is monotone in the core
-  order — adding a duty never reverses the moral direction (verified exhaustively). But the
-  threshold counts duties and relationships, so an empty assessment is `CONFLICTING` rather than
-  "no information," and listing more relationships can turn a definite verdict into `CONFLICTING`
-  without changing the duties (Experiments, Finding 3). Five of the fourteen public cases are
-  `CONFLICTING`.
+- **Rossian uncertainty-threshold artifact (established).** Adding a duty to a side is monotone in
+  the core order (verified exhaustively): it never reverses the moral direction. But the threshold
+  counts duties and relationships, so an empty assessment is `CONFLICTING` rather than "no
+  information," and adding relationships can move any definite verdict toward `CONFLICTING` —
+  including `PERMISSIBLE` to `CONFLICTING` — without changing the duties (Experiments, Finding 3).
+  Five of the fourteen public cases are `CONFLICTING`.
 - **Utilitarian truncation and fallback (established).** `int(net_utility * factor)` truncates
   toward zero and substitutes `net_flourishing` at exactly zero, so a small utility of either
   sign loses its sign. The verdict remains monotone in `net_utility` for a fixed flourishing
   (no reversal); the defect is a discontinuity and an information loss. On `trolley_switch`
   (LONG, flourishing 4), a loss of 1 is discarded and reported `PERMISSIBLE`, while a loss of 2
   is `IMPERMISSIBLE` (Experiments, Finding 4).
-- **Weight truncation across the time horizon (established).** Rosssian and `effective_utility`
+- **Weight truncation across the time horizon (established).** Rossian and `effective_utility`
   truncate `int(weight * modifier)`, losing up to 0.9 and making the horizon a coarse switch.
 
 **Recommended response (not done in this workstream):** state exact arithmetic or documented
@@ -145,7 +145,7 @@ workstream; each is a candidate for future design.
 ## 7. Additional traditions and research opportunities
 
 Adding more traditions (Divine Command, Existentialist, Buddhist) is on the roadmap. The research
-suggests a sequencerather than a veto: adding traditions before documenting the current reading
+suggests a sequence rather than a veto: adding traditions before documenting the current reading
 and its gaps multiplies the same category errors. The higher-value next steps are the ones below.
 
 ## 8. Library gaps and unresolved questions

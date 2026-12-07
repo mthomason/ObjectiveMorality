@@ -32,6 +32,7 @@ Objective Morality 用八种伦理传统返回八种判断。引擎是一个确�
 5. [复现实验](/research/reproduce/) — 用 0.5.0 版本亲自运行公开的实验探针。
 6. [方法论](/research/methodology/) — 如何科学地评估引擎，以及为什么软件正确不等于哲学充分。
 7. [局限](/research/limitations/) — 按优先级排列的缺陷登记表。
+8. [后续工作](/research/next-steps/) — 优先的来源与工具请求，以及未解决的问题。
 
 ## 关于本页
 

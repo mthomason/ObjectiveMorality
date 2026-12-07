@@ -83,10 +83,13 @@ EXPECTED = {
 	),
 	"research_rossian.py": (
 		"Engine revision: 46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292",
-		"upheld-add core-order violations: 0",
-		"violated-add core-order violations: 0",
+		"MEDIUM/stranger: upheld-add 0, violated-add 0",
+		"SHORT/friend: upheld-add 0, violated-add 0",
+		"LONG/family + harm/trust modifiers: upheld-add 0, violated-add 0",
 		"empty -> CONFLICTING",
-		"plus SELF_IMPROVEMENT upheld -> CONFLICTING",
+		"BENEFICENCE case, plus SELF_IMPROVEMENT upheld -> CONFLICTING",
+		"FIDELITY vs SELF_IMPROVEMENT -> PERMISSIBLE",
+		"FIDELITY case, plus three FRIEND relationships -> CONFLICTING",
 	),
 	"research_utilitarian.py": (
 		"Monotone-in-net_utility reversals: 0",

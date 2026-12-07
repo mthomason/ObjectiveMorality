@@ -29,7 +29,9 @@ independently rerunning it. These are not the same, and this page keeps them apa
 ## Deliberatio (v1.0 release asset)
 
 We downloaded `deliberatio.html` from the v1.0 GitHub release (2026-07-11, 174,951 bytes) and read
-its inline JavaScript. We did **not** execute it or run the UI. Verified in the code:
+its inline JavaScript. The v1.0 tag is commit `b0d6bab`, whose README declares MIT; the later HEAD
+README (`a172dbee`) says "Free for personal use", and neither tree has a `LICENSE` file. We did
+**not** execute the app or run the UI. Verified in the code:
 
 - `weightedScores(d)` divides each theory's scores by `max(|score|)` and sums
   `wt(t) * score / max`; it skips a theory whose maximum is below 0.001. This is the README

@@ -44,8 +44,9 @@ release at that revision.
 
 ## Rossian monotonicity and the uncertainty threshold
 
-`research_rossian.py` exhaustively checks every pair of duty sets in two contexts. It should
-report zero core-order violations in either direction.
+`research_rossian.py` exhaustively checks every pair of duty sets in three contexts —
+MEDIUM/stranger, SHORT/friend, and LONG/family with the harm and trust modifiers — and prints a
+count per context. It should report zero core-order violations in either direction.
 
 {% include generated/research-rossian-output.md %}
 
