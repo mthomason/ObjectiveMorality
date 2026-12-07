@@ -138,8 +138,12 @@ vocabulary, a sufficient premise set is an abductive (sufficient) explanation of
 inclusion-minimal sets are the minimal sufficient reasons; a leaf that can change the verdict is
 one whose value is necessary to fix; and the hitting-set duality relates minimal sufficient sets
 to minimal ways of breaking them. HERA's necessary/sufficient reason sets and INUS conditions are
-the same family of ideas in a causal setting. **Preliminary:** the exact assumptions and
-complexity results of these papers are still being verified against their texts.
+the same family of ideas in a causal setting. The [HERA execution](/research/prior-art/her-execution/)
+page records the concrete algorithm — minimal hitting sets of the models give necessary reasons,
+and dualizing gives sufficient reasons — and a trap a reimplementation must avoid: restricting
+minimal hitting sets to the actual model without re-minimizing produces non-minimal reasons.
+**Preliminary:** the exact assumptions and complexity results of these papers are still being
+verified against their texts.
 
 ## Computational sufficiency is not philosophical sufficiency
 

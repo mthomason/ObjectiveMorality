@@ -18,8 +18,8 @@ independently rerunning it. These are not the same, and this page keeps them apa
 | Project | Static inspection | Upstream-reported | Independently reproduced |
 | --- | --- | --- | --- |
 | HERA (Python) | Yes | Yes (IROS 2017 paper) | No — not executed |
-| hera2 (Prolog) | Yes | README | No — SWI-Prolog not installed |
-| causality (Prolog) | Yes | README | No — SWI-Prolog not installed |
+| hera2 (Prolog) | Yes | README | Partial — examples run; `necc` differs from the README |
+| causality (Prolog) | Yes | README | Yes — README examples reproduced |
 | LogiKEy | Yes (selective) | Yes (paper) | No — Isabelle not installed |
 | automated Kantian ethics | Yes | Yes (thesis) | No — Isabelle not installed |
 | ETHICS | Yes | Yes (papers) | No — dataset not obtained, no training |
@@ -54,10 +54,12 @@ tests verify the implementation's own invariants, not the moral adequacy of its 
 
 ## HERA, hera2, and causality
 
-Not executed. HERA's `setup.py` downloads and compiles CUDD 3.0.0 native extensions and has
-unpinned dependencies; hera2 and causality need SWI-Prolog. Reproducing their paper results would
-require installing that toolchain. We did not modify the environment; see
-[Next steps](/research/next-steps/) for the request.
+The two Prolog repositories now run under SWI-Prolog 11.0.1 from isolated copies. The causality
+README examples reproduce; hera2's `necc` output does **not** match its README, and ten of the
+28 domain × principle runs print `ERROR` and still exit 0 with a verdict. HERA Python remains
+static-only: `pyeda`, `PyYAML`, and the compiled `mhsModule` are absent, and building CUDD was
+deliberately out of scope. The exact commands, outputs, the divergence mechanism, and the
+reusable algorithms are on [HERA execution](/research/prior-art/her-execution/).
 
 ## LogiKEy and automated Kantian ethics
 

@@ -83,6 +83,13 @@ Validation is illustrative: 13 plan cases, 27 CAM cases, and tutorials; only
 `test/test_primes.py` asserts; others mostly print. No repository has CI. hera2 has four
 domains and no suite; causality has examples. **Established** (inspection).
 
+Execution (third pass) sharpens this. The causality README examples reproduce, but the bundled
+`examples/tests/` are not a runner: three of four exit with an error. hera2's README `necc`
+output is **not** reproduced — the actual `necc` contains non-minimal supersets because the code
+restricts minimal hitting sets before deduplicating — and ten of 28 domain × principle runs print
+`ERROR` yet still exit 0 with a verdict. The commands and outputs are on
+[HERA execution](/research/prior-art/her-execution/). **Established** (executed).
+
 Reproducibility is weak: `setup.py` downloads CUDD 3.0.0, compiles native extensions, and
 installs `pyeda` and `PyYAML` unpinned; the Dockerfile pins only Ubuntu 18.04; cases are not in
 the installed metadata. Both Prolog repositories need SWI-Prolog; hera2 also expects a sibling

@@ -15,6 +15,7 @@ PRIOR_ART_PAGES = (
 	"research/prior-art/ethics-benchmark.md",
 	"research/prior-art/switchyard.md",
 	"research/prior-art/deliberatio.md",
+	"research/prior-art/her-execution.md",
 	"research/prior-art/reproduction.md",
 )
 

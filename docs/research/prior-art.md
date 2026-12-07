@@ -42,7 +42,8 @@ reuse.
 
 Every project also appears in the [reproduction status](/research/prior-art/reproduction/)
 table, which separates static inspection from upstream-reported and independently reproduced
-results.
+results. The HERA family has an [execution page](/research/prior-art/her-execution/) recording
+the Prolog commands, outputs, and a README divergence.
 
 ## A note on claims versus demonstrations
 
