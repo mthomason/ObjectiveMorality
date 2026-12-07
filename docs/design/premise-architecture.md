@@ -2267,6 +2267,11 @@ errors and per-engine readiness. Readiness is not logical sufficiency.
 `engine_revision()` is cached for the process because package source does not change while a process
 runs; the function exposes `cache_clear()` for a tool that edits source in place.
 
+Measured (CPython 3.13.9 / 3.15.2): a complete profile-result document costs 37.7 / 39.2 µs; a
+partial document 14.5 / 15.4 µs; `validate_assessment_for` costs 40.2 / 39.1 µs for one engine and
+64.9 / 60.8 µs for three. The warm default profile remains 41.6 / 38.9 µs, so this milestone adds no
+evaluation-path regression. The dedicated performance review remains the release gate.
+
 ### 14.4 Release acceptance
 
 Completing every milestone and passing CI are necessary but not sufficient to publish 0.6.0. Before
