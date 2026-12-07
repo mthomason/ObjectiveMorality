@@ -430,7 +430,7 @@ JSON 规则：
 
 ```sh
 morals --help
-morals --version          # 0.4.0
+morals --version          # 0.5.0
 ```
 
 不带参数时，`morals` 打印帮助并以 0 退出。它不会运行演示；请使用 `morals demo`。
@@ -442,6 +442,8 @@ morals --version          # 0.4.0
 | `morals validate INPUT` | 仅验证输入，不进行评估。 |
 | `morals new [--case NAME]` | 写出有效、可编辑的案例模板，或导出捆绑的公开案例。 |
 | `morals compare INPUT INPUT` | 比较两个案例的前提和八个判断。 |
+| `morals sweep INPUT` | 在一个范围或一组值上改变一个标量前提。 |
+| `morals batch [INPUT ...]` | 评估多个案例并报告描述性聚合。 |
 | `morals schema` | 打印案例输入的 JSON Schema。 |
 | `morals replay FILE` | 重放并验证保存的审计记录。 |
 | `morals engines` | 列出八个引擎及其判断值。 |
@@ -457,6 +459,8 @@ cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 morals new --case trolley_switch -o my_case.json
 morals compare --case trolley_switch --case trolley_fat_man --format json
+morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+morals batch --bundled --format json
 ```
 
 每个产生输出的命令都接受 `-o/--output FILE`；默认写入标准输出。`run`、`validate`、`replay`、`engines` 和 `cases` 接受 `-f/--format`。`run`、`replay`、`engines` 和 `cases` 支持 `text`、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。`run` 的 Markdown 报告包含有效前提、引擎版本和源代码修订、判断表以及任何一致性说明，因此其本身即可复现。若输出文件解析后与命令自身的输入文件相同，则会被拒绝。
@@ -469,7 +473,7 @@ morals compare --case trolley_switch --case trolley_fat_man --format json
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -498,7 +502,7 @@ morals compare --case trolley_switch --case trolley_fat_man --format json
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -507,6 +511,78 @@ morals compare --case trolley_switch --case trolley_fat_man --format json
 前提差异基于*有效*前提计算：两个案例都先解析为 `MoralContext`，因此缺失的可选字段与显式默认值比较为相等。字典逐键比较，列表按有序序列和重数比较。Rossian 和 Nietzschean 规则会计数条目，因此重数对它们有意义。顺序对当前的 Ethics of Care 实现也有影响：它按列表顺序累加浮点关系权重后再取整。这是算法的已知数值限制，而不是有意的哲学属性：重新排列相同关系可能改变取整后的分数和判断。比较会保留顺序，以便报告引擎看到的差异。本版本不改变该算法。
 
 比较报告的是观察到的差异。它绝不会把单个前提认定为某个判断改变的原因，因为一次比较可能同时改变多个前提。
+
+### 扫描契约（带版本） {#sweep-contract}
+
+`morals sweep --format json` 写出一个 `schema_version` 为 `"1"` 的文档。任何消费者都可以用 `morals.adapters.sweep` 中的 `build_sweep_document()` 构造它。一次扫描只改变一个标量前提；`sweepable_leaf_paths()` 列出可改变的点分路径，`sweep_leaf_kind()` 返回某个路径的 `integer`、`boolean` 或 `enum`。列表和字典前提会被拒绝。
+
+```json
+{
+  "schema_version": "1",
+  "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
+  "swept": {"path": "consequences.net_utility", "kind": "integer", "base_value": 4},
+  "points": [
+    {"value": -2, "premises": {"consequences": {"net_utility": -2}},
+     "verdicts": {"Utilitarian": {"value": "Impermissible", "core": "BAD", "quality": "..."}},
+     "consistency": []},
+    {"value": -1, "premises": {"consequences": {"net_utility": -1}},
+     "verdicts": {"Utilitarian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
+     "consistency": []}
+  ],
+  "transitions": [
+    {"engine": "Utilitarian", "from_index": 0, "to_index": 1,
+     "from_value": -2, "to_value": -1,
+     "from_verdict": "Impermissible", "to_verdict": "Permissible",
+     "from_core": "BAD", "to_core": "GOOD", "core_changed": true}
+  ],
+  "stable_runs": [
+    {"engine": "Kantian", "start_index": 0, "end_index": 1,
+     "start_value": -2, "end_value": -1, "count": 2,
+     "verdict": "Permissible", "core": "GOOD"}
+  ],
+  "summary": {"evaluations": 2, "engines": 8, "value_transitions": 1,
+              "core_transitions": 1, "value_only_transitions": 0,
+              "stable_engines": 7, "stability_scope": "tested_values_only"},
+  "consistency": [],
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+示例用 `...` 缩写长数组；真实文档会列出每个点、每个引擎以及完整的有效前提。`points` 按测试顺序排列，每个点记录所评估的确切有效前提。**转变**是某个引擎的判断在两个连续点之间的变化；它同时携带两个索引和两个值，因此重复的值仍然可区分。**稳定段**是判断不变的连续点的最大段。`stability_scope` 始终为 `"tested_values_only"`：稳定性仅在测试值范围内被观察到，未测试的值可能不同。`core_changed` 为 false 的转变是判断改变而 GOOD/BAD/NEUTRAL 分类不变。文档不作任何概率或置信主张。
+
+### 批量契约（带版本） {#batch-contract}
+
+`morals batch --format json` 写出一个 `schema_version` 为 `"1"` 的文档。任何消费者都可以用 `morals.adapters.batch` 中的 `build_batch_document()` 构造它。
+
+```json
+{
+  "schema_version": "1",
+  "cases": [
+    {"index": 0, "name": "trolley_switch", "source": "trolley_switch", "status": "ok",
+     "errors": [], "result": {"schema_version": "1", "verdicts": {"...": {}}}},
+    {"index": 1, "name": "broken", "source": "broken.json", "status": "error",
+     "errors": ["$.consequences: required field is missing"]}
+  ],
+  "summary": {
+    "total_cases": 2, "evaluated": 1, "errors": 1,
+    "verdict_distributions": {"Kantian": {"Permissible": 1}},
+    "core_distributions": {"Kantian": {"GOOD": 1, "BAD": 0, "NEUTRAL": 0}},
+    "core_totals": {"GOOD": 7, "BAD": 0, "NEUTRAL": 1},
+    "unanimous_cases": [],
+    "non_unanimous_cases": [{"index": 0, "name": "trolley_switch", "source": "trolley_switch"}],
+    "unanimous_count": 0, "non_unanimous_count": 1
+  },
+  "core_agreement": [
+    {"index": 0, "name": "trolley_switch", "source": "trolley_switch", "unanimous": false,
+     "groups": {"GOOD": ["Kantian", "...", "Rawlsian"], "NEUTRAL": ["Ethics of Care"]},
+     "plurality_cores": ["GOOD"], "plurality_tied": false}
+  ],
+  "consistency": [],
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+示例用 `...` 缩写长数组；真实文档会列出全部八个引擎和每个案例。`cases` 保留输入顺序，每个案例都带有 `index` 和其 `source`，因此重复标签仍然可区分。有效案例在 `result` 下嵌入完整的结果文档。输入失败（无法读取或无效）保留其 `errors`，且没有 `result` 或 `premises`，因为没有构建上下文。通过验证但在评估期间失败的案例同样具有 `status` `"error"` 和 `errors`，但保留它正在评估的有效 `premises`，因此数值失败可以独立调查。聚合只覆盖已评估的案例。`verdict_distributions` 统计每个传统自身的标签；`core_distributions` 始终列出 `GOOD`、`BAD` 和 `NEUTRAL`；`core_totals` 跨八个引擎汇总。**一致**案例的八个引擎具有相同的核心值。`core_agreement` 列出每个案例按核心值的分组，以及所有并列最多的 `plurality_cores`，不选择任意赢家。一致是描述性计数，不是正确性，也不是统计频率。
 
 ### 输入模式（带版本） {#input-schema}
 
@@ -518,9 +594,9 @@ CLI 验证器（`validate_case`）有意比 Python API 更严格：它拒绝未�
 
 | 代码 | 含义 |
 | --- | --- |
-| 0 | 成功：帮助、版本、演示、已完成的运行或比较（任何判断）、有效案例、已写出的案例文件、模式、匹配的重放、引擎、案例 |
-| 1 | 运行时错误：文件缺失或无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例无效、重放不匹配、输出写入失败、未经 `--force` 拒绝替换已有文件、拒绝覆盖随包案例、输入/输出冲突 |
-| 2 | 用法错误：输入缺失或冲突、比较输入混合、未知标志 |
+| 0 | 成功：帮助、版本、演示、已完成的运行、比较或扫描（任何判断）、全部成功评估的批次、有效案例、已写出的案例文件、模式、匹配的重放、引擎、案例 |
+| 1 | 运行时错误：文件缺失或无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例无效、重放不匹配、输出写入失败、未经 `--force` 拒绝替换已有文件、拒绝覆盖随包案例、输入/输出冲突、无法构建的扫描，或批次中至少一个案例失败 |
+| 2 | 用法错误：输入缺失或冲突、比较输入混合、无效的扫描域、超出评估上限、未知标志 |
 
 不利的道德判断不是失败。即使引擎返回不利判断，`run --case mass_surveillance` 仍以 0 退出。使用 `--format json` 时，运行时错误以 `{"error": "..."}` 写入标准错误；当案例验证失败时会附带 `"errors"` 列表。
 
@@ -551,7 +627,7 @@ python3 -m pip install -e ".[dev]"
 morals --help     # console script, same as python3 -m morals
 ```
 
-公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `build_case_template` / `validate_case`、`build_result_document` / `verdict_summary`、`build_comparison_document` / `compare_premises` / `PremiseDiff`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` 常量。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
+公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `build_case_template` / `validate_case`、`build_result_document` / `verdict_summary`、`build_comparison_document` / `compare_premises` / `PremiseDiff`、`build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`、`build_batch_document`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` 常量。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
 
 `morals.__version__` 是包版本。它声明在 `morals/_version.py` 和 `pyproject.toml` 中；发布时请同时更新两者。`morals/py.typed` 标记该包为类型化包。
 
@@ -560,6 +636,8 @@ morals --help     # console script, same as python3 -m morals
 0.3.0 将控制台脚本变为一次性 CLI。不带参数的 `morals` 现在打印帮助，而不是运行演示；九个案例请使用 `morals demo`。捆绑案例从 `moral_data/` 移入包内的 `morals/data/cases/`，因此随 wheel 发布；`moral_data/` 现在是演示和示例在运行时创建的可写目录。判断、JSON 案例格式和审计记录格式不变。
 
 0.4.0 为 CLI 增加了 `morals new` 和 `morals compare`。`new` 写出有效、可编辑的模板或导出捆绑案例；`compare` 评估两个案例并报告前提差异和判断变化。比较新增了带版本的文档契约；引擎规则、判断、捆绑案例内容、输入格式、结果格式和审计记录均不变。JSON 解析现在会将过大的整数字面量报告为清晰的错误，而不是回溯。
+
+0.5.0 为 CLI 增加了 `morals sweep` 和 `morals batch`。`sweep` 保持除一个标量前提之外的所有前提不变，报告每个判断、观察到的转变，以及测试值范围内的稳定段；它明确稳定性只在测试域内被观察到。`batch` 评估一组案例，报告描述性的判断与核心分布、一致性计数和核心分组，包括并列多数而不选择赢家。二者都新增了带版本的文档契约，并可通过 Python API 使用。引擎规则、判断、捆绑案例内容、输入格式、结果格式和审计记录均不变。统计和概率不确定性建模仍是未来工作；这些报告是对已实现模型的确定性描述。
 
 ## 扩展点 {#extension-points}
 

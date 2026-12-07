@@ -23,8 +23,16 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
 from .._version import __version__
+from ..adapters.batch import BatchItem, build_batch_document
 from ..adapters.comparison import build_comparison_document
 from ..adapters.schema import build_case_schema, build_case_template, validate_case
+from ..adapters.sweep import (
+	SWEEP_MAX_EVALUATIONS,
+	build_sweep_document,
+	coerce_sweep_scalar,
+	integer_sweep_values,
+	sweep_leaf_kind,
+)
 from ..application.guardrail import replay_audit_file
 from ..data.cases import load_bundled_case
 from ..data.catalog import BUNDLED_CASES, PUBLIC_CASES
@@ -36,6 +44,10 @@ from .demo import main as demo_main
 # The packaged case directory is writable in an editable install. ``morals new``
 # must never overwrite a case that ships with the package.
 BUNDLED_CASES_DIRECTORY = Path(__file__).resolve().parents[1] / "data" / "cases"
+
+# The default ceiling for a single sweep, smaller than the adapter's hard limit.
+# A user can raise it with --max up to SWEEP_MAX_EVALUATIONS.
+SWEEP_DEFAULT_MAX = 500
 
 
 class UsageError(Exception):
@@ -178,6 +190,71 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 	_add_format_option(compare_parser, reporting.FORMATS)
 	_add_output_option(compare_parser)
+
+	sweep_parser = subparsers.add_parser(
+		"sweep", help="Vary one premise and report verdict stability across the tested values."
+	)
+	_add_input_options(sweep_parser)
+	sweep_parser.add_argument(
+		"--premise",
+		required=True,
+		metavar="PATH",
+		help="Dotted premise path, e.g. consequences.net_utility.",
+	)
+	sweep_parser.add_argument(
+		"--from",
+		dest="from_value",
+		type=int,
+		metavar="N",
+		help="Inclusive integer range start (use with --to and --step).",
+	)
+	sweep_parser.add_argument("--to", type=int, metavar="N", help="Inclusive integer range end.")
+	sweep_parser.add_argument(
+		"--step", type=int, metavar="N", help="Integer range step (a positive integer)."
+	)
+	sweep_parser.add_argument(
+		"--values",
+		metavar="LIST",
+		help=(
+			"Comma-separated values, e.g. false,true or SHORT,MEDIUM,LONG. "
+			"For negative numbers use the form --values=-5,0,5."
+		),
+	)
+	sweep_parser.add_argument("--label", help="Name recorded for the case in the result.")
+	sweep_parser.add_argument(
+		"--max",
+		dest="max_evaluations",
+		type=int,
+		metavar="N",
+		help=f"Evaluation cap (default {SWEEP_DEFAULT_MAX}, hard limit {SWEEP_MAX_EVALUATIONS}).",
+	)
+	_add_format_option(sweep_parser, reporting.FORMATS)
+	_add_output_option(sweep_parser)
+
+	batch_parser = subparsers.add_parser(
+		"batch", help="Evaluate many cases and aggregate the verdicts."
+	)
+	batch_parser.add_argument(
+		"inputs",
+		nargs="*",
+		metavar="INPUT",
+		help="Case JSON files, or '-' for standard input (at most once).",
+	)
+	batch_parser.add_argument(
+		"--case",
+		dest="cases",
+		action="append",
+		default=[],
+		metavar="NAME",
+		help="Add a bundled public case; repeatable.",
+	)
+	batch_parser.add_argument(
+		"--bundled",
+		action="store_true",
+		help="Evaluate every bundled public case.",
+	)
+	_add_format_option(batch_parser, reporting.FORMATS)
+	_add_output_option(batch_parser)
 
 	return parser
 
@@ -477,6 +554,144 @@ def _command_compare(args: argparse.Namespace) -> int:
 	return 0
 
 
+def _resolve_sweep_values(args: argparse.Namespace, kind: str, cap: int) -> list[Any]:
+	"""Turn the sweep flags into the ordered tested domain, enforcing the cap."""
+	has_range = args.from_value is not None or args.to is not None or args.step is not None
+	if args.values is not None:
+		if has_range:
+			raise UsageError("Give either --values or --from/--to/--step, not both.")
+		tokens = args.values.split(",")
+		if any(token.strip() == "" for token in tokens):
+			raise UsageError("--values must be a comma-separated list with no empty entries.")
+		values: list[Any] = []
+		for token in tokens:
+			try:
+				values.append(coerce_sweep_scalar(kind, token))
+			except ValueError as error:
+				raise UsageError(str(error)) from error
+		if len(values) > cap:
+			raise UsageError(
+				f"This sweep would run {len(values)} evaluations; the cap is {cap}. "
+				f"Narrow the domain or raise --max."
+			)
+		return values
+
+	if kind != "integer":
+		raise UsageError(
+			f"{kind} premises need --values; --from/--to/--step apply only to integers."
+		)
+	if args.from_value is None or args.to is None or args.step is None:
+		raise UsageError("An integer sweep needs --from, --to, and --step, or --values.")
+	if args.step <= 0:
+		raise UsageError("--step must be a positive integer.")
+	if args.from_value > args.to:
+		raise UsageError("--from must be less than or equal to --to.")
+	# Compute the size arithmetically; len(range(...)) can overflow for huge ranges.
+	count = (args.to - args.from_value) // args.step + 1
+	if count > cap:
+		raise UsageError(
+			f"This sweep would run {count} evaluations; the cap is {cap}. "
+			f"Narrow the range, raise --step, or raise --max."
+		)
+	try:
+		return integer_sweep_values(args.from_value, args.to, args.step)
+	except ValueError as error:
+		raise UsageError(str(error)) from error
+
+
+def _command_sweep(args: argparse.Namespace) -> int:
+	label, data, input_path = _read_case_document(args, args.label)
+	errors = validate_case(data)
+	if errors:
+		raise CommandError("The case is not valid.", errors)
+	try:
+		kind = sweep_leaf_kind(args.premise)
+	except ValueError as error:
+		raise CommandError(str(error)) from error
+	cap = args.max_evaluations if args.max_evaluations is not None else SWEEP_DEFAULT_MAX
+	if cap < 1 or cap > SWEEP_MAX_EVALUATIONS:
+		raise UsageError(f"--max must be between 1 and {SWEEP_MAX_EVALUATIONS}.")
+	values = _resolve_sweep_values(args, kind, cap)
+	try:
+		document = build_sweep_document(label, MoralContext.from_dict(data), args.premise, values)
+	except ValueError as error:
+		raise CommandError(f"The sweep could not be built: {error}") from error
+	except ArithmeticError as error:
+		raise CommandError(f"The cases could not be evaluated: {error}") from error
+	text = reporting.render_sweep(document, args.format)
+	_write_output(text, args.output, (input_path,))
+	return 0
+
+
+def _validated_batch_item(label: str, source: str, data: Any) -> BatchItem:
+	"""Validate one resolved case and return a batch item."""
+	errors = validate_case(data)
+	if errors:
+		return {"label": label, "source": source, "errors": errors}
+	return {"label": label, "source": source, "context": MoralContext.from_dict(data)}
+
+
+def _read_batch_inputs(
+	args: argparse.Namespace,
+) -> tuple[list[BatchItem], list[Optional[Path]]]:
+	"""Resolve every batch input into an item and collect the paths to protect."""
+	bundled_names = list(PUBLIC_CASES) if args.bundled else []
+	case_names = list(args.cases)
+	file_sources = list(args.inputs)
+	if not bundled_names and not case_names and not file_sources:
+		raise UsageError(
+			"batch needs at least one input: files, '-' for standard input, "
+			"--case NAME, or --bundled."
+		)
+	if file_sources.count("-") > 1:
+		raise UsageError("batch can read standard input for at most one input.")
+
+	items: list[BatchItem] = []
+	input_paths: list[Optional[Path]] = []
+	available = ", ".join(PUBLIC_CASES)
+	for name in bundled_names + case_names:
+		if name not in PUBLIC_CASES:
+			items.append(
+				{
+					"label": name,
+					"source": name,
+					"errors": [f"Unknown public case {name!r}. Available cases: {available}"],
+				}
+			)
+			input_paths.append(None)
+			continue
+		items.append(_validated_batch_item(name, name, load_bundled_case(name).to_dict()))
+		input_paths.append(None)
+
+	for source in file_sources:
+		if source == "-":
+			try:
+				label, data, _ = _load_file_input("-")
+			except CommandError as error:
+				items.append({"label": "stdin", "source": "stdin", "errors": [str(error)]})
+			else:
+				items.append(_validated_batch_item(label, "stdin", data))
+			input_paths.append(None)
+			continue
+		path = Path(source)
+		input_paths.append(path)
+		try:
+			label, data, _ = _load_file_input(source)
+		except CommandError as error:
+			items.append({"label": path.stem, "source": source, "errors": [str(error)]})
+			continue
+		items.append(_validated_batch_item(label, source, data))
+	return items, input_paths
+
+
+def _command_batch(args: argparse.Namespace) -> int:
+	items, input_paths = _read_batch_inputs(args)
+	document = build_batch_document(items)
+	text = reporting.render_batch(document, args.format)
+	_write_output(text, args.output, tuple(input_paths))
+	return 0 if document["summary"]["errors"] == 0 else 1
+
+
 COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 	"demo": _command_demo,
 	"run": _command_run,
@@ -487,6 +702,8 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 	"cases": _command_cases,
 	"new": _command_new,
 	"compare": _command_compare,
+	"sweep": _command_sweep,
+	"batch": _command_batch,
 }
 
 

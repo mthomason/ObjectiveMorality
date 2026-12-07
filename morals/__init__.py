@@ -9,6 +9,14 @@ Import from the package root. The module layout under ``philosophy/``,
 """
 
 from ._version import __version__
+from .adapters.batch import (
+	BATCH_SCHEMA_VERSION,
+	BatchCaseEntry,
+	BatchCoreAgreement,
+	BatchItem,
+	BatchSummary,
+	build_batch_document,
+)
 from .adapters.comparison import (
 	COMPARISON_SCHEMA_VERSION,
 	PremiseDiff,
@@ -30,6 +38,16 @@ from .adapters.serialization import (
 	MoralContextManager,
 	context_from_json,
 	context_to_json,
+)
+from .adapters.sweep import (
+	SWEEP_SCHEMA_VERSION,
+	SweepPoint,
+	SweepStableRun,
+	SweepSummary,
+	SweepTransition,
+	build_sweep_document,
+	sweep_leaf_kind,
+	sweepable_leaf_paths,
 )
 from .application.guardrail import (
 	POLICY_VERSION,
@@ -133,12 +151,26 @@ __all__ = [
 	"INPUT_SCHEMA_VERSION",
 	"RESULT_SCHEMA_VERSION",
 	"COMPARISON_SCHEMA_VERSION",
+	"SWEEP_SCHEMA_VERSION",
+	"BATCH_SCHEMA_VERSION",
 	"PremiseDiff",
+	"SweepPoint",
+	"SweepStableRun",
+	"SweepSummary",
+	"SweepTransition",
+	"BatchCaseEntry",
+	"BatchCoreAgreement",
+	"BatchItem",
+	"BatchSummary",
 	"build_case_schema",
 	"build_case_template",
 	"build_comparison_document",
+	"build_batch_document",
 	"build_result_document",
+	"build_sweep_document",
 	"compare_premises",
+	"sweep_leaf_kind",
+	"sweepable_leaf_paths",
 	"validate_case",
 	"verdict_summary",
 	# Bundled case data

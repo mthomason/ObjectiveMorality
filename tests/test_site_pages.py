@@ -43,6 +43,10 @@ def test_cli_guide_uses_every_example() -> None:
 	assert "generated/cli-run-output.md" in text
 	assert "assets/examples/cli_compare.py" in text
 	assert "generated/cli-compare-output.md" in text
+	assert "assets/examples/cli_sweep.py" in text
+	assert "generated/cli-sweep-output.md" in text
+	assert "assets/examples/cli_batch.py" in text
+	assert "generated/cli-batch-output.md" in text
 	for command in (
 		"morals run",
 		"morals validate",
@@ -50,6 +54,8 @@ def test_cli_guide_uses_every_example() -> None:
 		"morals cases",
 		"morals new",
 		"morals compare",
+		"morals sweep",
+		"morals batch",
 	):
 		assert command in text
 

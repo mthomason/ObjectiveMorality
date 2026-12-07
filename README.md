@@ -65,10 +65,12 @@ python3 -m morals cases
 python3 -m morals new --case trolley_switch -o my_case.json
 python3 -m morals run --case trolley_switch
 python3 -m morals compare --case trolley_switch --case trolley_fat_man
+python3 -m morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` writes a valid, editable starting point: the model defaults, or a copy of a bundled public case. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and whether their good/bad/neutral classification changed too. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, the JSON output, the input schema, and the exit codes.
+`morals new` writes a valid, editable starting point: the model defaults, or a copy of a bundled public case. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and whether their good/bad/neutral classification changed too. `morals sweep` varies one scalar premise across a tested domain and reports where verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the JSON output, the input schema, and the exit codes.
 
 ## Make an ethics case
 

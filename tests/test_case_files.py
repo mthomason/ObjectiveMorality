@@ -183,6 +183,24 @@ def test_installed_console_script_and_module_behave_identically(tmp_path: Path) 
 		("run",),
 		("new",),
 		("compare", "--case", "trolley_switch", "--case", "trolley_fat_man", "--format", "json"),
+		(
+			"sweep",
+			"--case",
+			"trolley_switch",
+			"--premise",
+			"consequences.net_utility",
+			"--from",
+			"3",
+			"--to",
+			"5",
+			"--step",
+			"1",
+			"--format",
+			"json",
+		),
+		("sweep", "--case", "trolley_switch", "--premise", "nope", "--values", "0,1"),
+		("batch", "--case", "trolley_switch", "--case", "trolley_fat_man", "--format", "json"),
+		("batch", "--case", "not_a_case", "--format", "json"),
 	)
 	for arguments in commands:
 		through_script = _run([console_script, *arguments], working_directory)
@@ -234,6 +252,37 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 	comparison: dict[str, Any] = json.loads(compared.stdout)
 	assert comparison["summary"]["unchanged"] == 8
 	assert comparison["premise_diff"] == []
+
+	swept = _run(
+		[
+			console_script,
+			"sweep",
+			str(template_path),
+			"--premise",
+			"consequences.net_utility",
+			"--from",
+			"3",
+			"--to",
+			"5",
+			"--step",
+			"1",
+			"--format",
+			"json",
+		],
+		working_directory,
+	)
+	assert swept.returncode == 0, swept.stderr
+	sweep_document: dict[str, Any] = json.loads(swept.stdout)
+	assert sweep_document["swept"]["path"] == "consequences.net_utility"
+	assert sweep_document["summary"]["evaluations"] == 3
+
+	batched = _run(
+		[console_script, "batch", str(template_path), "--format", "json"], working_directory
+	)
+	assert batched.returncode == 0, batched.stderr
+	batch_document: dict[str, Any] = json.loads(batched.stdout)
+	assert batch_document["summary"]["evaluated"] == 1
+	assert batch_document["summary"]["errors"] == 0
 
 	refused = _run([console_script, "new", "--output", str(template_path)], working_directory)
 	assert refused.returncode == 1

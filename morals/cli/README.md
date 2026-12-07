@@ -1,18 +1,23 @@
 # Command line
 
-`demo.py` is today's nine-case demonstration, run by either:
+`main.py` is the one-shot CLI: `demo`, `run`, `validate`, `new`, `compare`, `sweep`,
+`batch`, `schema`, `replay`, `engines`, and `cases`. It parses arguments, resolves
+inputs, and dispatches to small command functions; the evaluation, validation, document
+construction, and JSON work live in the other layers.
+
+`demo.py` is the original nine-case demonstration, run by either:
 
 ```sh
 python3 -m morals
 morals
 ```
 
-`render.py` turns a result dictionary into the human-readable comparison. It contains
+`render.py` turns a result dictionary into the human-readable demo output. It contains
 no evaluation logic. The nine cases stay in the demo so the original educational
 examples remain side by side with their comments.
 
-A future one-shot CLI belongs in this folder and should reuse the `application/`
-layer rather than duplicating policy. It is not implemented yet.
+`reporting.py` turns already-built documents into text, Markdown, or JSON for the CLI.
+It contains no evaluation logic either.
 
-The CLI depends inward on `application/`, `adapters/`, and `philosophy/`. Nothing in
-those layers imports the CLI.
+The CLI depends inward on `application/`, `adapters/`, `data/`, and `philosophy/`.
+Nothing in those layers imports the CLI.

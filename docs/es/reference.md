@@ -430,7 +430,7 @@ El comando `morals` es una interfaz de una sola ejecución para el mismo motor. 
 
 ```sh
 morals --help
-morals --version          # 0.4.0
+morals --version          # 0.5.0
 ```
 
 Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostración; usa `morals demo` para eso.
@@ -442,6 +442,8 @@ Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostraci
 | `morals validate INPUT` | Valida las entradas sin evaluarlas. |
 | `morals new [--case NAME]` | Escribe una plantilla de caso válida y editable, o exporta un caso público incluido. |
 | `morals compare INPUT INPUT` | Compara las premisas y los ocho veredictos de dos casos. |
+| `morals sweep INPUT` | Varía una premisa escalar en un rango o un conjunto de valores. |
+| `morals batch [INPUT ...]` | Evalúa muchos casos e informa agregados descriptivos. |
 | `morals schema` | Imprime el JSON Schema para una entrada de caso. |
 | `morals replay FILE` | Reproduce y verifica un registro de auditoría guardado. |
 | `morals engines` | Lista los ocho motores y sus valores de veredicto. |
@@ -457,6 +459,8 @@ cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 morals new --case trolley_switch -o my_case.json
 morals compare --case trolley_switch --case trolley_fat_man --format json
+morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+morals batch --bundled --format json
 ```
 
 Cada comando que produce salida acepta `-o/--output FILE`; por defecto es la salida estándar. `run`, `validate`, `replay`, `engines` y `cases` aceptan `-f/--format`. `run`, `replay`, `engines` y `cases` admiten `text`, `json` y `markdown`; `validate` admite `text` y `json`. El informe Markdown de `run` incluye las premisas efectivas, la versión y la revisión del código fuente del motor, la tabla de veredictos y cualquier nota de consistencia, así que se puede reproducir por sí solo. Se rechaza un archivo de salida que resuelva al mismo archivo de entrada del comando.
@@ -469,7 +473,7 @@ Cada comando que produce salida acepta `-o/--output FILE`; por defecto es la sal
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -498,7 +502,7 @@ Las premisas se repiten para que el documento sea autocontenido y reproducible. 
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -507,6 +511,78 @@ Las entradas de veredicto siguen el orden del registro del ejecutor, no una list
 Las diferencias de premisas se calculan sobre premisas *efectivas*: ambos casos se analizan como `MoralContext`, así que un campo opcional ausente y un valor predeterminado explícito se comparan como iguales. Los diccionarios se comparan clave por clave y las listas como secuencias ordenadas con multiplicidad. Las reglas rossianas y nietzscheanas cuentan entradas, así que la multiplicidad les importa. El orden también afecta a la implementación actual de Ethics of Care, que suma pesos de relación en punto flotante en el orden de la lista antes de truncar el total. Es una limitación numérica conocida del algoritmo, no una propiedad filosófica intencional: reordenar relaciones idénticas puede cambiar la puntuación truncada y el veredicto. La comparación conserva el orden para informar la diferencia que ve el motor. El algoritmo no cambia en esta versión.
 
 La comparación informa diferencias observadas. Nunca nombra una sola premisa como la causa de un veredicto cambiado, porque una comparación puede cambiar varias premisas a la vez.
+
+### Contrato de barrido (con versión) {#sweep-contract}
+
+`morals sweep --format json` escribe un documento con `schema_version` `"1"`. Cualquier consumidor puede construirlo con `build_sweep_document()` en `morals.adapters.sweep`. Un barrido varía exactamente una premisa escalar; `sweepable_leaf_paths()` enumera las rutas con puntos que se pueden variar, y `sweep_leaf_kind()` devuelve `integer`, `boolean` o `enum` para una ruta. Las premisas de lista y de diccionario se rechazan.
+
+```json
+{
+  "schema_version": "1",
+  "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
+  "swept": {"path": "consequences.net_utility", "kind": "integer", "base_value": 4},
+  "points": [
+    {"value": -2, "premises": {"consequences": {"net_utility": -2}},
+     "verdicts": {"Utilitarian": {"value": "Impermissible", "core": "BAD", "quality": "..."}},
+     "consistency": []},
+    {"value": -1, "premises": {"consequences": {"net_utility": -1}},
+     "verdicts": {"Utilitarian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
+     "consistency": []}
+  ],
+  "transitions": [
+    {"engine": "Utilitarian", "from_index": 0, "to_index": 1,
+     "from_value": -2, "to_value": -1,
+     "from_verdict": "Impermissible", "to_verdict": "Permissible",
+     "from_core": "BAD", "to_core": "GOOD", "core_changed": true}
+  ],
+  "stable_runs": [
+    {"engine": "Kantian", "start_index": 0, "end_index": 1,
+     "start_value": -2, "end_value": -1, "count": 2,
+     "verdict": "Permissible", "core": "GOOD"}
+  ],
+  "summary": {"evaluations": 2, "engines": 8, "value_transitions": 1,
+              "core_transitions": 1, "value_only_transitions": 0,
+              "stable_engines": 7, "stability_scope": "tested_values_only"},
+  "consistency": [],
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+Los ejemplos abrevian los arreglos largos con `...`; un documento real enumera cada punto, cada motor y las premisas efectivas completas. `points` están en orden de prueba y cada uno registra las premisas efectivas exactas evaluadas. Una **transición** es un cambio en el veredicto de un motor entre dos puntos consecutivos; lleva ambos índices y ambos valores, así que los valores repetidos siguen siendo distinguibles. Una **racha estable** es una racha máxima de puntos consecutivos con un veredicto sin cambios. `stability_scope` siempre es `"tested_values_only"`: la estabilidad se observa solo en los valores probados, y un valor no probado puede diferir. Una transición con `core_changed` falso es un cambio de veredicto que deja intacta la clasificación GOOD/BAD/NEUTRAL. El documento no hace ninguna afirmación de probabilidad ni de confianza.
+
+### Contrato de lote (con versión) {#batch-contract}
+
+`morals batch --format json` escribe un documento con `schema_version` `"1"`. Cualquier consumidor puede construirlo con `build_batch_document()` en `morals.adapters.batch`.
+
+```json
+{
+  "schema_version": "1",
+  "cases": [
+    {"index": 0, "name": "trolley_switch", "source": "trolley_switch", "status": "ok",
+     "errors": [], "result": {"schema_version": "1", "verdicts": {"...": {}}}},
+    {"index": 1, "name": "broken", "source": "broken.json", "status": "error",
+     "errors": ["$.consequences: required field is missing"]}
+  ],
+  "summary": {
+    "total_cases": 2, "evaluated": 1, "errors": 1,
+    "verdict_distributions": {"Kantian": {"Permissible": 1}},
+    "core_distributions": {"Kantian": {"GOOD": 1, "BAD": 0, "NEUTRAL": 0}},
+    "core_totals": {"GOOD": 7, "BAD": 0, "NEUTRAL": 1},
+    "unanimous_cases": [],
+    "non_unanimous_cases": [{"index": 0, "name": "trolley_switch", "source": "trolley_switch"}],
+    "unanimous_count": 0, "non_unanimous_count": 1
+  },
+  "core_agreement": [
+    {"index": 0, "name": "trolley_switch", "source": "trolley_switch", "unanimous": false,
+     "groups": {"GOOD": ["Kantian", "...", "Rawlsian"], "NEUTRAL": ["Ethics of Care"]},
+     "plurality_cores": ["GOOD"], "plurality_tied": false}
+  ],
+  "consistency": [],
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+Este ejemplo abrevia los arreglos largos con `...`; un documento real enumera los ocho motores y todos los casos. `cases` conserva el orden de entrada, y cada caso lleva un `index` y su `source`, así que las etiquetas duplicadas siguen siendo distintas. Un caso válido incrusta el documento de resultado completo en `result`. Un fallo de entrada (ilegible o inválido) conserva sus `errors` y no tiene `result` ni `premises`, porque no se construyó ningún contexto. Un caso que valida pero falla durante la evaluación también tiene `status` `"error"` y `errors`, pero conserva las `premises` efectivas que estaba evaluando, así que el fallo numérico se puede investigar de forma independiente. Los agregados cubren solo los casos evaluados. `verdict_distributions` cuenta las etiquetas propias de cada tradición; `core_distributions` siempre lista `GOOD`, `BAD` y `NEUTRAL`; `core_totals` agrega los ocho motores. Un caso **unánime** tiene el mismo valor central para los ocho motores. `core_agreement` enumera los grupos de cada caso por valor central y todas las `plurality_cores` empatadas en el máximo, sin elegir un ganador arbitrario. El acuerdo es un recuento descriptivo, no corrección ni una frecuencia estadística.
 
 ### Esquema de entrada (con versión) {#input-schema}
 
@@ -518,9 +594,9 @@ El validador de la CLI (`validate_case`) es deliberadamente más estricto que la
 
 | Código | Significado |
 | --- | --- |
-| 0 | Éxito: ayuda, versión, demostración, una ejecución o comparación completada (cualquier veredicto), un caso válido, un archivo de caso escrito, esquema, una reproducción coincidente, motores, casos |
-| 1 | Error de ejecución: archivo ausente o ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, caso inválido, discrepancia en la reproducción, fallo al escribir la salida, negativa a reemplazar un archivo sin `--force`, negativa a sobrescribir un caso incluido, colisión entrada/salida |
-| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, opción desconocida |
+| 0 | Éxito: ayuda, versión, demostración, una ejecución, comparación o barrido completado (cualquier veredicto), un lote evaluado por completo, un caso válido, un archivo de caso escrito, esquema, una reproducción coincidente, motores, casos |
+| 1 | Error de ejecución: archivo ausente o ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, caso inválido, discrepancia en la reproducción, fallo al escribir la salida, negativa a reemplazar un archivo sin `--force`, negativa a sobrescribir un caso incluido, colisión entrada/salida, un barrido que no se puede construir, o un lote con al menos un caso fallido |
+| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida |
 
 Un veredicto moral desfavorable no es un fallo. `run --case mass_surveillance` sale con 0 aunque los motores devuelvan veredictos desfavorables. Con `--format json`, un error de ejecución se escribe en la salida estándar de error como `{"error": "..."}`, con una lista `"errors"` añadida cuando el caso no superó la validación.
 
@@ -551,7 +627,7 @@ python3 -m pip install -e ".[dev]"
 morals --help     # console script, same as python3 -m morals
 ```
 
-La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`, `build_case_schema` / `build_case_template` / `validate_case`, `build_result_document` / `verdict_summary`, `build_comparison_document` / `compare_premises` / `PremiseDiff`, y las constantes `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION`. Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
+La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`, `build_case_schema` / `build_case_template` / `validate_case`, `build_result_document` / `verdict_summary`, `build_comparison_document` / `compare_premises` / `PremiseDiff`, `build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, y las constantes `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION`. Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
 
 `morals.__version__` es la versión del paquete. Se declara en `morals/_version.py` y `pyproject.toml`; actualiza ambos juntos al publicar. `morals/py.typed` marca el paquete como tipado.
 
@@ -560,6 +636,8 @@ En 0.2.0 se eliminaron los métodos de conveniencia `MoralContext.to_json` y `Mo
 En 0.3.0 el script de consola se convirtió en una CLI de una sola ejecución. `morals` sin argumentos ahora imprime la ayuda en lugar de ejecutar la demostración; usa `morals demo` para los nueve casos. Los casos incluidos se movieron de `moral_data/` al paquete en `morals/data/cases/`, así que se distribuyen con la wheel; `moral_data/` es ahora un directorio escribible que la demostración y los ejemplos crean en tiempo de ejecución. Los veredictos, el formato JSON de los casos y el formato del registro de auditoría no cambian.
 
 En 0.4.0 la CLI incorporó `morals new` y `morals compare`. `new` escribe una plantilla válida y editable o exporta un caso incluido; `compare` evalúa dos casos e informa diferencias de premisas y cambios de veredicto. La comparación añade un contrato de documento con versión; las reglas del motor, los veredictos, el contenido de los casos incluidos, el formato de entrada, el formato de resultado y los registros de auditoría no cambian. El análisis de JSON ahora informa un literal entero demasiado grande como un error limpio en lugar de una traza.
+
+En 0.5.0 la CLI incorporó `morals sweep` y `morals batch`. `sweep` mantiene constantes todas las premisas salvo una premisa escalar e informa cada veredicto, las transiciones observadas y las rachas estables dentro de los valores probados; declara que la estabilidad se observa solo en el dominio probado. `batch` evalúa una colección de casos e informa distribuciones descriptivas de veredictos y valores centrales, recuentos de unanimidad y agrupaciones por valor central, incluidas las pluralidades empatadas sin elegir un ganador. Ambos añaden contratos de documento con versión y están disponibles desde la API de Python. Las reglas del motor, los veredictos, el contenido de los casos incluidos, el formato de entrada, el formato de resultado y los registros de auditoría no cambian. El modelado de incertidumbre estadística y probabilística sigue siendo trabajo futuro; estos informes son descripciones deterministas de los modelos implementados.
 
 ## Puntos de extensión {#extension-points}
 

@@ -29,6 +29,30 @@ known numerical limitation of the algorithm, not an intended philosophical prope
 comparison keeps the order so it reports the difference faithfully. The document reports
 observed differences and does not claim that one premise caused a verdict change.
 
+## `sweep.py`
+
+`build_sweep_document()` holds every effective premise constant except one scalar
+premise and evaluates the resulting cases with separate runners. It returns a versioned
+document with each tested point and its effective premises, the observed transitions, the
+stable runs, and the engine version and revision. `sweepable_leaf_paths()` and
+`sweep_leaf_kind()` expose the supported experiment parameters to Python consumers, MCP
+servers, and web pages. The document states that stability is observed only across the
+tested values; it makes no probability or confidence claim.
+
+## `batch.py`
+
+`build_batch_document()` evaluates a sequence of resolved cases, preserving each input's
+index and source and every failure that stopped a case. It returns a versioned document
+with per-case results and descriptive aggregates: verdict and core distributions,
+unanimity counts, and each case's core grouping. Tied pluralities are listed in full; the
+document does not designate a winning classification. Agreement is a count, not
+correctness.
+
+Input failures and evaluation failures are distinguishable. A case that could not be
+read or validated keeps its errors and has no premises, because no context was built. A
+case that validated but failed during evaluation keeps both its errors and the effective
+premises that were evaluated, so the numerical failure can be reproduced on its own.
+
 ## `serialization.py`
 
 `MoralContextManager` saves and loads a context by name in a data directory. The

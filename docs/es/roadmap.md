@@ -20,9 +20,11 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | `MoralContext` tipado y dataclasses anidadas | Premisas explícitas y validadas en lugar de diccionarios sueltos |
 | Ocho motores | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | Ida y vuelta a JSON | Guarda un caso, recárgalo y reproduce la comparación |
-| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `validate`, `new`, `compare`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
+| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
 | Autoría de casos | `morals new` escribe una plantilla válida y editable o exporta un caso incluido, con protección contra sobrescritura |
 | Análisis comparativo | `morals compare` informa diferencias de premisas, veredictos lado a lado, cambios de veredicto y valor central, notas de consistencia y datos de reproducción |
+| Análisis de sensibilidad | `morals sweep` varía una premisa escalar en un rango o valores discretos e informa transiciones de veredicto, rachas estables y el alcance limitado a los valores probados |
+| Evaluación por lotes | `morals batch` evalúa una colección de casos e informa distribuciones de veredictos y valores centrales, recuentos de unanimidad y agrupaciones por valor central sin declarar un ganador |
 | Contratos con versión | Un JSON Schema para las entradas y un documento JSON de resultado versionado, reutilizables fuera de la CLI |
 | Casos incluidos empaquetados | Los 15 archivos de caso se distribuyen en la wheel; `morals run --case NAME` funciona sin una copia del repositorio |
 | Datos generados | Tabla del tranvía, datos de la galería, inventarios de enumeraciones, valores y casos, y salida de ejemplo |
@@ -69,11 +71,11 @@ Estas son las incorporaciones de mayor valor que aún no están implementadas. C
 
 **Por qué importa:** un estudiante puede experimentar sin una instalación local de Python.
 
-### Informes de sensibilidad e incertidumbre
+### Modelado de incertidumbre probabilística
 
-**Qué requeriría:** volver a ejecutar un caso en un rango de pesos y puntuaciones, informar qué veredictos son estables y nombrar la premisa que tendría que cambiar para invertir el resultado.
+**Qué requeriría:** un modelo que asigne probabilidades o intervalos de confianza a las premisas e informe cómo se propagan a los veredictos, en lugar del barrido determinista y limitado a los valores probados que ya ofrece `morals sweep`.
 
-**Por qué importa:** convierte «el modelo dice X» en «el modelo dice X a menos que cambie este supuesto».
+**Por qué importa:** convierte «el modelo dice X en estos valores probados» en «el modelo dice X con esta confianza». El análisis de sensibilidad determinista no completa este objetivo de investigación: informa el comportamiento observado bajo premisas controladas, sin ninguna afirmación de probabilidad.
 
 ### Citas por caso
 
@@ -83,7 +85,7 @@ Estas son las incorporaciones de mayor valor que aún no están implementadas. C
 
 ## Más adelante / investigación
 
-- **Estudio empírico de convergencia.** Ejecutar un conjunto seleccionado de casos y medir con qué frecuencia coinciden los ocho modelos, por dominio y tipo de premisa.
+- **Estudio empírico de convergencia.** `morals batch` ya proporciona la herramienta de medición: informa recuentos de acuerdo sobre un conjunto seleccionado. La pregunta de investigación —con qué frecuencia coinciden los ocho modelos por dominio y tipo de premisa, y qué significa— sigue abierta.
 - **Calibración con expertos.** Pedir a filósofos o instructores de ética que puntúen una muestra y comparar las etiquetas del motor con el panel.
 - **Validación intercultural.** Comprobar si las premisas y los vocabularios de veredictos viajan entre tradiciones e idiomas.
 - **Informes de explicabilidad.** Producir un relato legible por humanos de qué campos impulsaron cada veredicto, incluidos los pesos y los umbrales.

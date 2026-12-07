@@ -18,9 +18,11 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Typed `MoralContext` and nested dataclasses | Explicit, validated premises instead of loose dictionaries |
 | Eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
-| One-shot CLI | `morals` runs `demo`, `run`, `validate`, `new`, `compare`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
+| One-shot CLI | `morals` runs `demo`, `run`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
 | Case authoring | `morals new` writes a valid, editable template or exports a bundled case, with overwrite protection |
 | Comparative analysis | `morals compare` reports premise differences, side-by-side verdicts, verdict and core-value changes, consistency notes, and reproduction data |
+| Sensitivity analysis | `morals sweep` varies one scalar premise across a range or discrete values and reports verdict transitions, stable runs, and the tested-values-only scope |
+| Batch evaluation | `morals batch` evaluates a collection of cases and reports verdict and core distributions, unanimity counts, and core groupings without declaring a winner |
 | Versioned contracts | A JSON Schema for inputs and a versioned JSON result document, reusable outside the CLI |
 | Packaged bundled cases | The 15 case files ship in the wheel; `morals run --case NAME` works without a checkout |
 | Generated data | Trolley table, gallery data, enum/value/case inventories, and example output |
@@ -67,11 +69,11 @@ These are the highest-value additions that are not implemented yet. Each entry s
 
 **Why it matters:** a student can experiment without a local Python install.
 
-### Sensitivity and uncertainty reporting
+### Probabilistic uncertainty modeling
 
-**What it would take:** rerun a case across a range of weights and scores, report which verdicts are stable, and name the premise that would have to change to flip the result.
+**What it would take:** a model that assigns probabilities or confidence intervals to premises and report how those propagate to verdicts, rather than the deterministic, tested-values-only sweep that `morals sweep` already provides.
 
-**Why it matters:** it turns "the model says X" into "the model says X unless this assumption changes."
+**Why it matters:** it turns "the model says X across these tested values" into "the model says X with this confidence." The deterministic sensitivity analysis does not complete this research objective: it reports observed behavior under controlled premises, with no probability claim.
 
 ### Per-case citations
 
@@ -81,7 +83,7 @@ These are the highest-value additions that are not implemented yet. Each entry s
 
 ## Later / research
 
-- **Empirical convergence study.** Run a curated set of cases and measure how often the eight models agree, by domain and premise type.
+- **Empirical convergence study.** `morals batch` now provides the measurement tool: it reports agreement counts over a curated set. The research question — how often the eight models agree by domain and premise type, and what that means — remains open.
 - **Expert calibration.** Ask philosophers or ethics instructors to score a sample and compare the engine's labels with the panel.
 - **Cross-cultural validation.** Test whether the premises and verdict vocabularies travel across traditions and languages.
 - **Explainability reports.** Produce a human-readable account of which fields drove each verdict, including the weights and thresholds.

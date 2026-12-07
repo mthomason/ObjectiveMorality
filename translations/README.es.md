@@ -67,10 +67,12 @@ python3 -m morals cases
 python3 -m morals new --case trolley_switch -o my_case.json
 python3 -m morals run --case trolley_switch
 python3 -m morals compare --case trolley_switch --case trolley_fat_man
+python3 -m morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` escribe un punto de partida válido y editable: los valores predeterminados del modelo, o una copia de un caso público incluido. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si su clasificación bueno/malo/neutral también cambió. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, la salida JSON, el esquema de entrada y los códigos de salida.
+`morals new` escribe un punto de partida válido y editable: los valores predeterminados del modelo, o una copia de un caso público incluido. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si su clasificación bueno/malo/neutral también cambió. `morals sweep` varía una premisa escalar dentro de un dominio probado e informa dónde cambian los veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas y recuentos de acuerdo. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, la salida JSON, el esquema de entrada y los códigos de salida.
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético

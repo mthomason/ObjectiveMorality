@@ -76,6 +76,8 @@ a philosophy student.
 - `morals/adapters/schema.py` — JSON Schema for a case input, `build_case_template`, and `validate_case`.
 - `morals/adapters/results.py` — versioned structured result document.
 - `morals/adapters/comparison.py` — versioned two-case comparison document and premise diff.
+- `morals/adapters/sweep.py` — one-premise sensitivity analysis and its versioned document.
+- `morals/adapters/batch.py` — batch evaluation and its versioned aggregate document.
 - `morals/adapters/revision.py` — SHA-256 engine source revision.
 - `morals/data/catalog.py` — the explicit `BUNDLED_CASES` and public case tuples.
 - `morals/data/cases/` — the 15 bundled case JSON files, shipped as package data.
@@ -99,6 +101,8 @@ morals validate --case trolley_switch # validate inputs without evaluating
 morals new -o my_case.json            # write an editable case template
 morals new --case trolley_switch -o my_case.json  # export a bundled case
 morals compare original.json modified.json        # compare two cases
+morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+morals batch --bundled -f json        # evaluate the public cases and aggregate
 morals schema                         # print the case-input JSON Schema
 morals replay FILE                    # replay an audit record
 morals cases                          # list the public bundled cases

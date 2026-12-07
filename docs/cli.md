@@ -29,6 +29,8 @@ The commands are:
 | `morals validate INPUT` | Validate the inputs without evaluating them. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
+| `morals sweep INPUT` | Vary one scalar premise across a range or a set of values. |
+| `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. |
 | `morals replay FILE` | Replay and verify a saved audit record. |
 | `morals engines` | List the eight engines and their verdict values. |
@@ -98,6 +100,48 @@ Lists are compared as ordered sequences with multiplicity. The Rossian and Nietz
 
 The comparison reports observed differences, not causes. When several premises change at once, it does not identify any one of them as the cause of a changed verdict.
 
+## Sweep one premise
+
+`morals sweep` holds every premise constant except one and evaluates a case across a range or a set of values. It reports each verdict, where a verdict transitions, and where it stays steady.
+
+```sh
+morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+morals sweep --case trolley_switch --premise cooperative_outcome.stable --values false,true
+morals sweep --case trolley_switch --premise agent.agent_type --values STRANGER,FRIEND,FAMILY_MEMBER
+```
+
+`--premise` is a dotted path to one scalar premise. Only integers, booleans, and enums can be swept; list and dictionary premises are rejected because varying them is a combinatorial experiment. For an integer premise, give an inclusive range with `--from`, `--to`, and `--step`, or an explicit list with `--values`. Boolean and enum premises need `--values`. Enum values are the member names in capitals (`SHORT`, not `short`). Discrete values keep their order and multiplicity: a repeated value is a separate point, and transitions are reported by point index.
+
+A single sweep is capped at 500 evaluations by default. `--max` raises the cap up to 5000, and the cap is checked before any evaluation runs.
+
+The report separates a tradition's own verdict from its GOOD/BAD/NEUTRAL core value, exactly as `compare` does. A transition can change the verdict while leaving the core value the same. The report also lists a stable run for every engine: the consecutive tested values over which its verdict did not change.
+
+**Read "stable" carefully.** Stability is observed across the tested values only. An untested value may produce a different verdict. These are the behavior of the implemented models under controlled premises, not a probability, a confidence interval, or a claim of philosophical certainty.
+
+The JSON document is versioned separately (`schema_version` `"1"`) and records the base case, the tested domain, every evaluated point with its effective premises, the transitions, the stable runs, and the engine version and source revision.
+
+## Batch evaluation
+
+`morals batch` evaluates a collection of cases and reports descriptive counts.
+
+```sh
+morals batch case1.json case2.json case3.json
+morals batch cases/*.json --format json
+morals batch --bundled --format markdown
+morals batch --case trolley_switch --case trolley_fat_man
+```
+
+Inputs are positional files (with at most one `-` for standard input), one or more `--case NAME` public cases, or `--bundled` for every public case. `--bundled` never includes `suicide`. The report preserves input order, and every case carries an `index` and its `source`, so two inputs with the same file stem remain distinct.
+
+The report lists each case with its status. An invalid or unreadable case is recorded with its errors instead of aborting the run; the command exits 1 if any case failed, but still writes the full report to standard output. Input failures and evaluation failures are distinguishable: a case that validates but fails numerically during evaluation also keeps its effective premises, so the failure can be reproduced and investigated. The aggregates cover the evaluated cases only:
+
+- The distribution of each tradition's own verdict labels.
+- The distribution of GOOD, BAD, and NEUTRAL for each tradition.
+- How many cases were unanimous (all eight cores equal) and how many were not.
+- For each case, how the eight engines grouped by core value, including every tied plurality. The report does not pick a winner or label one group "agreement."
+
+Agreement is a count over these cases, not a measure of correctness, and not a statistical frequency.
+
 ## For developers
 
 `run` and `validate` need exactly one input: a JSON file, `-` for standard input, or `--case NAME`. A missing input is a usage error (exit 2); the command will not silently wait on standard input.
@@ -135,7 +179,7 @@ The JSON result is a versioned document:
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -177,13 +221,45 @@ Expect:
 
 {% include generated/cli-compare-output.md %}
 
+This third complete program sweeps one premise and reads the transitions:
+
+```python
+{% include_relative assets/examples/cli_sweep.py %}
+```
+
+Run it the same way:
+
+```sh
+python3 cli_sweep.py
+```
+
+Expect:
+
+{% include generated/cli-sweep-output.md %}
+
+This fourth complete program batch-evaluates three cases:
+
+```python
+{% include_relative assets/examples/cli_batch.py %}
+```
+
+Run it the same way:
+
+```sh
+python3 cli_batch.py
+```
+
+Expect:
+
+{% include generated/cli-batch-output.md %}
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, including any moral verdict |
-| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision |
-| 2 | Usage error: missing or conflicting input, mixed comparison inputs, unknown flag |
+| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, or a `batch` with at least one failed case |
+| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
 
 ## Related pages
 
