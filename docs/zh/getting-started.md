@@ -17,10 +17,15 @@ permalink: /zh/guides/getting-started/
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
 cd ObjectiveMorality
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
 python3 -m pip install -e ".[dev]"
 ```
 
-引擎没有运行时依赖；`dev` 额外安装测试与文档工具。
+Windows 上使用 `.venv\Scripts\activate` 激活环境。引擎没有运行时依赖；`dev` 额外安装测试与文档工具。
+
+除非某一步另有说明，请从仓库根目录运行所有命令，并把评估 JSON 文件保存在该目录。Python 示例位于 `docs/assets/examples/`。
 
 ## 1. 查看可用内容
 
@@ -106,11 +111,11 @@ morals validate partial_kantian.json --engine kantian
 ## 5. 选择多个传统
 
 ```sh
-morals run partial_kantian.json --engine kantian --engine rawlsian
+morals run kantian.json --engine kantian --engine rawlsian
 ```
 
-已选画像在同一评估上运行两个引擎。康德可以是确定的，而罗尔斯未确定，因为后者需要
-`cooperative_outcome.societal_trust_change`。profile-result 文档记录每个所选引擎（无论确定与否）、
+已选画像在同一个两前提康德评估上运行两个引擎。康德是确定的，而罗尔斯未确定，因为后者需要
+`cooperative_outcome.societal_trust_change`。如果这里使用 `partial_kantian.json`，两个引擎都会未确定。profile-result 文档记录每个所选引擎（无论确定与否）、
 状态、未解决前提，以及运行或跳过的检查。
 
 `--engine` 可重复或逗号分隔。没有 `--engine` 的完整案例保留版本 1 的八引擎结果文档。已选运行或
@@ -193,8 +198,8 @@ python3 docs/assets/examples/audit_replay.py
 匹配并打印警告：
 
 ```sh
-morals replay report_audit_v0.5.0.json
-morals replay report_audit_v0.5.0.json --allow-semantic-match
+morals replay docs/assets/examples/report_audit_v0.5.0.json
+morals replay docs/assets/examples/report_audit_v0.5.0.json --allow-semantic-match
 ```
 
 语义匹配只说明判断、决策、画像与策略可复现，不构成对记录的认证，也不是对原始构建的复现。

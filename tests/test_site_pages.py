@@ -135,6 +135,9 @@ def test_getting_started_guide_is_complete_and_executable() -> None:
 	assert "generated/research-adapters-output.md" in text
 	assert "generated/audit-replay-output.md" in text
 	assert "Readiness" in text and "sufficiency" in text
+	assert "python3 -m venv .venv" in text
+	assert "morals run kantian.json --engine kantian --engine rawlsian" in text
+	assert "morals replay docs/assets/examples/report_audit_v0.5.0.json" in text
 	assert "record_audit" not in text
 
 
@@ -149,6 +152,8 @@ def test_acceptance_checklist_covers_release_gates() -> None:
 		"add_framework.py",
 		"report_audit_v0.5.0.json",
 		"--allow-semantic-match",
+		"rawlsian_zero.json",
+		"python3 docs/assets/examples/getting_started.py",
 		"performance review",
 	):
 		assert term in text

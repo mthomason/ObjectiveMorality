@@ -83,6 +83,15 @@ def test_translated_references_use_localized_value_tables() -> None:
 		assert "{% include generated/value-table.md %}" not in text
 
 
+def test_localized_getting_started_pages_follow_the_corrected_workflow() -> None:
+	for locale, _ in LOCALES:
+		text = _read(f"{locale}/getting-started.md")
+		assert "python3 -m venv .venv" in text
+		assert "morals run kantian.json --engine kantian --engine rawlsian" in text
+		assert "morals run partial_kantian.json --engine kantian --engine rawlsian" not in text
+		assert "morals replay docs/assets/examples/report_audit_v0.5.0.json" in text
+
+
 def test_spanish_homepage_uses_the_reviewed_hook() -> None:
 	text = _read("es/index.md")
 	assert "# ¿De quién es el criterio que guía a un asistente de IA?" in text

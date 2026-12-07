@@ -160,20 +160,35 @@ jobs:
             "$venv_dir/bin/morals" --version
             "$venv_dir/bin/python" -m morals --version
             "$venv_dir/bin/morals" --help > /dev/null
-            for command in demo run validate schema replay engines cases new compare sweep batch; do
+            for command in demo run validate schema replay engines requirements cases new compare sweep batch; do
               "$venv_dir/bin/morals" "$command" --help > /dev/null
             done
             "$venv_dir/bin/morals" validate --case trolley_switch > /dev/null
             "$venv_dir/bin/morals" schema > /dev/null
             "$venv_dir/bin/morals" engines > /dev/null
+            "$venv_dir/bin/morals" requirements --engine rawlsian > /dev/null
             "$venv_dir/bin/morals" cases > /dev/null
             "$venv_dir/bin/morals" new -o "$work_dir/new_case.json"
             "$venv_dir/bin/morals" run --case trolley_switch > /dev/null
+            printf '%s' '{"format":"objective-morality-assessment","version":"1","label":"rawlsian_trust","premises":{"cooperative_outcome.societal_trust_change":{"value":1}}}' > "$work_dir/rawlsian.json"
+            printf '%s' '{"format":"objective-morality-assessment","version":"1","label":"kantian_promise","premises":{"universalized_result.self_collapse":{"value":false},"universalized_result.contradiction_in_will":{"value":false}}}' > "$work_dir/kantian.json"
+            "$venv_dir/bin/morals" validate "$work_dir/rawlsian.json" --engine rawlsian > /dev/null
+            "$venv_dir/bin/morals" run "$work_dir/rawlsian.json" --engine rawlsian > /dev/null
+            "$venv_dir/bin/morals" run "$work_dir/kantian.json" --engine kantian --engine rawlsian > /dev/null
             "$venv_dir/bin/morals" compare --case trolley_switch --case trolley_fat_man > /dev/null
+            "$venv_dir/bin/morals" compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian > /dev/null
             "$venv_dir/bin/morals" sweep --case trolley_switch --premise consequences.net_utility --values 0,1 > /dev/null
+            "$venv_dir/bin/morals" sweep --case trolley_switch --premise consequences.net_utility --values 0,1 --engine utilitarian > /dev/null
             "$venv_dir/bin/morals" batch --bundled > /dev/null
+            "$venv_dir/bin/morals" batch --case trolley_switch --engine rawlsian > /dev/null
             "$venv_dir/bin/python" -c "import sys; from morals import AuthorizationEvidence, AuthorizationStatus, MoralEngineRunner, build_audit_record, decide_release, load_bundled_case; case = load_bundled_case('report_authorized'); results = MoralEngineRunner().run_engines('report_authorized', case); evidence = AuthorizationEvidence(AuthorizationStatus.VERIFIED_AUTHORIZED, 'access-list', 'ext-1'); record = build_audit_record('REQ-1', '2026-01-01T00:00:00Z', case, results, evidence, decide_release(evidence)); record.to_json(sys.argv[1])" "$work_dir/report_audit.json"
             "$venv_dir/bin/morals" replay "$work_dir/report_audit.json" > /dev/null
+            cp docs/assets/examples/report_audit_v0.5.0.json "$work_dir/historical_audit.json"
+            if "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" > /dev/null; then
+              echo "historical audit record unexpectedly passed strict replay" >&2
+              exit 1
+            fi
+            "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" --allow-semantic-match > /dev/null 2>&1
             "$venv_dir/bin/python" -c "import morals; from morals import MoralEngineRunner, load_bundled_case; results = MoralEngineRunner().run_engines('trolley_switch', load_bundled_case('trolley_switch')); assert 'Kantian' in results; print(morals.__version__)"
             ( cd "$work_dir" && "$venv_dir/bin/morals" demo > /dev/null )
             rm -rf "$venv_dir" "$work_dir"

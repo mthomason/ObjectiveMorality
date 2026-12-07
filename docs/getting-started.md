@@ -17,10 +17,17 @@ published 0.5.0 package. Use a checkout for this walkthrough.
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
 cd ObjectiveMorality
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
 python3 -m pip install -e ".[dev]"
 ```
 
-The engine has no runtime dependencies. The `dev` extra adds the test and documentation tools.
+On Windows, activate the environment with `.venv\Scripts\activate` instead. The engine has no
+runtime dependencies. The `dev` extra adds the test and documentation tools.
+
+Unless a step says otherwise, run every command from the repository root and save the assessment
+JSON files there. The Python examples live under `docs/assets/examples/`.
 
 ## 1. Discover what is available
 
@@ -114,11 +121,13 @@ valid outcome.
 ## 5. Select multiple traditions
 
 ```sh
-morals run partial_kantian.json --engine kantian --engine rawlsian
+morals run kantian.json --engine kantian --engine rawlsian
 ```
 
-The selected profile runs both engines on the same assessment. Kantian can be determined while
-Rawlsian is undetermined, because Rawlsian needs `cooperative_outcome.societal_trust_change`.
+The selected profile runs both engines on the same two-premise Kantian assessment. Kantian is
+determined while Rawlsian is undetermined, because Rawlsian needs
+`cooperative_outcome.societal_trust_change`. Using `partial_kantian.json` here would leave both
+engines undetermined.
 The profile-result document records every selected engine, determined or undetermined, its status,
 its unresolved premises, and the consistency checks that were run or skipped.
 
@@ -209,8 +218,8 @@ The verdicts and decision reproduce, but the recorded source revision differs fr
 Strict replay therefore exits 1. The explicit opt-in accepts the semantic match and prints a warning:
 
 ```sh
-morals replay report_audit_v0.5.0.json
-morals replay report_audit_v0.5.0.json --allow-semantic-match
+morals replay docs/assets/examples/report_audit_v0.5.0.json
+morals replay docs/assets/examples/report_audit_v0.5.0.json --allow-semantic-match
 ```
 
 A semantic match is a reproducibility statement about verdicts, decision, profile, and policy. It is

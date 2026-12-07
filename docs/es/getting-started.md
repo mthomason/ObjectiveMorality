@@ -20,11 +20,17 @@ en el paquete publicado 0.5.0. Usa una copia del repositorio.
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
 cd ObjectiveMorality
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
 python3 -m pip install -e ".[dev]"
 ```
 
-El motor no tiene dependencias de ejecución. El extra `dev` añade las herramientas de prueba y
-documentación.
+En Windows, activa el entorno con `.venv\Scripts\activate`. El motor no tiene dependencias de
+ejecución. El extra `dev` añade las herramientas de prueba y documentación.
+
+Salvo que un paso indique otra cosa, ejecuta todos los comandos desde la raíz del repositorio y guarda
+allí los archivos JSON de evaluación. Los ejemplos de Python están en `docs/assets/examples/`.
 
 ## 1. Descubrir lo disponible
 
@@ -114,12 +120,13 @@ comando sale con 0 porque una evaluación parcial válida es un resultado válid
 ## 5. Seleccionar varias tradiciones
 
 ```sh
-morals run partial_kantian.json --engine kantian --engine rawlsian
+morals run kantian.json --engine kantian --engine rawlsian
 ```
 
-El perfil seleccionado ejecuta ambos motores sobre la misma evaluación. Kant puede estar
-determinado mientras Rawls está indeterminado, porque este último necesita
-`cooperative_outcome.societal_trust_change`. El documento de resultado de perfil registra cada motor
+El perfil seleccionado ejecuta ambos motores sobre la misma evaluación kantiana de dos premisas.
+Kant está determinado mientras Rawls está indeterminado, porque este último necesita
+`cooperative_outcome.societal_trust_change`. Usar `partial_kantian.json` aquí dejaría ambos motores
+indeterminados. El documento de resultado de perfil registra cada motor
 seleccionado, determinado o no, su estado, sus premisas sin resolver y las comprobaciones ejecutadas
 o saltadas.
 
@@ -210,8 +217,8 @@ actual. Por eso la repetición estricta sale con 1. La opción explícita acepta
 semántica e imprime una advertencia:
 
 ```sh
-morals replay report_audit_v0.5.0.json
-morals replay report_audit_v0.5.0.json --allow-semantic-match
+morals replay docs/assets/examples/report_audit_v0.5.0.json
+morals replay docs/assets/examples/report_audit_v0.5.0.json --allow-semantic-match
 ```
 
 Una coincidencia semántica afirma que los veredictos, la decisión, el perfil y la política se

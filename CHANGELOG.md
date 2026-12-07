@@ -321,6 +321,9 @@ and never distributed through a package index.
 - Generated engine and premise inventories from `DEFAULT_ENGINE_REGISTRY` and the composed profile.
 - A maintainer acceptance checklist at `docs/0.6-acceptance.md` with exact commands and expected
   outcomes for the post-performance-review session.
+- Installed-artifact verification now covers requirements, selected execution, minimal assessment
+  validation, selected compare/sweep/batch, and strict versus historical semantic replay. The
+  release procedure is reconciled with the twelve-command CLI and the unreleased 0.6.0 state.
 - A localized getting-started page and an updated typed-engine guide in Chinese and Spanish, with
   preserved code identifiers, enum values, JSON keys, and executable output.
 
