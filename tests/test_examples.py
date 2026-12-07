@@ -64,6 +64,23 @@ EXPECTED = {
 		"Identical premise differences: 0",
 		"Identical verdicts unchanged: 8",
 	),
+	"cli_sweep.py": (
+		"Sweep exit code: 0",
+		"Swept premise: consequences.net_utility",
+		"Tested values: 7",
+		"Verdict transitions: 1",
+		"Core transitions: 1",
+		"Utilitarian flip: Impermissible -> Permissible",
+		"Kantian stable across: 7 values",
+	),
+	"cli_batch.py": (
+		"Batch exit code: 0",
+		"Evaluated cases: 3",
+		"Failed cases: 0",
+		"Unanimous cases: 1",
+		"Non-unanimous cases: 2",
+		"Kantian core counts: 2 good, 1 bad",
+	),
 }
 
 

@@ -432,7 +432,7 @@ The `morals` command is a one-shot interface to the same engine. The installed c
 
 ```sh
 morals --help
-morals --version          # 0.4.0
+morals --version          # 0.5.0
 ```
 
 With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.
@@ -444,6 +444,8 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | `morals validate INPUT` | Validate the inputs without evaluating them. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
+| `morals sweep INPUT` | Vary one scalar premise across a range or a set of values. |
+| `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. |
 | `morals replay FILE` | Replay and verify a saved audit record. |
 | `morals engines` | List the eight engines and their verdict values. |
@@ -459,6 +461,8 @@ cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 morals new --case trolley_switch -o my_case.json
 morals compare --case trolley_switch --case trolley_fat_man --format json
+morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+morals batch --bundled --format json
 ```
 
 Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, and any consistency notes, so it is reproducible on its own. An output file that resolves to the command's own input file is refused.
@@ -471,7 +475,7 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -500,7 +504,7 @@ The premises are echoed so the document is self-contained for reproducibility. `
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -509,6 +513,78 @@ The verdict entries follow the runner registry order, not a separate CLI list. `
 Premise differences are computed over *effective* premises, after both cases are parsed into a `MoralContext`, so a missing optional field and an explicit default compare as equal. Dictionaries are compared key by key and lists are compared as ordered sequences with multiplicity. The Rossian and Nietzschean rules count entries, so multiplicity matters to them. Order also matters to the current Ethics of Care implementation, which accumulates floating-point relationship weights in list order before truncating the total. That is a known numerical limitation of the algorithm, not an intended philosophical property: reordering identical relationships can change the truncated score and the verdict. The comparison preserves order so it reports the difference the engine sees. The algorithm is unchanged in this release.
 
 The comparison reports observed differences. It never names a single premise as the cause of a changed verdict, because a comparison may change several premises at once.
+
+### Sweep contract (versioned)
+
+`morals sweep --format json` writes one document with `schema_version` `"1"`. `build_sweep_document()` in `morals.adapters.sweep` builds it for any consumer. A sweep varies exactly one scalar premise; `sweepable_leaf_paths()` lists the dotted paths that can be varied, and `sweep_leaf_kind()` returns `integer`, `boolean`, or `enum` for one path. List and dictionary premises are rejected.
+
+```json
+{
+  "schema_version": "1",
+  "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
+  "swept": {"path": "consequences.net_utility", "kind": "integer", "base_value": 4},
+  "points": [
+    {"value": -2, "premises": {"consequences": {"net_utility": -2}},
+     "verdicts": {"Utilitarian": {"value": "Impermissible", "core": "BAD", "quality": "..."}},
+     "consistency": []},
+    {"value": -1, "premises": {"consequences": {"net_utility": -1}},
+     "verdicts": {"Utilitarian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
+     "consistency": []}
+  ],
+  "transitions": [
+    {"engine": "Utilitarian", "from_index": 0, "to_index": 1,
+     "from_value": -2, "to_value": -1,
+     "from_verdict": "Impermissible", "to_verdict": "Permissible",
+     "from_core": "BAD", "to_core": "GOOD", "core_changed": true}
+  ],
+  "stable_runs": [
+    {"engine": "Kantian", "start_index": 0, "end_index": 1,
+     "start_value": -2, "end_value": -1, "count": 2,
+     "verdict": "Permissible", "core": "GOOD"}
+  ],
+  "summary": {"evaluations": 2, "engines": 8, "value_transitions": 1,
+              "core_transitions": 1, "value_only_transitions": 0,
+              "stable_engines": 7, "stability_scope": "tested_values_only"},
+  "consistency": [],
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+The snippets abbreviate long arrays with `...`; a real document lists every point, every engine, and the full effective premises. `points` are in tested order and each records the exact effective premises evaluated. A **transition** is a change in one engine's verdict between two consecutive points; it carries both indices and both values, so repeated values stay distinguishable. A **stable run** is a maximal run of consecutive points with one unchanged verdict. `stability_scope` is always `"tested_values_only"`: stability is observed only across the tested values, and an untested value may differ. A transition with `core_changed` false is a tradition-verdict change that leaves the GOOD/BAD/NEUTRAL classification alone. The document makes no probability or confidence claim.
+
+### Batch contract (versioned)
+
+`morals batch --format json` writes one document with `schema_version` `"1"`. `build_batch_document()` in `morals.adapters.batch` builds it for any consumer.
+
+```json
+{
+  "schema_version": "1",
+  "cases": [
+    {"index": 0, "name": "trolley_switch", "source": "trolley_switch", "status": "ok",
+     "errors": [], "result": {"schema_version": "1", "verdicts": {"...": {}}}},
+    {"index": 1, "name": "broken", "source": "broken.json", "status": "error",
+     "errors": ["$.consequences: required field is missing"]}
+  ],
+  "summary": {
+    "total_cases": 2, "evaluated": 1, "errors": 1,
+    "verdict_distributions": {"Kantian": {"Permissible": 1}},
+    "core_distributions": {"Kantian": {"GOOD": 1, "BAD": 0, "NEUTRAL": 0}},
+    "core_totals": {"GOOD": 7, "BAD": 0, "NEUTRAL": 1},
+    "unanimous_cases": [],
+    "non_unanimous_cases": [{"index": 0, "name": "trolley_switch", "source": "trolley_switch"}],
+    "unanimous_count": 0, "non_unanimous_count": 1
+  },
+  "core_agreement": [
+    {"index": 0, "name": "trolley_switch", "source": "trolley_switch", "unanimous": false,
+     "groups": {"GOOD": ["Kantian", "...", "Rawlsian"], "NEUTRAL": ["Ethics of Care"]},
+     "plurality_cores": ["GOOD"], "plurality_tied": false}
+  ],
+  "consistency": [],
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+}
+```
+
+This snippet abbreviates long arrays with `...`; a real document lists all eight engines and every case. `cases` keeps input order, and every case carries an `index` and its `source` so duplicate labels stay distinct. A valid case embeds the full result document under `result`; an invalid case keeps its `errors` and has no `result`. The aggregates cover the evaluated cases only. `verdict_distributions` counts each tradition's own labels; `core_distributions` always lists `GOOD`, `BAD`, and `NEUTRAL`; `core_totals` pools across the eight engines. A **unanimous** case has the same core for all eight engines. `core_agreement` lists each case's groups by core value and every `plurality_cores` entry tied for the most engines, with no arbitrary winner. Agreement is a descriptive count, not correctness or a statistical frequency.
 
 ### Input schema (versioned)
 
@@ -520,9 +596,9 @@ The CLI validator (`validate_case`) is deliberately stricter than the Python API
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success: help, version, demo, a completed run or comparison (any verdict), a valid case, a written case file, schema, a matching replay, engines, cases |
-| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision |
-| 2 | Usage error: missing or conflicting input, mixed comparison inputs, unknown flag |
+| 0 | Success: help, version, demo, a completed run, comparison, or sweep (any verdict), a fully evaluated batch, a valid case, a written case file, schema, a matching replay, engines, cases |
+| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision, a sweep that cannot be built, or a batch with at least one failed case |
+| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
 
 An unfavorable moral verdict is not a failure. `run --case mass_surveillance` exits 0 even when the engines return bad verdicts. With `--format json`, a runtime error is written to standard error as `{"error": "..."}`, with an added `"errors"` list when the case failed validation.
 
@@ -559,8 +635,10 @@ types, `MoralContextManager`, the guardrail policy and replay functions,
 `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`,
 `build_case_schema` / `build_case_template` / `validate_case`,
 `build_result_document` / `verdict_summary`, `build_comparison_document` /
-`compare_premises` / `PremiseDiff`, and the `INPUT_SCHEMA_VERSION` /
-`RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` constants. The folders under
+`compare_premises` / `PremiseDiff`, `build_sweep_document` /
+`sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, and the
+`INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` /
+`SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` constants. The folders under
 `morals/` are internal and may be reorganized between releases.
 
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
@@ -584,6 +662,17 @@ differences and verdict changes. The comparison adds a versioned document contra
 engine rules, verdicts, bundled case contents, input format, result format, and audit
 records are unchanged. JSON parsing now reports an integer literal that is too large as
 a clean error instead of a traceback.
+
+In 0.5.0 the CLI gained `morals sweep` and `morals batch`. `sweep` holds every premise
+constant except one scalar premise and reports each verdict, the observed transitions,
+and the stable runs across the tested values; it states that stability is observed only
+within the tested domain. `batch` evaluates a collection of cases and reports
+descriptive verdict and core distributions, unanimity counts, and core groupings,
+including tied pluralities without choosing a winner. Both add versioned document
+contracts and are available from the Python API. The engine rules, verdicts, bundled
+case contents, input format, result format, and audit records are unchanged. Statistical
+and probabilistic uncertainty modeling remains future work; these reports are
+deterministic descriptions of the implemented models.
 
 ## Extension points
 

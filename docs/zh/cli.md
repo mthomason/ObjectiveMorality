@@ -31,6 +31,8 @@ morals --help
 | `morals validate INPUT` | 仅验证输入，不进行评估。 |
 | `morals new [--case NAME]` | 写出有效、可编辑的案例模板，或导出捆绑的公开案例。 |
 | `morals compare INPUT INPUT` | 比较两个案例的前提和八个判断。 |
+| `morals sweep INPUT` | 在一个范围或一组值上改变一个标量前提。 |
+| `morals batch [INPUT ...]` | 评估多个案例并报告描述性聚合。 |
 | `morals schema` | 打印案例输入的 JSON Schema。 |
 | `morals replay FILE` | 重放并验证保存的审计记录。 |
 | `morals engines` | 列出八个引擎及其判断值。 |
@@ -100,6 +102,48 @@ morals compare original.json modified.json -f markdown -o comparison.md
 
 比较报告的是观察到的差异，不是原因。当多个前提同时改变时，它不会把其中任何一个认定为某个判断改变的原因。
 
+## 扫描一个前提
+
+`morals sweep` 保持除一个前提之外的所有前提不变，并在一个范围或一组值上评估案例。它报告每个判断、判断发生变化的位置，以及判断保持稳定的位置。
+
+```sh
+morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+morals sweep --case trolley_switch --premise cooperative_outcome.stable --values false,true
+morals sweep --case trolley_switch --premise agent.agent_type --values STRANGER,FRIEND,FAMILY_MEMBER
+```
+
+`--premise` 是一个标量前提的点分路径。只有整数、布尔值和枚举可以被扫描；列表和字典前提会被拒绝，因为改变它们是组合实验。对于整数前提，用 `--from`、`--to` 和 `--step` 给出包含端点的范围，或用 `--values` 给出显式列表。布尔和枚举前提需要 `--values`。枚举值是成员名称的大写形式（如 `SHORT`，而不是 `short`）。离散值保留其顺序和重数：重复的值是一个独立的点，转变按点索引报告。
+
+单次扫描默认上限为 500 次评估。`--max` 可将上限提高到 5000，且在运行任何评估之前检查上限。
+
+报告将传统自身的判断与其 GOOD/BAD/NEUTRAL 核心值分开，这与 `compare` 完全一致。一次转变可以改变判断而保持核心值不变。报告还为每个引擎列出一个稳定段：判断未改变的连续测试值。
+
+**请谨慎理解“稳定”。** 稳定性仅在测试值范围内被观察到。未测试的值可能产生不同的判断。这些是实现模型在受控前提下的行为，不是概率、置信区间，也不是哲学确定性的主张。
+
+JSON 文档单独带版本（`schema_version` 为 `"1"`），记录基础案例、测试域、每个已评估点及其有效前提、转变、稳定段，以及引擎版本和源代码修订。
+
+## 批量评估
+
+`morals batch` 评估一组案例并报告描述性计数。
+
+```sh
+morals batch case1.json case2.json case3.json
+morals batch cases/*.json --format json
+morals batch --bundled --format markdown
+morals batch --case trolley_switch --case trolley_fat_man
+```
+
+输入可以是位置文件（最多一个 `-` 表示标准输入）、一个或多个 `--case NAME` 公开案例，或 `--bundled`（全部公开案例）。`--bundled` 从不包含 `suicide`。报告保留输入顺序，每个案例都带有 `index` 和其 `source`，因此两个文件主名相同的输入仍然可以区分。
+
+报告列出每个案例及其状态。无效或不可读的案例会连同其错误一起记录，而不会中止运行；只要有任何案例失败，命令就以 1 退出，但仍会把完整报告写入标准输出。聚合只覆盖已评估的案例：
+
+- 每个传统自身判断标签的分布。
+- 每个传统 GOOD、BAD 和 NEUTRAL 的分布。
+- 有多少案例是一致的（八个核心值相同），有多少不一致。
+- 对于每个案例，八个引擎如何按核心值分组，包括每一个并列的多数。报告不会选择赢家，也不会把某一组标为“一致”。
+
+一致是对这些案例的计数，不是正确性的度量，也不是统计频率。
+
 ## 面向开发者
 
 `run` 和 `validate` 需要恰好一个输入：JSON 文件、`-`（标准输入）或 `--case NAME`。缺少输入是用法错误（退出 2）；命令不会静默等待标准输入。
@@ -137,7 +181,7 @@ JSON 结果是一个带版本的文档：
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -179,13 +223,45 @@ python3 cli_compare.py
 
 {% include generated/cli-compare-output.md %}
 
+下面这个完整程序扫描一个前提：
+
+```python
+{% include generated/examples/cli_sweep.py.txt %}
+```
+
+以相同方式运行它：
+
+```sh
+python3 cli_sweep.py
+```
+
+预期输出：
+
+{% include generated/cli-sweep-output.md %}
+
+下面这个完整程序批量评估三个案例：
+
+```python
+{% include generated/examples/cli_batch.py.txt %}
+```
+
+以相同方式运行它：
+
+```sh
+python3 cli_batch.py
+```
+
+预期输出：
+
+{% include generated/cli-batch-output.md %}
+
 ## 退出码
 
 | 代码 | 含义 |
 | --- | --- |
-| 0 | 成功，包括任何道德判断 |
-| 1 | 运行时错误：文件无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例无效、重放不匹配、写入失败、未经 `--force` 拒绝覆盖文件、输入/输出冲突 |
-| 2 | 用法错误：输入缺失或冲突、比较输入混合、未知标志 |
+| 0 | 成功，包括任何道德判断、完成的扫描，或全部成功评估的批次 |
+| 1 | 运行时错误：文件无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例无效、重放不匹配、写入失败、未经 `--force` 拒绝覆盖文件、输入/输出冲突、无法构建的扫描，或批次中至少一个案例失败 |
+| 2 | 用法错误：输入缺失或冲突、比较输入混合、无效的扫描域、超出评估上限、未知标志 |
 
 ## 相关页面
 

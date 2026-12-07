@@ -31,6 +31,8 @@ Los comandos son:
 | `morals validate INPUT` | Valida las entradas sin evaluarlas. |
 | `morals new [--case NAME]` | Escribe una plantilla de caso válida y editable, o exporta un caso público incluido. |
 | `morals compare INPUT INPUT` | Compara las premisas y los ocho veredictos de dos casos. |
+| `morals sweep INPUT` | Varía una premisa escalar en un rango o un conjunto de valores. |
+| `morals batch [INPUT ...]` | Evalúa muchos casos e informa agregados descriptivos. |
 | `morals schema` | Imprime el JSON Schema para una entrada de caso. |
 | `morals replay FILE` | Reproduce y verifica un registro de auditoría guardado. |
 | `morals engines` | Lista los ocho motores y sus valores de veredicto. |
@@ -100,6 +102,48 @@ Las listas se comparan como secuencias ordenadas con multiplicidad. Es deliberad
 
 La comparación informa diferencias observadas, no causas. Cuando cambian varias premisas a la vez, no identifica ninguna de ellas como la causa de un veredicto cambiado.
 
+## Varía una premisa
+
+`morals sweep` mantiene todas las premisas constantes salvo una y evalúa un caso en un rango o un conjunto de valores. Informa cada veredicto, dónde cambia un veredicto y dónde se mantiene estable.
+
+```sh
+morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+morals sweep --case trolley_switch --premise cooperative_outcome.stable --values false,true
+morals sweep --case trolley_switch --premise agent.agent_type --values STRANGER,FRIEND,FAMILY_MEMBER
+```
+
+`--premise` es una ruta con puntos a una sola premisa escalar. Solo se pueden variar enteros, booleanos y enumeraciones; las premisas de lista y de diccionario se rechazan porque variarlas es un experimento combinatorio. Para una premisa entera, da un rango inclusivo con `--from`, `--to` y `--step`, o una lista explícita con `--values`. Las premisas booleanas y de enumeración necesitan `--values`. Los valores de enumeración son los nombres de miembro en mayúsculas (`SHORT`, no `short`). Los valores discretos conservan su orden y multiplicidad: un valor repetido es un punto independiente, y las transiciones se informan por índice de punto.
+
+Un solo barrido está limitado a 500 evaluaciones por defecto. `--max` eleva el límite hasta 5000, y el límite se comprueba antes de ejecutar ninguna evaluación.
+
+El informe separa el veredicto propio de cada tradición de su valor central GOOD/BAD/NEUTRAL, igual que `compare`. Una transición puede cambiar el veredicto y mantener el mismo valor central. El informe también enumera una racha estable para cada motor: los valores probados consecutivos durante los cuales su veredicto no cambió.
+
+**Lee «estable» con cuidado.** La estabilidad se observa solo en los valores probados. Un valor no probado puede producir un veredicto distinto. Son el comportamiento de los modelos implementados bajo premisas controladas, no una probabilidad, un intervalo de confianza ni una afirmación de certeza filosófica.
+
+El documento JSON tiene su propia versión (`schema_version` `"1"`) y registra el caso base, el dominio probado, cada punto evaluado con sus premisas efectivas, las transiciones, las rachas estables, y la versión y revisión del código fuente del motor.
+
+## Evaluación por lotes
+
+`morals batch` evalúa una colección de casos e informa recuentos descriptivos.
+
+```sh
+morals batch case1.json case2.json case3.json
+morals batch cases/*.json --format json
+morals batch --bundled --format markdown
+morals batch --case trolley_switch --case trolley_fat_man
+```
+
+Las entradas son archivos posicionales (como máximo un `-` para la entrada estándar), uno o más casos públicos `--case NAME`, o `--bundled` para todos los casos públicos. `--bundled` nunca incluye `suicide`. El informe conserva el orden de entrada, y cada caso lleva un `index` y su `source`, así que dos entradas con el mismo nombre de archivo siguen siendo distintas.
+
+El informe enumera cada caso con su estado. Un caso inválido o ilegible se registra con sus errores en lugar de abortar la ejecución; el comando sale con 1 si algún caso falló, pero aun así escribe el informe completo en la salida estándar. Los agregados cubren solo los casos evaluados:
+
+- La distribución de las etiquetas de veredicto propias de cada tradición.
+- La distribución de GOOD, BAD y NEUTRAL para cada tradición.
+- Cuántos casos fueron unánimes (los ocho valores centrales iguales) y cuántos no.
+- Para cada caso, cómo se agruparon los ocho motores por valor central, incluidas todas las pluralidades empatadas. El informe no elige un ganador ni etiqueta un grupo como «acuerdo».
+
+El acuerdo es un recuento de estos casos, no una medida de corrección, y no una frecuencia estadística.
+
 ## Para desarrolladores
 
 `run` y `validate` necesitan exactamente una entrada: un archivo JSON, `-` para la entrada estándar, o `--case NAME`. Una entrada ausente es un error de uso (salida 2); el comando no esperará en silencio en la entrada estándar.
@@ -137,7 +181,7 @@ El resultado JSON es un documento con versión:
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.4.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -179,13 +223,45 @@ Salida esperada:
 
 {% include generated/cli-compare-output.md %}
 
+Este tercer programa completo varía una premisa:
+
+```python
+{% include generated/examples/cli_sweep.py.txt %}
+```
+
+Ejecútalo de la misma forma:
+
+```sh
+python3 cli_sweep.py
+```
+
+Espera:
+
+{% include generated/cli-sweep-output.md %}
+
+Este cuarto programa completo evalúa tres casos por lotes:
+
+```python
+{% include generated/examples/cli_batch.py.txt %}
+```
+
+Ejecútalo de la misma forma:
+
+```sh
+python3 cli_batch.py
+```
+
+Espera:
+
+{% include generated/cli-batch-output.md %}
+
 ## Códigos de salida
 
 | Código | Significado |
 | --- | --- |
-| 0 | Éxito, incluido cualquier veredicto moral |
-| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, caso inválido, discrepancia en la reproducción, fallo al escribir, negativa a sobrescribir sin `--force`, colisión entrada/salida |
-| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, opción desconocida |
+| 0 | Éxito, incluido cualquier veredicto moral, un barrido completado o un lote evaluado por completo |
+| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, caso inválido, discrepancia en la reproducción, fallo al escribir, negativa a sobrescribir sin `--force`, colisión entrada/salida, un barrido que no se puede construir, o un lote con al menos un caso fallido |
+| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida |
 
 ## Páginas relacionadas
 

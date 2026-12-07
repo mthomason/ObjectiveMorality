@@ -18,6 +18,9 @@ checklist.
 - [x] MIT license with the prior Unlicense preserved
 - [x] Packaging, tests, local lint/type checks, and CI tests
 - [x] Authorization guardrail, audit record, and replay
+- [x] One-shot CLI with case authoring (`new`) and comparison (`compare`)
+- [x] Deterministic sensitivity analysis (`sweep`) with a versioned contract
+- [x] Batch evaluation (`batch`) with a versioned contract
 
 ## Next
 
@@ -28,7 +31,7 @@ checklist.
 - [ ] PyPI release and changelog
 - [ ] MCP server or tool definition
 - [ ] Web playground
-- [ ] Sensitivity and uncertainty reporting
+- [ ] Probabilistic uncertainty modeling (deterministic `sweep` does not complete this)
 - [ ] Per-case citations
 
 _Do good work, not evil. Leave a positive impact upon society._

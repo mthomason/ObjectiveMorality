@@ -44,6 +44,8 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("guardrail", "guardrail-output"),
 	("cli_run", "cli-run-output"),
 	("cli_compare", "cli-compare-output"),
+	("cli_sweep", "cli-sweep-output"),
+	("cli_batch", "cli-batch-output"),
 )
 
 
