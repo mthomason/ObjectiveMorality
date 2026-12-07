@@ -53,9 +53,11 @@ provider can see exactly what they are relying on.
 3. [Traditions](/research/traditions/) — one audit per engine: literature-supported claims,
    recognized interpretations, our particular reading, engineering conveniences,
    unsupported assumptions, and open questions.
-4. [Methodology](/research/methodology/) — how we plan to evaluate the engine
+4. [Engine experiments](/research/experiments/) — reproducible probes of questionable
+   behavior, with inputs, commands, outputs, and the engine revision.
+5. [Methodology](/research/methodology/) — how we plan to evaluate the engine
    scientifically, and why software correctness is not the same as philosophical adequacy.
-5. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
+6. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
    or missing, and what to do about it.
 
 ## Status and checkpoint
@@ -70,7 +72,10 @@ conclusion that has not yet survived critical review; anything marked **establis
 - **Prior art** — the eight external repositories have been inventoried (URLs and inspected
   commit SHAs recorded); per-project analysis is *in progress*.
 - **Traditions** — audits are *in progress*.
-- **Methodology** — *not started.*
+- **Engine experiments** — probes of truncation, non-monotonicity, proxy premises, and the
+  master/slave core mapping are recorded against revision `46bc6bff…`. *Observed behavior
+  established; significance pending critical review.*
+- **Methodology** — *in progress.*
 - **Limitations** — the register will be written after the prior-art and tradition work
   converges. *Not started.*
 
