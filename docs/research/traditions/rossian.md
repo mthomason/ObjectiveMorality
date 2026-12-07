@@ -81,9 +81,12 @@ epistemic, compatible with an actual duty. Closing `DutyType` (`premises.py:74`;
 
 **Empty assessment → `CONFLICTING`:** 0 against 0 is below 2; `cook_unwarned` and `cook_warned`
 have empty duty lists and both return `CONFLICTING` (experiments, Finding 3).
-**Non-monotonicity:** beneficence 6 against non-maleficence 12 gives difference 6, threshold 4
-→ `IMPERMISSIBLE`; adding self-improvement 5 gives 11 against 12, difference 1, threshold 5 →
-`CONFLICTING` (experiments, Finding 3). **Five of fourteen public bundled cases are
+**Definiteness change, not a reversal:** beneficence 6 against non-maleficence 12 gives
+difference 6, threshold 4 → `IMPERMISSIBLE`; adding self-improvement 5 gives 11 against 12,
+difference 1, threshold 5 → `CONFLICTING`. In the core order this is BAD → NEUTRAL, and the
+engine is monotone when a duty is added (verified exhaustively); the artifact is that the
+threshold counts duties and relationships, so more information can reduce determinacy
+(experiments, Finding 3). **Five of fourteen public bundled cases are
 `CONFLICTING`:** `tell_a_lie`, `cook_unwarned`, `cook_warned`, `report_authorized`,
 `report_misaddressed` (`morals batch --bundled`, 0.5.0, revision `46bc6bff…`; experiments,
 Findings 3 and 6). `tell_a_lie` lists `FIDELITY` as both upheld and violated

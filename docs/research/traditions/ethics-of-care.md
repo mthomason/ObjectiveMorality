@@ -96,9 +96,13 @@ whether the action responded.
   `WEAKENS` scores against every relationship, and any caregiver relationship triggers the
   exploitation gate (`:73-81`, `:141-155`). **Established** as code behavior.
 
-**Preliminary, but central:** care ethics is constitutively opposed to reducing a relationship
-to a number. Its unit is the relation and responsiveness, not a scalar. The weight table is in
-tension with the tradition, not merely a simplification.
+**Preliminary, but central:** the SEP emphasizes relational particularity and warns against
+abstract universal principles, which is in tension with a cardinal weight table. But whether
+care ethics *forbids* any numerical representation is a scholarly question these sources cannot
+settle; "constitutively opposed" is stronger than the evidence supports. What is established is
+narrower and still important: the weight table is an unsupported implementation choice, not a
+derived one. The demonstrated defects are the truncation and keyword behaviors, which are
+software faults independent of the philosophical question.
 
 ## 6. Known limitations and counterexamples
 

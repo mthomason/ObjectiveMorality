@@ -42,6 +42,15 @@ performs the tradition's reasoning, and the documentation must say so plainly.
 These are the findings most likely to mislead a reader who takes an engine's verdict as the
 tradition's view. Each is a **preliminary** judgment resting on established code facts.
 
+**Four kinds of finding.** This register keeps apart: a **software defect** (behavior that
+contradicts the code's own contract, reproducible — for example, truncation artifacts); an
+**unsupported implementation choice** (a design decision the literature does not supply — for
+example, the Care weight table); a **recognized philosophical disagreement** (scholars disagree,
+and our reading is one — for example, whether care ethics permits quantification); and a
+**demonstrable incompatibility** (the implementation conflicts with a specific, well-supported
+interpretation — for example, Rawls's institutional subject versus an action-level verdict).
+They are not interchangeable, and the evidence each requires differs.
+
 | Engine | The gap | Evidence |
 | --- | --- | --- |
 | Rawlsian | A sign test on `societal_trust_change`; no veil, two principles, or difference principle; the 1958 subject is institutions, but the engine judges one action | [Rawlsian audit](/research/traditions/rawlsian/) |
@@ -51,7 +60,7 @@ tradition's view. Each is a **preliminary** judgment resting on established code
 | Kantian | Does not compute universalisation; applies an OR of two case-supplied booleans; perfect and imperfect duty collapse; the humanity and autonomy formulas are absent | [Kantian audit](/research/traditions/kantian/) |
 | Utilitarian | A single-action sign test; no measurement, aggregation over persons, or comparison of alternatives; `individual_impact` is unread | [Utilitarian audit](/research/traditions/utilitarian/) |
 | Aristotelian | Labels an occasion, not character; the zero-flourishing branch ignores the virtue and vice lists; the test suite asserts `VIRTUOUS` for an action described as exploiting a close relationship | [Aristotelian audit](/research/traditions/aristotelian/) |
-| Ethics of Care | A cardinal weight table is in tension with a tradition that resists reducing relationships to numbers; the direction of care is unrepresented | [Ethics of Care audit](/research/traditions/ethics-of-care/) |
+| Ethics of Care | A cardinal weight table is an unsupported implementation choice; whether care ethics permits any numerical representation is a recognized scholarly disagreement we cannot settle from the SEP alone; the direction of care is unrepresented | [Ethics of Care audit](/research/traditions/ethics-of-care/) |
 
 **Cross-cutting (established mapping, preliminary significance):** every tradition's
 "permissible"/"just"/"permissible" verdict maps to core `GOOD` (`values.py`). A merely permitted
@@ -66,14 +75,18 @@ These are reproducible and are implementation artifacts, not philosophy.
   `int(score)` and compares to `> 1` / `< -1`, so a net-positive relational impact below 2 is
   read as neutral. Nurturing a friendship, sibling bond, or marriage is `NEUTRAL`
   (Experiments, Finding 2). Weakening a friendship is also `NEUTRAL`.
-- **Rossian non-monotonicity and the empty dilemma (established).** Adding an upheld duty can
-  turn `IMPERMISSIBLE` into `CONFLICTING`, because the difference shrinks and the threshold
-  grows; an empty duty assessment is `CONFLICTING` rather than "no information"
-  (Experiments, Finding 3). Five of the fourteen public cases are `CONFLICTING`.
+- **Rossian uncertainty-threshold artifact (established).** The engine is monotone in the core
+  order — adding a duty never reverses the moral direction (verified exhaustively). But the
+  threshold counts duties and relationships, so an empty assessment is `CONFLICTING` rather than
+  "no information," and listing more relationships can turn a definite verdict into `CONFLICTING`
+  without changing the duties (Experiments, Finding 3). Five of the fourteen public cases are
+  `CONFLICTING`.
 - **Utilitarian truncation and fallback (established).** `int(net_utility * factor)` truncates
-  toward zero and falls back to `net_flourishing` at exactly zero. On `trolley_switch`,
-  `net_utility = -2` is `IMPERMISSIBLE` but `-1` is `PERMISSIBLE` — a worse outcome is permitted
-  more than a better one (Experiments, Finding 4).
+  toward zero and substitutes `net_flourishing` at exactly zero, so a small utility of either
+  sign loses its sign. The verdict remains monotone in `net_utility` for a fixed flourishing
+  (no reversal); the defect is a discontinuity and an information loss. On `trolley_switch`
+  (LONG, flourishing 4), a loss of 1 is discarded and reported `PERMISSIBLE`, while a loss of 2
+  is `IMPERMISSIBLE` (Experiments, Finding 4).
 - **Weight truncation across the time horizon (established).** Rosssian and `effective_utility`
   truncate `int(weight * modifier)`, losing up to 0.9 and making the horizon a coarse switch.
 

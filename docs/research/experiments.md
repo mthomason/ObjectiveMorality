@@ -19,10 +19,11 @@ not what the philosophy should say.
 
 The probes ran against **Objective Morality 0.5.0**, engine revision
 `46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292` (the SHA-256 over the
-engine source computed by `morals.adapters.revision.engine_revision`). The probe script and
-raw transcript are preserved in the research library under `analysis/engine-probes/`, outside
-this repository. These are one-off investigation transcripts, not part of the shipped example
-suite.
+engine source computed by `morals.adapters.revision.engine_revision`). The public probe scripts
+are in `docs/assets/examples/` and can be rerun against the release; see
+[Reproduce the experiments](/research/reproduce/). The original probe and its raw transcript are
+also preserved in the private research library for provenance. These are research probes, not
+regression fixtures.
 
 ## Method
 
@@ -82,21 +83,34 @@ artifact in concrete form (the floating-point ordering problem is a separate bou
 the philosophical intent ("this strengthens a relationship") is destroyed by the truncation and
 the strict `> 1` test.
 
-## Finding 3 — Rossian: an empty assessment is a dilemma, and adding an upheld duty can create one
+## Finding 3 — Rossian: the verdict is monotone in the core order, but the uncertainty threshold erodes definiteness
 
-`_get_uncertainty_threshold` is `2 + (#duties) + (#relationships)`, and a difference smaller
-than the threshold returns `CONFLICTING`.
+Order the core verdicts `IMPERMISSIBLE` (BAD) < `CONFLICTING` (NEUTRAL) < `PERMISSIBLE` (GOOD).
+Adding a duty to `duties_upheld` is **monotone** if it never lowers that order; adding to
+`duties_violated` is monotone if it never raises it. We checked every pair of duty sets (128 ×
+128) in three contexts (MEDIUM/stranger, SHORT/friend, LONG/family with the harm and trust
+modifiers): **zero violations in either direction.** The engine does not reverse its moral
+direction when a duty is added.
+
+What it does do is change its *definiteness*. `_get_uncertainty_threshold` is
+`2 + (#upheld) + (#violated) + (#relationships)`, so every listed duty and relationship raises
+the bar for a definite verdict:
 
 ```text
-empty duty assessment                                 -> CONFLICTING
-BENEFICENCE upheld vs NON_MALEFICENCE violated        -> IMPERMISSIBLE
-same, plus SELF_IMPROVEMENT upheld                    -> CONFLICTING
+empty duty assessment                                 -> CONFLICTING   (threshold 2, margin 0)
+BENEFICENCE upheld vs NON_MALEFICENCE violated        -> IMPERMISSIBLE (margin 6, threshold 4)
+same, plus SELF_IMPROVEMENT upheld                    -> CONFLICTING   (margin 1, threshold 5)
+same duties, three relationships listed               -> CONFLICTING   (margin 6, threshold 7)
 ```
 
-Adding an upheld duty — doing more of what is required — turned a clear `IMPERMISSIBLE` into
-`CONFLICTING`, because the difference shrank and the threshold rose. Rossian verdicts are not
-monotonic in the duties upheld. An empty duty assessment, meanwhile, is a dilemma rather than
-an absence of information.
+Adding an upheld duty moved `IMPERMISSIBLE` to `CONFLICTING` — in the core order an
+improvement (BAD to NEUTRAL), but a loss of determinacy. Listing three relationships, with no
+change to the duties, does the same: the threshold counts a list whose moral relevance is not
+established. **Established:** the engine is monotone in the core order, and the threshold
+depends on counts. **Preliminary:** whether counting duties and relationships as uncertainty is
+a justified design or a defect is a design judgment, not a proven reversal; the same duty on
+both sides (as with `tell_a_lie`'s `FIDELITY`) cancels silently, which is a separate
+input-model issue.
 
 Contextual weights are also truncated with `int(weight * modifier)`:
 
@@ -106,21 +120,29 @@ MEDIUM  NON_MALEFICENCE=12 BENEFICENCE=6
 LONG    NON_MALEFICENCE=14 BENEFICENCE=7
 ```
 
-## Finding 4 — Utilitarian: a small negative utility becomes neutral when the horizon changes
+## Finding 4 — Utilitarian: truncation to zero substitutes the flourishing sign
 
-`effective_utility` is `int(net_utility * factor)`, and `int` truncates toward zero; when the
-result is exactly 0 the engine falls back to `net_flourishing`. With `net_utility = -1` and
-`net_flourishing = 0`:
+`effective_utility` is `int(net_utility * factor)` (1.0, 0.8, 0.6), and `int` truncates toward
+zero; when the result is exactly 0 the engine falls back to `net_flourishing`. For integer
+inputs, `net_utility` in {-1, 0, 1} discounts to 0 at MEDIUM and LONG, so the fallback governs
+the verdict.
+
+We checked `net_utility` from −8 to 8, all three horizons, and `net_flourishing` in {−6, 0, 6}.
+For a fixed `net_flourishing`, the verdict is **monotone non-decreasing in `net_utility`** in
+all nine combinations: there is no reversal. The defects are a discontinuity and a substitution
+of sign:
 
 ```text
-SHORT   -> IMPERMISSIBLE   (factor 1.0, effective -1)
-MEDIUM  -> NEUTRAL         (0.8, int(-0.8) = 0, falls back to 0)
-LONG    -> NEUTRAL         (0.6, int(-0.6) = 0, falls back to 0)
+net_flourishing = +6, LONG:  net_utility -1 (a loss) -> PERMISSIBLE   (effective 0, fallback +6)
+                             net_utility -2          -> IMPERMISSIBLE (effective -1)
+net_flourishing = -6, LONG:  net_utility +1 (a gain) -> IMPERMISSIBLE (effective 0, fallback -6)
+                             net_utility +2          -> PERMISSIBLE   (effective +1)
+trolley_switch (LONG, flourishing 4):  net_utility -1 -> PERMISSIBLE,  -2 -> IMPERMISSIBLE
 ```
 
-A loss of 1 is impermissible in the short run and neutral over the medium and long run. The
-discontinuity is visible between `net_utility = -1` (neutral) and `-2` (impermissible) at the
-medium horizon.
+**Established:** a discontinuity and a loss of information — the sign of a small utility is
+discarded and replaced by the opposite metric — not a non-monotonicity in `net_utility`. Whether
+using `net_flourishing` as a fallback is a legitimate proxy is **preliminary**.
 
 ## Finding 5 — Rawlsian is a sign test on one trust proxy, not the difference principle
 
@@ -177,7 +199,7 @@ a whole-model sensitivity analysis.
 ## What this does and does not show
 
 It shows that the engines are deterministic classifiers of pre-encoded premises, that several
-numeric thresholds have artifacts (truncation, non-monotonicity, a proxy standing in for a
+numeric thresholds have artifacts (truncation, discontinuity, a proxy standing in for a
 principle), and that one tradition's vocabulary collapses in the shared comparison scale.
 
 It does **not** show that the design is wrong. A premise-driven comparator can be the right

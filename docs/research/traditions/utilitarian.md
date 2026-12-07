@@ -91,11 +91,12 @@ the named text.
   right, since a better alternative may exist. It is a proxy, not utilitarianism. Defining it
   as advantage over the best alternative would fit maximization; the zero-fallback still
   misroutes the best option.
-- **Established.** The fallback can reverse a verdict. On `trolley_switch` (`LONG`,
-  `net_flourishing` 4), `net_utility` -2 is Impermissible but -1 is Permissible: -2 discounts
-  to -1, while -1 truncates to 0 and falls back to +4 (`docs/reference.md:528-539`). With
-  `net_flourishing` 0, the same -1 at `MEDIUM` or `LONG` is Neutral
-  (`docs/research/experiments.md`, Finding 4, 108-122).
+- **Established.** The fallback can discard a small utility's sign. On `trolley_switch` (`LONG`,
+  `net_flourishing` 4), `net_utility` -1 truncates to 0 and falls back to +4, so a loss is
+  Permissible, while -2 discounts to -1 and is Impermissible (`docs/reference.md:528-539`). With
+  `net_flourishing` 0, the same -1 at `MEDIUM` or `LONG` is Neutral. The verdict is monotone in
+  `net_utility` for fixed flourishing; the defect is the discontinuity, not a reversal
+  (`docs/research/experiments.md`, Finding 4).
 - **Preliminary.** Mapping "permissible" to `GOOD` conflates what is permitted with what is
   best or required; the table reads "not worse than nothing" as "good."
 - **Established.** The engine commits to neither hedonism, preference satisfaction, nor ideal

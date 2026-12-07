@@ -55,9 +55,10 @@ provider can see exactly what they are relying on.
    unsupported assumptions, and open questions.
 4. [Engine experiments](/research/experiments/) — reproducible probes of questionable
    behavior, with inputs, commands, outputs, and the engine revision.
-5. [Methodology](/research/methodology/) — how we plan to evaluate the engine
+5. [Reproduce the experiments](/research/reproduce/) — run the public probes against 0.5.0.
+6. [Methodology](/research/methodology/) — how we plan to evaluate the engine
    scientifically, and why software correctness is not the same as philosophical adequacy.
-6. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
+7. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
    or missing, and what to do about it.
 
 ## Status and checkpoint
@@ -73,7 +74,7 @@ means an interpretive judgment that has not yet been independently reviewed.
   demonstrated-versus-claimed distinction. *Complete for this pass.*
 - **Traditions** — all eight engines audited against the available primary texts, the SEP, and
   the code; the Ethics of Care audit is SEP-only. *Complete for this pass.*
-- **Engine experiments** — probes of truncation, non-monotonicity, proxy premises, and the
+- **Engine experiments** — probes of truncation, discontinuity, proxy premises, and the
   master/slave core mapping are recorded against revision `46bc6bff…`. *Observed behavior
   established; significance is under independent critical review.*
 - **Methodology** — written. *Complete for this pass.*

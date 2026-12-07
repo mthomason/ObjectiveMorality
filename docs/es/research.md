@@ -48,8 +48,9 @@ tampoco deciden).
 2. [Estado del arte](/research/prior-art/)
 3. [Tradiciones](/research/traditions/)
 4. [Experimentos del motor](/research/experiments/)
-5. [Metodología](/research/methodology/)
-6. [Limitaciones](/research/limitations/)
+5. [Reproducir los experimentos](/research/reproduce/)
+6. [Metodología](/research/methodology/)
+7. [Limitaciones](/research/limitations/)
 
 ## Acerca de esta página
 

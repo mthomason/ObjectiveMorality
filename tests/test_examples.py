@@ -81,6 +81,24 @@ EXPECTED = {
 		"Non-unanimous cases: 2",
 		"Kantian core counts: 2 good, 1 bad",
 	),
+	"research_rossian.py": (
+		"Engine revision: 46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292",
+		"upheld-add core-order violations: 0",
+		"violated-add core-order violations: 0",
+		"empty -> CONFLICTING",
+		"plus SELF_IMPROVEMENT upheld -> CONFLICTING",
+	),
+	"research_utilitarian.py": (
+		"Monotone-in-net_utility reversals: 0",
+		"net_utility -2 -> IMPERMISSIBLE",
+		"net_utility -1 -> PERMISSIBLE",
+	),
+	"research_engines.py": (
+		"PARENT_CHILD     + NURTURES       -> CARING",
+		"FRIEND_FRIEND    + NURTURES       -> NEUTRAL",
+		"SLAVE_BAD: 8",
+		"SLAVE_GOOD: 6",
+	),
 }
 
 

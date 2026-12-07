@@ -33,6 +33,7 @@ ENGLISH_ONLY_PAGES = (
 		"research/bibliography.md",
 		"research/prior-art.md",
 		"research/experiments.md",
+		"research/reproduce.md",
 		"research/methodology.md",
 		"research/limitations.md",
 		"research/traditions/index.md",
@@ -56,6 +57,7 @@ def test_research_index_is_localized_and_links_every_section() -> None:
 		"/research/prior-art/",
 		"/research/traditions/",
 		"/research/experiments/",
+		"/research/reproduce/",
 		"/research/methodology/",
 		"/research/limitations/",
 	):
