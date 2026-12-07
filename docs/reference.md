@@ -622,11 +622,11 @@ CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. Lintin
 
 ## Packaging and Python API
 
-The package supports Python 3.9 and later and has no runtime dependencies.
+Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The package supports Python 3.9 and later and has no runtime dependencies.
 
 ```sh
-python3 -m pip install -e .
-python3 -m pip install -e ".[dev]"
+python3 -m pip install objective-morality
+python3 -m pip install -e ".[dev]"   # contributors, from a clone
 morals --help     # console script, same as python3 -m morals
 ```
 

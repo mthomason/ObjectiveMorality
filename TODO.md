@@ -22,10 +22,11 @@ checklist.
 - [x] Deterministic sensitivity analysis (`sweep`) with a versioned contract
 - [x] Batch evaluation (`batch`) with a versioned contract
 - [x] Release engineering: changelog, versioning policy, build/verify workflow, release procedure
+- [x] First formal publication of 0.5.0: immutable GitHub Release, TestPyPI, and PyPI
+- [x] Post-publication installation documentation in English, Chinese, and Spanish
 
 ## Next
 
-- [ ] First formal publication of 0.5.0 (maintainer approval: tag, GitHub Release, PyPI)
 - [ ] Formal versioned JSON Schema for `MoralContext` and `AuditRecord`
 - [ ] Markdown export for a case report
 - [ ] Resolution or guidance engine

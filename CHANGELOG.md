@@ -4,13 +4,24 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** No release has been tagged, published as a GitHub Release, or
-published to PyPI or TestPyPI. The entries below **0.5.0** are development milestones
-reconstructed from the repository history; they were never tagged and never distributed
-through a package index. **0.5.0** is the intended first formal distribution release;
-publication is pending maintainer approval.
+**Publication status.** Objective Morality 0.5.0 was published on 2026-12-07 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), to
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.5.0/), and to
+[PyPI](https://pypi.org/project/objective-morality/0.5.0/). The entries below **0.5.0** are
+development milestones reconstructed from the repository history; they were never tagged
+and never distributed through a package index.
 
 ## 0.5.0 — first formal release
+
+### Release
+
+- Published to PyPI and TestPyPI from the immutable GitHub Release assets. The release, both
+  indexes, and the original artifacts have the same SHA-256 digests:
+
+  - `objective_morality-0.5.0-py3-none-any.whl` —
+    `7ed2cf2aa0e3d421a84ef1c2ed6e33c711d86b235b40a918032b758182e0ea6d`
+  - `objective_morality-0.5.0.tar.gz` —
+    `de5fe7fd56870a144e1a083aff110239570326ddda687199000d16246320c3dc`
 
 ### Added
 

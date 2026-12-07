@@ -197,7 +197,7 @@ Este programa completo ejecuta la CLI en un subproceso y lee el resultado:
 {% include generated/examples/cli_run.py.txt %}
 ```
 
-Ejecútalo con el proyecto en la ruta de importación, o después de `pip install -e .`:
+Instala el paquete (`python3 -m pip install objective-morality`) o usa una copia editable (`pip install -e .`) y ejecuta:
 
 ```sh
 python3 cli_run.py

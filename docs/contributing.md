@@ -15,6 +15,14 @@ You do not need to be a Python expert to contribute. A well-argued case, a corre
 
 Python 3.9 or later is required. The engine has no runtime dependencies; the development tools live in the `dev` extra.
 
+If you only want to use the package, install it from [PyPI](https://pypi.org/project/objective-morality/):
+
+```sh
+python3 -m pip install objective-morality
+```
+
+The steps below are for contributors working in the repository.
+
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
 cd ObjectiveMorality

@@ -620,11 +620,11 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.9, 3.12 y 3.13. El lint 
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-El paquete es compatible con Python 3.9 y posteriores y no tiene dependencias en tiempo de ejecución.
+Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). El paquete es compatible con Python 3.9 y posteriores y no tiene dependencias en tiempo de ejecución.
 
 ```sh
-python3 -m pip install -e .
-python3 -m pip install -e ".[dev]"
+python3 -m pip install objective-morality
+python3 -m pip install -e ".[dev]"   # contribuyentes, desde un clon
 morals --help     # console script, same as python3 -m morals
 ```
 

@@ -3,6 +3,7 @@
 [English](../README.md) · [简体中文](README.zh-CN.md) · **Español**
 
 [![Licencia MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/objective-morality.svg)](https://pypi.org/project/objective-morality/)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](../pyproject.toml)
 [![Sin dependencias en tiempo de ejecución](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](../pyproject.toml)
 [![Compilación de la documentación](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
@@ -21,6 +22,7 @@ También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa
 ## Contenido
 
 - [¿Tirarías de la palanca? ¿Empujarías a la persona?](#trolley)
+- [Instalación](#install)
 - [Pruébalo en dos minutos](#two-minutes)
 - [Escribe un caso ético](#make-a-case)
 - [Integra el motor](#integrate)
@@ -49,16 +51,29 @@ Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca l
 
 El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo beneficio neto positivo. El veredicto kantiano cambia porque el autor del escenario juzgó que desviar el tranvía supera la prueba de universalización y que empujar a la persona no la supera. Quien discrepe de ese juicio puede cambiar la premisa y volver a ejecutar el caso. El nombre del proyecto plantea una pregunta. **¿Dónde convergen distintas tradiciones éticas y qué supuestos explican sus desacuerdos?**
 
+<a id="install"></a>
+## Instalación
+
+Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). Requiere Python 3.9 o posterior y no tiene dependencias en tiempo de ejecución.
+
+```sh
+python3 -m pip install objective-morality
+```
+
+Esto instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos incluidos. `python3 -m morals` se comporta de forma idéntica.
+
+Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+
 <a id="two-minutes"></a>
 ## Pruébalo en dos minutos
 
-Clona o descarga este repositorio y ejecuta la demostración desde su raíz con Python 3.9 o posterior. Solo usa la biblioteca estándar.
+Con el paquete instalado, ejecuta la demostración con Python 3.9 o posterior:
 
 ```sh
 python3 -m morals demo
 ```
 
-La demostración ejecuta nueve casos seleccionados e imprime las premisas, los veredictos de los marcos, sus agrupaciones más amplias de bueno/malo/neutral y un informe de tensiones seleccionadas entre motores. El repositorio incluye 15 casos; los otros seis se usan en las pruebas y en la galería curada. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso.
+La demostración ejecuta nueve casos seleccionados e imprime las premisas, los veredictos de los marcos, sus agrupaciones más amplias de bueno/malo/neutral y un informe de tensiones seleccionadas entre motores. El paquete incluye 15 casos; los otros seis se usan en las pruebas y en la galería curada. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso. Desde un clon, `python3 -m morals demo` también funciona sin instalar; [Contribuir](https://om.everydayapps.com/es/contributing/) explica la configuración editable.
 
 El mismo comando `morals` evalúa un caso y ofrece una interfaz legible por máquina. Ejecuta `python3 -m morals --help` para ver la lista de comandos, o prueba:
 
@@ -86,8 +101,9 @@ Prometiste cubrir el turno de biblioteca de una amiga. Una compañera de clase t
 
 """Run the original library-shift case and save its premises as JSON.
 
-Run this from the project folder, or copy it beside ``README.md`` so the
-``morals`` package is importable.
+Run this after installing the package (``python3 -m pip install
+objective-morality``), or from a checkout where the ``morals`` package is on
+the import path.
 """
 
 from pathlib import Path
@@ -171,15 +187,15 @@ El motor juzga las premisas estructuradas (el modelo de ética del cuidado tambi
 
 Un registro de auditoría guardado conserva las premisas, la evidencia de autorización, cada veredicto, la versión del motor y la revisión exacta del código fuente, la versión de la política, el ID de la solicitud, la marca de tiempo aportada por quien llama y la decisión con su motivo. Reproducir el registro compara los veredictos, la decisión de política, la versión del paquete, la revisión del código fuente del motor y la versión de la política. Es una comprobación de reproducibilidad, no una prueba de que el registro nunca se editó: una premisa modificada puede producir el mismo veredicto.
 
-El recorrido completo está en [Integra el motor](https://om.everydayapps.com/es/guides/ai-guardrail/). Desde la raíz de una copia recién clonada, ejecuta:
+El recorrido completo está en [Integra el motor](https://om.everydayapps.com/es/guides/ai-guardrail/). Instala el paquete (`python3 -m pip install objective-morality`) y ejecuta el ejemplo:
 
 ```sh
-cp docs/assets/examples/guardrail.py ./guardrail.py
+cp docs/assets/examples/guardrail.py ./guardrail.py   # desde un clon
 python3 guardrail.py
-python3 -m scripts.replay_audit report_audit.json
+morals replay report_audit.json
 ```
 
-El paso de copia pone el script junto al paquete `morals` para que una copia limpia pueda importarlo sin instalarlo, y el script escribe `report_audit.json` en esa misma carpeta. Los casos incluidos se cargan desde el paquete, así que no se necesita una carpeta `moral_data`.
+El paso de copia requiere un clon; también puedes descargar el ejemplo del repositorio. Con el paquete instalado, el script importa `morals` desde cualquier carpeta. `morals replay` es el equivalente instalado de `python3 -m scripts.replay_audit`. El script escribe `report_audit.json` en la carpeta actual; los casos incluidos se cargan desde el paquete, así que no se necesita una carpeta `moral_data`.
 
 <a id="framework-reference"></a>
 ## Referencia de marcos
@@ -207,7 +223,8 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Añadir un marco](https://om.everydayapps.com/es/guides/add-a-framework/) — implementa y registra un motor nuevo.
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
-- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — los hitos de desarrollo y la primera versión formal pendiente.
+- [Paquete en PyPI](https://pypi.org/project/objective-morality/) — instala el paquete publicado e inspecciona sus metadatos.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — los hitos de desarrollo y la versión 0.5.0.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>

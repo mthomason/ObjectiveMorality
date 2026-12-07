@@ -13,8 +13,11 @@ Imagina que te piden explicar una respuesta de gran consecuencia que la IA de tu
 
 Objective Morality (Moralidad objetiva) es un motor de ética en Python al que un proveedor de IA puede consultar antes de que su asistente responda. Dada una acción propuesta y premisas explícitas, devuelve los juicios de ocho modelos de razonamiento ético. Un proveedor podría incorporar esa comprobación en su producto y conservar un registro de las premisas, los juicios y la forma en que manejó el desacuerdo. Eso da a la persona responsable del producto algo concreto que explicar y a las demás algo que pueden examinar.
 
+Instálalo desde PyPI con `python3 -m pip install objective-morality`. Requiere Python 3.9 o posterior y no tiene dependencias en tiempo de ejecución.
+
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="Licencia MIT"></a>
+  <a href="https://pypi.org/project/objective-morality/"><img src="https://img.shields.io/pypi/v/objective-morality.svg" alt="Versión en PyPI"></a>
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.9%2B-blue.svg" alt="Python 3.9 o posterior"></a>
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/dependencies-none-brightgreen.svg" alt="Sin dependencias en tiempo de ejecución"></a>
   <a href="https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml"><img src="https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg" alt="Pruebas"></a>

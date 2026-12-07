@@ -58,13 +58,21 @@ This path runs the two cases above as Python programs and saves their inputs as 
 - A text editor. VS Code, TextEdit in plain-text mode, and Notepad all work.
 - A terminal. On macOS, open **Terminal** from Spotlight. On Windows, open **PowerShell** from the Start menu.
 
-#### Get the project
+#### Get the package
 
-[Download the project ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) and extract it, or run `git clone https://github.com/mthomason/ObjectiveMorality.git`. The **project folder** is the one containing `README.md` and the `morals` folder side by side. Open a terminal in that folder. On macOS or Linux, `cd` followed by the folder path works; on Windows, use `cd` as well, and quote paths that contain spaces.
+Install the published package:
+
+```sh
+python3 -m pip install objective-morality
+```
+
+Then download `docs/assets/examples/study_case.py` and `docs/assets/examples/released_shift.py` from the repository (or copy them from a clone) into any folder you can run from. The scripts import the installed `morals` package.
+
+If you prefer a full checkout without installing, [download the project ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) or run `git clone https://github.com/mthomason/ObjectiveMorality.git`. In that case, keep the example scripts beside the `morals` folder so the import works.
 
 #### Run the two cases
 
-Copy `docs/assets/examples/study_case.py` and `docs/assets/examples/released_shift.py` into the project folder, beside `README.md`. They must sit beside `morals` so the import works. The complete original program is:
+Copy `docs/assets/examples/study_case.py` and `docs/assets/examples/released_shift.py` into the folder you will run from. If you installed the package, the scripts can run anywhere; if you are using a checkout without installing, keep them beside the `morals` folder. The complete original program is:
 
 ```python
 {% include_relative assets/examples/study_case.py %}

@@ -2,59 +2,60 @@
 
 This is the maintainer-facing release procedure. It covers the versioning policy, the
 one-time account and environment configuration, the release and publication workflows, and
-recovery. The engineering is in place, but **nothing has been tagged or published yet**.
-No tag, GitHub Release, PyPI project, or TestPyPI project exists, and the name
-`objective-morality` is not reserved on either index.
+recovery. **Objective Morality 0.5.0 was released on 2026-12-07**; the procedure below is
+the reference for future releases and recovery.
 
 ## Status and scope
 
-- The intended first formal release is **0.5.0**. Development milestones 0.1.0 through
-  0.4.0 were never tagged or published.
-- As of 2026-12-06, `https://pypi.org/pypi/objective-morality/json` and the TestPyPI
-  equivalent both returned HTTP 404, so the name appears unclaimed. That is **not** a
-  reservation: the name can be taken before the first upload.
+- **0.5.0** is published as an immutable
+  [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), on
+  [TestPyPI](https://test.pypi.org/project/objective-morality/0.5.0/), and on
+  [PyPI](https://pypi.org/project/objective-morality/0.5.0/). The GitHub Release, both
+  indexes, and the original artifacts carry the same SHA-256 digests.
+- Development milestones 0.1.0 through 0.4.0 were never tagged or published.
 - GitHub Releases are independent of PyPI. `release.yml` creates a verified GitHub Release
   and never publishes to a package index.
 - Publishing an existing release is a separate, explicitly invoked workflow,
   `.github/workflows/publish.yml`, which accepts a release tag and publishes its verified
   assets. It never rebuilds distributions and never moves or recreates the tag.
-- Production publication is disabled until the maintainer configures the `pypi`
-  environment, registers the pending publisher, and sets `PYPI_PUBLISH_ENABLED=true`.
+- Production publication is disabled by default: `PYPI_PUBLISH_ENABLED` and
+  `TESTPYPI_PUBLISH_ENABLED` are `false` until a maintainer enables them for an authorized
+  publication, then returns them to `false`.
 
-## Current repository state (inspected 2026-12-06)
+## Current repository state (verified 2026-12-07)
 
-These observations came from the GitHub API, not from assumptions:
+| Item | Current state |
+| --- | --- |
+| Repository | Public, default branch `main`, maintainer has admin |
+| Default `GITHUB_TOKEN` permissions | Read-only |
+| Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false` |
+| Tags | `v0.5.0` (release) and `publish-workflow-0.5.0` (historical recovery support tag) |
+| GitHub Releases | `v0.5.0`, published and immutable |
+| Immutable releases | `enabled: true` |
+| PyPI / TestPyPI project | `objective-morality` 0.5.0 published on both |
+| Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
+| Branch protection | None existed before the release; unchanged |
 
-| Item | Current state | Action needed |
-| --- | --- | --- |
-| Repository | Public, default branch `main`, maintainer has admin | None |
-| Default `GITHUB_TOKEN` permissions | Read-only | None |
-| Environments | Only `github-pages`; `pypi` and `testpypi` do not exist | Create both |
-| Repository variables | None | Create the two publish switches when ready |
-| Tags | None | Tag `v0.5.0` after merge |
-| GitHub Releases | None | Created by the tag push |
-| Immutable releases | `enabled: false`, not enforced by the owner | Recommended: enable before the first release |
-| PyPI / TestPyPI project | 404 on both indexes | Register the pending publishers |
-| PyPI / TestPyPI accounts | Maintainer reports they now exist | Confirm 2FA and publisher registration |
+## First-release record (completed 2026-12-07)
 
-## Remaining maintainer checklist
+1. Confirmed two-factor authentication on the PyPI and TestPyPI accounts.
+2. Registered pending Trusted Publishers: project `objective-morality`, owner `mthomason`,
+   repository `ObjectiveMorality`, workflow `publish.yml`, environment `pypi`/`testpypi`.
+3. Created the GitHub environments with required reviewer `mthomason`, self-review allowed,
+   and `v*` tag restrictions.
+4. Enabled immutable releases before the release.
+5. Enabled both publication variables for the authorized publication and disabled them
+   afterward.
+6. Merged the release-engineering pull request and confirmed `main` was green.
+7. Tagged `v0.5.0`; `release.yml` built, verified, attested, and created the GitHub Release.
+8. Rehearsed on TestPyPI from the dedicated recovery tag, then published the same artifacts
+   to PyPI.
+9. Verified installation from PyPI, then updated the changelog, README, translations,
+   roadmap, and this procedure.
 
-1. Confirm two-factor authentication is enabled on the PyPI and TestPyPI accounts.
-2. Register a pending Trusted Publisher on each index: project `objective-morality`,
-   owner `mthomason`, repository `ObjectiveMorality`, workflow `publish.yml`, environment
-   `pypi` (PyPI) or `testpypi` (TestPyPI).
-3. Create the GitHub environments `pypi` and `testpypi` with required reviewers; restrict
-   `pypi` to `v*` tags. Leave **Prevent self-review** disabled for a single maintainer.
-4. Enable **immutable releases** for the repository before the first release.
-5. Set `PYPI_PUBLISH_ENABLED=true` and `TESTPYPI_PUBLISH_ENABLED=true` only when publication
-   is intended.
-6. Merge the release-engineering pull request and confirm `main` is green.
-7. Tag and push `v0.5.0`; wait for `release.yml` to create and publish the GitHub Release.
-8. Optionally run one TestPyPI rehearsal from the tag with `index: testpypi`.
-9. Run the production publication from the tag with `index: pypi` and approve the `pypi`
-   deployment if reviewers are configured.
-10. Verify installation from PyPI, then update the changelog status, README, translations,
-    and roadmap.
+See **Release procedure** for the repeatable steps and **Failure recovery** for the
+publishing-workflow recovery path used by 0.5.0.
 
 ## Versioning policy (pre-1.0)
 
@@ -147,16 +148,17 @@ compensate.
 
 ### 4. Publication enable switches
 
-Both publishing jobs are disabled until the maintainer creates repository variables
-(Settings → Secrets and variables → Actions → Variables):
+Both publishing jobs are gated by repository variables (Settings → Secrets and variables →
+Actions → Variables):
 
-| Variable | Value | Effect |
+| Variable | Current value | Effect when `true` |
 | --- | --- | --- |
-| `PYPI_PUBLISH_ENABLED` | `true` | Allows `publish-pypi` in `publish.yml`. |
-| `TESTPYPI_PUBLISH_ENABLED` | `true` | Allows `publish-testpypi` in `publish.yml`. |
+| `PYPI_PUBLISH_ENABLED` | `false` | Allows `publish-pypi` in `publish.yml`. |
+| `TESTPYPI_PUBLISH_ENABLED` | `false` | Allows `publish-testpypi` in `publish.yml`. |
 
-A missing or non-`true` variable keeps the corresponding job disabled. GitHub does not
-create these variables automatically. Set them only when a publication is intended.
+A missing or non-`true` variable keeps the corresponding job disabled. Set the relevant
+variable to `true` only for an authorized publication, and return it to `false` afterward.
+The 0.5.0 publication set both to `true` and disabled them on completion.
 
 ### 5. Immutable releases (recommended)
 
@@ -165,8 +167,9 @@ assets cannot be added, modified, or deleted, and its tag is locked to a commit 
 be moved or deleted while the release exists. GitHub also creates a signed release
 attestation that `gh release verify` and `gh release verify-asset` can check.
 
-Recommendation: **enable immutable releases for this repository before creating 0.5.0**
-(Settings → General → Releases). The current setting is disabled.
+This repository has immutable releases **enabled** (verified 2026-12-07), and the 0.5.0
+release is immutable. For a new repository, enable it before creating the first release
+(Settings → General → Releases).
 
 - The release workflow creates a **draft**, attaches the assets, and then publishes the
   release. This is compatible with immutable releases; attaching assets directly to an
@@ -425,6 +428,11 @@ dispatched from a dedicated support tag at the merged fix commit:
 6. Remove the exact support-tag environment policy after publication. Keep the support tag
    as a historical record; it is not a distribution release tag and must never be used to
    move or replace the release tag.
+
+The 0.5.0 release used this path: `publish-workflow-0.5.0` was created at the merged fix,
+the exact policy was added to both environments, TestPyPI and PyPI published the original
+verified artifacts, and the policy was removed. The support tag remains as a historical
+record.
 
 **Partial publication.** The selector queries the target index before uploading. If a file
 is already published with the same SHA-256, it is skipped; if a file is missing, it is
