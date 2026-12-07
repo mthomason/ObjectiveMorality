@@ -62,6 +62,18 @@ verified, not scholarly consensus.
 16. Sidgwick, Henry. *The Methods of Ethics*. 7th ed. London: Macmillan, 1907. Project Gutenberg.
     **Inspected.**
 
+### Added in the third library expansion
+
+- Hobbes, Thomas. *Leviathan*. Project Gutenberg. **Identified for later.**
+- Noddings, Nel. "The caring relation in teaching." *Oxford Review of Education* 38, no. 6 (2012):
+  771–781. DOI 10.1080/03054985.2012.745047. **Inspected.**
+- Rawls, John. *A Theory of Justice* (excerpt). Harvard University Press, 1971. **Identified for
+  later.**
+- Rawls, John. "Justice as Fairness: Political not Metaphysical." *Philosophy and Public Affairs*
+  14, no. 3 (Summer 1985): 223–251. **Inspected.**
+- Scanlon, T. M. "Contractualism and Utilitarianism." 1982; venue **unverified** from the local
+  copy. **Identified for later.**
+
 ## Research papers and theses
 
 1. Benzmüller, Christoph, Xavier Parent, and Leendert van der Torre. "Designing Normative Theories
@@ -89,6 +101,17 @@ verified, not scholarly consensus.
     **Inspected.**
 11. Tolmeijer, Suzanne, et al. "Implementations in Machine Ethics: A Survey."
     arXiv:2001.07573v2 (2020). **Inspected.**
+
+### Added in the third library expansion
+
+- Darwiche, Adnan, and Auguste Hirth. "On The Reasons Behind Decisions." 2020; venue
+  **unverified** from the local copy. **Inspected.**
+- Darwiche, Adnan, and Chunxi Ji. "On the Computation of Necessary and Sufficient Explanations."
+  2022; venue **unverified**. **Inspected.**
+- Ignatiev, Alexey, Nina Narodytska, and João Marques-Silva. "Abduction-Based Explanations for
+  Machine Learning Models." 2019; venue **unverified**. **Inspected.**
+- Singh, Lavanya. "Automated Kantian Ethics: A Faithful Implementation." arXiv:2207.10152v1
+  (2022). **Inspected.**
 
 ## Reference entries (Stanford Encyclopedia of Philosophy)
 
