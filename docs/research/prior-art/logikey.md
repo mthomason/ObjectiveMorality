@@ -81,8 +81,9 @@ preliminary.**
 
 LogiKEy asks what follows from a chosen logic and theory and lets a user check it; Objective
 Morality asks what eight hand-coded traditions say about one case and returns a reproducible
-comparison. LogiKEy is stronger on semantic foundations and proof; ours on accessibility, output
-contracts, comparison, and audit replay. **Established.**
+comparison. In our reading, LogiKEy is stronger on semantic foundations and proof; ours on
+accessibility, output contracts, comparison, and audit replay. **Preliminary** for the
+comparison; the feature contrast is established.
 
 Verification would buy proofs that the runner is total and deterministic, engines return declared
 values, decision tables satisfy invariants such as monotonicity, and premises are consistent; model

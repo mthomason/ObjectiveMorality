@@ -37,11 +37,11 @@ README (`a172dbee`) says "Free for personal use", and neither tree has a `LICENS
   `wt(t) * score / max`; it skips a theory whose maximum is below 0.001. This is the README
   formula.
 - `mpv(t) = lo + (hi - lo) / 2` is the midpoint of the credence range; `wt(t) = mpv(t) /
-  sum(mpv)`, with equal weights when the sum is zero.
+  sum(mpv)`, with equal weights `1/n` when the summed midpoints are below 0.0001.
 - `dominantIdx(d)` returns a weakly dominant option across all active theories.
-- The close-call threshold is 0.12 normalised (0.06 for irreversible stakes), with tie-breakers
-  T1–T6: status quo, reversibility, minimal harm, contextual sensitivity, practical wisdom, and
-  randomisation.
+- The close-call threshold is 0.12 normalised (0.06 for irreversible stakes), and any irreversible
+  decision surfaces the tie-breaker card regardless of the gap, with tie-breakers T1–T6: status
+  quo, reversibility, minimal harm, contextual sensitivity, practical wisdom, and randomisation.
 
 This moves the analysis from README claims to inspected released code. It does not establish how
 the app behaves in a browser, and we did not test it.

@@ -89,7 +89,7 @@ threshold counts duties and relationships, so more information can reduce determ
 (experiments, Finding 3). **Five of fourteen public bundled cases are
 `CONFLICTING`:** `tell_a_lie`, `cook_unwarned`, `cook_warned`, `report_authorized`,
 `report_misaddressed` (`morals batch --bundled`, 0.5.0, revision `46bc6bff…`; experiments,
-Findings 3 and 6). `tell_a_lie` lists `FIDELITY` as both upheld and violated
+Finding 3). `tell_a_lie` lists `FIDELITY` as both upheld and violated
 (`tell_a_lie.json:48-54`), so the weights cancel; an act that keeps one commitment while
 breaking another is a paradigm Rossian conflict that disappears from the arithmetic.
 **Established** (observed); **preliminary** (significance).

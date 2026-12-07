@@ -24,7 +24,7 @@ later** means it is in the library but was not read for this workstream. Extract
 AI agents are **not academic peer review**; the "established"/"preliminary" labels record what was
 verified, not scholarly consensus.
 
-## Primary literature
+## Primary literature and monographs
 
 1. Aristotle. *Nicomachean Ethics*. Project Gutenberg eBook #8438. Introduction by J. A. Smith;
    the translator is not stated in the file, and D. P. Chase is named only in its bibliography.
@@ -114,7 +114,7 @@ Aristotle's Ethics (<https://plato.stanford.edu/entries/aristotle-ethics/>); Con
 ## External repositories (computational prior art)
 
 Each is pinned to the exact commit inspected and was read for its prior-art page.
-`repositories/repository-revisions.tsv` in the library records the same SHAs.
+`references/repository-revisions.tsv` in the library records the same SHAs.
 
 | Project | Remote | Inspected commit | License at that commit |
 | --- | --- | --- | --- |
@@ -124,11 +124,11 @@ Each is pinned to the exact commit inspected and was read for its prior-art page
 | LogiKEy | github.com/cbenzmueller/LogiKEy | `34f2369cc779d0b35b363a40459286ddd2749013` | none found |
 | automatedkantianethics | github.com/lsingh123/automatedkantianethics | `ea6936cd1599476e0985d14dcd0ec7f82d2a61a5` | none found |
 | ETHICS | github.com/hendrycks/ethics | `fa022dbc62dc6736c2f3780ced6412cae97efb90` | MIT (Hendrycks 2020) |
-| deliberatio | github.com/milanjuza/deliberatio | `a172dbee6e3ddb31ca3915f00f1e99b81eb1f736` | no LICENSE file; README at this commit says "Free for personal use"; the v1.0 tag `b0d6bab` README declares MIT |
+| deliberatio | github.com/milanjuza/deliberatio | v1.0 tag `b0d6bab0bd4553513df0d731411a869ecce60e13`; HEAD `a172dbee6e3ddb31ca3915f00f1e99b81eb1f736` | no LICENSE file; the v1.0 tag README declares MIT; the HEAD README says "Free for personal use" |
 | switchyard | github.com/3243dwon/switchyard | `cf73a1368314c8c697b99eb35d0fa3476326aed8` | MIT (3243dwon 2026) |
 
 "None found" means no license file was located, not that reuse is permitted. LogiKEy is ~1.1 GB
-and was inspected selectively from its README structure table.
+and was inspected selectively from its README structure table and a sample of its `.thy` files.
 
 ## Library gaps
 

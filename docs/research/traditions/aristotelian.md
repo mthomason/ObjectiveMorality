@@ -60,8 +60,8 @@ The engine reads `net_flourishing` (integer), `stable` (boolean), nonempty `virt
 vice yield `VIRTUOUS` (lines 38-40); negative flourishing with instability yields `VICIOUS`
 (lines 31-32); zero
 flourishing yields `CONTINENT` when stable, otherwise `INCONTINENT`, ignoring both lists (lines
-48-52). An empty context is therefore `CONTINENT` (experiments lines 44-56). On `trolley_switch`
-(`LONG`), a `net_utility` sweep leaves the verdict unchanged (experiments lines 167-173); in
+48-52). An empty context is therefore `CONTINENT` (Experiments, Finding 1). On `trolley_switch`
+(`LONG`), a `net_utility` sweep leaves the verdict unchanged (Experiments, Finding 8); in
 general the `SHORT`-horizon override makes `net_utility` decisive when flourishing is positive
 (a probe with `net_flourishing=10`, `SHORT`, one virtue: `net_utility=1` is `VIRTUOUS`,
 `net_utility=-1` is `INCONTINENT`). **Established** as code.
@@ -127,8 +127,7 @@ scale was built around continence. **Established** as code; **preliminary** as e
   engine tests outcome sign, cooperation, and list membership. **Preliminary** as philosophy,
   **established** as code.
 - It omits brutishness and superhuman virtue (Book VII, lines 6339-6352), and an empty context
-  reads as `CONTINENT`, turning absence of information into continence (experiments lines
-  44-56). **Established.**
+  reads as `CONTINENT`, turning absence of information into continence (Experiments, Finding 1). **Established.**
 
 ## 7. Open questions
 

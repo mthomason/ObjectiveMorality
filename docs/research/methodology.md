@@ -22,7 +22,8 @@ benchmark-passing implementation does not establish it either.** Both show only 
 specification or a label set was met.
 
 **Established** below means the claim follows from the inspected source or code contract;
-**preliminary** means a working conclusion not yet independently reviewed.
+**preliminary** means an interpretive judgment of this workstream; it has been through the AI
+critical review, which is not academic peer review.
 
 ## Philosophically motivated cases
 

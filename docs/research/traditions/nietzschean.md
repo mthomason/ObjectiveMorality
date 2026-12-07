@@ -95,7 +95,7 @@ is "a deliberately skeptical default" (`docs/reference.md:317`).
 
 ## 6. Known limitations and counterexamples
 
-Experiments Finding 6 (`docs/research/experiments.md:140–158`) reports eight `Slave Bad` and
+Experiments Finding 6 reports eight `Slave Bad` and
 six `Slave Good` across the fourteen public cases, no master verdict. I reproduced this across
 all fifteen bundled cases: nine `SLAVE_BAD`, six `SLAVE_GOOD`; excluding `suicide`, eight and
 six. **Established.**
@@ -104,7 +104,9 @@ six. **Established.**
 vices, and no case meets both. `charitable_donation` and `trolley_switch` sit at exactly 3;
 `mass_surveillance` has power 8 but one virtue against three vices. **Established.**
 
-A neutral action is `SLAVE_GOOD`: `library_shift` and `report_authorized` are all zeros.
+An action with neutral Nietzschean inputs is `SLAVE_GOOD`: `library_shift` has zero power,
+flourishing, and trust, although it does list `BENEFICENCE` upheld and `FIDELITY` violated,
+which the Nietzschean engine does not read.
 **Established.** The comparison table erases the distinction: `to_core` maps both "good"
 verdicts to `GOOD` and both "bad" to `BAD` (`values.py:163–170`), and
 `tests/test_comparison.py:132–141` asserts value changes while core does not. **Established.**

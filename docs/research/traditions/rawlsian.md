@@ -9,7 +9,8 @@ untranslated: true
 # Rawlsian justice
 
 This audits `morals/philosophy/traditions/rawlsian.py` against the 1958 paper and the SEP.
-**Established** = code or verified-text fact; **preliminary** = unreviewed assessment.
+**Established** = code or verified-text fact; **preliminary** = interpretive assessment
+(AI-reviewed, not peer-reviewed).
 
 ## 1. Literature-supported claims
 
@@ -105,7 +106,7 @@ second is what Rawls criticizes. **Preliminary** (philosophy); **established** (
 The Contractualist engine is the sharpest discriminant-validity problem: `IMPERMISSIBLE` iff
 `trust_impact.breach or societal_trust_change < 0`
 (`morals/philosophy/traditions/contractualist.py:18–20`). Both share the driving premise and differ
-only on `breach`; the probe agrees on three of four rows (`docs/research/experiments.md:124–138`).
+only on `breach`; the probe agrees on three of four rows (Experiments, Finding 5).
 Neither has a veil, so the labels do not do independent work.
 **Established** (behavior); **preliminary** (significance).
 

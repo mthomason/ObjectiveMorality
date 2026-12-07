@@ -102,8 +102,8 @@ one that machine-checks a universalisation test. The missing layer is a maxim ty
 (including well-formedness), a willing/effectiveness relation, a consistency constraint, and
 a proof of ineffectiveness; the cost is Isabelle and per-case assumptions. The gap is a
 category difference, not a bug.
-**Established** for the contrast; **preliminary** that full integration would be
-disproportionate.
+**Established** that it machine-checks a universalisation test; **preliminary** that it is the
+most rigorous we located, and that full integration would be disproportionate.
 
 ## Licensing and opportunities
 

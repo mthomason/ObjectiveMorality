@@ -45,13 +45,25 @@ tampoco deciden).
 ## Orden de lectura (el contenido completo está en inglés)
 
 1. [Bibliografía](/research/bibliography/)
-2. [Estado del arte](/research/prior-art/)
+2. [Trabajo previo](/research/prior-art/)
 3. [Tradiciones](/research/traditions/)
 4. [Experimentos del motor](/research/experiments/)
-5. [Reproducir los experimentos](/research/reproduce/)
+5. [Reproducir los experimentos](/research/reproduce/) — ejecuta las pruebas públicas con la versión 0.5.0.
 6. [Metodología](/research/methodology/)
 7. [Limitaciones](/research/limitations/)
 8. [Próximos pasos](/research/next-steps/)
+
+## Hallazgos principales
+
+- Los motores clasifican premisas ya codificadas; el razonamiento filosófico vive en la entrada,
+  y un contexto vacío produce cuatro veredictos GOOD.
+- «Permisible» se asigna a GOOD en la escala compartida, lo que difumina la diferencia entre
+  permiso, obligación y bondad.
+- Hay defectos reproducibles: el motor de cuidado descarta la mayoría de los vínculos de cuidado;
+  añadir relaciones puede convertir un veredicto definido en CONFLICTING; una pérdida pequeña de
+  utilidad se descarta y se sustituye por el florecimiento.
+- El motor nietzscheano nunca devuelve un veredicto «amo» en los casos incluidos, y el rawlsiano
+  es una prueba de signo sobre un solo indicador de confianza.
 
 ## Acerca de esta página
 

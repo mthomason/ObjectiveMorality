@@ -84,7 +84,7 @@ shared premise: Rawlsian is `UNJUST` iff `societal_trust_change < 0`; Contractua
 
 **Established:** the code assumes (1) one boolean and one integer proxy "reasonable rejection";
 (2) any negative integer, even `-1`, suffices — no magnitude, no alternative principle; (3)
-breach overrides a positive integer (`contractualist.py:18`; experiments lines 131-134); (4) an
+breach overrides a positive integer (`contractualist.py:18`; Experiments, Finding 5); (4) an
 empty context is `PERMISSIBLE` (Finding 1, lines 44-56); (5) the action text
 is irrelevant. None is derived from Scanlon.
 

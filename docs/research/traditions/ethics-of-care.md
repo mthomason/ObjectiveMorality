@@ -10,7 +10,8 @@ untranslated: true
 
 This audit separates what care ethics says, what scholars dispute, what the engine computes,
 and what is engineering convenience. **Established** findings follow from the inspected source;
-**preliminary** findings are unreviewed.
+**preliminary** findings are interpretive judgments that have been through the workstream's AI
+review, not academic peer review.
 
 > **Library gap.** No primary care-ethics text by Gilligan, Noddings, Held, or Tronto is in
 > `~/Projects/OMResearch/`. The only dedicated source is the SEP entry "Feminist Ethics"
@@ -99,7 +100,7 @@ whether the action responded.
 **Preliminary, but central:** the SEP emphasizes relational particularity and warns against
 abstract universal principles, which is in tension with a cardinal weight table. But whether
 care ethics *forbids* any numerical representation is a scholarly question these sources cannot
-settle; "constitutively opposed" is stronger than the evidence supports. What is established is
+settle. What is established is
 narrower and still important: the weight table is an unsupported implementation choice, not a
 derived one. The demonstrated defects are the truncation and keyword behaviors, which are
 software faults independent of the philosophical question.
@@ -107,7 +108,7 @@ software faults independent of the philosophical question.
 ## 6. Known limitations and counterexamples
 
 The truncation artifact is reproduced in [Engine experiments](/research/experiments/), Finding 2
-(`docs/research/experiments.md:63-82`). With no keyword and no vulnerable positive:
+(Finding 2). With no keyword and no vulnerable positive:
 
 | Premises | Score | `int` | Verdict |
 | --- | --- | --- | --- |
@@ -118,7 +119,7 @@ The truncation artifact is reproduced in [Engine experiments](/research/experime
 
 **Established:** nurturing a friendship, sibling bond, or marriage is neutral. Truncation hides
 harm: `FRIEND_FRIEND` + `WEAKENS` is −1.5, `int` gives −1, and `< -1` is false, so weakening a
-friendship is `NEUTRAL`. Order can flip a boundary (`docs/research/methodology.md:71-81`).
+friendship is `NEUTRAL`. Order can flip a boundary (Methodology, Numerical stability).
 
 **Established:** the `EXPLOITS` subtraction at `:154-155` is unreachable; any `EXPLOITS` already
 returns `UNCARING` at `:43-44`. Without an `EXPLOITS` impact, and without care keywords, the
@@ -127,7 +128,7 @@ positive `net_flourishing`, a substring match is enough: the pinned test returns
 `"I helped carry the boxes."` and `NEUTRAL` for `"I carried the boxes."`
 (`tests/test_description.py:19-21`). `"feedback"` contains `feed`, `"scared"` contains `care`,
 and `"I did not help"` contains `help`; with positive flourishing each can return `CARING`.
-**Preliminary:** checked directly, not probed.
+**Established** by direct code inspection; not exercised in the public probe.
 
 **Established:** exploitation is an absolute first gate; a relationship both nurtured and
 exploited is `UNCARING`. **Preliminary:** the gate is direction-blind, since `TrustImpact`

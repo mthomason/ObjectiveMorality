@@ -12,7 +12,8 @@ Switchyard is a TypeScript library that generates moral dilemmas from a seed and
 against five frameworks. Its README calls it "a typed, seedable grammar for moral dilemmas" and
 suggests thinking of `faker.js` "but for the trolley problem". We inspected `repositories/switchyard/` at commit
 `cf73a1368314c8c697b99eb35d0fa3476326aed8` (remote
-`https://github.com/3243dwon/switchyard`, MIT, Copyright 2026 3243dwon) and ran `npm test`:
+`https://github.com/3243dwon/switchyard`, MIT, Copyright 2026 3243dwon) and ran `npm test`
+(which runs `node --test test/*.test.ts`):
 74 tests passed. We did not run the live probe or demo renderer. **Established** findings
 were verified; **preliminary** ones are working conclusions.
 

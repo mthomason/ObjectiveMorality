@@ -14,8 +14,8 @@ not what the philosophy should say.
 
 - **Observed behavior** below is **established**: the engines are deterministic, and every
   result here was reproduced against the release.
-- **Philosophical significance** is **preliminary** until it survives the independent critical
-  review noted on the [research index](/research/).
+- **Philosophical significance** is **preliminary**: it has been through the workstream's AI
+  critical review, which is not academic peer review.
 
 The probes ran against **Objective Morality 0.5.0**, engine revision
 `46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292` (the SHA-256 over the
@@ -83,7 +83,7 @@ artifact in concrete form (the floating-point ordering problem is a separate bou
 the philosophical intent ("this strengthens a relationship") is destroyed by the truncation and
 the strict `> 1` test.
 
-## Finding 3 — Rossian: the verdict is monotone in the core order, but the uncertainty threshold erodes definiteness
+## Finding 3 — Rossian: adding a duty is monotone, but the uncertainty threshold erodes definiteness
 
 Order the core verdicts `IMPERMISSIBLE` (BAD) < `CONFLICTING` (NEUTRAL) < `PERMISSIBLE` (GOOD).
 Adding a duty to `duties_upheld` is **monotone** if it never lowers that order; adding to
@@ -180,14 +180,15 @@ trolley_fat_man      Slave Bad    Unjust           Uncaring        Impermissible
 ```
 
 An engine named for Nietzsche, on the project's own curated cases, never evaluates anything from
-the master perspective, and a neutral action such as `library_shift` is labelled "Slave Good."
+the master perspective, and an action with neutral Nietzschean inputs such as `library_shift`
+is labelled "Slave Good."
 
 ## Finding 7 — "permissible" is mapped to core GOOD
 
 The shared `GOOD`/`BAD`/`NEUTRAL` scale conflates "permissible" with "good." A Kantian action
 with no contradiction is `PERMISSIBLE` and therefore core `GOOD`; a merely permitted action and
 an obligatory one look identical in the comparison table. The same mapping is used for the
-Utilitarian, Contractualist, and Rawlsian verdicts.
+Utilitarian, Contractualist, Rawlsian, and Rossian verdicts, among others.
 
 ## Finding 8 — a `net_utility` sweep moves the Utilitarian and Rossian engines
 

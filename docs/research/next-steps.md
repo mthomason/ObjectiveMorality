@@ -102,8 +102,8 @@ directed relationship relation (care), and degrees of duty (Ross).
 - Which of the eight engines are defensibly described by the tradition's name, and which should
   be relabeled a heuristic until a more faithful model exists?
 - Should the shared `GOOD`/`BAD`/`NEUTRAL` scale separate "permitted" from "good"?
-- Can the numerical artifacts be fixed without changing a recorded verdict, or is that an
-  intentional behavior change requiring a fixture update and a MINOR release?
+- Can the Care truncation be fixed without changing a recorded verdict, and are the Rossian
+  threshold and the Utilitarian fallback defects or design choices?
 - Which missing capabilities — maxims, distributions, causal structure, credences — are worth the
   representational cost, and in what order?
 - Does a premise-driven comparator need a premise-quality check (for example, rejecting a

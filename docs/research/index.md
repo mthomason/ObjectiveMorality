@@ -39,8 +39,8 @@ provider can see exactly what they are relying on.
 
 - Changing any engine's algorithm. This is research first; implementation changes come
   later, as separate, reviewed work.
-- Proving the project's name. We investigate moral realism and anti-realism without
-  assuming a conclusion.
+- Proving the project's name. We do not assume a metaethical conclusion; the tradition audits
+  touch realism and anti-realism only where a tradition requires it.
 - A claim to moral truth. The engine compares; it does not decide, and neither do these
   notes.
 
@@ -52,7 +52,7 @@ provider can see exactly what they are relying on.
    what each actually demonstrates.
 3. [Traditions](/research/traditions/) — one audit per engine: literature-supported claims,
    recognized interpretations, our particular reading, engineering conveniences,
-   unsupported assumptions, and open questions.
+   unsupported assumptions, known limitations and counterexamples, and open questions.
 4. [Engine experiments](/research/experiments/) — reproducible probes of questionable
    behavior, with inputs, commands, outputs, and the engine revision.
 5. [Reproduce the experiments](/research/reproduce/) — run the public probes against 0.5.0.
@@ -65,10 +65,10 @@ provider can see exactly what they are relying on.
 
 ## Status and checkpoint
 
-This area is being written incrementally. The current state is tracked here so a future
-session can resume without re-deriving it. In these pages, **established** means a claim that
-follows from the inspected source, a code contract, or a reproduced observation; **preliminary**
-means an interpretive judgment that has not yet been independently reviewed.
+This workstream's first pass is complete; this checkpoint records its state so a future session
+can resume. In these pages, **established** means a claim that follows from the inspected source,
+a code contract, or a reproduced observation; **preliminary** means an interpretive judgment that
+has been through the AI critical review, which is not academic peer review.
 
 - **Bibliography** — written. Inspection status, verified repository revisions, and the
   library's known gaps are recorded. *Complete for this pass.*
@@ -78,13 +78,16 @@ means an interpretive judgment that has not yet been independently reviewed.
   the code; the Ethics of Care audit is SEP-only. *Complete for this pass.*
 - **Engine experiments** — probes of truncation, discontinuity, proxy premises, and the
   master/slave core mapping are recorded against revision `46bc6bff…`. *Observed behavior
-  established; significance is under independent critical review.*
+  established; significance preliminary (AI-reviewed, not peer-reviewed).*
+- **Reproduce the experiments** — public probes in `docs/assets/examples/`, executed by
+  `generate_docs` and tested. *Complete for this pass.*
 - **Methodology** — written. *Complete for this pass.*
 - **Limitations** — the prioritized register is written. *Complete for this pass.*
+- **Next steps** — prioritized source and tool requests. *Complete for this pass.*
 
 ### Review status
 
-A three-part AI critical-review pass checked the citations against the primary sources, re-ran
+An AI critical-review pass checked the citations against the primary sources, re-ran
 the probes, and challenged the prior-art claims; its corrections are applied. This is **not
 academic peer review**. Findings marked **preliminary** remain this workstream's judgment, not
 scholarly consensus. The [limitations register](/research/limitations/) separates what is settled
@@ -92,13 +95,13 @@ at the code level from what is interpretive.
 
 ### Remaining questions
 
-Each tradition audit ends with its own open questions; the highest-value ones are:
+Most tradition audits end with open questions; the highest-value ones are:
 
 - Which of the eight engines are defensibly described by the tradition's name, and which should
   be relabeled a heuristic until a more faithful model exists?
 - Should the shared `GOOD`/`BAD`/`NEUTRAL` scale separate "permitted" from "good"?
-- Can the numerical artifacts be fixed without changing any recorded verdict, or is that an
-  intentional behavior change?
+- Can the Care truncation be fixed without changing any recorded verdict, and are the Rossian
+  threshold and the Utilitarian fallback defects or design choices?
 - Which missing capabilities (maxims, distributions, causal structure, credences) are worth the
   representational cost, and in what order?
 
