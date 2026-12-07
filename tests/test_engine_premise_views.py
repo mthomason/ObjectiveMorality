@@ -6,6 +6,7 @@
 import ast
 import inspect
 from dataclasses import fields, is_dataclass
+from itertools import product
 from typing import Any, Mapping, get_args, get_origin
 
 import pytest
@@ -643,6 +644,106 @@ def test_utilitarian_truncation_boundary_is_preserved() -> None:
 		)
 		is UtilitarianMoralValue.IMPERMISSIBLE
 	)
+
+
+GENERATED_GRIDS: dict[str, tuple[tuple[str, tuple[Any, ...]], ...]] = {
+	"kantian": (
+		("self_collapse", (False, True)),
+		("contradiction_in_will", (False, True)),
+	),
+	"utilitarian": (
+		("net_utility", (-11, -1, 0, 1, 11)),
+		("time_horizon", (TimeHorizon.SHORT, TimeHorizon.MEDIUM, TimeHorizon.LONG)),
+		("net_flourishing", (-1, 0, 1)),
+	),
+	"aristotelian": (
+		("net_flourishing", (-1, 0, 1)),
+		("net_utility", (-1, 0, 1)),
+		("time_horizon", (TimeHorizon.SHORT, TimeHorizon.MEDIUM, TimeHorizon.LONG)),
+		("stable", (False, True)),
+		("virtues", ((), (Virtue.HONESTY,))),
+		("vices", ((), (Vice.CRUELTY,))),
+	),
+	"contractualist": (
+		("breach", (False, True)),
+		("societal_trust_change", (-6, -1, 0, 1)),
+	),
+	"rossian": (
+		("duties_upheld", ((), (DutyType.NON_MALEFICENCE,), (DutyType.FIDELITY,))),
+		("duties_violated", ((), (DutyType.REPARATION,), (DutyType.JUSTICE,))),
+		("time_horizon", (TimeHorizon.SHORT, TimeHorizon.MEDIUM, TimeHorizon.LONG)),
+		("agent_type", (AgentType.STRANGER, AgentType.FRIEND)),
+		("net_utility", (-11, 0)),
+		("societal_trust_change", (-6, 0)),
+		("relationships_affected", ((), (RelationshipType.FRIEND_FRIEND,))),
+	),
+	"nietzschean": (
+		("power_expression", (-1, 0, 3, 4, 6)),
+		("net_flourishing", (-6, 0, 6)),
+		("societal_trust_change", (-4, 0)),
+		("stable", (False, True)),
+		("breach", (False, True)),
+		("virtues", ((), (Virtue.HONESTY,))),
+		("vices", ((), (Vice.CRUELTY,))),
+	),
+	"ethics_of_care": (
+		("action_description", ("help", "walk", "protect the child")),
+		(
+			"impact_type",
+			(
+				(),
+				(RelationshipImpact.NURTURES,),
+				(RelationshipImpact.EXPLOITS,),
+				(RelationshipImpact.WEAKENS,),
+			),
+		),
+		(
+			"relationships_affected",
+			((), (RelationshipType.PARENT_CHILD,), (RelationshipType.FRIEND_FRIEND,)),
+		),
+		("individual_impact", ({}, {ImpactSubject.CHILD: 1}, {ImpactSubject.STRANGER: -1})),
+		("net_flourishing", (-1, 0, 1)),
+	),
+	"rawlsian": (("societal_trust_change", (-6, -1, 0, 1)),),
+}
+
+
+def _generated_views(engine_id: str) -> Any:
+	names = tuple(name for name, _values in GENERATED_GRIDS[engine_id])
+	value_sets = tuple(values for _name, values in GENERATED_GRIDS[engine_id])
+	for combination in product(*value_sets):
+		yield _view(engine_id, **dict(zip(names, combination)))
+
+
+def _set_path(document: dict[str, Any], key: str, value: Any) -> None:
+	current = document
+	segments = key.split(".")
+	for segment in segments[:-1]:
+		current = current[segment]
+	current[segments[-1]] = value
+
+
+def _context_from_view(contract: Any, view: Any) -> MoralContext:
+	document = MoralContext().to_dict()
+	for binding in contract.bindings:
+		value = getattr(view, binding.field_name)
+		json_value = binding.definition.value_type.to_json_value(value)
+		_set_path(document, binding.definition.key, json_value)
+	return MoralContext.from_dict(document)
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	"engine_id", sorted(GENERATED_GRIDS)
+)
+def test_generated_views_project_back_to_the_same_complete_context(engine_id: str) -> None:
+	contract = _contract(engine_id)
+	engine = ENGINE_TYPES[engine_id]()
+	for view in _generated_views(engine_id):
+		context = _context_from_view(contract, view)
+		assert engine.evaluate("generated", context) == engine.evaluate_case("generated", view), (
+			engine_id,
+			view,
+		)
 
 
 def test_care_collection_order_and_multiplicity_are_preserved() -> None:
