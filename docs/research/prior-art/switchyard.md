@@ -10,7 +10,7 @@ untranslated: true
 
 Switchyard is a TypeScript library that generates moral dilemmas from a seed and scores them
 against five frameworks. Its README calls it "a typed, seedable grammar for moral dilemmas" and
-"faker.js for the trolley problem". We inspected `repositories/switchyard/` at commit
+suggests thinking of `faker.js` "but for the trolley problem". We inspected `repositories/switchyard/` at commit
 `cf73a1368314c8c697b99eb35d0fa3476326aed8` (remote
 `https://github.com/3243dwon/switchyard`, MIT, Copyright 2026 3243dwon) and ran `npm test`:
 74 tests passed. We did not run the live probe or demo renderer. **Established** findings
@@ -29,8 +29,8 @@ Its strongest idea is structural: the switch and footbridge have
 identical 5-versus-1 counts, and the difference is derived rather than stored. `deriveCausation()`
 in `src/model.ts` returns `means` for `interpose`/`consume` and for a `reroute` whose side track
 loops back to a rescued party's terminus; otherwise `side_effect`. `validate()` rejects a
-means-death that rescues no one (`MEANS_BACKING`). `DESIGN.md` calls this "a structural proxy,
-not a simulation". **Established** from code and tests; its philosophical adequacy is
+means-death that rescues no one (`MEANS_BACKING`). `DESIGN.md` calls this a structural proxy
+and says the counterfactual is "a proxy, not a simulation". **Established** from code and tests; its philosophical adequacy is
 **preliminary**.
 
 ## Representation

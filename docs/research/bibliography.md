@@ -67,7 +67,7 @@ The collection is substantial but not complete, and the audits say so where it m
 | "Implementations in Machine Ethics: A Survey" | arXiv:2001.07573v2 | PDF + text | Inspected |
 | "Landscape of Machine Implemented Ethics" | arXiv:2009.00335v1 | PDF + text | Inspected |
 | "The HERA Approach to Morally Competent Robots" | IROS 2017 | PDF + text | Inspected |
-| "Trends and challenges in machine ethics" | Springer `s43681-025-00971-7` | PDF + text | Inspected (author/year details to re-verify) |
+| "Trends and challenges in machine ethics" (Krah & Tröschel, 2026) | Springer `s43681-025-00971-7` | PDF + text | Inspected |
 | "The Challenge of Value Alignment" | Gabriel & Ghazavi, 2021 | PDF + text | Identified for later |
 | "Artificial Intelligence, Values and Alignment" | Gabriel, 2020 | PDF + text | Identified for later |
 | "Toward a Theory of Justice for Artificial Intelligence" | Gabriel, 2021 | PDF + text | Identified for later |
@@ -92,7 +92,7 @@ Each is pinned to the exact commit inspected, and each was read for its prior-ar
 | HERA (Python) | github.com/existenzquantor/ethics | `4ab7ea9ac688d6880d6f45726aaa430f8792a8b4` | MIT-style + bundled CUDD attribution |
 | hera2 (Prolog) | github.com/existenzquantor/hera2 | `93e486ad3812e5065c825c16ba2ae58156990c56` | none found |
 | causality | github.com/existenzquantor/causality | `6f81fd6d674097f372771e22b9b57ba30c56fcf3` | none found |
-| LogiKEy | github.com/cbenzmueller/LogiKEy | `34f2369cc779d0b35b363a40459286ddd2749013` | none found (top level) |
+| LogiKEy | github.com/cbenzmueller/LogiKEy | `34f2369cc779d0b35b363a40459286ddd2749013` | none found |
 | automatedkantianethics | github.com/lsingh123/automatedkantianethics | `ea6936cd1599476e0985d14dcd0ec7f82d2a61a5` | none found |
 | ETHICS | github.com/hendrycks/ethics | `fa022dbc62dc6736c2f3780ced6412cae97efb90` | MIT (Hendrycks 2020) |
 | deliberatio | github.com/milanjuza/deliberatio | `a172dbee6e3ddb31ca3915f00f1e99b81eb1f736` | none found |

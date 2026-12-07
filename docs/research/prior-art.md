@@ -21,14 +21,14 @@ legitimately reuse, and what are we doing that nobody else does?*
 
 | Project | What it is | Judgement model | Relationship to Objective Morality |
 | --- | --- | --- | --- |
-| [HERA](/research/prior-art/her/) (Python) | Moral planner and explanation engine for robots | Action sequences judged against moral principles; causal agency models | Closest in spirit: many premise-driven scenarios, explanations. Ours compares traditions; theirs plans and explains one model. |
+| [HERA](/research/prior-art/her/) (Python) | Moral planner and explanation engine for robots | Action sequences judged against moral principles; causal agency models | Closest in spirit: many premise-driven scenarios, explanations. Ours compares traditions; theirs plans and explains against one principle or model at a time. |
 | [hera2](/research/prior-art/her/) (Prolog) | Prolog reimplementation of HERA principles | Declarative principles (DDE, DNH, humanity) over a domain | A reference for explicit, inspectable rules; an alternative implementation strategy. |
 | [causality](/research/prior-art/her/) | Prolog causal-reasoning library | Causal structure behind actions (e.g. Suzy and Billy) | Informs how we model causation and responsibility, which our premises only gesture at. |
 | [LogiKEy](/research/prior-art/logikey/) | Logic-pluralistic framework in Isabelle/HOL | Deontic logics and preference logics, machine-checked | Formal verification and logic embeddings; a different foundation than our hand-coded rules. |
-| [automatedkantianethics](/research/prior-art/automated-kantian-ethics/) | Isabelle/HOL formalisation of a Kantian test | Dyadic deontic logic and the categorical imperative | The most rigorous Kantian formalisation available; a benchmark for our Kantian engine's rigor. |
+| [automatedkantianethics](/research/prior-art/automated-kantian-ethics/) | Isabelle/HOL formalisation of a Kantian test | Dyadic deontic logic and the categorical imperative | Within the projects surveyed here, the most rigorous Kantian formalisation we located; a benchmark for our Kantian engine's rigor. |
 | [ETHICS](/research/prior-art/ethics-benchmark/) | Benchmark dataset and probes | Model outputs scored against human labels | Evaluates trained models, not explicit theories; a validation methodology, not a rival engine. |
-| [switchyard](/research/prior-art/switchyard/) | Typed, seedable dilemma generator | Scenarios scored against five frameworks | Reproducible scenario generation; complementary to our fixed bundled cases. |
-| [deliberatio](/research/prior-art/deliberatio/) | Browser tool combining theories | Maximising expected choice-worthiness (MacAskill) | Directly relevant to the moral-uncertainty problem our runner avoids. |
+| [switchyard](/research/prior-art/switchyard/) | Typed, seedable dilemma generator | Scenarios scored against five heuristic, framework-inspired scorers | Reproducible scenario generation; complementary to our fixed bundled cases. |
+| [deliberatio](/research/prior-art/deliberatio/) | Browser tool combining theories | Maximising expected choice-worthiness (MacAskill), with an assumed intertheoretic scale | Directly relevant to the moral-uncertainty problem our runner avoids. |
 
 ## How to read each analysis
 
@@ -43,8 +43,8 @@ reuse.
 ## A note on claims versus demonstrations
 
 Project descriptions say what their authors hope the system does. We record what we could
-verify by reading the code and running the documented examples, and we separate the two.
-Where we did not run something, we say so.
+verify by reading the code and, where noted, running the documented examples, and we separate
+the two. Where we did not run something, we say so.
 
 ## Licensing
 

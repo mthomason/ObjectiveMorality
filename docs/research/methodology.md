@@ -65,7 +65,7 @@ reveals a leak or a failed variation.
 ## Numerical stability
 
 Ethics of Care's `_evaluate_relationship_impact()` adds floating-point relationship weights in
-list order, then truncates. Reordering identical relationships can change the score at a
+list order, then truncates. Reordering the same set of relationships can change the score at a
 boundary and flip the verdict (`docs/reference.md`, "Limitations and non-goals").
 **Established:** this is an implementation artifact, not a claim that order carries moral
 weight. The philosophical model says order is irrelevant; the computational model says it can
@@ -90,7 +90,7 @@ The runner returns eight verdicts and deliberately does not collapse them into o
 Bykvist, and Ord defend maximizing expected choice-worthiness when theories are interval-scale
 measurable and intertheoretically comparable (*Moral Uncertainty*, Oxford University Press,
 2020, ch. 2). They address merely ordinal theories and intertheoretic comparisons, propose a
-Borda-style rule, and record critics who call comparison fatal (ch. 3, pp. 57–58).
+Borda-style rule, and record critics who call comparison fatal (ch. 3, pp. 57–58, 73).
 **Established:** expected choice-worthiness has substantive preconditions, and intertheoretic
 comparison is contested. **Preliminary:** abstention suits a comparison tool.
 Eight verdicts are not probabilities or a parliament; they are inputs to a provider's policy,
@@ -114,10 +114,10 @@ Machine-checking proves theorems, consistency, or models relative to a formaliza
 fidelity to a tradition, nor moral correctness. Tolmeijer et al. put it sharply: the proof
 approach "assumes that a correct specification exists a priori and is widely accepted"
 (arXiv:2001.07573v2, §5.3.2, p. 132:14). Nallur adds that model checking assumes one foreseen
-context and plan (arXiv:2009.00335v1, p. 6). Formalization is substantive: the SEP entry on
+context and plan (arXiv:2009.00335v1, p. 7). Formalization is substantive: the SEP entry on
 deontic logic records that Chisholm's puzzle cannot be faithfully represented in standard
 deontic logic, and that Ross's paradox exposes an unwelcome inference (SEP, "Deontic Logic,"
-§4.1, rev. 2026). LogiKEy shows the constructive side: logics, theories, and examples vary while
+§4.1 and §6.3, rev. 2026). LogiKEy shows the constructive side: logics, theories, and examples vary while
 theorem provers and model finders check results (arXiv:1903.10187v6, §1.3, p. 6).
 **Established:** verification establishes results relative to a formalization.
 **Preliminary:** it is most valuable for making the Kantian and Rossian rules explicit, not as
@@ -133,7 +133,7 @@ scored 93.9% on Commonsense Morality, pp. 6, 9). Hancox-Li and Blili-Hamelin sam
 per theory category: deontology prompts test rule-following, utilitarianism pleasantness, and
 virtue trait identification; they report 19% label disagreement on utilitarianism pairs, 18% of
 deontology prompts answerable from physical impossibility, and 17%/8% needing more context
-(arXiv:2410.13009v2, §4, p. 2). **Established:** a score measures label agreement, not ethical
+(arXiv:2410.13009v2, §§3–4, p. 2). **Established:** a score measures label agreement, not ethical
 adequacy. **Preliminary:** failure informs; success is not a certificate, and a benchmark is
 useful only when its construct is stated and labels audited.
 
@@ -152,8 +152,10 @@ separate from "is this morally right?"
 
 Each evaluation document echoes the effective premises, package version, and a SHA-256 engine
 revision; a replication recipe records the command, inputs, revision, and outputs. Audit records
-add request ID, timestamp, policy version, authorization evidence, verdicts, and decision; replay
-checks all five (`morals/adapters/sweep.py`, `morals/adapters/comparison.py`,
+add request ID, timestamp, policy version, authorization evidence, verdicts, and decision. Replay
+compares the verdicts, the provider decision, the package version, the engine revision, and the
+policy version; it does not verify the request ID or timestamp
+(`morals/adapters/sweep.py`, `morals/adapters/comparison.py`,
 `morals/adapters/batch.py`, `morals/application/guardrail.py`). **Established:** a successful
 replay shows the recorded premises reproduce the recorded outputs under current versions. It
 does not prove provenance: a changed premise can yield the same verdict, and an

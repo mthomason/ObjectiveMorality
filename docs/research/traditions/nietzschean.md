@@ -32,8 +32,8 @@ morality separates "good" from "evil" and begins from the oppressed (line 5223).
 **Established.**
 
 **Ressentiment.** GM I:10 (lines 826–843) says the slave revolt begins when "resentment"
-becomes creative and slave valuation "is fundamentally a reaction" (lines 836–838). GM I:13
-(lines 1081–1090) calls the stance "this prudence of the lowest order" (line 1133).
+becomes creative (line 827) and slave valuation "is fundamentally a reaction" (line 839).
+GM I:13 (from line 1077) calls the stance "this prudence of the lowest order" (lines 1133–1134).
 **Established.**
 
 **Revaluation.** GM Preface 6 (lines 290–292) demands a "*critique* of moral values, *the value
@@ -89,9 +89,9 @@ is "a deliberately skeptical default" (`docs/reference.md:317`).
   **Established** by trace.
 - **`MASTER_BAD` unreachable.** Defined and described (`values.py:157, 176`) but never
   returned. **Established.** The skeptical default does moral work: `report_misaddressed`
-  reaches `SLAVE_BAD` without being reactive, denying, or afraid.
-- **"Authentic" overstates.** The docstring (line 15) claims authenticity; revaluation is not
-  implemented at all—the engine classifies inside the existing vocabulary.
+  reaches `SLAVE_BAD` while reactive but not life-denying or afraid.
+- **"Authentic" overstates. Preliminary:** the docstring (line 15) claims authenticity;
+  revaluation is not implemented at all—the engine classifies inside the existing vocabulary.
 
 ## 6. Known limitations and counterexamples
 
@@ -108,8 +108,8 @@ A neutral action is `SLAVE_GOOD`: `library_shift` and `report_authorized` are al
 **Established.** The comparison table erases the distinction: `to_core` maps both "good"
 verdicts to `GOOD` and both "bad" to `BAD` (`values.py:163–170`), and
 `tests/test_comparison.py:132–141` asserts value changes while core does not. **Established.**
-`tell_a_lie` has flourishing +10 but a breach and returns `SLAVE_BAD`; breach and power
-outweigh flourishing.
+`tell_a_lie` has flourishing +10 but a breach and returns `SLAVE_BAD`; the breach blocks
+`SLAVE_GOOD`, and power does not outweigh flourishing.
 
 ## The deep issue: a verdict against verdicts
 

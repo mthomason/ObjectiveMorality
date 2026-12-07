@@ -8,8 +8,8 @@ untranslated: true
 
 # Kantian ethics
 
-The Kantian engine is the shortest in the package. It does not implement the categorical
-imperative; it reads a verdict a case has already reached and maps it to one of two labels.
+The Kantian engine does not implement the categorical imperative; it reads a verdict a case has
+already reached and maps it to one of two labels.
 
 **Evidence and library gap.** Inspected: `books/Kant-Groundwork.txt` and
 `books/Kant-Critique-of-Practical-Reason.txt`, Gutenberg texts of the Thomas Kingsmill
@@ -93,8 +93,8 @@ claim to test universalisation describes a computation the code does not perform
   indistinguishable from a morally good one; in Kant, acting in accordance with duty from
   inclination is permissible but lacks moral worth (Groundwork, 463–497). `experiments.md`
   Finding 7 records the mapping; that it distorts Kant is **preliminary.**
-- **FUL alone is assumed sufficient.** The humanity and autonomy formulas, and any motive or
-  incentive field, are absent. If they diverge, the engine cannot represent it.
+- **Only FUL is represented.** The humanity and autonomy formulas, and any motive or incentive
+  field, are absent; the engine cannot represent divergence among the formulas.
   **Established** (absence); **preliminary** (that this yields a wrong verdict rather than
   a coarser one).
 - **Moral worth is unrepresentable.** No category distinguishes acting from duty from mere

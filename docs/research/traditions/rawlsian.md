@@ -71,8 +71,9 @@ The engine never returns `NEUTRAL`, although the enum defines it
 - The shared scale maps `JUST` to `GOOD` and `UNJUST` to `BAD`
   (`morals/philosophy/values.py:227–234`), displaying a justice verdict as an action endorsement.
 - The runner's Utilitarian–Rawlsian check says "Utility achieved through unjust distribution"
-  (`morals/philosophy/runner.py:76–84`), but the engine reads neither utility nor distribution;
-  the message attributes a finding it did not compute. **Established.**
+  (`morals/philosophy/runner.py:76–84`), but the Rawlsian engine reads neither; the runner reads
+  `net_utility` only for the message. The message attributes a finding the engine did not
+  compute. **Established.**
 
 ## 5. Unsupported or insufficiently justified assumptions
 

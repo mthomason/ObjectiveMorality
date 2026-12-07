@@ -8,8 +8,8 @@ untranslated: true
 
 # Utilitarianism
 
-The Utilitarian engine is 29 lines: it reads one caller-supplied integer and returns a sign
-verdict. **Established** findings are verified in the code or cited text; **preliminary** marks
+The Utilitarian engine is 29 lines: it reads a utility integer (with a fallback flourishing
+integer) and returns a sign verdict. **Established** findings are verified in the code or cited text; **preliminary** marks
 an interpretive judgment. Code citations are under `morals/`; book citations are line numbers in
 the named text.
 
@@ -64,8 +64,9 @@ the named text.
   `SHORT`/`MEDIUM`/`LONG` and truncates with `int()` (`philosophy/premises.py:254-261`). Both
   integers are caller-supplied (`philosophy/premises.py:231-235`).
 - **Established.** `PERMISSIBLE` maps to core `GOOD` (`philosophy/values.py:100-107`).
-- **Established.** The engine is act-level, non-comparative, non-aggregative: it sees one
-  action and never reads `individual_impact` (`philosophy/premises.py:235`).
+- **Established.** The engine is act-level and non-comparative; it does not itself aggregate
+  person-level impacts: it sees one action, consumes a scalar that is already an aggregate, and
+  never reads `individual_impact` (`philosophy/premises.py:235`).
 
 ## Engineering assumptions
 
@@ -136,7 +137,8 @@ OCR; no scholarly edition; reliable only for short phrases).
 
 **Primary not inspected:** Moore, *Principia Ethica* (in the library; ideal utilitarianism
 discussed only via SEP); Rawls, *A Theory of Justice* (not in the library; separateness
-formulation unverified); MacAskill, Bykvist, and Ord, *Moral Uncertainty* (not read).
+formulation unverified); MacAskill, Bykvist, and Ord, *Moral Uncertainty* (not read for this
+audit; it is inspected elsewhere in the workstream).
 
 **Secondary:** SEP *Consequentialism*, *The History of Utilitarianism*, and *Henry Sidgwick*
 (HTML snapshots in `OMResearch/references/`). These do not establish comprehensiveness.

@@ -46,7 +46,7 @@ It is a weighted sum of per-theory normalized scores, then a six-stage tie-break
 (status quo, reversibility, harm minimisation, context, wisdom, randomisation). The tie-breaker is
 the app's addition, not MEC. The README uses the midpoint of the credence range as the working
 weight while keeping the range "to acknowledge your uncertainty"; the formula uses the midpoint.
-How the range affects the result is unstated. **Preliminary.**
+How the width of the range affects the result is unstated. **Preliminary.**
 
 ## The contested step
 

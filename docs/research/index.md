@@ -63,15 +63,16 @@ provider can see exactly what they are relying on.
 ## Status and checkpoint
 
 This area is being written incrementally. The current state is tracked here so a future
-session can resume without re-deriving it. Anything marked **preliminary** is a working
-conclusion that has not yet survived critical review; anything marked **established** has.
+session can resume without re-deriving it. In these pages, **established** means a claim that
+follows from the inspected source, a code contract, or a reproduced observation; **preliminary**
+means an interpretive judgment that has not yet been independently reviewed.
 
 - **Bibliography** — written. Inspection status, verified repository revisions, and the
   library's known gaps are recorded. *Complete for this pass.*
 - **Prior art** — all eight external repositories analyzed, with pinned SHAs, licenses, and the
   demonstrated-versus-claimed distinction. *Complete for this pass.*
-- **Traditions** — all eight engines audited against the primary texts and the code. *Complete
-  for this pass.*
+- **Traditions** — all eight engines audited against the available primary texts, the SEP, and
+  the code; the Ethics of Care audit is SEP-only. *Complete for this pass.*
 - **Engine experiments** — probes of truncation, non-monotonicity, proxy premises, and the
   master/slave core mapping are recorded against revision `46bc6bff…`. *Observed behavior
   established; significance is under independent critical review.*

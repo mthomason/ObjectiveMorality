@@ -47,8 +47,9 @@ tampoco deciden).
 1. [Bibliografía](/research/bibliography/)
 2. [Estado del arte](/research/prior-art/)
 3. [Tradiciones](/research/traditions/)
-4. [Metodología](/research/methodology/)
-5. [Limitaciones](/research/limitations/)
+4. [Experimentos del motor](/research/experiments/)
+5. [Metodología](/research/methodology/)
+6. [Limitaciones](/research/limitations/)
 
 ## Acerca de esta página
 

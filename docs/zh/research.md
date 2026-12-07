@@ -28,8 +28,9 @@ Objective Morality 用八种伦理传统返回八种判断。引擎是一个确�
 1. [书目](/research/bibliography/) — 我们检视的来源，含精确标识与每个外部仓库的检视版本。
 2. [既有成果](/research/prior-art/) — 我们调查过的计算伦理项目及其真正展示的能力。
 3. [各传统](/research/traditions/) — 每个引擎一份审计。
-4. [方法论](/research/methodology/) — 如何科学地评估引擎，以及为什么软件正确不等于哲学充分。
-5. [局限](/research/limitations/) — 按优先级排列的缺陷登记表。
+4. [引擎实验](/research/experiments/) — 可疑行为的可复现探针：输入、命令、输出与引擎修订号。
+5. [方法论](/research/methodology/) — 如何科学地评估引擎，以及为什么软件正确不等于哲学充分。
+6. [局限](/research/limitations/) — 按优先级排列的缺陷登记表。
 
 ## 关于本页
 

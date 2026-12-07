@@ -35,7 +35,7 @@ whether I can reasonably reject the principle, I must also ask how it impacts on
 Scanlon also disowns the bargaining reading: the name is "unfortunate insofar as it suggests
 that the basis of morality lies in some actual or hypothetical agreement between the affected
 parties, rather than ... in normative facts about the reasons that individuals have to accept or
-reject principles" ("Contractualism and Intuitionism," p. 1). **Established:** a rule keyed
+reject principles" ("Contractualism and Intuitionism," p. 1). **Preliminary:** a rule keyed
 to trust and cooperation is closer to what he disowns.
 
 ## 2. Recognized scholarly interpretations
@@ -105,7 +105,7 @@ whose trust changed, whether that person has standing, or what reasons anyone ha
 social trust?" (`docs/reference.md:256-262`) — a cooperation question, not a justification one,
 and not Hobbesian: no self-interest, bargaining, or equilibrium is modelled.
 
-**Established:** the name does no stable work — Scanlon in the module, trust in the reference,
+**Preliminary:** the name does no stable work — Scanlon in the module, trust in the reference,
 a sign test in the code.
 
 ## 6. Known limitations and counterexamples

@@ -43,12 +43,12 @@ read.
 - **Against impartialism.** Kantian and utilitarian theories abstract from relationships and
   count each person equally; care ethics endorses partiality, which Noddings treats as morally
   valuable.
-- **Not a warm feeling.** The SEP treats care as responsibility, attention, practice.
+- **Not a warm feeling.** The SEP treats care as responsibility and practice.
 
 ## 3. Our computational interpretation
 
 It reads trust impact, consequences, action keywords
-(`morals/philosophy/traditions/ethics_of_care.py:34-118`). Three gates run in order:
+(`morals/philosophy/traditions/ethics_of_care.py:34-157`). Three gates run in order:
 
 | Order | Test | Code | Verdict |
 | --- | --- | --- | --- |
@@ -117,7 +117,8 @@ harm: `FRIEND_FRIEND` + `WEAKENS` is −1.5, `int` gives −1, and `< -1` is fal
 friendship is `NEUTRAL`. Order can flip a boundary (`docs/research/methodology.md:71-81`).
 
 **Established:** the `EXPLOITS` subtraction at `:154-155` is unreachable; any `EXPLOITS` already
-returns `UNCARING` at `:43-44`. Without keywords it falls through to the score. With
+returns `UNCARING` at `:43-44`. Without an `EXPLOITS` impact, and without care keywords, the
+rule can fall through to the score. With
 positive `net_flourishing`, a substring match is enough: the pinned test returns `CARING` for
 `"I helped carry the boxes."` and `NEUTRAL` for `"I carried the boxes."`
 (`tests/test_description.py:19-21`). `"feedback"` contains `feed`, `"scared"` contains `care`,

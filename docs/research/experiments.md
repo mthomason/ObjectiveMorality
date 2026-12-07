@@ -64,7 +64,7 @@ context.
 
 `_evaluate_relationship_impact` accumulates a floating-point score, truncates it with
 `int(score)` (toward zero), and compares `> 1` / `< -1`. A net-positive relational impact
-between 0 and 2 is therefore read as neutral. With no care keywords and no positive vulnerable
+from 0 up to but not including 2 is therefore read as neutral. With no care keywords and no positive vulnerable
 impact, so that the relationship path is reached:
 
 ```text
@@ -77,9 +77,10 @@ STRANGER_STRANGER  + NURTURES       -> NEUTRAL    (weight 0.3 -> int 0)
 ```
 
 Nurturing a friendship, a sibling bond, or a marriage is reported as neutral unless some other
-path in the engine already fires. This is the documented floating-point ordering problem in
-concrete form: the philosophical intent ("this strengthens a relationship") is destroyed by
-the truncation and the strict `> 1` test.
+path in the engine already fires. This is the numerical-truncation and strict-threshold
+artifact in concrete form (the floating-point ordering problem is a separate boundary effect):
+the philosophical intent ("this strengthens a relationship") is destroyed by the truncation and
+the strict `> 1` test.
 
 ## Finding 3 — Rossian: an empty assessment is a dilemma, and adding an upheld duty can create one
 
@@ -135,7 +136,8 @@ trust +5, no breach   Rawlsian=JUST   Contractualist=PERMISSIBLE
 ```
 
 The two engines share the same driving premise and differ only on `breach`. Neither represents
-the veil of ignorance or the difference principle as such; they read a single integer.
+the veil of ignorance or the difference principle as such. Rawlsian is a sign test on one trust
+integer; Contractualist reads that integer plus a breach flag.
 
 ## Finding 6 — Nietzschean never returns a master verdict on the bundled cases
 
@@ -164,13 +166,13 @@ with no contradiction is `PERMISSIBLE` and therefore core `GOOD`; a merely permi
 an obligatory one look identical in the comparison table. The same mapping is used for the
 Utilitarian, Contractualist, and Rawlsian verdicts.
 
-## Finding 8 — a `net_utility` sweep moves only the consequentialist engines
+## Finding 8 — a `net_utility` sweep moves the Utilitarian and Rossian engines
 
 `morals sweep` on `consequences.net_utility` from -20 to 20 (step 10) for `trolley_switch`
 transitions **Utilitarian** (impermissible → permissible) and **Rossian**, and leaves
 Kantian, Aristotelian, Contractualist, Nietzschean, Ethics of Care, and Rawlsian unchanged.
-Each engine reads its own premise; sweeping one premise tests one engine. This is a useful
-property, but it means a single-premise sweep is not a whole-model sensitivity analysis.
+Only engines that read the swept premise move; here two do, so a single-premise sweep is not
+a whole-model sensitivity analysis.
 
 ## What this does and does not show
 

@@ -26,7 +26,8 @@ consequences, structural equations, intentions, utilities, and options. Causatio
 counterfactual and "inspired by" Halpern-Pearl actual causality, restricted to acyclic
 networks. **Established** (paper Sect. II; `ethics/cam/semantics.py`).
 
-Python has nine plan-domain and fifteen CAM principle classes (utilitarian, Pareto, double
+Python has nine plan-domain principle classes and seventeen CAM principle classes (sixteen
+distinct behaviors: utilitarian, Pareto, double
 effect, do-no-harm, do-no-instrumental-harm, deontological variants, two Kantian readings); the
 paper defines utilitarian, Pareto, and five-condition double effect. **Established**
 (`ethics/plans/principles.py`, `ethics/cam/principles.py`; paper Sect. III). hera2 has seven
@@ -66,7 +67,7 @@ Disagreement appears as separate per-principle verdicts, not aggregation. Obliga
 conjoined within a principle (every double-effect condition must hold); there is no Rossian
 weighing or cross-principle vote (**Established**; paper and code).
 
-Causation is the strongest contribution. The plan engine uses an internal approximation unless
+In our reading, causation is the strongest contribution. The plan engine uses an internal approximation unless
 `CAUSALITY` points at the Prolog tool, when it shells out with `temporal_empty`; the CAM engine
 has its own but-for check. **Established** (`ethics/plans/semantics.py`,
 `ethics/cam/semantics.py`). Neither models probabilistic causation.
@@ -93,9 +94,9 @@ Strengths: explicit principles; counterfactual causation rather than a utility p
 and repair; machine-generated reasons; a small readable Prolog core. **Preliminary**.
 
 Limitations: CAM documentation is marked "tbd"; the argumentation module is disconnected, with
-commented-out principles and undefined names; the Prolog path is string-templated and uses a
-subprocess; there is no uncertainty implementation, agent representation, obligation weighting,
-packaging, or CI. **Established** (code); **Preliminary** (assessment).
+a commented-out import and undefined names in its demo block; the Prolog path is string-templated
+and uses a subprocess; there is no uncertainty implementation, agent representation, obligation
+weighting, Prolog packaging, or CI. **Established** (code); **Preliminary** (assessment).
 
 ## Relationship to Objective Morality
 
@@ -105,8 +106,8 @@ judgments rather than one average, and both value explanation. **Preliminary**.
 HERA evaluates a plan or CAM against one principle at a time; Objective Morality evaluates one
 action context against eight traditions and exposes a stable API, schemas, audit, replay, and
 batch. HERA has planning, causal DAGs, interventions, and INUS explanations; we have none and
-do not represent action sequences or causal graphs. Our compatibility promises, public cases,
-and audit trail have no HERA counterpart. HERA operationalises DDE, DNH, DNIH, and humanity;
+do not represent action sequences or causal graphs. Our curated public-case inventory,
+compatibility promises, and audit trail have no HERA counterpart. HERA operationalises DDE, DNH, DNIH, and humanity;
 our engines do not isolate these tests. **Preliminary**.
 
 ## Licensing, reuse, opportunities

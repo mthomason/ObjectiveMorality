@@ -17,7 +17,7 @@ fallible judgment with a fixed cardinal score. **Preliminary.**
 Ross holds several prima facie duties, not one master principle; his provisional list includes
 fidelity, reparation, gratitude, justice, beneficence, self-improvement, and non-maleficence
 (*The Right and the Good*, pp. 20-21). He distinguishes rightness from optimificness (p. 40) and
-from moral goodness (pp. 30-31). Actual duty is the act with "the greatest balance of prima
+from moral goodness (p. 32). Actual duty is the act with "the greatest balance of prima
 facie rightness ... over their prima facie wrongness" among all acts open (p. 41), but no
 general rules for comparative stringency "can ... be laid down" (p. 41); judgment is "highly
 fallible" (p. 42). Non-maleficence is "a duty of a more stringent character" than beneficence
@@ -108,8 +108,8 @@ considerations and weights non-maleficence highest, but it replaces comparative,
 perception-based judgment with a fixed additive score, imposes a rigid hierarchy Ross denies, and
 turns a close score into a moral dilemma. The honest description is **duty-flavoured
 consequentialism in form**: a duty-weighted additive classifier. It does not aggregate good
-outcomes, but it maximizes a scalar aggregate of duty-considerations. This is ideal-utilitarian
-aggregation with "duty score" substituted for "good." A faithful model would need comparison
+outcomes, but it aggregates the two duty sides into a scalar and compares the difference to a
+threshold. This is ideal-utilitarian aggregation with "duty score" substituted for "good." A faithful model would need comparison
 over all acts open; context-specific degrees; ordinal or partial-order dominance;
 separation of epistemic uncertainty from normative conflict; no fixed hierarchy; and input
 validation rejecting contradictory lists. **Preliminary.**
@@ -118,7 +118,7 @@ validation rejecting contradictory lists. **Preliminary.**
 
 **Inspected.** *The Right and the Good*, ed. Philip Stratton-Lake (Clarendon/Oxford, 1930, 2002;
 reprint 2007). The local PDF is a 34-page partial scan: front matter and Chapter II, pp. 16-47.
-Cited passages were verified against the PDF images (pp. 20-22, 41, 42). The Markdown and text
+Cited passages were verified against the PDF images (pp. 20-22, 32, 40-42). The Markdown and text
 are prepared OCR-derived aids with errors ("PRBSS," "Tightness"); they were used to locate
 passages, not to quote. **Established.**
 

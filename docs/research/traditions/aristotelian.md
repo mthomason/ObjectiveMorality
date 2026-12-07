@@ -17,8 +17,8 @@ This audits `AristotelianEngine` against the *Nicomachean Ethics*; findings are 
 `books/Aristotle-Nicomachean-Ethics.txt` (eBook #8438), Books I, II, VI, VII.
 **Established:** no PDF of the *Ethics* exists in the library. The file names an introduction
 by J. A. Smith (line 36) but no translator; D. P. Chase appears only in a bibliography (line
-802). It lacks Bekker numbers and standard chapter numbering, so line references cannot become
-standard citations. Not inspected: the Greek, *Eudemian Ethics*, *Magna Moralia*, *Politics*.
+802). It lacks Bekker numbers and Bekker-style section references, so line references cannot
+become standard citations. Not inspected: the Greek, *Eudemian Ethics*, *Magna Moralia*, *Politics*.
 
 **Secondary:** SEP, Kraut "Aristotle's Ethics" and Hursthouse and Pettigrove "Virtue Ethics"
 (local HTML), cited by section. Engine behavior comes from the code, `docs/reference.md` lines
@@ -53,14 +53,18 @@ standard citations. Not inspected: the Greek, *Eudemian Ethics*, *Magna Moralia*
 
 ## 3. Our computational interpretation
 
-The engine reads `net_flourishing` (integer), `stable` (boolean), and nonempty `virtues` and
-`vices` lists (`morals/philosophy/traditions/aristotelian.py` lines 18-21). The rule is
+The engine reads `net_flourishing` (integer), `stable` (boolean), nonempty `virtues` and
+`vices` lists, and `time_horizon`/`effective_utility()` in the short-horizon override
+(`morals/philosophy/traditions/aristotelian.py` lines 18-29). The rule is
 `docs/reference.md` lines 239-254. Positive flourishing, stable cooperation, one virtue, and no
 vice yield `VIRTUOUS` (lines 38-40); negative flourishing with instability yields `VICIOUS`
 (lines 31-32); zero
 flourishing yields `CONTINENT` when stable, otherwise `INCONTINENT`, ignoring both lists (lines
-48-52). An empty context is therefore `CONTINENT` (experiments lines 44-56); a `net_utility`
-sweep changes nothing (experiments lines 167-173). **Established** as code.
+48-52). An empty context is therefore `CONTINENT` (experiments lines 44-56). On `trolley_switch`
+(`LONG`), a `net_utility` sweep leaves the verdict unchanged (experiments lines 167-173); in
+general the `SHORT`-horizon override makes `net_utility` decisive when flourishing is positive
+(a probe with `net_flourishing=10`, `SHORT`, one virtue: `net_utility=1` is `VIRTUOUS`,
+`net_utility=-1` is `INCONTINENT`). **Established** as code.
 
 ### Can this verdict enum represent character?
 
