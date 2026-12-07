@@ -2313,8 +2313,9 @@ detects the document family from `format` and `version`; a wrong family or versi
 complete case without `--engine` keeps its existing complete-result path and output. A selected
 profile or assessment document uses `run_case` and the profile-result document. Validation uses
 `validate_assessment_for`, so structural validity, definition compatibility, and readiness come
-from the same library path as execution. Undetermined decisions exit 0; invalid input and unknown
-engines exit 1; usage errors exit 2.
+from the same library path as execution. Undetermined decisions exit 0 by default; the optional
+`run --require-determined` still writes the result but exits 1 when a selected engine is
+undetermined. Invalid input and unknown engines exit 1; usage errors exit 2.
 
 Selection-aware `compare`, `sweep`, `batch`, and audit replay remain milestone 6.
 

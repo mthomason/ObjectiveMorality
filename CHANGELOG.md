@@ -215,8 +215,10 @@ and never distributed through a package index.
   separating determined verdicts from undetermined decisions, unresolved premises, consistency
   findings, and skipped checks.
 - Readiness reporting in `validate`, distinguishing structural validity from per-engine readiness.
+- `run --require-determined`, which writes the unchanged result but exits 1 when any selected
+  engine is undetermined. The default remains exit 0 for a valid partial evaluation.
 - Registry-derived `engines` metadata: stable IDs, names, contract versions, premise counts,
-  implementation IDs, canonical flags, verdict values, and docstring summaries.
+  implementation IDs, canonical flags, verdict values, and accurate implementation summaries.
 
 ### Changed
 
@@ -224,6 +226,14 @@ and never distributed through a package index.
   additive. The hard-coded engine catalog was removed.
 - `run` and `validate` exit 0 for a valid evaluation even when selected engines are undetermined;
   invalid input, unsupported document families, and unknown engines exit 1; usage errors exit 2.
+- Engine discovery descriptions now state the implemented computational rule rather than the
+  broader tradition. Rawlsian is a trust-sign test, Contractualist is a breach/trust proxy,
+  Utilitarian names the discounted-utility fallback, and the other summaries are correspondingly
+  narrowed. Philosophical decision behavior is unchanged.
+- Profile-result Markdown includes the package version, engine source revision, revision scope and
+  non-authentication status, premise-contract version, contract versions, and revision coverage.
+- Text rendering builds no profile-result document; the structured document is constructed only
+  for JSON and Markdown.
 - Complete-case `run` without `--engine` keeps its existing complete result document and renderers.
 
 ### Unchanged

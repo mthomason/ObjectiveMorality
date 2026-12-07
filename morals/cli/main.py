@@ -46,6 +46,7 @@ from ..application.guardrail import replay_audit_file
 from ..data.cases import load_bundled_case
 from ..data.catalog import BUNDLED_CASES, PUBLIC_CASES
 from ..philosophy.assessment import AssessedCase
+from ..philosophy.engine import DecisionStatus
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import EngineSelectionError
 from ..philosophy.runner import MoralEngineRunner
@@ -152,6 +153,14 @@ def build_parser() -> argparse.ArgumentParser:
 	_add_input_options(run_parser)
 	run_parser.add_argument("--label", help="Name recorded for the case in the result.")
 	_add_engine_option(run_parser)
+	run_parser.add_argument(
+		"--require-determined",
+		action="store_true",
+		help=(
+			"Exit 1 if any selected engine is undetermined. The result document is "
+			"still written. The default exits 0 for a valid evaluation."
+		),
+	)
 	_add_format_option(run_parser, reporting.FORMATS)
 	_add_output_option(run_parser)
 
@@ -483,6 +492,18 @@ def _source_name(input_path: Optional[Path]) -> str:
 	return "standard input" if input_path is None else str(input_path)
 
 
+def _result_exit_code(args: argparse.Namespace, result: Any) -> int:
+	"""Return 1 only when strict determination was requested and is unmet."""
+	if not args.require_determined:
+		return 0
+	undetermined = [
+		decision.display_name
+		for decision in result.decisions
+		if decision.status is DecisionStatus.UNDETERMINED
+	]
+	return 1 if undetermined else 0
+
+
 def _command_demo(args: argparse.Namespace) -> int:
 	buffer = StringIO()
 	with redirect_stdout(buffer):
@@ -520,7 +541,7 @@ def _command_run(args: argparse.Namespace) -> int:
 			raise CommandError(f"The case could not be evaluated: {error}") from error
 		text = reporting.render_profile_result(result, args.format)
 		_write_output(text, args.output, (input_path,))
-		return 0
+		return _result_exit_code(args, result)
 
 	runner = _runner_for(tokens)
 	try:
@@ -536,7 +557,7 @@ def _command_run(args: argparse.Namespace) -> int:
 		raise CommandError(f"The assessment could not be evaluated: {error}") from error
 	text = reporting.render_profile_result(result, args.format)
 	_write_output(text, args.output, (input_path,))
-	return 0
+	return _result_exit_code(args, result)
 
 
 def _command_validate(args: argparse.Namespace) -> int:
@@ -904,6 +925,8 @@ def _emit_error(args: argparse.Namespace, error: CommandError) -> None:
 		sys.stderr.write(reporting.render_json(document))
 	else:
 		sys.stderr.write(f"error: {error}\n")
+		for item in error.errors or []:
+			sys.stderr.write(f"  - {item}\n")
 
 
 def main(argv: Optional[list[str]] = None) -> int:

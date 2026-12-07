@@ -12,8 +12,11 @@ from ..values import RossianMoralValue
 
 
 class RossianEngine(MoralEngine[RossianPremises, RossianMoralValue]):
-	"""Ross's intuitionist pluralism: duties are prima facie obligations
-	that must be weighed against each other in specific contexts.
+	"""Weigh upheld and violated duties with contextual modifiers.
+
+	A margin inside the uncertainty threshold is CONFLICTING; otherwise the
+	larger weighted sum decides PERMISSIBLE or IMPERMISSIBLE. The implementation
+	does not model Ross's full account of moral judgment.
 	"""
 
 	contract = ROSSIAN_CONTRACT

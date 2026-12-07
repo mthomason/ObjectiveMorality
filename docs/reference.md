@@ -492,6 +492,7 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 morals run --case trolley_switch
 morals run case.json --format json
 morals run partial.json --engine rawlsian --format json
+morals run partial.json --engine rawlsian --require-determined
 morals validate --case trolley_switch --engine rawlsian
 morals requirements --engine aristotelian --engine ethics_of_care
 cat partial.json | morals run - --engine rawlsian --format json
@@ -501,7 +502,7 @@ morals sweep --case trolley_switch --premise consequences.net_utility --from -20
 morals batch --bundled --format json
 ```
 
-`--engine` is repeatable and accepts stable IDs or exact display names. A complete case without `--engine` keeps the complete result document. A selected profile or an assessment document uses the profile-result document. An undetermined decision is a valid outcome and exits 0; malformed input, an unsupported document family or version, and an unknown engine exit 1.
+`--engine` is repeatable and accepts stable IDs or exact display names. A complete case without `--engine` keeps the complete result document. A selected profile or an assessment document uses the profile-result document. An undetermined decision is a valid outcome and exits 0; `run --require-determined` still writes the result but exits 1 when any selected engine is undetermined. Malformed input, an unsupported document family or version, and an unknown engine exit 1.
 
 Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, `requirements`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, `requirements`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. Complete `run` reports keep their existing text, JSON, and Markdown shapes. Profile-result reports identify each determined or undetermined engine, its unresolved premises, and the consistency scope. An output file that resolves to the command's own input file is refused.
 

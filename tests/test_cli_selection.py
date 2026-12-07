@@ -69,6 +69,15 @@ def test_engines_exposes_registry_metadata() -> None:
 		assert row["canonical"] is True
 		assert row["description"]
 
+	by_id = {row["id"]: row for row in rows}
+	assert "societal trust change" in by_id["rawlsian"]["description"]
+	assert "least advantaged" not in by_id["rawlsian"]["description"]
+	assert "inequality" not in by_id["rawlsian"]["description"]
+	assert "breach" in by_id["contractualist"]["description"]
+	assert "veil of ignorance" not in by_id["contractualist"]["description"]
+	assert "net utility" in by_id["utilitarian"]["description"]
+	assert "power" in by_id["nietzschean"]["description"]
+
 	text = _run(["engines"])
 	assert text.returncode == 0
 	assert "ID" in text.stdout
@@ -369,6 +378,14 @@ def test_profile_result_text_and_markdown_distinguish_undetermined(
 	assert "| Engine | Status | Verdict |" in markdown.stdout
 	assert "undetermined" in markdown.stdout
 	assert "### Selected implementations" in markdown.stdout
+	assert "Engine version:" in markdown.stdout
+	assert "Engine revision:" in markdown.stdout
+	assert (
+		"Revision scope: `builtin_engine_sources_only` (authentication: false)" in markdown.stdout
+	)
+	assert "Premise contract version:" in markdown.stdout
+	assert "Revision covered" in markdown.stdout
+	assert "not an authentication signature" in markdown.stdout
 
 
 def test_requirements_markdown_and_text_shapes() -> None:
@@ -381,6 +398,56 @@ def test_requirements_markdown_and_text_shapes() -> None:
 	assert text.returncode == 0
 	assert "Profile: 1 engine" in text.stdout
 	assert "Required by: rawlsian" in text.stdout
+
+
+def test_require_determined_is_an_opt_in_strict_gate(tmp_path: Path) -> None:
+	path = _write(tmp_path, "empty.json", _assessment({}, label="empty"))
+	partial = _run(["run", str(path), "--engine", "rawlsian", "-f", "json"])
+	assert partial.returncode == 0
+	assert json.loads(partial.stdout)["verdicts"]["Rawlsian"]["status"] == "undetermined"
+
+	strict = _run(["run", str(path), "--engine", "rawlsian", "--require-determined", "-f", "json"])
+	assert strict.returncode == 1
+	assert json.loads(strict.stdout)["verdicts"]["Rawlsian"]["status"] == "undetermined"
+
+	complete = _run(
+		["run", "--case", "trolley_switch", "--engine", "rawlsian", "--require-determined"]
+	)
+	assert complete.returncode == 0
+
+
+def test_a_malformed_premises_shape_is_rejected(tmp_path: Path) -> None:
+	path = _write(
+		tmp_path,
+		"bad-premises.json",
+		{
+			"format": "objective-morality-assessment",
+			"version": "1",
+			"premises": [],
+		},
+	)
+	for command in ("run", "validate"):
+		completed = _run([command, str(path)])
+		assert completed.returncode == 1
+		assert "premises" in completed.stderr or "premises" in completed.stdout
+
+
+def test_text_profile_rendering_does_not_build_the_document(monkeypatch: Any) -> None:
+	from morals import AssessedCase, Assessment, MoralEngineRunner
+	from morals.cli import reporting
+
+	case = AssessedCase.from_entries(
+		"text",
+		{"cooperative_outcome.societal_trust_change": Assessment.exact(0)},
+	)
+	result = MoralEngineRunner(select=["rawlsian"]).run_case("text", case)
+
+	def fail(_result: Any) -> Any:
+		raise AssertionError("text rendering must not build the profile document")
+
+	monkeypatch.setattr(reporting, "build_profile_result_document", fail)
+	text = reporting.render_profile_result(result, "text")
+	assert "Rawlsian: Just (GOOD)" in text
 
 
 def test_validate_assessment_and_complete_readiness(tmp_path: Path) -> None:

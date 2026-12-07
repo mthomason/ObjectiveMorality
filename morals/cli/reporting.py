@@ -796,11 +796,10 @@ def _decision_status_text(decision: Any) -> str:
 
 def render_profile_result(result: ProfileResult, output_format: str) -> str:
 	"""Render a selected or partial evaluation."""
-	document = build_profile_result_document(result)
 	if output_format == "json":
-		return render_json(document)
+		return render_json(build_profile_result_document(result))
 	if output_format == "markdown":
-		return _render_profile_result_markdown(result, document)
+		return _render_profile_result_markdown(result, build_profile_result_document(result))
 	return _render_profile_result_text(result)
 
 
@@ -875,6 +874,11 @@ def _render_profile_result_markdown(result: ProfileResult, document: dict[str, A
 		f"- Action: {result.action}",
 		"- Document: `profile-result` (schema version 1)",
 		f"- Profile: {', '.join(engine.display_name for engine in result.profile.engines)}",
+		f"- Engine version: `{document['engine']['version']}`",
+		f"- Engine revision: `{document['engine']['revision']}`",
+		f"- Revision scope: `{document['engine']['revision_scope']}` "
+		f"(authentication: {str(document['engine']['revision_authentication']).lower()})",
+		f"- Premise contract version: `{document['engine']['premise_contract_version']}`",
 		"",
 		"### Verdicts",
 		"",
@@ -904,7 +908,7 @@ def _render_profile_result_markdown(result: ProfileResult, document: dict[str, A
 	lines.append("")
 	lines.append(
 		_markdown_table(
-			("Engine", "ID", "Contract", "Implementation", "Canonical"),
+			("Engine", "ID", "Contract", "Implementation", "Canonical", "Revision covered"),
 			[
 				(
 					engine["name"],
@@ -912,10 +916,18 @@ def _render_profile_result_markdown(result: ProfileResult, document: dict[str, A
 					engine["contract_version"],
 					engine["implementation_id"],
 					"yes" if engine["canonical"] else "no",
+					"yes" if engine["revision_covered"] else "no",
 				)
 				for engine in document["profile"]["engines"]
 			],
 		)
+	)
+	lines.append("")
+	lines.append(
+		"The revision identifies the built-in engine source files listed in "
+		"`ENGINE_FILES`. It is not an authentication signature and does not cover "
+		"arbitrary custom implementations; a custom engine is identified by its "
+		"implementation ID and marked as not revision-covered."
 	)
 	lines.append("")
 	lines.append(

@@ -66,6 +66,7 @@ The `suicide` case is part of the demo and the regression tests, but it is never
 ```sh
 morals run --case trolley_switch --engine rawlsian
 morals run partial.json --engine kantian,rawlsian
+morals run partial.json --engine rawlsian --require-determined
 morals requirements --engine rawlsian --engine kantian
 ```
 
@@ -89,6 +90,8 @@ An assessment document is the partial form. It declares its family explicitly:
 A premise entry is exact (`{"value": ...}`), constrained (`{"constraint": ...}`), or inapplicable (`{"inapplicable": "reason"}`). Absence means unknown. An exact zero is a value, not an unknown; it does not by itself imply a neutral verdict. Each entry may carry `"source": "supplied"` or `"source": "converted"`.
 
 An engine whose required premises are not all exact is **undetermined** for that run. Undetermined is a valid outcome, not an error or a neutral verdict: `run` exits 0, the document has no `value` or `core` for that engine, and the readiness block lists the missing, constrained, or inapplicable premises. The evaluator does not claim the supplied premises are logically insufficient; sufficiency is later research.
+
+A caller that needs a strict gate can add `--require-determined`. The result document is still written, but the command exits 1 if any selected engine is undetermined. Without the flag, a valid partial evaluation exits 0.
 
 The command detects the document family from `format` and `version`. A document with the wrong family or version, or with a `premises` field but no family identity, is an error; it is never parsed silently as a complete case.
 
@@ -211,7 +214,7 @@ Output defaults to standard output. `-o/--output FILE` writes to a file and refu
 
 `--case NAME` accepts a bundled public case name only. It never opens a filesystem path; `load_bundled_case` rejects paths and traversal with `ValueError`.
 
-`run` and `validate` accept a complete case or an assessment document. A complete case without `--engine` keeps the version-1 result shape. A selected profile, or any assessment document, uses the profile-result shape, which records the action, case label, effective assessment, readiness, selected identities, premise definitions, determined and undetermined decisions, and consistency scope.
+`run` and `validate` accept a complete case or an assessment document. A complete case without `--engine` keeps the version-1 result shape. A selected profile, or any assessment document, uses the profile-result shape, which records the action, case label, effective assessment, readiness, selected identities, premise definitions, determined and undetermined decisions, and consistency scope. Its Markdown report also includes the package version, engine source revision, revision scope, authentication status, premise-contract version, and revision coverage of each selected implementation. The revision identifies built-in source files; it is not an authentication signature and does not cover arbitrary custom code.
 
 An unfavorable verdict or an undetermined decision still exits 0. A runtime problem, malformed input, or unsupported document family exits 1. A usage problem exits 2. With `--format json`, a runtime error appears on standard error as `{"error": "..."}`, so a script can parse it.
 

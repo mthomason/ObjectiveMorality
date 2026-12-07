@@ -11,9 +11,10 @@ from ..values import RawlsianMoralValue
 
 
 class RawlsianEngine(MoralEngine[RawlsianPremises, RawlsianMoralValue]):
-	"""An action is unjust if it increases inequality or harms the least advantaged.
+	"""An action is unjust when societal trust change is negative; otherwise just.
 
-	The societal trust change is the proxy for social stability and justice.
+	The implementation is a sign test on one trust proxy. It does not compare
+	distributions or directly evaluate the position of the least advantaged.
 	"""
 
 	contract = RAWLSIAN_CONTRACT

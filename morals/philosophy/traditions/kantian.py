@@ -11,7 +11,11 @@ from ..values import KantianMoralValue
 
 
 class KantianEngine(MoralEngine[KantianPremises, KantianMoralValue]):
-	"""Action is wrong if universalizing it causes contradiction."""
+	"""Impermissible when universalization self-collapses or contradicts the will.
+
+	Otherwise the action is permissible. Both premises are supplied by the case;
+	the engine does not derive them from the action description.
+	"""
 
 	contract = KANTIAN_CONTRACT
 

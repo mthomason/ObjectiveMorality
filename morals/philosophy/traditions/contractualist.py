@@ -11,8 +11,10 @@ from ..values import ContractualistMoralValue
 
 
 class ContractualistEngine(MoralEngine[ContractualistPremises, ContractualistMoralValue]):
-	"""Action is wrong if reasonable persons behind a veil of ignorance
-	would reject the rule permitting it.
+	"""An action is impermissible when it breaches trust or lowers societal trust.
+
+	The implementation uses those two proxies. It does not implement a
+	veil-of-ignorance deliberation or a full reasonable-rejection procedure.
 	"""
 
 	contract = CONTRACTUALIST_CONTRACT

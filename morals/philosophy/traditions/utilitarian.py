@@ -12,7 +12,12 @@ from ..values import UtilitarianMoralValue
 
 
 class UtilitarianEngine(MoralEngine[UtilitarianPremises, UtilitarianMoralValue]):
-	"""Action is right if discounted net flourishing is positive."""
+	"""Discounted net utility decides the verdict, with a flourishing fallback.
+
+	If time-discounted net utility is not zero, its sign gives PERMISSIBLE,
+	IMPERMISSIBLE, or NEUTRAL. When it truncates to exactly zero, net
+	flourishing decides instead.
+	"""
 
 	contract = UTILITARIAN_CONTRACT
 

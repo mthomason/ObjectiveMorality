@@ -12,9 +12,10 @@ from ..values import AristotelianMoralValue
 
 
 class AristotelianEngine(MoralEngine[AristotelianPremises, AristotelianMoralValue]):
-	"""Action is virtuous if it aligns with flourishing life and stable character.
+	"""Classify an action from flourishing, utility, stability, and character lists.
 
-	Uses consequences, social stability, and character evidence as proxies.
+	The implementation maps those proxies to Aristotle's four character states.
+	It does not model practical wisdom, habituation, or the mean directly.
 	"""
 
 	contract = ARISTOTELIAN_CONTRACT

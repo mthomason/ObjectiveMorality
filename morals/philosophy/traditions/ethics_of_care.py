@@ -35,13 +35,11 @@ class EthicsOfCareEngineBasic(MoralEngine[Any, CareMoralValue]):
 
 
 class EthicsOfCareEngine(MoralEngine[CarePremises, CareMoralValue]):
-	"""Evaluate the action by how it attends to particular relationships.
+	"""Classify an action from exploitation, concrete needs, and relationship impact.
 
-	The rule asks:
-	1. Does it attend to concrete needs of vulnerable parties?
-	2. Does it maintain and nurture specific relationships?
-	3. Does it respect the particular context and power dynamics?
-	4. Does it exercise appropriate partiality?
+	The rule checks exploitation, then positive response to vulnerable parties or
+	care language, then a weighted relationship score. It does not model the full
+	scope of care ethics or every power relation in the context.
 	"""
 
 	contract = ETHICS_OF_CARE_CONTRACT
