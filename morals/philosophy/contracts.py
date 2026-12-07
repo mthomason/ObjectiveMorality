@@ -15,15 +15,26 @@ library.
 
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
 from types import MappingProxyType
 from typing import Any, Mapping, Optional, Sequence, Type
 
+from .premise_views import (
+	AristotelianPremises,
+	CarePremises,
+	ContractualistPremises,
+	KantianPremises,
+	NietzscheanPremises,
+	RawlsianPremises,
+	RossianPremises,
+	UtilitarianPremises,
+)
 from .premises import (
 	AgentType,
 	DutyType,
 	ImpactSubject,
+	MoralContext,
 	RelationshipImpact,
 	RelationshipType,
 	TimeHorizon,
@@ -196,6 +207,8 @@ class EnumType(PremiseValueType):
 		return []
 
 	def freeze(self, value: Any) -> Any:
+		if not isinstance(value, self.enum_type):
+			raise TypeError(f"expected a {self.enum_type.__name__} member")
 		return value
 
 	def to_json_value(self, value: Any) -> Any:
@@ -250,7 +263,15 @@ class ListType(PremiseValueType):
 		return errors
 
 	def freeze(self, value: Any) -> tuple[Any, ...]:
-		return tuple(self.item_type.freeze(item) for item in value)
+		if not isinstance(value, (list, tuple)):
+			raise TypeError(f"expected a list; got {type(value).__name__}")
+		frozen: list[Any] = []
+		for index, item in enumerate(value):
+			try:
+				frozen.append(self.item_type.freeze(item))
+			except TypeError as error:
+				raise TypeError(f"[{index}]: {error}") from None
+		return tuple(frozen)
 
 	def to_json_value(self, value: Any) -> Any:
 		return [self.item_type.to_json_value(item) for item in value]
@@ -290,9 +311,19 @@ class MappingType(PremiseValueType):
 		return errors
 
 	def freeze(self, value: Any) -> Mapping[Any, Any]:
-		return MappingProxyType(
-			{self.key_type.freeze(key): self.value_type.freeze(item) for key, item in value.items()}
-		)
+		if not isinstance(value, Mapping):
+			raise TypeError(f"expected a mapping; got {type(value).__name__}")
+		frozen: dict[Any, Any] = {}
+		for key, item in value.items():
+			try:
+				frozen_key = self.key_type.freeze(key)
+			except TypeError as error:
+				raise TypeError(f"key {key!r}: {error}") from None
+			try:
+				frozen[frozen_key] = self.value_type.freeze(item)
+			except TypeError as error:
+				raise TypeError(f"[{key!r}]: {error}") from None
+		return MappingProxyType(frozen)
 
 	def to_json_value(self, value: Any) -> Any:
 		return {
@@ -629,6 +660,10 @@ class EngineContract:
 	version: str
 	bindings: tuple[PremiseBinding, ...]
 	verdict_type: Type[PhilosophicalMoralValue]
+	premise_type: Optional[type] = None
+	_projection_steps: tuple[tuple[tuple[str, ...], PremiseDefinition], ...] = field(
+		init=False, repr=False, compare=False
+	)
 
 	def __post_init__(self) -> None:
 		if not isinstance(self.engine_id, str) or not self.engine_id.strip():
@@ -656,6 +691,76 @@ class EngineContract:
 			self.verdict_type, PhilosophicalMoralValue
 		):
 			raise TypeError("verdict_type must be a PhilosophicalMoralValue subclass")
+		if self.premise_type is not None:
+			self._validate_premise_type(tuple(binding.field_name for binding in self.bindings))
+		object.__setattr__(
+			self,
+			"_projection_steps",
+			tuple(
+				(tuple(binding.definition.key.split(".")), binding.definition)
+				for binding in self.bindings
+			),
+		)
+
+	def _validate_premise_type(self, binding_order: tuple[str, ...]) -> None:
+		"""Check that the view has exactly the bound fields, in binding order."""
+		premise_type = self.premise_type
+		if not isinstance(premise_type, type):
+			raise TypeError("premise_type must be a dataclass type")
+		if not is_dataclass(premise_type):
+			raise TypeError("premise_type must be a dataclass")
+		params = getattr(premise_type, "__dataclass_params__", None)
+		if params is None or not params.frozen:
+			raise ValueError("premise_type must be a frozen dataclass")
+		view_fields = tuple(field.name for field in fields(premise_type))
+		if set(view_fields) != set(binding_order):
+			missing = sorted(set(binding_order) - set(view_fields))
+			extra = sorted(set(view_fields) - set(binding_order))
+			raise ValueError(
+				f"premise_type fields for engine {self.engine_id!r} must match the "
+				f"bindings; missing: {missing}; extra: {extra}"
+			)
+		if view_fields != binding_order:
+			raise ValueError(
+				f"premise_type fields for engine {self.engine_id!r} must follow the binding order"
+			)
+
+	def premise_from_context(self, context: MoralContext) -> Any:
+		"""Build this engine's typed premise view from a complete context.
+
+		Only the bound leaves are read. Each value is validated against its
+		definition and frozen before the view is constructed, so the view does
+		not share mutable collections with the context.
+		"""
+		if not isinstance(context, MoralContext):
+			raise TypeError("context must be a MoralContext")
+		premise_type = self.premise_type
+		if premise_type is None:
+			raise TypeError(
+				f"Engine contract {self.engine_id!r} does not declare a premise view; "
+				"call evaluate_case() with an explicit view instead."
+			)
+		values: list[Any] = []
+		for segments, definition in self._projection_steps:
+			key = definition.key
+			current: Any = context
+			try:
+				for segment in segments:
+					current = getattr(current, segment)
+			except AttributeError:
+				raise ValueError(
+					f"Premise {key!r} is not a field of MoralContext; call evaluate_case() "
+					"with the typed premise view instead."
+				) from None
+			try:
+				frozen = definition.value_type.freeze(current)
+			except TypeError as error:
+				raise ValueError(f"{key}: {error}") from None
+			if definition.domain_constraint is not None:
+				if not definition.domain_constraint.allows(frozen):
+					raise ValueError(f"{key}: value is outside the premise's admissible domain")
+			values.append(frozen)
+		return premise_type(*values)
 
 	@property
 	def may_read(self) -> tuple[PremiseDefinition, ...]:
@@ -1253,6 +1358,7 @@ KANTIAN_CONTRACT = EngineContract(
 	display_name="Kantian",
 	version="1",
 	verdict_type=KantianMoralValue,
+	premise_type=KantianPremises,
 	bindings=(
 		_binding(
 			PREMISE_SELF_COLLAPSE,
@@ -1272,6 +1378,7 @@ UTILITARIAN_CONTRACT = EngineContract(
 	display_name="Utilitarian",
 	version="1",
 	verdict_type=UtilitarianMoralValue,
+	premise_type=UtilitarianPremises,
 	bindings=(
 		_binding(
 			PREMISE_NET_UTILITY,
@@ -1296,6 +1403,7 @@ ARISTOTELIAN_CONTRACT = EngineContract(
 	display_name="Aristotelian",
 	version="1",
 	verdict_type=AristotelianMoralValue,
+	premise_type=AristotelianPremises,
 	bindings=(
 		_binding(PREMISE_NET_FLOURISHING, "net_flourishing", "Flourishing outcome."),
 		_binding(
@@ -1313,6 +1421,7 @@ CONTRACTUALIST_CONTRACT = EngineContract(
 	display_name="Contractualist",
 	version="1",
 	verdict_type=ContractualistMoralValue,
+	premise_type=ContractualistPremises,
 	bindings=(
 		_binding(PREMISE_TRUST_BREACH, "breach", "Breach implies impermissibility."),
 		_binding(
@@ -1328,6 +1437,7 @@ ROSSIAN_CONTRACT = EngineContract(
 	display_name="Rossian",
 	version="1",
 	verdict_type=RossianMoralValue,
+	premise_type=RossianPremises,
 	bindings=(
 		_binding(PREMISE_DUTIES_UPHELD, "duties_upheld", "Duties the action honors."),
 		_binding(PREMISE_DUTIES_VIOLATED, "duties_violated", "Duties the action breaks."),
@@ -1354,6 +1464,7 @@ NIETZSCHEAN_CONTRACT = EngineContract(
 	display_name="Nietzschean",
 	version="1",
 	verdict_type=NietzscheanMoralValue,
+	premise_type=NietzscheanPremises,
 	bindings=(
 		_binding(PREMISE_POWER_EXPRESSION, "power_expression", "Active power proxy."),
 		_binding(PREMISE_NET_FLOURISHING, "net_flourishing", "Life-affirmation proxy."),
@@ -1374,6 +1485,7 @@ ETHICS_OF_CARE_CONTRACT = EngineContract(
 	display_name="Ethics of Care",
 	version="1",
 	verdict_type=CareMoralValue,
+	premise_type=CarePremises,
 	bindings=(
 		_binding(
 			PREMISE_ACTION_DESCRIPTION,
@@ -1404,6 +1516,7 @@ RAWLSIAN_CONTRACT = EngineContract(
 	display_name="Rawlsian",
 	version="1",
 	verdict_type=RawlsianMoralValue,
+	premise_type=RawlsianPremises,
 	bindings=(
 		_binding(
 			PREMISE_SOCIETAL_TRUST_CHANGE,

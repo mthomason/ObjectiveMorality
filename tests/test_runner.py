@@ -40,7 +40,7 @@ DEFAULT_ENGINES = [
 ]
 
 
-class AlwaysPermissibleEngine(MoralEngine):
+class AlwaysPermissibleEngine(MoralEngine[MoralContext, PhilosophicalMoralValue]):
 	"""A tiny custom engine used to test registration."""
 
 	def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue:

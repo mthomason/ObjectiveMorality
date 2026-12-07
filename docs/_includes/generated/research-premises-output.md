@@ -1,16 +1,16 @@
 ```text
 Engine version: 0.5.0
-Engine revision: 27b414158c0d73c54d7fe4ca2737f66d4cc262682ae7ee027f530b74140dede3
+Engine revision: 9d28043903bd2c0b4f039ee71e8309fcb6d20ef3aa772afe285899e0e415fd4b
 
 Context chains each engine reads (static AST analysis):
-  Kantian          ['universalized_result', 'universalized_result.contradiction_in_will', 'universalized_result.self_collapse']
-  Utilitarian      ['consequences', 'consequences.effective_utility', 'consequences.net_flourishing']
-  Aristotelian     ['agent', 'agent.vices', 'agent.virtues', 'consequences', 'consequences.effective_utility', 'consequences.net_flourishing', 'consequences.time_horizon', 'cooperative_outcome', 'cooperative_outcome.stable']
-  Contractualist   ['cooperative_outcome', 'cooperative_outcome.societal_trust_change', 'trust_impact', 'trust_impact.breach']
-  Rossian          ['agent', 'agent.agent_type', 'consequences', 'consequences.net_utility', 'consequences.time_horizon', 'cooperative_outcome', 'cooperative_outcome.societal_trust_change', 'duty_assessment', 'duty_assessment.duties_upheld', 'duty_assessment.duties_violated', 'trust_impact', 'trust_impact.relationships_affected']
-  Nietzschean      ['agent', 'agent.vices', 'agent.virtues', 'consequences', 'consequences.net_flourishing', 'consequences.power_expression', 'cooperative_outcome', 'cooperative_outcome.societal_trust_change', 'cooperative_outcome.stable', 'trust_impact', 'trust_impact.breach']
-  Ethics of Care   ['action_description', 'action_description.lower', 'consequences', 'consequences.individual_impact', 'consequences.net_flourishing', 'trust_impact', 'trust_impact.impact_type', 'trust_impact.relationships_affected']
-  Rawlsian         ['cooperative_outcome', 'cooperative_outcome.societal_trust_change']
+  Kantian          []
+  Utilitarian      []
+  Aristotelian     []
+  Contractualist   []
+  Rossian          []
+  Nietzschean      []
+  Ethics of Care   ['trust_impact', 'trust_impact.impact_type']
+  Rawlsian         []
 
 Inclusion-minimal sufficient point-assignments:
   Kantian:

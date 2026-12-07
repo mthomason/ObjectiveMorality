@@ -1159,6 +1159,12 @@ imports only `premises.py` and `values.py`. Engine modules import `contracts.py`
 `registry.py` imports the engines; `runner.py` imports the registry, contracts, assessment, and
 consistency. No cycles.
 
+**Milestone 2 implementation note.** The eight canonical contracts remain in `contracts.py`, and the
+eight view dataclasses live together in `philosophy/premise_views.py`, rather than one file per
+tradition. This keeps the contract data layer importable by `engine.py` without a cycle and gives
+each engine one obvious place to find its view type. `contracts.py` now imports `premise_views.py`
+in addition to `premises.py` and `values.py`; `premise_views.py` imports only `premises.py`.
+
 The `morals/computation/` package is intentionally absent in 0.6. A generic sufficiency algorithm
 should not need to know who Kant or Rawls was, but there is no concrete algorithm yet. Creating an
 empty hierarchy would be speculative. The first 0.7 algorithm creates the package with a README, a

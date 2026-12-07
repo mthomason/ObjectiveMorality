@@ -263,11 +263,36 @@ def measure_memory(
 	)
 
 
-def _engine_workload(engine: MoralEngine, context: MoralContext, name: str) -> Callable[[], object]:
-	"""Return a zero-argument engine evaluation for the timing harness."""
+def _engine_workload(
+	engine: MoralEngine[Any, Any], context: MoralContext, name: str
+) -> Callable[[], object]:
+	"""Return a zero-argument complete-context engine evaluation."""
 
 	def run() -> object:
 		return engine.evaluate(name, context)
+
+	return run
+
+
+def _view_workload(engine: MoralEngine[Any, Any], context: MoralContext) -> Callable[[], object]:
+	"""Return a zero-argument projection into the engine's typed premise view."""
+	contract = engine.contract
+	if contract is None:
+		raise AssertionError("A benchmark engine must declare a contract")
+
+	def run() -> object:
+		return contract.premise_from_context(context)
+
+	return run
+
+
+def _view_evaluation_workload(
+	engine: MoralEngine[Any, Any], premises: object, name: str
+) -> Callable[[], object]:
+	"""Return a zero-argument decision-rule evaluation with a prepared view."""
+
+	def run() -> object:
+		return engine.evaluate_case(name, premises)
 
 	return run
 
@@ -363,10 +388,31 @@ def _timings(repetitions: int) -> list[Timing]:
 	for engine_name, engine in ENGINES:
 		case_name = ENGINE_CASES[engine_name]
 		context = contexts[case_name]
+		contract = engine.contract
+		if contract is None:
+			raise AssertionError("A benchmark engine must declare a contract")
+		premises = contract.premise_from_context(context)
 		timings.append(
 			measure(
 				f"engine:{engine_name}",
 				_engine_workload(engine, context, case_name),
+				repetitions,
+				1000,
+				detail="complete-context projection plus decision rule",
+			)
+		)
+		timings.append(
+			measure(
+				f"view:project:{engine_name}",
+				_view_workload(engine, context),
+				repetitions,
+				1000,
+			)
+		)
+		timings.append(
+			measure(
+				f"view:evaluate_case:{engine_name}",
+				_view_evaluation_workload(engine, premises, case_name),
 				repetitions,
 				1000,
 			)
@@ -546,6 +592,10 @@ def _memory() -> list[Memory]:
 			"assessment:from_context",
 			lambda: AssessedCase.from_context(context),
 		),
+		measure_memory(
+			"view:project:rossian",
+			lambda: builtin_engine_contract("rossian").premise_from_context(context),
+		),
 		measure_memory("assessment:from_entries", _partial_case),
 		measure_memory(
 			"assessment:validate_complete_document",
@@ -567,11 +617,6 @@ def _memory() -> list[Memory]:
 def _future_workloads() -> list[dict[str, str]]:
 	"""Name the architectural workloads this baseline cannot measure yet."""
 	return [
-		{
-			"name": "premise_view_construction",
-			"status": "not_available",
-			"reason": "Typed premise views arrive in 0.6 milestone 2.",
-		},
 		{
 			"name": "native_assessed_case_evaluation",
 			"status": "not_available",

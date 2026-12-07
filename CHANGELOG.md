@@ -65,6 +65,38 @@ and never distributed through a package index.
   milestone does not implement engine selection, native assessed-case execution, or sufficiency, and
   it does not bump the package version.
 
+## Unreleased — 0.6 typed premise views
+
+### Added
+
+- A frozen, engine-specific premise view for each of the eight traditions, containing only the
+  leaves that engine reads.
+- `MoralEngine.evaluate_case(action, premises)` as the authoritative decision-rule method, with the
+  inherited `evaluate(action, context)` as the complete-context compatibility path over the same
+  rule.
+- `EngineContract.premise_type` and `EngineContract.premise_from_context`, which project the bound
+  leaves directly from a `MoralContext`, validate them against their definitions, and freeze
+  collections without building an `AssessedCase`.
+- Tests for contract/view field agreement, field types, static AST read sets, recording-view reads,
+  a verdict-changing toggle per binding, collection isolation, the mutated-collection validation
+  boundary, and the Utilitarian truncation boundary.
+- Typed-view projection and decision-rule workloads in `scripts/benchmark.py`.
+
+### Changed
+
+- The engine source revision changes because the philosophy modules changed. The saved audit record,
+  generated research outputs, and the example revision pin were regenerated.
+- Complete-context projection validates the bound leaves. A `MoralContext` whose frozen dataclass
+  still holds a mutated nested collection now raises a premise-specific `ValueError` instead of
+  passing an invalid value into a rule.
+
+### Unchanged
+
+- The eight engine rules, verdicts, bundled case contents, complete-case input and result formats,
+  CLI behavior, comparison/sweep/batch documents, and audit-record format. This milestone does not
+  implement engine selection, native assessed-case execution, or sufficiency, and it does not bump
+  the package version.
+
 ## 0.5.0 — first formal release
 
 ### Release

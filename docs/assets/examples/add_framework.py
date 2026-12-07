@@ -38,7 +38,7 @@ class StoicMoralValue(PhilosophicalMoralValue):
 		return "Outside the agent's control; morally indifferent"
 
 
-class StoicEngine(MoralEngine):
+class StoicEngine(MoralEngine[MoralContext, PhilosophicalMoralValue]):
 	"""A deliberately simple engine that reads only flourishing and stability."""
 
 	def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue:

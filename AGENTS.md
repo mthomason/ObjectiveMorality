@@ -67,6 +67,7 @@ a philosophy student.
 - `morals/_version.py` — runtime version; keep it in sync with `pyproject.toml`.
 - `morals/README.md` — package navigation and reading order.
 - `morals/philosophy/premises.py` — input enums and frozen dataclasses.
+- `morals/philosophy/premise_views.py` — the typed premise view each engine reads.
 - `morals/philosophy/values.py` — verdict types and the `GOOD`/`BAD`/`NEUTRAL` mapping.
 - `morals/philosophy/engine.py` — `EngineResult` and the `MoralEngine` abstraction.
 - `morals/philosophy/traditions/` — one engine per ethical tradition.

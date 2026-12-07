@@ -26,6 +26,7 @@ ENGINE_FILES = (
 	"philosophy/base.py",
 	"philosophy/contracts.py",
 	"philosophy/engine.py",
+	"philosophy/premise_views.py",
 	"philosophy/premises.py",
 	"philosophy/runner.py",
 	"philosophy/traditions/__init__.py",

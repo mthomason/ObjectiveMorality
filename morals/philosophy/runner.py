@@ -4,7 +4,7 @@
 
 """Run every engine against one context and record cross-engine tensions."""
 
-from typing import Optional
+from typing import Any, Optional
 
 from .engine import EngineResult, MoralEngine
 from .premises import AgentType, MoralContext
@@ -23,7 +23,7 @@ from .values import AristotelianMoralValue, CareMoralValue, MoralValue, RossianM
 
 class MoralEngineRunner:
 	consistency_log: list[str]
-	engines: dict[str, MoralEngine] = {
+	engines: dict[str, MoralEngine[Any, Any]] = {
 		"Kantian": KantianEngine(),
 		"Utilitarian": UtilitarianEngine(),
 		"Aristotelian": AristotelianEngine(),
@@ -34,11 +34,11 @@ class MoralEngineRunner:
 		"Rawlsian": RawlsianEngine(),
 	}
 
-	def __init__(self, engines: Optional[dict[str, MoralEngine]] = None) -> None:
+	def __init__(self, engines: Optional[dict[str, MoralEngine[Any, Any]]] = None) -> None:
 		self.engines = dict(engines) if engines is not None else dict(MoralEngineRunner.engines)
 		self.consistency_log = []
 
-	def register_engine(self, name: str, engine: MoralEngine) -> None:
+	def register_engine(self, name: str, engine: MoralEngine[Any, Any]) -> None:
 		"""Add a custom engine to this runner without changing the global default."""
 		if name in self.engines:
 			raise ValueError(f"Engine '{name}' is already registered")

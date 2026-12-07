@@ -4,20 +4,19 @@
 
 """Kant's deontological engine."""
 
+from ..contracts import KANTIAN_CONTRACT
 from ..engine import MoralEngine
-from ..premises import MoralContext
-from ..values import KantianMoralValue, PhilosophicalMoralValue
+from ..premise_views import KantianPremises
+from ..values import KantianMoralValue
 
 
-class KantianEngine(MoralEngine):
-	def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue:
-		"""
-		Action is wrong if universalizing it causes contradiction.
-		"""
-		if (
-			context.universalized_result.self_collapse
-			or context.universalized_result.contradiction_in_will
-		):
+class KantianEngine(MoralEngine[KantianPremises, KantianMoralValue]):
+	"""Action is wrong if universalizing it causes contradiction."""
+
+	contract = KANTIAN_CONTRACT
+
+	def evaluate_case(self, action: str, premises: KantianPremises) -> KantianMoralValue:
+		if premises.self_collapse or premises.contradiction_in_will:
 			return KantianMoralValue.IMPERMISSIBLE
 		return KantianMoralValue.PERMISSIBLE
 

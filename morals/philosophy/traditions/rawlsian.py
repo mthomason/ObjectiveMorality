@@ -4,16 +4,22 @@
 
 """Rawls's justice-as-fairness engine."""
 
+from ..contracts import RAWLSIAN_CONTRACT
 from ..engine import MoralEngine
-from ..premises import MoralContext
-from ..values import PhilosophicalMoralValue, RawlsianMoralValue
+from ..premise_views import RawlsianPremises
+from ..values import RawlsianMoralValue
 
 
-class RawlsianEngine(MoralEngine):
-	def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue:
-		# An action is unjust if it increases inequality or harms the least advantaged.
-		# We use `societal_trust_change` as a proxy for social stability/justice.
-		if context.cooperative_outcome.societal_trust_change < 0:
+class RawlsianEngine(MoralEngine[RawlsianPremises, RawlsianMoralValue]):
+	"""An action is unjust if it increases inequality or harms the least advantaged.
+
+	The societal trust change is the proxy for social stability and justice.
+	"""
+
+	contract = RAWLSIAN_CONTRACT
+
+	def evaluate_case(self, action: str, premises: RawlsianPremises) -> RawlsianMoralValue:
+		if premises.societal_trust_change < 0:
 			return RawlsianMoralValue.UNJUST
 		else:
 			return RawlsianMoralValue.JUST

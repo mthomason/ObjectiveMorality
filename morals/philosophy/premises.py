@@ -222,6 +222,21 @@ class UniversalizedResult:
 		)
 
 
+def effective_utility(net_utility: int, time_horizon: TimeHorizon) -> int:
+	"""Discount future utility by the time horizon.
+
+	This is the one implementation of the discounting arithmetic. The
+	complete :class:`Consequences` object and the engines' typed premise
+	views both call it, so the rule cannot drift between them.
+	"""
+	if time_horizon == TimeHorizon.SHORT:
+		return net_utility
+	elif time_horizon == TimeHorizon.MEDIUM:
+		return int(net_utility * 0.8)
+	else:  # TimeHorizon.LONG
+		return int(net_utility * 0.6)
+
+
 @dataclass(frozen=True)
 class Consequences:
 	"""
@@ -253,12 +268,7 @@ class Consequences:
 
 	def effective_utility(self) -> int:
 		"""Discount future utility appropriately"""
-		if self.time_horizon == TimeHorizon.SHORT:
-			return self.net_utility
-		elif self.time_horizon == TimeHorizon.MEDIUM:
-			return int(self.net_utility * 0.8)
-		else:  # TimeHorizon.LONG
-			return int(self.net_utility * 0.6)
+		return effective_utility(self.net_utility, self.time_horizon)
 
 	def to_dict(self) -> dict[str, Any]:
 		individual_impact_dict = {key.name: value for key, value in self.individual_impact.items()}
@@ -489,6 +499,7 @@ class MoralContext:
 
 __all__ = [
 	"MoralContext",
+	"effective_utility",
 	"TrustImpact",
 	"CooperativeOutcome",
 	"Consequences",
