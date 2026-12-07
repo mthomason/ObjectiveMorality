@@ -428,11 +428,14 @@ a member of its contract's verdict type; `None` or another tradition's enum rais
 `ProfileResult.label` is the case label and `ProfileResult.action` is the action text actually
 passed to the engines. Consistency messages use the action.
 
-`run_engines(action, context)` is the complete-case compatibility adapter. It snapshots and
-validates only the leaves the selected engines read, calls the same core, and returns the version-1
-dictionary keyed by engine name. The snapshot is lazy per premise: a value is read, validated, and
-frozen on first access and reused for that run, but it is not an atomic snapshot of the whole
-context. `run_engines` raises rather than fabricating a verdict if a selected engine is undetermined.
+`run_engines(action, context)` is the complete-case compatibility adapter. It calls the same core
+and returns the version-1 dictionary keyed by engine name. For a canonical complete-profile
+selection, a precomputed execution plan reads, validates, and freezes the selected premise values at
+the start of each run, then constructs the typed views and runs the same engine rules. The plan is
+rebuilt when the selection or registration changes and reads the current context on every run, so a
+later context change is observed by the next evaluation. Custom contracts use the generic
+`CompleteContextCase` path, whose per-premise snapshot is lazy rather than atomic. `run_engines`
+raises rather than fabricating a verdict if a selected engine is undetermined.
 Each entry is an `EngineResult`:
 
 | Key | Type | Meaning |
@@ -923,6 +926,7 @@ deterministic descriptions of the implemented models.
 - **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
 - **Start the 0.6 workflow:** [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
 - **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session.
+- **Review performance:** the [0.6 performance review](https://github.com/mthomason/ObjectiveMorality/blob/main/research/benchmarks/2026-12-07-performance-review.md) records the before/after measurements, rejected alternatives, memory behavior, and remaining limitations.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.
 - **Add a verdict type:** subclass `PhilosophicalMoralValue`, implement `to_core()` and `moral_quality()`, and decide whether the new type needs a new consistency check.

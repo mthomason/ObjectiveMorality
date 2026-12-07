@@ -343,6 +343,48 @@ and never distributed through a package index.
   core. No package version bump or publication is included. The dedicated performance review remains
   a separate release gate.
 
+## Unreleased — 0.6 performance engineering
+
+### Changed
+
+- Complete canonical profiles use a precomputed execution plan: projection paths, readers, view
+  argument indexes, and static consistency scope are prepared once per runner selection. The plan
+  reads and freezes the current context on every run and is rebuilt when selection or registration
+  changes.
+- Canonical complete-case results are built directly from values without constructing an
+  intermediate `EngineDecision`; the status-aware core remains authoritative for assessed cases and
+  custom contracts.
+- Assessed cases use a prepared plan and cache only their immutable exact values. Typed views are
+  built by index instead of repeating readiness and definition scans for every engine.
+- The default canonical profile composition is shared as an immutable value, and complete/assessed
+  plans are built lazily on first use.
+- Premise-definition compatibility and machine signatures are stored per immutable definition
+  instead of in unbounded process-wide `lru_cache` entries.
+- Verdict display fields are cached per immutable enum member.
+- Case validation reuses a read-only schema internally while `build_case_schema` still returns a
+  fresh document.
+- Comparison, sweep, and batch adapters reuse canonical runners within one document instead of
+  constructing a runner per side, point, or case.
+
+### Performance
+
+- Warm full-profile `trolley_switch`: 16.19 µs on CPython 3.13 and 15.74 µs on CPython 3.15, from
+  38.74 / 37.43 µs. The 2× objective (18.7 / 17.44 µs) is met on the recorded primary workload.
+- Representative `tell_a_lie`: 17.05 / 16.85 µs.
+- Selected single-engine Rawlsian: 0.86 / 0.76 µs, from 5.62 / 5.09 µs.
+- Selected three-engine profile: 2.44 / 2.34 µs, from 11.51 / 10.95 µs.
+- Complete / selected comparison: 80.04 / 109.42 µs and 81.88 / 107.21 µs.
+- Complete / selected 41-point sweep: 2.42 / 2.78 ms and 2.22 / 2.55 ms.
+- Complete / selected 14-case batch: 373.17 / 980.04 µs and 387.29 / 981.79 µs.
+- Audit replay: 69.50 / 56.08 µs and 66.96 / 55.58 µs, with strict historical premise validation
+  retained.
+
+### Unchanged
+
+- Philosophical rules, verdicts, document versions, authorization policy, strict audit validation,
+  public validation semantics, and custom-engine support. No package version bump or publication is
+  included. Maintainer acceptance remains pending.
+
 ## 0.5.0 — first formal release
 
 ### Release

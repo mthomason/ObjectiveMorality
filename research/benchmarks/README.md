@@ -54,8 +54,11 @@ net snapshot difference "total allocations."
   and Markdown rendering. The final parameter is built once outside the timing loop.
 - **Selected adapters and audit (0.6 milestone 6):** complete and selected comparison, 41-point
   sweep, and 14-case batch; plus version-1 default-profile and version-2 selected-profile audit
-  replay. The selected comparison, sweep, and batch compose one runner once; the complete versions
-  retain their version-1 fresh-runner-per-evaluation path.
+  replay. From the performance review onward, complete and selected adapters reuse one canonical
+  runner within a document while each evaluation still creates a fresh context snapshot.
+- **Performance review (0.6 pre-release):** complete and selected profile execution plans, cold and
+  warm runner construction, full and partial assessed cases, context mutation, selected adapters,
+  audit replay, and a 500-definition create/discard cache-lifetime workload.
 
 The baseline also names the architectural workload it cannot measure yet: assessment document
 parsing and the profile result document, which arrive in milestone 4.
@@ -238,20 +241,40 @@ machine:
 | Replay a version-2 selected audit record | 125.6 µs | 126.9 µs |
 | Warm default profile, `trolley_switch` | 38.7 µs | 37.4 µs |
 
-The complete comparison keeps its version-1 behavior of constructing a fresh default runner for
-each side. The selected comparison composes one runner and evaluates both sides under it, which is
-why it is faster despite adding profile and consistency-scope metadata. The selected sweep and batch
-likewise compose the profile once; the sweep's remaining cost is dominated by building and
+At the milestone 6 checkpoint, the complete comparison constructed a fresh default runner for each
+side; the performance review later reused one runner within each adapter document. The selected
+comparison already composed one runner and evaluated both sides under it. The selected sweep and
+batch likewise compose the profile once; the sweep's remaining cost is dominated by building and
 evaluating 41 assessed cases. The version-2 audit replay is faster than the version-1 replay because
 it selects two engines rather than all eight. Replay now validates the recorded premises with the
 strict case validator before conversion; this raises replay cost by roughly 45 µs on the recorded
 machine, but prevents permissive context defaults from accepting malformed historical premises.
 
-These are adapter-level measurements, not a change to the engine core. The warm default profile is
-still about 38.7 / 37.4 µs, so the 2× budget remains unmet and the dedicated performance review
-remains the release gate. The definition-signature cache lifetime and memory review is still
-required. The new adapter workloads are not separate memory measurements; the existing profile,
-document, and assessment memory figures are unchanged in this milestone.
+These are the adapter-level measurements at the milestone 6 checkpoint, not the final review
+results. The dedicated performance review that followed is recorded below; it met the 2× objective
+and removed the unbounded definition-signature caches. The milestone 6 values are preserved as
+historical evidence of the regression the review addressed.
+
+## 0.6 performance review
+
+The required pre-release review is recorded in
+[`2026-12-07-performance-review.md`](2026-12-07-performance-review.md). On the recorded machine, the
+primary full-profile workload fell from 38.74 / 37.43 µs to 16.19 / 15.74 µs (CPython 3.13.9 /
+3.15.2), meeting the approved 2× objective of 18.7 / 17.44 µs. The representative `tell_a_lie` case
+fell to 17.05 / 16.85 µs. Cold runner construction fell from 41.39 / 43.72 µs to 2.03 / 2.29 µs.
+Selected single-engine execution fell from 5.62 / 5.09 µs to 0.86 / 0.76 µs.
+
+The review added precomputed complete-context and assessed-case plans, lazy plan construction,
+immutable default-profile sharing, adapter runner reuse, internal validation-schema caching, and
+per-instance definition metadata. The former unbounded definition-signature caches were removed;
+the 500-definition create/discard workload retains about 0.6–0.9 KB and the objects are collectible.
+
+Historical baselines remain unchanged. The review baselines are:
+
+| File | Interpreter | Environment |
+| --- | --- | --- |
+| `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `b16df3d` |
+| `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `b16df3d` |
 
 ## Baseline files
 
@@ -271,6 +294,8 @@ document, and assessment memory figures are unchanged in this milestone.
 | `2026-12-07-python315-cli-discovery.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 5 baseline |
 | `2026-12-07-python313-adapter-audit.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 6 baseline |
 | `2026-12-07-python315-adapter-audit.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 6 baseline |
+| `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `b16df3d`; performance review |
+| `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `b16df3d`; performance review |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded

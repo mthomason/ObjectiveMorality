@@ -30,6 +30,7 @@ checklist.
 - [x] Profile-result documents and selected-profile compare/sweep/batch adapters
 - [x] Version-2 audit records and strict/semantic replay, including the historical v0.5.0 fixture
 - [x] 0.6 documentation, generated engine/premise inventories, executables, and localization updates
+- [x] Dedicated 0.6 performance review; see `research/benchmarks/2026-12-07-performance-review.md`
 
 ## 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -44,6 +45,12 @@ checklist.
 - [ ] Divine Command, Existentialist, and Buddhist engines
 - [ ] Probabilistic uncertainty modeling (deterministic `sweep` does not complete this)
 - [ ] Per-case citations
+
+## Documentation and typing follow-up
+
+- [ ] Version the stable and development website documentation before the next substantial
+  development cycle.
+- [ ] Continue reducing unnecessary `Any` usage and improve typed internal document interfaces.
 
 ## Later — integration
 

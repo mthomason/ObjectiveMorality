@@ -1,0 +1,1096 @@
+{
+  "schema_version": "1",
+  "kind": "benchmark-baseline",
+  "environment": {
+    "python_version": "3.15.2",
+    "python_build": [
+      "main",
+      "Oct 25 2026 16:57:51"
+    ],
+    "python_implementation": "CPython",
+    "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 10,
+    "package_version": "0.5.0",
+    "repository_revision": "b16df3dde32c2b5f0efe4eb5221768d9933184c9",
+    "repository_dirty": false,
+    "timestamp_utc": "2026-12-07T22:27:42.655781+00:00",
+    "measurement_method": "median wall-clock over repetitions; tracemalloc net and peak bytes; sys.getallocatedblocks net blocks; total allocation volume not measured"
+  },
+  "parameters": {
+    "repetitions": 11,
+    "timing": "median per-iteration wall-clock",
+    "memory": "net retained traced bytes, peak traced bytes, net allocated blocks"
+  },
+  "timings": [
+    {
+      "name": "context:empty",
+      "median_ns": 2789.875,
+      "min_ns": 2719.708,
+      "max_ns": 2905.166,
+      "stdev_ns": 46.08186944736117,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "context:load_case",
+      "median_ns": 29427.09,
+      "min_ns": 28428.33,
+      "max_ns": 29907.91,
+      "stdev_ns": 452.89435305498205,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "context:to_dict",
+      "median_ns": 1440.333,
+      "min_ns": 1420.666,
+      "max_ns": 1446.167,
+      "stdev_ns": 8.19513814737404,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "context:from_dict",
+      "median_ns": 5110.5,
+      "min_ns": 5078.166,
+      "max_ns": 5193.666,
+      "stdev_ns": 36.36038664760918,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "validation:validate_case",
+      "median_ns": 17573.32,
+      "min_ns": 17515.82,
+      "max_ns": 18195.82,
+      "stdev_ns": 195.31646423176926,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "schema:build_case_schema",
+      "median_ns": 17480.0,
+      "min_ns": 17382.5,
+      "max_ns": 17724.16,
+      "stdev_ns": 108.21063920134486,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "schema:sweepable_leaf_paths",
+      "median_ns": 22094.18,
+      "min_ns": 21975.0,
+      "max_ns": 22346.66,
+      "stdev_ns": 109.04558012801134,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "json:dumps",
+      "median_ns": 2373.75,
+      "min_ns": 2366.75,
+      "max_ns": 2391.416,
+      "stdev_ns": 8.3745192144223,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "json:loads",
+      "median_ns": 2451.25,
+      "min_ns": 2429.25,
+      "max_ns": 2471.75,
+      "stdev_ns": 14.72520897212419,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "json:from_loaded_dict",
+      "median_ns": 5059.25,
+      "min_ns": 5040.166,
+      "max_ns": 5122.168,
+      "stdev_ns": 28.818056343517988,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "json:full_round_trip",
+      "median_ns": 10434.082,
+      "min_ns": 10396.334,
+      "max_ns": 10495.584,
+      "stdev_ns": 30.92087560561924,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Kantian",
+      "median_ns": 484.0,
+      "min_ns": 476.834,
+      "max_ns": 493.708,
+      "stdev_ns": 5.264781326720214,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Kantian",
+      "median_ns": 408.167,
+      "min_ns": 378.75,
+      "max_ns": 460.333,
+      "stdev_ns": 23.07599118288806,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Kantian",
+      "median_ns": 44.125,
+      "min_ns": 39.916,
+      "max_ns": 45.917,
+      "stdev_ns": 1.7614020758268902,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Utilitarian",
+      "median_ns": 750.875,
+      "min_ns": 739.042,
+      "max_ns": 759.833,
+      "stdev_ns": 8.144014076162147,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Utilitarian",
+      "median_ns": 613.708,
+      "min_ns": 608.916,
+      "max_ns": 622.083,
+      "stdev_ns": 4.312313886366039,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Utilitarian",
+      "median_ns": 100.875,
+      "min_ns": 98.25,
+      "max_ns": 104.875,
+      "stdev_ns": 1.6980568573840784,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Aristotelian",
+      "median_ns": 1525.917,
+      "min_ns": 1517.209,
+      "max_ns": 1537.375,
+      "stdev_ns": 5.960153387287946,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Aristotelian",
+      "median_ns": 1392.666,
+      "min_ns": 1384.917,
+      "max_ns": 1400.166,
+      "stdev_ns": 4.037140781655893,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Aristotelian",
+      "median_ns": 99.0,
+      "min_ns": 98.458,
+      "max_ns": 100.083,
+      "stdev_ns": 0.6024695842945107,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Contractualist",
+      "median_ns": 513.958,
+      "min_ns": 507.75,
+      "max_ns": 524.333,
+      "stdev_ns": 5.3238425186735485,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Contractualist",
+      "median_ns": 451.584,
+      "min_ns": 448.625,
+      "max_ns": 460.75,
+      "stdev_ns": 3.293841873998976,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Contractualist",
+      "median_ns": 39.583,
+      "min_ns": 39.084,
+      "max_ns": 40.208,
+      "stdev_ns": 0.37906353509189356,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Rossian",
+      "median_ns": 4372.833,
+      "min_ns": 4357.625,
+      "max_ns": 4431.833,
+      "stdev_ns": 23.070100530182362,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Rossian",
+      "median_ns": 1799.292,
+      "min_ns": 1793.5,
+      "max_ns": 1819.166,
+      "stdev_ns": 7.630800089112543,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Rossian",
+      "median_ns": 2349.875,
+      "min_ns": 2332.791,
+      "max_ns": 2356.5,
+      "stdev_ns": 8.09327537471127,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Nietzschean",
+      "median_ns": 1770.833,
+      "min_ns": 1759.833,
+      "max_ns": 1796.125,
+      "stdev_ns": 10.953468476821696,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Nietzschean",
+      "median_ns": 1601.916,
+      "min_ns": 1598.167,
+      "max_ns": 1606.042,
+      "stdev_ns": 2.8755510017449466,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Nietzschean",
+      "median_ns": 115.667,
+      "min_ns": 114.166,
+      "max_ns": 120.083,
+      "stdev_ns": 1.818681725366431,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Ethics of Care",
+      "median_ns": 3597.459,
+      "min_ns": 3580.167,
+      "max_ns": 3621.5,
+      "stdev_ns": 13.151908556970383,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Ethics of Care",
+      "median_ns": 1307.916,
+      "min_ns": 1300.0,
+      "max_ns": 1311.75,
+      "stdev_ns": 3.6498896820190283,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Ethics of Care",
+      "median_ns": 2128.125,
+      "min_ns": 2119.875,
+      "max_ns": 2175.792,
+      "stdev_ns": 15.96619222778384,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "engine:Rawlsian",
+      "median_ns": 357.25,
+      "min_ns": 354.083,
+      "max_ns": 364.625,
+      "stdev_ns": 3.537263546867828,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": "complete-context projection plus decision rule"
+    },
+    {
+      "name": "view:project:Rawlsian",
+      "median_ns": 297.125,
+      "min_ns": 293.5,
+      "max_ns": 302.25,
+      "stdev_ns": 2.7159869694425685,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "view:evaluate_case:Rawlsian",
+      "median_ns": 38.625,
+      "min_ns": 37.666,
+      "max_ns": 41.041,
+      "stdev_ns": 1.0965200491472187,
+      "repetitions": 11,
+      "iterations": 1000,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:trolley_switch",
+      "median_ns": 29388.33,
+      "min_ns": 29345.83,
+      "max_ns": 30412.5,
+      "stdev_ns": 324.5867471500564,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:trolley_fat_man",
+      "median_ns": 30756.66,
+      "min_ns": 30211.25,
+      "max_ns": 31905.84,
+      "stdev_ns": 510.7577584352666,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:tell_a_lie",
+      "median_ns": 30352.08,
+      "min_ns": 29999.16,
+      "max_ns": 31116.25,
+      "stdev_ns": 373.0016427967724,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:charitable_donation",
+      "median_ns": 27952.09,
+      "min_ns": 27537.09,
+      "max_ns": 28969.17,
+      "stdev_ns": 374.6249853410978,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:library_shift",
+      "median_ns": 28428.75,
+      "min_ns": 27713.75,
+      "max_ns": 28637.08,
+      "stdev_ns": 260.71132591780196,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:mass_surveillance",
+      "median_ns": 27162.91,
+      "min_ns": 26227.09,
+      "max_ns": 27440.0,
+      "stdev_ns": 355.7311645917716,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:pork_modern",
+      "median_ns": 28646.66,
+      "min_ns": 28096.25,
+      "max_ns": 28984.17,
+      "stdev_ns": 313.04386462893336,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:fresh_runner:cook_warned",
+      "median_ns": 28897.5,
+      "min_ns": 28156.67,
+      "max_ns": 29636.67,
+      "stdev_ns": 421.4917723773716,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "runner:cold_default",
+      "median_ns": 2289.18,
+      "min_ns": 2257.5,
+      "max_ns": 2323.34,
+      "stdev_ns": 19.62464665576518,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "runner:cold_single_rawlsian",
+      "median_ns": 6777.5,
+      "min_ns": 6437.5,
+      "max_ns": 7800.82,
+      "stdev_ns": 421.8543857175019,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "runner:select_single_rawlsian",
+      "median_ns": 4482.5,
+      "min_ns": 4401.25,
+      "max_ns": 4542.09,
+      "stdev_ns": 42.573041085559375,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:trolley_switch",
+      "median_ns": 15738.75,
+      "min_ns": 15152.91,
+      "max_ns": 16179.59,
+      "stdev_ns": 306.0958777572805,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:trolley_fat_man",
+      "median_ns": 17251.25,
+      "min_ns": 16533.34,
+      "max_ns": 18077.5,
+      "stdev_ns": 416.08038623017853,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:tell_a_lie",
+      "median_ns": 16853.75,
+      "min_ns": 16231.25,
+      "max_ns": 17237.09,
+      "stdev_ns": 317.3644134572918,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:charitable_donation",
+      "median_ns": 14441.67,
+      "min_ns": 13932.5,
+      "max_ns": 14607.08,
+      "stdev_ns": 173.0761025728803,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:library_shift",
+      "median_ns": 14859.58,
+      "min_ns": 14478.33,
+      "max_ns": 15301.25,
+      "stdev_ns": 261.1212447434403,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:mass_surveillance",
+      "median_ns": 13797.08,
+      "min_ns": 13630.42,
+      "max_ns": 14071.66,
+      "stdev_ns": 113.0098905808288,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:pork_modern",
+      "median_ns": 15195.83,
+      "min_ns": 14495.83,
+      "max_ns": 15566.25,
+      "stdev_ns": 271.5332494356647,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:cook_warned",
+      "median_ns": 15405.0,
+      "min_ns": 14982.92,
+      "max_ns": 15960.42,
+      "stdev_ns": 253.80260318888486,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:reused_runner:scoped_log",
+      "median_ns": 16524.59,
+      "min_ns": 15957.5,
+      "max_ns": 16854.17,
+      "stdev_ns": 282.0728096947504,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": "log entries after measurement: 3"
+    },
+    {
+      "name": "profile:selected_single_rawlsian:mass_surveillance",
+      "median_ns": 755.834,
+      "min_ns": 720.416,
+      "max_ns": 763.084,
+      "stdev_ns": 12.981302856591277,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "profile:selected_three:tell_a_lie",
+      "median_ns": 2341.875,
+      "min_ns": 2137.29,
+      "max_ns": 2473.125,
+      "stdev_ns": 83.98939483649112,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "run_case:complete_default",
+      "median_ns": 15644.16,
+      "min_ns": 15350.83,
+      "max_ns": 16114.58,
+      "stdev_ns": 201.41088098710057,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "run_case:partial_default",
+      "median_ns": 13224.165,
+      "min_ns": 12941.045,
+      "max_ns": 13369.165,
+      "stdev_ns": 151.30986130063812,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "analysis:comparison",
+      "median_ns": 81875.0,
+      "min_ns": 79333.0,
+      "max_ns": 83916.0,
+      "stdev_ns": 1850.320188507924,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "analysis:comparison_selected_2",
+      "median_ns": 107208.0,
+      "min_ns": 97250.0,
+      "max_ns": 113416.0,
+      "stdev_ns": 5847.56301376907,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "analysis:sweep_41_points",
+      "median_ns": 2220958.0,
+      "min_ns": 2167167.0,
+      "max_ns": 2260042.0,
+      "stdev_ns": 33175.59339785801,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "analysis:sweep_41_points_selected_utilitarian",
+      "median_ns": 2547375.0,
+      "min_ns": 2489333.0,
+      "max_ns": 2590791.0,
+      "stdev_ns": 37355.095613583966,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "analysis:batch_14_public_cases",
+      "median_ns": 387292.0,
+      "min_ns": 371375.0,
+      "max_ns": 411542.0,
+      "stdev_ns": 15512.5831117838,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "analysis:batch_14_public_cases_selected_2",
+      "median_ns": 981792.0,
+      "min_ns": 969042.0,
+      "max_ns": 1641000.0,
+      "stdev_ns": 295740.7962385305,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "audit:replay_v1",
+      "median_ns": 66959.0,
+      "min_ns": 60417.0,
+      "max_ns": 77083.0,
+      "stdev_ns": 6078.102105098268,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "audit:replay_selected_v2",
+      "median_ns": 55584.0,
+      "min_ns": 54292.0,
+      "max_ns": 57833.0,
+      "stdev_ns": 1347.1957170359472,
+      "repetitions": 5,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "contract:compose_all_builtin",
+      "median_ns": 36212.705,
+      "min_ns": 35425.21,
+      "max_ns": 36520.0,
+      "stdev_ns": 378.07787935700645,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "contract:compose_shared_pair",
+      "median_ns": 11296.25,
+      "min_ns": 11012.75,
+      "max_ns": 11450.834,
+      "stdev_ns": 124.87429046787253,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "cache:create_discard_500_custom_definitions",
+      "median_ns": 797291.0,
+      "min_ns": 792083.0,
+      "max_ns": 805542.0,
+      "stdev_ns": 6786.591510716799,
+      "repetitions": 3,
+      "iterations": 1,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:from_context",
+      "median_ns": 23261.25,
+      "min_ns": 22518.75,
+      "max_ns": 23880.42,
+      "stdev_ns": 424.29606449013676,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:from_context_collection",
+      "median_ns": 26522.08,
+      "min_ns": 25807.5,
+      "max_ns": 26737.08,
+      "stdev_ns": 287.67485827200545,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:from_entries",
+      "median_ns": 24900.42,
+      "min_ns": 24647.92,
+      "max_ns": 25171.25,
+      "stdev_ns": 186.80475259551844,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:to_document",
+      "median_ns": 1803.75,
+      "min_ns": 1736.418,
+      "max_ns": 1844.666,
+      "stdev_ns": 30.95469430576948,
+      "repetitions": 11,
+      "iterations": 500,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:load_document",
+      "median_ns": 34354.17,
+      "min_ns": 33777.5,
+      "max_ns": 34617.91,
+      "stdev_ns": 244.3825957982508,
+      "repetitions": 11,
+      "iterations": 100,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:validate_document",
+      "median_ns": 34570.82,
+      "min_ns": 32971.68,
+      "max_ns": 35264.16,
+      "stdev_ns": 603.718908830923,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:validate_complete_document",
+      "median_ns": 74562.5,
+      "min_ns": 71612.5,
+      "max_ns": 76800.0,
+      "stdev_ns": 1412.4028342283807,
+      "repetitions": 11,
+      "iterations": 20,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:validate_for_rawlsian",
+      "median_ns": 41427.5,
+      "min_ns": 40810.0,
+      "max_ns": 42718.32,
+      "stdev_ns": 629.885203336146,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "assessment:validate_for_three",
+      "median_ns": 60625.0,
+      "min_ns": 59127.5,
+      "max_ns": 61194.16,
+      "stdev_ns": 550.1788093602757,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "document:profile_complete",
+      "median_ns": 53261.665,
+      "min_ns": 52679.58,
+      "max_ns": 54139.165,
+      "stdev_ns": 417.7560398116235,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "document:profile_partial",
+      "median_ns": 24085.0,
+      "min_ns": 24011.46,
+      "max_ns": 24175.835,
+      "stdev_ns": 48.109548971827834,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "cli:engines_json",
+      "median_ns": 22829.18,
+      "min_ns": 22715.84,
+      "max_ns": 23095.0,
+      "stdev_ns": 103.80636676918317,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "cli:requirements_json",
+      "median_ns": 36086.66,
+      "min_ns": 35958.34,
+      "max_ns": 36910.84,
+      "stdev_ns": 309.32309092891467,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "cli:render_profile_text",
+      "median_ns": 2135.21,
+      "min_ns": 2122.295,
+      "max_ns": 2175.205,
+      "stdev_ns": 15.410420869127337,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "cli:render_profile_markdown",
+      "median_ns": 37365.625,
+      "min_ns": 37268.96,
+      "max_ns": 37855.205,
+      "stdev_ns": 159.9003003252061,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "schema:build_assessment_schema",
+      "median_ns": 40944.16,
+      "min_ns": 38714.16,
+      "max_ns": 41550.0,
+      "stdev_ns": 760.0386517683277,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": false,
+      "detail": ""
+    },
+    {
+      "name": "synthetic:one_conversion_18_assessments",
+      "median_ns": 2442.085,
+      "min_ns": 2400.42,
+      "max_ns": 2465.625,
+      "stdev_ns": 19.284412923866277,
+      "repetitions": 11,
+      "iterations": 200,
+      "synthetic": true,
+      "detail": ""
+    },
+    {
+      "name": "synthetic:eight_conversions_18_assessments",
+      "median_ns": 18912.5,
+      "min_ns": 18684.16,
+      "max_ns": 19560.0,
+      "stdev_ns": 280.476833267919,
+      "repetitions": 11,
+      "iterations": 50,
+      "synthetic": true,
+      "detail": ""
+    }
+  ],
+  "memory": [
+    {
+      "name": "profile:one_full_run",
+      "net_retained_bytes": 4784,
+      "peak_traced_bytes": 8644,
+      "net_allocated_blocks": 56,
+      "synthetic": false
+    },
+    {
+      "name": "runner:cold_default",
+      "net_retained_bytes": 1752,
+      "peak_traced_bytes": 2832,
+      "net_allocated_blocks": 21,
+      "synthetic": false
+    },
+    {
+      "name": "profile:reused_runner:one_run",
+      "net_retained_bytes": 3416,
+      "peak_traced_bytes": 4204,
+      "net_allocated_blocks": 73,
+      "synthetic": false
+    },
+    {
+      "name": "run_case:complete_default",
+      "net_retained_bytes": 3104,
+      "peak_traced_bytes": 3344,
+      "net_allocated_blocks": 52,
+      "synthetic": false
+    },
+    {
+      "name": "assessment:from_context",
+      "net_retained_bytes": 5616,
+      "peak_traced_bytes": 6320,
+      "net_allocated_blocks": 63,
+      "synthetic": false
+    },
+    {
+      "name": "view:project:rossian",
+      "net_retained_bytes": 608,
+      "peak_traced_bytes": 736,
+      "net_allocated_blocks": 10,
+      "synthetic": false
+    },
+    {
+      "name": "assessment:from_entries",
+      "net_retained_bytes": 5860,
+      "peak_traced_bytes": 7300,
+      "net_allocated_blocks": 66,
+      "synthetic": false
+    },
+    {
+      "name": "assessment:validate_complete_document",
+      "net_retained_bytes": 1956,
+      "peak_traced_bytes": 5148,
+      "net_allocated_blocks": 30,
+      "synthetic": false
+    },
+    {
+      "name": "document:profile_complete",
+      "net_retained_bytes": 35425,
+      "peak_traced_bytes": 36073,
+      "net_allocated_blocks": 402,
+      "synthetic": false
+    },
+    {
+      "name": "document:profile_partial",
+      "net_retained_bytes": 20448,
+      "peak_traced_bytes": 20888,
+      "net_allocated_blocks": 254,
+      "synthetic": false
+    },
+    {
+      "name": "cache:create_discard_500_custom_definitions",
+      "net_retained_bytes": 860,
+      "peak_traced_bytes": 3196,
+      "net_allocated_blocks": 13,
+      "synthetic": false
+    },
+    {
+      "name": "synthetic:one_conversion_18_assessments",
+      "net_retained_bytes": 2056,
+      "peak_traced_bytes": 2056,
+      "net_allocated_blocks": 25,
+      "synthetic": true
+    },
+    {
+      "name": "synthetic:eight_conversions_18_assessments",
+      "net_retained_bytes": 320,
+      "peak_traced_bytes": 2096,
+      "net_allocated_blocks": 7,
+      "synthetic": true
+    }
+  ],
+  "future_workloads": [
+    {
+      "name": "sufficiency_analysis",
+      "status": "not_available",
+      "reason": "0.7 research. The 0.6 readiness report is not a sufficiency computation."
+    }
+  ]
+}

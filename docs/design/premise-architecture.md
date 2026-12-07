@@ -10,8 +10,9 @@ untranslated: true
 
 **Status:** approved architecture specification for Objective Morality 0.6, dated 2026-12-07 and
 incorporating the maintainer's approval corrections. The design and implementation milestones are
-complete, including the documentation and acceptance material. The dedicated performance review and
-maintainer acceptance session remain separate release gates; 0.6.0 is not published. This document
+complete, including the documentation and acceptance material. The dedicated performance review is
+complete; the maintainer's hands-on acceptance session remains the release gate. 0.6.0 is not
+published. This document
 remains the durable design record, and its earlier sections describe the 0.5 starting point rather
 than the current runtime.
 
