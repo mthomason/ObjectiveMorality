@@ -293,9 +293,9 @@ publication selector. It does not validate the production PyPI publisher itself.
 
 Trigger it from **Actions → Publish → Run workflow**, choose the release **tag** in the
 "Use workflow from" control, set `tag` to the same tag, and choose `index: testpypi`.
-The workflow rejects any dispatch whose ref is not exactly `refs/tags/<tag>`. The
-`testpypi` environment must restrict deployments to that ref, and
-`TESTPYPI_PUBLISH_ENABLED` must be `true`.
+The workflow rejects any dispatch whose ref is not exactly `refs/tags/<tag>` and rejects a
+tag whose commit is not on `main`. The `testpypi` environment must restrict deployments to
+that ref, and `TESTPYPI_PUBLISH_ENABLED` must be `true`.
 
 TestPyPI does not permit re-uploading an existing filename for a version. A rehearsal of
 0.5.0 consumes that filename on TestPyPI. Repeating a rehearsal requires a **distinct
