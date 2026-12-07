@@ -2286,10 +2286,13 @@ code.
 `engine_revision()` is cached for the process because package source does not change while a process
 runs; the function exposes `cache_clear()` for a tool that edits source in place.
 
-Measured (CPython 3.13.9 / 3.15.2): a complete profile-result document costs 37.7 / 39.2 µs; a
-partial document 14.5 / 15.4 µs; `validate_assessment_for` costs 40.2 / 39.1 µs for one engine and
-64.9 / 60.8 µs for three. The warm default profile remains 41.6 / 38.9 µs, so this milestone adds no
-evaluation-path regression. The dedicated performance review remains the release gate.
+Measured (CPython 3.13.9 / 3.15.2): a complete profile-result document costs 54.6 / 56.1 µs; a
+partial document 24.9 / 25.6 µs; `validate_assessment_for` costs 44.8 / 41.4 µs for one engine and
+66.7 / 63.9 µs for three. The complete document includes the actual assessed-premise definitions,
+consistency-check definitions, and reproduction block. Definition machine and compatibility
+signatures are cached per immutable definition. The warm default profile is 39.0 / 37.7 µs, so this
+milestone adds no evaluation-path regression. The dedicated performance review remains the release
+gate.
 
 ### 14.4 Release acceptance
 

@@ -170,27 +170,28 @@ evaluation paths are unchanged. On the recorded machine:
 
 | Workload | CPython 3.13.9 | CPython 3.15.2 |
 | --- | ---: | ---: |
-| Build a complete profile-result document | 37.7 µs | 39.2 µs |
-| Build a partial profile-result document | 14.5 µs | 15.4 µs |
-| `validate_assessment_for`, one engine | 40.2 µs | 39.1 µs |
-| `validate_assessment_for`, three engines | 64.9 µs | 60.8 µs |
-| Warm default profile, `trolley_switch` | 41.6 µs | 38.9 µs |
-| `run_case`, complete assessed case | 37.8 µs | 33.8 µs |
-| `run_case`, partial assessed case | 31.3 µs | 28.2 µs |
+| Build a complete profile-result document | 54.6 µs | 56.1 µs |
+| Build a partial profile-result document | 24.9 µs | 25.6 µs |
+| `validate_assessment_for`, one engine | 44.8 µs | 41.4 µs |
+| `validate_assessment_for`, three engines | 66.7 µs | 63.9 µs |
+| Warm default profile, `trolley_switch` | 39.0 µs | 37.7 µs |
+| `run_case`, complete assessed case | 36.9 µs | 33.5 µs |
+| `run_case`, partial assessed case | 31.8 µs | 29.4 µs |
 
-Profile-document memory: the complete document retains 27.7 KB net / 34.0 KB peak on 3.13 (27.2 /
-33.5 on 3.15); the partial document retains 13.9 KB net / 13.9 KB peak on 3.13 (13.9 / 14.0 on
-3.15). The complete document is larger because it embeds the full assessment, readiness, profile,
-premise interpretations, and verdict entries.
+Profile-document memory: the complete document retains 36.1 KB net / 36.6 KB peak on 3.13 (35.7 /
+36.4 on 3.15); the partial document retains 20.6 KB net / 20.9 KB peak on 3.13 (20.7 / 21.2 on
+3.15). The complete document embeds the full assessment, actual premise definitions, readiness,
+profile, premise interpretations, consistency-check definitions, reproduction requirements, and
+verdict entries.
 
-The document builder reuses `engine_revision()`, which is now cached for the process. Building a
-document does not re-run an evaluation. `validate_assessment_for` performs the same document
-validation as `validate_assessment_document` and then derives readiness, so its cost tracks the
-number of selected engines and entries rather than the number of unselected engines.
+The document builder reuses `engine_revision()`, which is cached for the process, and the definition
+machine and compatibility signatures are cached per immutable definition. Building a document does
+not re-run an evaluation. `validate_assessment_for` performs the same document validation as
+`validate_assessment_document` and then derives readiness, so its cost tracks the number of selected
+engines and entries rather than the number of unselected engines.
 
-The milestone 3 full-profile regression remains: the warm default profile is unchanged at about
-41.6 / 38.9 µs, and the 2× budget is still not met. The dedicated performance review remains the
-release gate.
+The milestone 3 full-profile regression remains: the warm default profile is about 39.0 / 37.7 µs,
+and the 2× budget is still not met. The dedicated performance review remains the release gate.
 
 ## Baseline files
 
