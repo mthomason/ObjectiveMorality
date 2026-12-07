@@ -1,7 +1,7 @@
 # 0.6 dedicated performance review
 
 Date: 2026-12-07  
-Measured commit: `b16df3dde32c2b5f0efe4eb5221768d9933184c9`  
+Measured commit: `72885792b8817b7cf03be611ec3613b02685a230`  
 Machine-readable baselines:
 
 - `2026-12-07-python313-performance-review.json`
@@ -27,41 +27,47 @@ therefore `18.7 µs` and `17.44 µs`.
 The environment was macOS 26.7.3 on arm64 with 10 CPUs, CPython 3.13.9 and CPython 3.15.2. Package
 version remained 0.5.0 because this engagement does not bump the version.
 
+The after values were remeasured from a clean worktree at `7288579` after the final review
+corrections. The cold row measures runner construction alone; the fresh-runner row includes the
+first evaluation and lazy plan preparation; the warm rows measure repeated evaluation on an
+existing runner. The remeasurement changed individual timings slightly but did not move the 2×
+conclusion.
+
 ## Results
 
 ### Complete profile
 
 | Workload | 3.13 before | 3.13 after | 3.15 before | 3.15 after |
 | --- | ---: | ---: | ---: | ---: |
-| Warm full profile, `trolley_switch` | 38.74 µs | **16.19 µs** | 37.43 µs | **15.74 µs** |
-| Warm full profile, `tell_a_lie` | 39.85 µs | **17.05 µs** | 38.66 µs | **16.85 µs** |
-| Cold runner construction | 41.39 µs | **2.03 µs** | 43.72 µs | **2.29 µs** |
-| Fresh runner plus one full run | 90.12 µs | **30.58 µs** | 86.92 µs | **29.39 µs** |
+| Warm full profile, `trolley_switch` | 38.74 µs | **16.70 µs** | 37.43 µs | **15.89 µs** |
+| Warm full profile, `tell_a_lie` | 39.85 µs | **17.51 µs** | 38.66 µs | **16.81 µs** |
+| Cold runner construction | 41.39 µs | **2.02 µs** | 43.72 µs | **2.24 µs** |
+| Fresh runner plus one full run, including lazy plan preparation | 90.12 µs | **32.10 µs** | 86.92 µs | **29.35 µs** |
 
 The 2× objective is met on both representative complete-profile cases on both interpreters:
-`16.19 / 15.74 µs` for `trolley_switch` and `17.05 / 16.85 µs` for `tell_a_lie`.
+`16.70 / 15.89 µs` for `trolley_switch` and `17.51 / 16.81 µs` for `tell_a_lie`.
 
 ### Selected profiles and assessed cases
 
 | Workload | 3.13 before | 3.13 after | 3.15 before | 3.15 after |
 | --- | ---: | ---: | ---: | ---: |
-| Selected single Rawlsian | 5.62 µs | **0.86 µs** | 5.09 µs | **0.76 µs** |
-| Selected three-engine profile, `tell_a_lie` | 11.51 µs | **2.44 µs** | 10.95 µs | **2.34 µs** |
-| `run_case`, complete assessed case | 36.71 µs | **16.06 µs** | 33.89 µs | **15.64 µs** |
-| `run_case`, partial assessed case | 31.07 µs | **13.78 µs** | 29.61 µs | **13.22 µs** |
+| Selected single Rawlsian | 5.62 µs | **0.89 µs** | 5.09 µs | **0.76 µs** |
+| Selected three-engine profile, `tell_a_lie` | 11.51 µs | **2.50 µs** | 10.95 µs | **2.38 µs** |
+| `run_case`, complete assessed case | 36.71 µs | **16.28 µs** | 33.89 µs | **15.50 µs** |
+| `run_case`, partial assessed case | 31.07 µs | **13.66 µs** | 29.61 µs | **13.23 µs** |
 
 ### Research adapters and replay
 
 | Workload | 3.13 before | 3.13 after | 3.15 before | 3.15 after |
 | --- | ---: | ---: | ---: | ---: |
-| Complete comparison | 206.67 µs | **80.04 µs** | 214.29 µs | **81.88 µs** |
-| Selected two-engine comparison | 150.38 µs | **109.42 µs** | 162.25 µs | **107.21 µs** |
-| Complete 41-point sweep | 6112.83 µs | **2420.00 µs** | 6027.50 µs | **2220.96 µs** |
-| Selected 41-point sweep | 3746.50 µs | **2781.62 µs** | 3563.58 µs | **2547.38 µs** |
-| Complete 14-case batch | 1415.38 µs | **373.17 µs** | 1406.50 µs | **387.29 µs** |
-| Selected 14-case batch | 1222.38 µs | **980.04 µs** | 1232.04 µs | **981.79 µs** |
-| Version-1 audit replay | 152.96 µs | **69.50 µs** | 155.42 µs | **66.96 µs** |
-| Selected version-2 audit replay | 125.58 µs | **56.08 µs** | 126.92 µs | **55.58 µs** |
+| Complete comparison | 206.67 µs | **78.96 µs** | 214.29 µs | **80.79 µs** |
+| Selected two-engine comparison | 150.38 µs | **117.21 µs** | 162.25 µs | **106.42 µs** |
+| Complete 41-point sweep | 6112.83 µs | **2421.71 µs** | 6027.50 µs | **2237.33 µs** |
+| Selected 41-point sweep | 3746.50 µs | **2756.62 µs** | 3563.58 µs | **2530.00 µs** |
+| Complete 14-case batch | 1415.38 µs | **378.58 µs** | 1406.50 µs | **383.17 µs** |
+| Selected 14-case batch | 1222.38 µs | **972.29 µs** | 1232.04 µs | **1000.67 µs** |
+| Version-1 audit replay | 152.96 µs | **68.88 µs** | 155.42 µs | **67.62 µs** |
+| Selected version-2 audit replay | 125.58 µs | **52.12 µs** | 126.92 µs | **55.46 µs** |
 
 Replay keeps the strict historical premise validation and exact `MoralContext` round trip. The
 speedup comes from cached schema construction, execution plans, and cached verdict fields, not from
@@ -80,7 +86,9 @@ The custom-definition lifetime workload creates and discards 500 distinct `Premi
 objects, computes both signatures, and retains nothing (net retained 624 B on 3.13 and 860 B on
 3.15; peak about 3 KB). The former unbounded process-wide `lru_cache` entries held each definition
 strongly. Signatures are now immutable per-instance fields, and `tests/test_execution_plan.py`
-verifies that definitions, contracts, and profiles are collectible after use.
+verifies that definitions, contracts, engines, verdict types, and profiles are collectible after
+use. The caches keyed by selected engine identities and view indexes are bounded, and only the
+finite canonical verdict classes are retained by the result-field cache.
 
 ## Where the regression came from
 
@@ -139,12 +147,15 @@ The milestone 6 profile measured about 39 µs. Profiling separated the cost:
 
 ## Correctness evidence
 
-- Full suite: 583 tests pass.
-- The complete plan is differentially checked against the generic core for every nonempty canonical
-  engine subset (`2^8 - 1 = 255`).
+- Full suite: 593 tests pass.
+- The complete plan is differentially checked against the generic core on every bundled case for
+  every nonempty canonical engine subset (`2^8 - 1 = 255`), comparing verdicts, consistency
+  messages, and consistency scope.
 - Existing differential tests against the pinned pre-migration rules continue to pass.
-- Mutation, invalid scalar, invalid collection, selection-change, registration-change, and custom
-  definition/profile collectibility tests are in `tests/test_execution_plan.py`.
+- Mutation, valid scalar subclass, invalid scalar, boolean rejection for an integer premise,
+  invalid collection, selection-change, registration-change, cache-bound, consistency-log-on-failure,
+  validate-before-execute, and custom engine/verdict/definition/profile collectibility tests are in
+  `tests/test_execution_plan.py`.
 - All versioned documents, strict/semantic audit replay, historical v0.5.0 replay, generated docs,
   and executable examples pass.
 - No philosophical rule, verdict, document version, authorization policy, or public validation rule
@@ -162,6 +173,6 @@ The milestone 6 profile measured about 39 µs. Profiling separated the cost:
   batch, and audit replay received the larger adapter gains.
 - Profile-result document construction (about 54 µs) was not the full-profile execution bottleneck
   and was not retuned in this engagement.
-- The primary 2× objective is met. On CPython 3.13, `tell_a_lie` is `17.05 µs` against `18.7 µs`; on
-  CPython 3.15 it is `16.85 µs` against `17.44 µs`. No benchmark workload or baseline definition was
+- The primary 2× objective is met. On CPython 3.13, `tell_a_lie` is `17.51 µs` against `18.7 µs`; on
+  CPython 3.15 it is `16.81 µs` against `17.44 µs`. No benchmark workload or baseline definition was
   changed to obtain this result.

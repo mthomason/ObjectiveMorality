@@ -259,10 +259,13 @@ historical evidence of the regression the review addressed.
 
 The required pre-release review is recorded in
 [`2026-12-07-performance-review.md`](2026-12-07-performance-review.md). On the recorded machine, the
-primary full-profile workload fell from 38.74 / 37.43 µs to 16.19 / 15.74 µs (CPython 3.13.9 /
+primary full-profile workload fell from 38.74 / 37.43 µs to 16.70 / 15.89 µs (CPython 3.13.9 /
 3.15.2), meeting the approved 2× objective of 18.7 / 17.44 µs. The representative `tell_a_lie` case
-fell to 17.05 / 16.85 µs. Cold runner construction fell from 41.39 / 43.72 µs to 2.03 / 2.29 µs.
-Selected single-engine execution fell from 5.62 / 5.09 µs to 0.86 / 0.76 µs.
+fell to 17.51 / 16.81 µs. Cold runner construction fell from 41.39 / 43.72 µs to 2.02 / 2.24 µs.
+Selected single-engine execution fell from 5.62 / 5.09 µs to 0.89 / 0.76 µs. The final values were
+remeasured from a clean worktree after the review corrections; the differential coverage compares
+verdicts, consistency messages, and consistency scope on every bundled case and all 255 canonical
+subsets.
 
 The review added precomputed complete-context and assessed-case plans, lazy plan construction,
 immutable default-profile sharing, adapter runner reuse, internal validation-schema caching, and
@@ -273,8 +276,8 @@ Historical baselines remain unchanged. The review baselines are:
 
 | File | Interpreter | Environment |
 | --- | --- | --- |
-| `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `b16df3d` |
-| `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `b16df3d` |
+| `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `7288579` |
+| `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `7288579` |
 
 ## Baseline files
 
@@ -294,8 +297,8 @@ Historical baselines remain unchanged. The review baselines are:
 | `2026-12-07-python315-cli-discovery.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 5 baseline |
 | `2026-12-07-python313-adapter-audit.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 6 baseline |
 | `2026-12-07-python315-adapter-audit.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 6 baseline |
-| `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `b16df3d`; performance review |
-| `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `b16df3d`; performance review |
+| `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `7288579`; performance review |
+| `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `7288579`; performance review |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded

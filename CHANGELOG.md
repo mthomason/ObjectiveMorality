@@ -360,23 +360,29 @@ and never distributed through a package index.
   plans are built lazily on first use.
 - Premise-definition compatibility and machine signatures are stored per immutable definition
   instead of in unbounded process-wide `lru_cache` entries.
-- Verdict display fields are cached per immutable enum member.
+- Verdict display fields are cached for the finite canonical verdict types; custom verdict types are
+  recomputed and are not retained process-wide.
 - Case validation reuses a read-only schema internally while `build_case_schema` still returns a
   fresh document.
 - Comparison, sweep, and batch adapters reuse canonical runners within one document instead of
   constructing a runner per side, point, or case.
+- Final review corrections preserve scalar subclass validation, current-run-only consistency
+  logging on failure, validate-before-execute ordering, and custom-engine fallback; plan and verdict
+  caches are bounded or restricted to canonical identities. Differential coverage now compares
+  verdicts, consistency messages, and consistency scope on every bundled case and all 255 canonical
+  subsets.
 
 ### Performance
 
-- Warm full-profile `trolley_switch`: 16.19 µs on CPython 3.13 and 15.74 µs on CPython 3.15, from
+- Warm full-profile `trolley_switch`: 16.70 µs on CPython 3.13 and 15.89 µs on CPython 3.15, from
   38.74 / 37.43 µs. The 2× objective (18.7 / 17.44 µs) is met on the recorded primary workload.
-- Representative `tell_a_lie`: 17.05 / 16.85 µs.
-- Selected single-engine Rawlsian: 0.86 / 0.76 µs, from 5.62 / 5.09 µs.
-- Selected three-engine profile: 2.44 / 2.34 µs, from 11.51 / 10.95 µs.
-- Complete / selected comparison: 80.04 / 109.42 µs and 81.88 / 107.21 µs.
-- Complete / selected 41-point sweep: 2.42 / 2.78 ms and 2.22 / 2.55 ms.
-- Complete / selected 14-case batch: 373.17 / 980.04 µs and 387.29 / 981.79 µs.
-- Audit replay: 69.50 / 56.08 µs and 66.96 / 55.58 µs, with strict historical premise validation
+- Representative `tell_a_lie`: 17.51 / 16.81 µs.
+- Selected single-engine Rawlsian: 0.89 / 0.76 µs, from 5.62 / 5.09 µs.
+- Selected three-engine profile: 2.50 / 2.38 µs, from 11.51 / 10.95 µs.
+- Complete / selected comparison: 78.96 / 117.21 µs and 80.79 / 106.42 µs.
+- Complete / selected 41-point sweep: 2.42 / 2.76 ms and 2.24 / 2.53 ms.
+- Complete / selected 14-case batch: 378.58 / 972.29 µs and 383.17 / 1000.67 µs.
+- Audit replay: 68.88 / 52.12 µs and 67.62 / 55.46 µs, with strict historical premise validation
   retained.
 
 ### Unchanged
