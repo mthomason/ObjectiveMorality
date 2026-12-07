@@ -92,16 +92,16 @@ path now includes view construction. On the recorded machine:
 
 | Workload | CPython 3.13.9 | CPython 3.15.2 |
 | --- | ---: | ---: |
-| Full default profile, `trolley_switch` | 21.6 µs | 19.4 µs |
-| Full default profile, `charitable_donation` | 20.5 µs | 18.2 µs |
-| Project a Rawlsian view (1 integer) | 0.30 µs | 0.29 µs |
+| Full default profile, `trolley_switch` | 22.2 µs | 19.3 µs |
+| Full default profile, `charitable_donation` | 20.7 µs | 18.2 µs |
+| Project a Rawlsian view (1 integer) | 0.32 µs | 0.29 µs |
 | Run the Rawlsian rule on a prepared view | 0.05 µs | 0.04 µs |
 | Project a Rossian view (7 leaves, collection copy) | 1.95 µs | 1.83 µs |
-| Run the Rossian rule on a prepared view | 2.24 µs | 2.35 µs |
-| Project an Ethics-of-Care view (5 leaves) | 1.48 µs | 1.30 µs |
-| Run the Ethics-of-Care rule on a prepared view | 2.31 µs | 2.12 µs |
+| Run the Rossian rule on a prepared view | 2.23 µs | 2.37 µs |
+| Project an Ethics-of-Care view (5 leaves) | 1.42 µs | 1.31 µs |
+| Run the Ethics-of-Care rule on a prepared view | 2.22 µs | 2.13 µs |
 
-The complete-context compatibility path is about 2.2–2.7× the milestone 1 profile time (9.6 µs on
+The complete-context compatibility path is about 2.2–2.8× the milestone 1 profile time (9.6 µs on
 3.13 and 8.7 µs on 3.15 for `trolley_switch`). The cost is the per-engine typed projection: the
 rules themselves still execute in nanoseconds to a few microseconds. `run_engines` calls
 `evaluate` for each of the eight engines in this milestone, so shared leaves are validated and
