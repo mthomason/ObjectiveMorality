@@ -155,10 +155,20 @@ is outside the input type's expressive range.
 | SEP "John Rawls" | Inspected; secondary |
 | Rousseau, *The Social Contract* (`books/Rousseau-Social-Contract.txt`) | Inspected; primary |
 | Hobbes, *Leviathan* (`books/Hobbes-Leviathan.txt`, Gutenberg #3207) | Inspected; primary |
-| Scanlon, *What We Owe to Each Other* (1998) | **Absent**; SEP only |
-| Gauthier, *Morals by Agreement* | **Absent**; SEP only |
+| Scanlon, *What We Owe to Each Other* (1998) | **Absent at the time of the audit**; acquired complete on 2026-12-07 |
+| Gauthier, *Morals by Agreement* | **Absent at the time of the audit**; acquired complete on 2026-12-07 |
 
-**Established:** the 1982 paper and Hobbes are now primary sources; Scanlon's 1998 book is still
-absent, so the 1998 formulation is known only through the SEP. **Preliminary:** reading the book
-could refine, but probably not reverse, the finding that the engine implements neither
-contractualism nor contractarianism.
+**Established at the time of the audit:** the 1982 paper and Hobbes were primary sources;
+Scanlon's 1998 book was absent, so the 1998 formulation was known only through the SEP.
+**Preliminary:** reading the book could refine, but probably not reverse, the finding that the
+engine implements neither contractualism nor contractarianism.
+
+> **Library update (2026-12-07).** Scanlon's *What We Owe to Each Other* (Belknap/Harvard,
+> 1998) and Gauthier's *Morals by Agreement* (Clarendon, 1986) are now held complete, together
+> with open-access work on contractualism and aggregation. The specific passages inspected are
+> Scanlon's formula at p. 153 and the structure of contractualism at ch. 5, pp. 189–196, and
+> Gauthier's overview at ch. 1 (local pp. 13–16) with the bargaining, constrained-maximization,
+> and initial-position discussions in chs. 5–7. The audit's finding is unchanged: the engine's
+> breach/trust test is neither Scanlonian reasonable rejection nor Gauthierian constrained
+> maximization. The books were acquired after the audit and were not used in it. See the
+> [bibliography](/research/bibliography/).

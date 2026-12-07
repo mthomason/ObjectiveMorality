@@ -18,6 +18,16 @@ review, not academic peer review.
 > secondary. **Held and Tronto are still absent** (only secondary citations), so the
 > institutional and political dimensions of care are not grounded in primary texts. This audit is
 > stronger on the relational core than before, but not comprehensive.
+>
+> **Library update (2026-12-07).** The four book-length sources — Gilligan, *In a Different
+> Voice*; Noddings, *Caring*; Held, *The Ethics of Care*; and Tronto, *Moral Boundaries* — remain
+> purchase-only and were not acquired. Legitimate open substitutes were acquired: Gilligan's
+> 1977 article in the 2024 *Harvard Educational Review* reprint (personal-use copy, reprint
+> pp. 65–66 / original pp. 491–492); a three-page Held extract, "Caring and the Social
+> Contract," in Cologni's *CARE: From Periphery to Centre* (2020), pp. 35–37; Tronto 2017 on
+> boundaries and institutions (CC BY) and Tronto 2024 in conversation (CC BY); and Noddings's
+> 2019 interviews (CC BY-NC-ND). These articles, extracts, and interviews do not replace the
+> books, and the audit's gap is unchanged. See the [bibliography](/research/bibliography/).
 
 ## 1. Literature-supported claims
 

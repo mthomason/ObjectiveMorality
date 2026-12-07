@@ -162,15 +162,72 @@ Adding more traditions (Divine Command, Existentialist, Buddhist) is on the road
 suggests a sequence rather than a veto: adding traditions before documenting the current reading
 and its gaps multiplies the same category errors. The higher-value next steps are the ones below.
 
+**Preliminary classification (2026-12-07).** This is an orientation judgment from the expanded
+library and the new SEP entries, not a result of new engine experiments, and it is not a roadmap
+commitment. The distinctions matter more than the labels.
+
+| Candidate | Preliminary classification | Why |
+| --- | --- | --- |
+| Divine command / natural law | Plausible engine after an authority-and-law premise model | It can be stated as rule- and authority-based premises, but the Euthyphro dilemma and the natural-law account of practical reason must be represented, not assumed. |
+| Confucian ethics | Plausible engine, but relational premises are required | Roles, *li*, cultivation, and relational obligation do not fit a single-agent consequence/duty schema; the existing relationship premises are a start, not a model. |
+| Mohism | Plausible comparative engine | Impartial concern (*jian ai*) and collective benefit give a distinctive consequentialist alternative to the Utilitarian engine. |
+| Stoicism | Plausible engine, with a virtue/agency premise model | The dichotomy of control, *oikeiosis*, and rational agency are representable, but the school is internally diverse. |
+| Buddhist ethics | Supporting research first; an engine only after tradition-specific work | Intention, non-harm, compassion, and cultivation are central, but Theravada, Mahayana, and Vajrayana accounts differ; there is no single algorithm. |
+| Hindu and Jain ethics | Supporting research first | Duty, attachment, *ahimsa*, and karma are substantive, but the traditions are internally diverse and the primary-text coverage is uneven. |
+| Existentialist ethics | Supporting research, not a decision procedure | Freedom, authenticity, bad faith, and ambiguity are diagnostic concepts; existentialism does not supply a standardized verdict rule. |
+| Nietzschean revaluation | Already an engine, but the current one is a proxy | The audit's finding stands; richer reactive psychology and perspectival output need a different representation. |
+| Ubuntu / African relational ethics | Plausible engine, but requires a communal-personhood model | Relational personhood and communal obligation are not individual utility or duty premises; the literature is internally diverse. |
+| Pragmatism | Supporting research | It offers a method of inquiry and experimentalism, not a settled normative decision procedure. |
+| Rights-based ethics | Supporting research / shared abstraction | Hohfeldian incidents (claim, liberty, power, immunity) could become a premise vocabulary; it is not a separate tradition with one verdict rule. |
+| Discourse ethics | Supporting research | The ideal speech situation and universalization are procedural; they inform premise justification, not a per-action classifier. |
+| Republican and communitarian ethics | Supporting research | Non-domination, civic virtue, and the common good are diagnostic and institutional; they do not reduce to one action-level rule. |
+| Moral particularism | Methodological constraint, not an engine | It challenges fixed weights and general rules; it should inform how the engine reports context-sensitivity, not add another score. |
+| Moral uncertainty and pluralism | Shared abstraction | Credences, intertheoretic comparison, and incommensurability affect verdict semantics across engines; they are not a tradition. |
+| Double effect, omissions, supererogation | Shared premise and verdict distinctions | They cut across engines and should shape premise types and the permission/obligation distinction. |
+
+The practical conclusion is the same as before: a new engine should ship with an audit-shaped
+docstring, a stated representation, and tests, and it should not be added merely to increase the
+count of traditions.
+
 ## 8. Library gaps and unresolved questions
 
-See the [Bibliography](/research/bibliography/) for the full list. The consequential gaps:
+See the [Bibliography](/research/bibliography/) for the full list. The consequential gaps as
+recorded before the 2026-12-07 expansion:
 
 - No critical edition or PDF of Kant's *Groundwork* or Aristotle's *Nicomachean Ethics*.
 - No Gilligan, Held, or Tronto care-ethics text; Noddings is present only as a 2012 article.
 - *A Theory of Justice* (an excerpt), Rawls 1985, and Scanlon 1982 are now present; still absent
   are Scanlon's *What We Owe to Each Other* and Gauthier.
 - No Moore or Hume read; no ETHICS dataset locally.
+
+**Library update (2026-12-07).** A bounded acquisition pass changed several availability
+statements without changing any finding above:
+
+- The **ETHICS dataset** is now held and verified byte-for-byte against the Berkeley
+  distribution; its code is MIT and its dataset licensing remains unresolved. The
+  construct-validity critique stands, and archive inspection adds a cross-split duplication
+  caveat. See [The ETHICS benchmark](/research/prior-art/ethics-benchmark/).
+- **Scanlon's *What We Owe to Each Other* (1998) and Gauthier's *Morals by Agreement* (1986)**
+  are now complete private holdings. The contractualist audit's conclusion — that the engine
+  implements neither Scanlonian contractualism nor Gauthierian contractarianism — is unchanged.
+- **Kant and Aristotle pagination.** Pluhar's *Critique of Practical Reason* (Hackett, 2002)
+  supplies marginal Academy pagination, and Bartlett and Collins's *Nicomachean Ethics* prints
+  Bekker numbers. The original audits did not use either. A critical *Groundwork* with Academy
+  pagination and a scholarly Bentham remain absent.
+- **Ross.** A complete 1930 scan of *The Right and the Good* is held, but its licensing and
+  provenance are unresolved (Columbia University microfilm; UK copyright to 2041; US URAA status
+  not established). The 2002 partial scan remains the inspected source. *The Foundations of
+  Ethics* (1939) remains purchase-only.
+- **Care ethics.** The four book-length sources (Gilligan, Noddings's *Caring*, Held, Tronto)
+  remain purchase-only. Legitimate open substitutes were acquired: Gilligan's 1977 article in
+  the 2024 *Harvard Educational Review* reprint, a three-page Held extract on care and the
+  social contract, Tronto 2017 and 2024, and Noddings's 2019 interviews. They do not replace
+  the books, and the audit's care-ethics gap is unchanged.
+- **Rawls.** The full 1971 book, *Political Liberalism*, and *Justice as Fairness: A Restatement*
+  remain purchase-only; the 1958, 1971-excerpt, and 1985 materials are unchanged.
+- **Prospective traditions and computational research** were added to the bibliography, together
+  with 37 new SEP orientation entries. They are research material, not commitments to implement
+  a tradition or an architecture.
 
 Unresolved scholarly questions are recorded at the end of each tradition audit.
 

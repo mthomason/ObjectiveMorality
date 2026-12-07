@@ -153,3 +153,10 @@ rev. 3 September 2025, `references/rawls.html`, §§4.1, 4.3, 4.6 (secondary).
 **Not inspected:** the rest of *A Theory of Justice* (the excerpt is pp. 3–23),
 *Political Liberalism* (1993), *The Law of Peoples* (1999), and *Justice as Fairness: A
 Restatement* (2001).
+
+> **Library update (2026-12-07).** The 1958 article, the 1971 excerpt, and the 1985 paper
+> remain the inspected Rawls sources. The full 1971 book, *Political Liberalism*, and
+> *Justice as Fairness: A Restatement* were not acquired; they remain purchase-only. The
+> bibliographic distinction between the 1958 article, the 1971 book, the 1985 article,
+> *Political Liberalism*, and the 2001 restatement is recorded on the
+> [bibliography](/research/bibliography/). No finding in this audit changed.

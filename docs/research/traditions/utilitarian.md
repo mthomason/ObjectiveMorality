@@ -143,3 +143,12 @@ audit; it is inspected elsewhere in the workstream).
 
 **Secondary:** SEP *Consequentialism*, *The History of Utilitarianism*, and *Henry Sidgwick*
 (HTML snapshots in `OMResearch/references/`). These do not establish comprehensiveness.
+
+> **Library update (2026-12-07).** A public-domain 1823 Pickering edition of Bentham, in two
+> volumes and with the original pagination, is now held; it supersedes the unpaginated World
+> Public Library reprint for citation. The Burns and Hart scholarly edition remains
+> purchase-only. Open-access work on act versus rule utilitarianism, well-being, and aggregation
+> was added where legitimate, and the ETHICS archive was acquired and inspected. ETHICS supplies
+> scenarios and labels, not explicit utility premises, so it does not close the engine's
+> measurement gap. No finding in this audit changed. See the
+> [bibliography](/research/bibliography/).

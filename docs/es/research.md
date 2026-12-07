@@ -81,6 +81,10 @@ La colección en inglés ha pasado por una revisión crítica asistida por IA (v
 y repetición de las pruebas); esto **no es una revisión por pares académica**, y los hallazgos
 marcados como «preliminares» siguen siendo el juicio de este trabajo.
 
-La biblioteca de investigación vive en `~/Projects/OMResearch/`, separada de este repositorio
-y no se distribuye con el paquete. Este proyecto no copia ningún texto de terceros: cita y
-enlaza, no reproduce.
+La expansión de la biblioteca del 2026-12-07 añadió fuentes primarias, material de
+investigación computacional y 37 entradas de orientación de la SEP al catálogo en inglés, con el
+estado, la licencia y la disponibilidad de cada elemento; no cambió ninguna conclusión sobre los
+motores. La biblioteca
+de investigación vive en `~/Projects/OMResearch/`, separada de este repositorio y no se
+distribuye con el paquete. Este proyecto no copia ningún texto de terceros: cita y enlaza, no
+reproduce.
