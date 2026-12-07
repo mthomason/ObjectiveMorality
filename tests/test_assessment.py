@@ -289,6 +289,32 @@ def test_all_bundled_cases_round_trip() -> None:
 		assert load_assessment_document(document).entries == case.entries, name
 
 
+def test_provenance_round_trips_for_all_assessment_kinds() -> None:
+	case = AssessedCase.from_entries(
+		"provenance",
+		{
+			"cooperative_outcome.societal_trust_change": Assessment.constrained(
+				IntegerRange(maximum=-1), source=AssessmentSource.CONVERTED
+			),
+			"duty_assessment.duties_upheld": Assessment.inapplicable(
+				"No Rossian duty framing.", source=AssessmentSource.CONVERTED
+			),
+		},
+	)
+	document = assessment_document_from_case(case)
+	assert document["premises"]["cooperative_outcome.societal_trust_change"]["source"] == (
+		"converted"
+	)
+	assert document["premises"]["duty_assessment.duties_upheld"]["source"] == "converted"
+	loaded = load_assessment_document(document)
+	assert loaded.entries == case.entries
+
+
+def test_from_context_validates_the_label() -> None:
+	with pytest.raises(TypeError, match="label"):
+		AssessedCase.from_context(MoralContext(), label=1)  # type: ignore[arg-type]
+
+
 def test_document_round_trip_preserves_values_and_source() -> None:
 	original = AssessedCase.from_context(load_bundled_case("trolley_fat_man"), label="fat")
 	document = assessment_document_from_case(original)

@@ -417,6 +417,65 @@ def test_profile_types_validate_and_freeze_direct_construction() -> None:
 		ProfileContract(("alpha",), (engine,), (outside,))
 
 
+def test_profile_contract_rejects_inconsistent_composition() -> None:
+	engines = (
+		builtin_engine_contract("rawlsian"),
+		builtin_engine_contract("contractualist"),
+	)
+	profile = compose_engine_contracts(engines)
+	assert ProfileContract(profile.engine_ids, profile.engines, profile.premises) == profile
+
+	with pytest.raises(ValueError, match="premises"):
+		ProfileContract(profile.engine_ids, profile.engines, profile.premises[:-1])
+
+	extraneous = ProfilePremise(
+		premise_definition("consequences.net_utility"),
+		("rawlsian",),
+		{"rawlsian": "Not in this profile."},
+	)
+	with pytest.raises(ValueError, match="premises"):
+		ProfileContract(profile.engine_ids, profile.engines, profile.premises + (extraneous,))
+
+	shared = profile.premises[0]
+	wrong_required_by = replace(
+		shared,
+		required_by=(shared.required_by[0],),
+		interpretations={shared.required_by[0]: shared.interpretations[shared.required_by[0]]},
+	)
+	with pytest.raises(ValueError, match="premises"):
+		ProfileContract(
+			profile.engine_ids,
+			profile.engines,
+			(wrong_required_by,) + profile.premises[1:],
+		)
+
+	interpretations = dict(shared.interpretations)
+	interpretations[shared.required_by[0]] = "A different reading."
+	wrong_interpretation = replace(shared, interpretations=interpretations)
+	with pytest.raises(ValueError, match="premises"):
+		ProfileContract(
+			profile.engine_ids,
+			profile.engines,
+			(wrong_interpretation,) + profile.premises[1:],
+		)
+
+	incompatible = replace(shared, definition=replace(shared.definition, version="2"))
+	with pytest.raises(ValueError, match="premises"):
+		ProfileContract(
+			profile.engine_ids,
+			profile.engines,
+			(incompatible,) + profile.premises[1:],
+		)
+
+
+def test_value_set_membership_respects_value_types() -> None:
+	assert not ValueSet((1,)).allows(True)
+	assert not ValueSet((True,)).allows(1)
+	assert not ValueSet((1,)).intersects(ValueSet((True,)))
+	assert ValueSet((1,)).allows(1)
+	assert ValueSet((True,)).allows(True)
+
+
 def test_premise_interpretations_are_read_only() -> None:
 	profile = compose_engine_contracts(builtin_engine_contracts())
 	interpretations = profile.premises[0].interpretations

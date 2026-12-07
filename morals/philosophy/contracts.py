@@ -415,7 +415,7 @@ class ValueSet(PremiseConstraint):
 			_value_signature(value)
 
 	def allows(self, value: Any) -> bool:
-		return any(value == candidate for candidate in self.values)
+		return any(_same_value(value, candidate) for candidate in self.values)
 
 	def intersects(self, other: PremiseConstraint) -> bool:
 		if isinstance(other, ValueSet):
@@ -443,6 +443,11 @@ class ValueSet(PremiseConstraint):
 			"kind": "value_set",
 			"values": [value_type.to_json_value(value) for value in self.values],
 		}
+
+
+def _same_value(left: Any, right: Any) -> bool:
+	"""Compare values without conflating booleans and integers."""
+	return type(left) is type(right) and left == right
 
 
 def _max_bound(first: Optional[int], second: Optional[int]) -> Optional[int]:
@@ -766,6 +771,28 @@ class ProfileContract:
 					f"Premise {premise.definition.key!r} is required by an engine "
 					"outside the profile"
 				)
+		composed_engine_ids, composed_premises = _compose_premises(self.engines)
+		if composed_engine_ids != self.engine_ids:
+			raise ValueError("engine_ids do not match the supplied engine order")
+		if not _premises_agree(self.premises, composed_premises):
+			raise ValueError(
+				"Profile premises do not match the engines' bindings, required_by "
+				"sets, interpretations, or declared definitions"
+			)
+
+	@classmethod
+	def _from_composed(
+		cls,
+		engine_ids: tuple[str, ...],
+		engines: tuple[EngineContract, ...],
+		premises: tuple[ProfilePremise, ...],
+	) -> "ProfileContract":
+		"""Build a profile already checked by ``_compose_premises``."""
+		profile = object.__new__(cls)
+		object.__setattr__(profile, "engine_ids", engine_ids)
+		object.__setattr__(profile, "engines", engines)
+		object.__setattr__(profile, "premises", premises)
+		return profile
 
 	def to_dict(self) -> dict[str, Any]:
 		"""Return the versioned profile manifest."""
@@ -793,15 +820,10 @@ class ProfileContract:
 		}
 
 
-def compose_engine_contracts(contracts: Sequence[EngineContract]) -> ProfileContract:
-	"""Compose engine contracts into one profile manifest.
-
-	The input order is the caller's profile order; callers should pass canonical
-	registry order. Definitions are deduplicated by key. Two contracts for the
-	same key must agree on every machine-checkable compatibility field and on
-	the declared ``semantics_id``; otherwise composition raises
-	:class:`PremiseContractConflict`.
-	"""
+def _compose_premises(
+	contracts: Sequence[EngineContract],
+) -> tuple[tuple[str, ...], tuple[ProfilePremise, ...]]:
+	"""Compose engine bindings into engine IDs and deduplicated premises."""
 	if not contracts:
 		raise ValueError("A profile needs at least one engine contract.")
 	engine_ids: list[str] = []
@@ -853,11 +875,41 @@ def compose_engine_contracts(contracts: Sequence[EngineContract]) -> ProfileCont
 		)
 		for key in order_by_key
 	)
-	return ProfileContract(
-		engine_ids=tuple(engine_ids),
-		engines=tuple(contracts),
-		premises=premises,
-	)
+	return tuple(engine_ids), premises
+
+
+def compose_engine_contracts(contracts: Sequence[EngineContract]) -> ProfileContract:
+	"""Compose engine contracts into one validated profile manifest.
+
+	The input order is the caller's profile order; callers should pass canonical
+	registry order. Definitions are deduplicated by key. Two contracts for the
+	same key must agree on every machine-checkable compatibility field and on
+	the declared ``semantics_id``; otherwise composition raises
+	:class:`PremiseContractConflict`.
+	"""
+	engine_ids, premises = _compose_premises(contracts)
+	return ProfileContract._from_composed(engine_ids, tuple(contracts), premises)
+
+
+def _premises_agree(left: tuple[ProfilePremise, ...], right: tuple[ProfilePremise, ...]) -> bool:
+	"""Return whether supplied premises match a freshly composed profile."""
+	if len(left) != len(right):
+		return False
+	for supplied, composed in zip(left, right):
+		if supplied.definition.key != composed.definition.key:
+			return False
+		if (
+			supplied.definition.compatibility_signature()
+			!= composed.definition.compatibility_signature()
+		):
+			return False
+		if supplied.definition.semantic_signature() != composed.definition.semantic_signature():
+			return False
+		if supplied.required_by != composed.required_by:
+			return False
+		if dict(supplied.interpretations) != dict(composed.interpretations):
+			return False
+	return True
 
 
 def _differing_signature_fields(

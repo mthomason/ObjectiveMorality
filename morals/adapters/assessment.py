@@ -125,7 +125,10 @@ def _constrained_entry_schema(definition: PremiseDefinition) -> Optional[dict[st
 		"type": "object",
 		"additionalProperties": False,
 		"required": ["constraint"],
-		"properties": {"constraint": constraint_schema},
+		"properties": {
+			"constraint": constraint_schema,
+			"source": {"type": "string", "enum": list(SourceList)},
+		},
 	}
 
 
@@ -136,6 +139,7 @@ def _inapplicable_entry_schema() -> dict[str, Any]:
 		"required": ["inapplicable"],
 		"properties": {
 			"inapplicable": {"type": "string", "minLength": 1},
+			"source": {"type": "string", "enum": list(SourceList)},
 		},
 	}
 
@@ -270,11 +274,12 @@ def _load_unchecked(
 				raise ValueError(f"{key}: {error}") from error
 		elif form == "constraint":
 			try:
+				source = AssessmentSource(entry.get("source", "supplied"))
 				constraint = _constraint_from_document(definition, entry["constraint"])
 				errors = definition.validate_constraint(constraint, key)
 				if errors:
 					raise ValueError("; ".join(errors))
-				entries[key] = Assessment.constrained(constraint)
+				entries[key] = Assessment.constrained(constraint, source=source)
 			except (TypeError, ValueError) as error:
 				raise ValueError(f"{key}: {error}") from error
 		else:
@@ -282,7 +287,8 @@ def _load_unchecked(
 			if not isinstance(reason, str):
 				raise TypeError(f"inapplicable reason for {key!r} must be a string")
 			try:
-				entries[key] = Assessment.inapplicable(reason)
+				source = AssessmentSource(entry.get("source", "supplied"))
+				entries[key] = Assessment.inapplicable(reason, source=source)
 			except (TypeError, ValueError) as error:
 				raise ValueError(f"{key}: {error}") from error
 	return AssessedCase._from_validated(label, entries, definition_map)
@@ -306,17 +312,13 @@ def _load_with_validation(
 def load_assessment_document(
 	data: Any,
 	definitions: Optional[Sequence[PremiseDefinition] | Mapping[str, PremiseDefinition]] = None,
-	validate: bool = True,
 ) -> AssessedCase:
-	"""Load an assessment document into an :class:`AssessedCase`.
+	"""Load a validated assessment document into an :class:`AssessedCase`.
 
-	With ``validate=True`` (the default), the schema and runtime checks run
-	first and every error is raised together. ``validate=False`` is for the
-	validator's internal round-trip; callers should use the default.
+	The schema and runtime checks run first and every error is raised
+	together. There is no public unchecked loader.
 	"""
 	definition_map = definition_mapping(definitions)
-	if not validate:
-		return _load_unchecked(data, definition_map)
 	case, errors = _load_with_validation(data, definition_map)
 	if errors:
 		raise ValueError("; ".join(errors))

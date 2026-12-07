@@ -58,6 +58,10 @@ not zero, false, or neutral, and no default is substituted. A supplied key is on
 - `Assessment.inapplicable("reason")` — the premise does not apply. An engine that requires it is
   undetermined in a later milestone; 0.6 does not guess.
 
+Every form carries an optional `source`: `AssessmentSource.SUPPLIED` is the default, and
+`AssessmentSource.CONVERTED` marks a value derived from a complete `MoralContext`. The assessment
+document records either value, so provenance survives a save and load.
+
 A constraint must have at least one admissible value within the definition's domain. An empty
 `ValueSet`, an inverted `IntegerRange`, or a constraint that only allows values outside the domain is
 invalid input, not an undetermined assessment.

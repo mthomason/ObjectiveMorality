@@ -99,6 +99,11 @@ def test_empty_premises_is_valid_because_unknown_is_allowed() -> None:
 	assert loaded.label == ""
 
 
+def test_public_loader_rejects_a_bad_family_identity() -> None:
+	with pytest.raises(ValueError):
+		load_assessment_document({"format": "wrong", "version": "1", "premises": {}})
+
+
 def test_unknown_keys_and_bad_family_identity_are_rejected() -> None:
 	assert validate_assessment_document(_document({"not.a.premise": {"value": 1}}))
 	assert validate_assessment_document({"format": "wrong", "version": "1", "premises": {}})
@@ -204,19 +209,18 @@ def test_build_assessment_schema_returns_a_mutable_copy() -> None:
 	assert build_assessment_schema()["title"] == "Objective Morality assessment"
 
 
-def test_loader_rejects_multiple_entry_forms_without_schema() -> None:
-	with pytest.raises(ValueError, match="exactly one"):
-		load_assessment_document(
-			_document(
-				{
-					"consequences.net_utility": {
-						"value": 1,
-						"inapplicable": "Also not applicable.",
-					}
-				}
-			),
-			validate=False,
-		)
+def test_conflicting_entry_forms_are_rejected() -> None:
+	document = _document(
+		{
+			"consequences.net_utility": {
+				"value": 1,
+				"inapplicable": "Also not applicable.",
+			}
+		}
+	)
+	assert validate_assessment_document(document)
+	with pytest.raises(ValueError):
+		load_assessment_document(document)
 
 
 def test_domain_intersection_is_a_runtime_check() -> None:
@@ -298,12 +302,11 @@ def test_custom_definitions_are_included_without_global_mutation() -> None:
 	assert "test.score" not in build_assessment_schema()["properties"]["premises"]["properties"]
 
 
-def test_inapplicable_reason_must_be_a_string_even_without_schema() -> None:
-	with pytest.raises(TypeError, match="string"):
-		load_assessment_document(
-			_document({"consequences.net_utility": {"inapplicable": 1}}),
-			validate=False,
-		)
+def test_inapplicable_reason_must_be_a_string() -> None:
+	document = _document({"consequences.net_utility": {"inapplicable": 1}})
+	assert validate_assessment_document(document)
+	with pytest.raises(ValueError):
+		load_assessment_document(document)
 
 
 def test_source_is_preserved() -> None:

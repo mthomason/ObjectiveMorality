@@ -228,6 +228,8 @@ class AssessedCase:
 		"""
 		if not isinstance(context, MoralContext):
 			raise TypeError("context must be a MoralContext")
+		if not isinstance(label, str):
+			raise TypeError("label must be a string")
 		definition_map = definition_mapping(definitions)
 		custom_definitions = definitions is not None
 		document = context.to_dict()
@@ -273,8 +275,12 @@ class AssessedCase:
 				if constraint is None:  # Defensive.
 					raise ValueError(f"Constrained assessment for {key!r} has no constraint")
 				entry = {"constraint": constraint.to_document(definition.value_type)}
+				if assessment.source is not AssessmentSource.SUPPLIED:
+					entry["source"] = assessment.source.value
 			else:
 				entry = {"inapplicable": assessment.reason}
+				if assessment.source is not AssessmentSource.SUPPLIED:
+					entry["source"] = assessment.source.value
 			premises[key] = entry
 		return {
 			"format": ASSESSMENT_FORMAT,
