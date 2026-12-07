@@ -233,7 +233,8 @@ python3 -m morals run --case trolley_switch
 
 Also compare the published files' SHA-256 digests with `SHA256SUMS` from the GitHub
 Release. Confirm the PyPI file page shows the MIT license and the expected Python
-requirement.
+requirement. Then update the **Publication status** paragraph in `CHANGELOG.md` so it no
+longer says the release is pending, and commit that documentation change on `main`.
 
 ### 8. TestPyPI rehearsals (optional, explicitly authorized)
 
@@ -264,12 +265,15 @@ deleting a TestPyPI release frees the filename for reuse.
 - Ordinary pull requests and branch pushes receive `contents: read` only. Fork pull requests
   never receive `id-token` or `attestations` permissions.
 - Provenance attestation is limited to tag pushes and manual release builds.
-- GitHub Release creation uses `contents: write` and nothing else.
+- GitHub Release creation uses `contents: write` plus `actions: read` for artifact
+  retrieval.
 - PyPI and TestPyPI publication use `id-token: write` and the matching protected
-  environment; no long-lived credentials are stored.
+  environment; no long-lived credentials are stored. `actions: read` retrieves the
+  artifacts, and the PyPI job also has `contents: read` only so it can recover expired
+  artifacts from the GitHub Release.
 - Repository-controlled code is executed only in the unprivileged `build` and
-  `runtime-check` jobs. The publishing jobs only download artifacts, verify checksums, and
-  call the publishing action.
+  `runtime-check` jobs. The publishing jobs download artifacts (or recover them from the
+  GitHub Release), verify checksums, and call the publishing action.
 
 ## Failure recovery
 
