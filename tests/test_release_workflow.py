@@ -96,7 +96,10 @@ def test_pypi_publication_requires_an_approved_tag_push_and_environment() -> Non
 	assert "github-release" in job["needs"]
 	assert job["environment"]["name"] == "pypi"
 	assert job["permissions"]["id-token"] == "write"
-	assert "contents" not in job["permissions"]
+	assert job["permissions"]["contents"] == "read"
+	assert job["permissions"].get("contents") != "write"
+	names = [step.get("name") for step in job["steps"]]
+	assert "Recover expired artifacts from the GitHub Release" in names
 
 
 def test_testpypi_is_a_separate_manual_authorization() -> None:

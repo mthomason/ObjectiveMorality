@@ -275,10 +275,11 @@ deleting a TestPyPI release frees the filename for reuse.
 
 **A failed PyPI publication.** Do not delete or re-push the release tag. Re-run only the
 failed `pypi-publish` job from the same workflow run; it re-downloads the original
-artifacts and verifies their checksums. If the run's artifacts have expired, download the
-original wheel and sdist **from the GitHub Release** — those are the verified artifacts —
-verify them against the release's `SHA256SUMS`, and publish those files. Rebuilding is a
-last resort and produces a new verification, not the original artifacts.
+artifacts and verifies their checksums. If the run's artifacts have expired, the job
+automatically recovers the verified wheel, sdist, and `SHA256SUMS` from the GitHub Release
+created earlier in the same release, then verifies the checksums before publishing.
+Rebuilding is a last resort and produces a new verification, not the original artifacts;
+do not publish rebuilt files if the GitHub Release assets are available.
 
 **Partial publication.** PyPI rejects an existing filename, so never try to replace a
 published file. Compare the published files' digests with `SHA256SUMS`; if the existing
