@@ -690,12 +690,17 @@ composes the profile once, evaluates each point with a fresh assessed case, keep
 swept premise even when no selected engine reads it, and adds one `consistency_scope` that
 describes the complete-case points. `batch` uses profile-result documents for its per-case
 results, computes distributions and agreement only over the selected engines, and marks
-`agreement_scope` as `"selected_profile"`. A one-engine profile sets `single_engine` to `true`;
-its "unanimous" counts are not evidence of cross-tradition agreement.
+`agreement_scope` as `"selected_profile"`. A one-engine profile sets `single_engine` to `true`,
+`cross_tradition_agreement_applicable` to `false`, `agreement_scope` to
+`"not_applicable_single_engine"`, and reports no unanimity or core-grouping statistics; its individual
+verdict and core distributions remain. Those fields make the limitation machine-readable rather than
+leaving a one-engine "unanimous" count to be misread as cross-tradition agreement.
 
 A selected engine that is undetermined is recorded with status `"undetermined"`, excluded from
 the distributions, and counted separately in `summary.undetermined`; it is never counted as
-`NEUTRAL`. An input or evaluation failure keeps its errors as in version 1. The CLI exits 1 if a
+`NEUTRAL`. An input, conversion, premise-validation, or arithmetic failure is isolated to its case and keeps
+its errors as in version 1; an invalid case does not discard unrelated valid results. An engine
+verdict-contract failure is treated as an implementation error and propagates. The CLI exits 1 if a
 batch has an error or an undetermined case. Without `--engine`, all three adapters keep the
 version-1 shape, including the eight-engine batch result document.
 
@@ -848,10 +853,16 @@ A default audit record keeps the version-1 shape: no `schema_version` and no `pr
 A record built with `build_audit_record(..., engine_ids=[...])` is a version-2 selected-profile
 record. It adds `schema_version` `"2"` and a `profile` block with the selected engine IDs and each
 engine's display name, contract version, implementation ID, canonical flag, and revision coverage.
-Replay selects exactly the recorded profile; if an engine is no longer available it raises a
-specific error rather than falling back to the canonical eight. The provider's release policy is
+Replay selects exactly the recorded profile and validates every required version-2 metadata field.
+If an engine is no longer registered, recorded a custom implementation, or recorded an implementation
+identity that does not match the registered one, replay raises an unsupported-record error rather
+than substituting the canonical implementation. A changed contract version alone is ordinary
+metadata drift: the same recorded implementation is still present, so semantic matching may accept it
+when the verdicts, decision, profile, and policy agree. Recorded premises are validated with the
+strict case validator and must round-trip exactly through `MoralContext`, so unknown keys, missing
+required or optional fields, or wrong types cannot be filled in by context defaults. The provider's release policy is
 unchanged: selection changes which verdicts are recorded, not `decide_release`, and version-1
-records retain their original shape. A version-1 record does not carry contract identities, so that comparison is not applicable to it; its verdicts, package version, revision, policy, decision, and default profile are still checked.
+records retain their original shape. A version-1 record does not carry contract identities, revision-scope/authentication metadata, or a premise-contract version, so those comparisons are not applicable to it; its verdicts, package version, revision, policy, decision, and default profile are still checked. Genuine version-1 records keep their original shape and remain replayable.
 
 The engine revision is a SHA-256 digest over every module that can change a verdict:
 all of `morals/philosophy/` plus `morals/adapters/serialization.py`. Provider policy,

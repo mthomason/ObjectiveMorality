@@ -1443,11 +1443,22 @@ The report distinguishes four outcomes:
 - **Semantic mismatch:** a verdict, the decision, the recorded profile, or the policy version
   differs. This fails in both modes.
 - **Invalid or unsupported record:** the file cannot be parsed, the schema is invalid, or the
-  recorded profile names an engine or contract unavailable in the current registry. This fails with
+  recorded profile names an engine or implementation unavailable in the current registry. This fails with
   a specific error; it is never reported as a match.
 
 A strict match is not cryptographic authentication of the historical record. Replay never rewrites
-a stored record. The JSON report exposes `strict_match`, `semantic_match`, `metadata_match`, and the
+a stored record. A selected-profile record must contain every required version-2 metadata field with
+its exact type: `engine.revision_scope`, `engine.revision_authentication`,
+`engine.premise_contract_version`, `profile.engine_ids`, and each engine's `revision_covered`.
+Missing or mistyped identity fields are rejected instead of defaulting to current values.
+
+Contract-version drift and implementation availability are distinct. A changed contract version with
+the same recorded canonical implementation ID is metadata drift and may be a semantic match. An
+unregistered engine ID, a recorded custom implementation, or a different implementation ID is an
+unavailable implementation: replay fails as unsupported and never substitutes the canonical
+implementation. Recorded premises are validated with the strict case validator and must round-trip exactly through
+`MoralContext` before conversion; permissive context defaults cannot turn a malformed record into a
+valid assessment. The JSON report exposes `strict_match`, `semantic_match`, `metadata_match`, and the
 field-level differences. A migration test asserts that a 0.5 record's verdicts match while its
 metadata does not.
 
@@ -2341,8 +2352,12 @@ shared in `morals/adapters/selection.py`; it is adapter infrastructure, not an e
 The comparison composes one runner and evaluates both sides under it. The sweep composes one
 runner, builds a fresh `AssessedCase` for every point, and records one consistency scope because
 every point is complete. The batch composes one runner and embeds a profile-result document per
-evaluated case. Selected distributions and agreement use only selected engines; a one-engine
-profile is marked as such. An undetermined decision is recorded separately and excluded from
+evaluated case. Selected distributions use only selected engines. Cross-tradition agreement is
+computed only for a multi-engine profile; a one-engine profile sets
+`cross_tradition_agreement_applicable` to false, uses `not_applicable_single_engine`, and reports no
+unanimity or core-grouping statistics while keeping its individual distributions. Expected
+conversion, premise-validation, and arithmetic failures are isolated per case; an engine
+verdict-contract failure propagates. An undetermined decision is recorded separately and excluded from
 distributions. The explicitly swept premise is always evaluated, even when no selected engine
 reads it.
 
@@ -2353,14 +2368,22 @@ verifies that the supplied verdicts are exactly the selected engines' verdicts. 
 `decide_release`: the record is still built from complete premises and the caller's existing
 decision.
 
-Replay resolves exactly the recorded profile; a missing engine raises instead of falling back to
-the default eight. `ReplayReport` exposes verdict, decision, profile, contract-identity, package,
-revision, policy, metadata, semantic, and strict comparisons plus `metadata_drift`. `all_match`
-remains the strict conjunction. `morals replay` stays strict by default; `--allow-semantic-match`
+Replay resolves exactly the recorded profile; a missing engine, a recorded custom implementation, or
+a different implementation ID raises an unsupported-record error instead of falling back to the
+default eight or a canonical substitute. Contract-version drift with the same implementation ID is
+metadata drift. Version-2 parsing requires every selected-profile metadata field with its exact type,
+and replay validates the recorded premises with the strict case validator before conversion.
+`ReplayReport` exposes verdict, decision, profile, contract-identity, revision-metadata,
+premise-contract, package, revision, policy, metadata, semantic, and strict comparisons plus
+`metadata_drift`. `all_match` remains the strict conjunction. `morals replay` stays strict by default; `--allow-semantic-match`
 accepts only a semantic match with metadata drift and prints a warning to standard error. Version-1
 records do not carry contract identities, so that check is not applicable for them; their verdicts,
 package version, revision, and policy are still compared. Invalid and unsupported records fail with
-a specific error.
+a specific error. Migration tests preserve the actual v0.5.0 audit record from tag `v0.5.0`
+(`tests/fixtures/report_audit_v0.5.0.json`, SHA-256
+`5e41712d290bf46edadb21870d465aab0d81ee2d6adbecac05651645c48b4ba5`) unchanged, verify that strict
+replay fails on historical metadata, that its verdicts and decision reproduce, and that the
+semantic opt-in succeeds with a warning while semantic mismatches still fail.
 
 ### 14.4 Release acceptance
 

@@ -283,6 +283,24 @@ and never distributed through a package index.
 - The provider's release policy is unchanged: selection changes which verdicts an audit records,
   not `decide_release`, and audit records remain complete-case.
 
+### Corrected after review
+
+- Version-2 audit parsing requires `revision_scope`, `revision_authentication`,
+  `premise_contract_version`, `profile.engine_ids`, and each engine's `revision_covered` with exact
+  types. Missing or malformed fields are rejected instead of defaulting to current values.
+- Replay distinguishes contract-version drift from an unavailable implementation. An unregistered
+  engine, a recorded custom implementation, or a different implementation ID is unsupported and is
+  never replaced with the canonical implementation. Only contract-version drift is metadata drift.
+- Replay validates recorded premises with the strict case validator before conversion, so malformed
+  inputs cannot become valid through permissive context defaults.
+- A single-engine version-2 batch sets `cross_tradition_agreement_applicable` to `false`, uses
+  `not_applicable_single_engine`, and reports no unanimity or grouping statistics while preserving
+  its individual verdict and core distributions.
+- Batch conversion and premise-validation errors are isolated per case in both the default and
+  selected paths. Engine verdict-contract failures are not swallowed.
+- Migration tests use the actual v0.5.0 audit fixture from tag `v0.5.0`, pinned by SHA-256, and
+  verify strict failure, semantic reproduction, the opt-in warning, and semantic mismatch failure.
+
 ### Unchanged
 
 - The eight engine rules and all bundled verdicts. Version-1 comparison, sweep, batch, result,

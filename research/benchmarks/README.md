@@ -228,25 +228,27 @@ machine:
 
 | Workload | CPython 3.13.9 | CPython 3.15.2 |
 | --- | ---: | ---: |
-| Compare, complete eight-engine path | 231.1 µs | 215.9 µs |
-| Compare, selected two engines | 178.0 µs | 162.0 µs |
-| Sweep, 41 points, complete eight-engine path | 6432.5 µs | 6048.5 µs |
-| Sweep, 41 points, selected Utilitarian | 3859.7 µs | 3610.9 µs |
-| Batch, 14 public cases, complete path | 1421.8 µs | 1408.3 µs |
-| Batch, 14 public cases, selected two engines | 1194.6 µs | 1241.7 µs |
-| Replay a version-1 audit record | 111.1 µs | 109.3 µs |
-| Replay a version-2 selected audit record | 78.3 µs | 79.3 µs |
-| Warm default profile, `trolley_switch` | 40.4 µs | 36.5 µs |
+| Compare, complete eight-engine path | 206.7 µs | 214.3 µs |
+| Compare, selected two engines | 150.4 µs | 162.3 µs |
+| Sweep, 41 points, complete eight-engine path | 6112.8 µs | 6027.5 µs |
+| Sweep, 41 points, selected Utilitarian | 3746.5 µs | 3563.6 µs |
+| Batch, 14 public cases, complete path | 1415.4 µs | 1406.5 µs |
+| Batch, 14 public cases, selected two engines | 1222.4 µs | 1232.0 µs |
+| Replay a version-1 audit record | 153.0 µs | 155.4 µs |
+| Replay a version-2 selected audit record | 125.6 µs | 126.9 µs |
+| Warm default profile, `trolley_switch` | 38.7 µs | 37.4 µs |
 
 The complete comparison keeps its version-1 behavior of constructing a fresh default runner for
 each side. The selected comparison composes one runner and evaluates both sides under it, which is
 why it is faster despite adding profile and consistency-scope metadata. The selected sweep and batch
 likewise compose the profile once; the sweep's remaining cost is dominated by building and
 evaluating 41 assessed cases. The version-2 audit replay is faster than the version-1 replay because
-it selects two engines rather than all eight.
+it selects two engines rather than all eight. Replay now validates the recorded premises with the
+strict case validator before conversion; this raises replay cost by roughly 45 µs on the recorded
+machine, but prevents permissive context defaults from accepting malformed historical premises.
 
 These are adapter-level measurements, not a change to the engine core. The warm default profile is
-still about 40.4 / 36.5 µs, so the 2× budget remains unmet and the dedicated performance review
+still about 38.7 / 37.4 µs, so the 2× budget remains unmet and the dedicated performance review
 remains the release gate. The definition-signature cache lifetime and memory review is still
 required. The new adapter workloads are not separate memory measurements; the existing profile,
 document, and assessment memory figures are unchanged in this milestone.

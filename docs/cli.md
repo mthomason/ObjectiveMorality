@@ -203,7 +203,7 @@ The report lists each case with its status. An invalid or unreadable case is rec
 - How many cases were unanimous (all selected cores equal) and how many were not.
 - For each case, how the selected engines grouped by core value, including every tied plurality. The report does not pick a winner or label one group "agreement."
 
-With `--engine`, the JSON `schema_version` becomes `"2"` and each case embeds a profile-result document. Distributions and agreement use only the selected engines. A one-engine profile is marked `single_engine: true`; its "unanimous" counts are not evidence of cross-tradition agreement. An undetermined selected engine is recorded and counted separately, never as `NEUTRAL`. Without `--engine`, the version-1 eight-engine shape is unchanged.
+With `--engine`, the JSON `schema_version` becomes `"2"` and each case embeds a profile-result document. Distributions and agreement use only the selected engines. A one-engine profile sets `single_engine: true`, `cross_tradition_agreement_applicable: false`, and `agreement_scope: "not_applicable_single_engine"`; it reports individual verdict and core distributions but no unanimity or grouping statistics. An undetermined selected engine is recorded and counted separately, never as `NEUTRAL`. A malformed case is isolated to its own entry and does not discard other results. Without `--engine`, the version-1 eight-engine shape is unchanged.
 
 Agreement is a count over these cases, not a measure of correctness, and not a statistical frequency.
 
