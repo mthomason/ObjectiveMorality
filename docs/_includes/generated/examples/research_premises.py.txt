@@ -215,15 +215,11 @@ def decision_depth(
 	return best
 
 
-def print_runner_subset_limitation() -> None:
-	"""Show that a custom engine subset currently fails the consistency checks."""
+def print_runner_subset() -> None:
+	"""Show that a one-engine profile runs without the old KeyError."""
 	runner = MoralEngineRunner({"Kantian": KantianEngine()})
-	try:
-		runner.run_engines("probe", MoralContext())
-	except KeyError as error:
-		print("A one-engine runner raises KeyError:", error)
-	else:
-		print("A one-engine runner completed without error.")
+	results = runner.run_engines("probe", MoralContext())
+	print("A one-engine runner completed with:", ", ".join(results))
 
 
 def print_identity() -> None:
@@ -262,8 +258,8 @@ def main() -> None:
 	for name, result in runner.run_engines("default", MoralContext()).items():
 		print(f"  {name:16} {result['value_str']}")
 	print()
-	print("Engine-subset limitation (MoralEngineRunner):")
-	print_runner_subset_limitation()
+	print("Engine subset (MoralEngineRunner):")
+	print_runner_subset()
 
 
 if __name__ == "__main__":

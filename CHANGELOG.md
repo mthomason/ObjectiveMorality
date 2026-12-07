@@ -97,6 +97,50 @@ and never distributed through a package index.
   implement engine selection, native assessed-case execution, or sufficiency, and it does not bump
   the package version.
 
+## Unreleased — 0.6 engine selection core
+
+### Added
+
+- An immutable default engine registry with canonical registration descriptors, stable engine IDs,
+  display names, implementation IDs, and per-runner engine instances.
+- `MoralEngineRunner.select`, which accepts IDs or exact display names, deduplicates repeats,
+  preserves registry order, and validates atomically. Empty, unknown, ambiguous, duplicate, and
+  contract-conflicting selections are rejected.
+- `MoralEngineRunner.run_case` and `ProfileResult` with status-aware `EngineDecision` values.
+  Undetermined decisions carry the missing, constrained, or inapplicable premise keys; no verdict is
+  invented. `run_engines` is now a complete-case adapter over the same core.
+- A lightweight `CompleteContextCase` source that reads, validates, and freezes only the leaves an
+  evaluation needs, caches them for that evaluation, and is rebuilt for every run.
+- Scoped consistency checks with declared engine and premise dependencies, structured
+  `ConsistencyScope`, `ConsistencyNote`, and `SkippedCheck` records, and checked premises exposed
+  through the case source.
+- Status-aware public names: `EngineRegistration`, `DEFAULT_ENGINE_REGISTRY`,
+  `default_engine_registrations`, `EngineDecision`, `DecisionStatus`, `ProfileResult`,
+  `ConsistencyNote`, `ConsistencyScope`, `SkippedCheck`, `Readiness`, and the selection error
+  classes.
+
+### Changed
+
+- A one-engine or other strict subset now runs without the old consistency-check `KeyError`. Checks
+  whose engines are not selected are recorded as skipped.
+- The Rossian uncertainty check counts only the eight canonical engines, ignores custom extras, and
+  describes its result as an observation rather than proof of consensus.
+- `consistency_log` is replaced at the start of each evaluation. Findings no longer accumulate
+  across cases run through one runner.
+- Complete-case evaluation validates and freezes every leaf it reads, so a mutated nested collection
+  in a frozen `MoralContext` raises a premise-specific error instead of entering a rule. A new
+  snapshot is taken for each run; changed context values are observed on the next run.
+- Custom engines that declare a contract must implement `evaluate_case`; legacy engines that
+  implement only `evaluate` are adapted conservatively over all 18 complete-case leaves. A custom
+  engine cannot reuse a canonical ID or display name.
+
+### Unchanged
+
+- The eight engine rules, verdicts, bundled cases, complete-case input and result formats, existing
+  CLI commands, comparison/sweep/batch documents, and guardrail behavior. This milestone does not
+  add the profile result document, new CLI commands, sufficiency, or adaptive acquisition, and it
+  does not bump the package version.
+
 ## 0.5.0 — first formal release
 
 ### Release

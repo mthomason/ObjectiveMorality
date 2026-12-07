@@ -69,9 +69,11 @@ a philosophy student.
 - `morals/philosophy/premises.py` — input enums and frozen dataclasses.
 - `morals/philosophy/premise_views.py` — the typed premise view each engine reads.
 - `morals/philosophy/values.py` — verdict types and the `GOOD`/`BAD`/`NEUTRAL` mapping.
-- `morals/philosophy/engine.py` — `EngineResult` and the `MoralEngine` abstraction.
+- `morals/philosophy/engine.py` — `EngineResult`, `EngineDecision`, and the `MoralEngine` abstraction.
+- `morals/philosophy/registry.py` — immutable default registry and selection identities.
+- `morals/philosophy/consistency.py` — scoped consistency checks and skip records.
 - `morals/philosophy/traditions/` — one engine per ethical tradition.
-- `morals/philosophy/runner.py` — runs the eight engines, consistency checks.
+- `morals/philosophy/runner.py` — selection state and the single evaluation core.
 - `morals/application/guardrail.py` — authorization policy, audit record, replay.
 - `morals/adapters/serialization.py` — JSON save/load manager.
 - `morals/adapters/schema.py` — JSON Schema for a case input, `build_case_template`, and `validate_case`.

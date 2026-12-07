@@ -122,7 +122,9 @@ Most tradition audits end with open questions; the highest-value ones are:
 - Which missing capabilities (maxims, distributions, causal structure, credences) are worth the
   representational cost, and in what order?
 - Should the runner support a strict engine subset, and how should its consistency checks degrade
-  when a default engine is absent?
+  when a default engine is absent? Milestone 3 answers the execution question with scoped checks
+  and recorded skip reasons; which cross-tradition comparisons remain philosophically meaningful
+  is still open.
 
 ---
 

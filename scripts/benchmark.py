@@ -306,6 +306,28 @@ def _profile_workload(context: MoralContext, name: str) -> Callable[[], object]:
 	return run
 
 
+def _reused_profile_workload(
+	runner: MoralEngineRunner, context: MoralContext, name: str
+) -> Callable[[], object]:
+	"""Return a zero-argument evaluation on an existing runner."""
+
+	def run() -> object:
+		return runner.run_engines(name, context)
+
+	return run
+
+
+def _run_case_workload(
+	runner: MoralEngineRunner, case: AssessedCase, name: str
+) -> Callable[[], object]:
+	"""Return a zero-argument status-aware evaluation of an assessed case."""
+
+	def run() -> object:
+		return runner.run_case(name, case)
+
+	return run
+
+
 def _synthetic_assessments(count: int = 18) -> list[SyntheticAssessment]:
 	return [SyntheticAssessment("EXACT", index) for index in range(count)]
 
@@ -429,42 +451,96 @@ def _timings(repetitions: int) -> list[Timing]:
 			)
 		)
 
+	timings.extend(
+		[
+			measure("runner:cold_default", lambda: MoralEngineRunner(), repetitions, 50),
+			measure(
+				"runner:cold_single_rawlsian",
+				lambda: MoralEngineRunner(select=["rawlsian"]),
+				repetitions,
+				50,
+			),
+		]
+	)
+	selection_runner = MoralEngineRunner()
+	timings.append(
+		measure(
+			"runner:select_single_rawlsian",
+			lambda: selection_runner.select(["rawlsian"]),
+			repetitions,
+			100,
+		)
+	)
+
 	reused = MoralEngineRunner()
-	# This context triggers the Utilitarian-Rawlsian tension, so the reused
-	# runner's consistency log grows unless it is cleared.
-	cleared_context = MoralContext(
+	for case_name in REPRESENTATIVE_CASES:
+		timings.append(
+			measure(
+				f"profile:reused_runner:{case_name}",
+				_reused_profile_workload(reused, contexts[case_name], case_name),
+				repetitions,
+				100,
+			)
+		)
+
+	# This context triggers the Utilitarian-Rawlsian tension. The runner now
+	# replaces its log at the start of every run, so the detail stays constant.
+	log_context = MoralContext(
 		action_description="Took a private benefit while eroding public trust.",
 		consequences=Consequences(net_flourishing=10, net_utility=10),
 		cooperative_outcome=CooperativeOutcome(stable=True, societal_trust_change=-1),
 	)
-
-	def reused_cleared() -> object:
-		reused.consistency_log.clear()
-		return reused.run_engines("log_probe", cleared_context)
-
-	cleared = measure(
-		"profile:reused_runner:log_cleared",
-		reused_cleared,
+	log_runner = MoralEngineRunner()
+	scoped_log = measure(
+		"profile:reused_runner:scoped_log",
+		lambda: log_runner.run_engines("log_probe", log_context),
 		repetitions,
 		100,
 	)
 	timings.append(
 		replace(
-			cleared,
-			detail=f"log entries after measurement: {len(reused.consistency_log)}",
+			scoped_log,
+			detail=f"log entries after measurement: {len(log_runner.consistency_log)}",
 		)
 	)
-	accumulating = measure(
-		"profile:reused_runner:log_accumulating",
-		lambda: reused.run_engines("log_probe", cleared_context),
-		repetitions,
-		100,
-	)
+
+	single_runner = MoralEngineRunner(select=["rawlsian"])
 	timings.append(
-		replace(
-			accumulating,
-			detail=f"log entries after measurement: {len(reused.consistency_log)}",
+		measure(
+			"profile:selected_single_rawlsian:mass_surveillance",
+			_reused_profile_workload(
+				single_runner, contexts["mass_surveillance"], "mass_surveillance"
+			),
+			repetitions,
+			500,
 		)
+	)
+	three_runner = MoralEngineRunner(select=["kantian", "contractualist", "rawlsian"])
+	timings.append(
+		measure(
+			"profile:selected_three:tell_a_lie",
+			_reused_profile_workload(three_runner, contexts["tell_a_lie"], "tell_a_lie"),
+			repetitions,
+			200,
+		)
+	)
+
+	complete_case = AssessedCase.from_context(primary, label="trolley_switch")
+	timings.extend(
+		[
+			measure(
+				"run_case:complete_default",
+				_run_case_workload(reused, complete_case, "trolley_switch"),
+				repetitions,
+				100,
+			),
+			measure(
+				"run_case:partial_default",
+				_run_case_workload(reused, _partial_case(), "partial"),
+				repetitions,
+				200,
+			),
+		]
 	)
 
 	partial_case = _partial_case()
@@ -582,11 +658,22 @@ def _timings(repetitions: int) -> list[Timing]:
 
 def _memory() -> list[Memory]:
 	context = load_bundled_case("trolley_switch")
-	complete_document = assessment_document_from_case(AssessedCase.from_context(context))
+	complete_case = AssessedCase.from_context(context)
+	complete_document = assessment_document_from_case(complete_case)
+	reused = MoralEngineRunner()
 	return [
 		measure_memory(
 			"profile:one_full_run",
 			lambda: MoralEngineRunner().run_engines("trolley_switch", context),
+		),
+		measure_memory("runner:cold_default", lambda: MoralEngineRunner()),
+		measure_memory(
+			"profile:reused_runner:one_run",
+			lambda: reused.run_engines("trolley_switch", context),
+		),
+		measure_memory(
+			"run_case:complete_default",
+			lambda: reused.run_case("trolley_switch", complete_case),
 		),
 		measure_memory(
 			"assessment:from_context",
@@ -618,19 +705,9 @@ def _future_workloads() -> list[dict[str, str]]:
 	"""Name the architectural workloads this baseline cannot measure yet."""
 	return [
 		{
-			"name": "native_assessed_case_evaluation",
+			"name": "partial_assessment_document",
 			"status": "not_available",
-			"reason": "Native evaluation arrives in 0.6 milestone 3.",
-		},
-		{
-			"name": "selected_profile_execution",
-			"status": "not_available",
-			"reason": "Selected profiles arrive in 0.6 milestone 3.",
-		},
-		{
-			"name": "partial_profile_execution",
-			"status": "not_available",
-			"reason": "Partial assessment documents reach the runner in 0.6 milestone 4.",
+			"reason": "Assessment document parsing and the profile result document arrive in milestone 4.",
 		},
 	]
 

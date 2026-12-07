@@ -696,6 +696,7 @@ class EngineContract:
 	_projection_steps: tuple[tuple[tuple[str, ...], PremiseDefinition], ...] = field(
 		init=False, repr=False, compare=False
 	)
+	_uses_builtin_definitions: bool = field(init=False, repr=False, compare=False)
 
 	def __post_init__(self) -> None:
 		if not isinstance(self.engine_id, str) or not self.engine_id.strip():
@@ -730,6 +731,14 @@ class EngineContract:
 			"_projection_steps",
 			tuple(
 				(tuple(binding.definition.key.split(".")), binding.definition)
+				for binding in self.bindings
+			),
+		)
+		object.__setattr__(
+			self,
+			"_uses_builtin_definitions",
+			all(
+				PREMISE_DEFINITIONS.get(binding.definition.key) is binding.definition
 				for binding in self.bindings
 			),
 		)
@@ -818,6 +827,11 @@ class EngineContract:
 					raise ValueError(f"{key}: value is outside the premise's admissible domain")
 			values.append(frozen)
 		return premise_type(*values)
+
+	@property
+	def uses_builtin_definitions(self) -> bool:
+		"""Return whether every binding uses the canonical definition object."""
+		return self._uses_builtin_definitions
 
 	@property
 	def may_read(self) -> tuple[PremiseDefinition, ...]:

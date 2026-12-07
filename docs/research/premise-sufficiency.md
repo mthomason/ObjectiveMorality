@@ -222,11 +222,11 @@ audits show the gap concretely.
 
 - **Engine selection** determines the acquisition problem: the union of the selected engines'
   leaves is the computational premise set. Selecting one engine should not require assessing the
-  others' premises. **But the current runner does not support a strict subset**: its constructor
-  accepts a custom engine dictionary, yet `_perform_consistency_checks` unconditionally reads
-  several default engine names, so a one-engine runner raises `KeyError: 'Contractualist'` (the
-  probe reproduces this). Engine selection is a future implementation task, not a configuration
-  change.
+  others' premises. At the time of this analysis the runner did not support a strict subset: its
+  constructor accepted a custom engine dictionary, yet `_perform_consistency_checks`
+  unconditionally read several default engine names, so a one-engine runner raised
+  `KeyError: 'Contractualist'` (the probe reproduced this). Milestone 3 resolves this with
+  `select`, `run_case`, and scoped consistency checks.
 - **Conditional acquisition** can stop early: ask a leaf that can still change the verdict and
   re-check sufficiency after each answer. Choosing the *best* next question is a separate,
   expected-information problem (above), not the minimax depth.
@@ -239,8 +239,11 @@ audits show the gap concretely.
 
 **Milestone 1 update (2026-12-07).** `PREMISE_DEFINITIONS`, the engine contracts,
 `compose_engine_contracts`, `AssessedCase`, and the assessment document now exist as public APIs.
-The runner still evaluates all eight engines from `MoralContext`, so the subset limitation and the
-lack of native partial evaluation remain as described. The research results on this page are about
+The runner still evaluated all eight engines from `MoralContext` in that milestone.
+
+**Milestone 3 update (2026-12-07).** The runner now selects profiles, evaluates an `AssessedCase`
+through `run_case`, and records scoped consistency checks. Partial premises produce determined or
+undetermined decisions instead of fabricated verdicts. The research results on this page are about
 the implemented rules and are unchanged.
 
 See [Agents and MCP](/research/agents-mcp/) for the workflow and the separation of

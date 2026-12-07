@@ -182,8 +182,9 @@ directed relationship relation (care), and degrees of duty (Ross).
 ## Future implementation tasks (not done in this workstream)
 
 - **Engine selection.** `MoralEngineRunner` accepts a custom engine dictionary, but its consistency
-  checks read default engine names, so a one-engine runner raises `KeyError: 'Contractualist'`.
-  Selecting a subset needs a guard in the consistency checks and tests for partial profiles.
+  checks read default engine names, so at the time of this analysis a one-engine runner raised
+  `KeyError: 'Contractualist'`. Resolved in 0.6 milestone 3: `select`, `run_case`, and scoped
+  checks now run a subset and record unavailable checks as skipped.
 - **Requirements manifest and partial-premise input.** A public, versioned declaration of the
   leaves each engine reads, and an input type distinguishing assessed, defaulted, and unknown.
 - **Sufficiency layer.** A public function reporting which verdicts a partial premise set

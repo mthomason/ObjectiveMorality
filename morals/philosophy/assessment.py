@@ -13,10 +13,13 @@ assessment status. No default is substituted for a missing premise.
 from dataclasses import dataclass, replace
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Mapping, Optional, Protocol, Sequence
 
 from .contracts import (
+	PREMISE_DEFINITIONS,
+	EngineContract,
 	PremiseConstraint,
+	PremiseContractConflict,
 	PremiseDefinition,
 	definition_mapping,
 )
@@ -124,6 +127,89 @@ def _trusted_exact(value: Any, source: AssessmentSource) -> Assessment:
 	object.__setattr__(assessment, "reason", None)
 	object.__setattr__(assessment, "source", source)
 	return assessment
+
+
+@dataclass(frozen=True)
+class Readiness:
+	"""Whether one engine's required premises are all exact."""
+
+	ready: bool
+	missing: tuple[str, ...] = ()
+	constrained: tuple[str, ...] = ()
+	inapplicable: tuple[str, ...] = ()
+
+	def __post_init__(self) -> None:
+		if not isinstance(self.ready, bool):
+			raise TypeError("ready must be a boolean")
+		for name in ("missing", "constrained", "inapplicable"):
+			value = getattr(self, name)
+			if not isinstance(value, tuple) or not all(isinstance(key, str) for key in value):
+				raise TypeError(f"{name} must be a tuple of premise keys")
+		if self.ready != (not self.missing and not self.constrained and not self.inapplicable):
+			raise ValueError("ready must be true exactly when no premise is missing or non-exact")
+
+
+class PremisesNotReady(ValueError):
+	"""An engine's required premises are not all exact."""
+
+	def __init__(self, readiness: Readiness) -> None:
+		self.readiness = readiness
+		parts: list[str] = []
+		if readiness.missing:
+			parts.append(f"missing: {list(readiness.missing)}")
+		if readiness.constrained:
+			parts.append(f"constrained: {list(readiness.constrained)}")
+		if readiness.inapplicable:
+			parts.append(f"inapplicable: {list(readiness.inapplicable)}")
+		super().__init__("Premises are not ready; " + "; ".join(parts))
+
+
+class PremiseCase(Protocol):
+	"""A case source the evaluation core can read."""
+
+	@property
+	def label(self) -> str:
+		"""The case label used in consistency messages."""
+
+	@property
+	def definitions(self) -> Mapping[str, PremiseDefinition]:
+		"""The definitions this source can supply."""
+
+	def validate_contract(self, contract: EngineContract) -> None:
+		"""Raise if the contract's definitions disagree with this case."""
+
+	def readiness(self, contract: EngineContract) -> Readiness:
+		"""Return whether the contract's required premises are exact."""
+
+	def premise_values(
+		self, contract: EngineContract
+	) -> tuple[Optional[tuple[Any, ...]], Readiness]:
+		"""Return the contract's exact values in binding order, or readiness."""
+
+	def exact_value(self, key: str) -> Any:
+		"""Return an exact premise value, or raise if it is not exact."""
+
+	def has_exact(self, key: str) -> bool:
+		"""Return whether the premise is present and exact."""
+
+	def to_context(self) -> MoralContext:
+		"""Build a complete context, or raise if any leaf is not exact."""
+
+
+def _definition_conflict_fields(
+	left: PremiseDefinition, right: PremiseDefinition
+) -> tuple[str, ...]:
+	"""Return machine fields whose values disagree between two definitions."""
+	fields: list[str] = []
+	names = ("key", "version", "value_type", "domain_constraint", "owner")
+	for name, left_value, right_value in zip(
+		names, left.compatibility_signature(), right.compatibility_signature()
+	):
+		if left_value != right_value:
+			fields.append(name)
+	if left.semantic_signature() != right.semantic_signature():
+		fields.append("semantics_id")
+	return tuple(fields)
 
 
 @dataclass(frozen=True)
@@ -259,6 +345,106 @@ class AssessedCase:
 		"""Return the supplied keys in the case's insertion order."""
 		return tuple(self.entries)
 
+	def validate_contract(self, contract: EngineContract) -> None:
+		"""Raise if this case's definitions disagree with the contract.
+
+		Matching premise keys alone are not enough: a custom definition with
+		the same key but a different version, value type, domain, owner, or
+		semantics is a different premise.
+		"""
+		if not isinstance(contract, EngineContract):
+			raise TypeError("contract must be an EngineContract")
+		_validate_contract_definitions(self.definitions, contract)
+
+	def readiness(self, contract: EngineContract) -> Readiness:
+		"""Return whether the contract's required premises are all exact.
+
+		Call :meth:`validate_contract` separately when the contract may not
+		share this case's definitions; the evaluation core does so once per
+		selected engine.
+		"""
+		missing: list[str] = []
+		constrained: list[str] = []
+		inapplicable: list[str] = []
+		for binding in contract.bindings:
+			key = binding.definition.key
+			assessment = self.entries.get(key)
+			if assessment is None:
+				missing.append(key)
+			elif assessment.kind is AssessmentKind.CONSTRAINED:
+				constrained.append(key)
+			elif assessment.kind is AssessmentKind.INAPPLICABLE:
+				inapplicable.append(key)
+		return Readiness(
+			not missing and not constrained and not inapplicable,
+			tuple(missing),
+			tuple(constrained),
+			tuple(inapplicable),
+		)
+
+	def premise_values(
+		self, contract: EngineContract
+	) -> tuple[Optional[tuple[Any, ...]], Readiness]:
+		"""Return the contract's exact values in binding order, or readiness."""
+		missing: list[str] = []
+		constrained: list[str] = []
+		inapplicable: list[str] = []
+		values: list[Any] = []
+		for binding in contract.bindings:
+			key = binding.definition.key
+			assessment = self.entries.get(key)
+			if assessment is None:
+				missing.append(key)
+			elif assessment.kind is AssessmentKind.CONSTRAINED:
+				constrained.append(key)
+			elif assessment.kind is AssessmentKind.INAPPLICABLE:
+				inapplicable.append(key)
+			else:
+				values.append(assessment.value)
+		readiness = Readiness(
+			not missing and not constrained and not inapplicable,
+			tuple(missing),
+			tuple(constrained),
+			tuple(inapplicable),
+		)
+		return (tuple(values) if readiness.ready else None), readiness
+
+	def exact_value(self, key: str) -> Any:
+		"""Return an exact premise value, or raise if it is not exact."""
+		assessment = self.entries.get(key)
+		if assessment is None:
+			raise KeyError(f"Premise {key!r} is unknown")
+		if assessment.kind is not AssessmentKind.EXACT:
+			raise ValueError(f"Premise {key!r} is {assessment.kind.value}, not exact")
+		return assessment.value
+
+	def has_exact(self, key: str) -> bool:
+		"""Return whether the premise is present and exact."""
+		assessment = self.entries.get(key)
+		return assessment is not None and assessment.kind is AssessmentKind.EXACT
+
+	def to_context(self) -> MoralContext:
+		"""Build a complete context, refusing if any v1 leaf is not exact."""
+		missing: list[str] = []
+		constrained: list[str] = []
+		inapplicable: list[str] = []
+		values: dict[str, Any] = {}
+		for key in PREMISE_DEFINITIONS:
+			assessment = self.entries.get(key)
+			if assessment is None:
+				missing.append(key)
+			elif assessment.kind is AssessmentKind.CONSTRAINED:
+				constrained.append(key)
+			elif assessment.kind is AssessmentKind.INAPPLICABLE:
+				inapplicable.append(key)
+			else:
+				values[key] = assessment.value
+		if missing or constrained or inapplicable:
+			raise PremisesNotReady(
+				Readiness(False, tuple(missing), tuple(constrained), tuple(inapplicable))
+			)
+		return MoralContext.from_dict(_context_document(values))
+
 	def to_document(self) -> dict[str, Any]:
 		"""Return the versioned assessment document."""
 		premises: dict[str, Any] = {}
@@ -290,6 +476,178 @@ class AssessedCase:
 		}
 
 
+def _set_path(document: dict[str, Any], key: str, value: Any) -> None:
+	"""Set one dotted path in a nested document."""
+	current = document
+	segments = key.split(".")
+	for segment in segments[:-1]:
+		next_level = current.get(segment)
+		if not isinstance(next_level, dict):
+			next_level = {}
+			current[segment] = next_level
+		current = next_level
+	current[segments[-1]] = value
+
+
+def _context_document(values: Mapping[str, Any]) -> dict[str, Any]:
+	"""Convert exact v1 premise values to a complete-case document."""
+	document: dict[str, Any] = {}
+	for key, definition in PREMISE_DEFINITIONS.items():
+		_set_path(document, key, definition.value_type.to_json_value(values[key]))
+	return document
+
+
+def _validate_contract_definitions(
+	definitions: Mapping[str, PremiseDefinition], contract: EngineContract
+) -> None:
+	"""Raise when a case's definitions disagree with a contract's bindings."""
+	if definitions is PREMISE_DEFINITIONS and contract.uses_builtin_definitions:
+		return
+	for binding in contract.bindings:
+		key = binding.definition.key
+		case_definition = definitions.get(key)
+		if case_definition is None or case_definition is binding.definition:
+			continue
+		fields = _definition_conflict_fields(case_definition, binding.definition)
+		if fields:
+			raise PremiseContractConflict(key, (contract.engine_id,), fields)
+
+
+_PREMISE_READERS = {
+	key: (tuple(key.split(".")), definition.value_type.freeze)
+	for key, definition in PREMISE_DEFINITIONS.items()
+}
+
+
+class CompleteContextCase:
+	"""A lightweight, validated snapshot of a complete ``MoralContext``.
+
+	The source reads only the leaves an evaluation asks for, validates each
+	against its premise definition, freezes collections, and caches the frozen
+	value for the rest of this evaluation. A new source is built for each run,
+	so a later change to the original context is observed and no stale case
+	data is reused. The snapshot also isolates an evaluation from a context
+	collection mutated during that evaluation.
+	"""
+
+	def __init__(self, context: MoralContext, label: str) -> None:
+		if not isinstance(context, MoralContext):
+			raise TypeError("context must be a MoralContext")
+		if not isinstance(label, str):
+			raise TypeError("label must be a string")
+		self.label = label
+		self.definitions: Mapping[str, PremiseDefinition] = PREMISE_DEFINITIONS
+		self._context = context
+		self._values: dict[str, Any] = {}
+
+	def _read(self, key: str) -> Any:
+		"""Read, validate, and cache one premise; assume a cache miss."""
+		segments, freeze = _PREMISE_READERS[key]
+		raw: Any = self._context
+		try:
+			for segment in segments:
+				raw = getattr(raw, segment)
+		except AttributeError:
+			raise KeyError(f"Complete context has no premise {key!r}") from None
+		try:
+			frozen = freeze(raw)
+		except TypeError as error:
+			raise ValueError(f"{key}: {error}") from None
+		self._values[key] = frozen
+		return frozen
+
+	def validate_contract(self, contract: EngineContract) -> None:
+		"""Raise if a contract's definitions disagree with the built-ins."""
+		if not isinstance(contract, EngineContract):
+			raise TypeError("contract must be an EngineContract")
+		_validate_contract_definitions(self.definitions, contract)
+
+	def readiness(self, contract: EngineContract) -> Readiness:
+		"""Return which required premise keys this context cannot supply.
+
+		Call :meth:`validate_contract` separately when a custom contract may
+		redefine a built-in key; the evaluation core does so once per engine.
+		"""
+		missing: list[str] = []
+		for binding in contract.bindings:
+			key = binding.definition.key
+			if key not in PREMISE_DEFINITIONS:
+				missing.append(key)
+			else:
+				self._read(key)
+		return Readiness(not missing, tuple(missing))
+
+	def premise_values(
+		self, contract: EngineContract
+	) -> tuple[Optional[tuple[Any, ...]], Readiness]:
+		"""Return the contract's exact values in binding order, or readiness."""
+		cached = self._values
+		values: list[Any] = []
+		if contract.uses_builtin_definitions:
+			for segments, definition in contract._projection_steps:
+				key = definition.key
+				if key in cached:
+					values.append(cached[key])
+					continue
+				raw: Any = self._context
+				try:
+					for segment in segments:
+						raw = getattr(raw, segment)
+				except AttributeError:
+					raise KeyError(f"Complete context has no premise {key!r}") from None
+				try:
+					frozen = definition.value_type.freeze(raw)
+				except TypeError as error:
+					raise ValueError(f"{key}: {error}") from None
+				constraint = definition.domain_constraint
+				if constraint is not None and not constraint.allows(frozen):
+					raise ValueError(f"{key}: value is outside the premise's admissible domain")
+				cached[key] = frozen
+				values.append(frozen)
+			return tuple(values), Readiness(True)
+
+		missing: list[str] = []
+		for binding in contract.bindings:
+			key = binding.definition.key
+			if key not in PREMISE_DEFINITIONS:
+				missing.append(key)
+			elif key in cached:
+				values.append(cached[key])
+			else:
+				values.append(self._read(key))
+		readiness = Readiness(not missing, tuple(missing))
+		return (tuple(values) if readiness.ready else None), readiness
+
+	def exact_value(self, key: str) -> Any:
+		"""Return a validated, frozen value from the snapshot."""
+		cached = self._values
+		try:
+			return cached[key]
+		except KeyError:
+			return self._read(key)
+
+	def has_exact(self, key: str) -> bool:
+		"""Return whether the complete context supplies this premise."""
+		return key in PREMISE_DEFINITIONS
+
+	def to_context(self) -> MoralContext:
+		"""Build a complete context from the validated snapshot."""
+		values = {key: self._read(key) for key in PREMISE_DEFINITIONS}
+		return MoralContext.from_dict(_context_document(values))
+
+
+def build_premise_view(contract: EngineContract, source: PremiseCase) -> Any:
+	"""Build a contract's typed premise view from an exact case source."""
+	if not isinstance(contract, EngineContract):
+		raise TypeError("contract must be an EngineContract")
+	if contract.premise_type is None:
+		raise TypeError(f"Engine contract {contract.engine_id!r} does not declare a premise view")
+	values, readiness = source.premise_values(contract)
+	if values is None:
+		raise PremisesNotReady(readiness)
+	return contract.premise_type(*values)
+
+
 def _lookup(document: Mapping[str, Any], key: str) -> Any:
 	"""Read a dotted premise path from a complete-case document."""
 	current: Any = document
@@ -307,4 +665,9 @@ __all__ = [
 	"Assessment",
 	"AssessmentKind",
 	"AssessmentSource",
+	"CompleteContextCase",
+	"PremiseCase",
+	"PremisesNotReady",
+	"Readiness",
+	"build_premise_view",
 ]

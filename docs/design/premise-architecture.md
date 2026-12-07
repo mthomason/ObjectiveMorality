@@ -2097,14 +2097,15 @@ temporary second evaluation architecture.
    add contracts, the AST equality test, the behavioral toggle test, and the recording-view test.
    Default verdicts and output unchanged.
 3. **Registry, selection, and scoped consistency.** Add the immutable registry, identity resolution,
-   `select`, the single `run_case` core, `EngineDecision`, `ProfileResult`, scoped consistency
-   checks, and the 255-profile test. Fix the one-engine `KeyError`. Implement `run_engines` as a
-   one-conversion adapter over `run_case`. At this milestone `AssessedCase` is built from complete
-   contexts only; every selected engine is determined. Keep the default `run_engines` output
-   identical. There is no second evaluation loop.
+   `select`, the single `run_case` core, `EngineDecision`, `ProfileResult`, readiness and
+   undetermined decisions, scoped consistency checks, and the 255-profile test. Fix the one-engine
+   `KeyError`. Implement `run_engines` as a complete-case adapter over `run_case`, using a
+   lightweight validated source rather than a full assessment conversion. Keep the default
+   `run_engines` output identical. There is no second evaluation loop. The assessment *document*
+   is not parsed in this milestone.
 4. **Assessment document and profile result.** Extend the same `run_case` core with assessment
-   document parsing/validation, readiness, undetermined decisions, and the versioned profile result
-   document. The complete result document's shape is unchanged; only the new profile result carries
+   document parsing/validation and the versioned profile result document. Readiness and
+   undetermined decisions already exist from milestone 3. The complete result document's shape is unchanged; only the new profile result carries
    `"document": "profile-result"`. Add the unknown-versus-neutral, constraint, inapplicable, and
    inconsistent-input tests.
 5. **CLI and discovery.** Add `--engine` to `run` and `validate`, `engines` IDs/versions, and the
@@ -2151,6 +2152,40 @@ profile time of about 9.6 µs. Converting once per run rather than eight times i
 runner uses conversion, but it is not sufficient to establish a performance improvement. Milestone
 3 should investigate a lightweight complete-case source, per-evaluation reuse of validated and
 frozen shared premises, and cached profile composition before claiming a budget improvement.
+
+### 14.3.3 Milestone 3 implementation notes
+
+Milestone 3 implemented readiness and undetermined decisions in the single core, ahead of the
+document work assigned to milestone 4. `run_case` accepts an `AssessedCase` and returns a
+`ProfileResult`; the assessment *document* parser, the versioned profile result document, and the
+CLI surface remain milestone 4 and later. This keeps the status-aware foundation honest without
+pulling in document or CLI work.
+
+`run_engines` does not convert the whole context to an `AssessedCase`. It builds a
+`CompleteContextCase`, which reads, validates, and freezes only the leaves the selected engines and
+checks need, caches those values for that one evaluation, and is discarded afterward. `run_case`
+and `run_engines` share the same decision loop. A new source per run means changed nested context
+collections are observed on the next run, and a value frozen during a run cannot be changed by a
+later mutation.
+
+`MoralEngineRunner.consistency_log` now holds only the current run's messages; it is cleared at the
+start of each evaluation. The benchmark harness and this document describe the change. The
+compatibility attribute keeps its `list[str]` shape.
+
+Measured result (CPython 3.13.9 / 3.15.2): a warm complete-case profile is 37.6 / 35.1 µs for
+`trolley_switch`, about 1.7× the milestone 2 profile and about 4× the pre-milestone baseline. The
+2× budget is **not met**. The validated per-run snapshot (about 11–13 µs for the 18 unique leaves),
+status-aware decisions and scope records, and the scoped consistency pass account for the gap.
+Cold runner construction is about 52 µs, inside the 100 µs first-call composition target; a
+selected single-engine profile is 5.7 / 5.0 µs and a three-engine profile is 11.3 / 10.3 µs.
+`AssessedCase.from_context` remains about 24 µs, so conversion alone is not a remedy. Milestone 3
+does not claim the full-profile budget.
+
+A custom registry passed as `engines=` may include the canonical engine classes under their
+canonical display names; those entries keep their canonical descriptors. Any other engine is a
+custom registration and cannot reuse a canonical ID or display name. A custom engine that declares
+a contract must implement `evaluate_case`; an engine that implements only `evaluate` is a legacy
+adapter that requires all 18 complete-case leaves.
 
 ### 14.4 Release acceptance
 
