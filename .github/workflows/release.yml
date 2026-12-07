@@ -230,7 +230,7 @@ jobs:
       # Create a draft first so the assets are attached while the release is
       # still mutable. This is required when immutable releases are enabled.
       - name: Create the GitHub Release draft
-        uses: softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815 # v3.0.5
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           draft: true
           body_path: release-meta/release-notes.md

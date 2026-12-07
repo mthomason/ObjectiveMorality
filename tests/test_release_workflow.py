@@ -141,6 +141,13 @@ def test_release_notes_and_checksums_are_generated_in_the_build_job() -> None:
 	assert "release-notes.md" in script
 
 
+def test_the_github_release_action_is_pinned_to_its_commit() -> None:
+	text = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert "softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60" in text
+	# bf086dae... is the annotated tag object, not the implementation commit.
+	assert "softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815" not in text
+
+
 def test_every_action_is_pinned_to_an_immutable_commit_sha() -> None:
 	for reference in _pinned_actions(WORKFLOW_PATH):
 		assert re.search(r"@[0-9a-f]{40}$", reference), reference

@@ -52,11 +52,13 @@ jobs:
             echo "The tag must look like vMAJOR.MINOR.PATCH." >&2
             exit 1
           fi
-          if [[ "${GITHUB_REF}" != "refs/tags/${TAG}" ]]; then
-            echo "Run this workflow from the release tag ${TAG}, not ${GITHUB_REF}." >&2
-            echo "This keeps the protected environment and the tag in agreement." >&2
+          workflow_tag="publish-workflow-${TAG#v}"
+          if [[ "${GITHUB_REF}" != "refs/tags/${TAG}" && "${GITHUB_REF}" != "refs/tags/${workflow_tag}" ]]; then
+            echo "Run this workflow from the release tag ${TAG} or its dedicated" >&2
+            echo "publishing-workflow tag ${workflow_tag}, not ${GITHUB_REF}." >&2
             exit 1
           fi
+          echo "Publishing workflow revision: ${GITHUB_SHA}"
 
       - name: Set up Python for verification
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -69,11 +71,22 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
-      - name: Confirm the tag is on main
+      - name: Confirm the release tag is on main
         run: |
           set -euo pipefail
+          release_commit="$(git rev-parse HEAD)"
           git fetch --no-tags origin main
+          git merge-base --is-ancestor "$release_commit" origin/main
+          # The workflow itself may come from a dedicated publishing-workflow
+          # tag, but both that revision and the distribution source must be on
+          # main. Provenance below uses the release commit, not GITHUB_SHA.
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          {
+            echo "### Publication source"
+            echo "- Publishing workflow revision: \`${GITHUB_SHA}\`"
+            echo "- Distribution source revision: \`${release_commit}\`"
+            echo "- Release tag: \`${{ inputs.tag }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Download the release assets
         env:
@@ -95,6 +108,8 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          # This is the release commit checked out from inputs.tag, not the
+          # possibly-different publishing-workflow revision in GITHUB_SHA.
           source_digest="$(git rev-parse HEAD)"
           for asset in release-assets/*.whl release-assets/*.tar.gz; do
             gh attestation verify "$asset" \
@@ -200,7 +215,7 @@ jobs:
         run: (cd to-publish && sha256sum --check --strict ../publish-meta/SELECTED-SHA256SUMS)
 
       - name: Publish the verified distributions to TestPyPI
-        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: to-publish/
           repository-url: https://test.pypi.org/legacy/
@@ -237,6 +252,6 @@ jobs:
         run: (cd to-publish && sha256sum --check --strict ../publish-meta/SELECTED-SHA256SUMS)
 
       - name: Publish the verified distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: to-publish/
