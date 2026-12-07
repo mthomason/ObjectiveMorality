@@ -17,8 +17,9 @@ Two modes:
 	Checks the built wheel and source distribution: name, version, Python
 	compatibility, MIT metadata and license file, no mandatory runtime
 	dependencies, the packaged cases and typing marker, and the absence of
-	local-only files. Optional dev/build extras legitimately appear as
-	``Requires-Dist`` entries guarded by an ``extra ==`` marker.
+	local-only files. Each ``Requires-Dist`` marker is evaluated for every
+	supported Python version and platform, so an optional dev/build extra is
+	accepted while any dependency required by a default install is rejected.
 """
 
 import argparse
