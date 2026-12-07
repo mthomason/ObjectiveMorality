@@ -128,31 +128,32 @@ adapter over a lightweight validated source. On the recorded machine:
 
 | Workload | CPython 3.13.9 | CPython 3.15.2 |
 | --- | ---: | ---: |
-| Cold default runner construction | 52.0 µs | 53.1 µs |
-| Cold selected runner construction | 56.1 µs | 57.0 µs |
-| `select` on an existing runner | 3.2 µs | 3.2 µs |
-| Warm default profile, `trolley_switch` | 38.6 µs | 34.8 µs |
-| Warm default profile, `charitable_donation` | 35.1 µs | 33.9 µs |
-| Warm default profile, `tell_a_lie` | 37.2 µs | 35.8 µs |
-| Selected Rawlsian profile | 5.6 µs | 5.1 µs |
-| Selected three-engine profile, `tell_a_lie` | 11.1 µs | 11.2 µs |
-| `run_case` with a complete assessed case | 32.4 µs | 32.2 µs |
-| `run_case` with a partial assessed case | 29.6 µs | 28.4 µs |
+| Cold default runner construction | 53.3 µs | 53.2 µs |
+| Cold selected runner construction | 56.9 µs | 57.6 µs |
+| `select` on an existing runner | 3.1 µs | 3.4 µs |
+| Warm default profile, `trolley_switch` | 41.7 µs | 39.1 µs |
+| Warm default profile, `charitable_donation` | 40.1 µs | 37.4 µs |
+| Warm default profile, `tell_a_lie` | 43.9 µs | 40.2 µs |
+| Selected Rawlsian profile | 5.7 µs | 5.1 µs |
+| Selected three-engine profile, `tell_a_lie` | 11.2 µs | 10.5 µs |
+| `run_case` with a complete assessed case | 35.9 µs | 33.4 µs |
+| `run_case` with a partial assessed case | 29.8 µs | 28.0 µs |
 
-Memory for a warm default run: 3.5 KB net retained / 5.5 KB peak traced on 3.13 and 3.8 KB / 5.7 KB
+Memory for a warm default run: 3.9 KB net retained / 5.8 KB peak traced on 3.13 and 4.3 KB / 6.2 KB
 on 3.15.
 
-The warm complete-case profile is about 1.7× the milestone 2 profile time and about 4× the
+The warm complete-case profile is about 1.9× the milestone 2 profile time and about 4.3× the
 pre-milestone baseline. The design's 2× full-profile budget (about 19 µs) is **not met**. The
 measured causes are:
 
 - the validated, frozen per-run snapshot replaces milestone 2's per-engine projections and costs
   about 11–13 µs for the 18 unique leaves, including collection copies;
-- status-aware `EngineDecision` and scope records add bookkeeping to every selected engine;
+- status-aware `EngineDecision`, verdict-contract enforcement, and scope records add bookkeeping to
+  every selected engine;
 - the scoped consistency pass and the legacy `EngineResult` conversion remain in the complete-case
   path.
 
-Composition of the eight contracts (about 52 µs) is inside the design's 100 µs first-call target,
+Composition of the eight contracts (about 53 µs) is inside the design's 100 µs first-call target,
 and selecting a single engine or a three-engine profile is substantially cheaper than evaluating
 all eight. One full `AssessedCase` conversion would cost about 24 µs before any rule runs, so it is
 not a remedy by itself. Milestone 3 does not claim the budget is met. The remaining headroom is in

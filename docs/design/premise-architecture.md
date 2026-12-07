@@ -2218,12 +2218,14 @@ auditable.
 start of each evaluation. The benchmark harness and this document describe the change. The
 compatibility attribute keeps its `list[str]` shape.
 
-Measured result (CPython 3.13.9 / 3.15.2): a warm complete-case profile is 38.6 / 34.8 µs for
-`trolley_switch`, about 1.7× the milestone 2 profile and about 4× the pre-milestone baseline. The
+Measured result (CPython 3.13.9 / 3.15.2): a warm complete-case profile is 41.7 / 39.1 µs for
+`trolley_switch`, about 1.9× the milestone 2 profile and about 4.3× the pre-milestone baseline. The
 2× budget is **not met**. The validated per-run snapshot (about 11–13 µs for the 18 unique leaves),
-status-aware decisions and scope records, and the scoped consistency pass account for the gap.
-Cold runner construction is 52.0 / 53.1 µs, inside the 100 µs first-call composition target; a
-selected single-engine profile is 5.6 / 5.1 µs and a three-engine profile is 11.1 / 11.2 µs.
+status-aware decisions, verdict-contract enforcement, scope records, and the scoped consistency
+pass account for the gap. Cold runner construction is 53.3 / 53.2 µs, inside the 100 µs first-call
+composition target; a selected single-engine profile is 5.7 / 5.1 µs and a three-engine profile is
+11.2 / 10.5 µs. The final review corrected redundant re-reads in `to_context` and `readiness`; that
+is a caching/correctness fix, not the deferred performance review.
 `AssessedCase.from_context` remains about 24 µs, so conversion alone is not a remedy. Milestone 3
 does not claim the full-profile budget.
 
