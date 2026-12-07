@@ -17,25 +17,28 @@ move from static inspection to reproduction, and the questions that remain open.
 
 **1. Care-ethics primary texts.** Carol Gilligan, *In a Different Voice* (Harvard University
 Press, 1982), ch. 1–3; Nel Noddings, *Caring: A Feminine Approach to Ethics and Moral Education*
-(University of California Press, 1984; 2nd ed. 2013), ch. 1–2; Virginia Held, *The Ethics of
-Care* (Oxford University Press, 2006), ch. 1–3; Joan Tronto, *Moral Boundaries* (Routledge, 1993),
-ch. 4. *Question:* does care ethics forbid any quantitative representation of relationships, and
-what would a faithful computational model require? *Why:* the Ethics of Care audit is SEP-only,
-and its central claim about quantification now rests on a softened inference, not a primary text.
+(University of California Press, 1984; 2nd ed. 2013), ch. 1–2 (we hold only Noddings's 2012
+article); Virginia Held, *The Ethics of Care* (Oxford University Press, 2006), ch. 1–3; Joan
+Tronto, *Moral Boundaries* (Routledge, 1993), ch. 4. *Question:* does care ethics forbid any
+quantitative representation of relationships, and what would a faithful computational model
+require? *Why:* the Ethics of Care audit is now grounded in Noddings 2012, but the book-length and
+institutional sources (Gilligan, Held, Tronto, Noddings's *Caring*) are absent.
 
 **2. Rawls after 1958.** John Rawls, *A Theory of Justice* (Harvard University Press, 1971),
 §§1–4, 11–13 (original position, veil of ignorance, two principles, difference principle), and
 *Justice as Fairness: A Restatement* (2001), §§12–13. *Question:* what action-level verdict, if
 any, follows from justice as fairness (fair play, natural duty), and is the engine's
 institutional/individual mismatch fatal? *Why:* the Rawlsian engine is an action-level sign test,
-and the audit uses the 1958 paper plus the SEP.
+and the audit uses the 1958 paper, the 1971 excerpt, and the 1985 paper; the full 1971 book is
+still absent.
 
 **3. Contractualism versus contractarianism.** T. M. Scanlon, *What We Owe to Each Other*
 (Harvard University Press, 1998), ch. 5 (the contractualist formula and reasonable rejection);
 Thomas Hobbes, *Leviathan* (1651), ch. 13–15; David Gauthier, *Morals by Agreement* (Oxford
 University Press, 1986), ch. 1–2. *Question:* what distinguishes Scanlonian contractualism from
 mutual-advantage contractarianism, and which does the engine resemble? *Why:* the engine's
-docstring conflates the two, and the library lacks the texts needed for the contrast.
+docstring conflates the two; Scanlon 1982 and Hobbes are present, but Scanlon's 1998 book and
+Gauthier remain absent.
 
 **4. Critical editions of the core texts.** Kant, *Groundwork of the Metaphysics of Morals*, with
 Akademie-Ausgabe pagination (for example the Cambridge edition, ed. and trans. Mary Gregor and
@@ -47,7 +50,7 @@ Gutenberg and OCR texts lack standard pagination, so their citations cannot be v
 the scholarly literature.
 
 **5. The full Ross and Nietzsche texts.** Ross, *The Right and the Good* (we hold only
-pp. 16–47) and *The Foundations of Ethics* (1939); Nietzsche, a critical edition (for example
+pp. 16–54) and *The Foundations of Ethics* (1939); Nietzsche, a critical edition (for example
 *Beyond Good and Evil*, ed. and trans. Rolf-Peter Horstmann and Judith Norman, Cambridge, 2002;
 *On the Genealogy of Morality*, ed. Keith Ansell-Pearson, trans. Carol Diethe, Cambridge, 2006)
 and Leiter, *Nietzsche on Morality* (Routledge, 2002). *Why:* the audits rest on public-domain
@@ -57,19 +60,15 @@ translations and a partial scan.
 *Why:* the critique is central to the benchmark's limits, and we could test it directly rather
 than report it second-hand. Licensing terms must be checked first.
 
-## Tool requests
+## Tools now available
 
-None of these would become a runtime dependency of Objective Morality; they are research
-instruments.
-
-- **SWI-Prolog (`swipl`)** — to execute `hera2` and `causality` and reproduce their examples.
-- **Isabelle (2025 or a version matching the theory)** — to build one small LogiKEy or automated
-  Kantian theory and record a machine-checked result.
-- **Tesseract OCR** — the Ross and Rawls PDFs are image scans; OCR would speed exact quotation
-  and page verification. `pdftotext` is already available.
-- **A PDF text layer / `qpdf`** — to check whether a scanned PDF has a hidden text layer before
-  OCR.
-- **`z3` (optional)** — for small SMT consistency checks if we formalize any invariant.
+The maintainer installed SWI-Prolog 11.0.1, Isabelle2026, Z3 5.5.0, Tesseract, OCRmyPDF, QPDF,
+Poppler, and MacTeX. The third pass used them: the causality and hera2 examples run, LogiKEy SDL
+builds and is proof-checked, and Z3 cross-checks the sufficiency results. What remains is to
+extend the reproduction beyond the small slice on
+[HERA execution](/research/prior-art/her-execution/) and
+[Isabelle execution](/research/prior-art/isabelle-execution/), and to obtain the ETHICS dataset.
+None of these tools is a runtime dependency of Objective Morality.
 
 ## Concrete ideas to reimplement
 

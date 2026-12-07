@@ -29,10 +29,11 @@ From the 1971 excerpt of *A Theory of Justice* (pp. 3–23, inspected): "Justice
 virtue of social institutions" (p. 3); "the primary subject of justice is the basic structure of
 society" (p. 7); particular actions are mentioned only to be set aside (p. 7). The two principles
 require equal basic rights and duties, and inequalities "are just only if they result in
-compensating benefit everyone, and in particular for the least advantaged members of society"
-(p. 14); the principles "rule out justifying institutions on the grounds that the hardships of
+compensating benefits for everyone, and in particular for the least advantaged members of society"
+(pp. 14–15); the principles "rule out justifying institutions on the grounds that the hardships of
 some are offset by a greater good in the aggregate" (p. 15). The parties choose "behind a veil of
-ignorance" (p. 11), and the agreement is "purely hypothetical" (p. 21). **Established** (text).
+ignorance" (p. 12), and the original position is "purely hypothetical" (p. 21). **Established**
+(text).
 
 From the 1985 paper "Justice as Fairness: Political not Metaphysical" (inspected): the conception
 is "political, not metaphysical" (p. 223) and is "framed to apply to ... the 'basic structure' of

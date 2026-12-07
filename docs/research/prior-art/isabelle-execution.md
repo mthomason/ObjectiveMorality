@@ -50,8 +50,8 @@ Finished SDL (0:00:03 elapsed time, ...)
 EXIT=0
 ```
 
-HOL was rebuilt once in the standard Isabelle user cache; the SDL theory itself took about three
-seconds. **No adaptation to the theory text was needed**: the original compiled byte-identically.
+HOL was rebuilt once in the standard Isabelle user cache; the SDL theory itself took about four
+seconds. **No adaptation to the theory text was needed**: the original compiled unchanged.
 Only a minimal `ROOT` and separate diagnostic sessions were added.
 
 ## Is the proof checked?
@@ -72,15 +72,15 @@ Two mutation tests show the checker is active:
 - Negating the Barcan statement while keeping `by simp` fails to build ("Failed to finish proof").
 - Removing `using D` from `seriality` fails to build.
 
-A `no-sledgehammer` variant still builds, confirming `sledgehammer` is diagnostic and that the
-proof genuinely depends on `D`. The only SDL-local axioms are `SDL.D` (the consistency schema) and
+A `no-sledgehammer` variant still builds, confirming `sledgehammer` is diagnostic; the
+tamper-no-`D` build is what shows the proof depends on `D`. The only SDL-local axioms are `SDL.D` (the consistency schema) and
 the standard `typedecl i` arity axiom; everything else is inherited HOL/Pure infrastructure.
 
 ## What it demonstrates — and does not
 
-**Demonstrates (established):** a concrete deontic consistency principle is machine-checked; `D`
-entails the seriality frame condition; the Barcan and Converse Barcan formulas hold for `OB` in
-this shallow embedding; and the artifact reproduces from a pinned public commit.
+**Demonstrates (established):** a theory assuming the `D` consistency schema is machine-checked,
+and `D`'s seriality consequence is proved; the Barcan and Converse Barcan formulas hold for `OB`
+in this shallow embedding; and the artifact reproduces from a pinned public commit.
 
 **Does not demonstrate:** that SDL is the correct deontic logic or that `D` is morally true (it is
 assumed); soundness, completeness, or absolute consistency (the only consistency evidence is a

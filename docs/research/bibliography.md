@@ -161,15 +161,16 @@ The collection is substantial but not complete, and the audits say so where it m
 - **No PDF or critical edition** of Kant's *Groundwork* or *Critique of Practical Reason*, or of
   Aristotle's *Nicomachean Ethics*. Those audits rely on Project Gutenberg texts; Kant lacks
   Academy pagination and the Aristotle text lacks Bekker numbers.
-- **No care-ethics primary text** by Gilligan, Noddings, Held, or Tronto. The Ethics of Care audit
-  is SEP-only and is labelled non-comprehensive.
-- **No *A Theory of Justice*** (1971), *Political Liberalism*, or *Justice as Fairness: A
-  Restatement*. The Rawlsian audit uses the 1958 paper and the SEP.
-- **No Scanlon book** (*What We Owe to Each Other*, 1998), **no Hobbes**, and **no Gauthier**.
-  The Contractualist audit cannot make the true contractarian contrast from primary texts.
+- **Care ethics:** Noddings 2012 is present and inspected, but no Gilligan, Held, or Tronto book
+  is in the library, so the institutional and political dimensions remain secondary-only.
+- **Rawls:** the 1958 paper, a 1971 *A Theory of Justice* excerpt (pp. 3–23), and the 1985 paper
+  are present; the full 1971 book, *Political Liberalism*, and *Justice as Fairness: A Restatement*
+  are absent.
+- **Contractualism:** Scanlon 1982 and Hobbes are present; Scanlon's *What We Owe to Each Other*
+  (1998) and Gauthier's *Morals by Agreement* are absent.
 - **No Moore** read (*Principia Ethica* is present but unread); **no Hume** read.
-- **No automated-Kantian-Ethics arXiv preprint** (2207.10152); the thesis PDF *is* present and was
-  inspected.
+- **The automated-Kantian arXiv preprint** (2207.10152) is now present and inspected; the thesis
+  PDF was also inspected.
 - **No ETHICS dataset** locally; the benchmark repository and papers were read, the data was not.
 
 A prioritized request for the most consequential missing sources is on

@@ -56,14 +56,14 @@ They are not interchangeable, and the evidence each requires differs.
 
 | Engine | Kind | The gap | Evidence |
 | --- | --- | --- | --- |
-| Rawlsian | Demonstrable incompatibility | A sign test on `societal_trust_change`; no veil, two principles, or difference principle; the 1958 subject is institutions, but the engine judges one action | [Rawlsian audit](/research/traditions/rawlsian/) |
+| Rawlsian | Demonstrable incompatibility | A sign test on `societal_trust_change`; no veil, two principles, or difference principle; the 1958, 1971, and 1985 texts take institutions or the basic structure as the subject, but the engine judges one action | [Rawlsian audit](/research/traditions/rawlsian/) |
 | Contractualist | Unsupported implementation choice | Reads `breach` or the sign of trust; no principles, reasonable rejection, or standing to object; the docstring conflates Scanlon with a veil of ignorance | [Contractualist audit](/research/traditions/contractualist/) |
 | Nietzschean | Unsupported implementation choice | `MASTER_BAD` is unreachable and no master verdict occurs on the 14 public cases; an action with neutral Nietzschean inputs is "Slave Good"; `to_core` maps both master-good and slave-good to `GOOD` | [Nietzschean audit](/research/traditions/nietzschean/) |
 | Rossian | Unsupported implementation choice | A fixed additive score with a rigid hierarchy where Ross denies general rules; treats duties as commensurable when Ross gives no arithmetic | [Rossian audit](/research/traditions/rossian/) |
 | Kantian | Unsupported implementation choice | Does not compute universalisation; applies an OR of two case-supplied booleans; perfect and imperfect duty collapse; the humanity and autonomy formulas are absent | [Kantian audit](/research/traditions/kantian/) |
 | Utilitarian | Unsupported implementation choice | A single-action sign test; no measurement, aggregation over persons, or comparison of alternatives; `individual_impact` is unread | [Utilitarian audit](/research/traditions/utilitarian/) |
 | Aristotelian | Unsupported implementation choice | Labels an occasion, not character; the zero-flourishing branch ignores the virtue and vice lists; the test suite asserts `VIRTUOUS` for an action described as exploiting a close relationship | [Aristotelian audit](/research/traditions/aristotelian/) |
-| Ethics of Care | Unsupported choice + recognized disagreement | A cardinal weight table is an unsupported implementation choice; whether care ethics permits any numerical representation is a recognized scholarly disagreement we cannot settle from the SEP alone; the direction of care is unrepresented | [Ethics of Care audit](/research/traditions/ethics-of-care/) |
+| Ethics of Care | Unsupported choice + recognized disagreement | A cardinal weight table is an unsupported implementation choice; whether care ethics permits any numerical representation is a recognized scholarly disagreement we cannot settle from Noddings alone; the direction of care is unrepresented | [Ethics of Care audit](/research/traditions/ethics-of-care/) |
 
 **Cross-cutting (established mapping, preliminary significance):** the shared scale maps each
 tradition's permitted, just, or right verdict to core `GOOD` (`values.py`). A merely permitted act

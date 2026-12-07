@@ -24,7 +24,8 @@ review, not academic peer review.
 From Noddings 2012 (verified page references):
 
 - **Relation is basic.** "In care ethics, relation is ontologically basic, and the caring
-  relation is ethically (morally) basic" (p. 771); the article begins "with neither the
+  relation is ethically (morally) basic" (p. 771); the article's substantive discussion begins
+  "with neither the
   individual nor the collective, but with the relation" (p. 772).
 - **Two roles.** A caring encounter has a carer and a cared-for (p. 772); the carer is "first of
   all attentive" and undergoes "motivational displacement" toward the cared-for's needs (p. 772).

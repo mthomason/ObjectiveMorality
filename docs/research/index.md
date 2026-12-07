@@ -70,8 +70,8 @@ provider can see exactly what they are relying on.
 
 ## Status and checkpoint
 
-This workstream's first pass is complete; this checkpoint records its state so a future session
-can resume. In these pages, **established** means a claim that follows from the inspected source,
+This workstream is ongoing; this checkpoint records its current state so a future session can
+resume. In these pages, **established** means a claim that follows from the inspected source,
 a code contract, or a reproduced observation; **preliminary** means an interpretive judgment that
 has been through the AI critical review, which is not academic peer review.
 
@@ -80,7 +80,8 @@ has been through the AI critical review, which is not academic peer review.
 - **Prior art** — all eight external repositories analyzed, with pinned SHAs, licenses, and the
   demonstrated-versus-claimed distinction. *Complete for this pass.*
 - **Traditions** — all eight engines audited against the available primary texts, the SEP, and
-  the code; the Ethics of Care audit is SEP-only. *Complete for this pass.*
+  the code; the Ethics of Care audit is grounded in Noddings 2012, with Gilligan, Held, and
+  Tronto absent. *Complete for this pass.*
 - **Engine experiments** — probes of truncation, discontinuity, proxy premises, and the
   master/slave core mapping are recorded against revision `46bc6bff…`. *Observed behavior
   established; significance preliminary (AI-reviewed, not peer-reviewed).*
@@ -98,7 +99,8 @@ has been through the AI critical review, which is not academic peer review.
 ### Review status
 
 An AI critical-review pass checked the citations against the primary sources, re-ran
-the probes, and challenged the prior-art claims; its corrections are applied. This is **not
+the probes, and challenged the prior-art claims; each round's corrections are recorded in the
+branch commits. This is **not
 academic peer review**. Findings marked **preliminary** remain this workstream's judgment, not
 scholarly consensus. The [limitations register](/research/limitations/) separates what is settled
 at the code level from what is interpretive.

@@ -38,8 +38,9 @@ also throws), while the temporal-empty test finds Suzy because removing her dela
 The README's claim that "Billy throws only if Suzy does not hit" is not literally an action
 precondition; it is encoded only through the effect precondition.
 
-Two cautions. The bundled `examples/tests/` scripts are not a test runner: one runs, and three
-exit with code 2 because they call predicates that are not exported or are misnamed. And
+Two cautions. The bundled `examples/tests/` scripts are not a test runner: run with
+`swipl -g start -t halt`, one runs and three exit with code 2 because they call predicates that
+are not exported or are misnamed. And
 `temporal_nonempty` needs `contrast/2` facts, so it crashes on a domain that lacks them.
 
 ## hera2
@@ -67,8 +68,9 @@ false
 actual output has four sets, and the README's two-set value is exactly the observed `inus`. The
 mechanism is in `explanation/hera_explain.pl`: necessary reasons are the minimal hitting sets of
 the satisfying models, then each is **restricted to the literals true in the actual model**, and
-the results are only deduplicated. Restriction can turn a minimal hitting set into a non-minimal
-superset, so the printed `necc` contains non-minimal clauses. `inus` removes them incidentally by
+the results are only deduplicated. Restricting two incomparable minimal hitting sets can yield
+comparable clauses; without re-minimizing, the larger restriction remains and is subsumed by the
+smaller, so the printed `necc` contains non-minimal clauses. `inus` removes them incidentally by
 requiring containment in a sufficient reason. A reimplementation must **minimize after
 restricting**, or label the field "candidate necessary literals."
 
@@ -84,8 +86,9 @@ who consumes only stdout cannot tell.
 
 ## HERA Python (static)
 
-The Python implementation could not be imported: `pyeda`, `PyYAML`, and the compiled
-`mhsModule` are absent, and building CUDD was deliberately out of scope. Static reading gives the
+The Python implementation could not be imported in the interpreter used: `pyeda` and the compiled
+`mhsModule` are absent, and `PyYAML` was also missing there; building CUDD was deliberately out of
+scope. Static reading gives the
 explanation machinery:
 
 - **Prime implicates** are the minimal hitting sets of the BDD-enumerated models, minus

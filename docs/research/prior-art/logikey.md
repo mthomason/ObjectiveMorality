@@ -9,8 +9,10 @@ untranslated: true
 # LogiKEy — prior art
 
 **Evidence note.** I read Benzmüller, Parent, and van der Torre's 2020 paper (`papers/Designing Normative Theories for Ethical and Legal Reasoning/pdf/1903.10187v6.txt`) and its LaTeX
-source, plus the README and selected `.thy` files at commit `34f2369cc779d0b35b363a40459286ddd2749013`. I did not build the theories, run
-Isabelle, or inspect all 450 `.thy` files in the 1.1 GB checkout. **Established** = read in the cited
+source, plus the README and selected `.thy` files at commit `34f2369cc779d0b35b363a40459286ddd2749013`. The first pass did not
+build the theories or run Isabelle, and did not inspect all 450 `.thy` files in the 1.1 GB
+checkout; the third pass built `SDL.thy` under Isabelle2026 (see
+[Isabelle execution](/research/prior-art/isabelle-execution/)). **Established** = read in the cited
 source; **preliminary** = inferred from this sample.
 
 ## Purpose and audience
@@ -112,5 +114,6 @@ code or prose, and ask before direct reuse.
 
 ## Scope limits
 
-I did not read the other papers cited in the README, the AFP entries, newer data sets, or remaining
-theories; I ran no Isabelle session. Claims are limited to named files.
+I did not read the other papers cited in the README, the AFP entries, newer data sets, or
+remaining theories. The third pass ran an Isabelle session for `SDL.thy` only; claims here are
+limited to named files.

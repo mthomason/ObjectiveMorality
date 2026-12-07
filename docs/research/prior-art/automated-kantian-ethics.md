@@ -45,7 +45,8 @@ the act or goal. Per-scenario facts are lemma assumptions, not a case file.
 **Established** (`thesis_3_implementation.thy`, `thesis_4_applications.thy`).
 
 Evaluation is proof search (Sledgehammer, `blast`, `metis`, `simp`) and Nitpick
-countermodels. Eight sentences are proved or refuted; Figure 1 (p. 38) records:
+countermodels. Eight sentences are proved or refuted; Figure 1 (p. 38; Figure 4 in the arXiv
+version) records:
 
 | Implementation | Tests passed (of 8) |
 | --- | ---: |

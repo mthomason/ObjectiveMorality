@@ -51,7 +51,9 @@ supplies the facts and an expert owns the judgment.
 
 - `MoralContext` carries explicit premises and validates their types.
 - `MoralEngineRunner` evaluates selected or all engines.
-- `build_result_document`, `compare_premises`, `sweep`, and `batch` provide reproducible outputs.
+- `build_result_document`, `compare_premises`, `build_sweep_document`, and
+  `build_batch_document` (and the `morals sweep` and `morals batch` commands) provide reproducible
+  outputs.
 - The sufficiency analysis is research code in `docs/assets/examples/research_premises.py`, not a
   public API.
 

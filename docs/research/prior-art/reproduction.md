@@ -78,9 +78,12 @@ the construct-validity critique, but it would not make ETHICS a measure of ethic
 
 ## What would change these statuses
 
-- Install SWI-Prolog, then run the hera2 and causality examples.
-- Install Isabelle, then build one small theory and record the result.
 - Obtain the ETHICS dataset under its license, then hand-encode a subset as explicit premises.
-- For HERA, decide whether the CUDD build is worth the environment cost.
+- For HERA Python, decide whether the CUDD build is worth the environment cost; the Prolog
+  implementations already run.
+- Extend the Isabelle reproduction beyond `SDL.thy` (for example a LogiKEy DDL theory or the
+  automated-Kantian embedding).
+- Reproduce a wider slice of the hera2 principles where the shipped domains supply the missing
+  facts (`affects/3`, `goal/1`, action utilities).
 
 These are requests for the maintainer, not changes we made.

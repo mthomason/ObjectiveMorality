@@ -14,7 +14,8 @@ Rawlsian engine reads only `cooperative_outcome.societal_trust_change`. Worse, t
 `MoralContext` fills every unset field with a value, so an **unknown** premise and an explicitly
 **neutral** premise are indistinguishable. This page investigates what each engine actually
 needs, when a partial set of premises already determines a verdict, and why the answer is a fact
-about the code, not about the tradition.
+about the code, not about the tradition. The computational claims below are reproducible by the
+probe; where the page interprets them, it says **preliminary**.
 
 ## Definitions
 
@@ -26,13 +27,20 @@ Fix one engine over a finite research domain for each premise leaf.
   over their domain.
 - **Admissible completion** — a total assignment consistent with the constraint.
 - **Sufficient for v** — every admissible completion yields verdict `v`.
-- **Inclusion-minimal** — sufficient, and no proper subset of the constraint is sufficient.
-- **Minimum-cardinality** — sufficient with the fewest assigned leaves. Inclusion-minimal and
-  minimum-cardinality differ: several incomparable sets can be minimal.
+- **Inclusion-minimal** — sufficient, and no proper *sub-constraint* is sufficient. A
+  sub-constraint drops a leaf or shrinks a leaf's allowed value-set; the order must be stated,
+  because dropping leaves and shrinking value-sets are different.
+- **Minimum-cardinality** — sufficient with the fewest assigned leaves (counting leaves, not
+  values). Every minimum-cardinality sufficient set is inclusion-minimal, but the converse can
+  fail: `a or (b and c)` has inclusion-minimal sufficient sets `{a}` and `{b, c}` of different
+  sizes.
+- **Weakest value-set** — for one leaf and one verdict, the *maximal* set of allowed values that
+  is still sufficient. This is the opposite order from inclusion-minimal, and the two must not be
+  confused.
 - **Relevant leaf** — an unassigned leaf whose value can change the verdict under some completion.
 - **Adaptive depth** — the minimax number of further assessments needed to determine the verdict.
-- **Inconsistent** — no admissible completion (for example, a value outside the domain). A
-  constraint is *inconsistent*, not *sufficient*, when the domain is empty.
+- **Inconsistent** — no admissible completion (for example, a constraint outside the domain). A
+  constraint with no completions is *inconsistent* (or unsatisfiable), not *sufficient*.
 
 ## What each engine reads
 
@@ -44,7 +52,7 @@ mentions. Method calls expand to their inputs: `consequences.effective_utility()
 | --- | --- |
 | Kantian | `universalized_result.self_collapse`, `.contradiction_in_will` |
 | Utilitarian | `consequences.net_utility`, `.time_horizon`, `.net_flourishing` |
-| Aristotelian | `consequences.net_flourishing`, `.time_horizon`, `cooperative_outcome.stable`, `agent.virtues`, `.vices` |
+| Aristotelian | `consequences.net_flourishing`, `.net_utility`, `.time_horizon`, `cooperative_outcome.stable`, `agent.virtues`, `.vices` |
 | Contractualist | `trust_impact.breach`, `cooperative_outcome.societal_trust_change` |
 | Rossian | `duty_assessment.duties_upheld`, `.duties_violated`, `consequences.time_horizon`, `agent.agent_type`, `consequences.net_utility`, `cooperative_outcome.societal_trust_change`, `trust_impact.relationships_affected` |
 | Nietzschean | `consequences.power_expression`, `.net_flourishing`, `cooperative_outcome.societal_trust_change`, `.stable`, `trust_impact.breach`, `agent.virtues`, `.vices` |
@@ -68,8 +76,8 @@ transcript below cannot drift from the code.
   **two incomparable singleton sufficient sets** and a pair; multiple distinct sufficient sets
   are real, and the minimum cardinality is 1 for one verdict and 2 for the other.
 - **Rawlsian** (verdict is `t < 0`): the **sign** of the single integer determines the verdict.
-  The weakest sufficient constraints are `t in [-2, -1]` (UNJUST) and `t in [0, 1, 2]` (JUST).
-  The magnitude is irrelevant.
+  The weakest value-sets (maximal, not inclusion-minimal) are `t in [-2, -1]` (UNJUST) and
+  `t in [0, 1, 2]` (JUST). The magnitude is irrelevant.
 - **Contractualist** (verdict is `breach or t < 0`): `{breach=True}` or `{t < 0}` suffices for
   `IMPERMISSIBLE`; `PERMISSIBLE` needs `breach=False` and `t >= 0`. Again, multiple minimal sets.
 - **Default context**: every premise is defaulted, and all eight engines return a verdict. An
@@ -96,8 +104,8 @@ techniques establish sufficiency directly:
   proves sufficiency, and `sat` yields a counterexample. This is often faster than enumeration
   and scales to larger domains.
 - **Interactive theorem proving.** For unbounded domains or general theorems — "for every
-  integer `t`, the verdict depends only on its sign" — Isabelle is the right tool; Z3 and
-  enumeration only sample finite domains.
+  integer `t`, the verdict depends only on its sign" — Isabelle is the right tool; the Z3
+  encodings here are bounded finite-domain checks, not general proofs.
 
 ### Z3 cross-check
 
@@ -133,24 +141,29 @@ well-studied problem, and the papers now supply precise definitions.
 
 - **Darwiche and Hirth** (*On the Reasons Behind Decisions*, ECAI 2020, arXiv:2002.09284v1)
   define a sufficient reason for a decision and compile a classifier into a circuit that yields
-  all of them; a sufficient reason is a prime implicant of the decision function.
+  all of them; a sufficient reason is a prime implicant of the classifier formula for the instance
+  (and a property of the instance).
 - **Darwiche and Ji** (*On the Computation of Necessary and Sufficient Explanations*, AAAI 2022,
   arXiv:2203.10451v1) study necessary reasons, contrastive explanations, and shortest
-  explanations, and state the duality between sufficient reasons (prime implicants) and necessary
-  or contrastive reasons (prime implicates) (Proposition 10, p. 4). They note that for
-  **multi-valued** features, "changing all of a necessary set" does not specify the new values, so
-  the guarantee is weaker than for binary features.
+  explanations. The duality between sufficient reasons (prime implicants) and necessary or
+  contrastive reasons (prime implicates) is stated in the text and Propositions 10–11 (pp. 5–6).
+  Shortest necessary reasons are output-polynomial; shortest sufficient reasons are NP-complete
+  for decision trees. They note that for **multi-valued** features, "changing all of a necessary
+  set" does not specify the new values, so the guarantee is weaker than for binary features.
 - **Ignatiev, Narodytska, and Marques-Silva** (*Abduction-Based Explanations for Machine Learning
-  Models*, AAAI 2019, arXiv:1811.10656v1) compute abductive explanations with SAT and an implicit
-  hitting-set loop; cardinality-minimal explanations are expensive (Σ₂ᴾ-hard), so subset-minimal
-  is the practical target.
+  Models*, AAAI 2019, arXiv:1811.10656v1) compute abductive explanations with a constraint-agnostic
+  oracle (SAT, SMT, or MILP) and an implicit hitting-set loop. Subset-minimal explanations take a
+  linear number of oracle calls; cardinality-minimal explanations are Σ₂ᴾ-hard (the shortest prime
+  implicant is hard for Σ₂ᴾ, citing Liberatore 2005), so subset-minimal is the practical target.
 
 In this vocabulary, a sufficient premise set is an abductive (sufficient) explanation of the
 verdict; the inclusion-minimal sets are the minimal sufficient reasons; the **complete reason** for
-a case is the disjunction of all inclusion-minimal sufficient sets contained in it; a leaf whose
-value is necessary to fix is a necessary reason; and the hitting-set duality relates sufficient to
-necessary/contrastive reasons. For this engine the rules are known, so the reason is **exact**
-rather than estimated; the hard part is the Boolean abstraction of integers, enums, lists, and the
+a case is the disjunction of all inclusion-minimal sufficient sets contained in it; a set of
+leaves whose values are necessary to fix is a necessary reason (a prime implicate, not
+necessarily a single leaf); and the hitting-set duality relates sufficient to
+necessary/contrastive reasons. For this engine the rules are known, so the reason is **exact
+relative to the implemented rule** rather than estimated; the hard part is the Boolean abstraction
+of integers, enums, lists, and the
 free-text action, not the search. Exhaustive enumeration is the best fit for the small engine;
 circuit compilation pays off only for many queries, and SAT abduction only for a constraint
 encoding. HERA's necessary/sufficient reason sets and INUS conditions are the same family in a

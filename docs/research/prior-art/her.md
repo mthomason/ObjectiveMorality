@@ -10,7 +10,8 @@ untranslated: true
 
 HERA is a research family: Python `existenzquantor/ethics` (reference implementation), `hera2`
 (Prolog principles), and `causality` (Prolog causal reasoner imported by hera2). I read the code
-and the IROS 2017 paper but ran nothing. Inspected SHAs: HERA
+and the IROS 2017 paper and ran nothing; the third pass executed the Prolog implementations
+([HERA execution](/research/prior-art/her-execution/)). Inspected SHAs: HERA
 `4ab7ea9ac688d6880d6f45726aaa430f8792a8b4`, hera2
 `93e486ad3812e5065c825c16ba2ae58156990c56`, causality
 `6f81fd6d674097f372771e22b9b57ba30c56fcf3`; paper `lindner-bentzen-nebel-iros2017.pdf`.
@@ -85,8 +86,9 @@ domains and no suite; causality has examples. **Established** (inspection).
 
 Execution (third pass) sharpens this. The causality README examples reproduce, but the bundled
 `examples/tests/` are not a runner: three of four exit with an error. hera2's README `necc`
-output is **not** reproduced — the actual `necc` contains non-minimal supersets because the code
-restricts minimal hitting sets before deduplicating — and ten of 28 domain × principle runs print
+output is **not** reproduced — the actual `necc` contains non-minimal clauses because the code
+restricts minimal hitting sets and only deduplicates, so two incomparable sets can restrict to
+comparable clauses — and ten of 28 domain × principle runs print
 `ERROR` yet still exit 0 with a verdict. The commands and outputs are on
 [HERA execution](/research/prior-art/her-execution/). **Established** (executed).
 
@@ -133,6 +135,8 @@ the unlicensed Prolog code; the MIT Python code may be reused with attribution.
 
 ## Sources and open questions
 
-I ran nothing, so README outputs and paper tables are unconfirmed. CAM docs are incomplete and
-`hera2/principles/utils.pl` was absent. Whether the doxastic extension exists elsewhere is
-open. **Preliminary**.
+The first pass ran nothing, so README outputs and paper tables were unconfirmed. The third pass
+reproduced the Prolog examples and found the hera2 `necc` divergence (see
+[HERA execution](/research/prior-art/her-execution/)); the paper's tables remain unreproduced.
+CAM docs are incomplete and `hera2/principles/utils.pl` was absent. Whether the doxastic
+extension exists elsewhere is open. **Preliminary**.

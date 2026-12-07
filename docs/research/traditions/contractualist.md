@@ -64,9 +64,8 @@ test for particular acts.
 
 Rawls's veil of ignorance is a third device. The SEP's Rawls entry calls it the feature that
 "prevents arbitrary facts about citizens from influencing the agreement among their
-representatives" (§4.6). Scanlon's paper treats the veil as Rawls's and questions whether it
-adequately represents interactive justification (footnote 14). **Established:** the veil is not
-Scanlonian.
+representatives" (§4.6). Scanlon's paper treats the veil as Rawls's and criticizes the reduction
+to self-interested choice behind it (pp. 120–121). **Established:** the veil is not Scanlonian.
 
 Rousseau is not a Hobbesian contrast: the SEP places contractualism's roots in Rousseau, not
 Hobbes (§2), and the general will "considers only the common interest" (Book II, ch. iii, Cole
