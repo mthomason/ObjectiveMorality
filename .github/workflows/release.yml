@@ -125,6 +125,13 @@ jobs:
           path: release-meta/*
           if-no-files-found: error
 
+      - name: Upload historical audit fixture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: historical-audit
+          path: docs/assets/examples/report_audit_v0.5.0.json
+          if-no-files-found: error
+
   runtime-check:
     name: Install artifacts on Python ${{ matrix.python-version }}
     needs: build
@@ -142,6 +149,12 @@ jobs:
         with:
           name: dist
           path: dist
+
+      - name: Download the historical audit fixture
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: historical-audit
+          path: historical-audit
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -183,7 +196,7 @@ jobs:
             "$venv_dir/bin/morals" batch --case trolley_switch --engine rawlsian > /dev/null
             "$venv_dir/bin/python" -c "import sys; from morals import AuthorizationEvidence, AuthorizationStatus, MoralEngineRunner, build_audit_record, decide_release, load_bundled_case; case = load_bundled_case('report_authorized'); results = MoralEngineRunner().run_engines('report_authorized', case); evidence = AuthorizationEvidence(AuthorizationStatus.VERIFIED_AUTHORIZED, 'access-list', 'ext-1'); record = build_audit_record('REQ-1', '2026-01-01T00:00:00Z', case, results, evidence, decide_release(evidence)); record.to_json(sys.argv[1])" "$work_dir/report_audit.json"
             "$venv_dir/bin/morals" replay "$work_dir/report_audit.json" > /dev/null
-            cp docs/assets/examples/report_audit_v0.5.0.json "$work_dir/historical_audit.json"
+            cp historical-audit/report_audit_v0.5.0.json "$work_dir/historical_audit.json"
             if "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" > /dev/null; then
               echo "historical audit record unexpectedly passed strict replay" >&2
               exit 1

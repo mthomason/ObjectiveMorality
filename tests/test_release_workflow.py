@@ -128,6 +128,9 @@ def test_runtime_checks_use_the_same_artifacts_on_the_minimum_and_current_python
 	assert any(
 		str(step.get("uses", "")).startswith("actions/download-artifact@") for step in job["steps"]
 	)
+	assert any(step.get("name") == "Download the historical audit fixture" for step in job["steps"])
+	build = _job(_workflow(), "build")
+	assert any(step.get("name") == "Upload historical audit fixture" for step in build["steps"])
 	runtime = next(
 		step
 		for step in job["steps"]
