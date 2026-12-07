@@ -4,6 +4,7 @@
 """Replay a saved audit record and report every required comparison."""
 
 import argparse
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -16,12 +17,23 @@ def main(argv: Optional[list[str]] = None) -> int:
 	parser.add_argument("path", type=Path, help="Path to a saved audit JSON file.")
 	args = parser.parse_args(argv)
 
-	report = replay_audit_file(str(args.path))
+	try:
+		report = replay_audit_file(str(args.path))
+	except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError) as error:
+		sys.stderr.write(f"error: could not replay {args.path}: {error}\n")
+		return 1
 	print(f"Verdicts match: {report.verdicts_match}")
 	print(f"Decision match: {report.decision_match}")
+	print(f"Profile match: {report.profile_match}")
+	print(f"Contract identities match: {report.contract_identities_match}")
+	print(f"Revision metadata matches: {report.revision_metadata_matches}")
+	print(f"Premise contract version matches: {report.premise_contract_version_matches}")
 	print(f"Package version matches: {report.package_version_matches}")
 	print(f"Engine revision matches: {report.engine_revision_matches}")
 	print(f"Policy version matches: {report.policy_version_matches}")
+	print(f"Metadata match: {report.metadata_match}")
+	print(f"Semantic match: {report.semantic_match}")
+	print(f"Strict match: {report.strict_match}")
 	if report.differences:
 		print("Differences:")
 		for difference in report.differences:

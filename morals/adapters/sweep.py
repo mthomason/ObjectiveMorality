@@ -27,13 +27,25 @@ import copy
 from typing import Any, Literal, Optional, Sequence, TypedDict
 
 from .._version import __version__
+from ..philosophy.assessment import AssessedCase
 from ..philosophy.premises import MoralContext
 from ..philosophy.runner import MoralEngineRunner
 from .results import verdict_summary
 from .revision import engine_revision
 from .schema import build_case_schema, validate_case
+from .selection import (
+	decision_verdicts,
+	revision_metadata,
+	scope_document,
+	selected_runner,
+	selection_metadata,
+)
 
 SWEEP_SCHEMA_VERSION = "1"
+
+# A selected profile has its own version. The unselected eight-engine sweep
+# keeps the version-1 shape so saved research documents still load.
+SWEEP_SELECTION_SCHEMA_VERSION = "2"
 
 # A hard ceiling enforced inside the adapter, independent of any CLI cap. It
 # keeps a caller from building an unbounded number of evaluations by accident.
@@ -273,13 +285,19 @@ def build_sweep_document(
 	base_context: MoralContext,
 	path: str,
 	values: Sequence[Any],
+	engine_ids: Optional[Sequence[str]] = None,
 ) -> dict[str, Any]:
 	"""Build the versioned, machine-readable sweep document.
 
 	The base case is never mutated. Each variant is a deep copy of the base
 	effective premises with exactly one leaf replaced, validated against the case
-	schema, and evaluated with its own fresh runner so no state leaks between
-	points.
+	schema, and evaluated. An unselected sweep uses a fresh runner for each point
+	so no state leaks between points. A selected sweep composes the profile once
+	and reuses it; each point still builds a fresh assessed case, so no premise
+	snapshot or verdict is reused.
+
+	The selected premise is always evaluated, even when no selected engine reads
+	it. In that case the sweep truthfully reports that nothing changed.
 
 	The evaluation ceiling is checked from the sequence's length before the
 	sequence is materialized, so an enormous lazy range is rejected without
@@ -306,17 +324,41 @@ def build_sweep_document(
 		variants.append(MoralContext.from_dict(document))
 
 	points: list[dict[str, Any]] = []
-	for value, context in zip(ordered_values, variants):
-		runner = MoralEngineRunner()
-		results = runner.run_engines(label, context)
-		points.append(
-			{
-				"value": value,
-				"premises": context.to_dict(),
-				"verdicts": verdict_summary(results),
-				"consistency": list(runner.consistency_log),
-			}
-		)
+	selected_scope: Optional[dict[str, Any]] = None
+	selected_profile: Optional[dict[str, Any]] = None
+	if engine_ids is None:
+		for value, context in zip(ordered_values, variants):
+			runner = MoralEngineRunner()
+			results = runner.run_engines(label, context)
+			points.append(
+				{
+					"value": value,
+					"premises": context.to_dict(),
+					"verdicts": verdict_summary(results),
+					"consistency": list(runner.consistency_log),
+				}
+			)
+	else:
+		runner = selected_runner(engine_ids)
+		selected_profile = selection_metadata(runner)
+		for value, context in zip(ordered_values, variants):
+			result = runner.run_case(
+				label,
+				AssessedCase.from_context(context, label=label),
+			)
+			if selected_scope is None:
+				# The scope depends on the selected profile and premise
+				# readiness, not on the tested value. Every point is a complete
+				# case, so one scope describes the whole sweep.
+				selected_scope = scope_document(result)
+			points.append(
+				{
+					"value": value,
+					"premises": context.to_dict(),
+					"verdicts": decision_verdicts(result),
+					"consistency": [note.message for note in result.consistency_notes],
+				}
+			)
 
 	engine_names = list(points[0]["verdicts"].keys())
 
@@ -376,7 +418,7 @@ def build_sweep_document(
 	for point in points:
 		notes.extend(point["consistency"])
 
-	return {
+	sweep_document: dict[str, Any] = {
 		"schema_version": SWEEP_SCHEMA_VERSION,
 		"case": {"name": label, "premises": base_premises},
 		"swept": {"path": path, "kind": kind, "base_value": base_value},
@@ -395,11 +437,18 @@ def build_sweep_document(
 		"consistency": _deduplicate(notes),
 		"engine": {"version": __version__, "revision": engine_revision()},
 	}
+	if engine_ids is not None:
+		sweep_document["schema_version"] = SWEEP_SELECTION_SCHEMA_VERSION
+		sweep_document["profile"] = selected_profile
+		sweep_document["consistency_scope"] = selected_scope
+		sweep_document["engine"] = revision_metadata()
+	return sweep_document
 
 
 __all__ = [
 	"SWEEP_MAX_EVALUATIONS",
 	"SWEEP_SCHEMA_VERSION",
+	"SWEEP_SELECTION_SCHEMA_VERSION",
 	"SweepLeafKind",
 	"SweepPoint",
 	"SweepStableRun",

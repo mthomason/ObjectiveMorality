@@ -1443,17 +1443,29 @@ The report distinguishes four outcomes:
 - **Semantic mismatch:** a verdict, the decision, the recorded profile, or the policy version
   differs. This fails in both modes.
 - **Invalid or unsupported record:** the file cannot be parsed, the schema is invalid, or the
-  recorded profile names an engine or contract unavailable in the current registry. This fails with
+  recorded profile names an engine or implementation unavailable in the current registry. This fails with
   a specific error; it is never reported as a match.
 
 A strict match is not cryptographic authentication of the historical record. Replay never rewrites
-a stored record. The JSON report exposes `strict_match`, `semantic_match`, `metadata_match`, and the
+a stored record. A selected-profile record must contain every required version-2 metadata field with
+its exact type: `engine.revision_scope`, `engine.revision_authentication`,
+`engine.premise_contract_version`, `profile.engine_ids`, and each engine's `revision_covered`.
+Missing or mistyped identity fields are rejected instead of defaulting to current values.
+
+Contract-version drift and implementation availability are distinct. A changed contract version with
+the same recorded canonical implementation ID is metadata drift and may be a semantic match. An
+unregistered engine ID, a recorded custom implementation, or a different implementation ID is an
+unavailable implementation: replay fails as unsupported and never substitutes the canonical
+implementation. Recorded premises are validated with the strict case validator and must round-trip exactly through
+`MoralContext` before conversion; permissive context defaults cannot turn a malformed record into a
+valid assessment. The JSON report exposes `strict_match`, `semantic_match`, `metadata_match`, and the
 field-level differences. A migration test asserts that a 0.5 record's verdicts match while its
 metadata does not.
 
-Selected-profile audit records, if introduced, need their own versioned audit contract. A partial or
-custom profile must not alter an existing guardrail policy's semantics without explicit
-authorization; the 0.6 guardrail records remain complete-case.
+Selected-profile audit records use their own versioned audit contract: schema version `"2"` with a
+`profile` block. A partial or custom profile must not alter an existing guardrail policy's semantics
+without explicit authorization; the 0.6 guardrail records remain complete-case, and selection changes
+which verdicts are recorded, not `decide_release`.
 
 `engine_revision()` must include `assessment.py`, any assessment adapter that can change the
 values an engine sees, and the contract/registry modules. `tests/test_revision.py` is updated to
@@ -1497,9 +1509,9 @@ morals validate partial_case.json --engine rawlsian
   mismatch or an invalid/unsupported record. `--allow-semantic-match` opts in to accepting a
   semantic match with metadata drift, with a printed warning. This preserves the current default
   behavior and is documented in the CLI guide and `CHANGELOG.md`.
-- `compare`, `sweep`, and `batch` remain full-profile, complete-case commands in the first 0.6
-  milestone. Their selection-aware versions need new document schema versions and are a follow-on
-  (section 14, milestone 6). This avoids silently changing a v1 document shape.
+- In the first 0.6 CLI milestone, `compare`, `sweep`, and `batch` remain full-profile, complete-case
+  commands. Milestone 6 adds selection-aware versions with new document schema versions, which avoids
+  silently changing a v1 document shape.
 - The text renderer is generalized to `1..n` selected engines. It shows a profile header, a
   determined/undetermined count, the scope of consistency checks when the profile is not the full
   eight, and a plain statement that undetermined is not neutral.
@@ -2327,6 +2339,51 @@ rendering does not build the structured document; only JSON and Markdown do. `ru
 undetermined.
 
 Selection-aware `compare`, `sweep`, `batch`, and audit replay remain milestone 6.
+
+### 14.3.6 Milestone 6 implementation notes
+
+`build_comparison_document`, `build_sweep_document`, and `build_batch_document` accept an optional
+`engine_ids` sequence. When it is `None`, each adapter keeps its version-1 code path and document
+shape exactly. An explicit selection emits schema version `"2"` and records the selected engine
+IDs, display names, contract versions, implementation IDs, canonical flags, revision coverage,
+revision scope, authentication status, and premise-contract version. The selection metadata is
+shared in `morals/adapters/selection.py`; it is adapter infrastructure, not an engine rule.
+
+The comparison composes one runner and evaluates both sides under it. The sweep composes one
+runner, builds a fresh `AssessedCase` for every point, and records one consistency scope because
+every point is complete. The batch composes one runner and embeds a profile-result document per
+evaluated case. Selected distributions use only selected engines. Cross-tradition agreement is
+computed only for a multi-engine profile; a one-engine profile sets
+`cross_tradition_agreement_applicable` to false, uses `not_applicable_single_engine`, and reports no
+unanimity or core-grouping statistics while keeping its individual distributions. Expected
+conversion, premise-validation, and arithmetic failures are isolated per case; an engine
+verdict-contract failure propagates. An undetermined decision is recorded separately and excluded from
+distributions. The explicitly swept premise is always evaluated, even when no selected engine
+reads it.
+
+`AuditRecord` gains an optional `AuditProfile`. A default record omits both `schema_version` and
+`profile`, preserving the version-1 shape. A selected record is schema version `"2"` and records the
+same engine identities plus the revision metadata. `build_audit_record(..., engine_ids=...)`
+verifies that the supplied verdicts are exactly the selected engines' verdicts. It does not change
+`decide_release`: the record is still built from complete premises and the caller's existing
+decision.
+
+Replay resolves exactly the recorded profile; a missing engine, a recorded custom implementation, or
+a different implementation ID raises an unsupported-record error instead of falling back to the
+default eight or a canonical substitute. Contract-version drift with the same implementation ID is
+metadata drift. Version-2 parsing requires every selected-profile metadata field with its exact type,
+and replay validates the recorded premises with the strict case validator before conversion.
+`ReplayReport` exposes verdict, decision, profile, contract-identity, revision-metadata,
+premise-contract, package, revision, policy, metadata, semantic, and strict comparisons plus
+`metadata_drift`. `all_match` remains the strict conjunction. `morals replay` stays strict by default; `--allow-semantic-match`
+accepts only a semantic match with metadata drift and prints a warning to standard error. Version-1
+records do not carry contract identities, so that check is not applicable for them; their verdicts,
+package version, revision, and policy are still compared. Invalid and unsupported records fail with
+a specific error. Migration tests preserve the actual v0.5.0 audit record from tag `v0.5.0`
+(`tests/fixtures/report_audit_v0.5.0.json`, SHA-256
+`5e41712d290bf46edadb21870d465aab0d81ee2d6adbecac05651645c48b4ba5`) unchanged, verify that strict
+replay fails on historical metadata, that its verdicts and decision reproduce, and that the
+semantic opt-in succeeds with a warning while semantic mismatches still fail.
 
 ### 14.4 Release acceptance
 

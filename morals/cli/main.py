@@ -197,6 +197,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 	replay_parser = subparsers.add_parser("replay", help="Replay and verify a saved audit record.")
 	replay_parser.add_argument("path", metavar="FILE", help="Saved audit JSON file.")
+	replay_parser.add_argument(
+		"--allow-semantic-match",
+		action="store_true",
+		help=(
+			"Accept matching verdicts, decision, profile, and policy when package "
+			"version, source revision, or contract metadata has drifted. Strict "
+			"matching remains the default."
+		),
+	)
 	_add_format_option(replay_parser, reporting.FORMATS)
 	_add_output_option(replay_parser)
 
@@ -226,7 +235,7 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 
 	compare_parser = subparsers.add_parser(
-		"compare", help="Compare two cases, their premises, and their eight verdicts."
+		"compare", help="Compare two cases, their premises, and their verdicts."
 	)
 	compare_parser.add_argument(
 		"inputs",
@@ -250,6 +259,7 @@ def build_parser() -> argparse.ArgumentParser:
 		metavar="TEXT",
 		help="Label the left and right case, in that order.",
 	)
+	_add_engine_option(compare_parser)
 	_add_format_option(compare_parser, reporting.FORMATS)
 	_add_output_option(compare_parser)
 
@@ -290,6 +300,7 @@ def build_parser() -> argparse.ArgumentParser:
 		metavar="N",
 		help=f"Evaluation cap (default {SWEEP_DEFAULT_MAX}, hard limit {SWEEP_MAX_EVALUATIONS}).",
 	)
+	_add_engine_option(sweep_parser)
 	_add_format_option(sweep_parser, reporting.FORMATS)
 	_add_output_option(sweep_parser)
 
@@ -315,6 +326,7 @@ def build_parser() -> argparse.ArgumentParser:
 		action="store_true",
 		help="Evaluate every bundled public case.",
 	)
+	_add_engine_option(batch_parser)
 	_add_format_option(batch_parser, reporting.FORMATS)
 	_add_output_option(batch_parser)
 
@@ -625,7 +637,15 @@ def _command_replay(args: argparse.Namespace) -> int:
 		raise CommandError(f"Could not replay {audit_path}: {error}") from error
 	text = reporting.render_replay(report, args.format)
 	_write_output(text, args.output, (audit_path,))
-	return 0 if report.all_match else 1
+	if report.strict_match:
+		return 0
+	if args.allow_semantic_match and report.semantic_match:
+		sys.stderr.write(
+			"warning: semantic match only; package version, source revision, or "
+			"contract metadata has drifted from the record.\n"
+		)
+		return 0
+	return 1
 
 
 def _command_engines(args: argparse.Namespace) -> int:
@@ -751,10 +771,17 @@ def _command_compare(args: argparse.Namespace) -> int:
 			raise CommandError(f"The case {label!r} is not valid.", errors)
 		contexts.append((label, MoralContext.from_dict(data)))
 		input_paths.append(input_path)
+	tokens = _engine_tokens(args.engine)
 	try:
 		document = build_comparison_document(
-			contexts[0][0], contexts[0][1], contexts[1][0], contexts[1][1]
+			contexts[0][0],
+			contexts[0][1],
+			contexts[1][0],
+			contexts[1][1],
+			tokens or None,
 		)
+	except ValueError as error:
+		raise CommandError(f"The comparison could not be built: {error}") from error
 	except ArithmeticError as error:
 		raise CommandError(f"The cases could not be evaluated: {error}") from error
 	text = reporting.render_compare(document, args.format)
@@ -820,8 +847,15 @@ def _command_sweep(args: argparse.Namespace) -> int:
 	if cap < 1 or cap > SWEEP_MAX_EVALUATIONS:
 		raise UsageError(f"--max must be between 1 and {SWEEP_MAX_EVALUATIONS}.")
 	values = _resolve_sweep_values(args, kind, cap)
+	tokens = _engine_tokens(args.engine)
 	try:
-		document = build_sweep_document(label, MoralContext.from_dict(data), args.premise, values)
+		document = build_sweep_document(
+			label,
+			MoralContext.from_dict(data),
+			args.premise,
+			values,
+			tokens or None,
+		)
 	except ValueError as error:
 		raise CommandError(f"The sweep could not be built: {error}") from error
 	except ArithmeticError as error:
@@ -894,10 +928,15 @@ def _read_batch_inputs(
 
 def _command_batch(args: argparse.Namespace) -> int:
 	items, input_paths = _read_batch_inputs(args)
-	document = build_batch_document(items)
+	tokens = _engine_tokens(args.engine)
+	try:
+		document = build_batch_document(items, tokens or None)
+	except ValueError as error:
+		raise CommandError(f"The batch could not be built: {error}") from error
 	text = reporting.render_batch(document, args.format)
 	_write_output(text, args.output, tuple(input_paths))
-	return 0 if document["summary"]["errors"] == 0 else 1
+	summary = document["summary"]
+	return 0 if summary["errors"] == 0 and summary.get("undetermined", 0) == 0 else 1
 
 
 COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {

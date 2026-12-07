@@ -477,7 +477,7 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | `morals run INPUT` | Evaluate a complete case or assessment document. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
 | `morals validate INPUT` | Validate a complete case or assessment and report readiness. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
-| `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
+| `morals compare INPUT INPUT` | Compare two cases' premises and verdicts. |
 | `morals sweep INPUT` | Vary one scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. |
@@ -499,10 +499,12 @@ cat partial.json | morals run - --engine rawlsian --format json
 morals new --case trolley_switch -o my_case.json
 morals compare --case trolley_switch --case trolley_fat_man --format json
 morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
-morals batch --bundled --format json
+morals compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian
+morals sweep --case trolley_switch --premise consequences.net_utility --values 0,4,8 --engine utilitarian
+morals batch --bundled --engine rawlsian --format json
 ```
 
-`--engine` is repeatable and accepts stable IDs or exact display names. A complete case without `--engine` keeps the complete result document. A selected profile or an assessment document uses the profile-result document. An undetermined decision is a valid outcome and exits 0; `run --require-determined` still writes the result but exits 1 when any selected engine is undetermined. Malformed input, an unsupported document family or version, and an unknown engine exit 1.
+`--engine` is repeatable and accepts stable IDs or exact display names; `compare`, `sweep`, and `batch` accept it as well. A complete case without `--engine` keeps the complete result document. A selected profile or an assessment document uses the profile-result document. An undetermined decision is a valid outcome and exits 0; `run --require-determined` still writes the result but exits 1 when any selected engine is undetermined. A selected `compare`, `sweep`, or `batch` uses a version-2 document that records the selected profile; without `--engine` the existing version-1 shapes are unchanged. Malformed input, an unsupported document family or version, and an unknown engine exit 1.
 
 Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, `requirements`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, `requirements`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. Complete `run` reports keep their existing text, JSON, and Markdown shapes. Profile-result reports identify each determined or undetermined engine, its unresolved premises, and the consistency scope. An output file that resolves to the command's own input file is refused.
 
@@ -662,6 +664,46 @@ The snippets abbreviate long arrays with `...`; a real document lists every poin
 
 This snippet abbreviates long arrays with `...`; a real document lists all eight engines and every case. `cases` keeps input order, and every case carries an `index` and its `source` so duplicate labels stay distinct. A valid case embeds the full result document under `result`. An input failure (unreadable or invalid) keeps its `errors` and has no `result` or `premises`, because no context was built. A case that validates but fails during evaluation also has `status` `"error"` and `errors`, but keeps the effective `premises` it was evaluating, so the numerical failure can be investigated independently. The aggregates cover the evaluated cases only. `verdict_distributions` counts each tradition's own labels; `core_distributions` always lists `GOOD`, `BAD`, and `NEUTRAL`; `core_totals` pools across the eight engines. A **unanimous** case has the same core for all eight engines. `core_agreement` lists each case's groups by core value and every `plurality_cores` entry tied for the most engines, with no arbitrary winner. Agreement is a descriptive count, not correctness or a statistical frequency.
 
+### Selected-profile adapter documents (version 2)
+
+`compare`, `sweep`, and `batch` accept `--engine` (repeatable or comma-separated) and the
+corresponding Python functions accept an optional `engine_ids` sequence. An explicit selection
+writes `schema_version` `"2"`:
+
+```json
+{
+  "schema_version": "2",
+  "profile": {
+    "engine_ids": ["kantian", "rawlsian"],
+    "engines": [{"id": "kantian", "name": "Kantian", "contract_version": "1",
+                 "implementation_id": "...", "canonical": true, "revision_covered": true}]
+  },
+  "engine": {"version": "0.6.0", "revision": "...",
+             "revision_scope": "builtin_engine_sources_only",
+             "revision_authentication": false, "premise_contract_version": "1"}
+}
+```
+
+The rest of each version-2 document keeps its version-1 field meanings. `compare` evaluates
+both sides under the same selected profile and adds per-side `consistency_scope`. `sweep`
+composes the profile once, evaluates each point with a fresh assessed case, keeps the explicitly
+swept premise even when no selected engine reads it, and adds one `consistency_scope` that
+describes the complete-case points. `batch` uses profile-result documents for its per-case
+results, computes distributions and agreement only over the selected engines, and marks
+`agreement_scope` as `"selected_profile"`. A one-engine profile sets `single_engine` to `true`,
+`cross_tradition_agreement_applicable` to `false`, `agreement_scope` to
+`"not_applicable_single_engine"`, and reports no unanimity or core-grouping statistics; its individual
+verdict and core distributions remain. Those fields make the limitation machine-readable rather than
+leaving a one-engine "unanimous" count to be misread as cross-tradition agreement.
+
+A selected engine that is undetermined is recorded with status `"undetermined"`, excluded from
+the distributions, and counted separately in `summary.undetermined`; it is never counted as
+`NEUTRAL`. An input, conversion, premise-validation, or arithmetic failure is isolated to its case and keeps
+its errors as in version 1; an invalid case does not discard unrelated valid results. An engine
+verdict-contract failure is treated as an implementation error and propagates. The CLI exits 1 if a
+batch has an error or an undetermined case. Without `--engine`, all three adapters keep the
+version-1 shape, including the eight-engine batch result document.
+
 ### Input schema (versioned)
 
 `morals schema` prints JSON Schema draft-07 for a case input, generated from the engine's enums and dataclasses. `INPUT_SCHEMA_VERSION` versions the contract, and `$id` points at `.../schemas/case-input-v1.json`. An AI agent can read the schema, build a case, and call `run`. `build_case_template()` in `morals.adapters.schema` returns a complete, valid starting document built from the model defaults; `morals new` writes it as JSON.
@@ -673,7 +715,7 @@ The CLI validator (`validate_case`) is deliberately stricter than the Python API
 | Code | Meaning |
 | --- | --- |
 | 0 | Success: help, version, demo, a completed run, comparison, or sweep (any verdict), a fully evaluated batch, a valid case, a written case file, schema, a matching replay, engines, cases |
-| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision, a sweep that cannot be built, or a batch with at least one failed case |
+| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision, a sweep that cannot be built, or a batch with at least one failed or undetermined case |
 | 2 | Usage error: missing or conflicting input, mixed comparison inputs, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
 
 An unfavorable moral verdict is not a failure. `run --case mass_surveillance` exits 0 even when the engines return bad verdicts. With `--format json`, a runtime error is written to standard error as `{"error": "..."}`, with an added `"errors"` list when the case failed validation.
@@ -691,7 +733,7 @@ To add a case to the demo, follow the pattern in `morals/cli/demo.py`: construct
 | `python3 -m scripts.generate_gallery` | Refreshes `docs/_data/gallery.json` for the curated gallery. |
 | `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, and `generate_docs --check`. |
 | `python3 -m scripts.benchmark` | Measures representative workloads with median timings and distinct memory metrics. `--json PATH` writes a machine-readable baseline; `--compare PATH` compares a later run. It is a local tool, not a CI gate. |
-| `python3 -m scripts.replay_audit <file>` | Replays a saved audit record and compares verdicts, decision, package version, engine source revision, and policy version. Exits 0 only when all five match. |
+| `python3 -m scripts.replay_audit <file>` | Replays a saved audit record and reports the verdict, decision, profile, contract-identity, package-version, engine-revision, and policy-version comparisons. Exits 0 only on a strict match. |
 | `morals/data/catalog.py` | Not a command; the module holds the explicit `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES` tuples. `scripts/case_catalog.py` re-exports them for older imports. |
 
 CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a non-blocking experimental 3.16 job. Linting is local only; `scripts.check` is the local gate.
@@ -708,14 +750,15 @@ morals --help     # console script, same as python3 -m morals
 
 The public API is the `morals` package root: `from morals import ...`. It exports
 `MoralContext` and its nested types, the engines and `MoralEngineRunner`, the verdict
-types, `MoralContextManager`, the guardrail policy and replay functions,
+types, `MoralContextManager`, the guardrail policy, `AuditProfile` / `AuditEngineIdentity`, and replay functions,
 `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`,
 `build_case_schema` / `build_case_template` / `validate_case`,
 `build_result_document` / `verdict_summary`, `build_comparison_document` /
 `compare_premises` / `PremiseDiff`, `build_sweep_document` /
 `sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, and the
 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` /
-`SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` constants. The folders under
+`SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` constants, the corresponding
+`*_SELECTION_SCHEMA_VERSION` constants, and `AUDIT_SELECTED_SCHEMA_VERSION`. The folders under
 `morals/` are internal and may be reorganized between releases.
 
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
@@ -787,7 +830,7 @@ Use the guardrail functions exported by `morals` when you need a record that som
 4. **Apply the provider's policy** with `decide_release()` or your own policy. Keep the policy version.
 5. **Build the record** with `build_audit_record()`. It includes the request ID, caller timestamp, engine version, engine revision, policy version, premises, verdicts, evidence, and decision.
 6. **Save it** with `AuditRecord.to_json(path)`.
-7. **Replay it** with `replay_audit_file(path)` or `python3 -m scripts.replay_audit path`. A successful replay establishes that the recorded premises, under the current package version, engine source revision, and policy version, reproduce the recorded verdicts and decision. It does not prove the record was never edited: a changed premise can yield the same verdict, and an edit that preserves every output would pass. Store the record in an append-only or signed store if provenance matters.
+7. **Replay it** with `replay_audit_file(path)`, `morals replay path`, or `python3 -m scripts.replay_audit path`. A strict match establishes that the recorded premises, under the current package version, engine source revision, contract identities, revision metadata, premise-contract version, and policy version, reproduce the recorded verdicts and decision. `morals replay --allow-semantic-match` accepts matching verdicts, decision, recorded profile, and policy with metadata drift, prints a warning, and exits 0; the report still exposes `strict_match`, `semantic_match`, `metadata_match`, and the field-level differences. A replay does not prove the record was never edited: a changed premise can yield the same verdict, and an edit that preserves every output would pass. Store the record in an append-only or signed store if provenance matters.
 
 ```python
 from morals import (
@@ -805,6 +848,21 @@ decision = decide_release(evidence)
 record = build_audit_record("REQ-001", "2026-12-06T00:00:00Z", context, results, evidence, decision)
 record.to_json("report_audit.json")
 ```
+
+A default audit record keeps the version-1 shape: no `schema_version` and no `profile` field.
+A record built with `build_audit_record(..., engine_ids=[...])` is a version-2 selected-profile
+record. It adds `schema_version` `"2"` and a `profile` block with the selected engine IDs and each
+engine's display name, contract version, implementation ID, canonical flag, and revision coverage.
+Replay selects exactly the recorded profile and validates every required version-2 metadata field.
+If an engine is no longer registered, recorded a custom implementation, or recorded an implementation
+identity that does not match the registered one, replay raises an unsupported-record error rather
+than substituting the canonical implementation. A changed contract version alone is ordinary
+metadata drift: the same recorded implementation is still present, so semantic matching may accept it
+when the verdicts, decision, profile, and policy agree. Recorded premises are validated with the
+strict case validator and must round-trip exactly through `MoralContext`, so unknown keys, missing
+required or optional fields, or wrong types cannot be filled in by context defaults. The provider's release policy is
+unchanged: selection changes which verdicts are recorded, not `decide_release`, and version-1
+records retain their original shape. A version-1 record does not carry contract identities, revision-scope/authentication metadata, or a premise-contract version, so those comparisons are not applicable to it; its verdicts, package version, revision, policy, decision, and default profile are still checked. Genuine version-1 records keep their original shape and remain replayable.
 
 The engine revision is a SHA-256 digest over every module that can change a verdict:
 all of `morals/philosophy/` plus `morals/adapters/serialization.py`. Provider policy,

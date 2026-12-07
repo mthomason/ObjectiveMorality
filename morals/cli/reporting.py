@@ -213,6 +213,10 @@ def _render_compare_text(document: dict[str, Any]) -> str:
 	"""Render a comparison as an aligned plain-text report."""
 	left_name, right_name = _comparison_names(document)
 	lines = [f"Comparing {left_name!r} vs {right_name!r}", ""]
+	profile_names = _document_profile_names(document)
+	if profile_names:
+		lines.append(f"Profile: {', '.join(profile_names)}")
+		lines.append("")
 	lines.append("Premise differences:")
 	difference_lines = _comparison_difference_lines(document)
 	if difference_lines:
@@ -251,15 +255,16 @@ def _render_compare_markdown(document: dict[str, Any]) -> str:
 	from the report alone.
 	"""
 	left_name, right_name = _comparison_names(document)
+	profile_names = _document_profile_names(document)
 	lines = [
 		f"## Comparing {left_name} vs {right_name}",
 		"",
 		f"- Engine version: `{document['engine']['version']}`",
 		f"- Engine revision: `{document['engine']['revision']}`",
-		"",
-		"### Premise differences",
-		"",
 	]
+	if profile_names:
+		lines.append(f"- Profile: {', '.join(profile_names)}")
+	lines.extend(["", "### Premise differences", ""])
 	difference_lines = _comparison_difference_lines(document, code_path=True)
 	if difference_lines:
 		lines.extend(f"- {line}" for line in difference_lines)
@@ -351,6 +356,9 @@ def _render_sweep_text(document: dict[str, Any]) -> str:
 	swept = document["swept"]
 	engine_names = _sweep_engine_names(document)
 	lines = [f"Sweep of {name} on {swept['path']}", ""]
+	profile_names = _document_profile_names(document)
+	if profile_names:
+		lines.append(f"Profile: {', '.join(profile_names)}")
 	lines.append(f"Kind: {swept['kind']}; base value: {swept['base_value']}.")
 	lines.append("")
 	if engine_names:
@@ -407,6 +415,7 @@ def _render_sweep_markdown(document: dict[str, Any]) -> str:
 	name = document["case"]["name"]
 	swept = document["swept"]
 	engine_names = _sweep_engine_names(document)
+	profile_names = _document_profile_names(document)
 	lines = [
 		f"## Sensitivity analysis: {name}",
 		"",
@@ -414,10 +423,10 @@ def _render_sweep_markdown(document: dict[str, Any]) -> str:
 		f"- Base value: `{swept['base_value']}`",
 		f"- Engine version: `{document['engine']['version']}`",
 		f"- Engine revision: `{document['engine']['revision']}`",
-		"",
-		"### Verdicts by tested value",
-		"",
 	]
+	if profile_names:
+		lines.append(f"- Profile: {', '.join(profile_names)}")
+	lines.extend(["", "### Verdicts by tested value", ""])
 	if engine_names:
 		lines.append(_markdown_table(("Value", *engine_names), _sweep_rows(document)))
 	else:
@@ -511,6 +520,22 @@ def _agreement_text(agreement: dict[str, Any]) -> str:
 	return f"{groups}. Plurality: {plurality}."
 
 
+def _batch_result_notes(result: dict[str, Any]) -> list[str]:
+	"""Return message strings from either result-document consistency shape."""
+	notes = result.get("consistency", [])
+	if notes and isinstance(notes[0], dict):
+		return [str(note.get("message", "")) for note in notes if note.get("message")]
+	return [str(note) for note in notes]
+
+
+def _document_profile_names(document: dict[str, Any]) -> list[str]:
+	"""Return the selected engine display names recorded in a version-2 batch."""
+	profile = document.get("profile")
+	if not profile:
+		return []
+	return [str(engine["name"]) for engine in profile.get("engines", [])]
+
+
 def render_batch(document: dict[str, Any], output_format: str) -> str:
 	"""Render a batch document as text, Markdown, or JSON."""
 	if output_format == "json":
@@ -524,6 +549,15 @@ def _render_batch_text(document: dict[str, Any]) -> str:
 	"""Render a batch as an aligned plain-text report."""
 	summary = document["summary"]
 	lines = [f"Batch: {summary['evaluated']} evaluated, {summary['errors']} failed.", ""]
+	profile_names = _document_profile_names(document)
+	if profile_names:
+		lines.append(f"Profile: {', '.join(profile_names)}")
+		if summary.get("single_engine"):
+			lines.append("Single-engine profile: cross-tradition agreement is not applicable.")
+		lines.append("")
+	if summary.get("undetermined", 0):
+		lines.append(f"Undetermined cases: {summary['undetermined']}")
+		lines.append("")
 	lines.append("Errors:")
 	failed = [case for case in document["cases"] if case["status"] == "error"]
 	if failed:
@@ -534,6 +568,13 @@ def _render_batch_text(document: dict[str, Any]) -> str:
 				lines.append("    (the validated effective premises are in the JSON report)")
 	else:
 		lines.append("  (none)")
+	undetermined_cases = [case for case in document["cases"] if case["status"] == "undetermined"]
+	if undetermined_cases:
+		lines.append("")
+		lines.append("Undetermined cases (not counted as neutral):")
+		for case in undetermined_cases:
+			lines.append(f"  - [{case['index']}] {case['name']} ({case['source']}):")
+			lines.extend(f"    - {error}" for error in case["errors"])
 	lines.append("")
 	if summary["core_distributions"]:
 		lines.append(
@@ -542,10 +583,13 @@ def _render_batch_text(document: dict[str, Any]) -> str:
 	else:
 		lines.append("No cases were evaluated.")
 	lines.append("")
-	lines.append(
-		f"Agreement: {summary['unanimous_count']} unanimous, "
-		f"{summary['non_unanimous_count']} non-unanimous."
-	)
+	if summary.get("single_engine"):
+		lines.append("Cross-tradition agreement: not applicable to a single-engine profile.")
+	else:
+		lines.append(
+			f"Agreement: {summary['unanimous_count']} unanimous, "
+			f"{summary['non_unanimous_count']} non-unanimous."
+		)
 	if summary["unanimous_cases"]:
 		lines.append("  Unanimous:")
 		lines.extend(
@@ -569,11 +613,14 @@ def _render_batch_text(document: dict[str, Any]) -> str:
 	lines.append("Consistency notes by case:")
 	any_notes = False
 	for case in document["cases"]:
-		if case["status"] != "ok" or not case["result"]["consistency"]:
+		if case["status"] != "ok":
+			continue
+		notes = _batch_result_notes(case["result"])
+		if not notes:
 			continue
 		any_notes = True
 		lines.append(f"  - [{case['index']}] {case['name']} ({case['source']}):")
-		lines.extend(f"    - {note}" for note in case["result"]["consistency"])
+		lines.extend(f"    - {note}" for note in notes)
 	if not any_notes:
 		lines.append("  (none)")
 	lines.append("")
@@ -593,18 +640,33 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 	evaluation without another data source.
 	"""
 	summary = document["summary"]
+	profile_names = _document_profile_names(document)
 	lines = [
 		"## Batch evaluation",
 		"",
 		f"- Cases: {summary['total_cases']}",
 		f"- Evaluated: {summary['evaluated']}",
 		f"- Failed: {summary['errors']}",
-		f"- Engine version: `{document['engine']['version']}`",
-		f"- Engine revision: `{document['engine']['revision']}`",
-		"",
-		"### Errors",
-		"",
 	]
+	if profile_names:
+		lines.append(f"- Profile: {', '.join(profile_names)}")
+	if "undetermined" in summary:
+		lines.append(f"- Undetermined: {summary['undetermined']}")
+	lines.extend(
+		[
+			f"- Engine version: `{document['engine']['version']}`",
+			f"- Engine revision: `{document['engine']['revision']}`",
+			"",
+		]
+	)
+	if summary.get("single_engine"):
+		lines.extend(
+			[
+				"Single-engine profile: cross-tradition agreement is not applicable.",
+				"",
+			]
+		)
+	lines.extend(["### Errors", ""])
 	failed = [case for case in document["cases"] if case["status"] == "error"]
 	if failed:
 		for case in failed:
@@ -612,6 +674,18 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 			lines.extend(f"  - {error}" for error in case["errors"])
 	else:
 		lines.append("None.")
+	undetermined_cases = [case for case in document["cases"] if case["status"] == "undetermined"]
+	if undetermined_cases:
+		lines.append("")
+		lines.append("### Undetermined cases")
+		lines.append("")
+		lines.append(
+			"These cases are excluded from the distributions; undetermined is not neutral."
+		)
+		lines.append("")
+		for case in undetermined_cases:
+			lines.append(f"- `[{case['index']}] {case['name']}` (`{case['source']}`):")
+			lines.extend(f"  - {error}" for error in case["errors"])
 	lines.append("")
 	lines.append("### Verdict distributions")
 	lines.append("")
@@ -643,10 +717,13 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 	lines.append("")
 	lines.append("### Agreement")
 	lines.append("")
-	lines.append(
-		f"- Unanimous: {summary['unanimous_count']}\n"
-		f"- Non-unanimous: {summary['non_unanimous_count']}"
-	)
+	if summary.get("single_engine"):
+		lines.append("Not applicable: cross-tradition agreement requires at least two engines.")
+	else:
+		lines.append(
+			f"- Unanimous: {summary['unanimous_count']}\n"
+			f"- Non-unanimous: {summary['non_unanimous_count']}"
+		)
 	if summary["unanimous_cases"]:
 		lines.append("")
 		lines.append("Unanimous cases:")
@@ -692,22 +769,27 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 			lines.append("")
 			continue
 		result = case["result"]
+		premises = case.get("premises")
+		if premises is None:
+			premises = result["case"]["premises"]
 		lines.append("Effective premises:")
 		lines.append("")
 		lines.append("```json")
-		lines.append(json.dumps(result["case"]["premises"], indent=2, ensure_ascii=False))
+		lines.append(json.dumps(premises, indent=2, ensure_ascii=False))
 		lines.append("```")
 		lines.append("")
 		case_verdict_rows = [
 			(engine_name, verdict["value"], verdict["core"], verdict["quality"])
 			for engine_name, verdict in result["verdicts"].items()
+			if verdict.get("status", "determined") == "determined"
 		]
 		lines.append(_markdown_table(("Engine", "Verdict", "Core", "Meaning"), case_verdict_rows))
 		lines.append("")
 		lines.append("Consistency notes:")
 		lines.append("")
-		if result["consistency"]:
-			lines.extend(f"- {note}" for note in result["consistency"])
+		notes = _batch_result_notes(result)
+		if notes:
+			lines.extend(f"- {note}" for note in notes)
 		else:
 			lines.append("None.")
 		lines.append("")
@@ -1125,9 +1207,18 @@ def render_replay(report: ReplayReport, output_format: str) -> str:
 	comparisons: list[tuple[str, bool]] = [
 		("Verdicts match", report.verdicts_match),
 		("Decision match", report.decision_match),
+		("Profile match", report.profile_match),
+		("Contract identities match", report.contract_identities_match),
+		("Revision metadata matches", report.revision_metadata_matches),
+		("Premise contract version matches", report.premise_contract_version_matches),
 		("Package version matches", report.package_version_matches),
 		("Engine revision matches", report.engine_revision_matches),
 		("Policy version matches", report.policy_version_matches),
+		("Metadata match", report.metadata_match),
+		("Metadata drift", report.metadata_drift),
+		("Semantic match", report.semantic_match),
+		("Semantic mismatch", report.semantic_mismatch),
+		("Strict match", report.strict_match),
 	]
 	if output_format == "json":
 		return render_json(report.to_dict())

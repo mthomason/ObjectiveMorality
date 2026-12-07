@@ -5,7 +5,10 @@
 """Provider policy: what to do with the engine's verdicts."""
 
 from .guardrail import (
+	AUDIT_SELECTED_SCHEMA_VERSION,
 	POLICY_VERSION,
+	AuditEngineIdentity,
+	AuditProfile,
 	AuditRecord,
 	AuthorizationEvidence,
 	AuthorizationStatus,
@@ -18,7 +21,10 @@ from .guardrail import (
 )
 
 __all__ = [
+	"AUDIT_SELECTED_SCHEMA_VERSION",
 	"POLICY_VERSION",
+	"AuditEngineIdentity",
+	"AuditProfile",
 	"AuditRecord",
 	"AuthorizationEvidence",
 	"AuthorizationStatus",

@@ -14,15 +14,26 @@ document says so, and it keeps each case's identifier so a reader can tell
 duplicate labels apart.
 """
 
-from typing import Any, Sequence, TypedDict
+from typing import Any, Optional, Sequence, TypedDict
 
 from .._version import __version__
+from ..philosophy.assessment import AssessedCase
+from ..philosophy.engine import DecisionStatus, EngineVerdictError
 from ..philosophy.premises import MoralContext
 from ..philosophy.runner import MoralEngineRunner
-from .results import build_result_document
+from .results import build_profile_result_document, build_result_document
 from .revision import engine_revision
+from .selection import (
+	revision_metadata,
+	selected_runner,
+	selection_metadata,
+)
 
 BATCH_SCHEMA_VERSION = "1"
+
+# A selected profile has its own version. The unselected eight-engine batch
+# keeps the version-1 shape so saved aggregates still load.
+BATCH_SELECTION_SCHEMA_VERSION = "2"
 
 # The order used when the document lists core values. It is a display order for
 # the three-way GOOD/BAD/NEUTRAL scale, never a tie-break for a plurality.
@@ -64,7 +75,7 @@ class BatchCaseEntry(TypedDict, total=False):
 
 
 class BatchCoreAgreement(TypedDict, total=False):
-	"""How the eight engines grouped by core value for one evaluated case."""
+	"""How the selected engines grouped by core value for one evaluated case."""
 
 	index: int
 	name: str
@@ -81,6 +92,7 @@ class BatchSummary(TypedDict, total=False):
 	total_cases: int
 	evaluated: int
 	errors: int
+	undetermined: int
 	verdict_distributions: dict[str, dict[str, int]]
 	core_distributions: dict[str, dict[str, int]]
 	core_totals: dict[str, int]
@@ -88,6 +100,9 @@ class BatchSummary(TypedDict, total=False):
 	non_unanimous_cases: list[dict[str, Any]]
 	unanimous_count: int
 	non_unanimous_count: int
+	agreement_scope: str
+	single_engine: bool
+	cross_tradition_agreement_applicable: bool
 
 
 def _reference(entry: BatchCaseEntry) -> dict[str, Any]:
@@ -116,20 +131,42 @@ def _agreement(entry: BatchCaseEntry, engine_names: list[str]) -> BatchCoreAgree
 	}
 
 
-def build_batch_document(items: Sequence[BatchItem]) -> dict[str, Any]:
+def build_batch_document(
+	items: Sequence[BatchItem],
+	engine_ids: Optional[Sequence[str]] = None,
+) -> dict[str, Any]:
 	"""Build the versioned, machine-readable batch document.
 
-	Every item appears in ``cases`` in its original order. Valid items are
-	evaluated with their own fresh runner; invalid items and evaluation failures
-	keep their errors instead of disappearing.
+	Every item appears in ``cases`` in its original order. Without
+	``engine_ids`` the document keeps the version-1 eight-engine shape and
+	evaluates each valid item with its own fresh runner.
+
+	An explicit selection produces a version-2 document. The profile is composed
+	once and reused for every selected case; each case still builds a fresh
+	assessed case. Distributions use only the selected engines. Cross-tradition
+	agreement is computed only for a multi-engine profile; a single-engine
+	profile sets ``cross_tradition_agreement_applicable`` to false and reports no
+	unanimity statistics, because one engine cannot agree with another tradition.
+	An undetermined selected engine is recorded as undetermined and excluded
+	from the distributions rather than counted as a neutral verdict.
 
 	Input failures (no context) and evaluation failures are distinguishable: an
 	evaluation failure also keeps the effective premises that were evaluated.
+	Expected conversion, premise-validation, and arithmetic failures are isolated
+	to their case. An engine verdict-contract failure is an implementation error
+	and is not swallowed.
 	"""
 	if not items:
 		raise ValueError("A batch needs at least one case.")
 
+	selected: Optional[MoralEngineRunner] = None
+	selected_metadata: Optional[dict[str, Any]] = None
+	if engine_ids is not None:
+		selected = selected_runner(engine_ids)
+		selected_metadata = selection_metadata(selected)
+
 	cases: list[BatchCaseEntry] = []
+	selected_notes: list[str] = []
 	for index, item in enumerate(items):
 		label = item.get("label", f"case {index}")
 		source = item.get("source", label)
@@ -140,20 +177,64 @@ def build_batch_document(items: Sequence[BatchItem]) -> dict[str, Any]:
 			cases.append(entry)
 			continue
 		context = item["context"]
-		runner = MoralEngineRunner()
+		if selected is None:
+			runner = MoralEngineRunner()
+			try:
+				results = runner.run_engines(label, context)
+			except EngineVerdictError:
+				# An engine returning a value outside its declared verdict type is
+				# an implementation failure, not an input failure.
+				raise
+			except (ArithmeticError, ValueError) as error:
+				entry["status"] = "error"
+				entry["errors"] = [f"could not evaluate: {error}"]
+				# The premises validated, so keep them: unlike an input failure,
+				# this case can be investigated by reproducing the evaluation.
+				entry["premises"] = context.to_dict()
+				cases.append(entry)
+				continue
+			entry["status"] = "ok"
+			entry["errors"] = []
+			entry["result"] = build_result_document(label, context, results, runner.consistency_log)
+			cases.append(entry)
+			continue
+
 		try:
-			results = runner.run_engines(label, context)
+			case = AssessedCase.from_context(context, label=label)
+		except (TypeError, ValueError) as error:
+			entry["status"] = "error"
+			entry["errors"] = [f"could not prepare the case: {error}"]
+			entry["premises"] = context.to_dict()
+			cases.append(entry)
+			continue
+		try:
+			profile_result = selected.run_case(label, case)
 		except ArithmeticError as error:
 			entry["status"] = "error"
 			entry["errors"] = [f"could not evaluate: {error}"]
-			# The premises validated, so keep them: unlike an input failure, this
-			# case can be investigated by reproducing the evaluation.
 			entry["premises"] = context.to_dict()
+			cases.append(entry)
+			continue
+		undetermined = [
+			decision
+			for decision in profile_result.decisions
+			if decision.status is DecisionStatus.UNDETERMINED
+		]
+		if undetermined:
+			entry["status"] = "undetermined"
+			entry["errors"] = [
+				f"selected engine {decision.display_name} is undetermined"
+				for decision in undetermined
+			]
+			entry["premises"] = context.to_dict()
+			entry["result"] = build_profile_result_document(profile_result)
 			cases.append(entry)
 			continue
 		entry["status"] = "ok"
 		entry["errors"] = []
-		entry["result"] = build_result_document(label, context, results, runner.consistency_log)
+		entry["premises"] = context.to_dict()
+		entry["result"] = build_profile_result_document(profile_result)
+		selected_notes.extend(note.message for note in profile_result.consistency_notes)
 		cases.append(entry)
 
 	evaluated = [entry for entry in cases if entry["status"] == "ok"]
@@ -178,20 +259,28 @@ def build_batch_document(items: Sequence[BatchItem]) -> dict[str, Any]:
 		for core, count in core_counts.items():
 			core_totals[core] += count
 
+	single_engine = selected is not None and len(selected.selected_engine_ids) == 1
 	unanimous_cases: list[dict[str, Any]] = []
 	non_unanimous_cases: list[dict[str, Any]] = []
 	core_agreement: list[dict[str, Any]] = []
-	for entry in evaluated:
-		agreement = _agreement(entry, engine_names)
-		core_agreement.append(dict(agreement))
-		if agreement["unanimous"]:
-			unanimous_cases.append(_reference(entry))
-		else:
-			non_unanimous_cases.append(_reference(entry))
+	if not single_engine:
+		# Cross-tradition agreement is meaningful only when at least two engines
+		# are selected. A single-engine profile keeps its verdict and core
+		# distributions, but reports no agreement statistics.
+		for entry in evaluated:
+			agreement = _agreement(entry, engine_names)
+			core_agreement.append(dict(agreement))
+			if agreement["unanimous"]:
+				unanimous_cases.append(_reference(entry))
+			else:
+				non_unanimous_cases.append(_reference(entry))
 
 	notes: list[str] = []
-	for entry in evaluated:
-		notes.extend(entry["result"]["consistency"])
+	if selected is None:
+		for entry in evaluated:
+			notes.extend(entry["result"]["consistency"])
+	else:
+		notes = selected_notes
 	unique_notes: list[str] = []
 	seen: set[str] = set()
 	for note in notes:
@@ -199,29 +288,47 @@ def build_batch_document(items: Sequence[BatchItem]) -> dict[str, Any]:
 			seen.add(note)
 			unique_notes.append(note)
 
-	return {
+	summary: dict[str, Any] = {
+		"total_cases": len(cases),
+		"evaluated": len(evaluated),
+		"errors": len(cases) - len(evaluated),
+		"verdict_distributions": verdict_distributions,
+		"core_distributions": core_distributions,
+		"core_totals": core_totals,
+		"unanimous_cases": unanimous_cases,
+		"non_unanimous_cases": non_unanimous_cases,
+		"unanimous_count": len(unanimous_cases),
+		"non_unanimous_count": len(non_unanimous_cases),
+	}
+	document: dict[str, Any] = {
 		"schema_version": BATCH_SCHEMA_VERSION,
 		"cases": cases,
-		"summary": {
-			"total_cases": len(cases),
-			"evaluated": len(evaluated),
-			"errors": len(cases) - len(evaluated),
-			"verdict_distributions": verdict_distributions,
-			"core_distributions": core_distributions,
-			"core_totals": core_totals,
-			"unanimous_cases": unanimous_cases,
-			"non_unanimous_cases": non_unanimous_cases,
-			"unanimous_count": len(unanimous_cases),
-			"non_unanimous_count": len(non_unanimous_cases),
-		},
+		"summary": summary,
 		"core_agreement": core_agreement,
 		"consistency": unique_notes,
 		"engine": {"version": __version__, "revision": engine_revision()},
 	}
+	if selected is None:
+		return document
+
+	undetermined_count = sum(1 for entry in cases if entry["status"] == "undetermined")
+	error_count = sum(1 for entry in cases if entry["status"] == "error")
+	summary["errors"] = error_count
+	summary["undetermined"] = undetermined_count
+	summary["agreement_scope"] = (
+		"not_applicable_single_engine" if single_engine else "selected_profile"
+	)
+	summary["single_engine"] = single_engine
+	summary["cross_tradition_agreement_applicable"] = not single_engine
+	document["schema_version"] = BATCH_SELECTION_SCHEMA_VERSION
+	document["profile"] = selected_metadata
+	document["engine"] = revision_metadata()
+	return document
 
 
 __all__ = [
 	"BATCH_SCHEMA_VERSION",
+	"BATCH_SELECTION_SCHEMA_VERSION",
 	"BatchCaseEntry",
 	"BatchCoreAgreement",
 	"BatchItem",

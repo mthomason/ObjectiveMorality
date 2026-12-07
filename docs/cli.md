@@ -142,6 +142,7 @@ morals run my_case.json
 ```sh
 morals compare original.json modified.json
 morals compare --case trolley_switch --case trolley_fat_man
+morals compare original.json modified.json --engine kantian,rawlsian
 morals compare original.json modified.json -f markdown -o comparison.md
 ```
 
@@ -150,11 +151,13 @@ The two inputs are either two file paths (with at most one `-` for standard inpu
 The report contains:
 
 - The effective premises of both cases and a structured list of the premises that differ, including nested fields such as `consequences.individual_impact.AGENT`.
-- A side-by-side table of all eight verdicts, each with its GOOD/BAD/NEUTRAL core value.
+- A side-by-side table of the selected verdicts (all eight without `--engine`), each with its GOOD/BAD/NEUTRAL core value.
 - Whether each verdict changed and, separately, whether its core classification changed. A tradition can change its verdict while keeping the same core value (for example Nietzschean Master Good to Slave Good, both good).
 - Cross-engine consistency notes for each case, and the engine version and source revision needed to reproduce both evaluations.
 
 Lists are compared as ordered sequences with multiplicity. The Rossian and Nietzschean rules count entries. The current Ethics of Care implementation also adds floating-point relationship weights in list order before truncating the total, so reordering identical entries can change its verdict. That is a known numerical limitation of the algorithm, not an intended philosophical property; the comparison keeps the order so it reports the difference faithfully. The algorithm is unchanged in this release.
+
+With `--engine`, both sides use the same selected profile and the JSON `schema_version` becomes `"2"` with a `profile` block and per-side consistency scope. Without it, the version-1 shape is unchanged.
 
 The comparison reports observed differences, not causes. When several premises change at once, it does not identify any one of them as the cause of a changed verdict.
 
@@ -166,6 +169,7 @@ The comparison reports observed differences, not causes. When several premises c
 morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
 morals sweep --case trolley_switch --premise cooperative_outcome.stable --values false,true
 morals sweep --case trolley_switch --premise agent.agent_type --values STRANGER,FRIEND,FAMILY_MEMBER
+morals sweep --case trolley_switch --premise consequences.net_utility --values 0,4,8 --engine utilitarian
 ```
 
 `--premise` is a dotted path to one scalar premise. Only integers, booleans, and enums can be swept; list and dictionary premises are rejected because varying them is a combinatorial experiment. For an integer premise, give an inclusive range with `--from`, `--to`, and `--step`, or an explicit list with `--values`. Boolean and enum premises need `--values`. Enum values are the member names in capitals (`SHORT`, not `short`). Discrete values keep their order and multiplicity: a repeated value is a separate point, and transitions are reported by point index.
@@ -176,7 +180,7 @@ The report separates a tradition's own verdict from its GOOD/BAD/NEUTRAL core va
 
 **Read "stable" carefully.** Stability is observed across the tested values only. An untested value may produce a different verdict. These are the behavior of the implemented models under controlled premises, not a probability, a confidence interval, or a claim of philosophical certainty.
 
-The JSON document is versioned separately (`schema_version` `"1"`) and records the base case, the tested domain, every evaluated point with its effective premises, the transitions, the stable runs, and the engine version and source revision.
+The JSON document is versioned separately (`schema_version` `"1"`) and records the base case, the tested domain, every evaluated point with its effective premises, the transitions, the stable runs, and the engine version and source revision. With `--engine`, the document uses `schema_version` `"2"` and adds the selected profile and one consistency scope. The explicitly swept premise is always evaluated, even when no selected engine reads it; the report then truthfully shows no transition.
 
 ## Batch evaluation
 
@@ -187,16 +191,19 @@ morals batch case1.json case2.json case3.json
 morals batch cases/*.json --format json
 morals batch --bundled --format markdown
 morals batch --case trolley_switch --case trolley_fat_man
+morals batch --bundled --engine rawlsian
 ```
 
 Inputs are positional files (with at most one `-` for standard input), one or more `--case NAME` public cases, or `--bundled` for every public case. `--bundled` never includes `suicide`. The report preserves input order, and every case carries an `index` and its `source`, so two inputs with the same file stem remain distinct.
 
 The report lists each case with its status. An invalid or unreadable case is recorded with its errors instead of aborting the run; the command exits 1 if any case failed, but still writes the full report to standard output. Input failures and evaluation failures are distinguishable: a case that validates but fails numerically during evaluation also keeps its effective premises, so the failure can be reproduced and investigated. The aggregates cover the evaluated cases only:
 
-- The distribution of each tradition's own verdict labels.
-- The distribution of GOOD, BAD, and NEUTRAL for each tradition.
-- How many cases were unanimous (all eight cores equal) and how many were not.
-- For each case, how the eight engines grouped by core value, including every tied plurality. The report does not pick a winner or label one group "agreement."
+- The distribution of each selected tradition's own verdict labels.
+- The distribution of GOOD, BAD, and NEUTRAL for each selected tradition.
+- How many cases were unanimous (all selected cores equal) and how many were not.
+- For each case, how the selected engines grouped by core value, including every tied plurality. The report does not pick a winner or label one group "agreement."
+
+With `--engine`, the JSON `schema_version` becomes `"2"` and each case embeds a profile-result document. Distributions and agreement use only the selected engines. A one-engine profile sets `single_engine: true`, `cross_tradition_agreement_applicable: false`, and `agreement_scope: "not_applicable_single_engine"`; it reports individual verdict and core distributions but no unanimity or grouping statistics. An undetermined selected engine is recorded and counted separately, never as `NEUTRAL`. A malformed case is isolated to its own entry and does not discard other results. Without `--engine`, the version-1 eight-engine shape is unchanged.
 
 Agreement is a count over these cases, not a measure of correctness, and not a statistical frequency.
 
@@ -321,7 +328,7 @@ Expect:
 | Code | Meaning |
 | --- | --- |
 | 0 | Valid evaluation, including any moral verdict and any undetermined decision |
-| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case or assessment, unsupported document family or version, unknown engine selection, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, or a `batch` with at least one failed case |
+| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case or assessment, unsupported document family or version, unknown engine selection, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, or a `batch` with at least one failed or undetermined case |
 | 2 | Usage error: missing or conflicting input, mixed comparison inputs, an empty `--engine` token, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
 
 ## Related pages
