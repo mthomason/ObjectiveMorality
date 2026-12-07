@@ -94,7 +94,7 @@ def test_immutable_release_attestations_are_checked_when_enabled() -> None:
 	script = _step(
 		_job(_workflow(), "verify"), "Verify immutable-release attestations when enabled"
 	)["run"]
-	assert "immutable-releases" in script
+	assert "isImmutable" in script
 	assert "gh release verify" in script
 	assert "gh release verify-asset" in script
 

@@ -175,8 +175,9 @@ Recommendation: **enable immutable releases for this repository before creating 
   releases.
 - Tag names become permanently associated with the release. This reinforces the rule that a
   tag is never moved, deleted, or re-pushed.
-- `publish.yml` automatically runs `gh release verify` and `gh release verify-asset` when
-  the API reports immutable releases are enabled.
+- `publish.yml` reads the release's `isImmutable` field and, when it is true, runs
+  `gh release verify` and `gh release verify-asset` in addition to the build-provenance
+  check.
 - An organization-level policy can enforce the setting. The current inspection reports
   `enforced_by_owner: false`; repository-level enablement is sufficient.
 

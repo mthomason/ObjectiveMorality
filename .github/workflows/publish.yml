@@ -110,14 +110,14 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          enabled="$(gh api "repos/$GITHUB_REPOSITORY/immutable-releases" --jq '.enabled')"
-          if [[ "$enabled" == "true" ]]; then
+          immutable="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isImmutable --jq '.isImmutable')"
+          if [[ "$immutable" == "true" ]]; then
             gh release verify "$TAG" --repo "$GITHUB_REPOSITORY"
             for asset in release-assets/*.whl release-assets/*.tar.gz; do
               gh release verify-asset "$TAG" "$asset" --repo "$GITHUB_REPOSITORY"
             done
           else
-            echo "Immutable releases are disabled; relying on build provenance."
+            echo "This release is not immutable; relying on build provenance."
           fi
 
       - name: Verify the release checksums
