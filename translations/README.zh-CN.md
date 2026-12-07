@@ -15,7 +15,7 @@
 
 Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以在助手回答或行动之前调用它。调用方提供拟议的行动以及它认为真实的前提。八种伦理推理模型会评估该案例。提供方可以把输入和判断与自己的决定保存在一起，这样审查答复的人就能复现这项比较，并质疑某个具体假设。
 
-**[编写一个伦理案例](https://om.everydayapps.com/zh/write-a-case/)** · **[集成引擎](https://om.everydayapps.com/zh/guides/ai-guardrail/)**
+**[试用 0.6 流程](https://om.everydayapps.com/zh/guides/getting-started/)** · **[编写一个伦理案例](https://om.everydayapps.com/zh/write-a-case/)** · **[集成引擎](https://om.everydayapps.com/zh/guides/ai-guardrail/)**
 
 另见：[案例](https://om.everydayapps.com/zh/cases/) · [完整参考](https://om.everydayapps.com/zh/reference/) · [路线图](https://om.everydayapps.com/zh/roadmap/) · [参与贡献](https://om.everydayapps.com/zh/contributing/)
 
@@ -73,7 +73,7 @@ python3 -m pip install objective-morality
 python3 -m morals demo
 ```
 
-该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。包捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
+该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。包捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。0.6 的评估、选择、requirements 与已选适配器命令位于开发树，不在已发布的 0.5.0 包中；请使用[0.6 入门指南](https://om.everydayapps.com/zh/guides/getting-started/)与可编辑检出。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
 
 同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
 
@@ -218,6 +218,7 @@ morals replay report_audit.json
 <a id="go-deeper"></a>
 ## 深入了解
 
+- [开始 0.6 流程](https://om.everydayapps.com/zh/guides/getting-started/)——评估、引擎选择、已选适配器与历史审计重放。
 - [完整项目参考](https://om.everydayapps.com/zh/reference/)——每个文件、类、字段、枚举、引擎规则、JSON 字段、脚本和限制。
 - [添加案例](https://om.everydayapps.com/zh/guides/add-a-case/)——一个最小示例、一个完整示例和纯 JSON 路径。
 - [添加框架](https://om.everydayapps.com/zh/guides/add-a-framework/)——实现并注册一个新引擎。

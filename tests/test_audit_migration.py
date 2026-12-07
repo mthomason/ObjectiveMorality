@@ -21,6 +21,7 @@ from morals import AuditRecord, replay_audit
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "report_audit_v0.5.0.json"
+DOCS_FIXTURE = ROOT / "docs" / "assets" / "examples" / "report_audit_v0.5.0.json"
 EXPECTED_SHA256 = "5e41712d290bf46edadb21870d465aab0d81ee2d6adbecac05651645c48b4ba5"
 
 
@@ -31,6 +32,7 @@ def _record() -> AuditRecord:
 def test_the_fixture_is_the_actual_v0_5_0_record() -> None:
 	content = FIXTURE.read_bytes()
 	assert hashlib.sha256(content).hexdigest() == EXPECTED_SHA256
+	assert DOCS_FIXTURE.read_bytes() == content
 	document = json.loads(content)
 	assert document["engine"]["version"] == "0.5.0"
 	assert "schema_version" not in document

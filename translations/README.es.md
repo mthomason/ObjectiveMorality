@@ -15,7 +15,7 @@ Si alguien pregunta por qué tu asistente de IA dio un consejo de gran consecuen
 
 Objective Morality (Moralidad objetiva) es un motor de ética en Python que una aplicación puede llamar antes de que su asistente responda o actúe. Quien llama aporta una acción propuesta y las premisas que considera verdaderas. Ocho modelos de razonamiento ético evalúan ese caso. Un proveedor puede conservar las entradas y los veredictos junto a la decisión que tomó, para que quien revise la respuesta pueda reproducir la comparación y cuestionar un supuesto concreto.
 
-**[Escribe un caso ético](https://om.everydayapps.com/es/write-a-case/)** · **[Integra el motor](https://om.everydayapps.com/es/guides/ai-guardrail/)**
+**[Prueba el flujo 0.6](https://om.everydayapps.com/es/guides/getting-started/)** · **[Escribe un caso ético](https://om.everydayapps.com/es/write-a-case/)** · **[Integra el motor](https://om.everydayapps.com/es/guides/ai-guardrail/)**
 
 También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa](https://om.everydayapps.com/es/reference/) · [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) · [Contribuir](https://om.everydayapps.com/es/contributing/)
 
@@ -62,7 +62,7 @@ python3 -m pip install objective-morality
 
 Esto instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos incluidos. `python3 -m morals` se comporta de forma idéntica.
 
-Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+Los comandos 0.6 de evaluación, selección, requisitos y adaptadores seleccionados están en el árbol de desarrollo, no en el paquete publicado 0.5.0; usa la [guía de inicio 0.6](https://om.everydayapps.com/es/guides/getting-started/) con una copia editable. Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
 <a id="two-minutes"></a>
 ## Pruébalo en dos minutos

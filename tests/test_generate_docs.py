@@ -23,8 +23,10 @@ from scripts import generate_docs
 from scripts.generate_comparison import build_trolley_rows
 from scripts.generate_docs import (
 	render_case_inventory,
+	render_engine_inventory,
 	render_enum_inventory,
 	render_labels_yaml,
+	render_premise_inventory,
 	render_trolley_table,
 	render_value_table,
 	replace_marked_block,
@@ -125,6 +127,32 @@ def test_case_inventory_uses_public_cases_and_excludes_suicide() -> None:
 	assert "library_shift" in inventory
 	assert "trolley_switch" in inventory
 	assert "suicide" not in inventory
+
+
+def test_engine_inventory_uses_registry_identity() -> None:
+	inventory = render_engine_inventory()
+	for engine in (
+		"Kantian",
+		"Utilitarian",
+		"Aristotelian",
+		"Contractualist",
+		"Rossian",
+		"Nietzschean",
+		"Ethics of Care",
+		"Rawlsian",
+	):
+		assert f"| {engine} |" in inventory
+	assert "morals.philosophy.traditions.kantian:KantianEngine" in inventory
+	assert "| true |" in inventory
+
+
+def test_premise_inventory_uses_definitions_and_readers() -> None:
+	inventory = render_premise_inventory()
+	assert "`cooperative_outcome.societal_trust_change`" in inventory
+	assert "shared.societal_trust_change.v1" in inventory
+	assert "rawlsian" in inventory
+	assert "`action_description`" in inventory
+	assert "ethics_of_care" in inventory
 
 
 def test_trolley_table_has_a_row_per_engine() -> None:

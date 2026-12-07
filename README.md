@@ -15,7 +15,7 @@ If someone asks why your AI assistant gave a consequential piece of advice, can 
 
 Objective Morality is a Python ethics engine an application can call before its assistant answers or acts. The caller supplies a proposed action and the premises it believes are true. Eight models of ethical reasoning evaluate that case. A provider can keep the inputs and verdicts alongside the decision it made, so someone reviewing the answer can reproduce the comparison and challenge a specific assumption.
 
-**[Make an ethics case](https://om.everydayapps.com/write-a-case/)** · **[Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/)**
+**[Try the 0.6 workflow](https://om.everydayapps.com/guides/getting-started/)** · **[Make an ethics case](https://om.everydayapps.com/write-a-case/)** · **[Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/)**
 
 Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om.everydayapps.com/reference/) · [Roadmap](https://om.everydayapps.com/roadmap/) · [Contributing](https://om.everydayapps.com/contributing/)
 
@@ -52,7 +52,7 @@ The utilitarian verdict holds because both scenarios assign the same positive ne
 
 ## Install
 
-Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 or later; the next release requires Python 3.11 or later. There are no runtime dependencies.
+Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 or later; the 0.6 development tree requires Python 3.11 or later. There are no runtime dependencies.
 
 ```sh
 python3 -m pip install objective-morality
@@ -60,7 +60,7 @@ python3 -m pip install objective-morality
 
 This installs the `morals` console script and the `morals` Python package, including the 15 bundled cases. `python3 -m morals` behaves identically.
 
-Contributors who want to change the engine should clone the repository and install it editable instead; see [Contributing](https://om.everydayapps.com/contributing/).
+The 0.6 assessment, selection, requirements, and selected-adapter commands are in the development tree, not in the published 0.5.0 package. Use the [0.6 getting-started guide](https://om.everydayapps.com/guides/getting-started/) with an editable checkout. Contributors who want to change the engine should clone the repository and install it editable; see [Contributing](https://om.everydayapps.com/contributing/).
 
 ## Try it in two minutes
 
@@ -212,6 +212,7 @@ Comparing these judgments lets students ask where independent traditions converg
 ## Go deeper
 
 - [Full project reference](https://om.everydayapps.com/reference/) — every file, class, field, enum, engine rule, JSON field, script, and limitation.
+- [Start the 0.6 workflow](https://om.everydayapps.com/guides/getting-started/) — assessments, engine selection, selected adapters, and historical audit replay.
 - [Add a case](https://om.everydayapps.com/guides/add-a-case/) — a minimal example, a fully specified example, and the JSON-only path.
 - [Add a framework](https://om.everydayapps.com/guides/add-a-framework/) — implement a new engine and register it.
 - [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.

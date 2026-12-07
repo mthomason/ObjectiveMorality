@@ -27,6 +27,12 @@ PAGE_PAIRS: tuple[tuple[str, str, str, str], ...] = (
 	),
 	("add-a-case.md", "/guides/add-a-case/", "add-a-case.md", "/%s/guides/add-a-case/"),
 	(
+		"getting-started.md",
+		"/guides/getting-started/",
+		"getting-started.md",
+		"/%s/guides/getting-started/",
+	),
+	(
 		"add-a-framework.md",
 		"/guides/add-a-framework/",
 		"add-a-framework.md",
