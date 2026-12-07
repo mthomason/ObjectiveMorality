@@ -51,9 +51,14 @@ for premise in profile.premises:
 
 Each engine implements `evaluate_case(action, premises)` over a small frozen dataclass that names
 only the leaves that tradition reads. The contract binds every view field to a premise definition
-and declares `premise_type`; construction rejects a view whose fields do not exactly match the
-bindings. `contract.premise_from_context(context)` reads only those leaves from a complete
-`MoralContext`, validates them, and freezes collections before building the view.
+and declares `premise_type`; construction rejects a view whose fields are missing, extra, out of
+binding order, keyword-only, or annotated as a different value type. `contract.premise_from_context`
+reads only those leaves from a complete `MoralContext`, validates them, and freezes collections
+before building the view.
+
+Directly constructing a view is a trusted, low-level path: the frozen dataclass does not validate
+or deep-freeze, so a list or mapping passed directly stays mutable and aliased. Use
+`premise_from_context` whenever input must be validated and isolated.
 
 The inherited `evaluate(action, context)` is the complete-case compatibility path. It projects the
 same view and calls the same `evaluate_case`, so each engine has one authoritative decision rule.

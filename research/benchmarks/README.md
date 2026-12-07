@@ -105,10 +105,14 @@ The complete-context compatibility path is about 2.2–2.8× the milestone 1 pro
 3.13 and 8.7 µs on 3.15 for `trolley_switch`). The cost is the per-engine typed projection: the
 rules themselves still execute in nanoseconds to a few microseconds. `run_engines` calls
 `evaluate` for each of the eight engines in this milestone, so shared leaves are validated and
-collection-valued leaves are copied once per engine that reads them. The milestone 3 runner
-converts a complete case once and evaluates selected engines from that single source; that is the
-designed remedy for this interim regression, and it is not premature to leave the current
-compatibility path explicit and validated until then.
+collection-valued leaves are copied once per engine that reads them.
+
+The milestone 3 runner should not assume that a single `AssessedCase.from_context` conversion fixes
+this. That conversion alone measures about 24 µs, already above the complete profile it would
+replace. One conversion rather than eight is necessary if conversion is used, but it is not
+sufficient to establish a performance improvement. Milestone 3 should investigate a lightweight
+complete-case source, per-evaluation reuse of validated and frozen shared premises, and cached
+profile composition.
 
 Memory for one full default run improved with the positional view construction and slots-based
 views: 3.1 KB net retained / 4.2 KB peak traced on 3.13 and 3.4 KB / 4.6 KB on 3.15.
