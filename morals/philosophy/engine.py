@@ -22,6 +22,10 @@ class EngineResult(TypedDict):
 	core: MoralValue
 
 
+class EngineVerdictError(ValueError):
+	"""An engine returned a value outside its declared verdict contract."""
+
+
 class DecisionStatus(Enum):
 	"""Whether an engine produced a verdict for this evaluation."""
 
@@ -146,4 +150,10 @@ class MoralEngine(Generic[PremiseView, VerdictType]):
 		return self.evaluate_case(action, premises)
 
 
-__all__ = ["DecisionStatus", "EngineDecision", "EngineResult", "MoralEngine"]
+__all__ = [
+	"DecisionStatus",
+	"EngineDecision",
+	"EngineResult",
+	"EngineVerdictError",
+	"MoralEngine",
+]

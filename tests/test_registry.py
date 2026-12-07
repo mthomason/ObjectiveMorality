@@ -174,8 +174,18 @@ def test_custom_engine_cannot_reuse_a_canonical_id() -> None:
 			return KantianMoralValue.PERMISSIBLE
 
 	runner = MoralEngineRunner()
-	with pytest.raises(EngineRegistrationError, match="already registered"):
+	with pytest.raises(EngineRegistrationError, match="canonical identity"):
 		runner.register_engine("Fake Kantian", FakeKantianEngine())
+
+
+def test_a_legacy_engine_cannot_take_a_canonical_identity() -> None:
+	runner = MoralEngineRunner()
+	with pytest.raises(EngineRegistrationError, match="canonical identity"):
+		runner.register_engine("rawlsian", LegacyPermissibleEngine())
+	with pytest.raises(EngineRegistrationError, match="canonical identity"):
+		MoralEngineRunner(engines={"rawlsian": LegacyPermissibleEngine()})
+	with pytest.raises(EngineRegistrationError, match="reserved canonical identity"):
+		runner.register_engine("Rawlsian!", LegacyPermissibleEngine())
 
 
 def test_duplicate_custom_ids_and_names_are_rejected() -> None:

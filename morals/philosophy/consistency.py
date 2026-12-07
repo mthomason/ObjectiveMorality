@@ -6,8 +6,10 @@
 
 A check declares the engines and premises it actually needs. It runs only
 when they are available, and a skipped check is recorded with a reason rather
-than treated as a passing check. Findings are observations about the selected
-predicates, not proofs that the traditions agree or disagree.
+than treated as a passing check. A premise whose definition is not compatible
+with the check's expected definition is skipped as ``premise_incompatible``;
+a matching key alone is not enough. Findings are observations about the
+selected predicates, not proofs that the traditions agree or disagree.
 """
 
 from dataclasses import dataclass
@@ -29,6 +31,7 @@ SKIP_REASONS = (
 	"engine_not_selected",
 	"engine_undetermined",
 	"premise_not_exact",
+	"premise_incompatible",
 	"default_engines_not_selected",
 )
 
@@ -99,7 +102,7 @@ class ConsistencyCheck:
 	engine_ids: tuple[str, ...]
 	premises: tuple[PremiseDefinition, ...]
 	requires_default_engines: bool
-	describe: Callable[[Mapping[str, EngineDecision], PremiseCase], Optional[str]]
+	describe: Callable[[Mapping[str, EngineDecision], PremiseCase, str], Optional[str]]
 
 	def __post_init__(self) -> None:
 		if not isinstance(self.check_id, str) or not self.check_id:
@@ -115,7 +118,7 @@ class ConsistencyCheck:
 
 
 def _kantian_contractualist(
-	decisions: Mapping[str, EngineDecision], case: PremiseCase
+	decisions: Mapping[str, EngineDecision], case: PremiseCase, action: str
 ) -> Optional[str]:
 	kantian = decisions["kantian"].value
 	contractualist = decisions["contractualist"].value
@@ -127,13 +130,13 @@ def _kantian_contractualist(
 	if kantian_core != contractualist_core and abs(trust_change) < 5:
 		return (
 			f"Kantian-Contractualist divergence: {kantian_core.name} vs "
-			f"{contractualist_core.name} for action '{case.label}' with low trust impact"
+			f"{contractualist_core.name} for action '{action}' with low trust impact"
 		)
 	return None
 
 
 def _utilitarian_rawlsian(
-	decisions: Mapping[str, EngineDecision], case: PremiseCase
+	decisions: Mapping[str, EngineDecision], case: PremiseCase, action: str
 ) -> Optional[str]:
 	utilitarian = decisions["utilitarian"].value
 	rawlsian = decisions["rawlsian"].value
@@ -143,12 +146,14 @@ def _utilitarian_rawlsian(
 		net_utility = case.exact_value("consequences.net_utility")
 		return (
 			"Utilitarian-Rawlsian tension: Utility achieved through unjust "
-			f"distribution in action '{case.label}' (net utility: {net_utility})"
+			f"distribution in action '{action}' (net utility: {net_utility})"
 		)
 	return None
 
 
-def _virtue_care(decisions: Mapping[str, EngineDecision], case: PremiseCase) -> Optional[str]:
+def _virtue_care(
+	decisions: Mapping[str, EngineDecision], case: PremiseCase, action: str
+) -> Optional[str]:
 	aristotelian = decisions["aristotelian"].value
 	care = decisions["ethics_of_care"].value
 	if aristotelian is None or care is None:
@@ -161,13 +166,13 @@ def _virtue_care(decisions: Mapping[str, EngineDecision], case: PremiseCase) -> 
 	):
 		return (
 			"Virtue-Care divergence: Virtuous action harms relationships "
-			f"for action '{case.label}' involving close relations"
+			f"for action '{action}' involving close relations"
 		)
 	return None
 
 
 def _rossian_uncertainty(
-	decisions: Mapping[str, EngineDecision], case: PremiseCase
+	decisions: Mapping[str, EngineDecision], case: PremiseCase, action: str
 ) -> Optional[str]:
 	rossian = decisions["rossian"].value
 	if rossian is None:
@@ -181,7 +186,7 @@ def _rossian_uncertainty(
 		return (
 			"Rossian uncertainty: at least five of the eight default engines return "
 			f"a non-neutral verdict while Rossian reports a duty conflict for action "
-			f"'{case.label}' (an observation, not proof of consensus)"
+			f"'{action}' (an observation, not proof of consensus)"
 		)
 	return None
 
@@ -229,6 +234,10 @@ def _skip_reason(
 		if decisions[engine_id].status is not DecisionStatus.DETERMINED:
 			return SkippedCheck(check.check_id, "engine_undetermined", engine_id)
 	for premise in check.premises:
+		source_definition = case.definitions.get(premise.key)
+		if source_definition is not None and not source_definition.is_compatible_with(premise):
+			return SkippedCheck(check.check_id, "premise_incompatible", premise.key)
+	for premise in check.premises:
 		if not case.has_exact(premise.key):
 			return SkippedCheck(check.check_id, "premise_not_exact", premise.key)
 	if check.requires_default_engines:
@@ -244,6 +253,7 @@ def run_consistency_checks(
 	checks: Sequence[ConsistencyCheck],
 	decisions: Sequence[EngineDecision],
 	case: PremiseCase,
+	action: str,
 	selected_engine_ids: tuple[str, ...],
 ) -> tuple[tuple[ConsistencyNote, ...], ConsistencyScope]:
 	"""Run every check whose inputs are present and record the rest."""
@@ -257,7 +267,7 @@ def run_consistency_checks(
 			checks_skipped.append(skipped)
 			continue
 		checks_run.append(check.check_id)
-		message = check.describe(by_id, case)
+		message = check.describe(by_id, case, action)
 		if message is not None:
 			notes.append(
 				ConsistencyNote(

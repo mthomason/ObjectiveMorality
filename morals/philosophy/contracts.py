@@ -582,6 +582,15 @@ class PremiseDefinition:
 		"""Return the stable declared meaning used for semantic agreement."""
 		return self.semantics_id
 
+	def is_compatible_with(self, other: "PremiseDefinition") -> bool:
+		"""Return whether another definition can stand in for this one."""
+		if not isinstance(other, PremiseDefinition):
+			return False
+		return (
+			self.compatibility_signature() == other.compatibility_signature()
+			and self.semantic_signature() == other.semantic_signature()
+		)
+
 	def validate_value(self, value: Any, path: str) -> list[str]:
 		"""Return every validation error for an exact value."""
 		errors = self.value_type.validate(value, path)

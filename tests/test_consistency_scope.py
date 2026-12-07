@@ -3,9 +3,13 @@
 
 """Consistency checks run only when their engines and premises are available."""
 
+from dataclasses import replace
 from typing import Any
 
 from morals import (
+	PREMISE_AGENT_TYPE,
+	PREMISE_DEFINITIONS,
+	AgentType,
 	AssessedCase,
 	Assessment,
 	KantianMoralValue,
@@ -107,6 +111,55 @@ def test_a_missing_extra_premise_skips_its_check() -> None:
 	skipped = {item.check_id: item for item in result.consistency_scope.checks_skipped}
 	assert skipped["virtue_care_divergence"].reason == "premise_not_exact"
 	assert skipped["virtue_care_divergence"].detail == "agent.agent_type"
+
+
+def _care_entries(agent_type: AgentType) -> dict[str, Assessment]:
+	return {
+		"consequences.net_flourishing": Assessment.exact(0),
+		"consequences.net_utility": Assessment.exact(0),
+		"consequences.time_horizon": Assessment.exact(TimeHorizon.MEDIUM),
+		"cooperative_outcome.stable": Assessment.exact(True),
+		"agent.virtues": Assessment.exact(()),
+		"agent.vices": Assessment.exact(()),
+		"agent.agent_type": Assessment.exact(agent_type),
+		"action_description": Assessment.exact("walk"),
+		"trust_impact.impact_type": Assessment.exact(()),
+		"trust_impact.relationships_affected": Assessment.exact(()),
+		"consequences.individual_impact": Assessment.exact({}),
+	}
+
+
+def test_an_incompatible_check_premise_is_skipped() -> None:
+	conflicting = replace(PREMISE_AGENT_TYPE, version="2")
+	definitions = {**PREMISE_DEFINITIONS, "agent.agent_type": conflicting}
+	case = AssessedCase.from_entries(
+		"incompatible",
+		_care_entries(AgentType.FRIEND),
+		definitions,
+	)
+	result = MoralEngineRunner(select=["aristotelian", "ethics_of_care"]).run_case(
+		"incompatible", case
+	)
+	skipped = {item.check_id: item for item in result.consistency_scope.checks_skipped}
+	assert skipped["virtue_care_divergence"].reason == "premise_incompatible"
+	assert skipped["virtue_care_divergence"].detail == "agent.agent_type"
+
+
+def test_a_compatible_check_premise_definition_is_accepted() -> None:
+	compatible = replace(PREMISE_AGENT_TYPE, description="A reworded description.")
+	definitions = {**PREMISE_DEFINITIONS, "agent.agent_type": compatible}
+	case = AssessedCase.from_entries(
+		"compatible",
+		_care_entries(AgentType.FRIEND),
+		definitions,
+	)
+	result = MoralEngineRunner(select=["aristotelian", "ethics_of_care"]).run_case(
+		"compatible", case
+	)
+	assert "virtue_care_divergence" in result.consistency_scope.checks_run
+	assert "virtue_care_divergence" not in {
+		item.check_id for item in result.consistency_scope.checks_skipped
+	}
 
 
 def test_custom_engines_do_not_change_the_default_consensus_count() -> None:

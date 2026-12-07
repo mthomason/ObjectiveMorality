@@ -372,12 +372,19 @@ it joins the default selection only when the runner has no explicit selection.
 one `EngineDecision` per selected engine. A decision is either `DETERMINED` with a verdict, or
 `UNDETERMINED` with the `missing`, `constrained`, or `inapplicable` premise keys and no invented
 value. The case's definitions must be compatible with every selected engine contract; a matching
-key with a different version, type, domain, owner, or semantics is a conflict.
+key with a different version, type, domain, owner, or semantics is a conflict. An engine must return
+a member of its contract's verdict type; `None` or another tradition's enum raises
+`EngineVerdictError`, not an undetermined decision.
+
+`ProfileResult.label` is the case label and `ProfileResult.action` is the action text actually
+passed to the engines. Consistency messages use the action.
 
 `run_engines(action, context)` is the complete-case compatibility adapter. It snapshots and
 validates only the leaves the selected engines read, calls the same core, and returns the version-1
-dictionary keyed by engine name. It raises rather than fabricating a verdict if a selected engine is
-undetermined. Each entry is an `EngineResult`:
+dictionary keyed by engine name. The snapshot is lazy per premise: a value is read, validated, and
+frozen on first access and reused for that run, but it is not an atomic snapshot of the whole
+context. `run_engines` raises rather than fabricating a verdict if a selected engine is undetermined.
+Each entry is an `EngineResult`:
 
 | Key | Type | Meaning |
 | --- | --- | --- |
@@ -387,9 +394,10 @@ undetermined. Each entry is an `EngineResult`:
 | `core` | `MoralValue` | `GOOD`, `BAD`, or `NEUTRAL` |
 
 Each check declares the engines and premises it needs. It runs only when every named engine is
-selected and determined and every named premise is exact; otherwise it is recorded as skipped with
-`engine_not_selected`, `engine_undetermined`, `premise_not_exact`, or
-`default_engines_not_selected`. `ProfileResult.consistency_scope` lists what ran and why each
+selected and determined, every named premise is exact, and every premise definition is compatible
+with the definition the check expects; otherwise it is recorded as skipped with
+`engine_not_selected`, `engine_undetermined`, `premise_not_exact`, `premise_incompatible`, or
+`default_engines_not_selected`. A matching premise key alone does not establish compatibility. `ProfileResult.consistency_scope` lists what ran and why each
 skipped check did not. `consistency_log` is replaced at the start of every run, so findings are
 scoped to the current evaluation rather than accumulating across cases.
 

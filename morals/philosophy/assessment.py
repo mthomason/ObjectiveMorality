@@ -522,12 +522,14 @@ _PREMISE_READERS = {
 class CompleteContextCase:
 	"""A lightweight, validated snapshot of a complete ``MoralContext``.
 
-	The source reads only the leaves an evaluation asks for, validates each
-	against its premise definition, freezes collections, and caches the frozen
-	value for the rest of this evaluation. A new source is built for each run,
-	so a later change to the original context is observed and no stale case
-	data is reused. The snapshot also isolates an evaluation from a context
-	collection mutated during that evaluation.
+	The snapshot is lazy per premise, not a coherent snapshot of the whole
+	context. A premise is read, validated, and frozen the first time it is
+	asked for; later accesses in the same evaluation reuse that frozen value.
+	A premise that has not been read yet can observe a context mutation that
+	happens during the evaluation. The runner does not mutate the context, but
+	this class does not promise isolation from concurrent or engine-initiated
+	mutation. A new source is built for each run, so a later legitimate change
+	to the original context is observed by the next evaluation.
 	"""
 
 	def __init__(self, context: MoralContext, label: str) -> None:
@@ -567,6 +569,7 @@ class CompleteContextCase:
 
 		Call :meth:`validate_contract` separately when a custom contract may
 		redefine a built-in key; the evaluation core does so once per engine.
+		Values already in the per-evaluation cache are not read again.
 		"""
 		missing: list[str] = []
 		for binding in contract.bindings:
@@ -574,7 +577,7 @@ class CompleteContextCase:
 			if key not in PREMISE_DEFINITIONS:
 				missing.append(key)
 			else:
-				self._read(key)
+				self.exact_value(key)
 		return Readiness(not missing, tuple(missing))
 
 	def premise_values(
@@ -631,8 +634,8 @@ class CompleteContextCase:
 		return key in PREMISE_DEFINITIONS
 
 	def to_context(self) -> MoralContext:
-		"""Build a complete context from the validated snapshot."""
-		values = {key: self._read(key) for key in PREMISE_DEFINITIONS}
+		"""Build a complete context, reusing every value already snapshotted."""
+		values = {key: self.exact_value(key) for key in PREMISE_DEFINITIONS}
 		return MoralContext.from_dict(_context_document(values))
 
 

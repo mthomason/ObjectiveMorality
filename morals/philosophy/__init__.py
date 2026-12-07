@@ -78,7 +78,13 @@ from .contracts import (
 	definition_mapping,
 	premise_definition,
 )
-from .engine import DecisionStatus, EngineDecision, EngineResult, MoralEngine
+from .engine import (
+	DecisionStatus,
+	EngineDecision,
+	EngineResult,
+	EngineVerdictError,
+	MoralEngine,
+)
 from .premises import (
 	Agent,
 	AgentType,
@@ -183,6 +189,7 @@ __all__ = [
 	"EngineRegistration",
 	"EngineRegistrationError",
 	"EngineSelectionError",
+	"EngineVerdictError",
 	"AmbiguousEngineError",
 	"PremiseCase",
 	"PremisesNotReady",

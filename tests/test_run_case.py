@@ -18,6 +18,7 @@ from morals import (
 	EngineContract,
 	EngineDecision,
 	EngineSelectionError,
+	EngineVerdictError,
 	IntegerRange,
 	IntegerType,
 	KantianMoralValue,
@@ -70,6 +71,30 @@ class TrustProbeEngine(MoralEngine[TrustPremises, RawlsianMoralValue]):
 		return RawlsianMoralValue.JUST
 
 
+class WrongVerdictEngine(MoralEngine[TrustPremises, RawlsianMoralValue]):
+	contract = TRUST_CONTRACT
+
+	def evaluate_case(self, action: str, premises: TrustPremises) -> RawlsianMoralValue:
+		return CareMoralValue.CARING  # type: ignore[return-value]
+
+
+class NoneVerdictEngine(MoralEngine[TrustPremises, RawlsianMoralValue]):
+	contract = TRUST_CONTRACT
+
+	def evaluate_case(self, action: str, premises: TrustPremises) -> RawlsianMoralValue:
+		return None  # type: ignore[return-value]
+
+
+class NoneLegacyEngine(MoralEngine[MoralContext, Any]):
+	def evaluate(self, action: str, context: MoralContext) -> Any:
+		return None
+
+
+class CareLegacyEngine(MoralEngine[MoralContext, Any]):
+	def evaluate(self, action: str, context: MoralContext) -> Any:
+		return CareMoralValue.CARING
+
+
 SCORE_DEFINITION = PremiseDefinition(
 	key="custom.score",
 	title="Score",
@@ -120,6 +145,7 @@ def test_run_case_matches_the_complete_case_adapter() -> None:
 	assert isinstance(result, ProfileResult)
 	assert result.case is case
 	assert result.label == "trolley_switch"
+	assert result.action == "trolley_switch"
 	assert result.profile.engine_ids == runner.selected_engine_ids
 	assert tuple(decision.engine_id for decision in result.decisions) == runner.selected_engine_ids
 	assert result.consistency_scope.selected_engines == runner.selected_engine_ids
@@ -128,6 +154,20 @@ def test_run_case_matches_the_complete_case_adapter() -> None:
 		entry = legacy[decision.display_name]
 		assert decision.value is entry["value_obj"]
 		assert decision.to_result() == entry
+
+
+def test_action_and_case_label_have_distinct_meanings() -> None:
+	case = AssessedCase.from_context(load_bundled_case("report_misaddressed"), label="case_label")
+	result = MoralEngineRunner().run_case("supplied action", case)
+	assert result.label == "case_label"
+	assert result.action == "supplied action"
+	note = next(
+		note
+		for note in result.consistency_notes
+		if note.check_id == "kantian_contractualist_divergence"
+	)
+	assert "supplied action" in note.message
+	assert "case_label" not in note.message
 
 
 def test_subset_execution_returns_only_selected_engines() -> None:
@@ -187,6 +227,30 @@ def test_case_definitions_must_match_the_selected_contract() -> None:
 	runner = MoralEngineRunner(select=["rawlsian"])
 	with pytest.raises(PremiseContractConflict):
 		runner.run_case("conflict", case)
+
+
+def test_a_complete_source_reuses_cached_values_in_to_context() -> None:
+	from morals import builtin_engine_contract
+	from morals.philosophy.assessment import CompleteContextCase
+
+	context = load_bundled_case("tell_a_lie")
+	source = CompleteContextCase(context, "snapshot")
+	source.readiness(builtin_engine_contract("rossian"))
+	cached = source.exact_value("trust_impact.relationships_affected")
+	context.trust_impact.relationships_affected.append(RelationshipType.STRANGER_STRANGER)
+	rebuilt = source.to_context()
+	assert rebuilt.trust_impact.relationships_affected == list(cached)
+
+
+def test_a_complete_source_is_a_lazy_per_premise_snapshot() -> None:
+	from morals.philosophy.assessment import CompleteContextCase
+
+	context = load_bundled_case("tell_a_lie")
+	source = CompleteContextCase(context, "lazy")
+	source.exact_value("cooperative_outcome.societal_trust_change")
+	context.trust_impact.relationships_affected.append(RelationshipType.STRANGER_STRANGER)
+	rebuilt = source.to_context()
+	assert RelationshipType.STRANGER_STRANGER in rebuilt.trust_impact.relationships_affected
 
 
 def test_changed_context_collections_are_observed_between_runs() -> None:
@@ -250,6 +314,43 @@ def test_a_typed_custom_engine_runs_from_a_partial_case() -> None:
 	assert decision.value is RawlsianMoralValue.UNJUST
 
 
+def _trust_case() -> AssessedCase:
+	return AssessedCase.from_entries(
+		"probe",
+		{"cooperative_outcome.societal_trust_change": Assessment.exact(0)},
+	)
+
+
+def test_a_typed_engine_must_return_its_declared_verdict_type() -> None:
+	runner = MoralEngineRunner()
+	runner.register_engine("Trust Probe", WrongVerdictEngine())
+	runner.select(["trust_probe"])
+	with pytest.raises(EngineVerdictError, match="expected a RawlsianMoralValue"):
+		runner.run_case("probe", _trust_case())
+
+
+def test_an_engine_returning_none_is_an_implementation_error() -> None:
+	runner = MoralEngineRunner()
+	runner.register_engine("Trust Probe", NoneVerdictEngine())
+	runner.select(["trust_probe"])
+	with pytest.raises(EngineVerdictError, match="returned None"):
+		runner.run_case("probe", _trust_case())
+
+	legacy = MoralEngineRunner()
+	legacy.register_engine("None Legacy", NoneLegacyEngine())
+	legacy.select(["none_legacy"])
+	with pytest.raises(EngineVerdictError, match="returned None"):
+		legacy.run_case("probe", _complete_case())
+
+
+def test_the_legacy_adapter_accepts_any_philosophical_verdict() -> None:
+	runner = MoralEngineRunner()
+	runner.register_engine("Care Legacy", CareLegacyEngine())
+	runner.select(["care_legacy"])
+	result = runner.run_case("complete", _complete_case())
+	assert result.decision("care_legacy").value is CareMoralValue.CARING
+
+
 def test_a_custom_premise_cannot_be_fabricated_from_a_context() -> None:
 	runner = MoralEngineRunner()
 	runner.register_engine("Score Engine", ScoreEngine())
@@ -302,6 +403,7 @@ def test_profile_result_requires_matching_decisions_and_profile() -> None:
 	with pytest.raises(ValueError, match="engine order"):
 		ProfileResult(
 			result.label,
+			result.action,
 			result.profile,
 			(),
 			result.consistency_notes,
@@ -311,6 +413,7 @@ def test_profile_result_requires_matching_decisions_and_profile() -> None:
 	with pytest.raises(TypeError, match="AssessedCase"):
 		ProfileResult(
 			result.label,
+			result.action,
 			result.profile,
 			result.decisions,
 			result.consistency_notes,

@@ -135,6 +135,9 @@ DEFAULT_DISPLAY_NAMES: tuple[str, ...] = tuple(
 	registration.contract.display_name for registration in DEFAULT_ENGINE_REGISTRY
 )
 
+# Reserved regardless of which canonical engines a particular runner registers.
+RESERVED_ENGINE_IDENTITIES = frozenset(DEFAULT_ENGINE_IDS) | frozenset(DEFAULT_DISPLAY_NAMES)
+
 
 def default_engine_registrations() -> tuple[EngineRegistration, ...]:
 	"""Return the eight canonical registration descriptors in registry order."""
@@ -177,10 +180,10 @@ def custom_registration(
 		raise TypeError("A custom engine needs a non-empty display name")
 	if not isinstance(engine, MoralEngine):
 		raise TypeError("A custom engine must subclass MoralEngine")
-	if name in DEFAULT_DISPLAY_NAMES:
+	if name in RESERVED_ENGINE_IDENTITIES:
 		raise EngineRegistrationError(
 			f"Engine {name!r} is already registered; a custom engine cannot reuse a "
-			"canonical display name"
+			"canonical identity"
 		)
 	contract = engine.contract
 	if contract is not None:
@@ -191,10 +194,13 @@ def custom_registration(
 				f"Registered name {name!r} does not match the contract display name "
 				f"{contract.display_name!r}"
 			)
-		if contract.engine_id in DEFAULT_ENGINE_IDS:
+		if (
+			contract.engine_id in RESERVED_ENGINE_IDENTITIES
+			or contract.display_name in RESERVED_ENGINE_IDENTITIES
+		):
 			raise EngineRegistrationError(
-				f"Engine ID {contract.engine_id!r} is already registered; a custom "
-				"engine cannot reuse a canonical engine ID"
+				f"Engine {name!r} reuses a canonical identity; a custom engine cannot "
+				"stand in for a canonical implementation"
 			)
 		if contract.premise_type is None:
 			raise EngineRegistrationError("A custom engine contract must declare a premise view")
@@ -207,7 +213,12 @@ def custom_registration(
 			raise EngineRegistrationError(
 				"A custom engine must implement evaluate_case() or evaluate()"
 			)
-		contract = _legacy_contract(name, _slugify(name))
+		derived_id = _slugify(name)
+		if derived_id in RESERVED_ENGINE_IDENTITIES:
+			raise EngineRegistrationError(
+				f"Engine {name!r} would acquire the reserved canonical identity {derived_id!r}"
+			)
+		contract = _legacy_contract(name, derived_id)
 	implementation_id = f"{type(engine).__module__}:{type(engine).__qualname__}"
 	return EngineRegistration(
 		contract,
@@ -223,6 +234,13 @@ def validate_registrations(registrations: Sequence[EngineRegistration]) -> None:
 	names: set[str] = set()
 	for registration in registrations:
 		contract = registration.contract
+		if not registration.canonical and (
+			contract.engine_id in RESERVED_ENGINE_IDENTITIES
+			or contract.display_name in RESERVED_ENGINE_IDENTITIES
+		):
+			raise EngineRegistrationError(
+				f"Custom engine {contract.display_name!r} reuses a reserved canonical identity"
+			)
 		if contract.engine_id in ids:
 			raise EngineRegistrationError(f"Engine ID {contract.engine_id!r} is already registered")
 		if contract.display_name in names:
@@ -277,6 +295,7 @@ __all__ = [
 	"DEFAULT_DISPLAY_NAMES",
 	"DEFAULT_ENGINE_IDS",
 	"DEFAULT_ENGINE_REGISTRY",
+	"RESERVED_ENGINE_IDENTITIES",
 	"AmbiguousEngineError",
 	"EngineFactory",
 	"EngineRegistration",

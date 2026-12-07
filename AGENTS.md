@@ -28,6 +28,8 @@ Readability outranks brevity and cleverness.
 
 When two versions are equally correct, choose the one a student can read aloud and explain to a classmate.
 
+Readability is layered. The philosophical engines, premise views, and interpretations follow this section absolutely. Internal computational infrastructure — contract machinery, registry, runner, consistency bookkeeping, serialization, and the future `morals/computation/` library — may use sophisticated representations, precomputed execution plans, caching, or mathematical algorithms where they materially improve performance, correctness, or capability. Those implementations still need developer-level documentation, strict typing, mathematical correctness where applicable, comprehensive tests, inspectability, reproducibility, and zero mandatory third-party runtime dependencies. Do not impose engine-level simplicity on infrastructure, and do not let infrastructure complexity leak into engine rules.
+
 ## Non-negotiables
 
 1. **Tabs in Python.** Indentation is tabs, four columns wide. `.editorconfig` and `ruff format` enforce it. Never reindent a Python file with spaces.

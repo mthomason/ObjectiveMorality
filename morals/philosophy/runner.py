@@ -29,7 +29,13 @@ from .consistency import (
 	run_consistency_checks,
 )
 from .contracts import EngineContract, ProfileContract, compose_engine_contracts
-from .engine import DecisionStatus, EngineDecision, EngineResult, MoralEngine
+from .engine import (
+	DecisionStatus,
+	EngineDecision,
+	EngineResult,
+	EngineVerdictError,
+	MoralEngine,
+)
 from .premises import MoralContext
 from .registry import (
 	DEFAULT_ENGINE_REGISTRY,
@@ -66,6 +72,7 @@ class ProfileResult:
 	"""The status-aware outcome of one selected-profile evaluation."""
 
 	label: str
+	action: str
 	profile: ProfileContract
 	decisions: tuple[EngineDecision, ...]
 	consistency_notes: tuple[ConsistencyNote, ...]
@@ -75,6 +82,8 @@ class ProfileResult:
 	def __post_init__(self) -> None:
 		if not isinstance(self.label, str):
 			raise TypeError("label must be a string")
+		if not isinstance(self.action, str):
+			raise TypeError("action must be a string")
 		if not isinstance(self.profile, ProfileContract):
 			raise TypeError("profile must be a ProfileContract")
 		if not isinstance(self.decisions, tuple) or not all(
@@ -89,6 +98,8 @@ class ProfileResult:
 			raise TypeError("consistency_scope must be a ConsistencyScope")
 		if not isinstance(self.case, AssessedCase):
 			raise TypeError("case must be an AssessedCase")
+		if self.label != self.case.label:
+			raise ValueError("label must be the case label")
 		decision_ids = tuple(decision.engine_id for decision in self.decisions)
 		if decision_ids != self.profile.engine_ids:
 			raise ValueError("decisions must follow the profile's engine order")
@@ -242,6 +253,12 @@ class MoralEngineRunner:
 			except PremisesNotReady as not_ready:
 				return _undetermined_decision(contract, not_ready.readiness)
 			value = engine.evaluate_case(action, view)
+		if value is None or not isinstance(value, contract.verdict_type):
+			actual = "None" if value is None else type(value).__name__
+			raise EngineVerdictError(
+				f"Engine {contract.display_name!r} returned {actual}; expected a "
+				f"{contract.verdict_type.__name__} verdict"
+			)
 		return EngineDecision._from_validated(contract.engine_id, contract.display_name, value)
 
 	def _evaluate_source(self, action: str, source: PremiseCase) -> _RunOutcome:
@@ -256,6 +273,7 @@ class MoralEngineRunner:
 			DEFAULT_CONSISTENCY_CHECKS,
 			decisions,
 			source,
+			action,
 			self._profile.engine_ids,
 		)
 		self.consistency_log.extend(note.message for note in notes)
@@ -269,6 +287,7 @@ class MoralEngineRunner:
 			raise TypeError("case must be an AssessedCase")
 		outcome = self._evaluate_source(action, case)
 		return ProfileResult(
+			case.label,
 			action,
 			self._profile,
 			outcome.decisions,

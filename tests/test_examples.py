@@ -82,7 +82,7 @@ EXPECTED = {
 		"Kantian core counts: 2 good, 1 bad",
 	),
 	"research_rossian.py": (
-		"Engine revision: 8f0c8ab988faf911152d92aae9b8823fdd7aae8a852cfa6562dcfff0c42ce01c",
+		"Engine revision: c91419c5a383c18c5ce46cef98616ec7133f691c19b9e39335562bfe111fc0ab",
 		"MEDIUM/stranger: upheld-add 0, violated-add 0",
 		"SHORT/friend: upheld-add 0, violated-add 0",
 		"LONG/family + harm/trust modifiers: upheld-add 0, violated-add 0",
