@@ -176,11 +176,22 @@ def sweep_leaf_kind(path: str) -> SweepLeafKind:
 
 
 def integer_sweep_values(start: int, end: int, step: int) -> list[int]:
-	"""Return an inclusive integer range from ``start`` to ``end`` by ``step``."""
+	"""Return an inclusive integer range from ``start`` to ``end`` by ``step``.
+
+	The count is computed from the bounds before the list is built and is held
+	to ``SWEEP_MAX_EVALUATIONS``, so a direct caller cannot request a range that
+	would exhaust memory.
+	"""
 	if step <= 0:
 		raise ValueError("The step must be a positive integer.")
 	if start > end:
 		raise ValueError("The range start must be less than or equal to the end.")
+	count = (end - start) // step + 1
+	if count > SWEEP_MAX_EVALUATIONS:
+		raise ValueError(
+			f"An integer sweep is limited to {SWEEP_MAX_EVALUATIONS} evaluations; "
+			f"this range would produce {count}."
+		)
 	return list(range(start, end + 1, step))
 
 
@@ -233,6 +244,30 @@ def _deduplicate(notes: list[str]) -> list[str]:
 	return unique
 
 
+def _validated_count(values: Sequence[Any]) -> int:
+	"""Return the evaluated-item count, enforcing the ceiling before iteration.
+
+	``len`` can raise ``OverflowError`` for a sequence such as a very large
+	``range``. That is treated as "too many" rather than as a reason to
+	materialize the sequence.
+	"""
+	try:
+		count = len(values)
+	except OverflowError:
+		raise ValueError(
+			f"A sweep is limited to {SWEEP_MAX_EVALUATIONS} evaluations; "
+			"the supplied sequence is too large to count."
+		) from None
+	if count == 0:
+		raise ValueError("A sweep needs at least one tested value.")
+	if count > SWEEP_MAX_EVALUATIONS:
+		raise ValueError(
+			f"A sweep is limited to {SWEEP_MAX_EVALUATIONS} evaluations; "
+			f"this one would run {count}."
+		)
+	return count
+
+
 def build_sweep_document(
 	label: str,
 	base_context: MoralContext,
@@ -245,19 +280,17 @@ def build_sweep_document(
 	effective premises with exactly one leaf replaced, validated against the case
 	schema, and evaluated with its own fresh runner so no state leaks between
 	points.
+
+	The evaluation ceiling is checked from the sequence's length before the
+	sequence is materialized, so an enormous lazy range is rejected without
+	allocating it.
 	"""
 	kind = sweep_leaf_kind(path)
 	base_premises = base_context.to_dict()
 	base_value = _get_leaf(base_premises, path)
 
+	_validated_count(values)
 	ordered_values = list(values)
-	if not ordered_values:
-		raise ValueError("A sweep needs at least one tested value.")
-	if len(ordered_values) > SWEEP_MAX_EVALUATIONS:
-		raise ValueError(
-			f"A sweep is limited to {SWEEP_MAX_EVALUATIONS} evaluations; "
-			f"this one would run {len(ordered_values)}."
-		)
 
 	# Build and validate every variant before evaluating any of them, so a bad
 	# candidate fails the whole request instead of leaving a half-run.

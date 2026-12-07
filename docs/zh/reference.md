@@ -582,7 +582,7 @@ morals batch --bundled --format json
 }
 ```
 
-示例用 `...` 缩写长数组；真实文档会列出全部八个引擎和每个案例。`cases` 保留输入顺序，每个案例都带有 `index` 和其 `source`，因此重复标签仍然可区分。有效案例在 `result` 下嵌入完整的结果文档；无效案例保留其 `errors` 且没有 `result`。聚合只覆盖已评估的案例。`verdict_distributions` 统计每个传统自身的标签；`core_distributions` 始终列出 `GOOD`、`BAD` 和 `NEUTRAL`；`core_totals` 跨八个引擎汇总。**一致**案例的八个引擎具有相同的核心值。`core_agreement` 列出每个案例按核心值的分组，以及所有并列最多的 `plurality_cores`，不选择任意赢家。一致是描述性计数，不是正确性，也不是统计频率。
+示例用 `...` 缩写长数组；真实文档会列出全部八个引擎和每个案例。`cases` 保留输入顺序，每个案例都带有 `index` 和其 `source`，因此重复标签仍然可区分。有效案例在 `result` 下嵌入完整的结果文档。输入失败（无法读取或无效）保留其 `errors`，且没有 `result` 或 `premises`，因为没有构建上下文。通过验证但在评估期间失败的案例同样具有 `status` `"error"` 和 `errors`，但保留它正在评估的有效 `premises`，因此数值失败可以独立调查。聚合只覆盖已评估的案例。`verdict_distributions` 统计每个传统自身的标签；`core_distributions` 始终列出 `GOOD`、`BAD` 和 `NEUTRAL`；`core_totals` 跨八个引擎汇总。**一致**案例的八个引擎具有相同的核心值。`core_agreement` 列出每个案例按核心值的分组，以及所有并列最多的 `plurality_cores`，不选择任意赢家。一致是描述性计数，不是正确性，也不是统计频率。
 
 ### 输入模式（带版本） {#input-schema}
 

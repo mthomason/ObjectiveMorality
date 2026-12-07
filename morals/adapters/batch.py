@@ -46,13 +46,20 @@ class BatchItem(TypedDict, total=False):
 
 
 class BatchCaseEntry(TypedDict, total=False):
-	"""One case in the batch document."""
+	"""One case in the batch document.
+
+	An input failure (unreadable or invalid) carries ``errors`` but no
+	``premises``, because no context was built. An evaluation failure carries
+	``errors`` and the ``premises`` that were evaluated, so the numerical failure
+	can be investigated independently.
+	"""
 
 	index: int
 	name: str
 	source: str
 	status: str
 	errors: list[str]
+	premises: dict[str, Any]
 	result: dict[str, Any]
 
 
@@ -115,6 +122,9 @@ def build_batch_document(items: Sequence[BatchItem]) -> dict[str, Any]:
 	Every item appears in ``cases`` in its original order. Valid items are
 	evaluated with their own fresh runner; invalid items and evaluation failures
 	keep their errors instead of disappearing.
+
+	Input failures (no context) and evaluation failures are distinguishable: an
+	evaluation failure also keeps the effective premises that were evaluated.
 	"""
 	if not items:
 		raise ValueError("A batch needs at least one case.")
@@ -136,6 +146,9 @@ def build_batch_document(items: Sequence[BatchItem]) -> dict[str, Any]:
 		except ArithmeticError as error:
 			entry["status"] = "error"
 			entry["errors"] = [f"could not evaluate: {error}"]
+			# The premises validated, so keep them: unlike an input failure, this
+			# case can be investigated by reproducing the evaluation.
+			entry["premises"] = context.to_dict()
 			cases.append(entry)
 			continue
 		entry["status"] = "ok"

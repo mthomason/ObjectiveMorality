@@ -590,6 +590,8 @@ def _render_batch_text(document: dict[str, Any]) -> str:
 		for case in failed:
 			lines.append(f"  - [{case['index']}] {case['name']} ({case['source']}):")
 			lines.extend(f"    - {error}" for error in case["errors"])
+			if "premises" in case:
+				lines.append("    (the validated effective premises are in the JSON report)")
 	else:
 		lines.append("  (none)")
 	lines.append("")
@@ -738,6 +740,13 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 		lines.append(f"- Status: {case['status']}")
 		lines.append("")
 		if case["status"] != "ok":
+			if "premises" in case:
+				lines.append("Effective premises:")
+				lines.append("")
+				lines.append("```json")
+				lines.append(json.dumps(case["premises"], indent=2, ensure_ascii=False))
+				lines.append("```")
+				lines.append("")
 			for error in case["errors"]:
 				lines.append(f"- {error}")
 			lines.append("")

@@ -24,6 +24,7 @@ from morals import (
 	sweepable_leaf_paths,
 )
 from morals.adapters.revision import engine_revision
+from morals.adapters.sweep import integer_sweep_values
 
 REGISTRY_ORDER = [
 	"Kantian",
@@ -244,3 +245,17 @@ def test_empty_and_oversized_domains_are_rejected() -> None:
 		build_sweep_document("empty", base, "consequences.net_utility", [])
 	with pytest.raises(ValueError):
 		build_sweep_document("huge", base, "consequences.net_utility", [0] * 5001)
+
+
+def test_an_oversized_lazy_range_is_rejected_before_materializing() -> None:
+	base = load_bundled_case("trolley_switch")
+	# ``len(range(0, 10**30))`` raises OverflowError. The adapter must reject it
+	# from the length alone; building the list would exhaust memory.
+	with pytest.raises(ValueError):
+		build_sweep_document("huge", base, "consequences.net_utility", range(0, 10**30))
+
+
+def test_integer_sweep_values_enforces_the_hard_ceiling() -> None:
+	with pytest.raises(ValueError):
+		integer_sweep_values(0, 10**30, 1)
+	assert integer_sweep_values(0, 2, 1) == [0, 1, 2]

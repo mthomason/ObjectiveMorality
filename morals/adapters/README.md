@@ -48,6 +48,11 @@ unanimity counts, and each case's core grouping. Tied pluralities are listed in 
 document does not designate a winning classification. Agreement is a count, not
 correctness.
 
+Input failures and evaluation failures are distinguishable. A case that could not be
+read or validated keeps its errors and has no premises, because no context was built. A
+case that validated but failed during evaluation keeps both its errors and the effective
+premises that were evaluated, so the numerical failure can be reproduced on its own.
+
 ## `serialization.py`
 
 `MoralContextManager` saves and loads a context by name in a data directory. The

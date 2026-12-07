@@ -60,6 +60,8 @@ def test_mixed_ok_and_error_items_keep_every_failure() -> None:
 	assert document["summary"]["errors"] == 1
 	assert "result" not in document["cases"][1]
 	assert document["cases"][1]["errors"] == ["missing field"]
+	# An input failure never built a context, so it has no premises.
+	assert "premises" not in document["cases"][1]
 
 
 def test_evaluation_failure_is_recorded_and_others_continue() -> None:
@@ -72,6 +74,9 @@ def test_evaluation_failure_is_recorded_and_others_continue() -> None:
 	)
 	assert document["cases"][0]["status"] == "error"
 	assert "could not evaluate" in document["cases"][0]["errors"][0]
+	# The case validated; its effective premises are preserved for investigation.
+	assert document["cases"][0]["premises"] == huge.to_dict()
+	assert "result" not in document["cases"][0]
 	assert document["cases"][1]["status"] == "ok"
 	assert document["summary"]["evaluated"] == 1
 	assert document["summary"]["errors"] == 1

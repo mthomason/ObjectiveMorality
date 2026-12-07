@@ -135,7 +135,7 @@ morals batch --case trolley_switch --case trolley_fat_man
 
 Las entradas son archivos posicionales (como máximo un `-` para la entrada estándar), uno o más casos públicos `--case NAME`, o `--bundled` para todos los casos públicos. `--bundled` nunca incluye `suicide`. El informe conserva el orden de entrada, y cada caso lleva un `index` y su `source`, así que dos entradas con el mismo nombre de archivo siguen siendo distintas.
 
-El informe enumera cada caso con su estado. Un caso inválido o ilegible se registra con sus errores en lugar de abortar la ejecución; el comando sale con 1 si algún caso falló, pero aun así escribe el informe completo en la salida estándar. Los agregados cubren solo los casos evaluados:
+El informe enumera cada caso con su estado. Un caso inválido o ilegible se registra con sus errores en lugar de abortar la ejecución; el comando sale con 1 si algún caso falló, pero aun así escribe el informe completo en la salida estándar. Los fallos de entrada y los fallos de evaluación se distinguen: un caso que valida pero falla numéricamente durante la evaluación también conserva sus premisas efectivas, así que el fallo se puede reproducir e investigar. Los agregados cubren solo los casos evaluados:
 
 - La distribución de las etiquetas de veredicto propias de cada tradición.
 - La distribución de GOOD, BAD y NEUTRAL para cada tradición.

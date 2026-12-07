@@ -133,7 +133,7 @@ morals batch --case trolley_switch --case trolley_fat_man
 
 Inputs are positional files (with at most one `-` for standard input), one or more `--case NAME` public cases, or `--bundled` for every public case. `--bundled` never includes `suicide`. The report preserves input order, and every case carries an `index` and its `source`, so two inputs with the same file stem remain distinct.
 
-The report lists each case with its status. An invalid or unreadable case is recorded with its errors instead of aborting the run; the command exits 1 if any case failed, but still writes the full report to standard output. The aggregates cover the evaluated cases only:
+The report lists each case with its status. An invalid or unreadable case is recorded with its errors instead of aborting the run; the command exits 1 if any case failed, but still writes the full report to standard output. Input failures and evaluation failures are distinguishable: a case that validates but fails numerically during evaluation also keeps its effective premises, so the failure can be reproduced and investigated. The aggregates cover the evaluated cases only:
 
 - The distribution of each tradition's own verdict labels.
 - The distribution of GOOD, BAD, and NEUTRAL for each tradition.

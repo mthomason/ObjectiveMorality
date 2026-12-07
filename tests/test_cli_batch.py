@@ -134,6 +134,26 @@ def test_batch_markdown_is_self_contained() -> None:
 	assert f"Engine version: `{VERSION}`" in completed.stdout
 
 
+def test_batch_evaluation_failure_keeps_effective_premises(tmp_path: Path) -> None:
+	case = load_bundled_case("trolley_switch").to_dict()
+	case["consequences"]["net_utility"] = 10**400
+	path = tmp_path / "huge.json"
+	path.write_text(json.dumps(case), encoding="utf-8")
+
+	completed = _run(["batch", str(path), "--format", "json"])
+	assert completed.returncode == 1
+	entry = json.loads(completed.stdout)["cases"][0]
+	assert entry["status"] == "error"
+	assert entry["errors"]
+	assert entry["premises"]["consequences"]["net_utility"] == 10**400
+	assert "result" not in entry
+
+	markdown = _run(["batch", str(path), "--format", "markdown"])
+	assert markdown.returncode == 1
+	assert "#### [0] huge" in markdown.stdout
+	assert "Effective premises:" in markdown.stdout
+
+
 def test_batch_protects_inputs_from_output_overwrite(tmp_path: Path) -> None:
 	case_path = _write_case(tmp_path, "trolley.json", "trolley_switch")
 	original = case_path.read_text(encoding="utf-8")
