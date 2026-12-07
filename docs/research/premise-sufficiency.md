@@ -129,21 +129,35 @@ The encoding for the Rawlsian engine is the whole rule:
 ## Relation to the explanation literature
 
 The question "which premises are enough to determine this verdict?" is an instance of a
-well-studied problem. Darwiche and Hirth (*On the Reasons Behind Decisions*, 2020) formalize
-sufficient reasons for a decision; Darwiche and Ji (*On the Computation of Necessary and
-Sufficient Explanations*, 2022) study computing necessary and sufficient explanations;
-Ignatiev, Narodytska, and Marques-Silva (*Abduction-Based Explanations for Machine Learning
-Models*, 2019) compute abductive explanations with SAT and minimal hitting sets. In this
-vocabulary, a sufficient premise set is an abductive (sufficient) explanation of the verdict; the
-inclusion-minimal sets are the minimal sufficient reasons; a leaf that can change the verdict is
-one whose value is necessary to fix; and the hitting-set duality relates minimal sufficient sets
-to minimal ways of breaking them. HERA's necessary/sufficient reason sets and INUS conditions are
-the same family of ideas in a causal setting. The [HERA execution](/research/prior-art/her-execution/)
-page records the concrete algorithm — minimal hitting sets of the models give necessary reasons,
-and dualizing gives sufficient reasons — and a trap a reimplementation must avoid: restricting
-minimal hitting sets to the actual model without re-minimizing produces non-minimal reasons.
-**Preliminary:** the exact assumptions and complexity results of these papers are still being
-verified against their texts.
+well-studied problem, and the papers now supply precise definitions.
+
+- **Darwiche and Hirth** (*On the Reasons Behind Decisions*, ECAI 2020, arXiv:2002.09284v1)
+  define a sufficient reason for a decision and compile a classifier into a circuit that yields
+  all of them; a sufficient reason is a prime implicant of the decision function.
+- **Darwiche and Ji** (*On the Computation of Necessary and Sufficient Explanations*, AAAI 2022,
+  arXiv:2203.10451v1) study necessary reasons, contrastive explanations, and shortest
+  explanations, and state the duality between sufficient reasons (prime implicants) and necessary
+  or contrastive reasons (prime implicates) (Proposition 10, p. 4). They note that for
+  **multi-valued** features, "changing all of a necessary set" does not specify the new values, so
+  the guarantee is weaker than for binary features.
+- **Ignatiev, Narodytska, and Marques-Silva** (*Abduction-Based Explanations for Machine Learning
+  Models*, AAAI 2019, arXiv:1811.10656v1) compute abductive explanations with SAT and an implicit
+  hitting-set loop; cardinality-minimal explanations are expensive (Σ₂ᴾ-hard), so subset-minimal
+  is the practical target.
+
+In this vocabulary, a sufficient premise set is an abductive (sufficient) explanation of the
+verdict; the inclusion-minimal sets are the minimal sufficient reasons; the **complete reason** for
+a case is the disjunction of all inclusion-minimal sufficient sets contained in it; a leaf whose
+value is necessary to fix is a necessary reason; and the hitting-set duality relates sufficient to
+necessary/contrastive reasons. For this engine the rules are known, so the reason is **exact**
+rather than estimated; the hard part is the Boolean abstraction of integers, enums, lists, and the
+free-text action, not the search. Exhaustive enumeration is the best fit for the small engine;
+circuit compilation pays off only for many queries, and SAT abduction only for a constraint
+encoding. HERA's necessary/sufficient reason sets and INUS conditions are the same family in a
+causal setting. The [HERA execution](/research/prior-art/her-execution/) page records the concrete
+algorithm — minimal hitting sets of the models give necessary reasons, and dualizing gives
+sufficient reasons — and a trap a reimplementation must avoid: restricting minimal hitting sets to
+the actual model without re-minimizing produces non-minimal reasons.
 
 ## Computational sufficiency is not philosophical sufficiency
 

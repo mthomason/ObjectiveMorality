@@ -8,9 +8,9 @@ untranslated: true
 
 # Rawlsian justice
 
-This audits `morals/philosophy/traditions/rawlsian.py` against the 1958 paper and the SEP.
-**Established** = code or verified-text fact; **preliminary** = interpretive assessment
-(AI-reviewed, not peer-reviewed).
+This audits `morals/philosophy/traditions/rawlsian.py` against the 1958 paper, the 1971 excerpt,
+the 1985 paper, and the SEP. **Established** = code or verified-text fact; **preliminary** =
+interpretive assessment (AI-reviewed, not peer-reviewed).
 
 ## 1. Literature-supported claims
 
@@ -25,20 +25,30 @@ principles without knowing "future circumstances the peculiarities of which cann
 (p. 171); this anticipates the veil, but the phrase does not occur. **Established** (text; absence
 checked).
 
-The SEP (Wenar, rev. 3 September 2025) reports the later view: justice as fairness concerns basic
-institutions (§4.1); the two principles include basic liberties, fair opportunity, and the
-difference principle (greatest benefit to the least-advantaged, §4.3, citing *JF* 42–43); the
-original position and its veil select principles (§4.6). **Established** as SEP report;
-*A Theory of Justice* is absent from the library.
+From the 1971 excerpt of *A Theory of Justice* (pp. 3–23, inspected): "Justice is the first
+virtue of social institutions" (p. 3); "the primary subject of justice is the basic structure of
+society" (p. 7); particular actions are mentioned only to be set aside (p. 7). The two principles
+require equal basic rights and duties, and inequalities "are just only if they result in
+compensating benefit everyone, and in particular for the least advantaged members of society"
+(p. 14); the principles "rule out justifying institutions on the grounds that the hardships of
+some are offset by a greater good in the aggregate" (p. 15). The parties choose "behind a veil of
+ignorance" (p. 11), and the agreement is "purely hypothetical" (p. 21). **Established** (text).
+
+From the 1985 paper "Justice as Fairness: Political not Metaphysical" (inspected): the conception
+is "political, not metaphysical" (p. 223) and is "framed to apply to ... the 'basic structure' of
+a modern constitutional democracy" (p. 224); the original position is "simply a device of
+representation" (p. 237); and it is "not ... intended as a comprehensive moral doctrine" (p. 245).
+**Established** (text).
 
 ## 2. Recognized scholarly interpretations
 
 The 1958 paper, *A Theory of Justice* (1971), and *Political Liberalism* (1993) are not
 interchangeable. The paper gives a concept, a mutual-advantage second principle, and a
-general-position argument, but not the later difference principle or veil terminology. *A Theory
-of Justice* systematizes the original position, veil, and difference principle; *Political
-Liberalism* recasts justice as fairness around legitimacy and stability. **Established** (sequence,
-SEP); **preliminary** (book emphasis).
+general-position argument, but not the later difference principle or veil terminology. The 1971
+excerpt systematizes the original position, veil, and difference principle; the 1985 paper
+recasts the theory as political and not metaphysical, with the original position as a device of
+representation. *Political Liberalism* (1993) remains unread. **Established** (sequence and the
+1971/1985 texts); **preliminary** (book emphasis).
 
 Does the veil select principles for institutions, or also yield verdicts on acts? The SEP has it
 selecting principles for the basic structure (§§4.1, 4.6); applying them to an action needs a
@@ -88,9 +98,12 @@ and applies a lookup rule. There are no two principles, lexical priority, equal 
 or fair equality of opportunity. There is no difference principle because the input has no
 distribution; `individual_impact` is unread. **Established** (code and input model).
 
-Most seriously, the engine evaluates one action while the paper sets aside "justice as a virtue of
-particular actions" (pp. 164–165). The enum docstring claims fairness "from behind the veil of
-ignorance" (`morals/philosophy/values.py:220`), but no veil exists. **Established** (mismatch);
+Most seriously, the engine evaluates one action while every inspected Rawls text takes
+institutions as the subject: the 1958 paper sets aside "justice as a virtue of particular
+actions" (pp. 164–165), the 1971 excerpt calls the basic structure "the primary subject of
+justice" (p. 7), and the 1985 paper says the conception applies "to ... the 'basic structure'"
+(p. 224). The enum docstring claims fairness "from behind the veil of ignorance"
+(`morals/philosophy/values.py:220`), but no veil is implemented. **Established** (mismatch);
 **preliminary** that this is fatal.
 
 No test asserts the engine's two return values directly; coverage is through the bundled fixture
@@ -129,12 +142,13 @@ requirement that every party gain). The institutional/individual mismatch compou
 ## Sources and library gap
 
 **Inspected:** Rawls, "Justice as Fairness," *The Philosophical Review* 67(2), April 1958,
-pp. 164–194, in `books/John Rawls - Justice As Fairness/Rawls-Justice-as-Fairness.pdf`. The PDF is
-an image scan; quotations were checked against page images. The citations-stripped Markdown copy
-served only as a locator, never as authority. Also inspected: SEP, "John Rawls," Leif Wenar,
-rev. 3 September 2025, `references/rawls.html`, §§4.1, 4.3, 4.6.
+pp. 164–194 (`books/John Rawls - Justice As Fairness/`; an image scan, with quotations checked
+against page images and the OCR copy). Rawls, *A Theory of Justice*, excerpt (pp. 3–23), 1971
+(`papers/A Theory of Justice Excerpt/`). Rawls, "Justice as Fairness: Political not
+Metaphysical," *Philosophy and Public Affairs* 14(3), Summer 1985, pp. 223–251
+(`papers/Justice as Fairness Political not Metaphysical/`). SEP, "John Rawls," Leif Wenar,
+rev. 3 September 2025, `references/rawls.html`, §§4.1, 4.3, 4.6 (secondary).
 
-**Not inspected:** *A Theory of Justice* (1971), *Political Liberalism* (1993), *The Law of
-Peoples* (1999), and *Justice as Fairness: A Restatement* (2001) are absent. Statements about
-them are SEP-derived; the difference principle's canonical text was not verified against *A
-Theory of Justice*. The 1958 paper is primary; the SEP is secondary.
+**Not inspected:** the rest of *A Theory of Justice* (the excerpt is pp. 3–23),
+*Political Liberalism* (1993), *The Law of Peoples* (1999), and *Justice as Fairness: A
+Restatement* (2001).

@@ -53,7 +53,7 @@ verified, not scholarly consensus.
     reading aid, not an extraction defect).
 13. Ross, W. D. *The Right and the Good*. Edited by Philip Stratton-Lake. Oxford: Clarendon Press,
     2002 (original 1930; reprint 2007). ISBN 978-0-19-925264-0. **Inspected** (partial scan,
-    pp. 16–47).
+    pp. 16–54).
 14. Rousseau, Jean-Jacques. *The Social Contract*. Trans. G. D. H. Cole. Project Gutenberg.
     **Inspected.**
 15. Scanlon, T. M. "Contractualism and Intuitionism." Colloquium paper, NYU School of Law,
@@ -64,15 +64,16 @@ verified, not scholarly consensus.
 
 ### Added in the third library expansion
 
-- Hobbes, Thomas. *Leviathan*. Project Gutenberg. **Identified for later.**
+- Hobbes, Thomas. *Leviathan*. Project Gutenberg eBook #3207. **Inspected.**
 - Noddings, Nel. "The caring relation in teaching." *Oxford Review of Education* 38, no. 6 (2012):
   771–781. DOI 10.1080/03054985.2012.745047. **Inspected.**
-- Rawls, John. *A Theory of Justice* (excerpt). Harvard University Press, 1971. **Identified for
-  later.**
+- Rawls, John. *A Theory of Justice*, excerpt (pp. 3–23). Cambridge, MA: Harvard University Press,
+  1971. **Inspected.**
 - Rawls, John. "Justice as Fairness: Political not Metaphysical." *Philosophy and Public Affairs*
   14, no. 3 (Summer 1985): 223–251. **Inspected.**
-- Scanlon, T. M. "Contractualism and Utilitarianism." 1982; venue **unverified** from the local
-  copy. **Identified for later.**
+- Scanlon, T. M. "Contractualism and Utilitarianism." In *Utilitarianism and Beyond*, edited by
+  Amartya Sen and Bernard Williams, 103–128. Cambridge: Cambridge University Press, 1982. (OCR
+  copy.) **Inspected.**
 
 ## Research papers and theses
 
@@ -104,12 +105,12 @@ verified, not scholarly consensus.
 
 ### Added in the third library expansion
 
-- Darwiche, Adnan, and Auguste Hirth. "On The Reasons Behind Decisions." 2020; venue
-  **unverified** from the local copy. **Inspected.**
+- Darwiche, Adnan, and Auguste Hirth. "On the Reasons Behind Decisions." ECAI 2020;
+  arXiv:2002.09284v1. **Inspected.**
 - Darwiche, Adnan, and Chunxi Ji. "On the Computation of Necessary and Sufficient Explanations."
-  2022; venue **unverified**. **Inspected.**
+  AAAI 2022; arXiv:2203.10451v1. **Inspected.**
 - Ignatiev, Alexey, Nina Narodytska, and João Marques-Silva. "Abduction-Based Explanations for
-  Machine Learning Models." 2019; venue **unverified**. **Inspected.**
+  Machine Learning Models." AAAI 2019; arXiv:1811.10656v1. **Inspected.**
 - Singh, Lavanya. "Automated Kantian Ethics: A Faithful Implementation." arXiv:2207.10152v1
   (2022). **Inspected.**
 

@@ -43,7 +43,9 @@ reuse.
 Every project also appears in the [reproduction status](/research/prior-art/reproduction/)
 table, which separates static inspection from upstream-reported and independently reproduced
 results. The HERA family has an [execution page](/research/prior-art/her-execution/) recording
-the Prolog commands, outputs, and a README divergence.
+the Prolog commands, outputs, and a README divergence; LogiKEy has an
+[Isabelle execution page](/research/prior-art/isabelle-execution/) recording a machine-checked
+SDL build.
 
 ## A note on claims versus demonstrations
 

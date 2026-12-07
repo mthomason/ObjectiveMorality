@@ -20,8 +20,8 @@ independently rerunning it. These are not the same, and this page keeps them apa
 | HERA (Python) | Yes | Yes (IROS 2017 paper) | No — not executed |
 | hera2 (Prolog) | Yes | README | Partial — examples run; `necc` differs from the README |
 | causality (Prolog) | Yes | README | Yes — README examples reproduced |
-| LogiKEy | Yes (selective) | Yes (paper) | No — Isabelle not installed |
-| automated Kantian ethics | Yes | Yes (thesis) | No — Isabelle not installed |
+| LogiKEy | Yes (selective) | Yes (paper) | Partial — SDL theory built and proof-checked under Isabelle2026 |
+| automated Kantian ethics | Yes | Yes (thesis) | No — not built; needs a custom three-theory embedding |
 | ETHICS | Yes | Yes (papers) | No — dataset not obtained, no training |
 | switchyard | Yes | README | Yes — `node --test` 74/74 |
 | deliberatio | Yes (v1.0 release) | README | Partial — released code inspected statically, not executed |
@@ -63,9 +63,12 @@ reusable algorithms are on [HERA execution](/research/prior-art/her-execution/).
 
 ## LogiKEy and automated Kantian ethics
 
-Not executed. Both need Isabelle/HOL. A minimal reproduction would be one small theory (for
-example `Deontic-Logics/sdl/SDL.thy` or `categorical_imperative_1.thy`) built with a pinned
-Isabelle release. We did not install Isabelle.
+LogiKEy's `Deontic-Logics/sdl/SDL.thy` now builds unchanged under Isabelle2026 (a 2019-era theory
+on a 2026 prover), and its three theorems are genuinely proof-checked; its two `oops` goals are
+not theorems, and the only deontic assumption is axiom `D`. Automated Kantian ethics was inspected
+but not built: `categorical_imperative_naive.thy` needs a custom three-theory embedding, has no
+`ROOT`, and its universalization claims are mostly Nitpick countermodels. The full evidence is on
+[Isabelle execution](/research/prior-art/isabelle-execution/).
 
 ## ETHICS
 

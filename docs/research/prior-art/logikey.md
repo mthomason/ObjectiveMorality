@@ -64,6 +64,11 @@ reproduction means rebuilding with a compatible Isabelle. The DataInBrief HTML i
 Isabelle2019; `ImplicitDisagreement/README.md` targets Isabelle2025-2. **Established for versions; reproducibility is
 preliminary.**
 
+**Execution (third pass):** `Deontic-Logics/sdl/SDL.thy` builds unchanged under Isabelle2026,
+and its three theorems are genuinely proof-checked (seriality from axiom `D`, Barcan, Converse
+Barcan); the two `oops` goals are not theorems, and the only deontic assumption is axiom `D`.
+See [Isabelle execution](/research/prior-art/isabelle-execution/).
+
 Validation is the DataInBrief workbench: hand-written `.thy` files in three categories, tested by
 consistency checks and proofs. The paper concedes that no competing implementation or benchmark
 existed for Carmo and Jones's logic, so performance is not compared (§7.1 n.16; DataInBrief PDF).

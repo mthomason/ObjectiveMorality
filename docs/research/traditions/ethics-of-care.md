@@ -13,27 +13,33 @@ and what is engineering convenience. **Established** findings follow from the in
 **preliminary** findings are interpretive judgments that have been through the workstream's AI
 review, not academic peer review.
 
-> **Library gap.** No primary care-ethics text by Gilligan, Noddings, Held, or Tronto is in
-> `~/Projects/OMResearch/`. The only dedicated source is the SEP entry "Feminist Ethics"
-> (`references/feminism-ethics.html`, §2.2, revision 22 August 2025;
-> <https://plato.stanford.edu/entries/feminism-ethics/>). **This audit is SEP-only, not
-> comprehensive.** No primary text was inspected; the
-> [Bibliography](/research/bibliography/) lists no care-ethics primary text.
+> **Library status.** Noddings 2012, "The caring relation in teaching" (*Oxford Review of
+> Education* 38, no. 6: 771–781), is now the primary source; the SEP entry "Feminist Ethics" is
+> secondary. **Held and Tronto are still absent** (only secondary citations), so the
+> institutional and political dimensions of care are not grounded in primary texts. This audit is
+> stronger on the relational core than before, but not comprehensive.
 
 ## 1. Literature-supported claims
 
-As the SEP summarizes — **established as a report**, not a reading of primary texts:
+From Noddings 2012 (verified page references):
 
-- **Relational ontology.** Persons are interdependent, with responsibilities from "the fact of
-  our vulnerability" (SEP §2.2).
-- **Concrete particularity.** Noddings directs agents to "the needs of those one cares for in
-  relational contexts rather than on abstract, universal principles" (SEP §2.2).
-- **Close relations.** Noddings endorses "the moral value of partiality" (SEP §2.2).
-- **Care as practice.** Care is not only a responsibility but "how we ought to fulfill" it
-  (SEP §2.2).
+- **Relation is basic.** "In care ethics, relation is ontologically basic, and the caring
+  relation is ethically (morally) basic" (p. 771); the article begins "with neither the
+  individual nor the collective, but with the relation" (p. 772).
+- **Two roles.** A caring encounter has a carer and a cared-for (p. 772); the carer is "first of
+  all attentive" and undergoes "motivational displacement" toward the cared-for's needs (p. 772).
+- **The response is constitutive.** "The response of the cared-for completes the caring
+  relation. Without it, there is no caring relation" (p. 773).
+- **Expressed versus assumed needs.** Care ethics "emphasises the difference between assumed
+  needs and expressed needs" (p. 773); a "virtue carer" acts on assumed needs, a "relational
+  carer" listens (p. 773).
+- **Not reducible to empathy.** "Caring cannot be reduced to empathy" (p. 775); it is cognitive,
+  affective, and relational, and "implies competence" (p. 776).
+- **Diachronic and institutional.** The article discusses continuity of persons and place, and a
+  school climate in which caring relations flourish (pp. 776–779).
 
-**Preliminary:** this standard shape rests on a secondary summary until the primary texts are
-read.
+**Established** as readings of the inspected text. The SEP's formulation (relational ontology,
+concrete particularity, partiality) is consistent but secondary.
 
 ## 2. Recognized scholarly interpretations
 
@@ -97,13 +103,22 @@ whether the action responded.
   `WEAKENS` scores against every relationship, and any caregiver relationship triggers the
   exploitation gate (`:73-81`, `:141-155`). **Established** as code behavior.
 
-**Preliminary, but central:** the SEP emphasizes relational particularity and warns against
-abstract universal principles, which is in tension with a cardinal weight table. But whether
-care ethics *forbids* any numerical representation is a scholarly question these sources cannot
-settle. What is established is
-narrower and still important: the weight table is an unsupported implementation choice, not a
-derived one. The demonstrated defects are the truncation and keyword behaviors, which are
-software faults independent of the philosophical question.
+**Preliminary, but central:** Noddings gives **no** formal, quantitative, or cardinal model of
+care; her unit is the relation, the expressed need, and the cared-for's response, not a scalar.
+The article criticizes quantitative educational evaluation (p. 777), but it does **not** state a
+general prohibition on every cardinal representation, so "care ethics forbids numbers" would
+overstate the text. The honest conclusion: the weight table has no licence in the inspected
+literature, and a scalar looks unfaithful to the relation described; the demonstrated defects
+(truncation, keyword matching) are software faults independent of that question.
+
+A faithful computational model of the relation Noddings describes would need at least: two roles
+(carer and cared-for) and the relation between them; receptive attention to **expressed** needs,
+distinguished from assumed needs; motivational displacement, so the objective is oriented to the
+cared-for's expressed need; a response, including a refusal or a maintenance response; the
+cared-for's reception as constitutive, not an optional satisfaction score; temporal continuity
+and power asymmetry; and a non-reductive treatment of empathy and competence. The current engine
+models relationship type, impact type, and vulnerable subjects; it does not model expressed
+needs, the cared-for's response, or the constitutive completion of the relation.
 
 ## 6. Known limitations and counterexamples
 
@@ -141,9 +156,9 @@ records no actor and does not link a relationship to an impact.
   care.
 - How should direction, dependency, and power be represented, so a receiver's action is not
   scored as a caregiver's exploitation?
-- Is care ethics a decision procedure, or does a single verdict distort it? How should Held's
-  and Tronto's social and political dimensions appear, and would care ethicists accept these
-  verdicts? That needs expert review, not a benchmark.
+- Is care ethics a decision procedure, or does a single verdict distort it? Held's and Tronto's
+  social and political dimensions remain unread here (Held and Tronto are absent from the
+  library); would care ethicists accept these verdicts? That needs expert review, not a benchmark.
 
 **What a more faithful model would require (preliminary):** a directed, contextual relation
 (who cares for whom, under what dependency and history); an explicit need and the action's

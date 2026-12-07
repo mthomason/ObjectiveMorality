@@ -74,6 +74,11 @@ is gitignored and absent at this SHA, so `isabelle build -D .` cannot run from a
 clone. The development file `categorical_imperative_1.thy` has `oops` and a note that its
 theorems no longer hold after a bug fix; it is an artifact. **Established.**
 
+**Execution (third pass):** the naive categorical-imperative theory was inspected but not built.
+It depends on a three-theory custom embedding, has no `ROOT`, and its universalization claims are
+mostly Nitpick countermodels, not checked proofs. See
+[Isabelle execution](/research/prior-art/isabelle-execution/).
+
 ## Validation, strengths, limits
 
 Validation is internal: the headline test table has eight entries, plus two applications

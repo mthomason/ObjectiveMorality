@@ -22,21 +22,30 @@ classifier: `IMPERMISSIBLE` if `trust_impact.breach` is true or
 
 ## 1. Literature-supported claims
 
-Scanlon's canonical formulation: "An act is wrong if its performance under the circumstances
-would be disallowed by any set of principles for the general regulation of behaviour that no one
-could reasonably reject as a basis for informed, unforced, general agreement" (Scanlon 1998,
-p. 153, quoted in SEP, "Contractualism," §1). The book is absent, so quotation and page are
-SEP's. **Established:** the test is principle-directed and about justification.
+Scanlon's 1982 formulation (now inspected in the primary text): "An act is wrong if its
+performance under the circumstances would be disallowed by any system of rules for the general
+regulation of behaviour which no one could reasonably reject as a basis for informed, unforced
+general agreement" ("Contractualism and Utilitarianism," p. 110; he calls it "only an
+approximation"). The test has three qualifications: **informed** (not based on superstition or
+false belief), **unforced** (not coercion or a weak bargaining position), and **general** (all
+parties moved by the desire to find principles no one could reasonably reject, "to the same
+degree") (p. 110). **Established:** the test is principle-directed and about justification, not
+actual bargaining.
 
-The SEP says "the fact that a principle impacts negatively on me is not sufficient. To know
-whether I can reasonably reject the principle, I must also ask how it impacts on others"
-(§3.1). **Established:** a one-sided negative signal is not the test.
+Scanlon is explicit that "it is the reasonableness of rejecting a principle, rather than the
+reasonableness of accepting it, on which moral argument turns" (p. 111), and that many
+non-equivalent principles can pass the test, introducing "a degree of cultural relativity"
+(p. 111). He distances his view from Rawls's veil: the version "makes no use, or only a different
+and more limited kind of use, of his notion of choice from behind a veil of ignorance" (p. 103),
+and it does not reduce reasonable rejection to maximizing self-interested expectations (p. 122).
+It is also not a simple maximin: "The reasonableness of the losers' objection is not established
+simply by the fact that they are worse off" (p. 123). **Established** (text).
 
-Scanlon also disowns the bargaining reading: the name is "unfortunate insofar as it suggests
-that the basis of morality lies in some actual or hypothetical agreement between the affected
-parties, rather than ... in normative facts about the reasons that individuals have to accept or
-reject principles" ("Contractualism and Intuitionism," p. 1). **Preliminary:** a rule keyed
-to trust and cooperation is closer to what he disowns.
+The SEP adds that a principle's negative impact on me is not sufficient; one must ask how it
+impacts on others (§3.1). **Established:** a one-sided negative signal is not the test.
+
+**Preliminary:** a rule keyed to trust and cooperation, and a docstring that invokes a veil of
+ignorance, are closer to what Scanlon disowns than to his test.
 
 ## 2. Recognized scholarly interpretations
 
@@ -45,6 +54,13 @@ grounded in equal moral status) from **contractarianism** (Hobbes, Gauthier: mut
 "Under contractarianism, I seek to maximise my own interests in a bargain with others. Under
 contractualism, I seek to pursue my interests in a way that I can justify to others who have
 their own interests to pursue" (SEP, §2). **Established:** different grounds and currencies.
+
+From the inspected Hobbes text: the state of nature is "that condition which is called Warre;
+and such a warre, as is of every man, against every man," where "nothing can be Unjust"; justice
+begins with covenants, and "Covenants, without the Sword, are but Words"; the commonwealth is
+erected by authorizing a sovereign (*Leviathan*, chs. 13–17). **Established** (text): Hobbes's
+contractarianism is a theory of sovereignty and conventional justice, not a reasonable-rejection
+test for particular acts.
 
 Rawls's veil of ignorance is a third device. The SEP's Rawls entry calls it the feature that
 "prevents arbitrary facts about citizens from influencing the agreement among their
@@ -134,13 +150,16 @@ is outside the input type's expressive range.
 
 | Source | Status |
 | --- | --- |
-| Scanlon, "Contractualism and Intuitionism" (`books/T.M. Scanlon - Contractualism/…txt`) | Inspected; primary |
+| Scanlon, "Contractualism and Utilitarianism" (1982, in *Utilitarianism and Beyond*, pp. 103–128; OCR) | Inspected; primary |
+| Scanlon, "Contractualism and Intuitionism" (`books/T.M. Scanlon - Contractualism/…txt`) | Inspected; primary (later paper) |
 | SEP "Contractualism" (rev. 2018) | Inspected; secondary |
 | SEP "John Rawls" | Inspected; secondary |
 | Rousseau, *The Social Contract* (`books/Rousseau-Social-Contract.txt`) | Inspected; primary |
+| Hobbes, *Leviathan* (`books/Hobbes-Leviathan.txt`, Gutenberg #3207) | Inspected; primary |
 | Scanlon, *What We Owe to Each Other* (1998) | **Absent**; SEP only |
-| Hobbes, *Leviathan*; Gauthier, *Morals by Agreement* | **Absent**; SEP only |
+| Gauthier, *Morals by Agreement* | **Absent**; SEP only |
 
-**Established:** the only Scanlon primary text read is a later paper, not the 1998 book.
-**Preliminary:** reading the book could refine, but probably not reverse, the finding that the
-engine implements neither contractualism nor contractarianism.
+**Established:** the 1982 paper and Hobbes are now primary sources; Scanlon's 1998 book is still
+absent, so the 1998 formulation is known only through the SEP. **Preliminary:** reading the book
+could refine, but probably not reverse, the finding that the engine implements neither
+contractualism nor contractarianism.
