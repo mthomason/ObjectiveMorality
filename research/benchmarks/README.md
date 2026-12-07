@@ -28,8 +28,12 @@ Use `./venv/bin/python` if that is the project virtual environment.
 The standard library does not expose total allocation volume directly. The harness does not call a
 net snapshot difference "total allocations."
 
-- **Consistency log:** a reused runner with its log cleared and a reused runner whose log
-  accumulates are separate workloads, and the output reports the log length after each.
+- **Runner lifecycle:** cold default and selected runner construction, selection on an existing
+  runner, warm repeated evaluation, selected single- and three-engine profiles, and status-aware
+  `run_case` over complete and partial assessed cases.
+- **Consistency log:** the reused-runner workload reports the log length after measurement. From
+  milestone 3 the log is replaced at the start of every run, so the detail is constant rather than
+  growing.
 - **Synthetic conversion:** the one- and eight-conversion experiments construct 18 local
   `SyntheticAssessment` objects. They are labeled synthetic and are not part of the engine. They
   measure the planned assessment representation, not a production code path.
@@ -45,8 +49,8 @@ net snapshot difference "total allocations."
   prepared view. The existing `engine:` workloads now measure the complete-context compatibility
   path, which is projection plus decision rule.
 
-The baseline also names the architectural workloads it cannot measure yet: native assessed-case
-evaluation and selected or partial profile execution. They are added as those milestones land.
+The baseline also names the architectural workload it cannot measure yet: assessment document
+parsing and the profile result document, which arrive in milestone 4.
 
 ## Representative cases
 
@@ -117,6 +121,46 @@ profile composition.
 Memory for one full default run improved with the positional view construction and slots-based
 views: 3.1 KB net retained / 4.2 KB peak traced on 3.13 and 3.4 KB / 4.6 KB on 3.15.
 
+## Milestone 3 observations
+
+Milestone 3 adds the registry, `select`, the status-aware `run_case` core, and the complete-case
+adapter over a lightweight validated source. On the recorded machine:
+
+| Workload | CPython 3.13.9 | CPython 3.15.2 |
+| --- | ---: | ---: |
+| Cold default runner construction | 53.3 µs | 53.2 µs |
+| Cold selected runner construction | 56.9 µs | 57.6 µs |
+| `select` on an existing runner | 3.1 µs | 3.4 µs |
+| Warm default profile, `trolley_switch` | 41.7 µs | 39.1 µs |
+| Warm default profile, `charitable_donation` | 40.1 µs | 37.4 µs |
+| Warm default profile, `tell_a_lie` | 43.9 µs | 40.2 µs |
+| Selected Rawlsian profile | 5.7 µs | 5.1 µs |
+| Selected three-engine profile, `tell_a_lie` | 11.2 µs | 10.5 µs |
+| `run_case` with a complete assessed case | 35.9 µs | 33.4 µs |
+| `run_case` with a partial assessed case | 29.8 µs | 28.0 µs |
+
+Memory for a warm default run: 3.9 KB net retained / 5.8 KB peak traced on 3.13 and 4.3 KB / 6.2 KB
+on 3.15.
+
+The warm complete-case profile is about 1.9× the milestone 2 profile time and about 4.3× the
+pre-milestone baseline. The design's 2× full-profile budget (about 19 µs) is **not met**. The
+measured causes are:
+
+- the validated, frozen per-run snapshot replaces milestone 2's per-engine projections and costs
+  about 11–13 µs for the 18 unique leaves, including collection copies;
+- status-aware `EngineDecision`, verdict-contract enforcement, and scope records add bookkeeping to
+  every selected engine;
+- the scoped consistency pass and the legacy `EngineResult` conversion remain in the complete-case
+  path.
+
+Composition of the eight contracts (about 53 µs) is inside the design's 100 µs first-call target,
+and selecting a single engine or a three-engine profile is substantially cheaper than evaluating
+all eight. One full `AssessedCase` conversion would cost about 24 µs before any rule runs, so it is
+not a remedy by itself. Milestone 3 does not claim the budget is met. The remaining headroom is in
+the per-run snapshot and the per-engine view construction; further work should measure whether a
+direct complete-context projection can replace the snapshot without losing the validation and
+mutation-isolation guarantees.
+
 ## Baseline files
 
 | File | Interpreter | Environment |
@@ -127,6 +171,8 @@ views: 3.1 KB net retained / 4.2 KB peak traced on 3.13 and 3.4 KB / 4.6 KB on 3
 | `2026-12-07-python315-contract-core.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 1 baseline |
 | `2026-12-07-python313-typed-premise-views.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 2 baseline |
 | `2026-12-07-python315-typed-premise-views.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 2 baseline |
+| `2026-12-07-python313-selection-core.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 3 baseline |
+| `2026-12-07-python315-selection-core.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 3 baseline |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded

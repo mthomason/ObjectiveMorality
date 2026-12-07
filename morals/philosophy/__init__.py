@@ -11,6 +11,19 @@ from .assessment import (
 	Assessment,
 	AssessmentKind,
 	AssessmentSource,
+	CompleteContextCase,
+	PremiseCase,
+	PremisesNotReady,
+	Readiness,
+	build_premise_view,
+)
+from .consistency import (
+	DEFAULT_CONSISTENCY_CHECKS,
+	ConsistencyCheck,
+	ConsistencyNote,
+	ConsistencyScope,
+	SkippedCheck,
+	run_consistency_checks,
 )
 from .contracts import (
 	ARISTOTELIAN_CONTRACT,
@@ -65,7 +78,13 @@ from .contracts import (
 	definition_mapping,
 	premise_definition,
 )
-from .engine import EngineResult, MoralEngine
+from .engine import (
+	DecisionStatus,
+	EngineDecision,
+	EngineResult,
+	EngineVerdictError,
+	MoralEngine,
+)
 from .premises import (
 	Agent,
 	AgentType,
@@ -83,7 +102,20 @@ from .premises import (
 	Vice,
 	Virtue,
 )
-from .runner import MoralEngineRunner
+from .registry import (
+	DEFAULT_ENGINE_IDS,
+	DEFAULT_ENGINE_REGISTRY,
+	AmbiguousEngineError,
+	EngineRegistration,
+	EngineRegistrationError,
+	EngineSelectionError,
+	UnknownEngineError,
+	custom_registration,
+	default_engine_registrations,
+	resolve_selection,
+	validate_registrations,
+)
+from .runner import MoralEngineRunner, ProfileResult
 from .traditions import (
 	AristotelianEngine,
 	ContractualistEngine,
@@ -145,6 +177,26 @@ __all__ = [
 	"AssessmentKind",
 	"AssessmentSource",
 	"BUILTIN_ENGINE_CONTRACTS",
+	"CompleteContextCase",
+	"ConsistencyCheck",
+	"ConsistencyNote",
+	"ConsistencyScope",
+	"DEFAULT_CONSISTENCY_CHECKS",
+	"DEFAULT_ENGINE_IDS",
+	"DEFAULT_ENGINE_REGISTRY",
+	"DecisionStatus",
+	"EngineDecision",
+	"EngineRegistration",
+	"EngineRegistrationError",
+	"EngineSelectionError",
+	"EngineVerdictError",
+	"AmbiguousEngineError",
+	"PremiseCase",
+	"PremisesNotReady",
+	"ProfileResult",
+	"Readiness",
+	"SkippedCheck",
+	"UnknownEngineError",
 	"BUILTIN_PREMISE_DEFINITIONS",
 	"BooleanType",
 	"CONTRACTUALIST_CONTRACT",
@@ -191,9 +243,15 @@ __all__ = [
 	"ValueSet",
 	"builtin_engine_contract",
 	"builtin_engine_contracts",
+	"build_premise_view",
 	"compose_engine_contracts",
+	"custom_registration",
+	"default_engine_registrations",
 	"definition_mapping",
 	"premise_definition",
+	"resolve_selection",
+	"run_consistency_checks",
+	"validate_registrations",
 	# Engines and orchestration
 	"AristotelianEngine",
 	"ContractualistEngine",

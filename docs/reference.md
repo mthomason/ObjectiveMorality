@@ -99,11 +99,12 @@ import from the package root, `from morals import ...`.
 
 ```text
 story
-  → MoralContext (structured premises)
-  → MoralEngineRunner.run_engines(action, context)
-  → eight engines evaluate the same context
-  → PhilosophicalMoralValue objects
-  → EngineResult dictionary (value_obj, value_str, quality, core)
+  → MoralContext (structured premises) or AssessedCase (partial premises)
+  → MoralEngineRunner.run_engines(action, context)        # complete-case adapter
+  → MoralEngineRunner.run_case(action, assessed_case)     # status-aware core
+  → selected engines evaluate through one decision loop
+  → EngineDecision values (determined or undetermined)
+  → EngineResult dictionary (value_obj, value_str, quality, core), or ProfileResult
   → cli/render.display_results(), or
   → guardrail audit record → JSON → replay
 ```
@@ -347,17 +348,43 @@ Then: active + affirming + strength → `MASTER_GOOD`; reactive + denying + fear
 
 ## The runner
 
-`MoralEngineRunner` owns a registry of engine instances. The default order is the eight engines above. A new runner copies the default registry, so registering a custom engine on one runner does not affect another runner or the class default.
+`MoralEngineRunner` owns an immutable default registry, a selected profile, and its own engine instances. The default order is the eight engines above. A new runner creates its own instances and a new runner copies the default registry, so registering a custom engine on one runner does not affect another runner or the class default.
 
 ```python
-from morals import MoralEngineRunner
+from morals import AssessedCase, MoralEngineRunner
 
-runner = MoralEngineRunner()
-results = runner.run_engines("library_shift", case)
+runner = MoralEngineRunner()  # default eight
+runner = MoralEngineRunner(select=["kantian", "rawlsian"])
+runner = MoralEngineRunner(select=["Rawlsian"])  # an exact display name works too
+runner.select(["ethics_of_care", "kantian"])  # registry order, not caller order
+
+results = runner.run_engines("library_shift", case)  # complete-case adapter
+profile = runner.run_case("partial", assessed_case)  # status-aware core
 runner.register_engine("Stoic", StoicEngine())  # one runner only
 ```
 
-`run_engines(action, context)` returns a dictionary keyed by engine name. Each entry is an `EngineResult`:
+`select` accepts stable IDs or exact display names, deduplicates repeats, and always returns the
+selected engines in registry order. An empty, unknown, or ambiguous selection is rejected without
+changing the current profile. A custom registration cannot reuse a canonical ID or display name;
+it joins the default selection only when the runner has no explicit selection.
+
+`run_case(action, assessed_case)` is the single evaluation core. It returns a `ProfileResult` with
+one `EngineDecision` per selected engine. A decision is either `DETERMINED` with a verdict, or
+`UNDETERMINED` with the `missing`, `constrained`, or `inapplicable` premise keys and no invented
+value. The case's definitions must be compatible with every selected engine contract; a matching
+key with a different version, type, domain, owner, or semantics is a conflict. An engine must return
+a member of its contract's verdict type; `None` or another tradition's enum raises
+`EngineVerdictError`, not an undetermined decision.
+
+`ProfileResult.label` is the case label and `ProfileResult.action` is the action text actually
+passed to the engines. Consistency messages use the action.
+
+`run_engines(action, context)` is the complete-case compatibility adapter. It snapshots and
+validates only the leaves the selected engines read, calls the same core, and returns the version-1
+dictionary keyed by engine name. The snapshot is lazy per premise: a value is read, validated, and
+frozen on first access and reused for that run, but it is not an atomic snapshot of the whole
+context. `run_engines` raises rather than fabricating a verdict if a selected engine is undetermined.
+Each entry is an `EngineResult`:
 
 | Key | Type | Meaning |
 | --- | --- | --- |
@@ -366,12 +393,18 @@ runner.register_engine("Stoic", StoicEngine())  # one runner only
 | `quality` | `str` | The engine's explanation of the label |
 | `core` | `MoralValue` | `GOOD`, `BAD`, or `NEUTRAL` |
 
-The runner also appends to `consistency_log`, which is instance-level:
+Each check declares the engines and premises it needs. It runs only when every named engine is
+selected and determined, every named premise is exact, and every premise definition is compatible
+with the definition the check expects; otherwise it is recorded as skipped with
+`engine_not_selected`, `engine_undetermined`, `premise_not_exact`, `premise_incompatible`, or
+`default_engines_not_selected`. A matching premise key alone does not establish compatibility. `ProfileResult.consistency_scope` lists what ran and why each
+skipped check did not. `consistency_log` is replaced at the start of every run, so findings are
+scoped to the current evaluation rather than accumulating across cases.
 
 1. **Kantian–Contractualist divergence:** their core values differ while the absolute trust change is below 5.
 2. **Utilitarian–Rawlsian tension:** utilitarian is `GOOD` and Rawlsian is `BAD`.
 3. **Virtue–Care divergence:** the Aristotelian `value_obj` is `VIRTUOUS`, the Ethics of Care `value_obj` is `UNCARING`, and the agent is a friend or family member.
-4. **Rossian uncertainty:** Rossian is `CONFLICTING` while at least five other engines are not neutral.
+4. **Rossian uncertainty:** Rossian is `CONFLICTING` while at least five of the eight default engines are not neutral. This check requires all eight default engines, counts only those eight, and ignores custom extras. Its message calls the result an observation, not proof of consensus.
 
 The consistency report is informational. A tension can be the interesting part of a case.
 

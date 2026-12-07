@@ -51,10 +51,10 @@ supplies the facts and an expert owns the judgment.
 ## What the current API supports
 
 - `MoralContext` carries explicit premises and validates their types.
-- `MoralEngineRunner` evaluates all eight engines. Its constructor accepts a custom engine
-  dictionary, but `_perform_consistency_checks` unconditionally reads several default engine names,
-  so running a strict subset currently raises `KeyError` (reproduced by the premise probe). True
-  engine selection is a future implementation task.
+- `MoralEngineRunner` evaluates all eight engines by default. Its constructor accepts a custom
+  engine dictionary; the consistency checks read several default engine names, so at the time of
+  this analysis a strict subset raised `KeyError` (reproduced by the premise probe). Engine
+  selection was a future implementation task; milestone 3 below resolves it.
 - `build_result_document`, `compare_premises`, `build_sweep_document`, and
   `build_batch_document` (and the `morals sweep` and `morals batch` commands) provide reproducible
   outputs.
@@ -67,11 +67,15 @@ and the versioned assessment document with generated schema and validation. The 
 evaluate `MoralContext`; the runner does not yet execute a selected profile from an
 `AssessedCase`.
 
+**Milestone 3 update (2026-12-07).** The runner now has an immutable default registry, `select`,
+`run_case`, and scoped consistency checks. A one-engine profile runs without the old `KeyError`;
+checks whose engines or premises are unavailable are recorded as skipped with a reason. The
+complete-case `run_engines` adapter uses the same evaluation core.
+
 ## What it lacks
 
-- **Engine selection in the runner.** The constructor accepts a custom dictionary, but the
-  consistency checks read default engine names, so a strict subset raises `KeyError`. Selecting
-  engines is a production change.
+- **Engine selection in the runner.** Addressed in 0.6 milestone 3: the runner selects a profile,
+  records skipped checks, and no longer reads an unselected engine's result.
 - **Native assessment execution.** Partial premises can now be represented without defaults, but
   the runner still consumes `MoralContext`.
 - **A sufficiency report.** The engine does not say "this verdict is determined by these

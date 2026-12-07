@@ -204,7 +204,31 @@ The design must satisfy all of the following.
 10. No mandatory runtime dependency. No theorem prover, solver, or external runtime in the install.
 11. The architecture leaves room for 0.7 sufficiency, explanation, partial evaluation, and adaptive
     assessment without a second, manually maintained set of decision rules.
-12. The design remains readable for a student who is comfortable with logic but new to Python.
+12. The philosophical rules and premise views remain readable for a student who is comfortable with
+    logic but new to Python. Internal computational infrastructure may be more sophisticated under
+    the layered policy below.
+
+### 2.1 Readability by layer
+
+Readability requirements are not uniform across the project.
+
+- **The philosophical layer** — each engine's decision rule, its premise view, and its
+  interpretations — must stay simple, explicit, and independently understandable by philosophy
+  students, researchers, and readers with limited programming experience. Computational complexity
+  does not belong in an engine rule.
+- **Internal computational infrastructure** — contract machinery, registry, selection, the
+  evaluation core, consistency bookkeeping, serialization, and the future `computation/` library —
+  may use sophisticated techniques: specialized representations, precomputed execution plans,
+  caching, mathematical algorithms, and other performance- or correctness-oriented mechanisms.
+  These implementations must have developer-level documentation, strict typing, mathematical
+  correctness arguments where applicable, and comprehensive verification. They must remain
+  inspectable and reproducible and must add no mandatory third-party runtime dependency.
+- **Do not reject a sound infrastructure optimization merely because a philosophy student would not
+  want to read it.** Do not introduce unnecessary complexity merely because it is permitted, and do
+  not require philosophical engines to become complicated to keep infrastructure simple. The
+  infrastructure exists to let the engines stay simple.
+
+This layered distinction is a durable engineering principle, not a one-milestone exception.
 
 ---
 
@@ -928,7 +952,8 @@ same `run_case` core, and any verdict change goes through the one engine impleme
 ```python
 @dataclass(frozen=True)
 class ProfileResult:
-	label: str
+	label: str          # case.label
+	action: str         # the text supplied to the engines
 	profile: ProfileContract
 	decisions: tuple[EngineDecision, ...]
 	consistency_notes: tuple[ConsistencyNote, ...]
@@ -1284,6 +1309,7 @@ both families use a `schema_version` of `"1"`. A selected or partial run uses
 {
   "schema_version": "1",
   "document": "profile-result",
+  "action": "The action text supplied to the engines.",
   "case": {
     "name": "mixed",
     "assessment": {
@@ -1372,9 +1398,11 @@ both families use a `schema_version` of `"1"`. A selected or partial run uses
 }
 ```
 
-The `case` block embeds the effective assessment document, including the supplied values,
-constraints, and provenance. It is the reproduction input, not merely a list of keys classified as
-assessed or missing. The `readiness` block is derived and names what each selected engine still
+The top-level `action` is the exact text passed to the engines. The `case` block's `name` is the
+case label; the two are distinct and both are preserved for audit, especially for custom or legacy
+engines that read the action. The `case` block embeds the effective assessment document, including
+the supplied values, constraints, and provenance. It is the reproduction input, not merely a list of
+keys classified as assessed or missing. The `readiness` block is derived and names what each selected engine still
 needs. The `profile` block records the engine ID, display name, contract version, implementation ID,
 and canonical flag, so a reader can tell which contract and implementation produced the run.
 The global `engine.revision` covers the source; the profile covers the selection.
@@ -1861,7 +1889,15 @@ A check runs only when:
    the eight default engines. The scope note says so.
 
 Otherwise it is skipped and recorded with a reason: `engine_not_selected`, `engine_undetermined`,
-`premise_not_exact`, or `default_engines_not_selected`. The runner never reads a default for a check.
+`premise_not_exact`, `premise_incompatible`, or `default_engines_not_selected`. The runner never
+reads a default for a check.
+
+For each extra premise, the check compares the case's definition with the definition the check
+expects, using the compatibility signature and declared semantics. A matching key with a different
+version, value type, domain, owner, or semantics is skipped as `premise_incompatible`; the value is
+never interpreted under the wrong definition. This matters because a check's extra premise may not
+be required by either participating engine and therefore is not covered by the profile's
+contract-compatibility check.
 
 This is a deliberate change from the current check 4, which counts every entry in the results dict,
 including a custom ninth engine. Counting only the eight default engines keeps the original
@@ -2097,14 +2133,15 @@ temporary second evaluation architecture.
    add contracts, the AST equality test, the behavioral toggle test, and the recording-view test.
    Default verdicts and output unchanged.
 3. **Registry, selection, and scoped consistency.** Add the immutable registry, identity resolution,
-   `select`, the single `run_case` core, `EngineDecision`, `ProfileResult`, scoped consistency
-   checks, and the 255-profile test. Fix the one-engine `KeyError`. Implement `run_engines` as a
-   one-conversion adapter over `run_case`. At this milestone `AssessedCase` is built from complete
-   contexts only; every selected engine is determined. Keep the default `run_engines` output
-   identical. There is no second evaluation loop.
+   `select`, the single `run_case` core, `EngineDecision`, `ProfileResult`, readiness and
+   undetermined decisions, scoped consistency checks, and the 255-profile test. Fix the one-engine
+   `KeyError`. Implement `run_engines` as a complete-case adapter over `run_case`, using a
+   lightweight validated source rather than a full assessment conversion. Keep the default
+   `run_engines` output identical. There is no second evaluation loop. The assessment *document*
+   is not parsed in this milestone.
 4. **Assessment document and profile result.** Extend the same `run_case` core with assessment
-   document parsing/validation, readiness, undetermined decisions, and the versioned profile result
-   document. The complete result document's shape is unchanged; only the new profile result carries
+   document parsing/validation and the versioned profile result document. Readiness and
+   undetermined decisions already exist from milestone 3. The complete result document's shape is unchanged; only the new profile result carries
    `"document": "profile-result"`. Add the unknown-versus-neutral, constraint, inapplicable, and
    inconsistent-input tests.
 5. **CLI and discovery.** Add `--engine` to `run` and `validate`, `engines` IDs/versions, and the
@@ -2152,6 +2189,62 @@ runner uses conversion, but it is not sufficient to establish a performance impr
 3 should investigate a lightweight complete-case source, per-evaluation reuse of validated and
 frozen shared premises, and cached profile composition before claiming a budget improvement.
 
+### 14.3.3 Milestone 3 implementation notes
+
+Milestone 3 implemented readiness and undetermined decisions in the single core, ahead of the
+document work assigned to milestone 4. `run_case` accepts an `AssessedCase` and returns a
+`ProfileResult`; the assessment *document* parser, the versioned profile result document, and the
+CLI surface remain milestone 4 and later. This keeps the status-aware foundation honest without
+pulling in document or CLI work.
+
+`run_engines` does not convert the whole context to an `AssessedCase`. It builds a
+`CompleteContextCase`, which reads, validates, and freezes only the leaves the selected engines and
+checks need, caches those values for that one evaluation, and is discarded afterward. `run_case`
+and `run_engines` share the same decision loop. A new source per run means changed nested context
+collections are observed on the next run.
+
+The complete-case source is a **lazy per-premise snapshot**, not an atomic snapshot of the whole
+context. A premise is read and frozen on first access and reused for the rest of that evaluation;
+a premise not yet read can observe a mutation that happens during the evaluation. The runner does
+not mutate the context and does not promise isolation from concurrent or engine-initiated mutation.
+`CompleteContextCase.to_context` and `readiness` reuse cached values rather than re-reading them.
+
+`ProfileResult.label` is the case label; `ProfileResult.action` is the action text actually passed
+to the engines. Consistency messages use the action. A future profile result document must preserve
+both the action and the case label so a custom or legacy engine that reads the action remains
+auditable.
+
+`MoralEngineRunner.consistency_log` now holds only the current run's messages; it is cleared at the
+start of each evaluation. The benchmark harness and this document describe the change. The
+compatibility attribute keeps its `list[str]` shape.
+
+Measured result (CPython 3.13.9 / 3.15.2): a warm complete-case profile is 41.7 / 39.1 µs for
+`trolley_switch`, about 1.9× the milestone 2 profile and about 4.3× the pre-milestone baseline. The
+2× budget is **not met**. The validated per-run snapshot (about 11–13 µs for the 18 unique leaves),
+status-aware decisions, verdict-contract enforcement, scope records, and the scoped consistency
+pass account for the gap. Cold runner construction is 53.3 / 53.2 µs, inside the 100 µs first-call
+composition target; a selected single-engine profile is 5.7 / 5.1 µs and a three-engine profile is
+11.2 / 10.5 µs. The final review corrected redundant re-reads in `to_context` and `readiness`; that
+is a caching/correctness fix, not the deferred performance review.
+`AssessedCase.from_context` remains about 24 µs, so conversion alone is not a remedy. Milestone 3
+does not claim the full-profile budget.
+
+All canonical IDs and display names are reserved for every runner, regardless of which canonical
+engines that runner registers. A legacy engine whose display name would derive a canonical ID is
+rejected, as is a typed contract that reuses a canonical identity. Consistency checks therefore
+depend on the intended canonical implementations, not merely a matching string.
+
+An engine's returned value must be an instance of its contract's `verdict_type`. `None` or another
+tradition's enum raises `EngineVerdictError`; it is an implementation error, never `UNDETERMINED`.
+The legacy adapter's synthetic contract declares the base `PhilosophicalMoralValue`, so it accepts
+any philosophical verdict but still rejects `None`.
+
+A custom registry passed as `engines=` may include the canonical engine classes under their
+canonical display names; those entries keep their canonical descriptors. Any other engine is a
+custom registration and cannot reuse a canonical ID or display name. A custom engine that declares
+a contract must implement `evaluate_case`; an engine that implements only `evaluate` is a legacy
+adapter that requires all 18 complete-case leaves.
+
 ### 14.4 Release acceptance
 
 Completing every milestone and passing CI are necessary but not sufficient to publish 0.6.0. Before
@@ -2160,6 +2253,14 @@ run the new CLI commands and documented examples, compose a profile, load a part
 document, replay an audit record, and read the updated documentation as a student would. Automated
 verification alone is not authorization to release 0.6.0. The recorded result of that acceptance
 pass accompanies the release decision.
+
+A **dedicated performance review** is also required before 0.6.0 acceptance and publication. It
+profiles cold runner construction, warm execution, consistency bookkeeping, validation, typed-view
+construction, result construction, and representative batch workloads on the recorded baselines.
+The 2× full-profile budget remains an engineering objective, not a CI timing assertion. Any
+remaining material regression must be explained and explicitly reviewed before release. This
+review was deferred from milestone 3, which documented the regression rather than starting an
+open-ended optimization campaign.
 
 ---
 

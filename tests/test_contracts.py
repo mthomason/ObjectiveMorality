@@ -468,6 +468,30 @@ def test_profile_contract_rejects_inconsistent_composition() -> None:
 		)
 
 
+def test_a_contract_records_whether_it_uses_builtin_definitions() -> None:
+	assert builtin_engine_contract("kantian").uses_builtin_definitions
+	assert not _contract("alpha", _base_definition()).uses_builtin_definitions
+	equivalent = replace(_base_definition())
+	custom = _contract("beta", equivalent)
+	assert not custom.uses_builtin_definitions
+	# A custom contract that binds a canonical definition object is cheap to
+	# validate against a built-in case.
+	canonical = EngineContract(
+		engine_id="canonical_binding",
+		display_name="Canonical Binding",
+		version="1",
+		verdict_type=KantianMoralValue,
+		bindings=(
+			PremiseBinding(
+				premise_definition("consequences.net_utility"),
+				"net_utility",
+				"A custom reading.",
+			),
+		),
+	)
+	assert canonical.uses_builtin_definitions
+
+
 def test_value_set_membership_respects_value_types() -> None:
 	assert not ValueSet((1,)).allows(True)
 	assert not ValueSet((True,)).allows(1)

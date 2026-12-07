@@ -97,6 +97,63 @@ and never distributed through a package index.
   implement engine selection, native assessed-case execution, or sufficiency, and it does not bump
   the package version.
 
+## Unreleased — 0.6 engine selection core
+
+### Added
+
+- An immutable default engine registry with canonical registration descriptors, stable engine IDs,
+  display names, implementation IDs, and per-runner engine instances.
+- `MoralEngineRunner.select`, which accepts IDs or exact display names, deduplicates repeats,
+  preserves registry order, and validates atomically. Empty, unknown, ambiguous, duplicate, and
+  contract-conflicting selections are rejected.
+- `MoralEngineRunner.run_case` and `ProfileResult` with status-aware `EngineDecision` values.
+  Undetermined decisions carry the missing, constrained, or inapplicable premise keys; no verdict is
+  invented. `run_engines` is now a complete-case adapter over the same core.
+- A lightweight `CompleteContextCase` source that reads, validates, and freezes only the leaves an
+  evaluation needs, caches them for that evaluation, and is rebuilt for every run.
+- Scoped consistency checks with declared engine and premise dependencies, structured
+  `ConsistencyScope`, `ConsistencyNote`, and `SkippedCheck` records, and checked premises exposed
+  through the case source.
+- Status-aware public names: `EngineRegistration`, `DEFAULT_ENGINE_REGISTRY`,
+  `default_engine_registrations`, `EngineDecision`, `DecisionStatus`, `ProfileResult`,
+  `ConsistencyNote`, `ConsistencyScope`, `SkippedCheck`, `Readiness`, `EngineVerdictError`, and the
+  selection error classes.
+- All canonical IDs and display names are reserved for every runner, including the legacy
+  registration path and custom registries that omit the canonical engine.
+- `EngineVerdictError` enforces each engine's declared verdict type. An engine returning `None` or
+  another tradition's verdict enum is an implementation error, never an undetermined decision. The
+  legacy adapter accepts any `PhilosophicalMoralValue` but not `None`.
+- `ProfileResult` records the case `label` and the `action` passed to the engines separately.
+- Consistency checks record `premise_incompatible` when a case's definition for an extra premise
+  does not match the definition the check expects; a matching key alone is not semantic
+  compatibility.
+- A dedicated performance review is recorded as a required engagement before 0.6.0 acceptance and
+  publication.
+
+### Changed
+
+- A one-engine or other strict subset now runs without the old consistency-check `KeyError`. Checks
+  whose engines are not selected are recorded as skipped.
+- The Rossian uncertainty check counts only the eight canonical engines, ignores custom extras, and
+  describes its result as an observation rather than proof of consensus.
+- `consistency_log` is replaced at the start of each evaluation. Findings no longer accumulate
+  across cases run through one runner.
+- Complete-case evaluation validates and freezes every leaf it reads, so a mutated nested collection
+  in a frozen `MoralContext` raises a premise-specific error instead of entering a rule. A new
+  snapshot is taken for each run; changed context values are observed on the next run. The snapshot
+  is lazy per premise, not atomic for the whole context; values already read are reused by
+  `to_context` and `readiness`, while an unread premise can observe a mutation during the same run.
+- Custom engines that declare a contract must implement `evaluate_case`; legacy engines that
+  implement only `evaluate` are adapted conservatively over all 18 complete-case leaves. A custom
+  engine cannot reuse a canonical ID or display name.
+
+### Unchanged
+
+- The eight engine rules, verdicts, bundled cases, complete-case input and result formats, existing
+  CLI commands, comparison/sweep/batch documents, and guardrail behavior. This milestone does not
+  add the profile result document, new CLI commands, sufficiency, or adaptive acquisition, and it
+  does not bump the package version.
+
 ## 0.5.0 — first formal release
 
 ### Release

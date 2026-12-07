@@ -204,6 +204,12 @@ assessment document, replay an audit record, and read the updated documentation 
 Automated verification alone is not authorization to release 0.6.0. Record the result of that
 acceptance pass with the release decision.
 
+A dedicated performance review is also required before 0.6.0 acceptance and publication. It
+profiles cold construction, warm execution, consistency bookkeeping, validation, typed-view
+construction, result construction, and representative batch workloads against the recorded
+baselines. The 2× full-profile budget remains an engineering objective, not a CI timing assertion.
+Any remaining material regression must be explained and explicitly reviewed before release.
+
 ## Release procedure
 
 ### 1. Confirm the version and changelog

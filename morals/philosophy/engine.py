@@ -4,6 +4,8 @@
 
 """The shared shape of an engine's verdict and the engine abstraction."""
 
+from dataclasses import dataclass
+from enum import Enum
 from typing import ClassVar, Generic, Optional, TypedDict, TypeVar
 
 from .contracts import EngineContract
@@ -18,6 +20,98 @@ class EngineResult(TypedDict):
 	value_str: str
 	quality: str
 	core: MoralValue
+
+
+class EngineVerdictError(ValueError):
+	"""An engine returned a value outside its declared verdict contract."""
+
+
+class DecisionStatus(Enum):
+	"""Whether an engine produced a verdict for this evaluation."""
+
+	DETERMINED = "determined"
+	UNDETERMINED = "undetermined"
+
+
+@dataclass(frozen=True)
+class EngineDecision:
+	"""One selected engine's outcome, determined or undetermined."""
+
+	engine_id: str
+	display_name: str
+	status: DecisionStatus
+	value: Optional[PhilosophicalMoralValue] = None
+	missing: tuple[str, ...] = ()
+	constrained: tuple[str, ...] = ()
+	inapplicable: tuple[str, ...] = ()
+
+	def __post_init__(self) -> None:
+		if not isinstance(self.engine_id, str) or not self.engine_id:
+			raise TypeError("engine_id must be a non-empty string")
+		if not isinstance(self.display_name, str) or not self.display_name:
+			raise TypeError("display_name must be a non-empty string")
+		if not isinstance(self.status, DecisionStatus):
+			raise TypeError("status must be a DecisionStatus")
+		for name in ("missing", "constrained", "inapplicable"):
+			value = getattr(self, name)
+			if not isinstance(value, tuple) or not all(isinstance(key, str) for key in value):
+				raise TypeError(f"{name} must be a tuple of premise keys")
+		if self.status is DecisionStatus.DETERMINED:
+			if not isinstance(self.value, PhilosophicalMoralValue):
+				raise TypeError("a determined decision needs a PhilosophicalMoralValue")
+			if self.missing or self.constrained or self.inapplicable:
+				raise ValueError("a determined decision cannot carry unresolved premises")
+		else:
+			if self.value is not None:
+				raise ValueError("an undetermined decision cannot carry a verdict")
+			if not (self.missing or self.constrained or self.inapplicable):
+				raise ValueError("an undetermined decision needs a reason")
+
+	@classmethod
+	def _from_validated(
+		cls,
+		engine_id: str,
+		display_name: str,
+		value: Optional[PhilosophicalMoralValue] = None,
+		missing: tuple[str, ...] = (),
+		constrained: tuple[str, ...] = (),
+		inapplicable: tuple[str, ...] = (),
+	) -> "EngineDecision":
+		"""Build a decision already checked by the runner.
+
+		The contract supplies the identities, readiness supplies the premise
+		keys, and an engine's verdict type is its contract's. This bypasses the
+		public invariant checks on the hot evaluation path; use the public
+		constructor at untrusted boundaries.
+		"""
+		if value is not None and not isinstance(value, PhilosophicalMoralValue):
+			raise TypeError("value must be a PhilosophicalMoralValue")
+		decision = object.__new__(cls)
+		object.__setattr__(decision, "engine_id", engine_id)
+		object.__setattr__(decision, "display_name", display_name)
+		object.__setattr__(
+			decision,
+			"status",
+			DecisionStatus.DETERMINED if value is not None else DecisionStatus.UNDETERMINED,
+		)
+		object.__setattr__(decision, "value", value)
+		object.__setattr__(decision, "missing", missing)
+		object.__setattr__(decision, "constrained", constrained)
+		object.__setattr__(decision, "inapplicable", inapplicable)
+		return decision
+
+	def to_result(self) -> EngineResult:
+		"""Return the legacy complete-case result shape."""
+		if self.status is not DecisionStatus.DETERMINED or self.value is None:
+			raise ValueError(
+				f"Engine {self.display_name!r} is undetermined; use the status-aware result"
+			)
+		return {
+			"value_obj": self.value,
+			"value_str": str(self.value),
+			"quality": self.value.moral_quality(),
+			"core": self.value.to_core(),
+		}
 
 
 PremiseView = TypeVar("PremiseView")
@@ -56,4 +150,10 @@ class MoralEngine(Generic[PremiseView, VerdictType]):
 		return self.evaluate_case(action, premises)
 
 
-__all__ = ["EngineResult", "MoralEngine"]
+__all__ = [
+	"DecisionStatus",
+	"EngineDecision",
+	"EngineResult",
+	"EngineVerdictError",
+	"MoralEngine",
+]
