@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+import pytest
+
 from morals import (
 	BATCH_SCHEMA_VERSION,
 	BATCH_SELECTION_SCHEMA_VERSION,
@@ -16,6 +18,7 @@ from morals import (
 	SWEEP_SELECTION_SCHEMA_VERSION,
 	AssessedCase,
 	BatchItem,
+	Consequences,
 	MoralContext,
 	build_batch_document,
 	build_comparison_document,
@@ -154,14 +157,33 @@ def test_selected_batch_uses_only_selected_engines_and_keeps_failures() -> None:
 
 def test_a_single_engine_batch_is_marked_as_not_cross_tradition_agreement() -> None:
 	document = build_batch_document([_item("trolley_switch")], ["kantian"])
-	assert document["summary"]["single_engine"] is True
-	assert document["summary"]["agreement_scope"] == "selected_profile"
-	assert document["summary"]["unanimous_count"] == 1
-	assert document["summary"]["core_distributions"]["Kantian"] == {
+	summary = document["summary"]
+	assert summary["single_engine"] is True
+	assert summary["cross_tradition_agreement_applicable"] is False
+	assert summary["agreement_scope"] == "not_applicable_single_engine"
+	assert summary["unanimous_count"] == 0
+	assert summary["non_unanimous_count"] == 0
+	assert summary["unanimous_cases"] == []
+	assert summary["non_unanimous_cases"] == []
+	assert document["core_agreement"] == []
+	# The individual verdict and core distributions remain meaningful.
+	assert summary["verdict_distributions"]["Kantian"] == {"Permissible": 1}
+	assert summary["core_distributions"]["Kantian"] == {
 		"GOOD": 1,
 		"BAD": 0,
 		"NEUTRAL": 0,
 	}
+	assert summary["core_totals"] == {"GOOD": 1, "BAD": 0, "NEUTRAL": 0}
+
+
+def test_a_multi_engine_batch_marks_cross_tradition_agreement_applicable() -> None:
+	document = build_batch_document([_item("trolley_switch")], ["kantian", "rawlsian"])
+	summary = document["summary"]
+	assert summary["single_engine"] is False
+	assert summary["cross_tradition_agreement_applicable"] is True
+	assert summary["agreement_scope"] == "selected_profile"
+	assert summary["unanimous_count"] + summary["non_unanimous_count"] == 1
+	assert len(document["core_agreement"]) == 1
 
 
 def test_an_undetermined_selected_engine_is_not_counted_as_neutral(
@@ -190,6 +212,75 @@ def test_an_undetermined_selected_engine_is_not_counted_as_neutral(
 	assert document["summary"]["verdict_distributions"] == {}
 	assert document["summary"]["core_totals"] == {"GOOD": 0, "BAD": 0, "NEUTRAL": 0}
 	assert document["core_agreement"] == []
+
+
+def test_an_invalid_selected_case_does_not_discard_valid_results() -> None:
+	invalid = load_bundled_case("trolley_switch")
+	object.__setattr__(invalid.consequences, "net_utility", "not an integer")
+	document = build_batch_document(
+		[
+			{"label": "invalid", "source": "invalid", "context": invalid},
+			_item("tell_a_lie"),
+		],
+		["kantian"],
+	)
+	assert [case["status"] for case in document["cases"]] == ["error", "ok"]
+	assert "could not prepare the case" in document["cases"][0]["errors"][0]
+	assert document["cases"][0]["premises"]["consequences"]["net_utility"] == "not an integer"
+	assert document["cases"][1]["result"]["document"] == "profile-result"
+	assert document["summary"]["evaluated"] == 1
+	assert document["summary"]["errors"] == 1
+
+
+def test_a_selected_evaluation_failure_does_not_discard_valid_results() -> None:
+	huge = MoralContext(consequences=Consequences(net_utility=10**400))
+	document = build_batch_document(
+		[
+			{"label": "huge", "source": "huge", "context": huge},
+			_item("trolley_switch"),
+		],
+		["utilitarian"],
+	)
+	assert [case["status"] for case in document["cases"]] == ["error", "ok"]
+	assert "could not evaluate" in document["cases"][0]["errors"][0]
+	assert document["cases"][0]["premises"] == huge.to_dict()
+	assert document["cases"][1]["result"]["document"] == "profile-result"
+	assert document["summary"]["evaluated"] == 1
+	assert document["summary"]["errors"] == 1
+
+
+def test_an_invalid_default_case_does_not_discard_valid_results() -> None:
+	invalid = load_bundled_case("trolley_switch")
+	object.__setattr__(invalid.consequences, "net_utility", "not an integer")
+	document = build_batch_document(
+		[
+			{"label": "invalid", "source": "invalid", "context": invalid},
+			_item("tell_a_lie"),
+		]
+	)
+	assert [case["status"] for case in document["cases"]] == ["error", "ok"]
+	assert "could not evaluate" in document["cases"][0]["errors"][0]
+	assert document["cases"][1]["result"]["verdicts"]["Kantian"]["value"] in {
+		"Permissible",
+		"Impermissible",
+	}
+	assert document["summary"]["evaluated"] == 1
+	assert document["summary"]["errors"] == 1
+
+
+def test_an_engine_verdict_failure_is_not_swallowed(monkeypatch: Any) -> None:
+	from morals import EngineVerdictError, MoralEngineRunner
+
+	def fail(
+		self: MoralEngineRunner,
+		label: str,
+		case: AssessedCase,
+	) -> Any:
+		raise EngineVerdictError("engine returned a value outside its contract")
+
+	monkeypatch.setattr(MoralEngineRunner, "run_case", fail)
+	with pytest.raises(EngineVerdictError, match="outside its contract"):
+		build_batch_document([_item("trolley_switch")], ["kantian"])
 
 
 def test_adapter_selection_errors_are_explicit() -> None:

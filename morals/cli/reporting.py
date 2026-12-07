@@ -553,10 +553,7 @@ def _render_batch_text(document: dict[str, Any]) -> str:
 	if profile_names:
 		lines.append(f"Profile: {', '.join(profile_names)}")
 		if summary.get("single_engine"):
-			lines.append(
-				"Single-engine profile: agreement here is not evidence of "
-				"cross-tradition agreement."
-			)
+			lines.append("Single-engine profile: cross-tradition agreement is not applicable.")
 		lines.append("")
 	if summary.get("undetermined", 0):
 		lines.append(f"Undetermined cases: {summary['undetermined']}")
@@ -586,10 +583,13 @@ def _render_batch_text(document: dict[str, Any]) -> str:
 	else:
 		lines.append("No cases were evaluated.")
 	lines.append("")
-	lines.append(
-		f"Agreement: {summary['unanimous_count']} unanimous, "
-		f"{summary['non_unanimous_count']} non-unanimous."
-	)
+	if summary.get("single_engine"):
+		lines.append("Cross-tradition agreement: not applicable to a single-engine profile.")
+	else:
+		lines.append(
+			f"Agreement: {summary['unanimous_count']} unanimous, "
+			f"{summary['non_unanimous_count']} non-unanimous."
+		)
 	if summary["unanimous_cases"]:
 		lines.append("  Unanimous:")
 		lines.extend(
@@ -662,8 +662,7 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 	if summary.get("single_engine"):
 		lines.extend(
 			[
-				"Single-engine profile: agreement here is not evidence of "
-				"cross-tradition agreement.",
+				"Single-engine profile: cross-tradition agreement is not applicable.",
 				"",
 			]
 		)
@@ -718,10 +717,13 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 	lines.append("")
 	lines.append("### Agreement")
 	lines.append("")
-	lines.append(
-		f"- Unanimous: {summary['unanimous_count']}\n"
-		f"- Non-unanimous: {summary['non_unanimous_count']}"
-	)
+	if summary.get("single_engine"):
+		lines.append("Not applicable: cross-tradition agreement requires at least two engines.")
+	else:
+		lines.append(
+			f"- Unanimous: {summary['unanimous_count']}\n"
+			f"- Non-unanimous: {summary['non_unanimous_count']}"
+		)
 	if summary["unanimous_cases"]:
 		lines.append("")
 		lines.append("Unanimous cases:")

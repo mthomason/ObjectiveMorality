@@ -17,6 +17,7 @@ from typing import Any, Optional, Sequence
 from .._version import __version__
 from ..adapters.results import verdict_summary
 from ..adapters.revision import engine_revision
+from ..adapters.schema import validate_case
 from ..philosophy.contracts import PREMISE_CONTRACT_VERSION
 from ..philosophy.engine import EngineResult
 from ..philosophy.premises import MoralContext
@@ -29,6 +30,26 @@ POLICY_VERSION = "1"
 # schema version 2 so a reader can tell that only part of the default profile
 # was consulted. The policy itself is unchanged.
 AUDIT_SELECTED_SCHEMA_VERSION = "2"
+
+
+def _required_string(data: dict[str, Any], key: str, context: str) -> str:
+	"""Read a required non-empty string without coercing another type."""
+	if key not in data:
+		raise ValueError(f"{context} is missing required field {key!r}")
+	value = data[key]
+	if not isinstance(value, str) or not value:
+		raise TypeError(f"{context}.{key} must be a non-empty string")
+	return value
+
+
+def _required_boolean(data: dict[str, Any], key: str, context: str) -> bool:
+	"""Read a required boolean without coercing another type."""
+	if key not in data:
+		raise ValueError(f"{context} is missing required field {key!r}")
+	value = data[key]
+	if not isinstance(value, bool):
+		raise TypeError(f"{context}.{key} must be a boolean")
+	return value
 
 
 class AuthorizationStatus(Enum):
@@ -64,10 +85,13 @@ class AuthorizationEvidence:
 
 	@classmethod
 	def from_dict(cls, data: dict[str, Any]) -> "AuthorizationEvidence":
+		status = data.get("status")
+		if not isinstance(status, str):
+			raise TypeError("authorization.status must be a string")
 		return cls(
-			status=AuthorizationStatus(data["status"]),
-			source=str(data["source"]),
-			reference=str(data["reference"]),
+			status=AuthorizationStatus(status),
+			source=_required_string(data, "source", "authorization"),
+			reference=_required_string(data, "reference", "authorization"),
 		)
 
 
@@ -97,9 +121,9 @@ class ReleaseDecision:
 	@classmethod
 	def from_dict(cls, data: dict[str, Any]) -> "ReleaseDecision":
 		return cls(
-			outcome=str(data["outcome"]),
-			allowed=bool(data["allowed"]),
-			reason=str(data["reason"]),
+			outcome=_required_string(data, "outcome", "policy.decision"),
+			allowed=_required_boolean(data, "allowed", "policy.decision"),
+			reason=_required_string(data, "reason", "policy.decision"),
 		)
 
 
@@ -166,20 +190,15 @@ class AuditEngineIdentity:
 
 	@classmethod
 	def from_dict(cls, data: dict[str, Any]) -> "AuditEngineIdentity":
-		canonical = data["canonical"]
-		if not isinstance(canonical, bool):
-			raise TypeError("profile engine canonical must be a boolean")
-		revision_covered = data.get("revision_covered")
-		if revision_covered is not None:
-			if not isinstance(revision_covered, bool):
-				raise TypeError("profile engine revision_covered must be a boolean")
-			if revision_covered != canonical:
-				raise ValueError("profile engine revision_covered must equal its canonical flag")
+		canonical = _required_boolean(data, "canonical", "profile engine")
+		revision_covered = _required_boolean(data, "revision_covered", "profile engine")
+		if revision_covered != canonical:
+			raise ValueError("profile engine revision_covered must equal its canonical flag")
 		return cls(
-			engine_id=str(data["id"]),
-			display_name=str(data["name"]),
-			contract_version=str(data["contract_version"]),
-			implementation_id=str(data["implementation_id"]),
+			engine_id=_required_string(data, "id", "profile engine"),
+			display_name=_required_string(data, "name", "profile engine"),
+			contract_version=_required_string(data, "contract_version", "profile engine"),
+			implementation_id=_required_string(data, "implementation_id", "profile engine"),
 			canonical=canonical,
 		)
 
@@ -213,21 +232,28 @@ class AuditProfile:
 
 	@classmethod
 	def from_dict(cls, data: dict[str, Any]) -> "AuditProfile":
+		if not isinstance(data, dict):
+			raise TypeError("profile must be a dictionary")
+		if "engines" not in data:
+			raise ValueError("profile is missing required field 'engines'")
 		raw_engines = data["engines"]
 		if not isinstance(raw_engines, list):
 			raise TypeError("profile.engines must be a list")
+		if not all(isinstance(entry, dict) for entry in raw_engines):
+			raise TypeError("profile.engines entries must be dictionaries")
 		profile = cls(tuple(AuditEngineIdentity.from_dict(entry) for entry in raw_engines))
-		recorded_ids = data.get("engine_ids")
-		if recorded_ids is not None:
-			if not isinstance(recorded_ids, list) or not all(
-				isinstance(engine_id, str) for engine_id in recorded_ids
-			):
-				raise TypeError("profile.engine_ids must be a list of strings")
-			if list(profile.engine_ids) != recorded_ids:
-				raise ValueError(
-					"profile.engine_ids must name the same engines, in the same order, as "
-					"profile.engines"
-				)
+		if "engine_ids" not in data:
+			raise ValueError("profile is missing required field 'engine_ids'")
+		recorded_ids = data["engine_ids"]
+		if not isinstance(recorded_ids, list) or not all(
+			isinstance(engine_id, str) for engine_id in recorded_ids
+		):
+			raise TypeError("profile.engine_ids must be a list of strings")
+		if list(profile.engine_ids) != recorded_ids:
+			raise ValueError(
+				"profile.engine_ids must name the same engines, in the same order, as "
+				"profile.engines"
+			)
 		return profile
 
 
@@ -245,9 +271,9 @@ class AuditRecord:
 	verdicts: dict[str, dict[str, str]]
 	decision: ReleaseDecision
 	profile: Optional[AuditProfile] = None
-	revision_scope: str = "builtin_engine_sources_only"
-	revision_authentication: bool = False
-	premise_contract_version: str = PREMISE_CONTRACT_VERSION
+	revision_scope: Optional[str] = None
+	revision_authentication: Optional[bool] = None
+	premise_contract_version: Optional[str] = None
 
 	def __post_init__(self) -> None:
 		if not isinstance(self.request_id, str) or not self.request_id:
@@ -268,6 +294,31 @@ class AuditRecord:
 			raise TypeError("verdicts must be a dictionary")
 		if not isinstance(self.decision, ReleaseDecision):
 			raise TypeError("decision must be ReleaseDecision")
+		if self.profile is None:
+			# Version-1 records predate this metadata. Keep internal defaults for
+			# compatibility, but do not emit them in the version-1 dictionary.
+			if self.revision_scope is None:
+				object.__setattr__(self, "revision_scope", "builtin_engine_sources_only")
+			if self.revision_authentication is None:
+				object.__setattr__(self, "revision_authentication", False)
+			if self.premise_contract_version is None:
+				object.__setattr__(self, "premise_contract_version", PREMISE_CONTRACT_VERSION)
+		else:
+			if self.revision_scope is None:
+				raise ValueError(
+					"A selected-profile audit record needs revision_scope; it cannot "
+					"default to the current implementation"
+				)
+			if self.revision_authentication is None:
+				raise ValueError(
+					"A selected-profile audit record needs revision_authentication; it "
+					"cannot default to the current implementation"
+				)
+			if self.premise_contract_version is None:
+				raise ValueError(
+					"A selected-profile audit record needs premise_contract_version; it "
+					"cannot default to the current implementation"
+				)
 		if not isinstance(self.revision_scope, str) or not self.revision_scope:
 			raise TypeError("revision_scope must be a non-empty string")
 		if not isinstance(self.revision_authentication, bool):
@@ -311,6 +362,8 @@ class AuditRecord:
 
 	@classmethod
 	def from_dict(cls, data: dict[str, Any]) -> "AuditRecord":
+		if not isinstance(data, dict):
+			raise TypeError("audit record must be a dictionary")
 		schema_version = data.get("schema_version")
 		if schema_version is None:
 			if "profile" in data:
@@ -327,27 +380,64 @@ class AuditRecord:
 		else:
 			raise ValueError(f"Unsupported audit schema version: {schema_version!r}")
 
-		engine = data["engine"]
-		policy = data["policy"]
-		revision_authentication = engine.get("revision_authentication", False)
-		if not isinstance(revision_authentication, bool):
-			raise TypeError("engine.revision_authentication must be a boolean")
+		engine = data.get("engine")
+		policy = data.get("policy")
+		if not isinstance(engine, dict):
+			raise TypeError("engine must be a dictionary")
+		if not isinstance(policy, dict):
+			raise TypeError("policy must be a dictionary")
+		premises = data.get("premises")
+		if not isinstance(premises, dict):
+			raise TypeError("premises must be a dictionary")
+		verdicts = data.get("verdicts")
+		if not isinstance(verdicts, dict):
+			raise TypeError("verdicts must be a dictionary")
+		authorization = data.get("authorization")
+		if not isinstance(authorization, dict):
+			raise TypeError("authorization must be a dictionary")
+		decision = policy.get("decision")
+		if not isinstance(decision, dict):
+			raise TypeError("policy.decision must be a dictionary")
+		for name, verdict in verdicts.items():
+			if not isinstance(name, str) or not isinstance(verdict, dict):
+				raise TypeError("verdicts must map engine names to verdict dictionaries")
+			for key in ("value", "core", "quality"):
+				if not isinstance(verdict.get(key), str):
+					raise TypeError(f"verdicts[{name!r}].{key} must be a string")
+
+		request_id = _required_string(data, "request_id", "audit record")
+		timestamp = _required_string(data, "timestamp", "audit record")
+		engine_version = _required_string(engine, "version", "engine")
+		engine_revision = _required_string(engine, "revision", "engine")
+		policy_version = _required_string(policy, "version", "policy")
+		if profile is None:
+			# Version-1 records are unversioned and do not carry the selected-profile
+			# metadata. Internal defaults preserve their compatibility; they are not
+			# emitted in the version-1 dictionary.
+			revision_scope = "builtin_engine_sources_only"
+			revision_authentication = False
+			premise_contract_version = PREMISE_CONTRACT_VERSION
+		else:
+			revision_scope = _required_string(engine, "revision_scope", "engine")
+			revision_authentication = _required_boolean(engine, "revision_authentication", "engine")
+			premise_contract_version = _required_string(
+				engine, "premise_contract_version", "engine"
+			)
+
 		return cls(
-			request_id=str(data["request_id"]),
-			timestamp=str(data["timestamp"]),
-			engine_version=str(engine["version"]),
-			engine_revision=str(engine["revision"]),
-			policy_version=str(policy["version"]),
-			authorization=AuthorizationEvidence.from_dict(data["authorization"]),
-			premises=dict(data["premises"]),
-			verdicts=dict(data["verdicts"]),
-			decision=ReleaseDecision.from_dict(policy["decision"]),
+			request_id=request_id,
+			timestamp=timestamp,
+			engine_version=engine_version,
+			engine_revision=engine_revision,
+			policy_version=policy_version,
+			authorization=AuthorizationEvidence.from_dict(authorization),
+			premises=premises,
+			verdicts=verdicts,
+			decision=ReleaseDecision.from_dict(decision),
 			profile=profile,
-			revision_scope=str(engine.get("revision_scope", "builtin_engine_sources_only")),
+			revision_scope=revision_scope,
 			revision_authentication=revision_authentication,
-			premise_contract_version=str(
-				engine.get("premise_contract_version", PREMISE_CONTRACT_VERSION)
-			),
+			premise_contract_version=premise_contract_version,
 		)
 
 	def to_json(self, filepath: str) -> None:
@@ -422,6 +512,9 @@ def build_audit_record(
 		verdicts=verdicts,
 		decision=decision,
 		profile=profile,
+		revision_scope="builtin_engine_sources_only",
+		revision_authentication=False,
+		premise_contract_version=PREMISE_CONTRACT_VERSION,
 	)
 
 
@@ -510,56 +603,78 @@ class ReplayReport:
 		}
 
 
-def _contract_differences(
+def _contract_replay_comparison(
 	record: AuditRecord,
 	runner: MoralEngineRunner,
-) -> list[str]:
-	"""Compare recorded contract identities with the current registry."""
+) -> tuple[list[str], list[str]]:
+	"""Return contract-version drift and unavailable implementation reasons.
+
+	A changed contract version is ordinary metadata drift: the same recorded
+	implementation is still present, so the record can be a semantic match. A
+	changed implementation ID, a custom implementation, or an engine ID that is
+	no longer registered is an unavailable implementation. Replay must not
+	substitute the canonical implementation for it, so those records are
+	unsupported rather than semantic matches.
+	"""
 	if record.profile is None:
-		# Version-1 records do not carry contract identities. Their verdicts and
-		# revision are still checked; this is a documented v1 limitation.
-		return []
+		# Version-1 records do not carry implementation identities. Their
+		# verdicts, revision, and policy are still checked; this is a documented
+		# v1 limitation.
+		return [], []
 	current = {
 		registration.contract.engine_id: registration for registration in runner.registrations
 	}
-	differences: list[str] = []
+	drift: list[str] = []
+	unavailable: list[str] = []
 	for recorded in record.profile.engines:
 		registration = current.get(recorded.engine_id)
 		if registration is None:
-			differences.append(
-				f"contract identity: engine {recorded.engine_id!r} is no longer registered"
+			unavailable.append(f"engine {recorded.engine_id!r} is no longer registered")
+			continue
+		if not recorded.canonical:
+			unavailable.append(
+				f"engine {recorded.engine_id!r} recorded a custom implementation "
+				f"{recorded.implementation_id!r}"
 			)
 			continue
-		contract = registration.contract
-		actual = (
-			contract.version,
-			registration.implementation_id,
-			registration.canonical,
-		)
-		expected = (
-			recorded.contract_version,
-			recorded.implementation_id,
-			recorded.canonical,
-		)
-		if expected != actual:
-			differences.append(
-				f"contract identity {recorded.engine_id!r}: expected "
-				f"version {recorded.contract_version!r}, implementation "
-				f"{recorded.implementation_id!r}, canonical {recorded.canonical!r}; got "
-				f"version {contract.version!r}, implementation "
-				f"{registration.implementation_id!r}, canonical {registration.canonical!r}"
+		if not registration.canonical:
+			unavailable.append(
+				f"engine {recorded.engine_id!r} is registered as a non-canonical implementation"
 			)
-	return differences
+			continue
+		if recorded.implementation_id != registration.implementation_id:
+			unavailable.append(
+				f"engine {recorded.engine_id!r} recorded implementation "
+				f"{recorded.implementation_id!r}, but the registered implementation is "
+				f"{registration.implementation_id!r}"
+			)
+			continue
+		if recorded.contract_version != registration.contract.version:
+			drift.append(
+				f"contract version {recorded.engine_id!r}: expected "
+				f"{recorded.contract_version!r}, got {registration.contract.version!r}"
+			)
+	return drift, unavailable
 
 
 def replay_audit(record: AuditRecord) -> ReplayReport:
 	"""Re-run a saved record under its recorded profile.
 
-	A selected profile is replayed exactly as recorded. If one of its engines is
-	unavailable, replay raises instead of silently falling back to the canonical
-	eight engines.
+	A selected profile is replayed exactly as recorded. If one of its engines or
+	implementations is unavailable, replay raises instead of silently falling
+	back to another implementation or the canonical eight engines. Recorded
+	premises are validated strictly before conversion, so permissive context
+	defaults cannot turn a malformed record into a valid assessment.
 	"""
+	premise_errors = validate_case(record.premises)
+	if premise_errors:
+		raise ValueError("Recorded premises are invalid: " + "; ".join(premise_errors))
 	context = MoralContext.from_dict(record.premises)
+	if context.to_dict() != record.premises:
+		raise ValueError(
+			"Recorded premises are not the complete effective premises; missing optional "
+			"fields cannot be filled from defaults during replay"
+		)
 	if record.profile is None:
 		recorded_ids = DEFAULT_ENGINE_IDS
 		runner = MoralEngineRunner()
@@ -569,6 +684,9 @@ def replay_audit(record: AuditRecord) -> ReplayReport:
 			runner = MoralEngineRunner(select=recorded_ids)
 		except EngineSelectionError as error:
 			raise ValueError(f"Recorded profile is unavailable: {error}") from error
+	contract_drift, unavailable = _contract_replay_comparison(record, runner)
+	if unavailable:
+		raise ValueError("Recorded implementation is unavailable: " + "; ".join(unavailable))
 	results = runner.run_engines(record.request_id, context)
 	actual_verdicts = verdict_summary(results)
 	profile_match = tuple(runner.selected_engine_ids) == tuple(recorded_ids)
@@ -586,7 +704,6 @@ def replay_audit(record: AuditRecord) -> ReplayReport:
 	current_revision = engine_revision()
 	engine_revision_matches = current_revision == record.engine_revision
 	policy_version_matches = POLICY_VERSION == record.policy_version
-	contract_differences = _contract_differences(record, runner)
 	if record.profile is None:
 		revision_metadata_matches = True
 		premise_contract_version_matches = True
@@ -605,7 +722,7 @@ def replay_audit(record: AuditRecord) -> ReplayReport:
 			f"recorded profile: expected {list(recorded_ids)!r}, got "
 			f"{list(runner.selected_engine_ids)!r}"
 		)
-	differences.extend(contract_differences)
+	differences.extend(contract_drift)
 	if not revision_metadata_matches:
 		differences.append(
 			f"revision metadata: expected scope 'builtin_engine_sources_only' with "
@@ -638,7 +755,7 @@ def replay_audit(record: AuditRecord) -> ReplayReport:
 		verdicts_match=not verdict_differences,
 		decision_match=decision_match,
 		profile_match=profile_match,
-		contract_identities_match=not contract_differences,
+		contract_identities_match=not contract_drift,
 		revision_metadata_matches=revision_metadata_matches,
 		premise_contract_version_matches=premise_contract_version_matches,
 		package_version_matches=package_version_matches,

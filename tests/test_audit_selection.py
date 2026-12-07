@@ -9,6 +9,7 @@ engine verdicts are recorded, not how a release is decided.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -125,7 +126,7 @@ def test_cross_tradition_metadata_drift_is_semantic_but_not_strict() -> None:
 	assert any("package version" in difference for difference in report.differences)
 
 
-def test_contract_identity_drift_is_metadata_drift() -> None:
+def test_contract_version_drift_is_metadata_drift() -> None:
 	record = _selected_record()
 	document = record.to_dict()
 	document["profile"]["engines"][0]["contract_version"] = "999"
@@ -137,7 +138,7 @@ def test_contract_identity_drift_is_metadata_drift() -> None:
 	assert report.semantic_match
 	assert not report.strict_match
 	assert report.metadata_drift
-	assert any("contract identity" in difference for difference in report.differences)
+	assert any("contract version" in difference for difference in report.differences)
 
 
 def test_premise_contract_and_revision_metadata_are_checked() -> None:
@@ -187,6 +188,104 @@ def test_an_unavailable_recorded_engine_raises_instead_of_falling_back() -> None
 	document["profile"]["engine_ids"][0] = "missing_engine"
 	record = AuditRecord.from_dict(document)
 	with pytest.raises(ValueError, match="Recorded profile is unavailable"):
+		replay_audit(record)
+
+
+def test_a_recorded_custom_or_incompatible_implementation_is_unsupported() -> None:
+	custom_document = _selected_record().to_dict()
+	custom_document["profile"]["engines"][0]["canonical"] = False
+	custom_document["profile"]["engines"][0]["revision_covered"] = False
+	custom_record = AuditRecord.from_dict(custom_document)
+	with pytest.raises(ValueError, match="custom implementation"):
+		replay_audit(custom_record)
+
+	incompatible_document = _selected_record().to_dict()
+	incompatible_document["profile"]["engines"][0]["implementation_id"] = (
+		"example.custom:KantianReplacement"
+	)
+	incompatible_record = AuditRecord.from_dict(incompatible_document)
+	with pytest.raises(ValueError, match="implementation is unavailable"):
+		replay_audit(incompatible_record)
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	"field",
+	["revision_scope", "revision_authentication", "premise_contract_version"],
+)
+def test_version_two_requires_each_engine_metadata_field(field: str) -> None:
+	document = _selected_record().to_dict()
+	del document["engine"][field]
+	with pytest.raises(ValueError, match=field):
+		AuditRecord.from_dict(document)
+
+
+def test_a_directly_constructed_version_two_record_cannot_default_metadata() -> None:
+	record = _selected_record()
+	with pytest.raises(ValueError, match="revision_scope"):
+		replace(record, revision_scope=None)
+	with pytest.raises(ValueError, match="revision_authentication"):
+		replace(record, revision_authentication=None)
+	with pytest.raises(ValueError, match="premise_contract_version"):
+		replace(record, premise_contract_version=None)
+
+
+def test_version_two_requires_profile_engine_ids_and_revision_coverage() -> None:
+	document = _selected_record().to_dict()
+	del document["profile"]["engine_ids"]
+	with pytest.raises(ValueError, match="engine_ids"):
+		AuditRecord.from_dict(document)
+
+	document = _selected_record().to_dict()
+	del document["profile"]["engines"][0]["revision_covered"]
+	with pytest.raises(ValueError, match="revision_covered"):
+		AuditRecord.from_dict(document)
+
+
+def test_version_two_rejects_incorrect_metadata_types() -> None:
+	cases = [
+		("revision_scope", 1, "revision_scope"),
+		("revision_authentication", "false", "revision_authentication"),
+		("premise_contract_version", 1, "premise_contract_version"),
+	]
+	for field, value, message in cases:
+		document = _selected_record().to_dict()
+		document["engine"][field] = value
+		with pytest.raises(TypeError, match=message):
+			AuditRecord.from_dict(document)
+
+	document = _selected_record().to_dict()
+	document["profile"]["engines"][0]["id"] = 1
+	with pytest.raises(TypeError, match="profile engine.id"):
+		AuditRecord.from_dict(document)
+
+	document = _selected_record().to_dict()
+	document["profile"]["engines"][0]["revision_covered"] = "true"
+	with pytest.raises(TypeError, match="revision_covered"):
+		AuditRecord.from_dict(document)
+
+	document = _selected_record().to_dict()
+	document["profile"]["engine_ids"] = "kantian,rawlsian"
+	with pytest.raises(TypeError, match="engine_ids"):
+		AuditRecord.from_dict(document)
+
+
+def test_malformed_premises_cannot_become_a_valid_assessment() -> None:
+	document = _selected_record().to_dict()
+	document["premises"]["not_a_premise"] = True
+	record = AuditRecord.from_dict(document)
+	with pytest.raises(ValueError, match="Recorded premises are invalid"):
+		replay_audit(record)
+
+	document = _selected_record().to_dict()
+	document["premises"]["consequences"]["net_utility"] = "not an integer"
+	record = AuditRecord.from_dict(document)
+	with pytest.raises(ValueError, match="Recorded premises are invalid"):
+		replay_audit(record)
+
+	document = _selected_record().to_dict()
+	del document["premises"]["consequences"]["individual_impact"]
+	record = AuditRecord.from_dict(document)
+	with pytest.raises(ValueError, match="complete effective premises"):
 		replay_audit(record)
 
 

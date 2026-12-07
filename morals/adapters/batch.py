@@ -18,7 +18,7 @@ from typing import Any, Optional, Sequence, TypedDict
 
 from .._version import __version__
 from ..philosophy.assessment import AssessedCase
-from ..philosophy.engine import DecisionStatus
+from ..philosophy.engine import DecisionStatus, EngineVerdictError
 from ..philosophy.premises import MoralContext
 from ..philosophy.runner import MoralEngineRunner
 from .results import build_profile_result_document, build_result_document
@@ -102,6 +102,7 @@ class BatchSummary(TypedDict, total=False):
 	non_unanimous_count: int
 	agreement_scope: str
 	single_engine: bool
+	cross_tradition_agreement_applicable: bool
 
 
 def _reference(entry: BatchCaseEntry) -> dict[str, Any]:
@@ -142,12 +143,18 @@ def build_batch_document(
 
 	An explicit selection produces a version-2 document. The profile is composed
 	once and reused for every selected case; each case still builds a fresh
-	assessed case. Distributions and agreement use only the selected engines.
+	assessed case. Distributions use only the selected engines. Cross-tradition
+	agreement is computed only for a multi-engine profile; a single-engine
+	profile sets ``cross_tradition_agreement_applicable`` to false and reports no
+	unanimity statistics, because one engine cannot agree with another tradition.
 	An undetermined selected engine is recorded as undetermined and excluded
 	from the distributions rather than counted as a neutral verdict.
 
 	Input failures (no context) and evaluation failures are distinguishable: an
 	evaluation failure also keeps the effective premises that were evaluated.
+	Expected conversion, premise-validation, and arithmetic failures are isolated
+	to their case. An engine verdict-contract failure is an implementation error
+	and is not swallowed.
 	"""
 	if not items:
 		raise ValueError("A batch needs at least one case.")
@@ -174,7 +181,11 @@ def build_batch_document(
 			runner = MoralEngineRunner()
 			try:
 				results = runner.run_engines(label, context)
-			except ArithmeticError as error:
+			except EngineVerdictError:
+				# An engine returning a value outside its declared verdict type is
+				# an implementation failure, not an input failure.
+				raise
+			except (ArithmeticError, ValueError) as error:
 				entry["status"] = "error"
 				entry["errors"] = [f"could not evaluate: {error}"]
 				# The premises validated, so keep them: unlike an input failure,
@@ -190,6 +201,13 @@ def build_batch_document(
 
 		try:
 			case = AssessedCase.from_context(context, label=label)
+		except (TypeError, ValueError) as error:
+			entry["status"] = "error"
+			entry["errors"] = [f"could not prepare the case: {error}"]
+			entry["premises"] = context.to_dict()
+			cases.append(entry)
+			continue
+		try:
 			profile_result = selected.run_case(label, case)
 		except ArithmeticError as error:
 			entry["status"] = "error"
@@ -241,16 +259,21 @@ def build_batch_document(
 		for core, count in core_counts.items():
 			core_totals[core] += count
 
+	single_engine = selected is not None and len(selected.selected_engine_ids) == 1
 	unanimous_cases: list[dict[str, Any]] = []
 	non_unanimous_cases: list[dict[str, Any]] = []
 	core_agreement: list[dict[str, Any]] = []
-	for entry in evaluated:
-		agreement = _agreement(entry, engine_names)
-		core_agreement.append(dict(agreement))
-		if agreement["unanimous"]:
-			unanimous_cases.append(_reference(entry))
-		else:
-			non_unanimous_cases.append(_reference(entry))
+	if not single_engine:
+		# Cross-tradition agreement is meaningful only when at least two engines
+		# are selected. A single-engine profile keeps its verdict and core
+		# distributions, but reports no agreement statistics.
+		for entry in evaluated:
+			agreement = _agreement(entry, engine_names)
+			core_agreement.append(dict(agreement))
+			if agreement["unanimous"]:
+				unanimous_cases.append(_reference(entry))
+			else:
+				non_unanimous_cases.append(_reference(entry))
 
 	notes: list[str] = []
 	if selected is None:
@@ -292,8 +315,11 @@ def build_batch_document(
 	error_count = sum(1 for entry in cases if entry["status"] == "error")
 	summary["errors"] = error_count
 	summary["undetermined"] = undetermined_count
-	summary["agreement_scope"] = "selected_profile"
-	summary["single_engine"] = len(selected.selected_engine_ids) == 1
+	summary["agreement_scope"] = (
+		"not_applicable_single_engine" if single_engine else "selected_profile"
+	)
+	summary["single_engine"] = single_engine
+	summary["cross_tradition_agreement_applicable"] = not single_engine
 	document["schema_version"] = BATCH_SELECTION_SCHEMA_VERSION
 	document["profile"] = selected_metadata
 	document["engine"] = revision_metadata()
