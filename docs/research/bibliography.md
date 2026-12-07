@@ -175,6 +175,11 @@ The collection is substantial but not complete, and the audits say so where it m
 A prioritized request for the most consequential missing sources is on
 [Next steps](/research/next-steps/).
 
+**OCR aids.** Searchable OCR copies of the Rawls 1958 paper, the Rawls 1971 excerpt, the Ross
+partial scan, and the Scanlon 1982 chapter are in the research library under
+`analysis/third-pass/ocr/`. They are research aids; the PDFs and page images remain authoritative
+for quotations, page numbers, and footnotes.
+
 ## Reproduction artifacts
 
 The public probe scripts for [Engine experiments](/research/experiments/) are in
