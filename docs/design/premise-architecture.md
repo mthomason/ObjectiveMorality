@@ -2329,7 +2329,9 @@ pass accompanies the release decision.
 
 A **dedicated performance review** is also required before 0.6.0 acceptance and publication. It
 profiles cold runner construction, warm execution, consistency bookkeeping, validation, typed-view
-construction, result construction, and representative batch workloads on the recorded baselines.
+construction, result construction, and representative batch workloads on the recorded baselines. It
+also covers the lifetime and memory behavior of the unbounded premise-definition signature caches,
+including custom definitions created per run.
 The 2× full-profile budget remains an engineering objective, not a CI timing assertion. Any
 remaining material regression must be explained and explicitly reviewed before release. This
 review was deferred from milestone 3, which documented the regression rather than starting an

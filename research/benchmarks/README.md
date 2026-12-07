@@ -50,6 +50,8 @@ net snapshot difference "total allocations."
   path, which is projection plus decision rule.
 - **Profile documents and readiness (0.6 milestone 4):** construction of the complete and partial
   profile-result documents, and `validate_assessment_for` for one and three selected engines.
+- **CLI rendering (0.6 milestone 5):** engine-list JSON, requirements JSON, and profile-result text
+  and Markdown rendering. The final parameter is built once outside the timing loop.
 
 The baseline also names the architectural workload it cannot measure yet: assessment document
 parsing and the profile result document, which arrive in milestone 4.
@@ -193,6 +195,25 @@ engines and entries rather than the number of unselected engines.
 The milestone 3 full-profile regression remains: the warm default profile is about 39.0 / 37.7 µs,
 and the 2× budget is still not met. The dedicated performance review remains the release gate.
 
+## Milestone 5 observations
+
+Milestone 5 adds CLI discovery and selected/partial execution. It does not change the evaluation
+core. On the recorded machine:
+
+| Workload | CPython 3.13.9 | CPython 3.15.2 |
+| --- | ---: | ---: |
+| Render the engine-list JSON | 23.0 µs | 20.2 µs |
+| Render a selected-profile requirements JSON | 42.5 µs | 36.1 µs |
+| Render a partial profile result as text | 27.1 µs | 28.5 µs |
+| Render a partial profile result as Markdown | 36.8 µs | 38.0 µs |
+| Build a complete profile-result document | 54.5 µs | 57.1 µs |
+| Warm default profile, `trolley_switch` | 39.4 µs | 36.6 µs |
+
+The requirements rendering includes `ProfileContract.to_dict()` and consistency metadata; it does
+not re-compose a profile for each render when the caller passes the cached profile. The CLI itself
+is a thin consumer of these functions. The milestone 3 full-profile regression and the milestone 5
+2× budget status are unchanged; the dedicated performance review remains the gate.
+
 ## Baseline files
 
 | File | Interpreter | Environment |
@@ -207,6 +228,8 @@ and the 2× budget is still not met. The dedicated performance review remains th
 | `2026-12-07-python315-selection-core.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 3 baseline |
 | `2026-12-07-python313-partial-documents.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 4 baseline |
 | `2026-12-07-python315-partial-documents.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 4 baseline |
+| `2026-12-07-python313-cli-discovery.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 5 baseline |
+| `2026-12-07-python315-cli-discovery.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 5 baseline |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded
