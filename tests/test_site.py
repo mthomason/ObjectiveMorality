@@ -20,7 +20,14 @@ def test_homepage_has_two_prominent_next_steps() -> None:
 def test_header_links_every_public_section() -> None:
 	header = (DOCS / "_includes" / "header.html").read_text(encoding="utf-8")
 	layout = (DOCS / "_layouts" / "default.html").read_text(encoding="utf-8")
-	for path in ("/cases/", "/write-a-case/", "/guides/cli/", "/reference/", "/roadmap/"):
+	for path in (
+		"/cases/",
+		"/write-a-case/",
+		"/guides/cli/",
+		"/reference/",
+		"/roadmap/",
+		"/research/",
+	):
 		assert path in layout
 	for name in (
 		"cases_url",
@@ -28,6 +35,7 @@ def test_header_links_every_public_section() -> None:
 		"cli_url",
 		"reference_url",
 		"roadmap_url",
+		"research_url",
 	):
 		assert name in header
 
@@ -35,7 +43,13 @@ def test_header_links_every_public_section() -> None:
 def test_footer_has_license_copyright_and_authorship() -> None:
 	footer = (DOCS / "_includes" / "footer.html").read_text(encoding="utf-8")
 	ui = (DOCS / "_data" / "ui.yml").read_text(encoding="utf-8")
-	for name in ("contributing_url", "license_url", "reference_url", "roadmap_url"):
+	for name in (
+		"contributing_url",
+		"license_url",
+		"reference_url",
+		"roadmap_url",
+		"research_url",
+	):
 		assert name in footer
 	assert "site.copyright" in footer
 	assert "ui.footer_authorship" in footer

@@ -65,3 +65,73 @@ def test_markdown_cell_escapes_pipes() -> None:
 	assert checker._markdown_cell("Write a case | Objective Morality") == (
 		"Write a case \\| Objective Morality"
 	)
+
+
+def _page(url: str, lang: str, untranslated: bool = False) -> checker.PageSource:
+	"""Build a minimal page source for the convention tests."""
+	return checker.PageSource(
+		url=url,
+		base_url=url,
+		lang=lang,
+		title="",
+		description="",
+		path=Path("unused.md"),
+		untranslated=untranslated,
+	)
+
+
+def test_research_pages_declare_untranslated() -> None:
+	groups = checker.discover_pages()
+	index = groups["/research/"]
+	assert set(index) == {"en-US", "zh-CN", "es-419"}
+	assert index["en-US"].untranslated is False
+	bibliography = groups["/research/bibliography/"]["en-US"]
+	assert bibliography.untranslated is True
+
+
+def test_untranslated_convention_accepts_a_declared_english_only_page() -> None:
+	pages = {"/research/bibliography/": {"en-US": _page("/research/bibliography/", "en-US", True)}}
+	assert checker.untranslated_problems(pages) == []
+
+
+def test_untranslated_convention_accepts_a_fully_translated_page() -> None:
+	pages = {
+		"/cases/": {
+			"en-US": _page("/cases/", "en-US"),
+			"zh-CN": _page("/zh/cases/", "zh-CN"),
+			"es-419": _page("/es/cases/", "es-419"),
+		}
+	}
+	assert checker.untranslated_problems(pages) == []
+
+
+def test_untranslated_convention_flags_a_silent_missing_translation() -> None:
+	pages = {"/cases/": {"en-US": _page("/cases/", "en-US")}}
+	problems = checker.untranslated_problems(pages)
+	assert len(problems) == 1
+	assert "missing translation" in problems[0]
+
+
+def test_untranslated_convention_flags_a_stale_flag() -> None:
+	pages = {
+		"/cases/": {
+			"en-US": _page("/cases/", "en-US", True),
+			"zh-CN": _page("/zh/cases/", "zh-CN"),
+		}
+	}
+	problems = checker.untranslated_problems(pages)
+	assert len(problems) == 1
+	assert "translations exist" in problems[0]
+
+
+def test_untranslated_convention_rejects_the_flag_on_a_translation() -> None:
+	pages = {
+		"/cases/": {
+			"en-US": _page("/cases/", "en-US"),
+			"zh-CN": _page("/zh/cases/", "zh-CN", True),
+			"es-419": _page("/es/cases/", "es-419"),
+		}
+	}
+	problems = checker.untranslated_problems(pages)
+	assert len(problems) == 1
+	assert "only valid on the English page" in problems[0]

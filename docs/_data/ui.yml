@@ -13,6 +13,7 @@ en-US:
   cli: CLI
   reference: Reference
   roadmap: Roadmap
+  research: Research
   contribute: Contribute
   license: License
   github: GitHub
@@ -42,6 +43,7 @@ zh-CN:
   cli: 命令行
   reference: 参考
   roadmap: 路线图
+  research: 研究
   contribute: 参与贡献
   license: 许可证
   github: GitHub
@@ -71,6 +73,7 @@ es-419:
   cli: Línea de comandos
   reference: Referencia
   roadmap: Hoja de ruta
+  research: Investigación
   contribute: Contribuye
   license: Licencia
   github: GitHub
