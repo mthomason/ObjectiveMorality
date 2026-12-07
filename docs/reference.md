@@ -615,14 +615,15 @@ To add a case to the demo, follow the pattern in `morals/cli/demo.py`: construct
 | `python3 -m scripts.generate_comparison` | Refreshes `docs/_data/trolley.json` for the homepage. |
 | `python3 -m scripts.generate_gallery` | Refreshes `docs/_data/gallery.json` for the curated gallery. |
 | `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, and `generate_docs --check`. |
+| `python3 -m scripts.benchmark` | Measures representative workloads with median timings and distinct memory metrics. `--json PATH` writes a machine-readable baseline; `--compare PATH` compares a later run. It is a local tool, not a CI gate. |
 | `python3 -m scripts.replay_audit <file>` | Replays a saved audit record and compares verdicts, decision, package version, engine source revision, and policy version. Exits 0 only when all five match. |
 | `morals/data/catalog.py` | Not a command; the module holds the explicit `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES` tuples. `scripts/case_catalog.py` re-exports them for older imports. |
 
-CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. Linting is local only; `scripts.check` is the local gate.
+CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a non-blocking experimental 3.16 job. Linting is local only; `scripts.check` is the local gate.
 
 ## Packaging and Python API
 
-Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The package supports Python 3.9 and later and has no runtime dependencies.
+Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 and later; the next release requires Python 3.11 or later. The engine has no runtime dependencies.
 
 ```sh
 python3 -m pip install objective-morality
@@ -681,6 +682,7 @@ deterministic descriptions of the implemented models.
 
 ## Extension points
 
+- **Read the approved 0.6 design:** [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}) describes engine-specific premise contracts, independent engine execution, and partial assessments. It is a design record for the next release, not a description of the current runtime.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.
 - **Add a verdict type:** subclass `PhilosophicalMoralValue`, implement `to_core()` and `moral_quality()`, and decide whether the new type needs a new consistency check.

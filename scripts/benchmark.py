@@ -1,0 +1,616 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Measure the current engine with reproducible, machine-readable results.
+
+This is a development tool, not a CI gate. It reports the median of a stated
+number of repetitions, records the interpreter and machine, and keeps three
+memory measurements distinct:
+
+- net retained traced bytes (``tracemalloc`` current after minus before);
+- peak traced bytes (``tracemalloc`` peak);
+- net allocated blocks (``sys.getallocatedblocks`` after minus before).
+
+The standard library does not expose total allocation volume directly, so this
+tool does not claim to measure it. The synthetic conversion workloads are
+microbenchmarks of the planned assessment representation; they are labeled as
+synthetic and are not part of the engine.
+
+Run from a checkout::
+
+	python3 -m scripts.benchmark
+	python3 -m scripts.benchmark --json research/benchmarks/baseline.json
+	python3 -m scripts.benchmark --compare research/benchmarks/baseline.json
+
+The committed baseline is machine-specific. Use it to compare a later run on
+the same machine, not to promise equal timings elsewhere.
+"""
+
+import argparse
+import gc
+import json
+import os
+import platform
+import statistics
+import subprocess
+import sys
+import time
+import tracemalloc
+from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Optional, Sequence
+
+from morals import (
+	BatchItem,
+	Consequences,
+	CooperativeOutcome,
+	MoralContext,
+	MoralEngine,
+	MoralEngineRunner,
+	__version__,
+	build_batch_document,
+	build_case_schema,
+	build_comparison_document,
+	build_sweep_document,
+	load_bundled_case,
+	sweepable_leaf_paths,
+	validate_case,
+)
+from morals.data.catalog import PUBLIC_CASES
+from morals.philosophy.traditions import (
+	AristotelianEngine,
+	ContractualistEngine,
+	EthicsOfCareEngine,
+	KantianEngine,
+	NietzscheanEngine,
+	RawlsianEngine,
+	RossianEngine,
+	UtilitarianEngine,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+BENCHMARK_SCHEMA_VERSION = "1"
+
+# Cases chosen to exercise collection-heavy and branch-sensitive rules.
+REPRESENTATIVE_CASES = (
+	"trolley_switch",
+	"trolley_fat_man",
+	"tell_a_lie",
+	"charitable_donation",
+	"library_shift",
+	"mass_surveillance",
+	"pork_modern",
+	"cook_warned",
+)
+
+ENGINE_CASES = {
+	"Kantian": "trolley_switch",
+	"Utilitarian": "trolley_switch",
+	"Aristotelian": "charitable_donation",
+	"Contractualist": "tell_a_lie",
+	"Rossian": "tell_a_lie",
+	"Nietzschean": "mass_surveillance",
+	"Ethics of Care": "library_shift",
+	"Rawlsian": "mass_surveillance",
+}
+
+ENGINES = (
+	("Kantian", KantianEngine()),
+	("Utilitarian", UtilitarianEngine()),
+	("Aristotelian", AristotelianEngine()),
+	("Contractualist", ContractualistEngine()),
+	("Rossian", RossianEngine()),
+	("Nietzschean", NietzscheanEngine()),
+	("Ethics of Care", EthicsOfCareEngine()),
+	("Rawlsian", RawlsianEngine()),
+)
+
+
+@dataclass(frozen=True)
+class Timing:
+	"""One median wall-clock measurement."""
+
+	name: str
+	median_ns: float
+	min_ns: float
+	max_ns: float
+	stdev_ns: float
+	repetitions: int
+	iterations: int
+	synthetic: bool = False
+	detail: str = ""
+
+
+@dataclass(frozen=True)
+class Memory:
+	"""Three distinct memory measurements for one workload."""
+
+	name: str
+	net_retained_bytes: int
+	peak_traced_bytes: int
+	net_allocated_blocks: int
+	synthetic: bool = False
+
+
+@dataclass(frozen=True)
+class SyntheticAssessment:
+	"""A local stand-in for the planned Assessment representation."""
+
+	kind: str
+	value: int
+
+
+def _git(*args: str) -> Optional[str]:
+	"""Return a git command's output, or None when git is unavailable."""
+	try:
+		completed = subprocess.run(
+			["git", *args],
+			cwd=ROOT,
+			capture_output=True,
+			text=True,
+			check=True,
+		)
+	except (OSError, subprocess.CalledProcessError):
+		return None
+	return completed.stdout.strip()
+
+
+def environment() -> dict[str, Any]:
+	"""Record the interpreter, machine, package, and repository identity."""
+	return {
+		"python_version": platform.python_version(),
+		"python_build": list(platform.python_build()),
+		"python_implementation": platform.python_implementation(),
+		"platform": platform.platform(),
+		"machine": platform.machine(),
+		"processor": platform.processor(),
+		"cpu_count": os.cpu_count(),
+		"package_version": __version__,
+		"repository_revision": _git("rev-parse", "HEAD"),
+		"repository_dirty": bool(_git("status", "--porcelain")),
+		"timestamp_utc": datetime.now(timezone.utc).isoformat(),
+		"measurement_method": (
+			"median wall-clock over repetitions; tracemalloc net and peak bytes; "
+			"sys.getallocatedblocks net blocks; total allocation volume not measured"
+		),
+	}
+
+
+def measure(
+	name: str,
+	function: Callable[[], object],
+	repetitions: int,
+	iterations: int = 1,
+	synthetic: bool = False,
+	detail: str = "",
+) -> Timing:
+	"""Run a workload and return the median per-iteration wall-clock time."""
+	if repetitions < 1:
+		raise ValueError("repetitions must be at least 1")
+	if iterations < 1:
+		raise ValueError("iterations must be at least 1")
+
+	function()  # Warm up imports, caches, and allocator state.
+	samples: list[float] = []
+	for _ in range(repetitions):
+		start = time.perf_counter_ns()
+		for _ in range(iterations):
+			function()
+		elapsed = time.perf_counter_ns() - start
+		samples.append(elapsed / iterations)
+
+	median = statistics.median(samples)
+	return Timing(
+		name=name,
+		median_ns=median,
+		min_ns=min(samples),
+		max_ns=max(samples),
+		stdev_ns=statistics.stdev(samples) if len(samples) > 1 else 0.0,
+		repetitions=repetitions,
+		iterations=iterations,
+		synthetic=synthetic,
+		detail=detail,
+	)
+
+
+def measure_memory(
+	name: str,
+	function: Callable[[], object],
+	synthetic: bool = False,
+) -> Memory:
+	"""Measure net retained bytes, peak bytes, and net allocated blocks."""
+	gc.collect()
+	before_blocks = sys.getallocatedblocks()
+	first_result = function()
+	after_blocks = sys.getallocatedblocks()
+	# Keep the result alive through the block measurement.
+	_ = first_result
+
+	tracemalloc.start()
+	try:
+		gc.collect()
+		before_bytes, _ = tracemalloc.get_traced_memory()
+		tracemalloc.reset_peak()
+		second_result = function()
+		current_bytes, peak_bytes = tracemalloc.get_traced_memory()
+		_ = second_result
+	finally:
+		tracemalloc.stop()
+
+	return Memory(
+		name=name,
+		net_retained_bytes=current_bytes - before_bytes,
+		peak_traced_bytes=peak_bytes,
+		net_allocated_blocks=after_blocks - before_blocks,
+		synthetic=synthetic,
+	)
+
+
+def _engine_workload(engine: MoralEngine, context: MoralContext, name: str) -> Callable[[], object]:
+	"""Return a zero-argument engine evaluation for the timing harness."""
+
+	def run() -> object:
+		return engine.evaluate(name, context)
+
+	return run
+
+
+def _profile_workload(context: MoralContext, name: str) -> Callable[[], object]:
+	"""Return a zero-argument fresh-runner profile evaluation."""
+
+	def run() -> object:
+		return MoralEngineRunner().run_engines(name, context)
+
+	return run
+
+
+def _synthetic_assessments(count: int = 18) -> list[SyntheticAssessment]:
+	return [SyntheticAssessment("EXACT", index) for index in range(count)]
+
+
+def _synthetic_one_conversion() -> list[SyntheticAssessment]:
+	return _synthetic_assessments()
+
+
+def _synthetic_eight_conversions() -> None:
+	for _ in range(8):
+		_synthetic_assessments()
+
+
+def _contexts() -> dict[str, MoralContext]:
+	return {name: load_bundled_case(name) for name in REPRESENTATIVE_CASES}
+
+
+def _timings(repetitions: int) -> list[Timing]:
+	contexts = _contexts()
+	primary = contexts["trolley_switch"]
+	primary_dict = primary.to_dict()
+	serialized = json.dumps(primary_dict)
+	loaded = json.loads(serialized)
+	comparison_right = contexts["trolley_fat_man"]
+	batch_items: list[BatchItem] = [
+		{"label": name, "source": name, "context": load_bundled_case(name)} for name in PUBLIC_CASES
+	]
+	sweep_values = list(range(-20, 21))
+
+	timings: list[Timing] = [
+		measure("context:empty", lambda: MoralContext(), repetitions, 1000),
+		measure("context:load_case", lambda: load_bundled_case("trolley_switch"), repetitions, 100),
+		measure("context:to_dict", primary.to_dict, repetitions, 1000),
+		measure(
+			"context:from_dict",
+			lambda: MoralContext.from_dict(primary_dict),
+			repetitions,
+			500,
+		),
+		measure("validation:validate_case", lambda: validate_case(primary_dict), repetitions, 50),
+		measure("schema:build_case_schema", build_case_schema, repetitions, 50),
+		measure("schema:sweepable_leaf_paths", sweepable_leaf_paths, repetitions, 50),
+		measure("json:dumps", lambda: json.dumps(primary_dict), repetitions, 500),
+		measure("json:loads", lambda: json.loads(serialized), repetitions, 500),
+		measure(
+			"json:from_loaded_dict",
+			lambda: MoralContext.from_dict(loaded),
+			repetitions,
+			500,
+		),
+		measure(
+			"json:full_round_trip",
+			lambda: MoralContext.from_dict(json.loads(json.dumps(primary_dict))),
+			repetitions,
+			500,
+		),
+	]
+
+	for engine_name, engine in ENGINES:
+		case_name = ENGINE_CASES[engine_name]
+		context = contexts[case_name]
+		timings.append(
+			measure(
+				f"engine:{engine_name}",
+				_engine_workload(engine, context, case_name),
+				repetitions,
+				1000,
+			)
+		)
+
+	for case_name in REPRESENTATIVE_CASES:
+		context = contexts[case_name]
+		timings.append(
+			measure(
+				f"profile:fresh_runner:{case_name}",
+				_profile_workload(context, case_name),
+				repetitions,
+				100,
+			)
+		)
+
+	reused = MoralEngineRunner()
+	# This context triggers the Utilitarian-Rawlsian tension, so the reused
+	# runner's consistency log grows unless it is cleared.
+	cleared_context = MoralContext(
+		action_description="Took a private benefit while eroding public trust.",
+		consequences=Consequences(net_flourishing=10, net_utility=10),
+		cooperative_outcome=CooperativeOutcome(stable=True, societal_trust_change=-1),
+	)
+
+	def reused_cleared() -> object:
+		reused.consistency_log.clear()
+		return reused.run_engines("log_probe", cleared_context)
+
+	cleared = measure(
+		"profile:reused_runner:log_cleared",
+		reused_cleared,
+		repetitions,
+		100,
+	)
+	timings.append(
+		replace(
+			cleared,
+			detail=f"log entries after measurement: {len(reused.consistency_log)}",
+		)
+	)
+	accumulating = measure(
+		"profile:reused_runner:log_accumulating",
+		lambda: reused.run_engines("log_probe", cleared_context),
+		repetitions,
+		100,
+	)
+	timings.append(
+		replace(
+			accumulating,
+			detail=f"log entries after measurement: {len(reused.consistency_log)}",
+		)
+	)
+
+	timings.extend(
+		[
+			measure(
+				"analysis:comparison",
+				lambda: build_comparison_document("left", primary, "right", comparison_right),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
+				"analysis:sweep_41_points",
+				lambda: build_sweep_document(
+					"trolley_switch",
+					primary,
+					"consequences.net_utility",
+					sweep_values,
+				),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
+				"analysis:batch_14_public_cases",
+				lambda: build_batch_document(batch_items),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
+				"synthetic:one_conversion_18_assessments",
+				_synthetic_one_conversion,
+				repetitions,
+				200,
+				synthetic=True,
+			),
+			measure(
+				"synthetic:eight_conversions_18_assessments",
+				_synthetic_eight_conversions,
+				repetitions,
+				50,
+				synthetic=True,
+			),
+		]
+	)
+	return timings
+
+
+def _memory() -> list[Memory]:
+	context = load_bundled_case("trolley_switch")
+	return [
+		measure_memory(
+			"profile:one_full_run",
+			lambda: MoralEngineRunner().run_engines("trolley_switch", context),
+		),
+		measure_memory(
+			"synthetic:one_conversion_18_assessments",
+			_synthetic_one_conversion,
+			synthetic=True,
+		),
+		measure_memory(
+			"synthetic:eight_conversions_18_assessments",
+			_synthetic_eight_conversions,
+			synthetic=True,
+		),
+	]
+
+
+def _future_workloads() -> list[dict[str, str]]:
+	"""Name the architectural workloads this prerequisite cannot measure yet."""
+	return [
+		{
+			"name": "premise_view_construction",
+			"status": "not_available",
+			"reason": "Typed premise views arrive in 0.6 milestone 2.",
+		},
+		{
+			"name": "assessment_document_validation",
+			"status": "not_available",
+			"reason": "The assessment document arrives in 0.6 milestone 1.",
+		},
+		{
+			"name": "native_assessed_case_evaluation",
+			"status": "not_available",
+			"reason": "Native evaluation arrives in 0.6 milestone 3.",
+		},
+		{
+			"name": "requirement_discovery_and_composition",
+			"status": "not_available",
+			"reason": "Engine contracts arrive in 0.6 milestone 1.",
+		},
+		{
+			"name": "selected_profile_execution",
+			"status": "not_available",
+			"reason": "Selected profiles arrive in 0.6 milestone 3.",
+		},
+	]
+
+
+def build_document(repetitions: int) -> dict[str, Any]:
+	"""Build the complete machine-readable benchmark document."""
+	return {
+		"schema_version": BENCHMARK_SCHEMA_VERSION,
+		"kind": "benchmark-baseline",
+		"environment": environment(),
+		"parameters": {
+			"repetitions": repetitions,
+			"timing": "median per-iteration wall-clock",
+			"memory": "net retained traced bytes, peak traced bytes, net allocated blocks",
+		},
+		"timings": [asdict(timing) for timing in _timings(repetitions)],
+		"memory": [asdict(memory) for memory in _memory()],
+		"future_workloads": _future_workloads(),
+	}
+
+
+def _print_environment(document: dict[str, Any]) -> None:
+	environment_data = document["environment"]
+	print("Environment")
+	print("-" * 78)
+	for key, value in environment_data.items():
+		print(f"{key:28s} {value}")
+	print()
+
+
+def _print_timings(document: dict[str, Any], baseline: Optional[dict[str, Any]]) -> None:
+	baseline_medians: dict[str, float] = {}
+	if baseline is not None:
+		for timing in baseline.get("timings", []):
+			baseline_medians[timing["name"]] = timing["median_ns"]
+
+	print("Timings (median per operation)")
+	print("-" * 78)
+	header = f"{'workload':48s} {'median':>10s} {'stdev':>10s}"
+	if baseline is not None:
+		header += f" {'ratio':>8s}"
+	print(header)
+	for timing in document["timings"]:
+		line = (
+			f"{timing['name']:48s} "
+			f"{timing['median_ns'] / 1000:10.2f} "
+			f"{timing['stdev_ns'] / 1000:10.2f}"
+		)
+		if baseline is not None:
+			previous = baseline_medians.get(timing["name"])
+			if previous:
+				line += f" {timing['median_ns'] / previous:8.2f}"
+			else:
+				line += f" {'-':>8s}"
+		if timing.get("synthetic"):
+			line += "  (synthetic)"
+		print(line)
+		if timing.get("detail"):
+			print(f"    {timing['detail']}")
+	print("Times are microseconds per operation.\n")
+
+
+def _print_memory(document: dict[str, Any]) -> None:
+	print("Memory (distinct measurements, not total allocation volume)")
+	print("-" * 78)
+	print(f"{'workload':48s} {'net_bytes':>10s} {'peak_bytes':>11s} {'net_blocks':>11s}")
+	for memory in document["memory"]:
+		line = (
+			f"{memory['name']:48s} "
+			f"{memory['net_retained_bytes']:10d} "
+			f"{memory['peak_traced_bytes']:11d} "
+			f"{memory['net_allocated_blocks']:11d}"
+		)
+		if memory.get("synthetic"):
+			line += "  (synthetic)"
+		print(line)
+	print()
+
+
+def _print_future_workloads(document: dict[str, Any]) -> None:
+	print("Future architectural workloads (not measured in this baseline)")
+	print("-" * 78)
+	for workload in document["future_workloads"]:
+		print(f"{workload['name']}: {workload['reason']}")
+	print()
+
+
+def _write_json(document: dict[str, Any], path: Path) -> None:
+	path.parent.mkdir(parents=True, exist_ok=True)
+	path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+
+
+def _load_baseline(path: Path) -> dict[str, Any]:
+	data = json.loads(path.read_text(encoding="utf-8"))
+	if not isinstance(data, dict):
+		raise ValueError(f"{path} does not contain a benchmark document")
+	return data
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+	parser = argparse.ArgumentParser(
+		prog="python3 -m scripts.benchmark",
+		description="Measure the engine and write a reproducible benchmark baseline.",
+	)
+	parser.add_argument(
+		"--repeats",
+		type=int,
+		default=7,
+		help="Number of timing repetitions (default: 7).",
+	)
+	parser.add_argument(
+		"--json",
+		metavar="PATH",
+		help="Write the machine-readable document to PATH.",
+	)
+	parser.add_argument(
+		"--compare",
+		metavar="PATH",
+		help="Compare this run with a previously saved benchmark document.",
+	)
+	args = parser.parse_args(argv)
+	if args.repeats < 1:
+		parser.error("--repeats must be at least 1")
+
+	baseline = _load_baseline(Path(args.compare)) if args.compare else None
+	document = build_document(args.repeats)
+	_print_environment(document)
+	_print_timings(document, baseline)
+	_print_memory(document)
+	_print_future_workloads(document)
+	if args.json:
+		_write_json(document, Path(args.json))
+		print(f"Wrote {args.json}")
+	return 0
+
+
+if __name__ == "__main__":
+	raise SystemExit(main())

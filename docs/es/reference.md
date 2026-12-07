@@ -616,11 +616,11 @@ Para agregar un caso a la demostración, sigue el patrón de `morals/cli/demo.py
 | `python3 -m scripts.replay_audit <file>` | Reproduce un registro de auditoría guardado y compara veredictos, decisión, versión del paquete, revisión del código fuente del motor y versión de la política. Sale con código 0 solo cuando los cinco coinciden. |
 | `morals/data/catalog.py` | No es un comando; el módulo contiene las tuplas explícitas `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES` y `PUBLIC_HOMEPAGE_CASES`. `scripts/case_catalog.py` las reexporta para importaciones antiguas. |
 
-CI ejecuta pytest y `generate_docs --check` en Python 3.9, 3.12 y 3.13. El lint es solo local; `scripts.check` es la puerta local.
+CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3.15, con una verificación experimental no bloqueante en Python 3.16. El lint es solo local; `scripts.check` es la puerta local.
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). El paquete es compatible con Python 3.9 y posteriores y no tiene dependencias en tiempo de ejecución.
+Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). La versión publicada 0.5.0 es compatible con Python 3.9 y posteriores; la próxima versión requiere Python 3.11 o posterior. El motor no tiene dependencias en tiempo de ejecución.
 
 ```sh
 python3 -m pip install objective-morality

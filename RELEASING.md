@@ -254,7 +254,7 @@ python3 -m venv "/tmp/om sdist venv"
 "/tmp/om sdist venv/bin/morals" --help
 ```
 
-The release workflow repeats this on Python 3.9 and 3.13 against the **same** artifacts it
+The release workflow repeats this on Python 3.11 and 3.15 against the **same** artifacts it
 built, so the runtime compatibility promise is tested without rebuilding.
 
 ### 4. Tag the approved commit
@@ -280,7 +280,7 @@ A tag push triggers `.github/workflows/release.yml`:
    builds the wheel and sdist once, runs `twine check` and `scripts.check_release`, writes
    `SHA256SUMS` and the changelog release notes, and uploads the artifacts. `contents: read`
    only.
-2. **runtime-check** — installs the same wheel and sdist on Python 3.9 and 3.13 in clean
+2. **runtime-check** — installs the same wheel and sdist on Python 3.11 and 3.15 in clean
    environments and exercises all eleven subcommands.
 3. **attest** — creates SLSA build provenance for the verified artifacts. It does not run
    for pull requests.
@@ -462,8 +462,8 @@ record.
   provenance, not a byte-for-byte reproducible build; reproducibility has not been tested
   and is not claimed.
 - **No default runtime dependencies.** `scripts/check_release.py` parses every
-  `Requires-Dist` entry as a PEP 508 requirement and evaluates its marker for Python 3.9
-  through 3.13 on Linux, macOS, and Windows. Any dependency that applies without an extra
+  `Requires-Dist` entry as a PEP 508 requirement and evaluates its marker for Python 3.11
+  through 3.15 on Linux, macOS, and Windows. Any dependency that applies without an extra
   is a release failure; extras are permitted.
 - **Checksums are released separately.** `SHA256SUMS` lives in `release-meta/`, never in the
   `dist/` directory submitted to an index, because the index accepts only distributions.

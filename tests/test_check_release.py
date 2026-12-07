@@ -23,7 +23,7 @@ def _metadata(requires_dist: tuple[str, ...] = ()) -> str:
 		"Metadata-Version: 2.4",
 		"Name: objective-morality",
 		f"Version: {VERSION}",
-		"Requires-Python: >=3.9",
+		"Requires-Python: >=3.11",
 		"License-Expression: MIT",
 	]
 	for requirement in requires_dist:
@@ -109,7 +109,7 @@ def test_an_extra_or_an_independently_satisfied_marker_is_mandatory(tmp_path: Pa
 	# The second alternative holds in a default install even without the extra.
 	wheel = _write_wheel(
 		tmp_path,
-		requires_dist=('demo-dep>=1; extra == "dev" or python_version >= "3.9"',),
+		requires_dist=('demo-dep>=1; extra == "dev" or python_version >= "3.11"',),
 	)
 	assert any(
 		"runtime dependency required by default" in problem
@@ -120,7 +120,7 @@ def test_an_extra_or_an_independently_satisfied_marker_is_mandatory(tmp_path: Pa
 def test_an_extra_and_a_python_version_marker_is_optional(tmp_path: Path) -> None:
 	wheel = _write_wheel(
 		tmp_path,
-		requires_dist=('demo-dep>=1; extra == "dev" and python_version >= "3.9"',),
+		requires_dist=('demo-dep>=1; extra == "dev" and python_version >= "3.11"',),
 	)
 	assert check_release.check_wheel(wheel, VERSION) == []
 
@@ -140,7 +140,7 @@ def test_a_python_version_marker_on_an_older_supported_version_is_mandatory(
 	# the interpreter running the check.
 	wheel = _write_wheel(
 		tmp_path,
-		requires_dist=('demo-dep>=1; python_version < "3.10"',),
+		requires_dist=('demo-dep>=1; python_version < "3.12"',),
 	)
 	assert any(
 		"runtime dependency required by default" in problem

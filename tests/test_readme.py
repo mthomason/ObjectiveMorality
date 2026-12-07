@@ -60,6 +60,6 @@ def test_readme_states_authorship_and_license_history() -> None:
 
 def test_readme_has_badges() -> None:
 	assert "img.shields.io/badge/license-MIT" in README
-	assert "img.shields.io/badge/python-3.9" in README
+	assert "img.shields.io/badge/python-3.11" in README
 	assert "actions/workflows/docs-build.yml/badge.svg" in README
 	assert "actions/workflows/tests.yml/badge.svg" in README

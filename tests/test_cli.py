@@ -577,5 +577,6 @@ def test_an_integer_literal_too_large_is_a_parse_error() -> None:
 	if hasattr(sys, "get_int_max_str_digits"):
 		assert "number is too large" in error["error"]
 	else:
-		# Python 3.9 parses arbitrarily large integers, so validation rejects it.
+		# Python parses arbitrarily large integers, so validation rejects the
+		# value when it cannot be evaluated.
 		assert error["error"] == "The case is not valid."

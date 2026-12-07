@@ -7,7 +7,7 @@ name = "objective-morality"
 version = "0.5.0"
 description = "A deterministic, inspectable ethics engine for AI agents and philosophy students."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Michael Thomason" }]
@@ -17,11 +17,11 @@ classifiers = [
 	"Intended Audience :: Developers",
 	"Intended Audience :: Education",
 	"Programming Language :: Python :: 3",
-	"Programming Language :: Python :: 3.9",
-	"Programming Language :: Python :: 3.10",
 	"Programming Language :: Python :: 3.11",
 	"Programming Language :: Python :: 3.12",
 	"Programming Language :: Python :: 3.13",
+	"Programming Language :: Python :: 3.14",
+	"Programming Language :: Python :: 3.15",
 	"Topic :: Education",
 	"Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
@@ -50,7 +50,7 @@ morals = ["py.typed", "data/cases/*.json"]
 testpaths = ["tests"]
 
 [tool.ruff]
-target-version = "py39"
+target-version = "py311"
 line-length = 100
 exclude = [
 	".git",
@@ -61,6 +61,8 @@ exclude = [
 	"docs/_site",
 	"docs/.jekyll-cache",
 	"docs/.sass-cache",
+	# Long-form design record with illustrative, non-executable snippets.
+	"docs/design/premise-architecture.md",
 ]
 
 [tool.ruff.lint]
@@ -70,7 +72,7 @@ select = ["E4", "E7", "E9", "F", "I"]
 indent-style = "tab"
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.11"
 files = ["morals", "scripts", "tests", "docs/assets/examples"]
 strict = true
 warn_unused_ignores = true
@@ -80,8 +82,8 @@ exclude = ["venv", "docs/_site"]
 module = ["pytest", "_pytest", "pytest.*", "_pytest.*"]
 follow_imports = "skip"
 
-# The installed packaging source uses syntax newer than the 3.9 target mypy is
-# configured with. Use its runtime behavior without analyzing its source.
+# The installed packaging source may use syntax newer than the 3.11 target mypy
+# is configured with. Use its runtime behavior without analyzing its source.
 [[tool.mypy.overrides]]
 module = ["packaging", "packaging.*"]
 follow_imports = "skip"

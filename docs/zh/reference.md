@@ -616,11 +616,11 @@ CLI 验证器（`validate_case`）有意比 Python API 更严格：它拒绝未�
 | `python3 -m scripts.replay_audit <file>` | 重放保存的审计记录，并比较判断、决策、包版本、引擎源代码修订和策略版本。仅当五项全部匹配时才以 0 退出。 |
 | `morals/data/catalog.py` | 不是命令；该模块保存明确的 `BUNDLED_CASES`、`PUBLIC_GALLERY_CASES` 和 `PUBLIC_HOMEPAGE_CASES` 元组。`scripts/case_catalog.py` 为旧导入重新导出它们。 |
 
-CI 在 Python 3.9、3.12 和 3.13 上运行 pytest 和 `generate_docs --check`。Lint 仅在本地运行；`scripts.check` 是本地关卡。
+CI 在 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 pytest 和 `generate_docs --check`，并以非阻塞方式实验性地验证 Python 3.16。Lint 仅在本地运行；`scripts.check` 是本地关卡。
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。该包支持 Python 3.9 及更高版本，且没有运行时依赖。
+Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。已发布的 0.5.0 支持 Python 3.9 及更高版本；下一个版本要求 Python 3.11 或更高版本。引擎没有运行时依赖。
 
 ```sh
 python3 -m pip install objective-morality
