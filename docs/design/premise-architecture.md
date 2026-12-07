@@ -955,6 +955,7 @@ class ProfileResult:
 	label: str          # case.label
 	action: str         # the text supplied to the engines
 	profile: ProfileContract
+	registrations: tuple[EngineRegistration, ...]
 	decisions: tuple[EngineDecision, ...]
 	consistency_notes: tuple[ConsistencyNote, ...]
 	consistency_scope: ConsistencyScope
