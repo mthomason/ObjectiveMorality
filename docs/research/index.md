@@ -66,22 +66,35 @@ This area is being written incrementally. The current state is tracked here so a
 session can resume without re-deriving it. Anything marked **preliminary** is a working
 conclusion that has not yet survived critical review; anything marked **established** has.
 
-- **Bibliography** — seeded from the local research library inventory; bibliographic
-  details (editions, translators, page numbers) are being verified against authoritative
-  sources. *In progress.*
-- **Prior art** — the eight external repositories have been inventoried (URLs and inspected
-  commit SHAs recorded); per-project analysis is *in progress*.
-- **Traditions** — audits are *in progress*.
+- **Bibliography** — written. Inspection status, verified repository revisions, and the
+  library's known gaps are recorded. *Complete for this pass.*
+- **Prior art** — all eight external repositories analyzed, with pinned SHAs, licenses, and the
+  demonstrated-versus-claimed distinction. *Complete for this pass.*
+- **Traditions** — all eight engines audited against the primary texts and the code. *Complete
+  for this pass.*
 - **Engine experiments** — probes of truncation, non-monotonicity, proxy premises, and the
   master/slave core mapping are recorded against revision `46bc6bff…`. *Observed behavior
-  established; significance pending critical review.*
-- **Methodology** — *in progress.*
-- **Limitations** — the register will be written after the prior-art and tradition work
-  converges. *Not started.*
+  established; significance is under independent critical review.*
+- **Methodology** — written. *Complete for this pass.*
+- **Limitations** — the prioritized register is written. *Complete for this pass.*
+
+### Independent review
+
+An external critical-review pass is challenging the consequential findings and verifying
+citations before this is considered settled. Items marked **preliminary** should be read as
+this workstream's judgment, not settled scholarship.
 
 ### Remaining questions
 
-To be filled in as the work proceeds. See each page for its own open questions.
+Each tradition audit ends with its own open questions; the highest-value ones are:
+
+- Which of the eight engines are defensibly described by the tradition's name, and which should
+  be relabeled a heuristic until a more faithful model exists?
+- Should the shared `GOOD`/`BAD`/`NEUTRAL` scale separate "permitted" from "good"?
+- Can the numerical artifacts be fixed without changing any recorded verdict, or is that an
+  intentional behavior change?
+- Which missing capabilities (maxims, distributions, causal structure, credences) are worth the
+  representational cost, and in what order?
 
 ---
 

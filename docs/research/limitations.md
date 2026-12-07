@@ -1,20 +1,169 @@
 ---
 layout: landing
-title: Limitations
-description: "The prioritized register of what the research found wrong, simplified, or missing in Objective Morality, and what to do about it."
+title: Limitations and register
+description: "The prioritized register of what the research found wrong, simplified, or missing in Objective Morality, with evidence and a recommended response."
 permalink: /research/limitations/
 untranslated: true
 ---
 
 # Limitations and register
 
-This page is the output of the research workstream: a prioritized register that separates
-philosophical inaccuracies from deliberate simplifications from numerical defects from
-missing capabilities, and pairs each with a reproducible counterexample or a validation
-strategy where one exists.
+This is the synthesis of the research workstream: what the eight engines actually compute, where
+that diverges from the traditions they name, which limits are deliberate simplifications and
+which are defects, and what to do next.
 
-## Status
+Two labels are used throughout.
 
-*Not yet written.* The register is written after the [prior art](/research/prior-art/) and
-[traditions](/research/traditions/) audits converge, so that findings are synthesized rather
-than asserted. A precise checkpoint will replace this notice as the work proceeds.
+- **Established** — a fact about the code, reproducible, and not contested.
+- **Preliminary** — an interpretive judgment of this research, not yet independently reviewed.
+
+Every software claim links to a reproducible probe in [Engine experiments](/research/experiments/)
+or to the engine source. Every philosophical claim links to a [tradition audit](/research/traditions/)
+that records its sources and library gaps.
+
+## 1. The central architectural finding
+
+**Established.** The engines are deterministic classifiers of pre-encoded premises, not reasoners
+over an action. `MoralContext` carries the moral facts already decided — `universalized_result`
+(two booleans), `consequences` (integers), `cooperative_outcome`, `trust_impact`, `agent`, and
+`duty_assessment` — and each engine maps those facts to a verdict. The action text is read only
+for keyword matching in the Ethics of Care engine. An empty `MoralContext()` yields four core
+`GOOD` verdicts and no `BAD`, because absence of an adverse premise is read as positive
+(Experiments, Finding 1).
+
+**Consequence.** "The engine says X" means "given these premises, this classifier returns X." The
+hard philosophical work — deciding universalisability, measuring utility, weighing duties,
+judging character — happens in whatever fills the context, and the engine does not check it. This
+is defensible as a comparison-and-teaching architecture. It is not a claim that the engine
+performs the tradition's reasoning, and the documentation must say so plainly.
+
+## 2. Philosophical inaccuracies and category errors
+
+These are the findings most likely to mislead a reader who takes an engine's verdict as the
+tradition's view. Each is a **preliminary** judgment resting on established code facts.
+
+| Engine | The gap | Evidence |
+| --- | --- | --- |
+| Rawlsian | A sign test on `societal_trust_change`; no veil, two principles, or difference principle; the 1958 subject is institutions, but the engine judges one action | [Rawlsian audit](/research/traditions/rawlsian/) |
+| Contractualist | Reads `breach` or the sign of trust; no principles, reasonable rejection, or standing to object; the docstring conflates Scanlon with a veil of ignorance | [Contractualist audit](/research/traditions/contractualist/) |
+| Nietzschean | `MASTER_BAD` is unreachable and no master verdict occurs on the 14 public cases; a neutral action is "Slave Good"; `to_core` maps both master-good and slave-good to `GOOD` | [Nietzschean audit](/research/traditions/nietzschean/) |
+| Rossian | A fixed additive score with a rigid hierarchy where Ross denies general rules; treats duties as commensurable when Ross gives no arithmetic | [Rossian audit](/research/traditions/rossian/) |
+| Kantian | Does not compute universalisation; applies an OR of two case-supplied booleans; perfect and imperfect duty collapse; the humanity and autonomy formulas are absent | [Kantian audit](/research/traditions/kantian/) |
+| Utilitarian | A single-action sign test; no measurement, aggregation over persons, or comparison of alternatives; `individual_impact` is unread | [Utilitarian audit](/research/traditions/utilitarian/) |
+| Aristotelian | Labels an occasion, not character; the zero-flourishing branch ignores the virtue and vice lists; the test suite asserts `VIRTUOUS` for an action described as exploiting a close relationship | [Aristotelian audit](/research/traditions/aristotelian/) |
+| Ethics of Care | A cardinal weight table is in tension with a tradition that resists reducing relationships to numbers; the direction of care is unrepresented | [Ethics of Care audit](/research/traditions/ethics-of-care/) |
+
+**Cross-cutting (established mapping, preliminary significance):** every tradition's
+"permissible"/"just"/"permissible" verdict maps to core `GOOD` (`values.py`). A merely permitted
+act is therefore indistinguishable from a good or obligatory one in the comparison table
+(Experiments, Finding 7). This flattens the very disagreements the engine is meant to surface.
+
+## 3. Numerical and algorithmic defects
+
+These are reproducible and are implementation artifacts, not philosophy.
+
+- **Ethics of Care truncation (established).** `_evaluate_relationship_impact` returns
+  `int(score)` and compares to `> 1` / `< -1`, so a net-positive relational impact below 2 is
+  read as neutral. Nurturing a friendship, sibling bond, or marriage is `NEUTRAL`
+  (Experiments, Finding 2). Weakening a friendship is also `NEUTRAL`.
+- **Rossian non-monotonicity and the empty dilemma (established).** Adding an upheld duty can
+  turn `IMPERMISSIBLE` into `CONFLICTING`, because the difference shrinks and the threshold
+  grows; an empty duty assessment is `CONFLICTING` rather than "no information"
+  (Experiments, Finding 3). Five of the fourteen public cases are `CONFLICTING`.
+- **Utilitarian truncation and fallback (established).** `int(net_utility * factor)` truncates
+  toward zero and falls back to `net_flourishing` at exactly zero. On `trolley_switch`,
+  `net_utility = -2` is `IMPERMISSIBLE` but `-1` is `PERMISSIBLE` — a worse outcome is permitted
+  more than a better one (Experiments, Finding 4).
+- **Weight truncation across the time horizon (established).** Rosssian and `effective_utility`
+  truncate `int(weight * modifier)`, losing up to 0.9 and making the horizon a coarse switch.
+
+**Recommended response (not done in this workstream):** state exact arithmetic or documented
+ordinal comparisons instead of `int()` truncation; add monotonicity tests; separate "insufficient
+premises" from "genuine conflict." Any verdict change is an intentional behavior change requiring
+a fixture update, a new test, and a MINOR release increment.
+
+## 4. Deliberate simplifications that need clearer documentation
+
+The reference already names several proxies; they deserve to be visible at the verdict, not only
+in a limitations section.
+
+- **Proxies (established).** Trust change stands in for Rawlsian justice; flourishing and
+  stability for Aristotelian character; power expression and flourishing for Nietzschean
+  life-affirmation.
+- **Premise-driven design (established).** The engine classifies; the caller reasons. This should
+  be the first sentence of any "what the engine does" claim.
+- **Single-action, non-comparative (established).** Utilitarian, Rossian, and Rawlsian judge one
+  action in isolation; utilitarianism and Rawlsian justice are comparative or institutional.
+
+## 5. Missing representational capabilities
+
+Grouped by what a more faithful model would need. None requires changing the engine in this
+workstream; each is a candidate for future design.
+
+- **Kantian:** a maxim type, a willing predicate, an effectiveness condition, a universalisation
+  relation, and separate perfect/imperfect duties. The automated-Kantian-Ethics formalisation
+  shows the shape and the cost.
+- **Utilitarian:** alternatives to compare, person-level aggregation, and a stated value theory.
+- **Rawlsian:** a distribution and a worst-off position, plus an institutional mode.
+- **Rossian:** degrees of duty, closeness, and promise seriousness; ordinal or partial-order
+  comparison; an admissible-act set.
+- **Nietzschean:** reactive psychology (ressentiment), self-reverence, and a perspective-indexed
+  output rather than a single grade.
+- **Ethics of Care:** a directed relation (who cares for whom), an explicit need, and
+  responsiveness rather than outcome.
+- **Cross-cutting:** causal structure and responsibility; credences and moral uncertainty;
+  permission versus obligation versus moral worth.
+
+## 6. What prior art offers
+
+- **Formal verification** (LogiKEy, automated Kantian ethics): machine-checked runner invariants
+  and proof-carrying audits are concept-reusable; the code is largely unlicensed, so cite and
+  reimplement, do not copy.
+- **Causal agency and explanation** (HERA): richer causal models and explanation machinery; its
+  probabilistic proposal is unimplemented even upstream.
+- **Reproducible generation and consistency probes** (switchyard): a seedable generator and a
+  reframing-and-noise-floor method are directly useful for testing our cases.
+- **Moral uncertainty** (deliberatio): expected choice-worthiness is a policy layer, not a core
+  engine change, and it needs the intertheoretic scale our runner deliberately avoids.
+- **Benchmark methodology** (ETHICS): a foil, not a test we can pass; passing it is not being
+  ethical.
+
+## 7. Additional traditions and research opportunities
+
+Adding more traditions (Divine Command, Existentialist, Buddhist) is on the roadmap. The research
+suggests a sequencerather than a veto: adding traditions before documenting the current reading
+and its gaps multiplies the same category errors. The higher-value next steps are the ones below.
+
+## 8. Library gaps and unresolved questions
+
+See the [Bibliography](/research/bibliography/) for the full list. The consequential gaps:
+
+- No critical edition or PDF of Kant's *Groundwork* or Aristotle's *Nicomachean Ethics*.
+- No care-ethics primary texts (Gilligan, Noddings, Held, Tronto).
+- No *A Theory of Justice*, no Scanlon book, no Hobbes or Gauthier.
+- No Moore or Hume read; no ETHICS dataset locally.
+
+Unresolved scholarly questions are recorded at the end of each tradition audit.
+
+## 9. Prioritized recommendations
+
+| Priority | Recommendation | Evidence | Validation |
+| --- | --- | --- | --- |
+| P0 | Document the computational reading, the proxies, and the premise-driven design at the point of each verdict | §1, §4 | Docs review; a "proxy" note in `moral_quality` or the reference |
+| P0 | Separate "permitted" from "good" in the shared scale, or state that the scale conflates them | §2 (experiments Finding 7) | A mapping table and a test that a merely permitted act is not shown as `GOOD` |
+| P1 | Fix the numerical artifacts (Care truncation, Rossian threshold, Utilitarian fallback) | §3 | Monotonicity and boundary tests; fixture update; MINOR increment |
+| P1 | Add premise validation and per-case citations (trace a premise to a source) | §1; roadmap's "per-case citations" | Schema test; a citation field with a default |
+| P2 | Add alternatives/comparison, distribution, and causal structure as optional premises | §5 | New cases exercising them; no verdict change for old cases |
+| P2 | Formalize runner invariants and adopt a generator plus consistency probe | §6 | Proof or property tests; a seeded case generator |
+| P3 | Add more traditions only after the P0/P1 documentation lands | §7 | Each new engine ships with an audit-shaped docstring and tests |
+
+## 10. Roadmap recommendation
+
+The existing roadmap's "Next" list (a resolution engine, more traditions, an MCP server, a web
+playground, probabilistic uncertainty, per-case citations) is sound in ambition but is ordered
+as if the engines already mean what they are named. The research argues for promoting two
+items — **per-case citations** and **documenting the proxies** — above "more traditions," and for
+adding an explicit "what the engine does not do" line to each engine's user-facing description.
+
+This is a recommendation, not a change: no algorithm, contract, case, or fixture was modified in
+this workstream. See the [research index](/research/) for the workstream's status and checkpoint.
