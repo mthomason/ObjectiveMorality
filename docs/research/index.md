@@ -60,6 +60,8 @@ provider can see exactly what they are relying on.
    scientifically, and why software correctness is not the same as philosophical adequacy.
 7. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
    or missing, and what to do about it.
+8. [Next steps](/research/next-steps/) — prioritized source and tool requests, and open
+   questions.
 
 ## Status and checkpoint
 
@@ -80,11 +82,13 @@ means an interpretive judgment that has not yet been independently reviewed.
 - **Methodology** — written. *Complete for this pass.*
 - **Limitations** — the prioritized register is written. *Complete for this pass.*
 
-### Independent review
+### Review status
 
-An external critical-review pass is challenging the consequential findings and verifying
-citations before this is considered settled. Items marked **preliminary** should be read as
-this workstream's judgment, not settled scholarship.
+A three-part AI critical-review pass checked the citations against the primary sources, re-ran
+the probes, and challenged the prior-art claims; its corrections are applied. This is **not
+academic peer review**. Findings marked **preliminary** remain this workstream's judgment, not
+scholarly consensus. The [limitations register](/research/limitations/) separates what is settled
+at the code level from what is interpretive.
 
 ### Remaining questions
 

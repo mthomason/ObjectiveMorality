@@ -40,6 +40,10 @@ datasets; architectural strengths and limitations; relationship to Objective Mor
 licensing and attribution; and opportunities for independent implementation or permitted
 reuse.
 
+Every project also appears in the [reproduction status](/research/prior-art/reproduction/)
+table, which separates static inspection from upstream-reported and independently reproduced
+results.
+
 ## A note on claims versus demonstrations
 
 Project descriptions say what their authors hope the system does. We record what we could

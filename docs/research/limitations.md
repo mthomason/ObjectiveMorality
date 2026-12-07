@@ -15,7 +15,8 @@ which are defects, and what to do next.
 Two labels are used throughout.
 
 - **Established** — a fact about the code, reproducible, and not contested.
-- **Preliminary** — an interpretive judgment of this research, not yet independently reviewed.
+- **Preliminary** — an interpretive judgment of this research. It has been through an AI critical
+  review, but that is not academic peer review.
 
 Every software claim links to a reproducible probe in [Engine experiments](/research/experiments/)
 or to the engine source. Every philosophical claim links to a [tradition audit](/research/traditions/)

@@ -12,10 +12,12 @@ Deliberatio is a browser tool for reasoning through difficult personal decisions
 uncertainty. Its README describes a single local HTML file. At
 `repositories/deliberatio/`, commit `a172dbee6e3ddb31ca3915f00f1e99b81eb1f736` (remote
 `https://github.com/milanjuza/deliberatio`), the git tree tracks only `README.md`;
-`deliberatio.html` is distributed through GitHub releases and is not in the tree. We checked it
-against MacAskill, Bykvist, and Ord, *Moral Uncertainty* (Oxford University Press, 2020), in
-`books/MacAskill-Bykvist-Ord-2020-Moral-Uncertainty.pdf`. We could not inspect or run the app;
-behaviour claims are the README's unless marked otherwise.
+`deliberatio.html` is distributed through GitHub releases and is not in the tree. We downloaded
+the v1.0 release asset (2026-07-11, 174,951 bytes) and inspected its inline JavaScript
+**statically**; we did not execute it or exercise the UI. The formula and tie-breakers below are
+**independently verified from the released code**, not merely the README. We also checked the
+theory against MacAskill, Bykvist, and Ord, *Moral Uncertainty* (Oxford University Press, 2020),
+in `books/MacAskill-Bykvist-Ord-2020-Moral-Uncertainty.pdf`.
 
 ## Objective and audience
 
@@ -42,11 +44,15 @@ as a README claim; **unverified** as an implementation.
 
 ## Evaluation
 
-It is a weighted sum of per-theory normalized scores, then a six-stage tie-breaker
-(status quo, reversibility, harm minimisation, context, wisdom, randomisation). The tie-breaker is
-the app's addition, not MEC. The README uses the midpoint of the credence range as the working
-weight while keeping the range "to acknowledge your uncertainty"; the formula uses the midpoint.
-How the width of the range affects the result is unstated. **Preliminary.**
+**Established from the v1.0 code.** `weightedScores(d)` divides each theory's scores by
+`max(|score|)` for that theory, skips a theory whose maximum is below 0.001, and weights by
+`wt(t) = mpv(t) / sum(mpv)`, where `mpv(t)` is the midpoint of the credence range; if the
+credences sum to zero it uses equal weights. That is the README's formula exactly.
+`dominantIdx(d)` returns a weakly dominant option if one exists across every active theory. A
+close-call threshold of 0.12 normalised (0.06 when stakes are irreversible) surfaces tie-breakers
+T1–T6: status quo, reversibility, minimal harm, contextual sensitivity, practical wisdom, and
+randomisation. The tie-breakers are the app's addition, not MEC. How the *width* of the credence
+range affects the result is unstated. **Preliminary** for that point.
 
 ## The contested step
 
@@ -69,11 +75,12 @@ about UI details.
 
 ## Explainability and reproducibility
 
-The README promises full explainability: each theory's
-contribution and a scoring breakdown, plus anti-anchoring. Decisions are stored locally with
-JSON export. But the tree has no source, version, hash, or tests, so a third party cannot
-recompute a recommendation. Reproducibility is local and documentary, not independent.
-**Established** about the tree; **preliminary** about exports.
+The README promises full explainability: each theory's contribution and a scoring breakdown,
+plus anti-anchoring. Decisions are stored locally with JSON export. The released v1.0 asset is a
+single HTML file with readable inline JavaScript, so the algorithm is now inspectable — but the
+tree has no source, version tag in the code, hash, or tests, and no license. A third party can
+read the released algorithm but cannot pin it to a source revision. **Established** for the
+release inspection; **preliminary** about exports.
 
 ## Validation and datasets
 
@@ -82,10 +89,11 @@ dataset; the only example is a hypothetical job decision. **Established.**
 
 ## Architecture
 
-Strengths: one local file, no server, anti-anchoring, transparent breakdowns,
-export. Limitations: unauditable distribution, no license, no API, no algorithm version, no
-tests, and the normalization question. The single-file design suits a personal, not a research,
-instrument. **Established** from the README.
+Strengths: one local file, no server, anti-anchoring, transparent breakdowns, export, and — in
+v1.0 — a readable inline implementation of the README formula. Limitations: the distribution has
+no source revision or license, no API, no algorithm version, no tests, and the normalization
+question. The single-file design suits a personal, not a research, instrument. **Established**
+from the README and the v1.0 code.
 
 ## Relationship to Objective Morality
 
@@ -100,9 +108,10 @@ code.
 
 ## Licensing and attribution
 
-At the inspected commit the tree tracks only `README.md`; no
-`LICENSE` file was found. The README's "Free for personal use" is not an open-source license;
-reuse should not be assumed. The README credits Milan Juza. **Established**; not legal advice.
+At the inspected commit the tree tracks only `README.md`; no `LICENSE` file was found, and the
+v1.0 release asset carries none either. The README's "Free for personal use" is not an
+open-source license; reuse should not be assumed. The README credits Milan Juza. **Established**;
+not legal advice.
 
 ## Opportunities
 

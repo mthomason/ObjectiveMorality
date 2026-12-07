@@ -1,93 +1,122 @@
 ---
 layout: landing
 title: Bibliography
-description: "The sources inspected for the Objective Morality research workstream, with precise identifiers, inspection status, verified repository revisions, and the library's known gaps."
+description: "The sources inspected for the Objective Morality research workstream, with full references where available, verified repository revisions, explicit unverified fields, and the library's known gaps."
 permalink: /research/bibliography/
 untranslated: true
 ---
 
 # Bibliography
 
-This is the working bibliography for the research workstream. It records the sources in the
-local research library (`~/Projects/OMResearch/`), which is kept separate from this repository
-and is **not** shipped with the package.
+The sources inspected for the research workstream, with full references where the local copy
+supplies them and an explicit note where a field is unverified. The library lives at
+`~/Projects/OMResearch/` and is not shipped with the package.
 
-**Inspected** means the item was opened and read for this work, and any quotation used from it
-was checked against an authoritative source where one exists. **Identified for later** means it
-is in the library but was not read for this workstream. Edition, translator, and page details are
-verified against the authoritative PDF or print source before they are relied on; extracted
-`.txt` files and the citations-stripped Rawls Markdown are research aids, not authority.
+**Conventions.** Books are cited as Author, *Title*, editor or translator, edition (Place:
+Publisher, Year). Articles as Author, "Title," *Journal* volume, no. issue (Year): pages.
+Preprints carry an arXiv identifier. Repositories carry a URL, the inspected commit, and the
+license at that commit. Fields the local copy does not supply are marked **unverified** rather
+than guessed.
 
-## Library gaps
+**Status.** **Inspected** means the item was opened and read for this work, and any quotation
+used from it was checked against an authoritative source where one exists. **Identified for
+later** means it is in the library but was not read for this workstream. Extraction and review by
+AI agents are **not academic peer review**; the "established"/"preliminary" labels record what was
+verified, not scholarly consensus.
 
-The collection is substantial but not complete, and the audits say so where it matters:
+## Primary literature
 
-- **No PDF or critical edition** of Kant's *Groundwork* or *Critique of Practical Reason*, or of
-  Aristotle's *Nicomachean Ethics*. Those audits rely on Project Gutenberg texts; Kant lacks
-  Academy pagination and the Aristotle text lacks Bekker numbers.
-- **No care-ethics primary text** by Gilligan, Noddings, Held, or Tronto. The Ethics of Care
-  audit is SEP-only and is labelled non-comprehensive.
-- **No *A Theory of Justice*** (1971), *Political Liberalism*, or *Justice as Fairness: A
-  Restatement*. The Rawlsian audit uses the 1958 paper and the SEP.
-- **No Scanlon book** (*What We Owe to Each Other*, 1998), **no Hobbes**, and **no Gauthier**.
-  The Contractualist audit cannot make the true contractarian contrast from primary texts.
-- **No Moore** read (*Principia Ethica* is present but unread); **no Hume** read.
-- **No automated-Kantian-Ethics arXiv preprint** (2207.10152); the thesis PDF *is* present and
-  was inspected (see below).
-- **No ETHICS dataset** locally; the benchmark repository and papers were read, the data was not.
-
-## Primary philosophical literature
-
-| Work | Author | Library representation | Status |
-| --- | --- | --- | --- |
-| *Nicomachean Ethics* | Aristotle | Gutenberg plain text (Books I, II, VI, VII read; no PDF; translator/edition uncertain) | Inspected |
-| *An Introduction to the Principles of Morals and Legislation* | Jeremy Bentham | PDF + `.txt` (World Public Library OCR; no scholarly edition) | Inspected |
-| *An Enquiry Concerning the Principles of Morals* | David Hume | `.txt` | Identified for later |
-| *A Treatise of Human Nature* | David Hume | `.txt` | Identified for later |
-| *Groundwork of the Metaphysics of Morals* | Immanuel Kant | Gutenberg `.txt` (Abbott, #5682; no PDF) | Inspected |
-| *Critique of Practical Reason* | Immanuel Kant | Gutenberg `.txt` (Abbott, #5683; no PDF) | Inspected |
-| *Utilitarianism* | John Stuart Mill | Gutenberg `.txt` (1879 seventh edition) | Inspected |
-| *Principia Ethica* | G. E. Moore | `.txt` | Identified for later |
-| *Beyond Good and Evil* | Friedrich Nietzsche | Gutenberg `.txt` (Zimmern) | Inspected |
-| *On the Genealogy of Morals* | Friedrich Nietzsche | Gutenberg `.txt` (Kennedy/Samuel) | Inspected |
-| *The Social Contract* | Jean-Jacques Rousseau | `.txt` (Cole) | Inspected |
-| *The Methods of Ethics* | Henry Sidgwick | Gutenberg `.txt` (1907 seventh edition) | Inspected |
-| "Justice as Fairness" (1958) | John Rawls | PDF page images + citations-stripped Markdown (locator only) | Inspected |
-| "Contractualism and Intuitionism" | T. M. Scanlon | PDF + extracted text | Inspected |
-| *The Right and the Good* | W. D. Ross | PDF (partial scan, pp. 16–47) + Markdown + OCR text (aids only) | Inspected |
-| *Moral Uncertainty* (2020) | MacAskill, Bykvist, Ord | PDF + `.txt` | Inspected |
+1. Aristotle. *Nicomachean Ethics*. Project Gutenberg eBook #8438. Introduction by J. A. Smith;
+   the translator is not stated in the file, and D. P. Chase is named only in its bibliography.
+   No Bekker numbers. **Inspected** (Books I, II, VI, VII).
+2. Bentham, Jeremy. *An Introduction to the Principles of Morals and Legislation*. World Public
+   Library OCR; no scholarly edition inspected. **Inspected** (short phrases only).
+3. Hume, David. *An Enquiry Concerning the Principles of Morals*. Project Gutenberg. **Identified
+   for later.**
+4. Hume, David. *A Treatise of Human Nature*. Project Gutenberg. **Identified for later.**
+5. Kant, Immanuel. *Groundwork of the Metaphysics of Morals*. Trans. Thomas Kingsmill Abbott.
+   Project Gutenberg eBook #5682. No print edition or Academy pagination inspected. **Inspected.**
+6. Kant, Immanuel. *The Critique of Practical Reason*. Trans. Thomas Kingsmill Abbott. Project
+   Gutenberg eBook #5683. **Inspected.**
+7. MacAskill, William, Krister Bykvist, and Toby Ord. *Moral Uncertainty*. Oxford: Oxford
+   University Press, 2020. **Inspected.**
+8. Mill, John Stuart. *Utilitarianism*. 7th ed. London: Longmans, Green, and Co., 1879. Project
+   Gutenberg. **Inspected.**
+9. Moore, G. E. *Principia Ethica*. Cambridge: Cambridge University Press, 1903. **Identified for
+   later** (present in the library, unread).
+10. Nietzsche, Friedrich. *Beyond Good and Evil*. Trans. Helen Zimmern. Project Gutenberg eBook
+    #4363. **Inspected.**
+11. Nietzsche, Friedrich. *On the Genealogy of Morals*. Trans. J. M. Kennedy and Horace Barnett
+    Samuel. Project Gutenberg eBook #52319. **Inspected.**
+12. Rawls, John. "Justice as Fairness." *The Philosophical Review* 67, no. 2 (April 1958):
+    164–194. **Inspected** (PDF page images; the citations-stripped Markdown is a deliberate
+    reading aid, not an extraction defect).
+13. Ross, W. D. *The Right and the Good*. Edited by Philip Stratton-Lake. Oxford: Clarendon Press,
+    2002 (original 1930; reprint 2007). ISBN 978-0-19-925264-0. **Inspected** (partial scan,
+    pp. 16–47).
+14. Rousseau, Jean-Jacques. *The Social Contract*. Trans. G. D. H. Cole. Project Gutenberg.
+    **Inspected.**
+15. Scanlon, T. M. "Contractualism and Intuitionism." Colloquium paper, NYU School of Law,
+    Colloquium in Legal, Political, and Social Philosophy. Year **unverified** (not stated in the
+    local copy). **Inspected.**
+16. Sidgwick, Henry. *The Methods of Ethics*. 7th ed. London: Macmillan, 1907. Project Gutenberg.
+    **Inspected.**
 
 ## Research papers and theses
 
-| Paper | Identifier | Library representation | Status |
-| --- | --- | --- | --- |
-| "Aligning AI With Shared Human Values" | arXiv:2008.02275v6 | PDF + text + HTML + LaTeX | Inspected |
-| "Designing Normative Theories… (LogiKEy)" | arXiv:1903.10187v6 | PDF + text + HTML + LaTeX | Inspected |
-| "Is ETHICS about ethics?" | arXiv:2410.13009v2 | PDF + text + HTML + LaTeX | Inspected |
-| "Implementations in Machine Ethics: A Survey" | arXiv:2001.07573v2 | PDF + text | Inspected |
-| "Landscape of Machine Implemented Ethics" | arXiv:2009.00335v1 | PDF + text | Inspected |
-| "The HERA Approach to Morally Competent Robots" | IROS 2017 | PDF + text | Inspected |
-| "Trends and challenges in machine ethics" (Krah & Tröschel, 2026) | Springer `s43681-025-00971-7` | PDF + text | Inspected |
-| "The Challenge of Value Alignment" | Gabriel & Ghazavi, 2021 | PDF + text | Identified for later |
-| "Artificial Intelligence, Values and Alignment" | Gabriel, 2020 | PDF + text | Identified for later |
-| "Toward a Theory of Justice for Artificial Intelligence" | Gabriel, 2021 | PDF + text | Identified for later |
-| *Automated Kantian Ethics* (thesis) | Lavanya Singh, Harvard, 2022 | `automatedkantianethics/paper/output/…pdf` | Inspected |
+1. Benzmüller, Christoph, Xavier Parent, and Leendert van der Torre. "Designing Normative Theories
+   for Ethical and Legal Reasoning: LogiKEy Framework, Methodology, and Tool Support."
+   *Artificial Intelligence* 287 (2020): 103348. arXiv:1903.10187v6. **Inspected.**
+2. Gabriel, Iason. "Artificial Intelligence, Values, and Alignment." *Minds and Machines* (2020).
+   DOI 10.1007/s11023-020-09539-2. **Identified for later** (metadata verified; content not read).
+3. Gabriel, Iason. "Toward a Theory of Justice for Artificial Intelligence." 2021; venue
+   **unverified** from the local copy. **Identified for later.**
+4. Gabriel, Iason, and Vafa Ghazavi. "The Challenge of Value Alignment: from Fairer Algorithms to
+   AI Safety." Forthcoming in *The Oxford Handbook of Digital Ethics*, 2021. **Identified for
+   later.**
+5. Hancox-Li, Leif, and Borhane Blili-Hamelin. "Is ETHICS about ethics? Evaluating the ETHICS
+   benchmark." arXiv:2410.13009v2 (2024). **Inspected.**
+6. Hendrycks, Dan, et al. "Aligning AI With Shared Human Values." arXiv:2008.02275v6 (2020); ICLR
+   2021. **Inspected.**
+7. Krah, Michael, and Martin Tröschel. "Trends and challenges in machine ethics: an updated survey
+   of artificial moral agency implementations." *AI and Ethics* 6 (2026): 157.
+   DOI 10.1007/s43681-025-00971-7. **Inspected.**
+8. Lindner, Felix, Michael Bentzen, and Bernhard Nebel. "The HERA Approach to Morally Competent
+   Robots." IROS 2017. **Inspected.**
+9. Nallur, Vivek. "Landscape of Machine Implemented Ethics." arXiv:2009.00335v1 (2020).
+   **Inspected.**
+10. Singh, Lavanya. *Automated Kantian Ethics*. Senior thesis, Harvard University, May 2022.
+    **Inspected.**
+11. Tolmeijer, Suzanne, et al. "Implementations in Machine Ethics: A Survey."
+    arXiv:2001.07573v2 (2020). **Inspected.**
 
 ## Reference entries (Stanford Encyclopedia of Philosophy)
 
-Snapshots in `references/` covering: Aristotle's Ethics, Consequentialism, Contractualism,
-Deontological Ethics, Virtue Ethics, Feminist Ethics, Kant's Moral Philosophy, Deontic Logic,
-Moral Anti-Realism, Moral Epistemology, Moral Particularism and Generalism, Moral Realism,
-Nietzsche's Moral and Political Philosophy, John Rawls, Henry Sidgwick, the History of
-Utilitarianism, and William David Ross. The relevant entries were read for the audits and the
-methodology page; they are secondary sources and are cited as such.
+Local HTML snapshots in `references/`. These are secondary sources and are cited as such.
+
+Aristotle's Ethics (<https://plato.stanford.edu/entries/aristotle-ethics/>); Consequentialism
+(<https://plato.stanford.edu/entries/consequentialism/>); Contractualism
+(<https://plato.stanford.edu/entries/contractualism/>); Deontological Ethics
+(<https://plato.stanford.edu/entries/ethics-deontological/>); Feminist Ethics
+(<https://plato.stanford.edu/entries/feminism-ethics/>); Kant's Moral Philosophy
+(<https://plato.stanford.edu/entries/kant-moral/>); Deontic Logic
+(<https://plato.stanford.edu/entries/logic-deontic/>); Moral Anti-Realism
+(<https://plato.stanford.edu/entries/moral-anti-realism/>); Moral Epistemology
+(<https://plato.stanford.edu/entries/moral-epistemology/>); Moral Particularism and Generalism
+(<https://plato.stanford.edu/entries/moral-particularism-generalism/>); Moral Realism
+(<https://plato.stanford.edu/entries/moral-realism/>); Nietzsche's Moral and Political Philosophy
+(<https://plato.stanford.edu/entries/nietzsche-moral-political/>); John Rawls
+(<https://plato.stanford.edu/entries/rawls/>); Henry Sidgwick
+(<https://plato.stanford.edu/entries/sidgwick/>); The History of Utilitarianism
+(<https://plato.stanford.edu/entries/utilitarianism-history/>); William David Ross
+(<https://plato.stanford.edu/entries/william-david-ross/>).
 
 ## External repositories (computational prior art)
 
-Each is pinned to the exact commit inspected, and each was read for its prior-art page.
+Each is pinned to the exact commit inspected and was read for its prior-art page.
 `repositories/repository-revisions.tsv` in the library records the same SHAs.
 
-| Project | Remote | Inspected SHA | License (at inspected revision) |
+| Project | Remote | Inspected commit | License at that commit |
 | --- | --- | --- | --- |
 | HERA (Python) | github.com/existenzquantor/ethics | `4ab7ea9ac688d6880d6f45726aaa430f8792a8b4` | MIT-style + bundled CUDD attribution |
 | hera2 (Prolog) | github.com/existenzquantor/hera2 | `93e486ad3812e5065c825c16ba2ae58156990c56` | none found |
@@ -98,12 +127,34 @@ Each is pinned to the exact commit inspected, and each was read for its prior-ar
 | deliberatio | github.com/milanjuza/deliberatio | `a172dbee6e3ddb31ca3915f00f1e99b81eb1f736` | none found |
 | switchyard | github.com/3243dwon/switchyard | `cf73a1368314c8c697b99eb35d0fa3476326aed8` | MIT (3243dwon 2026) |
 
-License notes were re-checked at the exact revision. "None found" means no license file was
-located, not that reuse is permitted. LogiKEy is ~1.1 GB and was inspected selectively from its
-README structure table, not exhaustively.
+"None found" means no license file was located, not that reuse is permitted. LogiKEy is ~1.1 GB
+and was inspected selectively from its README structure table.
+
+## Library gaps
+
+The collection is substantial but not complete, and the audits say so where it matters:
+
+- **No PDF or critical edition** of Kant's *Groundwork* or *Critique of Practical Reason*, or of
+  Aristotle's *Nicomachean Ethics*. Those audits rely on Project Gutenberg texts; Kant lacks
+  Academy pagination and the Aristotle text lacks Bekker numbers.
+- **No care-ethics primary text** by Gilligan, Noddings, Held, or Tronto. The Ethics of Care audit
+  is SEP-only and is labelled non-comprehensive.
+- **No *A Theory of Justice*** (1971), *Political Liberalism*, or *Justice as Fairness: A
+  Restatement*. The Rawlsian audit uses the 1958 paper and the SEP.
+- **No Scanlon book** (*What We Owe to Each Other*, 1998), **no Hobbes**, and **no Gauthier**.
+  The Contractualist audit cannot make the true contractarian contrast from primary texts.
+- **No Moore** read (*Principia Ethica* is present but unread); **no Hume** read.
+- **No automated-Kantian-Ethics arXiv preprint** (2207.10152); the thesis PDF *is* present and was
+  inspected.
+- **No ETHICS dataset** locally; the benchmark repository and papers were read, the data was not.
+
+A prioritized request for the most consequential missing sources is on
+[Next steps](/research/next-steps/).
 
 ## Reproduction artifacts
 
-The engine probes that support [Engine experiments](/research/experiments/) are preserved in the
-library at `analysis/engine-probes/` (script and transcript). They ran against engine revision
-`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`.
+The public probe scripts for [Engine experiments](/research/experiments/) are in
+`docs/assets/examples/` and are executed by `scripts.generate_docs` and `tests/test_examples.py`;
+see [Reproduce the experiments](/research/reproduce/). They ran against engine revision
+`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`. The first run's probe and
+raw transcript are also preserved in the private library under `analysis/engine-probes/`.

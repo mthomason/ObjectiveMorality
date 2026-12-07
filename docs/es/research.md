@@ -60,6 +60,10 @@ se publica por ahora solo en inglés bajo `/research/`; el código, los valores 
 las claves JSON y la salida del programa se mantienen en inglés. Cuando los documentos se
 estabilicen, se considerará una traducción completa.
 
+La colección en inglés ha pasado por una revisión crítica asistida por IA (verificación de citas
+y repetición de las pruebas); esto **no es una revisión por pares académica**, y los hallazgos
+marcados como «preliminares» siguen siendo el juicio de este trabajo.
+
 La biblioteca de investigación vive en `~/Projects/OMResearch/`, separada de este repositorio
 y no se distribuye con el paquete. Este proyecto no copia ningún texto de terceros: cita y
 enlaza, no reproduce.

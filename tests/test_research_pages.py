@@ -15,6 +15,7 @@ PRIOR_ART_PAGES = (
 	"research/prior-art/ethics-benchmark.md",
 	"research/prior-art/switchyard.md",
 	"research/prior-art/deliberatio.md",
+	"research/prior-art/reproduction.md",
 )
 
 TRADITION_PAGES = (
@@ -36,6 +37,7 @@ ENGLISH_ONLY_PAGES = (
 		"research/reproduce.md",
 		"research/methodology.md",
 		"research/limitations.md",
+		"research/next-steps.md",
 		"research/traditions/index.md",
 	)
 	+ PRIOR_ART_PAGES
@@ -60,6 +62,7 @@ def test_research_index_is_localized_and_links_every_section() -> None:
 		"/research/reproduce/",
 		"/research/methodology/",
 		"/research/limitations/",
+		"/research/next-steps/",
 	):
 		assert target in text
 
