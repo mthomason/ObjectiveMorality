@@ -31,7 +31,7 @@ Inclusion-minimal sufficient point-assignments:
     {'breach': False, 'trust': 1} => PERMISSIBLE
     {'breach': False, 'trust': 2} => PERMISSIBLE
 
-Rawlsian: the weakest value-set constraints that still determine the verdict:
+Rawlsian: the maximally permissive value-sets that still determine the verdict:
     trust in (-2, -1) => UNJUST
     trust in (0, 1, 2) => JUST
 
@@ -49,4 +49,7 @@ Default context: every premise is defaulted, none is 'unknown':
   Nietzschean      Slave Good
   Ethics of Care   Neutral
   Rawlsian         Just
+
+Engine-subset limitation (MoralEngineRunner):
+A one-engine runner raises KeyError: 'Contractualist'
 ```

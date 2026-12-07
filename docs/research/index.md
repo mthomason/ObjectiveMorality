@@ -88,8 +88,8 @@ has been through the AI critical review, which is not academic peer review.
 - **Reproduce the experiments** — public probes in `docs/assets/examples/`, executed by
   `generate_docs` and tested. *Complete for this pass.*
 - **Premise sufficiency** — engine dependencies, minimal sufficient sets, the
-  computational-versus-philosophical distinction, a public probe, and a Z3 cross-check.
-  *Complete for this pass.*
+  computational-versus-philosophical distinction, a public probe, bounded and unbounded Z3
+  cross-checks, and the runner's engine-subset limitation. *Complete for this pass.*
 - **Agents and MCP** — a research sketch of the acquisition workflow and the separation of
   responsibilities. *Complete for this pass.*
 - **Methodology** — written. *Complete for this pass.*
@@ -116,6 +116,8 @@ Most tradition audits end with open questions; the highest-value ones are:
   threshold and the Utilitarian fallback defects or design choices?
 - Which missing capabilities (maxims, distributions, causal structure, credences) are worth the
   representational cost, and in what order?
+- Should the runner support a strict engine subset, and how should its consistency checks degrade
+  when a default engine is absent?
 
 ---
 

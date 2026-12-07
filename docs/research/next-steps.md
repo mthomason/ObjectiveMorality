@@ -96,6 +96,16 @@ The data structures that recur: an alternatives set (to make the engines compara
 distribution with a worst-off position (Rawls), credence intervals (moral uncertainty), a
 directed relationship relation (care), and degrees of duty (Ross).
 
+## Future implementation tasks (not done in this workstream)
+
+- **Engine selection.** `MoralEngineRunner` accepts a custom engine dictionary, but its consistency
+  checks read default engine names, so a one-engine runner raises `KeyError: 'Contractualist'`.
+  Selecting a subset needs a guard in the consistency checks and tests for partial profiles.
+- **Requirements manifest and partial-premise input.** A public, versioned declaration of the
+  leaves each engine reads, and an input type distinguishing assessed, defaulted, and unknown.
+- **Sufficiency layer.** A public function reporting which verdicts a partial premise set
+  determines and which leaves can still change them.
+
 ## Open questions
 
 - Which of the eight engines are defensibly described by the tradition's name, and which should

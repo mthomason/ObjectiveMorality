@@ -23,7 +23,8 @@ production design or an MCP implementation.
 3. **Determine what is already settled.** Using the sufficiency rules, it reports which verdicts
    the current partial premises already determine, and which remain open.
 4. **Request only what is needed.** It asks for an additional premise only where a leaf can still
-   change a verdict, preferring the highest-information leaf.
+   change a verdict. Choosing the *best* next question is an expected-information problem that
+   needs probabilities; the current research only gives a minimax depth.
 5. **Continue until determined or exhausted.** Evaluation stops when every selected verdict is
    determined, or when the available evidence is exhausted; the latter is reported as unresolved,
    not guessed.
@@ -50,7 +51,10 @@ supplies the facts and an expert owns the judgment.
 ## What the current API supports
 
 - `MoralContext` carries explicit premises and validates their types.
-- `MoralEngineRunner` evaluates selected or all engines.
+- `MoralEngineRunner` evaluates all eight engines. Its constructor accepts a custom engine
+  dictionary, but `_perform_consistency_checks` unconditionally reads several default engine names,
+  so running a strict subset currently raises `KeyError` (reproduced by the premise probe). True
+  engine selection is a future implementation task.
 - `build_result_document`, `compare_premises`, `build_sweep_document`, and
   `build_batch_document` (and the `morals sweep` and `morals batch` commands) provide reproducible
   outputs.
@@ -59,6 +63,9 @@ supplies the facts and an expert owns the judgment.
 
 ## What it lacks
 
+- **Engine selection in the runner.** The constructor accepts a custom dictionary, but the
+  consistency checks read default engine names, so a strict subset raises `KeyError`. Selecting
+  engines is a production change.
 - **Partial premises.** `MoralContext` requires every field; defaults fill the rest, so unknown
   and neutral are indistinguishable.
 - **An engine-requirements manifest.** The dependencies are recoverable from the source (and the

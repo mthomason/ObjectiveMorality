@@ -178,7 +178,7 @@ def minimal_point_sets(engine: str) -> list[tuple[dict[str, object], str]]:
 
 
 def maximal_value_sets(engine: str, leaf: str) -> list[tuple[Domain, str]]:
-	"""Return the weakest value-sets of one leaf that still determine the verdict."""
+	"""Return the maximally permissive value-sets of one leaf that still determine the verdict."""
 	run, leaves = ENGINES[engine]
 	domain = leaves[leaf]
 	sufficient: list[tuple[Domain, str]] = []
@@ -215,6 +215,17 @@ def decision_depth(
 	return best
 
 
+def print_runner_subset_limitation() -> None:
+	"""Show that a custom engine subset currently fails the consistency checks."""
+	runner = MoralEngineRunner({"Kantian": KantianEngine()})
+	try:
+		runner.run_engines("probe", MoralContext())
+	except KeyError as error:
+		print("A one-engine runner raises KeyError:", error)
+	else:
+		print("A one-engine runner completed without error.")
+
+
 def print_identity() -> None:
 	"""Print the package version and engine revision under test."""
 	runner = MoralEngineRunner()
@@ -238,7 +249,7 @@ def main() -> None:
 		for partial, verdict in minimal_point_sets(engine):
 			print(f"    {partial} => {verdict}")
 	print()
-	print("Rawlsian: the weakest value-set constraints that still determine the verdict:")
+	print("Rawlsian: the maximally permissive value-sets that still determine the verdict:")
 	for subset, verdict in maximal_value_sets("Rawlsian", "trust"):
 		print(f"    trust in {subset} => {verdict}")
 	print()
@@ -250,6 +261,9 @@ def main() -> None:
 	runner = MoralEngineRunner()
 	for name, result in runner.run_engines("default", MoralContext()).items():
 		print(f"  {name:16} {result['value_str']}")
+	print()
+	print("Engine-subset limitation (MoralEngineRunner):")
+	print_runner_subset_limitation()
 
 
 if __name__ == "__main__":

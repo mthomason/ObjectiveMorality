@@ -107,6 +107,7 @@ EXPECTED = {
 		"{'self_collapse': True} => IMPERMISSIBLE",
 		"trust in (-2, -1) => UNJUST",
 		"Adaptive worst-case number of additional assessments",
+		"A one-engine runner raises KeyError: 'Contractualist'",
 	),
 }
 

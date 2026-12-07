@@ -16,9 +16,12 @@ counterexample.
 z3 kantian.smt2
 z3 rawlsian.smt2
 z3 contractualist.smt2
+z3 rawlsian_unbounded.smt2
+z3 contractualist_unbounded.smt2
 ```
 
-The domain bounds (for example `t` in `[-2, 2]`) are finite research domains, not claims about the
-full integer range. For unbounded-domain or general theorems (for example, "for every integer `t`,
-the verdict depends only on the sign"), an interactive theorem prover such as Isabelle is the
-appropriate tool; Z3 and enumeration only sample finite domains.
+The bounded files use a finite domain so they can be compared with the Python enumeration. The
+`*_unbounded.smt2` files use `Int`, Z3's unbounded mathematical integer type, and assert no domain
+bound; their `unsat` answers are proofs over all integers. For properties that need induction or a
+richer logic, Isabelle is the appropriate tool; Z3 handles the simple threshold rules over
+unbounded integers.

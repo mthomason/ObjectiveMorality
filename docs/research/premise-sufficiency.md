@@ -19,26 +19,33 @@ probe; where the page interprets them, it says **preliminary**.
 
 ## Definitions
 
-Fix one engine over a finite research domain for each premise leaf.
+Fix one engine and a domain for each premise leaf. The Python probe enumerates a **finite**
+domain; the SMT encoding of a simple rule can range over **unbounded** mathematical integers
+(below). Throughout, keep two orderings apart: dropping a premise **weakens** a constraint, while
+shrinking its allowed value-set **strengthens** it.
 
 - **Leaf** — a premise the engine reads, such as `universalized_result.self_collapse` or
   `cooperative_outcome.societal_trust_change`.
-- **Partial constraint** — assigns some leaves a set of allowed values; unassigned leaves range
-  over their domain.
+- **Point assignment** — fixes some leaves to single values.
+- **Constraint** — assigns some leaves a set of allowed values; a point assignment is the special
+  case of singleton value-sets. Unassigned leaves range over their domain.
 - **Admissible completion** — a total assignment consistent with the constraint.
 - **Sufficient for v** — every admissible completion yields verdict `v`.
-- **Inclusion-minimal** — sufficient, and no proper *sub-constraint* is sufficient. A
-  sub-constraint drops a leaf or shrinks a leaf's allowed value-set; the order must be stated,
-  because dropping leaves and shrinking value-sets are different.
-- **Minimum-cardinality** — sufficient with the fewest assigned leaves (counting leaves, not
-  values). Every minimum-cardinality sufficient set is inclusion-minimal, but the converse can
-  fail: `a or (b and c)` has inclusion-minimal sufficient sets `{a}` and `{b, c}` of different
-  sizes.
-- **Weakest value-set** — for one leaf and one verdict, the *maximal* set of allowed values that
-  is still sufficient. This is the opposite order from inclusion-minimal, and the two must not be
+- **Inclusion-minimal sufficient point assignment** — a point assignment that is sufficient and
+  none of its proper sub-assignments (dropping a leaf) is sufficient. This is about *which leaves*
+  are needed; dropping a leaf weakens the constraint.
+- **Minimum-cardinality sufficient point assignment** — a sufficient point assignment with the
+  fewest assigned leaves (counting leaves, not values). Every minimum-cardinality set is
+  inclusion-minimal, but the converse can fail: `a or (b and c)` has inclusion-minimal sets
+  `{a}` and `{b, c}` of different sizes.
+- **Maximally permissive sufficient constraint** — a sufficient constraint that cannot be weakened
+  further (enlarging some leaf's allowed value-set, or dropping a leaf) while remaining sufficient.
+  This is about *how precisely* a leaf's value must be known; shrinking a value-set strengthens
+  the constraint. This is the opposite ordering from inclusion-minimal, and the two must not be
   confused.
 - **Relevant leaf** — an unassigned leaf whose value can change the verdict under some completion.
 - **Adaptive depth** — the minimax number of further assessments needed to determine the verdict.
+  This is a worst-case count, not an expected-information quantity (see below).
 - **Inconsistent** — no admissible completion (for example, a constraint outside the domain). A
   constraint with no completions is *inconsistent* (or unsatisfiable), not *sufficient*.
 
@@ -76,16 +83,24 @@ transcript below cannot drift from the code.
   **two incomparable singleton sufficient sets** and a pair; multiple distinct sufficient sets
   are real, and the minimum cardinality is 1 for one verdict and 2 for the other.
 - **Rawlsian** (verdict is `t < 0`): the **sign** of the single integer determines the verdict.
-  The weakest value-sets (maximal, not inclusion-minimal) are `t in [-2, -1]` (UNJUST) and
-  `t in [0, 1, 2]` (JUST). The magnitude is irrelevant.
+  The maximally permissive sufficient constraints (not the inclusion-minimal point assignments)
+  are `t in [-2, -1]` (UNJUST) and `t in [0, 1, 2]` (JUST) on this finite domain; over all
+  integers they are `t < 0` and `t >= 0`. The magnitude is irrelevant.
 - **Contractualist** (verdict is `breach or t < 0`): `{breach=True}` or `{t < 0}` suffices for
   `IMPERMISSIBLE`; `PERMISSIBLE` needs `breach=False` and `t >= 0`. Again, multiple minimal sets.
 - **Default context**: every premise is defaulted, and all eight engines return a verdict. An
   unassessed premise is a value, not an unknown.
 - **Adaptive depth**: from no premises, determining the verdict takes at most 2 assessments for
-  Kantian, 1 for Rawlsian, and 2 for Contractualist. Conditional acquisition can do better than
-  acquiring a fixed set: ask the high-information premise first and stop when the verdict is
-  determined.
+  Kantian, 1 for Rawlsian, and 2 for Contractualist. This is a **minimax** count: the worst-case
+  number of assessments, assuming each is available and free. It is not expected information gain
+  (below).
+
+**Minimax depth is not expected information gain.** The depth is a structural worst case. Expected
+information gain is a different quantity: it requires a probability distribution over premise
+values — and, if assessments cost different amounts, a cost model — and it chooses the next
+question to minimize expected cost or maximize expected reduction in uncertainty. The probe
+estimates neither, so the depth says how many questions a decision tree might need, not which
+question is best to ask first.
 
 ## Establishing sufficiency without enumerating every context
 
@@ -101,17 +116,18 @@ techniques establish sufficiency directly:
 - **Three-valued logic / partial evaluation.** Evaluate the engine's decision rules with an
   "unknown" value and collect the possible verdicts; a singleton set means sufficient.
 - **SAT/SMT.** Encode the rule; assert the constraint and the negation of the verdict. `unsat`
-  proves sufficiency, and `sat` yields a counterexample. This is often faster than enumeration
-  and scales to larger domains.
-- **Interactive theorem proving.** For unbounded domains or general theorems — "for every
-  integer `t`, the verdict depends only on its sign" — Isabelle is the right tool; the Z3
-  encodings here are bounded finite-domain checks, not general proofs.
+  proves sufficiency, and `sat` yields a counterexample. With a bounded encoding it agrees with
+  finite enumeration; with `Int` (Z3's unbounded mathematical integers) an `unsat` result is a
+  proof over all integers.
+- **Interactive theorem proving.** Z3 proves the simple threshold rules over unbounded integers;
+  Isabelle is the right tool when the property needs induction or a richer logic — for example,
+  a general theorem about the eight-engine profile or the runner invariants.
 
 ### Z3 cross-check
 
-`research/premise_sufficiency/` holds SMT-LIB encodings of the three engines; they require the
-`z3` binary and are not part of the example suite. On a finite domain, Z3 agrees with the Python
-enumeration:
+`research/premise_sufficiency/` holds SMT-LIB encodings; they require the `z3` binary and are not
+part of the example suite. The bounded files agree with the Python enumeration on a finite
+domain:
 
 ```text
 kantian.smt2         unsat  ({self_collapse = true} sufficient)
@@ -121,6 +137,22 @@ rawlsian.smt2        unsat  (t in [-2, -1] sufficient)
 contractualist.smt2  unsat  ({breach = true} sufficient)
                      unsat  ({breach = false, t in [0, 2]} sufficient for PERMISSIBLE)
 ```
+
+The unbounded files use `Int`, Z3's unbounded mathematical integer type, and assert no domain
+bound. Their `unsat` answers are proofs over all integers:
+
+```text
+rawlsian_unbounded.smt2        unsat  (t < 0 sufficient for UNJUST, for every integer)
+                               sat    (t = 0 is a counterexample to t <= 0)
+                               unsat  (t >= 0 sufficient for JUST, for every integer)
+contractualist_unbounded.smt2  unsat  ({breach = true} sufficient, for every integer)
+                               unsat  ({breach = false, t >= 0} sufficient for PERMISSIBLE)
+                               sat    ({breach = false} alone is not sufficient; t = 0)
+```
+
+The finite Python enumeration and the unbounded SMT proofs answer the same question at different
+levels: the enumeration is a finite sample, while the SMT result is a proof about the encoded
+rule. Neither establishes that the rule is philosophically sufficient.
 
 The encoding for the Rawlsian engine is the whole rule:
 
@@ -190,9 +222,14 @@ audits show the gap concretely.
 
 - **Engine selection** determines the acquisition problem: the union of the selected engines'
   leaves is the computational premise set. Selecting one engine should not require assessing the
-  others' premises.
-- **Conditional acquisition** can stop early: ask the high-information leaf first and re-check
-  sufficiency after each answer.
+  others' premises. **But the current runner does not support a strict subset**: its constructor
+  accepts a custom engine dictionary, yet `_perform_consistency_checks` unconditionally reads
+  several default engine names, so a one-engine runner raises `KeyError: 'Contractualist'` (the
+  probe reproduces this). Engine selection is a future implementation task, not a configuration
+  change.
+- **Conditional acquisition** can stop early: ask a leaf that can still change the verdict and
+  re-check sufficiency after each answer. Choosing the *best* next question is a separate,
+  expected-information problem (above), not the minimax depth.
 - **Unknown versus neutral** is not representable today. A partial-premise input that records
   "assessed" separately from "defaulted" would let the engine report what it actually used, and
   refuse to invent an assessment it was not given.
@@ -205,11 +242,15 @@ responsibilities.
 
 ## Limitations
 
-- The domains are finite research domains (`t in [-2, 2]`), not proofs over all integers.
+- The Python enumeration uses finite domains (`t in [-2, 2]`); the SMT encoding of the Rawlsian and
+  Contractualist rules is unbounded, and its `unsat` results are proofs over all integers. The
+  numerical engines are not yet encoded in SMT.
 - The analysis is about the implemented rules, not the traditions.
 - Static analysis finds the chains a module mentions; a dynamic path may read fewer.
 - Lists (duties, relationships) are not yet analyzed; their domains are large.
 - The definitions assume leaves vary independently; cross-field consistency is not modeled.
+- The runner does not support a strict engine subset (see above); premise selection for a selected
+  set is a computational proposal, not a current feature.
 - The numerical engines (Utilitarian, Rossian, Aristotelian, Nietzschean, Care) need bounded
   domains and monotonicity arguments, which are future work.
 
