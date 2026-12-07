@@ -91,15 +91,11 @@ Replay it from the same folder:
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-The command re-runs the engine on the recorded premises, re-applies the policy to the recorded evidence, and reports five comparisons:
+The command re-runs the engine on the recorded premises, re-applies the policy to the recorded evidence, and reports the verdict, decision, profile, contract-identity, package-version, engine-revision, and policy-version comparisons. It exits 0 only on a strict match. A policy-version mismatch produces a nonzero exit even if the verdicts and decision are unchanged, and the same rule applies to the package version and the engine revision. If someone edits a premise, changes a verdict, or changes the authorization evidence, replay fails.
 
-- the verdicts;
-- the policy decision;
-- the package version;
-- the engine source revision;
-- the policy version.
+`morals replay` uses the same strict rule. `morals replay FILE --allow-semantic-match` accepts a semantic match with metadata drift, prints a warning, and exits 0. A semantic match requires matching verdicts, decision, recorded profile, and policy version; package version, source revision, or contract identity may differ. It is not a reproduction of the original build. A semantic mismatch or an invalid record fails in both modes.
 
-It exits 0 only when all five match. A policy-version mismatch produces a nonzero exit even if the verdicts and decision are unchanged, and the same rule applies to the package version and the engine revision. If someone edits a premise, changes a verdict, or changes the authorization evidence, replay fails.
+A version-2 audit record can name a selected profile. Replay uses exactly that profile and fails if one of its engines is unavailable; it never substitutes the canonical eight. The authorization policy is unchanged: selection changes which verdicts are recorded, not `decide_release`.
 
 A successful replay is a **reproducibility check**: the recorded premises, under the current package version, source revision, and policy version, reproduce the recorded verdicts and decision. It does not prove the record was never edited. A changed premise can yield the same verdict, and an edit that preserves every output would pass. Store the record in an append-only or signed store if you need to establish provenance rather than reproducibility.
 

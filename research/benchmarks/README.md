@@ -52,6 +52,10 @@ net snapshot difference "total allocations."
   profile-result documents, and `validate_assessment_for` for one and three selected engines.
 - **CLI rendering (0.6 milestone 5):** engine-list JSON, requirements JSON, and profile-result text
   and Markdown rendering. The final parameter is built once outside the timing loop.
+- **Selected adapters and audit (0.6 milestone 6):** complete and selected comparison, 41-point
+  sweep, and 14-case batch; plus version-1 default-profile and version-2 selected-profile audit
+  replay. The selected comparison, sweep, and batch compose one runner once; the complete versions
+  retain their version-1 fresh-runner-per-evaluation path.
 
 The baseline also names the architectural workload it cannot measure yet: assessment document
 parsing and the profile result document, which arrive in milestone 4.
@@ -217,6 +221,36 @@ and identities. The CLI itself is a thin consumer of these functions. The milest
 regression and the milestone 5 2× budget status are unchanged; the dedicated performance review
 remains the gate.
 
+## Milestone 6 observations
+
+Milestone 6 adds selected-profile adapter paths and the version-2 audit contract. On the recorded
+machine:
+
+| Workload | CPython 3.13.9 | CPython 3.15.2 |
+| --- | ---: | ---: |
+| Compare, complete eight-engine path | 231.1 µs | 215.9 µs |
+| Compare, selected two engines | 178.0 µs | 162.0 µs |
+| Sweep, 41 points, complete eight-engine path | 6432.5 µs | 6048.5 µs |
+| Sweep, 41 points, selected Utilitarian | 3859.7 µs | 3610.9 µs |
+| Batch, 14 public cases, complete path | 1421.8 µs | 1408.3 µs |
+| Batch, 14 public cases, selected two engines | 1194.6 µs | 1241.7 µs |
+| Replay a version-1 audit record | 111.1 µs | 109.3 µs |
+| Replay a version-2 selected audit record | 78.3 µs | 79.3 µs |
+| Warm default profile, `trolley_switch` | 40.4 µs | 36.5 µs |
+
+The complete comparison keeps its version-1 behavior of constructing a fresh default runner for
+each side. The selected comparison composes one runner and evaluates both sides under it, which is
+why it is faster despite adding profile and consistency-scope metadata. The selected sweep and batch
+likewise compose the profile once; the sweep's remaining cost is dominated by building and
+evaluating 41 assessed cases. The version-2 audit replay is faster than the version-1 replay because
+it selects two engines rather than all eight.
+
+These are adapter-level measurements, not a change to the engine core. The warm default profile is
+still about 40.4 / 36.5 µs, so the 2× budget remains unmet and the dedicated performance review
+remains the release gate. The definition-signature cache lifetime and memory review is still
+required. The new adapter workloads are not separate memory measurements; the existing profile,
+document, and assessment memory figures are unchanged in this milestone.
+
 ## Baseline files
 
 | File | Interpreter | Environment |
@@ -233,6 +267,8 @@ remains the gate.
 | `2026-12-07-python315-partial-documents.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 4 baseline |
 | `2026-12-07-python313-cli-discovery.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 5 baseline |
 | `2026-12-07-python315-cli-discovery.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 5 baseline |
+| `2026-12-07-python313-adapter-audit.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 6 baseline |
+| `2026-12-07-python315-adapter-audit.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 6 baseline |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded

@@ -243,6 +243,52 @@ and never distributed through a package index.
   `sweep`, `batch`, and audit replay remain milestone 6. This milestone does not add sufficiency or
   adaptive acquisition and does not bump the package version.
 
+## Unreleased — 0.6 adapters and audit selection
+
+### Added
+
+- Selected-profile support in the comparison, sweep, and batch adapters and in the
+  `compare`, `sweep`, and `batch` commands. An explicit `engine_ids`/`--engine` selection emits a
+  version-2 document that records the profile's engine IDs, contracts, implementations, canonical
+  and revision-coverage flags, revision scope, authentication status, and premise-contract version.
+- `build_comparison_document`, `build_sweep_document`, and `build_batch_document` accept an optional
+  `engine_ids` sequence. Without it, their version-1 code path and document shape are unchanged.
+- Scoped consistency information in selected comparison and sweep documents. Batch profile results
+  retain their structured consistency scope.
+- Selected-profile audit records: `build_audit_record(..., engine_ids=...)` writes schema version
+  `"2"` with an `AuditProfile` identity block. Default records keep the version-1 shape with no
+  `schema_version` or `profile` field.
+- `ReplayReport` fields `profile_match`, `contract_identities_match`,
+  `revision_metadata_matches`, `premise_contract_version_matches`, `metadata_match`,
+  `metadata_drift`, `semantic_match`, `semantic_mismatch`, and `strict_match`. `all_match` remains the strict
+  conjunction. Replay resolves exactly the recorded profile and raises a specific error when an
+  engine is unavailable rather than substituting the canonical eight.
+- `morals replay --allow-semantic-match`, which accepts matching verdicts, decision, recorded
+  profile, and policy with package/revision/contract metadata drift and prints a warning to
+  standard error. Strict matching remains the default.
+- Constants `COMPARISON_SELECTION_SCHEMA_VERSION`, `SWEEP_SELECTION_SCHEMA_VERSION`,
+  `BATCH_SELECTION_SCHEMA_VERSION`, and `AUDIT_SELECTED_SCHEMA_VERSION`.
+
+### Changed
+
+- A selected comparison evaluates both sides under one profile. A selected sweep composes the
+  profile once and builds a fresh assessed case per point. A selected batch composes the profile
+  once, embeds a profile-result document per evaluated case, and computes distributions and
+  agreement only over the selected engines.
+- A one-engine batch is marked `single_engine: true`; its agreement counts are not presented as
+  cross-tradition agreement. Undetermined selected engines are counted separately and excluded from
+  distributions, never treated as `NEUTRAL`.
+- `morals replay` and `scripts.replay_audit` remain strict by default. The script reports the
+  profile, contract, metadata, semantic, and strict comparisons in addition to its existing fields.
+- The provider's release policy is unchanged: selection changes which verdicts an audit records,
+  not `decide_release`, and audit records remain complete-case.
+
+### Unchanged
+
+- The eight engine rules and all bundled verdicts. Version-1 comparison, sweep, batch, result,
+  profile-result, and audit documents keep their shapes. This milestone does not add
+  partial-assessment authorization, package-version changes, or publication.
+
 ## 0.5.0 — first formal release
 
 ### Release
