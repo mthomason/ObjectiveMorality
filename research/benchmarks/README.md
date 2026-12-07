@@ -202,17 +202,20 @@ core. On the recorded machine:
 
 | Workload | CPython 3.13.9 | CPython 3.15.2 |
 | --- | ---: | ---: |
-| Render the engine-list JSON | 23.0 µs | 20.2 µs |
-| Render a selected-profile requirements JSON | 42.5 µs | 36.1 µs |
-| Render a partial profile result as text | 27.1 µs | 28.5 µs |
-| Render a partial profile result as Markdown | 36.8 µs | 38.0 µs |
-| Build a complete profile-result document | 54.5 µs | 57.1 µs |
-| Warm default profile, `trolley_switch` | 39.4 µs | 36.6 µs |
+| Render the engine-list JSON | 25.5 µs | 22.7 µs |
+| Render a selected-profile requirements JSON | 42.5 µs | 36.4 µs |
+| Render a partial profile result as text | 2.1 µs | 2.0 µs |
+| Render a partial profile result as Markdown | 37.7 µs | 38.7 µs |
+| Build a complete profile-result document | 54.7 µs | 56.2 µs |
+| Warm default profile, `trolley_switch` | 39.9 µs | 36.7 µs |
 
 The requirements rendering includes `ProfileContract.to_dict()` and consistency metadata; it does
-not re-compose a profile for each render when the caller passes the cached profile. The CLI itself
-is a thin consumer of these functions. The milestone 3 full-profile regression and the milestone 5
-2× budget status are unchanged; the dedicated performance review remains the gate.
+not re-compose a profile for each render when the caller passes the cached profile. Text rendering
+does not build the structured profile document, so it measures only the text presentation
+(2.1 / 2.0 µs); the Markdown renderer builds the document because it embeds the effective assessment
+and identities. The CLI itself is a thin consumer of these functions. The milestone 3 full-profile
+regression and the milestone 5 2× budget status are unchanged; the dedicated performance review
+remains the gate.
 
 ## Baseline files
 

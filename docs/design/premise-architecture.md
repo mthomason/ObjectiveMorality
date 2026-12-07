@@ -2317,6 +2317,15 @@ from the same library path as execution. Undetermined decisions exit 0 by defaul
 `run --require-determined` still writes the result but exits 1 when a selected engine is
 undetermined. Invalid input and unknown engines exit 1; usage errors exit 2.
 
+Engine discovery descriptions come from the engine class docstrings and state the implemented
+computational rule, not the full tradition. Rawlsian is described as a trust-sign test,
+Contractualist as a breach/trust proxy, and the other summaries are narrowed to their actual
+premises. Profile-result Markdown includes the package version, source revision, revision scope,
+non-authentication status, premise-contract version, contract versions, and revision coverage. Text
+rendering does not build the structured document; only JSON and Markdown do. `run` accepts
+`--require-determined`, which keeps the result document but exits 1 when a selected engine is
+undetermined.
+
 Selection-aware `compare`, `sweep`, `batch`, and audit replay remain milestone 6.
 
 ### 14.4 Release acceptance
