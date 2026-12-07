@@ -56,7 +56,7 @@ Esta ruta ejecuta los dos casos anteriores como programas de Python y guarda sus
 
 #### Qué necesitas
 
-- Una computadora con **Python 3.9 o posterior**. Compruébalo abriendo una terminal y ejecutando `python3 --version` (macOS) o `py --version` (Windows). Si ninguno funciona, instala Python desde [python.org](https://www.python.org/downloads/).
+- Una computadora con **Python 3.11 o posterior**. Compruébalo abriendo una terminal y ejecutando `python3 --version` (macOS) o `py --version` (Windows). Si ninguno funciona, instala Python desde [python.org](https://www.python.org/downloads/).
 - Un editor de texto. VS Code, TextEdit en modo texto sin formato y Notepad funcionan.
 - Una terminal. En macOS, abre **Terminal** desde Spotlight. En Windows, abre **PowerShell** desde el menú Inicio.
 
@@ -182,7 +182,7 @@ Para poner el caso en la aplicación misma, sigue el patrón de [Añadir un caso
 
 | Problema | Qué comprobar |
 | --- | --- |
-| `python3: command not found` | Instala Python 3.9 o posterior. En Windows, prueba `py` en lugar de `python3`. |
+| `python3: command not found` | Instala Python 3.11 o posterior. En Windows, prueba `py` en lugar de `python3`. |
 | `ModuleNotFoundError: No module named 'morals'` | El script debe estar junto a la carpeta `morals`. Ejecuta el comando desde la carpeta del proyecto. |
 | `No such file or directory` | Pon entre comillas las rutas que contengan espacios. Comprueba que estás en la carpeta del proyecto con `ls` (macOS) o `dir` (Windows). |
 | `IndentationError` o `TabError` | Python es sensible a la indentación. Usa tabulaciones de forma coherente; no mezcles tabulaciones y espacios. |

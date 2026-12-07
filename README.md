@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/objective-morality.svg)](https://pypi.org/project/objective-morality/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![No runtime dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](pyproject.toml)
 [![Docs build](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
 [![Tests](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
@@ -52,7 +52,7 @@ The utilitarian verdict holds because both scenarios assign the same positive ne
 
 ## Install
 
-Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). Python 3.9 or later is required, and there are no runtime dependencies.
+Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 or later; the next release requires Python 3.11 or later. There are no runtime dependencies.
 
 ```sh
 python3 -m pip install objective-morality
@@ -64,7 +64,7 @@ Contributors who want to change the engine should clone the repository and insta
 
 ## Try it in two minutes
 
-With the package installed, run the demo using Python 3.9 or later:
+With the package installed, run the demo using Python 3.11 or later:
 
 ```sh
 python3 -m morals demo

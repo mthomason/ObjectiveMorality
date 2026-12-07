@@ -18,7 +18,7 @@ verdicts. The canonical regression gate remains `tests/fixtures/bundled_verdicts
 
 ## Requirements
 
-- Python 3.9 or newer. No extra dependencies.
+- Python 3.11 or newer. No extra dependencies.
 - Objective Morality 0.5.0: `python3 -m pip install objective-morality==0.5.0`, or a checkout
   where `pip install -e .` has been run.
 

@@ -11,6 +11,30 @@ pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 development milestones reconstructed from the repository history; they were never tagged
 and never distributed through a package index.
 
+## Unreleased — 0.6 prerequisites
+
+### Changed
+
+- The minimum supported Python version is now 3.11. Python 3.9 and 3.10 are end of life; the
+  published 0.5.0 artifacts remain available with their historical compatibility metadata. The
+  engine has no runtime dependencies on any supported version.
+- CI verifies Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a non-blocking experimental 3.16 job.
+- Packaging, typing configuration, syntax checks, release verification, documentation, and
+  translations follow the new minimum.
+
+### Added
+
+- The approved 0.6 premise-architecture specification is tracked at
+  `docs/design/premise-architecture.md`.
+- A reproducible benchmark harness at `scripts/benchmark.py` and a recorded baseline under
+  `research/benchmarks/`. The harness reports environment metadata, median timings, and distinct
+  memory measurements; it is not a CI gate.
+
+### Unchanged
+
+- The engine rules, verdicts, bundled case contents, JSON formats, public API, and audit-record
+  format. This prerequisite does not bump the package version or publish a distribution.
+
 ## 0.5.0 — first formal release
 
 ### Release

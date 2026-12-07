@@ -125,6 +125,19 @@ def test_contributing_and_license_pages() -> None:
 	assert "public domain" in license_page
 
 
+def test_design_page_is_tracked_and_linked() -> None:
+	text = _read("design/premise-architecture.md")
+	assert "permalink: /design/premise-architecture/" in text
+	assert "layout: landing" in text
+	assert "untranslated: true" in text
+	assert "Objective Morality 0.6" in text
+	assert "premise architecture" in text.lower()
+	footer = _read("_includes/footer.html")
+	assert "design_url" in footer
+	ui = _read("_data/ui.yml")
+	assert "design:" in ui
+
+
 def test_todo_points_at_the_roadmap() -> None:
 	text = (ROOT / "TODO.md").read_text(encoding="utf-8")
 	assert "/roadmap/" in text

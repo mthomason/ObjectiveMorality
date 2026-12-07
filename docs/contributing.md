@@ -13,7 +13,7 @@ You do not need to be a Python expert to contribute. A well-argued case, a corre
 
 ## Setup
 
-Python 3.9 or later is required. The engine has no runtime dependencies; the development tools live in the `dev` extra.
+Python 3.11 or later is required. The engine has no runtime dependencies; the development tools live in the `dev` extra.
 
 If you only want to use the package, install it from [PyPI](https://pypi.org/project/objective-morality/):
 

@@ -30,7 +30,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Light/dark documentation site | Readable code and prose in both themes |
 | Curated case gallery | Public comparisons with inspectable premises; `suicide` stays out of public surfaces |
 | Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
-| Tests and CI | pytest, generated-doc checks, and Python 3.9/3.12/3.13 |
+| Tests and CI | pytest, generated-doc checks, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
 | Published package | The released package is on [PyPI](https://pypi.org/project/objective-morality/) with an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), verified provenance, and identical digests on TestPyPI and PyPI |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and `scripts.replay_audit` |

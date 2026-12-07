@@ -14,14 +14,18 @@ concurrency:
 jobs:
   test:
     name: Python ${{ matrix.python-version }}
-    # Ubuntu 26.04 ("ubuntu-latest" in 2026) has no Python 3.9 build in
-    # setup-python's manifest; 24.04 has 3.9, 3.12, and 3.13.
+    # Supported releases are 3.11 through 3.15. Python 3.16 is an
+    # experimental, non-blocking compatibility signal until it is released.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - python-version: "3.16.0-alpha.2"
+            experimental: true
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -30,6 +34,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
           cache: pip
 
       - name: Install

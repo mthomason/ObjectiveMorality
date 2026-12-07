@@ -32,7 +32,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Sitio de documentación claro y oscuro | Código y prosa legibles en ambos temas |
 | Galería de casos seleccionados | Comparaciones públicas con premisas inspeccionables; `suicide` queda fuera de las superficies públicas |
 | Empaquetado | `pip install -e .`, un script de consola `morals` y un extra `dev` |
-| Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.9/3.12/3.13 |
+| Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.11–3.15, con verificación experimental de 3.16 |
 | Ingeniería de publicación | Un registro de cambios, una política de versiones anterior a 1.0, un flujo de compilación y verificación, y un procedimiento de publicación para el mantenedor |
 | Paquete publicado | El paquete publicado está en [PyPI](https://pypi.org/project/objective-morality/) con una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable, procedencia verificada y los mismos digests en TestPyPI y PyPI |
 | Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y `scripts.replay_audit` |

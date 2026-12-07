@@ -54,7 +54,7 @@ This path runs the two cases above as Python programs and saves their inputs as 
 
 #### What you need
 
-- A computer with **Python 3.9 or later**. Check by opening a terminal and running `python3 --version` (macOS) or `py --version` (Windows). If neither works, install Python from [python.org](https://www.python.org/downloads/).
+- A computer with **Python 3.11 or later**. Check by opening a terminal and running `python3 --version` (macOS) or `py --version` (Windows). If neither works, install Python from [python.org](https://www.python.org/downloads/).
 - A text editor. VS Code, TextEdit in plain-text mode, and Notepad all work.
 - A terminal. On macOS, open **Terminal** from Spotlight. On Windows, open **PowerShell** from the Start menu.
 
@@ -180,7 +180,7 @@ To put the case in the app itself, follow the pattern in [Add a case]({{ '/guide
 
 | Problem | What to check |
 | --- | --- |
-| `python3: command not found` | Install Python 3.9 or later. On Windows, try `py` instead of `python3`. |
+| `python3: command not found` | Install Python 3.11 or later. On Windows, try `py` instead of `python3`. |
 | `ModuleNotFoundError: No module named 'morals'` | The script must sit beside the `morals` folder. Run the command from the project folder. |
 | `No such file or directory` | Quote paths that contain spaces. Check that you are in the project folder with `ls` (macOS) or `dir` (Windows). |
 | `IndentationError` or `TabError` | Python is sensitive to indentation. Use tabs consistently; do not mix tabs and spaces. |

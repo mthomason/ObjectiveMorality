@@ -13,12 +13,12 @@ permalink: /zh/
 
 Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方可以在助手回复之前向它咨询。给定一个提议的行动和明确的前提，它会返回八种伦理推理模型各自的判断。提供方可以把这项检查内置到产品中，并保留前提、判断以及处理分歧方式的记录。这样，负责该产品的人就有具体内容可以解释，其他人也有材料可以审查。
 
-用 `python3 -m pip install objective-morality` 从 PyPI 安装。它需要 Python 3.9 或更高版本，且没有运行时依赖。
+用 `python3 -m pip install objective-morality` 从 PyPI 安装。已发布的 0.5.0 支持 Python 3.9 或更高版本；下一个版本要求 Python 3.11 或更高版本。引擎没有运行时依赖。
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT 许可证"></a>
   <a href="https://pypi.org/project/objective-morality/"><img src="https://img.shields.io/pypi/v/objective-morality.svg" alt="PyPI 版本"></a>
-  <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.9%2B-blue.svg" alt="Python 3.9 或更高版本"></a>
+  <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%2B-blue.svg" alt="Python 3.11 或更高版本"></a>
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/dependencies-none-brightgreen.svg" alt="无运行时依赖"></a>
   <a href="https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml"><img src="https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg" alt="测试"></a>
   <a href="https://github.com/mthomason/ObjectiveMorality"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="欢迎提交拉取请求"></a>

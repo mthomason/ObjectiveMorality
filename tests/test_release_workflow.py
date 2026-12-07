@@ -121,10 +121,10 @@ def test_the_release_workflow_does_not_publish_to_a_package_index() -> None:
 	assert "PYPI_PUBLISH_ENABLED" not in text
 
 
-def test_runtime_checks_use_the_same_artifacts_on_python_39_and_313() -> None:
+def test_runtime_checks_use_the_same_artifacts_on_the_minimum_and_current_python() -> None:
 	job = _job(_workflow(), "runtime-check")
 	assert job["needs"] == "build"
-	assert job["strategy"]["matrix"]["python-version"] == ["3.9", "3.13"]
+	assert job["strategy"]["matrix"]["python-version"] == ["3.11", "3.15"]
 	assert any(
 		str(step.get("uses", "")).startswith("actions/download-artifact@") for step in job["steps"]
 	)

@@ -56,7 +56,7 @@ permalink: /zh/write-a-case/
 
 #### 你需要什么
 
-- 一台装有 **Python 3.9 或更高版本**的电脑。打开终端并运行 `python3 --version`（macOS）或 `py --version`（Windows）来检查。如果两者都不可用，请从 [python.org](https://www.python.org/downloads/) 安装 Python。
+- 一台装有 **Python 3.11 或更高版本**的电脑。打开终端并运行 `python3 --version`（macOS）或 `py --version`（Windows）来检查。如果两者都不可用，请从 [python.org](https://www.python.org/downloads/) 安装 Python。
 - 一个文本编辑器。VS Code、纯文本模式的 TextEdit 和 Notepad 都可以。
 - 一个终端。在 macOS 上，从 Spotlight 打开 **Terminal**。在 Windows 上，从开始菜单打开 **PowerShell**。
 
@@ -182,7 +182,7 @@ runner.display_results("library_shift", case, results)
 
 | 问题 | 应检查什么 |
 | --- | --- |
-| `python3: command not found` | 安装 Python 3.9 或更高版本。在 Windows 上，尝试用 `py` 代替 `python3`。 |
+| `python3: command not found` | 安装 Python 3.11 或更高版本。在 Windows 上，尝试用 `py` 代替 `python3`。 |
 | `ModuleNotFoundError: No module named 'morals'` | 脚本必须与 `morals` 文件夹位于同一层。请从项目文件夹运行命令。 |
 | `No such file or directory` | 给包含空格的路径加上引号。用 `ls`（macOS）或 `dir`（Windows）确认你在项目文件夹中。 |
 | `IndentationError` 或 `TabError` | Python 对缩进敏感。请一致地使用制表符；不要混用制表符和空格。 |

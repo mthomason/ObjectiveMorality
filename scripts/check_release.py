@@ -39,9 +39,9 @@ from morals.data.catalog import BUNDLED_CASES
 
 ROOT = Path(__file__).resolve().parents[1]
 DISTRIBUTION_NAME = "objective-morality"
-EXPECTED_REQUIRES_PYTHON = ">=3.9"
+EXPECTED_REQUIRES_PYTHON = ">=3.11"
 EXPECTED_LICENSE = "MIT"
-SUPPORTED_PYTHON_VERSIONS = ("3.9", "3.10", "3.11", "3.12", "3.13")
+SUPPORTED_PYTHON_VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
 
 FORBIDDEN_PATH_PARTS = {
 	".mypy_cache",
@@ -104,7 +104,7 @@ def _applies_to_default_install(
 	"""Return whether the requirement applies without any optional extra.
 
 	A marker such as ``extra == "dev"`` is optional, but ``extra == "dev" or
-	python_version >= "3.9"`` is not: the second alternative holds in a default
+	python_version >= "3.11"`` is not: the second alternative holds in a default
 	install. Evaluate the actual marker for every supported Python version and
 	platform rather than guessing from its text.
 	"""

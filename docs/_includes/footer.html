@@ -12,6 +12,9 @@
       <a href="{{ reference_url | relative_url }}">{{ ui.reference }}</a>
       <a href="{{ roadmap_url | relative_url }}">{{ ui.roadmap }}</a>
       <a href="{{ research_url | relative_url }}">{{ ui.research }}</a>
+      {%- if is_en %}
+      <a href="{{ design_url | relative_url }}">{{ ui.design }}</a>
+      {%- endif %}
       <a href="{{ contributing_url | relative_url }}">{{ ui.contribute }}</a>
       <a href="{{ license_url | relative_url }}">{{ ui.license }}</a>
       <a href="https://github.com/mthomason/ObjectiveMorality">{{ ui.github }}</a>
