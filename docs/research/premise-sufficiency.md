@@ -8,14 +8,20 @@ untranslated: true
 
 # Premise sufficiency
 
-Objective Morality exists to compare traditions, and to explain why they disagree. But using one
-engine currently requires knowing its implementation: a caller must know that, for example, the
-Rawlsian engine reads only `cooperative_outcome.societal_trust_change`. Worse, the default
-`MoralContext` fills every unset field with a value, so an **unknown** premise and an explicitly
-**neutral** premise are indistinguishable. This page investigates what each engine actually
+Objective Morality exists to compare traditions, and to explain why they disagree. Using one
+engine used to require knowing its implementation: a caller had to know that, for example, the
+Rawlsian engine reads only `cooperative_outcome.societal_trust_change`. The complete-case
+`MoralContext` also fills every unset field with a value, so an **unknown** premise and an explicitly
+**neutral** premise are indistinguishable there. This page investigates what each engine actually
 needs, when a partial set of premises already determines a verdict, and why the answer is a fact
 about the code, not about the tradition. The computational claims below are reproducible by the
 probe; where the page interprets them, it says **preliminary**.
+
+The 0.6 implementation adds the representational and execution layer this research needed:
+definitions for the 18 leaves, engine contracts, typed premise views, `AssessedCase`, selected
+profiles, and determined/undetermined decisions. It does **not** implement sufficiency analysis,
+relevance, adaptive acquisition, or expected-information selection. The results below remain
+results about the implemented rules.
 
 ## Definitions
 
@@ -88,8 +94,9 @@ transcript below cannot drift from the code.
   integers they are `t < 0` and `t >= 0`. The magnitude is irrelevant.
 - **Contractualist** (verdict is `breach or t < 0`): `{breach=True}` or `{t < 0}` suffices for
   `IMPERMISSIBLE`; `PERMISSIBLE` needs `breach=False` and `t >= 0`. Again, multiple minimal sets.
-- **Default context**: every premise is defaulted, and all eight engines return a verdict. An
-  unassessed premise is a value, not an unknown.
+- **Default context**: a complete `MoralContext` defaults every premise, and all eight engines
+  return a verdict. That remains the version-1 complete-case path. An `AssessedCase` does not
+  default absent premises; a selected engine whose leaves are not exact is undetermined.
 - **Adaptive depth**: from no premises, determining the verdict takes at most 2 assessments for
   Kantian, 1 for Rawlsian, and 2 for Contractualist. This is a **minimax** count: the worst-case
   number of assessments, assuming each is available and free. It is not expected information gain
@@ -221,30 +228,38 @@ audits show the gap concretely.
 ## Implications for engine selection and agents
 
 - **Engine selection** determines the acquisition problem: the union of the selected engines'
-  leaves is the computational premise set. Selecting one engine should not require assessing the
-  others' premises. At the time of this analysis the runner did not support a strict subset: its
-  constructor accepted a custom engine dictionary, yet `_perform_consistency_checks`
-  unconditionally read several default engine names, so a one-engine runner raised
-  `KeyError: 'Contractualist'` (the probe reproduced this). Milestone 3 resolves this with
-  `select`, `run_case`, and scoped consistency checks.
+  leaves is the computational premise set. Selecting one engine does not require assessing the
+  others' premises. The 0.6 runner implements this with `select`, `run_case`, and scoped
+  consistency checks; the earlier one-engine `KeyError` is historical.
 - **Conditional acquisition** can stop early: ask a leaf that can still change the verdict and
   re-check sufficiency after each answer. Choosing the *best* next question is a separate,
   expected-information problem (above), not the minimax depth.
-- **Unknown versus neutral** is now representable in the contract layer: `AssessedCase` stores only
-  supplied assessments and treats absence as unknown, while the complete-case runner still uses
-  `MoralContext` defaults. The runner does not yet consume an assessed case.
-- **The engine must not silently invent missing assessments.** The contract and assessment layer
-  now distinguishes a defaulted complete-case value from an assessed premise; the selected-profile
-  runner and the sufficiency report remain future work.
+- **Unknown versus neutral** is implemented: `AssessedCase` stores only supplied assessments and
+  treats absence as unknown; the selected-profile runner consumes it. The complete-case compatibility
+  path still uses `MoralContext` defaults and is documented as a legacy interface.
+- **The engine does not silently invent missing assessments.** A selected engine is determined only
+  when its required premises are exact. Constrained, inapplicable, or absent premises produce an
+  undetermined decision with the unresolved keys. Undetermined is not `NEUTRAL`.
+- **Readiness is not sufficiency.** The 0.6 readiness report says the required premises are present
+  and exact. It does **not** say the available information is logically sufficient for a defensible
+  verdict. A 0.6 undetermined decision therefore does not establish that the premises are
+  insufficient in any philosophical sense.
 
 **Milestone 1 update (2026-12-07).** `PREMISE_DEFINITIONS`, the engine contracts,
 `compose_engine_contracts`, `AssessedCase`, and the assessment document now exist as public APIs.
 The runner still evaluated all eight engines from `MoralContext` in that milestone.
 
-**Milestone 3 update (2026-12-07).** The runner now selects profiles, evaluates an `AssessedCase`
+**Milestone 3 update (2026-12-07).** The runner selects profiles, evaluates an `AssessedCase`
 through `run_case`, and records scoped consistency checks. Partial premises produce determined or
 undetermined decisions instead of fabricated verdicts. The research results on this page are about
 the implemented rules and are unchanged.
+
+**0.6 implementation status (2026-12-07).** The complete 0.6 architecture is implemented:
+typed engine premise views, contracts, assessment documents, selected profiles, profile-result
+documents, selected comparison/sweep/batch adapters, and strict/semantic audit replay. The
+sufficiency, relevance, adaptive-acquisition, and expected-information questions on this page
+remain 0.7 research. Suggested 0.8 work is philosophical improvement of the proxies and rules;
+agent/MCP integration is later still.
 
 See [Agents and MCP](/research/agents-mcp/) for the workflow and the separation of
 responsibilities.
@@ -258,8 +273,8 @@ responsibilities.
 - Static analysis finds the chains a module mentions; a dynamic path may read fewer.
 - Lists (duties, relationships) are not yet analyzed; their domains are large.
 - The definitions assume leaves vary independently; cross-field consistency is not modeled.
-- The runner does not support a strict engine subset (see above); premise selection for a selected
-  set is a computational proposal, not a current feature.
+- The runner supports a strict engine subset in 0.6, but sufficiency for a selected set is not
+  computed by the engine; premise selection remains a research proposal.
 - The numerical engines (Utilitarian, Rossian, Aristotelian, Nietzschean, Care) need bounded
   domains and monotonicity arguments, which are future work.
 

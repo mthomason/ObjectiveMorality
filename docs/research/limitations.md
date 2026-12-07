@@ -253,11 +253,11 @@ requires and whether a partial set already determines a verdict.
 
 **Suggested sequence.** Promote above "more traditions":
 
-1. **Engine requirements manifest and partial-premise representation** — a public, versioned
-   declaration of the leaves each engine reads, and an input type that distinguishes assessed,
-   defaulted, and unknown/inapplicable premises. Foundational for everything below.
-2. **Sufficiency layer** — report which verdicts a partial premise set determines, which leaves
-   can still change them, and the next highest-information question.
+1. **Engine requirements manifest and partial-premise representation** — implemented in 0.6 as
+   premise definitions, engine contracts, typed views, assessment documents, selected profiles, and
+   determined/undetermined decisions.
+2. **Sufficiency layer (0.7)** — report which verdicts a partial premise set determines, which
+   leaves can still change them, and the next highest-information question.
 3. **Per-case citations and proxy documentation** — as before.
 4. **Explainability reports and an MCP tool** — built on the layer above.
 5. **More traditions** — after the documentation and the sufficiency layer land.
@@ -276,6 +276,7 @@ requires and whether a partial set already determines a verdict.
 | Formal verification | explicit rules | Independent |
 | Reproducible scenario generation | none | Independent |
 
-This is a recommendation, not a change: no algorithm, contract, case, or fixture was modified in
-this workstream. See [Premise sufficiency](/research/premise-sufficiency/) and
-[Agents and MCP](/research/agents-mcp/).
+The first recommendation is now implemented in the 0.6 development architecture. The sufficiency,
+relevance, and acquisition layer remains 0.7 work. The earlier research findings and their
+provenance are preserved; this status note does not retroactively change them. See
+[Premise sufficiency](/research/premise-sufficiency/) and [Agents and MCP](/research/agents-mcp/).

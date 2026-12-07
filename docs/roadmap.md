@@ -33,45 +33,73 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Tests and CI | pytest, generated-doc checks, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
 | Published package | The released package is on [PyPI](https://pypi.org/project/objective-morality/) with an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), verified provenance, and identical digests on TestPyPI and PyPI |
-| Guardrail and replay | Authorization policy, audit records, engine revision, and `scripts.replay_audit` |
+| Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
+| Premise contracts and typed views | 18 versioned premise definitions, eight engine contracts, typed engine premise views, and profile composition |
+| Assessments and profile results | Assessment documents with exact, constrained, inapplicable, and absent premises; determined and undetermined decisions; readiness distinct from sufficiency |
+| Engine selection | Stable engine IDs, per-runner instances, selected profiles, scoped consistency checks, and `--engine` on `run`, `validate`, `compare`, `sweep`, and `batch` |
+| Selected research adapters | Version-2 comparison, sweep, and batch documents with contract identities, per-side or sweep consistency scope, selected-engine distributions, and single-engine agreement applicability |
+| Audit profile and replay | Version-2 selected-profile audit records, strict versus semantic replay, implementation-availability checks, and `--allow-semantic-match` |
 | Comprehensive reference | Every class, field, enum, engine rule, JSON field, script, and limitation |
 | Localized documentation | English, Simplified Chinese, and Spanish page mirrors with a shared language switcher |
 
 ## Next
 
-These are the highest-value additions that are not implemented yet. Each entry says what it would take and why it matters.
+The current 0.6 development architecture implements the premise, assessment, selection, adapter,
+and replay layer. The next work is split deliberately: 0.7 research, 0.8 philosophical improvement,
+and later integration.
 
-### A resolution or guidance engine
+### 0.7 — sufficiency, relevance, and adaptive acquisition
+
+These are research questions, not a hidden claim in the 0.6 engine. Readiness means the selected
+engines' required premises are exact; it does not mean the information is logically sufficient.
+Missing information is not neutral information, and an undetermined 0.6 decision does not establish
+that the available information is insufficient in a philosophical sense.
+
+- **Sufficiency analysis.** Report which verdicts a partial premise set determines, which leaves can
+  still change them, and the next highest-information premise to assess. See
+  [Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}).
+- **Relevance and explanation.** Explain why a premise matters to a verdict, not only that the
+  implementation reads it.
+- **Adaptive acquisition.** Choose the next assessment under an explicit cost and uncertainty model.
+  The existing minimax depth is not expected-information gain.
+
+### 0.8 — philosophical improvement
+
+#### A resolution or guidance engine
 
 **What it would take:** a policy layer that combines the eight verdicts into a recommendation, with explicit weights, a disagreement rule, and a sensitivity report.
 
 **Why it matters:** the current runner reports disagreement but does not decide. A provider still has to write that policy.
 
-### More traditions
+- **More traditions**
 
 **What it would take:** Divine Command Theory, Existentialist ethics, and Buddhist ethics, each with a verdict type, a rule, tests, and documentation.
 
 **Why it matters:** more independent traditions make convergence and divergence more informative.
 
-### An MCP server or tool definition
+### Later — agent and web integration
+
+#### An MCP server or tool definition
 
 **What it would take:** a small MCP server that exposes `run_engines` and `replay_audit` as tools, plus a tool schema and an example agent configuration.
 
 **Why it matters:** an agent framework can call the engine without a custom integration.
 
-### A web playground
+#### A web playground
 
-**What it would take:** a static or server-backed page that edits a `MoralContext`, runs the engine, and shows the verdicts and JSON.
+**What it would take:** a static or server-backed page that edits an assessment, runs selected engines, and shows the verdicts, profile result, and JSON.
 
 **Why it matters:** a student can experiment without a local Python install.
 
-### Probabilistic uncertainty modeling
+### Research directions
+
+#### Probabilistic uncertainty modeling
 
 **What it would take:** a model that assigns probabilities or confidence intervals to premises and report how those propagate to verdicts, rather than the deterministic, tested-values-only sweep that `morals sweep` already provides.
 
 **Why it matters:** it turns "the model says X across these tested values" into "the model says X with this confidence." The deterministic sensitivity analysis does not complete this research objective: it reports observed behavior under controlled premises, with no probability claim.
 
-### Per-case citations
+#### Per-case citations
 
 **What it would take:** a citation field or companion file for each case, with the philosophical source and the author's rationale.
 

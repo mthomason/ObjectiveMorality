@@ -72,16 +72,20 @@ evaluate `MoralContext`; the runner does not yet execute a selected profile from
 checks whose engines or premises are unavailable are recorded as skipped with a reason. The
 complete-case `run_engines` adapter uses the same evaluation core.
 
+**0.6 completion update (2026-12-07).** Native assessment execution is implemented:
+`run_case` consumes an `AssessedCase`, records determined and undetermined decisions, and exposes
+the unresolved premise keys. The selected comparison, sweep, and batch adapters and the version-2
+audit record are available. No sufficiency, relevance, adaptive-acquisition, or MCP server is
+implemented.
+
 ## What it lacks
 
-- **Engine selection in the runner.** Addressed in 0.6 milestone 3: the runner selects a profile,
-  records skipped checks, and no longer reads an unselected engine's result.
-- **Native assessment execution.** Partial premises can now be represented without defaults, but
-  the runner still consumes `MoralContext`.
-- **A sufficiency report.** The engine does not say "this verdict is determined by these
-  premises" or "this verdict is underdetermined."
-- **An agent-facing refusal path.** The contract layer distinguishes unknown from assessed, but the
-  current runner has no execution path that consumes that distinction.
+- **A sufficiency report.** The engine does not say "this verdict is determined by these premises"
+  in a philosophical sense, nor which additional premise would be most informative. It reports
+  readiness, not logical sufficiency.
+- **Relevance and adaptive acquisition.** These remain 0.7 research.
+- **An MCP server or tool definition.** The Python and CLI surfaces are available; the protocol
+  below is a research sketch, not a shipped API.
 
 ## A minimal research protocol
 
@@ -94,8 +98,9 @@ The following is a sketch, not an API:
 - `evaluate(engines, partial) -> {verdicts, used_premises, unresolved}` — evaluation that records
   which premises were assessed and which were defaulted.
 
-The first item is now largely implemented by `compose_engine_contracts` and the engine contracts.
-The sufficiency and evaluation items remain future work.
+The first item is implemented by `compose_engine_contracts` and the engine contracts. The
+`evaluate` item is implemented by `run_case` with determined/undetermined decisions and unresolved
+keys. The sufficiency and next-question items remain 0.7 research.
 
 A future MCP tool could expose `requirements`, `sufficiency`, and `evaluate` as three tools, with
 a schema that marks each premise as assessed, defaulted, or unknown. That is a production change

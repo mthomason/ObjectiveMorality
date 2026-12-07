@@ -24,16 +24,32 @@ checklist.
 - [x] Release engineering: changelog, versioning policy, build/verify workflow, release procedure
 - [x] First formal publication of 0.5.0: immutable GitHub Release, TestPyPI, and PyPI
 - [x] Post-publication installation documentation in English, Chinese, and Spanish
+- [x] 18 premise definitions, eight engine contracts, typed premise views, and profile composition
+- [x] Assessment documents, `AssessedCase`, exact/constrained/inapplicable/absent premises, and provenance
+- [x] Engine selection, per-runner instances, scoped consistency, determined/undetermined decisions
+- [x] Profile-result documents and selected-profile compare/sweep/batch adapters
+- [x] Version-2 audit records and strict/semantic replay, including the historical v0.5.0 fixture
+- [x] 0.6 documentation, generated engine/premise inventories, executables, and localization updates
 
-## Next
+## 0.7 — sufficiency, relevance, and adaptive acquisition
 
-- [ ] Formal versioned JSON Schema for `MoralContext` and `AuditRecord`
-- [ ] Markdown export for a case report
+- [ ] Sufficiency analysis over partial premises
+- [ ] Relevance and explanation of why a premise matters
+- [ ] Adaptive premise acquisition under an explicit cost and uncertainty model
+- [ ] Keep the distinction between readiness and philosophical sufficiency explicit
+
+## 0.8 — philosophical improvement
+
 - [ ] Resolution or guidance engine
 - [ ] Divine Command, Existentialist, and Buddhist engines
-- [ ] MCP server or tool definition
-- [ ] Web playground
 - [ ] Probabilistic uncertainty modeling (deterministic `sweep` does not complete this)
 - [ ] Per-case citations
+
+## Later — integration
+
+- [ ] MCP server or tool definition
+- [ ] Web playground
+- [ ] Formal versioned JSON Schema for `AuditRecord` (the case schema is already versioned)
+- [ ] Markdown export for a case report
 
 _Do good work, not evil. Leave a positive impact upon society._

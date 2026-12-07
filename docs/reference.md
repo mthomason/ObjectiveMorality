@@ -18,8 +18,10 @@ This page explains the whole project. It is the page to read when you need to kn
 - [The data model](#the-data-model)
 - [Enums](#enums)
 - [The eight engines](#the-eight-engines)
+- [Premise definitions and typed views](#premise-definitions-and-typed-views)
 - [The runner](#the-runner)
 - [JSON format](#json-format)
+- [Assessment document contract](#assessment-document-contract-versioned)
 - [CLI](#cli)
 - [Scripts and generated docs](#scripts-and-generated-docs)
 - [Packaging and Python API](#packaging-and-python-api)
@@ -211,7 +213,54 @@ Every philosophical verdict maps to one of three core values: `GOOD`, `BAD`, or 
 
 ## The eight engines
 
-Each engine subclasses `MoralEngine` and implements `evaluate(action: str, context: MoralContext) -> PhilosophicalMoralValue`. The engine registry order is stable: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian.
+Each engine subclasses `MoralEngine` and implements
+`evaluate_case(action: str, premises: <EnginePremises>) -> PhilosophicalMoralValue` over a typed,
+frozen premise view. The inherited `evaluate(action, context)` is the complete-context compatibility
+path over the same rule. The registry order is stable: Kantian, Utilitarian, Aristotelian,
+Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian.
+
+The generated inventory below comes from `DEFAULT_ENGINE_REGISTRY` and the engine contracts:
+
+{% include generated/engine-inventory.md %}
+
+### Premise definitions and typed views
+
+The complete reference for the contract layer is [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}).
+The 18 built-in definitions declare a stable key, value type, domain constraint, owner, version, and
+`semantics_id`. The generated table below comes from the full eight-engine profile:
+
+{% include generated/premise-inventory.md %}
+
+An `EngineContract` declares the engine ID, display name, contract version, verdict type, optional
+typed `premise_type`, and one `PremiseBinding` per field. A binding names the definition, the view
+field, and the engine's interpretation. Composition deduplicates shared definitions and rejects a
+key whose type, domain, version, owner, or `semantics_id` conflicts.
+
+Each canonical engine has a frozen dataclass view in `morals/philosophy/premise_views.py` containing
+only the fields it reads. Direct construction of a view is a trusted low-level path: it does not
+validate or deep-freeze. `contract.premise_from_context(context)` validates and freezes the bound
+leaves. `run_case` reads an `AssessedCase`, whose exact values have already been validated and
+frozen.
+
+### Assessments and provenance
+
+`AssessedCase` stores only supplied premises. An absent key is unknown; it is not zero, false, or
+neutral. An entry is:
+
+- `Assessment.exact(value)` — a single assessed value. Exact zero is a value, not an unknown.
+- `Assessment.constrained(IntegerRange(...))` or `Assessment.constrained(ValueSet(...))` — a
+  non-exact set of admissible values.
+- `Assessment.inapplicable(reason)` — the premise does not apply.
+
+Each entry carries `AssessmentSource.SUPPLIED` or `AssessmentSource.CONVERTED`. The source survives
+the assessment document round trip. A selected engine is **determined** only when every premise it
+reads is exact; constrained, inapplicable, or absent premises produce an `UNDETERMINED` decision
+with the unresolved keys. Undetermined is not `NEUTRAL`.
+
+Readiness, as reported by `validate_assessment_for`, means the selected engines' required premises
+are exact. It is not a claim of logical sufficiency; sufficiency remains 0.7 research. Missing
+information is not neutral information, and an undetermined 0.6 decision does not establish that the
+supplied premises are philosophically insufficient.
 
 ### Kantian
 
@@ -393,6 +442,24 @@ Each entry is an `EngineResult`:
 | `quality` | `str` | The engine's explanation of the label |
 | `core` | `MoralValue` | `GOOD`, `BAD`, or `NEUTRAL` |
 
+### Legacy complete-case compatibility
+
+The complete-case interfaces remain supported and are separate from assessment execution:
+
+- `MoralContext` still defaults every field, so an unset premise is a value there. Use an
+  assessment document when absence must mean unknown.
+- `MoralEngine.evaluate(action, context)` remains the complete-context path over the same
+  `evaluate_case` rule; it is not a second decision rule.
+- `run_engines(action, context)` remains the complete-case adapter and still returns the version-1
+  dictionary. It raises if a selected engine cannot be determined; it does not return a fabricated
+  verdict.
+- The complete result document (`schema_version` `"1"`, no `document` field) is unchanged. A
+  complete case run without `--engine` keeps that output.
+- Comparison, sweep, and batch without a selection keep their version-1 documents.
+
+Use `AssessedCase`, `run_case`, and the profile-result document for partial premises and
+determined/undetermined decisions.
+
 Each check declares the engines and premises it needs. It runs only when every named engine is
 selected and determined, every named premise is exact, and every premise definition is compatible
 with the definition the check expects; otherwise it is recorded as skipped with
@@ -481,7 +548,7 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | `morals sweep INPUT` | Vary one scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. |
-| `morals replay FILE` | Replay and verify a saved audit record. |
+| `morals replay FILE [--allow-semantic-match]` | Replay a saved audit record; strict by default, with an explicit semantic opt-in. |
 | `morals engines` | List canonical engine IDs, names, contract versions, premise counts, and verdict values. |
 | `morals requirements` | Show selected-profile premise requirements and interpretations. |
 | `morals cases` | List the public bundled cases. |
@@ -523,6 +590,51 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 ```
 
 The premises are echoed so the document is self-contained for reproducibility. `build_result_document()` in `morals.adapters.results` builds it for any consumer, and the verdict keys are the same `value`/`core`/`quality` the audit record uses. This family is only for the canonical eight-engine profile; `build_result_document` raises a specific error for a selected or custom profile.
+
+### Assessment document contract (versioned)
+
+An assessment document is the partial-premise input. Its family identity is
+`format: "objective-morality-assessment"` and `version: "1"`:
+
+```json
+{
+  "format": "objective-morality-assessment",
+  "version": "1",
+  "label": "partial_kantian",
+  "premises": {
+    "universalized_result.self_collapse": {"value": false},
+    "cooperative_outcome.societal_trust_change": {
+      "constraint": {"kind": "integer_range", "maximum": -1}
+    },
+    "action_description": {"inapplicable": "No action text."}
+  }
+}
+```
+
+Each premise entry is exactly one of `{"value": ...}` (exact), `{"constraint": ...}`
+(constrained), or `{"inapplicable": "reason"}`. An entry may also carry
+`"source": "supplied"` or `"source": "converted"`; the default is supplied. An absent key is
+unknown. A document without `format` and `version` is not silently parsed as an assessment; a
+document with a `premises` field but no family identity is an error. The schema is generated by
+`build_assessment_schema`, and `validate_assessment_document` applies the schema plus runtime
+domain/constraint checks.
+
+### Document families at a glance
+
+| Input or output | Identity | Version |
+| --- | --- | --- |
+| Complete case input | `MoralContext` JSON, no `format`/`version` | input schema `1` |
+| Assessment input | `format: "objective-morality-assessment"`, `version: "1"` | `1` |
+| Complete result | No `document` field; `schema_version` | `1` |
+| Profile result | `document: "profile-result"`; `schema_version` | `1` |
+| Comparison | No discriminator beyond the shape; `schema_version` | `1` default, `2` selected |
+| Sweep | No discriminator beyond the shape; `schema_version` | `1` default, `2` selected |
+| Batch | No discriminator beyond the shape; `schema_version` | `1` default, `2` selected |
+| Audit record | No `schema_version` for version 1; `"2"` for selected profile | `1` / `2` |
+
+An explicit selected profile is signalled by `profile` in the version-2 adapter documents and by
+`schema_version: "2"` plus `profile` in the audit record. A consumer should reject an unsupported
+version rather than guessing.
 
 ### Profile result contract (versioned)
 
@@ -740,7 +852,7 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 and later; the next release requires Python 3.11 or later. The engine has no runtime dependencies.
+Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 and later and predates the 0.6 assessment, selection, and adapter surfaces. The 0.6 development tree requires Python 3.11 or later and is used from a checkout; 0.6.0 is not published. The engine has no runtime dependencies.
 
 ```sh
 python3 -m pip install objective-morality
@@ -758,7 +870,14 @@ types, `MoralContextManager`, the guardrail policy, `AuditProfile` / `AuditEngin
 `sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, and the
 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` /
 `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` constants, the corresponding
-`*_SELECTION_SCHEMA_VERSION` constants, and `AUDIT_SELECTED_SCHEMA_VERSION`. The folders under
+`*_SELECTION_SCHEMA_VERSION` constants, and `AUDIT_SELECTED_SCHEMA_VERSION`. The 0.6 contract,
+assessment, profile, and selected-document surface adds `PremiseDefinition`, `EngineContract`,
+`PremiseBinding`, `ProfileContract`, `compose_engine_contracts`, `AssessedCase`, `Assessment`,
+`IntegerRange`, `ValueSet`, `EngineDecision`, `ProfileResult`, `builtin_engine_contract` /
+`builtin_engine_contracts`, `PREMISE_DEFINITIONS`, `build_assessment_schema`,
+`load_assessment_document`, `validate_assessment_document`, `validate_assessment_for`,
+`assessment_document_from_case`, `build_profile_result_document`, `AuditProfile`, and
+`AuditEngineIdentity`. The folders under
 `morals/` are internal and may be reorganized between releases.
 
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
@@ -800,8 +919,10 @@ deterministic descriptions of the implemented models.
 
 ## Extension points
 
-- **Read the approved 0.6 design:** [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}) describes engine-specific premise contracts, independent engine execution, and partial assessments. It is a design record for the next release, not a description of the current runtime.
-- **Use the 0.6 contract foundation:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the implemented definitions, engine contracts, assessed cases, and assessment document. The eight engines still evaluate `MoralContext` in this milestone.
+- **Read the 0.6 design record:** [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}) records the approved architecture, implementation notes, and remaining release gates.
+- **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
+- **Start the 0.6 workflow:** [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
+- **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.
 - **Add a verdict type:** subclass `PhilosophicalMoralValue`, implement `to_core()` and `moral_quality()`, and decide whether the new type needs a new consistency check.

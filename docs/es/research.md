@@ -69,6 +69,20 @@ tampoco deciden).
 - Un conjunto parcial de premisas ya determina algunos veredictos (el rawlsiano depende solo del
   signo de un entero), y los valores por defecto impiden distinguir «desconocido» de «neutral».
 
+## Estado de 0.6 (2026-12-07)
+
+La arquitectura 0.6 está implementada: 18 definiciones de premisas, ocho contratos de motores,
+vistas tipadas, documentos de evaluación, selección de motores, perfiles seleccionados, documentos
+de resultado de perfil, adaptadores seleccionados de comparación/barrido/lote y repetición de
+auditoría estricta y semántica. La capa de evaluación distingue premisas suministradas, restringidas,
+inaplicables y ausentes, así que una entrada parcial ya no depende de valores predeterminados.
+
+**Estar listo no es suficiencia.** Estar listo solo significa que las premisas que lee el motor
+seleccionado son exactas; no significa que la información baste filosóficamente para un veredicto
+defendible. La información ausente no es información neutra, y un resultado «indeterminado» de 0.6
+no demuestra que la información disponible sea lógicamente insuficiente. La suficiencia, la
+relevancia y la adquisición adaptativa siguen siendo investigación de 0.7.
+
 ## Acerca de esta página
 
 Esta página es el índice y resumen de investigación en español. Para no mantener tres copias

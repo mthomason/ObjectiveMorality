@@ -201,8 +201,9 @@ Automated verification is necessary but not sufficient to publish a release. For
 maintainer performs hands-on acceptance testing of the completed 0.6 architecture before
 publication: run the new CLI commands and documented examples, compose a profile, load a partial
 assessment document, replay an audit record, and read the updated documentation as a student would.
-Automated verification alone is not authorization to release 0.6.0. Record the result of that
-acceptance pass with the release decision.
+Automated verification alone is not authorization to release 0.6.0. Use the exact commands and
+expected outcomes in the [0.6 maintainer acceptance checklist](docs/0.6-acceptance.md), and record
+the result with the release decision.
 
 A dedicated performance review is also required before 0.6.0 acceptance and publication. It
 profiles cold construction, warm execution, consistency bookkeeping, validation, typed-view

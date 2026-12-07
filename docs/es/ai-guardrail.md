@@ -93,17 +93,13 @@ Reprodúcelo desde la misma carpeta:
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-El comando vuelve a ejecutar el motor sobre las premisas registradas, vuelve a aplicar la política a la evidencia registrada e informa cinco comparaciones:
+El comando vuelve a ejecutar el motor sobre las premisas registradas, vuelve a aplicar la política a la evidencia registrada e informa comparaciones de veredictos, decisión, perfil, identidades de contrato, versión del paquete, revisión del motor, versión de la política, metadatos de revisión y versión del contrato de premisas. Sale con 0 solo ante una coincidencia estricta. Una discrepancia en la versión de la política produce una salida distinta de cero aunque los veredictos y la decisión no cambien, y la misma regla se aplica a la versión del paquete y a la revisión del motor. Si alguien edita una premisa, cambia un veredicto o cambia la evidencia de autorización, la reproducción falla.
 
-- los veredictos;
-- la decisión de la política;
-- la versión del paquete;
-- la revisión del código fuente del motor;
-- la versión de la política.
+`morals replay` usa la misma regla estricta. `morals replay FILE --allow-semantic-match` acepta una coincidencia semántica con deriva de metadatos, imprime una advertencia y sale con 0. Una coincidencia semántica exige veredictos, decisión, perfil registrado y versión de política coincidentes; la versión del paquete, la revisión o las identidades de contrato pueden diferir. No es una reproducción de la compilación original. Una discrepancia semántica o un registro inválido falla en ambos modos.
 
-Sale con código 0 solo cuando las cinco coinciden. Una discrepancia en la versión de la política produce una salida distinta de cero incluso si los veredictos y la decisión no cambiaron, y la misma regla se aplica a la versión del paquete y a la revisión del motor. Si alguien edita una premisa, cambia un veredicto o cambia la evidencia de autorización, la reproducción falla.
+Un registro de auditoría versión 2 puede nombrar un perfil seleccionado. La repetición usa exactamente ese perfil y falla si un motor no está disponible; nunca sustituye los ocho canónicos. Si el registro contiene una implementación propia, un motor no registrado o una identidad de implementación distinta, no se admite y nunca se sustituye por código canónico. Solo la deriva de versión de contrato cuenta como deriva de metadatos. La política de autorización no cambia: la selección cambia qué veredictos se registran, no `decide_release`.
 
-Una reproducción exitosa es una **comprobación de reproducibilidad**: las premisas registradas, con la versión actual del paquete, la revisión del código fuente y la versión de la política, reproducen los veredictos y la decisión registrados. No prueba que el registro nunca se editó. Una premisa modificada puede producir el mismo veredicto, y una edición que preserve todas las salidas pasaría. Guarda el registro en un almacén de solo anexión o firmado si necesitas establecer procedencia en lugar de reproducibilidad.
+Una reproducción exitosa es una **comprobación de reproducibilidad**, no una autenticación del registro. No prueba que el registro nunca se editó. Una premisa modificada puede producir el mismo veredicto, y una edición que preserve todas las salidas pasaría. Guarda el registro en un almacén de solo anexión o firmado si necesitas establecer procedencia en lugar de reproducibilidad.
 
 ## Qué no hace el motor
 

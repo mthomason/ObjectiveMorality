@@ -9,9 +9,11 @@ untranslated: true
 # Objective Morality 0.6 — premise architecture and engine independence
 
 **Status:** approved architecture specification for Objective Morality 0.6, dated 2026-12-07 and
-incorporating the maintainer's approval corrections. The design phase is complete. Implementation
-proceeds in focused, independently reviewable pull requests; the prerequisite Python 3.11,
-documentation, and benchmark PR comes first. This document is the durable design record.
+incorporating the maintainer's approval corrections. The design and implementation milestones are
+complete, including the documentation and acceptance material. The dedicated performance review and
+maintainer acceptance session remain separate release gates; 0.6.0 is not published. This document
+remains the durable design record, and its earlier sections describe the 0.5 starting point rather
+than the current runtime.
 
 **Scope of this document:** a concrete architecture and implementation plan for engine-specific
 premise requirements, independent engine execution, and partially assessed cases. It is written
@@ -2394,7 +2396,7 @@ document, replay an audit record, and read the updated documentation as a studen
 verification alone is not authorization to release 0.6.0. The recorded result of that acceptance
 pass accompanies the release decision.
 
-A **dedicated performance review** is also required before 0.6.0 acceptance and publication. It
+A **dedicated performance review** is also required before 0.6.0 acceptance and publication. The hands-on checklist is tracked at [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}); it is not a substitute for the performance review. It
 profiles cold runner construction, warm execution, consistency bookkeeping, validation, typed-view
 construction, result construction, and representative batch workloads on the recorded baselines. It
 also covers the lifetime and memory behavior of the unbounded premise-definition signature caches,

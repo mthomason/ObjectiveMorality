@@ -8,11 +8,13 @@ untranslated: true
 
 # Premise contracts and assessments
 
-This page documents the foundation added in the 0.6 implementation milestones. The eight engines
-implement typed `evaluate_case` rules; `evaluate` remains a complete-context compatibility path over
-the same rules. Engine selection and partial-profile execution are available, and selected or
-partial runs have their own profile-result document. Sufficiency analysis remains a 0.7 feature.
-The APIs here are additive and do not change any verdict.
+This page documents the 0.6 premise-contract foundation. The eight engines implement typed
+`evaluate_case` rules; `evaluate` remains a complete-context compatibility path over the same rules.
+Engine selection, partial assessments, selected research adapters, and the profile-result document
+are implemented. Sufficiency analysis, relevance, and adaptive premise acquisition remain 0.7
+research. The APIs here are additive and do not change any verdict.
+
+For the introductory workflow, start with [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}).
 
 The design rationale is in [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}).
 
@@ -26,9 +28,13 @@ The design rationale is in [Premise architecture and engine independence]({{ '/d
 - a stable `semantics_id` and a prose `semantics` explanation;
 - the owner (`shared` or an engine ID) and a version.
 
-The 18 current definitions cover the existing complete-case leaves. A custom definition can be
-passed explicitly to assessment construction, composition, schema generation, and validation; it does
-not mutate the built-in collection.
+The 18 current definitions cover the existing complete-case leaves. The generated table below shows
+their types, owners, semantic identities, and readers:
+
+{% include generated/premise-inventory.md %}
+
+A custom definition can be passed explicitly to assessment construction, composition, schema
+generation, and validation; it does not mutate the built-in collection.
 
 ## Engine contracts
 
@@ -172,7 +178,11 @@ Expect:
 
 ## Current limits
 
-- The CLI does not yet expose engine selection or assessment documents; that is milestone 5.
-- There is no sufficiency computation, explanation, or adaptive premise acquisition yet.
+- The CLI and selected adapters expose these APIs, but there is no sufficiency computation,
+  relevance analysis, explanation, or adaptive premise acquisition yet.
+- Readiness means the selected engine's required premises are exact; it is not a claim of logical
+  sufficiency.
 - The assessment and profile-result documents are additive families. The complete-case input and
   result formats are unchanged.
+- The [reference]({{ '/reference/' | relative_url }}) includes generated engine and premise
+  inventories and the selected adapter contracts.

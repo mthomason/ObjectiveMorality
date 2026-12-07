@@ -307,6 +307,39 @@ and never distributed through a package index.
   profile-result, and audit documents keep their shapes. This milestone does not add
   partial-assessment authorization, package-version changes, or publication.
 
+## Unreleased — 0.6 documentation and acceptance
+
+### Added
+
+- A 0.6 getting-started guide covering installation from a development checkout, engine discovery,
+  requirements, one- and two-premise assessments, validation, selected profiles, determined and
+  undetermined decisions, comparison, sweep, batch, research adapters, and historical audit replay
+  in English, Simplified Chinese, and Spanish.
+- Executable examples `getting_started.py`, `research_adapters.py`, and `audit_replay.py`, plus a
+  rewritten typed-engine `add_framework.py` that defines a custom premise, typed view, contract,
+  verdict type, rule, registration, and assessed-case evaluation.
+- Generated engine and premise inventories from `DEFAULT_ENGINE_REGISTRY` and the composed profile.
+- A maintainer acceptance checklist at `docs/0.6-acceptance.md` with exact commands and expected
+  outcomes for the post-performance-review session.
+- A localized getting-started page and an updated typed-engine guide in Chinese and Spanish, with
+  preserved code identifiers, enum values, JSON keys, and executable output.
+
+### Changed
+
+- The reference, CLI guide, premise-contract page, roadmap, TODO, research index, premise-sufficiency
+  page, limitations, and audit guide now describe the implemented 0.6 architecture rather than
+  planning it.
+- English, Chinese, and Spanish navigation and generated examples link to the new workflow.
+- The historical v0.5.0 audit record is included unchanged in the documentation examples and linked
+  to the migration tests; its SHA-256 remains
+  `5e41712d290bf46edadb21870d465aab0d81ee2d6adbecac05651645c48b4ba5`.
+
+### Unchanged
+
+- Philosophical rules, verdicts, bundled cases, version-1 document shapes, and the single evaluation
+  core. No package version bump or publication is included. The dedicated performance review remains
+  a separate release gate.
+
 ## 0.5.0 — first formal release
 
 ### Release

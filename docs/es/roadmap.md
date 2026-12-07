@@ -35,45 +35,64 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.11–3.15, con verificación experimental de 3.16 |
 | Ingeniería de publicación | Un registro de cambios, una política de versiones anterior a 1.0, un flujo de compilación y verificación, y un procedimiento de publicación para el mantenedor |
 | Paquete publicado | El paquete publicado está en [PyPI](https://pypi.org/project/objective-morality/) con una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable, procedencia verificada y los mismos digests en TestPyPI y PyPI |
-| Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y `scripts.replay_audit` |
+| Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y repetición estricta/semántica |
+| Contratos de premisas y vistas tipadas | 18 definiciones versionadas, ocho contratos, vistas tipadas y composición de perfiles |
+| Evaluaciones y resultados de perfil | Premisas exactas, restringidas, inaplicables y ausentes; decisiones determinadas/indeterminadas; preparación separada de suficiencia |
+| Selección de motores | IDs estables, instancias por ejecutor, perfiles seleccionados, comprobaciones de consistencia con alcance y `--engine` en `run`, `validate`, `compare`, `sweep`, `batch` |
+| Adaptadores de investigación seleccionados | Documentos versión 2 de comparación, barrido y lote con identidades de contrato, alcance de consistencia, distribuciones seleccionadas y aplicabilidad de concordancia de un solo motor |
+| Perfil y repetición de auditoría | Registros versión 2 con perfil seleccionado, repetición estricta/semántica, comprobación de disponibilidad y `--allow-semantic-match` |
 | Referencia completa | Cada clase, campo, enumeración, regla de motor, campo JSON, script y limitación |
 | Documentación localizada | Réplicas de página en inglés, chino simplificado y español con un conmutador de idioma compartido |
 
 ## Próximos pasos
 
-Estas son las incorporaciones de mayor valor que aún no están implementadas. Cada entrada dice qué requeriría y por qué importa.
+La arquitectura de desarrollo 0.6 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. El trabajo siguiente se divide en investigación 0.7, mejora filosófica 0.8 e integración posterior.
 
-### Un motor de resolución o de orientación
+### 0.7 — suficiencia, relevancia y adquisición adaptativa
+
+Son preguntas de investigación, no una afirmación oculta en el motor 0.6. Estar preparado solo significa que las premisas requeridas por los motores seleccionados son exactas, no que la información sea lógicamente suficiente. La información ausente no es información neutra, y una decisión indeterminada de 0.6 no demuestra que la información disponible sea filosóficamente insuficiente.
+
+- **Análisis de suficiencia.** Informar qué veredictos determina un conjunto parcial, qué hojas aún pueden cambiarlos y la siguiente premisa más informativa. Véase [Suficiencia de premisas]({{ '/research/premise-sufficiency/' | relative_url }}).
+- **Relevancia y explicación.** Explicar por qué importa una premisa, no solo que la implementación la lee.
+- **Adquisición adaptativa.** Elegir la siguiente evaluación con un modelo explícito de coste e incertidumbre. La profundidad minimax existente no es ganancia esperada de información.
+
+### 0.8 — mejora filosófica
+
+#### Un motor de resolución o de orientación
 
 **Qué requeriría:** una capa de política que combine los ocho veredictos en una recomendación, con pesos explícitos, una regla de desacuerdo y un informe de sensibilidad.
 
 **Por qué importa:** el ejecutor actual informa el desacuerdo, pero no decide. Un proveedor todavía tiene que escribir esa política.
 
-### Más tradiciones
+#### Más tradiciones
 
 **Qué requeriría:** teoría del mandato divino, ética existencialista y ética budista, cada una con un tipo de veredicto, una regla, pruebas y documentación.
 
 **Por qué importa:** más tradiciones independientes hacen que la convergencia y la divergencia sean más informativas.
 
-### Un servidor MCP o definición de herramienta
+### Más adelante — integración con agentes y web
+
+#### Un servidor MCP o definición de herramienta
 
 **Qué requeriría:** un pequeño servidor MCP que exponga `run_engines` y `replay_audit` como herramientas, además de un esquema de herramienta y una configuración de agente de ejemplo.
 
 **Por qué importa:** un framework de agentes puede llamar al motor sin una integración personalizada.
 
-### Un entorno de pruebas web
+#### Un entorno de pruebas web
 
 **Qué requeriría:** una página estática o respaldada por un servidor que edite un `MoralContext`, ejecute el motor y muestre los veredictos y el JSON.
 
 **Por qué importa:** un estudiante puede experimentar sin una instalación local de Python.
 
-### Modelado de incertidumbre probabilística
+### Direcciones de investigación
+
+#### Modelado de incertidumbre probabilística
 
 **Qué requeriría:** un modelo que asigne probabilidades o intervalos de confianza a las premisas e informe cómo se propagan a los veredictos, en lugar del barrido determinista y limitado a los valores probados que ya ofrece `morals sweep`.
 
 **Por qué importa:** convierte «el modelo dice X en estos valores probados» en «el modelo dice X con esta confianza». El análisis de sensibilidad determinista no completa este objetivo de investigación: informa el comportamiento observado bajo premisas controladas, sin ninguna afirmación de probabilidad.
 
-### Citas por caso
+#### Citas por caso
 
 **Qué requeriría:** un campo de cita o un archivo complementario para cada caso, con la fuente filosófica y la justificación del autor.
 
