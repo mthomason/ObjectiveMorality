@@ -56,12 +56,17 @@ provider can see exactly what they are relying on.
 4. [Engine experiments](/research/experiments/) — reproducible probes of questionable
    behavior, with inputs, commands, outputs, and the engine revision.
 5. [Reproduce the experiments](/research/reproduce/) — run the public probes against 0.5.0.
-6. [Methodology](/research/methodology/) — how we plan to evaluate the engine
+6. [Premise sufficiency](/research/premise-sufficiency/) — which premises each engine needs,
+   when a partial set determines a verdict, and why computational sufficiency is not
+   philosophical sufficiency.
+7. [Agents and MCP](/research/agents-mcp/) — how an agent could use the engine without knowing
+   its implementation.
+8. [Methodology](/research/methodology/) — how we plan to evaluate the engine
    scientifically, and why software correctness is not the same as philosophical adequacy.
-7. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
+9. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
    or missing, and what to do about it.
-8. [Next steps](/research/next-steps/) — prioritized source and tool requests, and open
-   questions.
+10. [Next steps](/research/next-steps/) — prioritized source and tool requests, and open
+    questions.
 
 ## Status and checkpoint
 
@@ -81,6 +86,11 @@ has been through the AI critical review, which is not academic peer review.
   established; significance preliminary (AI-reviewed, not peer-reviewed).*
 - **Reproduce the experiments** — public probes in `docs/assets/examples/`, executed by
   `generate_docs` and tested. *Complete for this pass.*
+- **Premise sufficiency** — engine dependencies, minimal sufficient sets, the
+  computational-versus-philosophical distinction, a public probe, and a Z3 cross-check.
+  *Complete for this pass.*
+- **Agents and MCP** — a research sketch of the acquisition workflow and the separation of
+  responsibilities. *Complete for this pass.*
 - **Methodology** — written. *Complete for this pass.*
 - **Limitations** — the prioritized register is written. *Complete for this pass.*
 - **Next steps** — prioritized source and tool requests. *Complete for this pass.*

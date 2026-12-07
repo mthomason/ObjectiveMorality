@@ -49,9 +49,11 @@ tampoco deciden).
 3. [Tradiciones](/research/traditions/)
 4. [Experimentos del motor](/research/experiments/)
 5. [Reproducir los experimentos](/research/reproduce/) — ejecuta las pruebas públicas con la versión 0.5.0.
-6. [Metodología](/research/methodology/)
-7. [Limitaciones](/research/limitations/)
-8. [Próximos pasos](/research/next-steps/)
+6. [Suficiencia de premisas](/research/premise-sufficiency/) — qué premisas necesita cada motor y cuándo un conjunto parcial determina el veredicto.
+7. [Agentes y MCP](/research/agents-mcp/) — cómo un agente podría usar el motor sin conocer su implementación.
+8. [Metodología](/research/methodology/)
+9. [Limitaciones](/research/limitations/)
+10. [Próximos pasos](/research/next-steps/)
 
 ## Hallazgos principales
 
@@ -64,6 +66,8 @@ tampoco deciden).
   utilidad se descarta y se sustituye por el florecimiento.
 - El motor nietzscheano nunca devuelve un veredicto «amo» en los casos incluidos, y el rawlsiano
   es una prueba de signo sobre un solo indicador de confianza.
+- Un conjunto parcial de premisas ya determina algunos veredictos (el rawlsiano depende solo del
+  signo de un entero), y los valores por defecto impiden distinguir «desconocido» de «neutral».
 
 ## Acerca de esta página
 

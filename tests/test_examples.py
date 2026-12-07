@@ -102,6 +102,12 @@ EXPECTED = {
 		"SLAVE_BAD: 8",
 		"SLAVE_GOOD: 6",
 	),
+	"research_premises.py": (
+		"Context chains each engine reads",
+		"{'self_collapse': True} => IMPERMISSIBLE",
+		"trust in (-2, -1) => UNJUST",
+		"Adaptive worst-case number of additional assessments",
+	),
 }
 
 

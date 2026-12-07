@@ -1,0 +1,191 @@
+---
+layout: landing
+title: Premise sufficiency
+description: "Which premises each engine actually needs, when a partial premise set determines a verdict, and why computational sufficiency is not philosophical sufficiency."
+permalink: /research/premise-sufficiency/
+untranslated: true
+---
+
+# Premise sufficiency
+
+Objective Morality exists to compare traditions, and to explain why they disagree. But using one
+engine currently requires knowing its implementation: a caller must know that, for example, the
+Rawlsian engine reads only `cooperative_outcome.societal_trust_change`. Worse, the default
+`MoralContext` fills every unset field with a value, so an **unknown** premise and an explicitly
+**neutral** premise are indistinguishable. This page investigates what each engine actually
+needs, when a partial set of premises already determines a verdict, and why the answer is a fact
+about the code, not about the tradition.
+
+## Definitions
+
+Fix one engine over a finite research domain for each premise leaf.
+
+- **Leaf** — a premise the engine reads, such as `universalized_result.self_collapse` or
+  `cooperative_outcome.societal_trust_change`.
+- **Partial constraint** — assigns some leaves a set of allowed values; unassigned leaves range
+  over their domain.
+- **Admissible completion** — a total assignment consistent with the constraint.
+- **Sufficient for v** — every admissible completion yields verdict `v`.
+- **Inclusion-minimal** — sufficient, and no proper subset of the constraint is sufficient.
+- **Minimum-cardinality** — sufficient with the fewest assigned leaves. Inclusion-minimal and
+  minimum-cardinality differ: several incomparable sets can be minimal.
+- **Relevant leaf** — an unassigned leaf whose value can change the verdict under some completion.
+- **Adaptive depth** — the minimax number of further assessments needed to determine the verdict.
+- **Inconsistent** — no admissible completion (for example, a value outside the domain). A
+  constraint is *inconsistent*, not *sufficient*, when the domain is empty.
+
+## What each engine reads
+
+Static analysis of the engine source (`ast`) finds the `context.<attr>...` chains each module
+mentions. Method calls expand to their inputs: `consequences.effective_utility()` reads
+`net_utility` and `time_horizon`.
+
+| Engine | Premise leaves it reads |
+| --- | --- |
+| Kantian | `universalized_result.self_collapse`, `.contradiction_in_will` |
+| Utilitarian | `consequences.net_utility`, `.time_horizon`, `.net_flourishing` |
+| Aristotelian | `consequences.net_flourishing`, `.time_horizon`, `cooperative_outcome.stable`, `agent.virtues`, `.vices` |
+| Contractualist | `trust_impact.breach`, `cooperative_outcome.societal_trust_change` |
+| Rossian | `duty_assessment.duties_upheld`, `.duties_violated`, `consequences.time_horizon`, `agent.agent_type`, `consequences.net_utility`, `cooperative_outcome.societal_trust_change`, `trust_impact.relationships_affected` |
+| Nietzschean | `consequences.power_expression`, `.net_flourishing`, `cooperative_outcome.societal_trust_change`, `.stable`, `trust_impact.breach`, `agent.virtues`, `.vices` |
+| Ethics of Care | `trust_impact.impact_type`, `.relationships_affected`, `consequences.individual_impact`, `.net_flourishing`, `action_description` |
+| Rawlsian | `cooperative_outcome.societal_trust_change` |
+
+The Rawlsian engine reads exactly one integer. That is a computational fact, not a Rawlsian one.
+
+## Reproduce it
+
+`research_premises.py` prints the static table and computes the sufficiency results for the three
+simplest engines. It is executed by `scripts.generate_docs` and `tests/test_examples.py`, so the
+transcript below cannot drift from the code.
+
+{% include generated/research-premises-output.md %}
+
+## What the results show
+
+- **Kantian** (verdict is `a or b`): `{self_collapse=True}` alone suffices for `IMPERMISSIBLE`,
+  and so does `{contradiction_in_will=True}`. `PERMISSIBLE` needs both `False`. So there are
+  **two incomparable singleton sufficient sets** and a pair; multiple distinct sufficient sets
+  are real, and the minimum cardinality is 1 for one verdict and 2 for the other.
+- **Rawlsian** (verdict is `t < 0`): the **sign** of the single integer determines the verdict.
+  The weakest sufficient constraints are `t in [-2, -1]` (UNJUST) and `t in [0, 1, 2]` (JUST).
+  The magnitude is irrelevant.
+- **Contractualist** (verdict is `breach or t < 0`): `{breach=True}` or `{t < 0}` suffices for
+  `IMPERMISSIBLE`; `PERMISSIBLE` needs `breach=False` and `t >= 0`. Again, multiple minimal sets.
+- **Default context**: every premise is defaulted, and all eight engines return a verdict. An
+  unassessed premise is a value, not an unknown.
+- **Adaptive depth**: from no premises, determining the verdict takes at most 2 assessments for
+  Kantian, 1 for Rawlsian, and 2 for Contractualist. Conditional acquisition can do better than
+  acquiring a fixed set: ask the high-information premise first and stop when the verdict is
+  determined.
+
+## Establishing sufficiency without enumerating every context
+
+Enumeration is fine for these tiny domains, but it does not scale. Several established
+techniques establish sufficiency directly:
+
+- **Boolean structure.** For `a or b`, a true disjunct is sufficient; for `a and b`, one false
+  conjunct is. The Kantian and Contractualist results follow without enumeration.
+- **Threshold and interval reasoning.** For `t < 0`, any constraint whose whole interval lies on
+  one side of the threshold is sufficient. This is the Rawlsian result.
+- **Monotonicity.** If the verdict is monotone in a leaf, an interval bound plus the threshold
+  determines it.
+- **Three-valued logic / partial evaluation.** Evaluate the engine's decision rules with an
+  "unknown" value and collect the possible verdicts; a singleton set means sufficient.
+- **SAT/SMT.** Encode the rule; assert the constraint and the negation of the verdict. `unsat`
+  proves sufficiency, and `sat` yields a counterexample. This is often faster than enumeration
+  and scales to larger domains.
+- **Interactive theorem proving.** For unbounded domains or general theorems — "for every
+  integer `t`, the verdict depends only on its sign" — Isabelle is the right tool; Z3 and
+  enumeration only sample finite domains.
+
+### Z3 cross-check
+
+`research/premise_sufficiency/` holds SMT-LIB encodings of the three engines; they require the
+`z3` binary and are not part of the example suite. On a finite domain, Z3 agrees with the Python
+enumeration:
+
+```text
+kantian.smt2         unsat  ({self_collapse = true} sufficient)
+                     sat    ({contradiction_in_will = false} not sufficient; a = false)
+rawlsian.smt2        unsat  (t in [-2, -1] sufficient)
+                     sat    (t = 0 is a counterexample to t in [-2, 0])
+contractualist.smt2  unsat  ({breach = true} sufficient)
+                     unsat  ({breach = false, t in [0, 2]} sufficient for PERMISSIBLE)
+```
+
+The encoding for the Rawlsian engine is the whole rule:
+
+```smt
+(set-logic QF_LIA)
+(declare-const t Int)
+(assert (and (>= t -2) (<= t 2)))
+(define-fun verdict () Int (ite (< t 0) 1 0))
+(assert (and (>= t -2) (<= t -1)))      ; the constraint under test
+(assert (not (= verdict 1)))            ; is a different verdict reachable?
+(check-sat)                             ; unsat => the constraint is sufficient
+```
+
+## Relation to the explanation literature
+
+The question "which premises are enough to determine this verdict?" is an instance of a
+well-studied problem. Darwiche and Hirth (*On the Reasons Behind Decisions*, 2020) formalize
+sufficient reasons for a decision; Darwiche and Ji (*On the Computation of Necessary and
+Sufficient Explanations*, 2022) study computing necessary and sufficient explanations;
+Ignatiev, Narodytska, and Marques-Silva (*Abduction-Based Explanations for Machine Learning
+Models*, 2019) compute abductive explanations with SAT and minimal hitting sets. In this
+vocabulary, a sufficient premise set is an abductive (sufficient) explanation of the verdict; the
+inclusion-minimal sets are the minimal sufficient reasons; a leaf that can change the verdict is
+one whose value is necessary to fix; and the hitting-set duality relates minimal sufficient sets
+to minimal ways of breaking them. HERA's necessary/sufficient reason sets and INUS conditions are
+the same family of ideas in a causal setting. **Preliminary:** the exact assumptions and
+complexity results of these papers are still being verified against their texts.
+
+## Computational sufficiency is not philosophical sufficiency
+
+This is the central caution. Proving that `societal_trust_change` determines the Rawlsian verdict
+establishes only that the **implemented rule** ignores every other field. It does not establish
+that the integer is sufficient for a defensible Rawlsian judgment, because the integer is a proxy
+for justice, not justice. Two consequences:
+
+- A computational dependency can change in a release; the philosophical requirement does not.
+- "The engine needs only these premises" means "these are the inputs the code reads," not "these
+  are the premises the tradition requires."
+
+The [Rawlsian](/research/traditions/rawlsian/) and [Contractualist](/research/traditions/contractualist/)
+audits show the gap concretely.
+
+## Implications for engine selection and agents
+
+- **Engine selection** determines the acquisition problem: the union of the selected engines'
+  leaves is the computational premise set. Selecting one engine should not require assessing the
+  others' premises.
+- **Conditional acquisition** can stop early: ask the high-information leaf first and re-check
+  sufficiency after each answer.
+- **Unknown versus neutral** is not representable today. A partial-premise input that records
+  "assessed" separately from "defaulted" would let the engine report what it actually used, and
+  refuse to invent an assessment it was not given.
+- **The engine must not silently invent missing assessments.** A future design should distinguish
+  a defaulted premise from an assessed one, and expose the sufficiency status of the current
+  verdict.
+
+See [Agents and MCP](/research/agents-mcp/) for the workflow and the separation of
+responsibilities.
+
+## Limitations
+
+- The domains are finite research domains (`t in [-2, 2]`), not proofs over all integers.
+- The analysis is about the implemented rules, not the traditions.
+- Static analysis finds the chains a module mentions; a dynamic path may read fewer.
+- Lists (duties, relationships) are not yet analyzed; their domains are large.
+- The definitions assume leaves vary independently; cross-field consistency is not modeled.
+- The numerical engines (Utilitarian, Rossian, Aristotelian, Nietzschean, Care) need bounded
+  domains and monotonicity arguments, which are future work.
+
+## Open questions
+
+- How should a partial-premise input represent unknown versus neutral versus inapplicable?
+- Can sufficiency be computed for the numerical engines without enumerating their lists?
+- Which additional assessment has the highest expected information gain, and at what cost?
+- How should the engine explain *why* a premise is required, not only that it is?
+- Does philosophical sufficiency admit a computable notion at all, or only expert judgment?

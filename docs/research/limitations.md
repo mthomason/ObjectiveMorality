@@ -167,8 +167,9 @@ and its gaps multiplies the same category errors. The higher-value next steps ar
 See the [Bibliography](/research/bibliography/) for the full list. The consequential gaps:
 
 - No critical edition or PDF of Kant's *Groundwork* or Aristotle's *Nicomachean Ethics*.
-- No care-ethics primary texts (Gilligan, Noddings, Held, Tronto).
-- No *A Theory of Justice*, no Scanlon book, no Hobbes or Gauthier.
+- No Gilligan, Held, or Tronto care-ethics text; Noddings is present only as a 2012 article.
+- *A Theory of Justice* (an excerpt), Rawls 1985, and Scanlon 1982 are now present; still absent
+  are Scanlon's *What We Owe to Each Other* and Gauthier.
 - No Moore or Hume read; no ETHICS dataset locally.
 
 Unresolved scholarly questions are recorded at the end of each tradition audit.
@@ -189,9 +190,35 @@ Unresolved scholarly questions are recorded at the end of each tradition audit.
 
 The existing roadmap's "Next" list (a resolution engine, more traditions, an MCP server, a web
 playground, probabilistic uncertainty, per-case citations) is sound in ambition but is ordered
-as if the engines already mean what they are named. The research argues for promoting two
-items — **per-case citations** and **documenting the proxies** — above "more traditions," and for
-adding an explicit "what the engine does not do" line to each engine's user-facing description.
+as if the engines already mean what they are named. The third pass adds a second axis: before
+building explainability or an MCP tool, the project needs to know which premises each engine
+requires and whether a partial set already determines a verdict.
+
+**Suggested sequence.** Promote above "more traditions":
+
+1. **Engine requirements manifest and partial-premise representation** — a public, versioned
+   declaration of the leaves each engine reads, and an input type that distinguishes assessed,
+   defaulted, and unknown/inapplicable premises. Foundational for everything below.
+2. **Sufficiency layer** — report which verdicts a partial premise set determines, which leaves
+   can still change them, and the next highest-information question.
+3. **Per-case citations and proxy documentation** — as before.
+4. **Explainability reports and an MCP tool** — built on the layer above.
+5. **More traditions** — after the documentation and the sufficiency layer land.
+
+**Dependencies.**
+
+| Capability | Depends on | Type |
+| --- | --- | --- |
+| Engine selection | requirements manifest | Foundational |
+| Premise discovery / sufficiency | requirements manifest, partial premises | Foundational |
+| Unknown vs neutral | partial-premise representation | Foundational |
+| Explainability | execution traces, sufficiency | Dependent |
+| MCP integration | engine selection, sufficiency, partial premises | Dependent |
+| More expressive verdicts | shared-scale revision | Cross-cutting |
+| Causal representations | new premise model | Independent, large |
+| Formal verification | explicit rules | Independent |
+| Reproducible scenario generation | none | Independent |
 
 This is a recommendation, not a change: no algorithm, contract, case, or fixture was modified in
-this workstream. See the [research index](/research/) for the workstream's status and checkpoint.
+this workstream. See [Premise sufficiency](/research/premise-sufficiency/) and
+[Agents and MCP](/research/agents-mcp/).
