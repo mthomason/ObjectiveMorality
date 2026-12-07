@@ -110,6 +110,10 @@ morals sweep --case trolley_switch --premise consequences.net_utility --from -20
 morals batch --bundled -f json        # evaluate the public cases and aggregate
 morals schema                         # print the case-input JSON Schema
 morals replay FILE                    # replay an audit record
+morals engines                        # canonical IDs, contracts, premise counts
+morals requirements --engine rawlsian # selected-profile premise requirements
+morals run --case trolley_switch --engine rawlsian
+morals validate partial.json --engine rawlsian
 morals cases                          # list the public bundled cases
 python3 -m pytest                     # run the tests
 python3 -m scripts.generate_docs      # refresh data, README blocks, examples, inventories
