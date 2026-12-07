@@ -14,6 +14,7 @@ from morals import (
 	PREMISE_SOCIETAL_TRUST_CHANGE,
 	EngineContract,
 	EngineRegistrationError,
+	KantianEngine,
 	KantianMoralValue,
 	MoralContext,
 	MoralEngine,
@@ -128,6 +129,18 @@ def test_legacy_engine_registration_describes_all_v1_leaves() -> None:
 	assert registration.contract.premise_type is None
 	assert len(registration.contract.bindings) == 18
 	assert registration.implementation_id.endswith("LegacyPermissibleEngine")
+
+
+def test_a_custom_registry_can_supply_a_canonical_instance() -> None:
+	runner = MoralEngineRunner({"Kantian": KantianEngine()})
+	assert runner.selected_engine_ids == ("kantian",)
+	assert runner.registrations[0].canonical
+
+	class KantianSubclass(KantianEngine):
+		pass
+
+	with pytest.raises(EngineRegistrationError, match="already registered"):
+		MoralEngineRunner({"Kantian": KantianSubclass()})
 
 
 def test_registration_does_not_mutate_the_default_registry() -> None:
