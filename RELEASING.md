@@ -184,8 +184,13 @@ Recommendation: **enable immutable releases for this repository before creating 
 ### 6. Action pins
 
 Every third-party action in `release.yml` and `publish.yml` is pinned to an immutable commit
-SHA with a version comment. To update one, verify the new release, replace both the SHA and
-the comment, and run the workflow on a pull request before merging.
+SHA with a version comment. When choosing the SHA, check whether the release tag is
+annotated: `git ls-remote --tags <repo> <tag>` prints both the tag object and its `^{}`
+peeled commit. Pin the **peeled commit**, not the tag object. For Docker actions, also
+confirm that the image is published for that commit tag (for example,
+`docker manifest inspect ghcr.io/pypa/gh-action-pypi-publish:<commit>`). To update an
+action, verify the new release, replace both the SHA and the comment, and run the workflow
+on a pull request before merging.
 
 ## Release procedure
 
@@ -391,6 +396,35 @@ missing. This path does not depend on the original workflow run still being reru
 after its initial run, with a maximum of **50 reruns**. Those limits apply to the original
 `release.yml` run. `publish.yml` avoids them because it can be dispatched at any later date
 and reads the release assets, not the old run's artifacts.
+
+**A broken publishing action pin, after the release tag is immutable.** A Docker action
+pinned to an annotated tag object can fail with `manifest unknown` because the registry
+tags images by commit, not by the tag object. The fix is to pin the peeled commit (the
+`^{}` target of the tag) and confirm the container image exists:
+
+```sh
+git ls-remote --tags https://github.com/pypa/gh-action-pypi-publish.git | grep 'v1.14.3'
+docker manifest inspect ghcr.io/pypa/gh-action-pypi-publish:7245906fb61fa33a13554f9d5fb856fe61758086
+```
+
+Because the release tag and its workflow file cannot be changed, the corrected workflow is
+dispatched from a dedicated support tag at the merged fix commit:
+
+1. Merge the narrowly scoped fix to `main`.
+2. Create and push `publish-workflow-<version>` (for 0.5.0: `publish-workflow-0.5.0`) at
+   the merged fix commit. The workflow accepts either the release tag or this exact support
+   tag.
+3. Add an **exact** `publish-workflow-<version>` tag deployment policy to both the `pypi`
+   and `testpypi` environments. Do not use a wildcard for the support tag.
+4. Dispatch `publish.yml` from the support tag with `tag=v<version>` and the intended
+   `index`.
+5. Confirm the run summary shows two different revisions: the publishing-workflow revision
+   (`GITHUB_SHA`, the support tag) and the distribution source revision (`HEAD`, the
+   release tag). Provenance is verified against the release tag and its commit, not the
+   support tag.
+6. Remove the exact support-tag environment policy after publication. Keep the support tag
+   as a historical record; it is not a distribution release tag and must never be used to
+   move or replace the release tag.
 
 **Partial publication.** The selector queries the target index before uploading. If a file
 is already published with the same SHA-256, it is skipped; if a file is missing, it is

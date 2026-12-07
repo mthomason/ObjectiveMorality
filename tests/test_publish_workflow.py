@@ -62,15 +62,36 @@ def test_the_verify_job_is_unprivileged() -> None:
 	assert "id-token" not in job["permissions"]
 
 
-def test_the_verify_job_requires_dispatch_from_the_release_tag() -> None:
+def test_the_verify_job_requires_an_approved_release_or_recovery_tag() -> None:
 	job = _job(_workflow(), "verify")
 	script = _step(job, "Validate the tag and dispatch ref")["run"]
 	assert "refs/tags/${TAG}" in script
+	assert "publish-workflow-${TAG#v}" in script
 	assert "GITHUB_REF" in script
 	checkout = _step(job, "Checkout the tagged source")
 	assert checkout["with"]["ref"] == "${{ inputs.tag }}"
 	assert checkout["with"]["fetch-depth"] == 0
-	assert "merge-base --is-ancestor" in _step(job, "Confirm the tag is on main")["run"]
+	confirm = _step(job, "Confirm the release tag is on main")["run"]
+	assert "release_commit" in confirm
+	assert "merge-base --is-ancestor" in confirm
+	assert "GITHUB_STEP_SUMMARY" in confirm
+
+
+def test_the_publishing_workflow_revision_is_distinct_from_the_release_source() -> None:
+	job = _job(_workflow(), "verify")
+	provenance = _step(job, "Verify build provenance")["run"]
+	assert 'source_digest="$(git rev-parse HEAD)"' in provenance
+	assert "refs/tags/$TAG" in provenance
+	summary = _step(job, "Confirm the release tag is on main")["run"]
+	assert "Publishing workflow revision" in summary
+	assert "Distribution source revision" in summary
+
+
+def test_the_publishing_action_is_pinned_to_its_commit() -> None:
+	text = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086" in text
+	# The annotated tag object has no container image and must not be used.
+	assert "aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b" not in text
 
 
 def test_assets_are_downloaded_from_the_existing_release() -> None:
