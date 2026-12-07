@@ -1,6 +1,6 @@
 ```text
 Engine version: 0.5.0
-Engine revision: 164bcbed388f58af31c84a06931f03ea70a96d72a087dc3aa76f55b6800a7f2f
+Engine revision: b3d7df7b4968753dd7c22832957867418563f129becd8fff1d3e23d5d43a0490
 
 Context chains each engine reads (static AST analysis):
   Kantian          []

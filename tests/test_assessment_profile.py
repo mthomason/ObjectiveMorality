@@ -16,6 +16,7 @@ from morals import (
 	MoralEngine,
 	MoralEngineRunner,
 	PremiseBinding,
+	PremiseContractConflict,
 	PremiseDefinition,
 	ProfileContract,
 	RawlsianMoralValue,
@@ -224,7 +225,16 @@ def test_incompatible_definitions_are_reported_not_merged() -> None:
 		contracts=[TRUST_CONTRACT, _conflicting_contract()],
 	)
 	assert report["readiness"] == {}
-	assert any("incompatibly" in error for error in report["errors"])
+	assert any("conflicts" in error or "differing fields" in error for error in report["errors"])
+
+
+def test_an_incompatible_builtin_redefinition_is_rejected_everywhere() -> None:
+	profile = compose_engine_contracts([_conflicting_contract()])
+	with pytest.raises(PremiseContractConflict):
+		build_assessment_schema(profile)
+	report = validate_assessment_for(_document({}), ["conflicting_probe"], contracts=profile)
+	assert report["readiness"] == {}
+	assert report["errors"]
 
 
 def test_the_default_schema_still_contains_every_builtin_definition() -> None:

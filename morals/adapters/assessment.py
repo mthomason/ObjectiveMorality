@@ -36,13 +36,16 @@ from ..philosophy.contracts import (
 	IntegerRange,
 	IntegerType,
 	PremiseConstraint,
+	PremiseContractConflict,
 	PremiseDefinition,
 	ProfileContract,
 	TextType,
 	ValueSet,
 	builtin_engine_contracts,
+	compose_engine_contracts,
 	definition_mapping,
 )
+from ..philosophy.registry import EngineSelectionError, resolve_contract_selection
 from .schema import _validate_against
 
 ASSESSMENT_SCHEMA_ID = (
@@ -56,13 +59,31 @@ DefinitionSource = Optional[
 ]
 
 
+def _profile_definitions(profile: ProfileContract) -> Mapping[str, PremiseDefinition]:
+	"""Merge a profile's definitions with the built-ins under one policy.
+
+	A profile definition may share a key with a built-in only when the two
+	are compatible. An incompatible redefinition is rejected here, just as it
+	is rejected when selected engines disagree.
+	"""
+	merged: dict[str, PremiseDefinition] = dict(PREMISE_DEFINITIONS)
+	for premise in profile.premises:
+		key = premise.definition.key
+		existing = merged.get(key)
+		if existing is not None and not existing.is_compatible_with(premise.definition):
+			raise PremiseContractConflict(
+				key,
+				premise.required_by,
+				existing.compatibility_differences(premise.definition),
+			)
+		merged[key] = premise.definition
+	return definition_mapping(merged)
+
+
 def _definitions_from(source: DefinitionSource) -> Mapping[str, PremiseDefinition]:
 	"""Resolve a definition sequence, mapping, or selected profile."""
 	if isinstance(source, ProfileContract):
-		merged = dict(PREMISE_DEFINITIONS)
-		for premise in source.premises:
-			merged[premise.definition.key] = premise.definition
-		return definition_mapping(merged)
+		return _profile_definitions(source)
 	return definition_mapping(source)
 
 
@@ -396,40 +417,13 @@ def validate_assessment_for(
 		available = tuple(contracts)
 		if not all(isinstance(contract, EngineContract) for contract in available):
 			raise TypeError("contracts must contain EngineContract values")
-	selected: list[EngineContract] = []
-	errors: list[str] = []
-	for token in engine_ids:
-		if not isinstance(token, str) or not token:
-			errors.append("Engine selection tokens must be non-empty strings")
-			continue
-		matches = [
-			contract
-			for contract in available
-			if token == contract.engine_id or token == contract.display_name
-		]
-		if not matches:
-			choices = ", ".join(contract.engine_id for contract in available)
-			errors.append(f"Unknown engine {token!r}; available IDs: {choices}")
-		elif len(matches) > 1:
-			errors.append(f"Engine identity {token!r} is ambiguous")
-		elif matches[0] not in selected:
-			selected.append(matches[0])
-	if not engine_ids:
-		errors.append("Select at least one engine")
-	definitions: dict[str, PremiseDefinition] = dict(PREMISE_DEFINITIONS)
-	for contract in selected:
-		for binding in contract.bindings:
-			key = binding.definition.key
-			existing = definitions.get(key)
-			if existing is not None and not existing.is_compatible_with(binding.definition):
-				errors.append(
-					f"Premise {key!r} is defined incompatibly for engine {contract.engine_id!r}"
-				)
-			elif existing is None:
-				definitions[key] = binding.definition
-	if errors:
-		return {"errors": errors, "readiness": {}}
-	case, document_errors = _load_with_validation(data, definition_mapping(definitions))
+	try:
+		selected = resolve_contract_selection(engine_ids, available)
+		profile = compose_engine_contracts(selected)
+		definitions = _profile_definitions(profile)
+	except (EngineSelectionError, PremiseContractConflict) as error:
+		return {"errors": [str(error)], "readiness": {}}
+	case, document_errors = _load_with_validation(data, definitions)
 	if document_errors or case is None:
 		return {"errors": document_errors, "readiness": {}}
 	return {

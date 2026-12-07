@@ -15,7 +15,8 @@ describe a verdict the same way.
 from typing import Any
 
 from .._version import __version__
-from ..philosophy.contracts import PREMISE_CONTRACT_VERSION
+from ..philosophy.consistency import DEFAULT_CONSISTENCY_CHECKS
+from ..philosophy.contracts import PREMISE_CONTRACT_VERSION, PREMISE_DEFINITIONS
 from ..philosophy.engine import DecisionStatus, EngineDecision, EngineResult
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import DEFAULT_ENGINE_REGISTRY
@@ -153,6 +154,26 @@ def build_profile_result_document(result: ProfileResult) -> dict[str, Any]:
 		}
 		for premise in result.profile.to_dict()["premises"]
 	]
+	assessed_definitions = sorted(
+		(result.case.definitions[key].machine_dict() for key in result.case.assessed_keys()),
+		key=lambda definition: definition["key"],
+	)
+	custom_definition_ids: set[str] = set()
+	for key in result.case.assessed_keys():
+		definition = result.case.definitions[key]
+		builtin = PREMISE_DEFINITIONS.get(key)
+		if builtin is None or (
+			builtin is not definition and not builtin.is_compatible_with(definition)
+		):
+			custom_definition_ids.add(definition.semantics_id)
+	custom_definitions = sorted(custom_definition_ids)
+	custom_implementations = sorted(
+		{
+			registration.implementation_id
+			for registration in result.registrations
+			if not registration.canonical
+		}
+	)
 	return {
 		"schema_version": PROFILE_RESULT_SCHEMA_VERSION,
 		"document": "profile-result",
@@ -160,9 +181,25 @@ def build_profile_result_document(result: ProfileResult) -> dict[str, Any]:
 		"case": {
 			"name": result.label,
 			"assessment": assessment_document_from_case(result.case),
+			"definitions": assessed_definitions,
 			"readiness": {
 				decision.engine_id: _readiness_document(decision) for decision in result.decisions
 			},
+		},
+		"consistency_definitions": [
+			{
+				"check_id": check.check_id,
+				"premises": [definition.machine_dict() for definition in check.premises],
+			}
+			for check in DEFAULT_CONSISTENCY_CHECKS
+		],
+		"reproduction": {
+			"custom_definitions": custom_definitions,
+			"custom_implementations": custom_implementations,
+			"note": (
+				"Supply the named implementations and definitions. The engine revision "
+				"identifies built-in source only and is not an authentication signature."
+			),
 		},
 		"profile": {
 			"engines": profile_engines,
@@ -195,7 +232,8 @@ def build_profile_result_document(result: ProfileResult) -> dict[str, Any]:
 		"engine": {
 			"version": __version__,
 			"revision": engine_revision(),
-			"revision_scope": "builtin_philosophy_source_only",
+			"revision_scope": "builtin_engine_sources_only",
+			"revision_authentication": False,
 			"premise_contract_version": PREMISE_CONTRACT_VERSION,
 		},
 	}

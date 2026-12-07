@@ -129,12 +129,16 @@ document records:
 - every determined verdict and every undetermined status with its missing, constrained, or
   inapplicable premises;
 - consistency notes, checks run, and skipped checks with reasons;
-- package version, the built-in engine source revision, the revision's scope, and the premise
-  contract version.
+- package version, the built-in engine source revision, the revision's scope and
+  non-authentication status, and the premise contract version;
+- the actual definition identity for every assessed premise, including premises used only by
+  consistency checks, and the definitions each consistency check expects;
+- the custom definitions and implementations a caller must supply for reproduction.
 
-The revision covers the built-in philosophy source only. A custom engine's implementation ID names
-its class, and its profile entry records `revision_covered: false`; the package revision is not
-presented as covering arbitrary custom code.
+The revision covers the built-in engine source files only. A custom engine's implementation ID
+names its class, and its profile entry records `revision_covered: false`; the package revision is
+not presented as covering arbitrary custom code. It identifies source and is not an authentication
+signature.
 
 ```python
 {% include_relative assets/examples/profile_result.py %}

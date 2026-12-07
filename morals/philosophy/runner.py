@@ -96,6 +96,9 @@ class ProfileResult:
 		)
 		if registration_ids != self.profile.engine_ids:
 			raise ValueError("registrations must follow the profile's engine order")
+		registration_contracts = tuple(registration.contract for registration in self.registrations)
+		if registration_contracts != self.profile.engines:
+			raise ValueError("registration contracts must match the profile contracts")
 		if not isinstance(self.decisions, tuple) or not all(
 			isinstance(decision, EngineDecision) for decision in self.decisions
 		):
@@ -115,6 +118,20 @@ class ProfileResult:
 			raise ValueError("decisions must follow the profile's engine order")
 		if self.consistency_scope.selected_engines != self.profile.engine_ids:
 			raise ValueError("consistency scope must name the selected engines")
+		registration_by_id = {
+			registration.contract.engine_id: registration for registration in self.registrations
+		}
+		for decision in self.decisions:
+			registration = registration_by_id[decision.engine_id]
+			contract = registration.contract
+			if decision.display_name != contract.display_name:
+				raise ValueError("decision display names must match the contract names")
+			if decision.status is DecisionStatus.DETERMINED:
+				if decision.value is None or not isinstance(decision.value, contract.verdict_type):
+					raise ValueError(
+						f"determined decision for {decision.engine_id!r} does not match "
+						"the contract's verdict type"
+					)
 
 	def decision(self, engine_id: str) -> EngineDecision:
 		"""Return one engine's decision, or raise ``KeyError``."""

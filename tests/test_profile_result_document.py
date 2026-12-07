@@ -12,10 +12,13 @@ from morals import (
 	ASSESSMENT_FORMAT,
 	PREMISE_CONTRACT_VERSION,
 	PROFILE_RESULT_SCHEMA_VERSION,
+	AgentType,
 	AssessedCase,
 	Assessment,
 	AssessmentSource,
+	DecisionStatus,
 	EngineContract,
+	EngineDecision,
 	IntegerRange,
 	IntegerType,
 	KantianMoralValue,
@@ -108,7 +111,8 @@ def test_profile_result_document_shape_and_determinism() -> None:
 	assert all(engine["canonical"] for engine in document["profile"]["engines"])
 	assert all(engine["revision_covered"] for engine in document["profile"]["engines"])
 	assert document["engine"]["premise_contract_version"] == PREMISE_CONTRACT_VERSION
-	assert document["engine"]["revision_scope"] == "builtin_philosophy_source_only"
+	assert document["engine"]["revision_scope"] == "builtin_engine_sources_only"
+	assert document["engine"]["revision_authentication"] is False
 	assert document["profile"]["premises"]
 	assert json.dumps(document, sort_keys=True) == json.dumps(document, sort_keys=True)
 	assert (
@@ -128,6 +132,7 @@ def test_an_empty_assessment_is_unknown_not_defaulted() -> None:
 		assert "value" not in entry
 		assert entry["missing"]
 	assert document["case"]["assessment"]["premises"] == {}
+	assert document["case"]["definitions"] == []
 
 
 def test_exact_neutral_is_a_value_and_absence_is_unknown() -> None:
@@ -207,7 +212,8 @@ def test_a_custom_profile_engine_is_represented_honestly() -> None:
 	assert engine["implementation_id"].endswith("ScoreEngine")
 	assert engine["canonical"] is False
 	assert engine["revision_covered"] is False
-	assert document["engine"]["revision_scope"] == "builtin_philosophy_source_only"
+	assert document["engine"]["revision_scope"] == "builtin_engine_sources_only"
+	assert document["engine"]["revision_authentication"] is False
 	assert document["verdicts"]["Score Engine"]["status"] == "determined"
 	assert any(premise["key"] == "custom.score" for premise in document["profile"]["premises"])
 
@@ -236,6 +242,83 @@ def test_consistency_scope_and_notes_are_in_the_document() -> None:
 		"kantian",
 		"contractualist",
 	]
+
+
+def test_additional_assessed_premises_keep_their_definition_identity() -> None:
+	runner = MoralEngineRunner(select=["rawlsian"])
+	case = AssessedCase.from_entries(
+		"extra",
+		{
+			"cooperative_outcome.societal_trust_change": Assessment.exact(0),
+			"agent.agent_type": Assessment.exact(AgentType.FRIEND),
+		},
+	)
+	document = build_profile_result_document(runner.run_case("extra", case))
+	assert any(
+		definition["key"] == "agent.agent_type" for definition in document["case"]["definitions"]
+	)
+	virtue_care = next(
+		check
+		for check in document["consistency_definitions"]
+		if check["check_id"] == "virtue_care_divergence"
+	)
+	assert virtue_care["premises"][0]["key"] == "agent.agent_type"
+	assert document["reproduction"]["custom_definitions"] == []
+
+
+def test_profile_result_rejects_mismatched_registration_contracts() -> None:
+	from dataclasses import replace
+
+	from morals import ProfileResult
+
+	runner = MoralEngineRunner()
+	runner.register_engine("Score Engine", ScoreEngine())
+	runner.select(["score_engine"])
+	result = runner.run_case(
+		"custom",
+		AssessedCase.from_entries(
+			"custom", {"custom.score": Assessment.exact(1)}, [SCORE_DEFINITION]
+		),
+	)
+	changed = replace(
+		result.registrations[0],
+		contract=replace(result.registrations[0].contract, version="2"),
+	)
+	with pytest.raises(ValueError, match="registration contracts"):
+		ProfileResult(
+			result.label,
+			result.action,
+			result.profile,
+			(changed,),
+			result.decisions,
+			result.consistency_notes,
+			result.consistency_scope,
+			result.case,
+		)
+
+
+def test_profile_result_rejects_a_decision_outside_the_contract_verdict_type() -> None:
+	from morals import ProfileResult
+
+	runner = MoralEngineRunner(select=["rawlsian"])
+	result = runner.run_case("probe", _mixed_case())
+	wrong = EngineDecision(
+		"rawlsian",
+		"Rawlsian",
+		DecisionStatus.DETERMINED,
+		value=KantianMoralValue.PERMISSIBLE,
+	)
+	with pytest.raises(ValueError, match="verdict type"):
+		ProfileResult(
+			result.label,
+			result.action,
+			result.profile,
+			result.registrations,
+			(wrong,),
+			result.consistency_notes,
+			result.consistency_scope,
+			result.case,
+		)
 
 
 def test_complete_result_document_is_rejected_for_a_selected_profile() -> None:
