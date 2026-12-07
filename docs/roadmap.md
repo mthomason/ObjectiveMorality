@@ -54,7 +54,7 @@ These are the highest-value additions that are not implemented yet. Each entry s
 
 ### A PyPI release
 
-**Status:** the release workflow, versioning policy, changelog, and Trusted Publishing configuration are in place. The first publication awaits maintainer approval; the package is not yet available on PyPI and its name is not reserved.
+**Status:** the release workflow, versioning policy, changelog, and Trusted Publishing configuration are in place, including a separately dispatched workflow that publishes an existing verified GitHub Release. The first publication awaits maintainer approval; the package is not yet available on PyPI and its name is not reserved.
 
 **Why it matters:** once published and verified, `pip install objective-morality` would be a lower-friction path than cloning the repository.
 

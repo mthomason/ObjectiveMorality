@@ -56,7 +56,7 @@ Estas son las incorporaciones de mayor valor que aún no están implementadas. C
 
 ### Una publicación en PyPI
 
-**Estado:** el flujo de publicación, la política de versiones, el registro de cambios y la configuración de publicación de confianza ya existen. La primera publicación espera la aprobación del mantenedor; el paquete aún no está disponible en PyPI y su nombre no está reservado.
+**Estado:** el flujo de publicación, la política de versiones, el registro de cambios y la configuración de publicación de confianza ya existen, incluido un flujo que se ejecuta manualmente por separado y publica una GitHub Release existente y verificada. La primera publicación espera la aprobación del mantenedor; el paquete aún no está disponible en PyPI y su nombre no está reservado.
 
 **Por qué importa:** una vez publicado y verificado, `pip install objective-morality` sería una ruta de menor fricción que clonar el repositorio.
 

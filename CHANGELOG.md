@@ -4,38 +4,11 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** No release has been tagged, published to PyPI, or published as a
-GitHub Release. The entries below **0.5.0** are development milestones reconstructed from
-the repository history; they were never tagged and never distributed through a package
-index. **0.5.0** is the intended first formal distribution release; publication is pending
-maintainer approval.
-
-## Unreleased — release engineering (no version bump)
-
-These changes prepare the 0.5.0 first release. They do not change the engine, the bundled
-cases, or any public input/output contract, so the package version stays 0.5.0.
-
-### Added
-
-- `CHANGELOG.md` and `RELEASING.md` (versioning policy and maintainer release procedure).
-- `.github/workflows/release.yml`, which builds and verifies the wheel and source
-  distribution once, attests provenance, and publishes only from an approved tag; GitHub
-  Release creation and PyPI/TestPyPI publication are separate, individually authorized jobs.
-- `scripts/check_release.py`, which validates the release version and inspects the built
-  artifacts (metadata, license, Python compatibility, runtime dependencies, packaged cases,
-  typing marker, and absence of local-only files).
-- A `build` optional dependency extra (`build`, `twine`) for reproducing the release build.
-
-### Changed
-
-- The current source tree ships only the MIT `LICENSE`; `pyproject.toml` declares
-  `license-files = ["LICENSE"]`, and the wheel and sdist carry unambiguous MIT metadata.
-  Earlier revisions, through commit
-  [`26b824a`](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE),
-  remain dedicated to the public domain under the Unlicense. That grant is preserved in Git
-  history and is not revoked.
-- The version tests compare `morals.__version__` with `pyproject.toml` instead of pinning a
-  literal, so a release bump touches only the two version declarations.
+**Publication status.** No release has been tagged, published as a GitHub Release, or
+published to PyPI or TestPyPI. The entries below **0.5.0** are development milestones
+reconstructed from the repository history; they were never tagged and never distributed
+through a package index. **0.5.0** is the intended first formal distribution release;
+publication is pending maintainer approval.
 
 ## 0.5.0 — first formal release
 
@@ -48,6 +21,29 @@ cases, or any public input/output contract, so the package version stays 0.5.0.
   distributions, unanimity counts, and core groupings, including tied pluralities without
   choosing a winner. Adds `BATCH_SCHEMA_VERSION` and `build_batch_document`.
 - Both capabilities are available from the Python API and the command-line interface.
+- `CHANGELOG.md` and `RELEASING.md` (versioning policy and maintainer release procedure).
+- `.github/workflows/release.yml`, which builds and verifies the wheel and source
+  distribution once, installs the same artifacts on Python 3.9 and 3.13, attests build
+  provenance, and creates the GitHub Release as a draft before publishing it.
+- `.github/workflows/publish.yml`, a deferred publication workflow that verifies an existing
+  GitHub Release's assets and publishes them separately to PyPI or TestPyPI without
+  rebuilding or moving the tag.
+- `scripts/check_release.py`, which validates the release version and inspects the built
+  artifacts and their dependency metadata, and `scripts/select_unpublished.py`, which
+  selects only distributions the target index does not already have.
+- A `build` optional dependency extra (`build`, `twine`, `packaging`) for reproducing the
+  release build.
+
+### Changed
+
+- The current source tree ships only the MIT `LICENSE`; `pyproject.toml` declares
+  `license-files = ["LICENSE"]`, and the wheel and sdist carry unambiguous MIT metadata.
+  Earlier revisions, through commit
+  [`26b824a`](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE),
+  remain dedicated to the public domain under the Unlicense. That grant is preserved in Git
+  history and is not revoked.
+- The version tests compare `morals.__version__` with `pyproject.toml` instead of pinning a
+  literal, so a release bump touches only the two version declarations.
 
 ### Unchanged
 

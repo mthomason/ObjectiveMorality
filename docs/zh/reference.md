@@ -630,7 +630,7 @@ morals --help     # console script, same as python3 -m morals
 
 公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `build_case_template` / `validate_case`、`build_result_document` / `verdict_summary`、`build_comparison_document` / `compare_premises` / `PremiseDiff`、`build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`、`build_batch_document`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` 常量。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
 
-`morals.__version__` 是包版本。它声明在 `morals/_version.py` 和 `pyproject.toml` 中；发布时请同时更新两者。`morals/py.typed` 标记该包为类型化包。`CHANGELOG.md` 记录开发里程碑，`RELEASING.md` 记录版本策略和维护者发布流程。
+`morals.__version__` 是包版本。它声明在 `morals/_version.py` 和 `pyproject.toml` 中；发布时请同时更新两者。`morals/py.typed` 标记该包为类型化包。`CHANGELOG.md` 记录开发里程碑，`RELEASING.md` 记录版本策略和维护者发布流程。发布工作流（`.github/workflows/release.yml`）构建并验证产物并创建 GitHub Release；发布到包索引是单独手动触发的 `.github/workflows/publish.yml`，它发布已有的 Release 而不重新构建。
 
 0.2.0 移除了 `MoralContext.to_json` 和 `MoralContext.from_json` 便捷方法。请使用 `context_to_json` / `context_from_json` 处理单个文件，或使用 `MoralContextManager` 处理数据目录。JSON 字段名和文件格式不变。
 

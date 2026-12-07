@@ -645,7 +645,10 @@ types, `MoralContextManager`, the guardrail policy and replay functions,
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
 and `pyproject.toml`; bump both together at release time. `morals/py.typed` marks the
 package as typed. `CHANGELOG.md` records the development milestones, and `RELEASING.md`
-documents the versioning policy and the maintainer release procedure.
+documents the versioning policy and the maintainer release procedure. The release workflow
+(`.github/workflows/release.yml`) builds and verifies the artifacts and creates the GitHub
+Release; publication is the separately dispatched `.github/workflows/publish.yml`, which
+publishes an existing release without rebuilding it.
 
 In 0.2.0 the `MoralContext.to_json` and `MoralContext.from_json` convenience methods
 were removed. Use `context_to_json` / `context_from_json` for one file, or

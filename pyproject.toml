@@ -27,8 +27,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "mypy>=1.8,<2", "ruff>=0.6", "jsonschema>=4", "types-jsonschema", "pyyaml>=6", "types-PyYAML"]
-build = ["build>=1.2", "twine>=5"]
+dev = ["pytest>=7", "mypy>=1.8,<2", "ruff>=0.6", "jsonschema>=4", "types-jsonschema", "pyyaml>=6", "types-PyYAML", "packaging>=23"]
+build = ["build>=1.2", "twine>=5", "packaging>=23"]
 
 [project.scripts]
 morals = "morals.cli.main:main"
@@ -78,4 +78,10 @@ exclude = ["venv", "docs/_site"]
 
 [[tool.mypy.overrides]]
 module = ["pytest", "_pytest", "pytest.*", "_pytest.*"]
+follow_imports = "skip"
+
+# The installed packaging source uses syntax newer than the 3.9 target mypy is
+# configured with. Use its runtime behavior without analyzing its source.
+[[tool.mypy.overrides]]
+module = ["packaging", "packaging.*"]
 follow_imports = "skip"

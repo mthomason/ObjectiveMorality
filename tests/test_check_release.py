@@ -100,8 +100,78 @@ def test_dev_extras_are_not_mandatory_dependencies(tmp_path: Path) -> None:
 def test_a_mandatory_dependency_fails(tmp_path: Path) -> None:
 	wheel = _write_wheel(tmp_path, requires_dist=("requests>=2",))
 	assert any(
-		"mandatory runtime dependencies" in problem
+		"runtime dependency required by default" in problem
 		for problem in check_release.check_wheel(wheel, VERSION)
+	)
+
+
+def test_an_extra_or_an_independently_satisfied_marker_is_mandatory(tmp_path: Path) -> None:
+	# The second alternative holds in a default install even without the extra.
+	wheel = _write_wheel(
+		tmp_path,
+		requires_dist=('demo-dep>=1; extra == "dev" or python_version >= "3.9"',),
+	)
+	assert any(
+		"runtime dependency required by default" in problem
+		for problem in check_release.check_wheel(wheel, VERSION)
+	)
+
+
+def test_an_extra_and_a_python_version_marker_is_optional(tmp_path: Path) -> None:
+	wheel = _write_wheel(
+		tmp_path,
+		requires_dist=('demo-dep>=1; extra == "dev" and python_version >= "3.9"',),
+	)
+	assert check_release.check_wheel(wheel, VERSION) == []
+
+
+def test_two_extra_alternatives_are_optional(tmp_path: Path) -> None:
+	wheel = _write_wheel(
+		tmp_path,
+		requires_dist=('demo-dep>=1; extra == "dev" or extra == "build"',),
+	)
+	assert check_release.check_wheel(wheel, VERSION) == []
+
+
+def test_a_python_version_marker_on_an_older_supported_version_is_mandatory(
+	tmp_path: Path,
+) -> None:
+	# The check evaluates markers for every supported Python version, not only
+	# the interpreter running the check.
+	wheel = _write_wheel(
+		tmp_path,
+		requires_dist=('demo-dep>=1; python_version < "3.10"',),
+	)
+	assert any(
+		"runtime dependency required by default" in problem
+		for problem in check_release.check_wheel(wheel, VERSION)
+	)
+
+
+def test_a_platform_specific_marker_is_mandatory(tmp_path: Path) -> None:
+	# The check evaluates the supported platforms, not only the one running it.
+	wheel = _write_wheel(
+		tmp_path,
+		requires_dist=('demo-dep>=1; sys_platform == "win32"',),
+	)
+	assert any(
+		"runtime dependency required by default" in problem
+		for problem in check_release.check_wheel(wheel, VERSION)
+	)
+
+
+def test_a_platform_marker_guarded_by_an_extra_is_optional(tmp_path: Path) -> None:
+	wheel = _write_wheel(
+		tmp_path,
+		requires_dist=('demo-dep>=1; extra == "dev" and sys_platform == "win32"',),
+	)
+	assert check_release.check_wheel(wheel, VERSION) == []
+
+
+def test_an_invalid_requirement_fails(tmp_path: Path) -> None:
+	wheel = _write_wheel(tmp_path, requires_dist=("not a valid requirement ???",))
+	assert any(
+		"invalid Requires-Dist" in problem for problem in check_release.check_wheel(wheel, VERSION)
 	)
 
 

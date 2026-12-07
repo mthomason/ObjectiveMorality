@@ -30,6 +30,9 @@ import zipfile
 from pathlib import Path
 from typing import Optional, Sequence
 
+from packaging.markers import UndefinedEnvironmentName, default_environment
+from packaging.requirements import InvalidRequirement, Requirement
+
 from morals import __version__
 from morals.data.catalog import BUNDLED_CASES
 
@@ -37,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DISTRIBUTION_NAME = "objective-morality"
 EXPECTED_REQUIRES_PYTHON = ">=3.9"
 EXPECTED_LICENSE = "MIT"
+SUPPORTED_PYTHON_VERSIONS = ("3.9", "3.10", "3.11", "3.12", "3.13")
 
 FORBIDDEN_PATH_PARTS = {
 	".mypy_cache",
@@ -86,13 +90,57 @@ def _read_metadata(archive: zipfile.ZipFile) -> Optional[email.message.Message]:
 	return email.parser.Parser().parsestr(text)
 
 
-def _mandatory_requirements(metadata: email.message.Message) -> list[str]:
-	"""Return Requires-Dist entries that are not guarded by an extra marker."""
-	mandatory: list[str] = []
+SUPPORTED_PLATFORMS = (
+	("linux", "posix", "Linux"),
+	("darwin", "posix", "Darwin"),
+	("win32", "nt", "Windows"),
+)
+
+
+def _applies_to_default_install(
+	requirement: Requirement, version: str, platform: tuple[str, str, str]
+) -> bool:
+	"""Return whether the requirement applies without any optional extra.
+
+	A marker such as ``extra == "dev"`` is optional, but ``extra == "dev" or
+	python_version >= "3.9"`` is not: the second alternative holds in a default
+	install. Evaluate the actual marker for every supported Python version and
+	platform rather than guessing from its text.
+	"""
+	if requirement.marker is None:
+		return True
+	sys_platform, os_name, platform_system = platform
+	environment = default_environment()
+	environment["extra"] = ""
+	environment["python_version"] = version
+	environment["python_full_version"] = f"{version}.0"
+	environment["sys_platform"] = sys_platform
+	environment["os_name"] = os_name
+	environment["platform_system"] = platform_system
+	return bool(requirement.marker.evaluate(environment))
+
+
+def _dependency_problems(metadata: email.message.Message, label: str) -> list[str]:
+	"""Report invalid requirements and any dependency required by default."""
+	problems: list[str] = []
 	for value in metadata.get_all("Requires-Dist", []):
-		if re.search(r"\bextra\s*==", value) is None:
-			mandatory.append(value)
-	return mandatory
+		try:
+			requirement = Requirement(value)
+		except InvalidRequirement as error:
+			problems.append(f"{label}: invalid Requires-Dist {value!r}: {error}.")
+			continue
+		try:
+			required_by_default = any(
+				_applies_to_default_install(requirement, version, platform)
+				for version in SUPPORTED_PYTHON_VERSIONS
+				for platform in SUPPORTED_PLATFORMS
+			)
+		except (UndefinedEnvironmentName, ValueError) as error:
+			problems.append(f"{label}: cannot evaluate the marker in {value!r}: {error}.")
+			continue
+		if required_by_default:
+			problems.append(f"{label}: runtime dependency required by default: {value!r}.")
+	return problems
 
 
 def _check_common_metadata(metadata: email.message.Message, version: str, label: str) -> list[str]:
@@ -115,11 +163,7 @@ def _check_common_metadata(metadata: email.message.Message, version: str, label:
 		problems.append(
 			f"{label}: license metadata is {license_expression!r}, expected {EXPECTED_LICENSE!r}."
 		)
-	mandatory = _mandatory_requirements(metadata)
-	if mandatory:
-		problems.append(
-			f"{label}: mandatory runtime dependencies are present: {', '.join(mandatory)}."
-		)
+	problems.extend(_dependency_problems(metadata, label))
 	return problems
 
 
