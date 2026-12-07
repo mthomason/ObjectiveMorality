@@ -11,12 +11,10 @@ from ..values import NietzscheanMoralValue
 
 
 class NietzscheanEngine(MoralEngine[NietzscheanPremises, NietzscheanMoralValue]):
-	"""Authentic Nietzschean evaluation based on:
+	"""Classify an action from power, flourishing, trust, stability, and character.
 
-	1. Does the action express will to power or will to weakness?
-	2. Is it active/creative or reactive/resentful?
-	3. Does it affirm or deny life?
-	4. Does it originate from strength or fear?
+	The implementation maps those proxies to MASTER_GOOD, SLAVE_GOOD, or
+	SLAVE_BAD. It does not reproduce Nietzsche's full genealogy or his rhetoric.
 	"""
 
 	contract = NIETZSCHEAN_CONTRACT

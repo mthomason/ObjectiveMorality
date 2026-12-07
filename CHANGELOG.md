@@ -199,6 +199,50 @@ and never distributed through a package index.
   not add CLI engine selection, audit-profile redesign, sufficiency, or adaptive acquisition, and it
   does not bump the package version.
 
+## Unreleased — 0.6 CLI and discovery
+
+### Added
+
+- `morals requirements`, showing the selected profile's premise keys, types, domains, semantic
+  descriptions, versions, definition identities, owners, required-by sets, and engine-specific
+  interpretations. Shared premises are deduplicated by profile composition, and premises used only
+  by available consistency checks are separated from engine requirements.
+- Repeatable or comma-separated `--engine` selection on `morals run` and `morals validate`.
+- Assessment-document support in `run` and `validate`, with explicit family detection by `format`
+  and `version`. A malformed, unsupported, or unidentified assessment is an error, never a silent
+  fallback to complete-case parsing.
+- Profile-result output for selected and partial runs in text, JSON, and Markdown, clearly
+  separating determined verdicts from undetermined decisions, unresolved premises, consistency
+  findings, and skipped checks.
+- Readiness reporting in `validate`, distinguishing structural validity from per-engine readiness.
+- `run --require-determined`, which writes the unchanged result but exits 1 when any selected
+  engine is undetermined. The default remains exit 0 for a valid partial evaluation.
+- Registry-derived `engines` metadata: stable IDs, names, contract versions, premise counts,
+  implementation IDs, canonical flags, verdict values, and accurate implementation summaries.
+
+### Changed
+
+- `morals engines` text and Markdown output adds ID, contract, and premise columns; JSON fields are
+  additive. The hard-coded engine catalog was removed.
+- `run` and `validate` exit 0 for a valid evaluation even when selected engines are undetermined;
+  invalid input, unsupported document families, and unknown engines exit 1; usage errors exit 2.
+- Engine discovery descriptions now state the implemented computational rule rather than the
+  broader tradition. Rawlsian is a trust-sign test, Contractualist is a breach/trust proxy,
+  Utilitarian names the discounted-utility fallback, and the other summaries are correspondingly
+  narrowed. Philosophical decision behavior is unchanged.
+- Profile-result Markdown includes the package version, engine source revision, revision scope and
+  non-authentication status, premise-contract version, contract versions, and revision coverage.
+- Text rendering builds no profile-result document; the structured document is constructed only
+  for JSON and Markdown.
+- Complete-case `run` without `--engine` keeps its existing complete result document and renderers.
+
+### Unchanged
+
+- The eight engine rules, verdicts, bundled cases, complete-case input and result formats,
+  comparison/sweep/batch documents, audit format, and guardrail policy. Selection-aware `compare`,
+  `sweep`, `batch`, and audit replay remain milestone 6. This milestone does not add sufficiency or
+  adaptive acquisition and does not bump the package version.
+
 ## 0.5.0 — first formal release
 
 ### Release

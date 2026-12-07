@@ -8,9 +8,10 @@ consumer of the engine, the schema validator, the result builder, and the replay
 code; it does not re-implement any of them. Results go to standard output,
 diagnostics go to standard error.
 
-Exit codes: ``0`` for success (an unfavorable moral verdict is still success),
-``1`` for a runtime error, and ``2`` for a usage error (argparse). Running the
-console script ``morals`` and ``python -m morals`` behave identically.
+Exit codes: ``0`` for a valid evaluation (an unfavorable moral verdict or an
+undetermined decision is still a valid outcome), ``1`` for invalid input or a
+runtime error, and ``2`` for a usage error (argparse). Running the console
+script ``morals`` and ``python -m morals`` behave identically.
 """
 
 import argparse
@@ -18,11 +19,19 @@ import json
 import os
 import sys
 from contextlib import redirect_stdout
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
 from .._version import __version__
+from ..adapters.assessment import (
+	ASSESSMENT_FORMAT,
+	ASSESSMENT_SCHEMA_VERSION,
+	assessment_document_from_case,
+	load_assessment_document,
+	validate_assessment_for,
+)
 from ..adapters.batch import BatchItem, build_batch_document
 from ..adapters.comparison import build_comparison_document
 from ..adapters.schema import build_case_schema, build_case_template, validate_case
@@ -36,7 +45,10 @@ from ..adapters.sweep import (
 from ..application.guardrail import replay_audit_file
 from ..data.cases import load_bundled_case
 from ..data.catalog import BUNDLED_CASES, PUBLIC_CASES
+from ..philosophy.assessment import AssessedCase
+from ..philosophy.engine import DecisionStatus
 from ..philosophy.premises import MoralContext
+from ..philosophy.registry import EngineSelectionError
 from ..philosophy.runner import MoralEngineRunner
 from . import reporting
 from .demo import main as demo_main
@@ -81,6 +93,19 @@ def _add_output_option(subparser: argparse.ArgumentParser) -> None:
 	)
 
 
+def _add_engine_option(subparser: argparse.ArgumentParser) -> None:
+	subparser.add_argument(
+		"--engine",
+		action="append",
+		default=[],
+		metavar="ID",
+		help=(
+			"Select an engine by stable ID or exact display name. "
+			"Repeat the flag or use a comma-separated list."
+		),
+	)
+
+
 def _add_input_options(subparser: argparse.ArgumentParser) -> None:
 	subparser.add_argument(
 		"input",
@@ -116,22 +141,59 @@ def build_parser() -> argparse.ArgumentParser:
 	_add_output_option(demo_parser)
 
 	run_parser = subparsers.add_parser(
-		"run", help="Evaluate one case and print the eight verdicts."
+		"run",
+		help="Evaluate one complete case or assessment document.",
+		description=(
+			"Evaluate a complete case or an assessment document. Without --engine, "
+			"a complete case keeps the canonical eight-engine result document. "
+			"--engine or an assessment document emits the profile-result document. "
+			"An undetermined decision is a valid outcome and exits 0."
+		),
 	)
 	_add_input_options(run_parser)
 	run_parser.add_argument("--label", help="Name recorded for the case in the result.")
+	_add_engine_option(run_parser)
+	run_parser.add_argument(
+		"--require-determined",
+		action="store_true",
+		help=(
+			"Exit 1 if any selected engine is undetermined. The result document is "
+			"still written. The default exits 0 for a valid evaluation."
+		),
+	)
 	_add_format_option(run_parser, reporting.FORMATS)
 	_add_output_option(run_parser)
 
 	validate_parser = subparsers.add_parser(
-		"validate", help="Check a case's inputs without evaluating them."
+		"validate",
+		help="Check a complete case or assessment without evaluating it.",
+		description=(
+			"Check structural validity and, with --engine or an assessment "
+			"document, report each selected engine's readiness. A valid partial "
+			"assessment may leave selected engines undetermined and still exit 0."
+		),
 	)
 	_add_input_options(validate_parser)
+	_add_engine_option(validate_parser)
 	_add_format_option(validate_parser, ("text", "json"))
 	_add_output_option(validate_parser)
 
 	schema_parser = subparsers.add_parser("schema", help="Print the JSON Schema for a case input.")
 	_add_output_option(schema_parser)
+
+	requirements_parser = subparsers.add_parser(
+		"requirements",
+		help="Show the selected profile's premise requirements and interpretations.",
+		description=(
+			"Show the premises each selected engine reads, their types, domains, "
+			"versions, semantic identities, and interpretations. Without --engine, "
+			"the canonical eight-engine profile is shown. A declared requirement is "
+			"not a claim of logical sufficiency."
+		),
+	)
+	_add_engine_option(requirements_parser)
+	_add_format_option(requirements_parser, reporting.FORMATS)
+	_add_output_option(requirements_parser)
 
 	replay_parser = subparsers.add_parser("replay", help="Replay and verify a saved audit record.")
 	replay_parser.add_argument("path", metavar="FILE", help="Saved audit JSON file.")
@@ -139,7 +201,7 @@ def build_parser() -> argparse.ArgumentParser:
 	_add_output_option(replay_parser)
 
 	engines_parser = subparsers.add_parser(
-		"engines", help="List the eight engines and their verdict values."
+		"engines", help="List canonical engines, identities, and premise counts."
 	)
 	_add_format_option(engines_parser, reporting.FORMATS)
 	_add_output_option(engines_parser)
@@ -376,6 +438,72 @@ def _read_case_document(
 	return label, data, input_path
 
 
+def _engine_tokens(values: Sequence[str]) -> list[str]:
+	"""Expand repeatable and comma-separated --engine values."""
+	tokens: list[str] = []
+	for value in values:
+		for part in value.split(","):
+			token = part.strip()
+			if not token:
+				raise UsageError("--engine values must not be empty.")
+			tokens.append(token)
+	return tokens
+
+
+def _runner_for(tokens: Sequence[str]) -> MoralEngineRunner:
+	"""Build a runner for the selected profile, or the default eight."""
+	try:
+		if tokens:
+			return MoralEngineRunner(select=tokens)
+		return MoralEngineRunner()
+	except EngineSelectionError as error:
+		raise CommandError(str(error)) from error
+	except ValueError as error:
+		# Premise contract conflicts and invalid selection inputs are user errors.
+		raise CommandError(str(error)) from error
+
+
+def _document_family(data: Any, source: str) -> str:
+	"""Return 'assessment' or 'complete' without falling back silently."""
+	if not isinstance(data, dict):
+		return "complete"
+	if "format" in data:
+		if data.get("format") != ASSESSMENT_FORMAT:
+			raise CommandError(
+				f"{source}: unsupported document format {data.get('format')!r}; "
+				f"expected {ASSESSMENT_FORMAT!r}."
+			)
+		if data.get("version") != ASSESSMENT_SCHEMA_VERSION:
+			raise CommandError(
+				f"{source}: unsupported assessment document version "
+				f"{data.get('version')!r}; expected {ASSESSMENT_SCHEMA_VERSION!r}."
+			)
+		return "assessment"
+	if "premises" in data:
+		raise CommandError(
+			f"{source}: a document with a 'premises' field must declare "
+			f"format {ASSESSMENT_FORMAT!r} and version {ASSESSMENT_SCHEMA_VERSION!r}; "
+			"refusing to treat it as a complete case."
+		)
+	return "complete"
+
+
+def _source_name(input_path: Optional[Path]) -> str:
+	return "standard input" if input_path is None else str(input_path)
+
+
+def _result_exit_code(args: argparse.Namespace, result: Any) -> int:
+	"""Return 1 only when strict determination was requested and is unmet."""
+	if not args.require_determined:
+		return 0
+	undetermined = [
+		decision.display_name
+		for decision in result.decisions
+		if decision.status is DecisionStatus.UNDETERMINED
+	]
+	return 1 if undetermined else 0
+
+
 def _command_demo(args: argparse.Namespace) -> int:
 	buffer = StringIO()
 	with redirect_stdout(buffer):
@@ -386,25 +514,97 @@ def _command_demo(args: argparse.Namespace) -> int:
 
 def _command_run(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, args.label)
-	errors = validate_case(data)
-	if errors:
-		raise CommandError("The case is not valid.", errors)
-	context = MoralContext.from_dict(data)
-	runner = MoralEngineRunner()
+	tokens = _engine_tokens(args.engine)
+	family = _document_family(data, _source_name(input_path))
+	if family == "complete":
+		errors = validate_case(data)
+		if errors:
+			raise CommandError("The case is not valid.", errors)
+		context = MoralContext.from_dict(data)
+		if not tokens:
+			runner = MoralEngineRunner()
+			try:
+				results = runner.run_engines(label, context)
+			except ArithmeticError as error:
+				# For example, an integer too large to convert to a float.
+				raise CommandError(f"The case could not be evaluated: {error}") from error
+			text = reporting.render_run(
+				label, context, results, runner.consistency_log, args.format
+			)
+			_write_output(text, args.output, (input_path,))
+			return 0
+		runner = _runner_for(tokens)
+		case = AssessedCase.from_context(context, label=label)
+		try:
+			result = runner.run_case(label, case)
+		except ArithmeticError as error:
+			raise CommandError(f"The case could not be evaluated: {error}") from error
+		text = reporting.render_profile_result(result, args.format)
+		_write_output(text, args.output, (input_path,))
+		return _result_exit_code(args, result)
+
+	runner = _runner_for(tokens)
 	try:
-		results = runner.run_engines(label, context)
+		case = load_assessment_document(data, runner.profile)
+	except (KeyError, TypeError, ValueError) as error:
+		raise CommandError("The assessment document is not valid.", [str(error)]) from error
+	actual_label = args.label or case.label or label
+	if case.label != actual_label:
+		case = replace(case, label=actual_label)
+	try:
+		result = runner.run_case(actual_label, case)
 	except ArithmeticError as error:
-		# For example, an integer too large to convert to a float.
-		raise CommandError(f"The case could not be evaluated: {error}") from error
-	text = reporting.render_run(label, context, results, runner.consistency_log, args.format)
+		raise CommandError(f"The assessment could not be evaluated: {error}") from error
+	text = reporting.render_profile_result(result, args.format)
 	_write_output(text, args.output, (input_path,))
-	return 0
+	return _result_exit_code(args, result)
 
 
 def _command_validate(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, None)
-	errors = validate_case(data)
-	text = reporting.render_validation(label, errors, args.format)
+	tokens = _engine_tokens(args.engine)
+	family = _document_family(data, _source_name(input_path))
+	if family == "complete" and not tokens:
+		errors = validate_case(data)
+		text = reporting.render_validation(label, errors, args.format)
+		_write_output(text, args.output, (input_path,))
+		return 0 if not errors else 1
+
+	runner = _runner_for(tokens)
+	if family == "complete":
+		structural_errors = validate_case(data)
+		if structural_errors:
+			text = reporting.render_validation(
+				label,
+				structural_errors,
+				args.format,
+				document_family="complete-case",
+				readiness={},
+			)
+			_write_output(text, args.output, (input_path,))
+			return 1
+		context = MoralContext.from_dict(data)
+		document = assessment_document_from_case(AssessedCase.from_context(context, label=label))
+		actual_label = label
+	else:
+		document = data
+		document_label = data.get("label") if isinstance(data, dict) else None
+		actual_label = (
+			document_label if isinstance(document_label, str) and document_label else label
+		)
+	report = validate_assessment_for(
+		document,
+		list(runner.selected_engine_ids),
+		contracts=runner.profile,
+	)
+	errors = report["errors"]
+	text = reporting.render_validation(
+		actual_label,
+		errors,
+		args.format,
+		document_family=("complete-case" if family == "complete" else "assessment"),
+		readiness=report["readiness"],
+	)
 	_write_output(text, args.output, (input_path,))
 	return 0 if not errors else 1
 
@@ -430,6 +630,14 @@ def _command_replay(args: argparse.Namespace) -> int:
 
 def _command_engines(args: argparse.Namespace) -> int:
 	_write_output(reporting.render_engines(args.format), args.output, ())
+	return 0
+
+
+def _command_requirements(args: argparse.Namespace) -> int:
+	tokens = _engine_tokens(args.engine)
+	runner = _runner_for(tokens)
+	text = reporting.render_requirements(runner.profile, args.format)
+	_write_output(text, args.output, ())
 	return 0
 
 
@@ -699,6 +907,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 	"schema": _command_schema,
 	"replay": _command_replay,
 	"engines": _command_engines,
+	"requirements": _command_requirements,
 	"cases": _command_cases,
 	"new": _command_new,
 	"compare": _command_compare,
@@ -716,6 +925,8 @@ def _emit_error(args: argparse.Namespace, error: CommandError) -> None:
 		sys.stderr.write(reporting.render_json(document))
 	else:
 		sys.stderr.write(f"error: {error}\n")
+		for item in error.errors or []:
+			sys.stderr.write(f"  - {item}\n")
 
 
 def main(argv: Optional[list[str]] = None) -> int:

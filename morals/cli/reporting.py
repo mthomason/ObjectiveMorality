@@ -8,85 +8,25 @@ this module. These functions only turn already-computed data into text, Markdown
 or JSON, so the CLI and the library share one source of truth.
 """
 
+import inspect
 import json
 from contextlib import redirect_stdout
-from enum import Enum
 from io import StringIO
-from typing import Any, Sequence, Type
+from typing import Any, Optional, Sequence
 
-from ..adapters.results import build_result_document
+from ..adapters.results import build_profile_result_document, build_result_document
 from ..application.guardrail import ReplayReport
 from ..data.cases import load_bundled_case
 from ..data.catalog import PUBLIC_CASES
+from ..philosophy.consistency import DEFAULT_CONSISTENCY_CHECKS
+from ..philosophy.contracts import ProfileContract
 from ..philosophy.engine import EngineResult
 from ..philosophy.premises import MoralContext
-from ..philosophy.values import (
-	AristotelianMoralValue,
-	CareMoralValue,
-	ContractualistMoralValue,
-	KantianMoralValue,
-	NietzscheanMoralValue,
-	RawlsianMoralValue,
-	RossianMoralValue,
-	UtilitarianMoralValue,
-)
+from ..philosophy.registry import DEFAULT_ENGINE_IDS, DEFAULT_ENGINE_REGISTRY
+from ..philosophy.runner import ProfileResult
 from .render import display_consistency_report, display_results
 
 FORMATS: tuple[str, ...] = ("text", "json", "markdown")
-
-# The engine registry name, its verdict enum, and what the implementation reads.
-# Each description states the rule the engine actually applies, not the full
-# breadth of the philosophical tradition. The registry name is the same key the
-# runner and the audit record use; a test checks the order.
-ENGINE_INFO: tuple[tuple[str, Type[Enum], str], ...] = (
-	(
-		"Kantian",
-		KantianMoralValue,
-		"Impermissible when universalizing the action collapses the practice "
-		"or contradicts the will.",
-	),
-	(
-		"Utilitarian",
-		UtilitarianMoralValue,
-		"Permissible when time-discounted net utility is positive, falling back "
-		"to net flourishing when it is zero.",
-	),
-	(
-		"Aristotelian",
-		AristotelianMoralValue,
-		"Reads net flourishing, stability, and the agent's virtues and vices "
-		"to choose a virtuous, continent, incontinent, or vicious verdict.",
-	),
-	(
-		"Contractualist",
-		ContractualistMoralValue,
-		"Impermissible when the action breaches trust or lowers societal trust.",
-	),
-	(
-		"Rossian",
-		RossianMoralValue,
-		"Weighs upheld and violated prima facie duties by context; conflicting "
-		"when the margin is within the uncertainty threshold.",
-	),
-	(
-		"Nietzschean",
-		NietzscheanMoralValue,
-		"Reads power expression, trust, flourishing, and the agent's virtues "
-		"and vices for an active or reactive character.",
-	),
-	(
-		"Ethics of Care",
-		CareMoralValue,
-		"Uncaring when it exploits a care relationship; caring when it meets "
-		"concrete needs or strengthens relationships.",
-	),
-	(
-		"Rawlsian",
-		RawlsianMoralValue,
-		"Uses a fall in societal trust as the implementation's justice proxy; "
-		"unjust when trust falls, otherwise just.",
-	),
-)
 
 
 def render_json(document: Any) -> str:
@@ -775,14 +715,22 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 
 
 def engine_rows() -> list[dict[str, Any]]:
-	"""Return the eight engines with their verdict values and implementation note."""
+	"""Return canonical engine metadata from the registry and contracts."""
 	rows: list[dict[str, Any]] = []
-	for name, verdict_enum, description in ENGINE_INFO:
+	for registration in DEFAULT_ENGINE_REGISTRY:
+		contract = registration.contract
+		description = inspect.getdoc(registration.engine_factory) or ""
+		description = description.split("\n\n")[0].replace("\n", " ").strip()
 		rows.append(
 			{
-				"name": name,
-				"verdict_enum": verdict_enum.__name__,
-				"values": [member.name for member in verdict_enum],
+				"id": contract.engine_id,
+				"name": contract.display_name,
+				"contract_version": contract.version,
+				"premise_count": len(contract.bindings),
+				"implementation_id": registration.implementation_id,
+				"canonical": registration.canonical,
+				"verdict_enum": contract.verdict_type.__name__,
+				"values": [member.name for member in contract.verdict_type],
 				"description": description,
 			}
 		)
@@ -790,33 +738,25 @@ def engine_rows() -> list[dict[str, Any]]:
 
 
 def render_engines(output_format: str) -> str:
-	"""Render the engine list in the requested format."""
+	"""Render the canonical engine list in the requested format."""
 	rows = engine_rows()
 	if output_format == "json":
 		return render_json({"engines": rows})
-	if output_format == "markdown":
-		markdown_rows = [
-			(
-				row["name"],
-				row["verdict_enum"],
-				", ".join(row["values"]),
-				row["description"],
-			)
-			for row in rows
-		]
-		return _markdown_table(
-			("Engine", "Verdict enum", "Values", "Implementation"), markdown_rows
-		)
-	text_rows = [
+	table_rows = [
 		(
 			row["name"],
+			row["id"],
+			row["contract_version"],
+			str(row["premise_count"]),
 			row["verdict_enum"],
 			", ".join(row["values"]),
-			row["description"],
 		)
 		for row in rows
 	]
-	return _text_table(("Engine", "Verdict enum", "Values", "Implementation"), text_rows)
+	headers = ("Engine", "ID", "Contract", "Premises", "Verdict enum", "Values")
+	if output_format == "markdown":
+		return _markdown_table(headers, table_rows)
+	return _text_table(headers, table_rows)
 
 
 def case_rows() -> list[dict[str, str]]:
@@ -839,15 +779,345 @@ def render_cases(output_format: str) -> str:
 	return _text_table(("Case", "Description"), table_rows)
 
 
-def render_validation(label: str, errors: list[str], output_format: str) -> str:
-	"""Render the outcome of validating one case."""
+def _decision_status_text(decision: Any) -> str:
+	"""Render one decision's status and unresolved premises for text output."""
+	if decision.status.name == "DETERMINED":
+		value = decision.value
+		return f"{value} ({value.to_core().name}) — {value.moral_quality()}"
+	parts: list[str] = []
+	if decision.missing:
+		parts.append(f"missing: {', '.join(decision.missing)}")
+	if decision.constrained:
+		parts.append(f"constrained: {', '.join(decision.constrained)}")
+	if decision.inapplicable:
+		parts.append(f"inapplicable: {', '.join(decision.inapplicable)}")
+	return "Undetermined (not a verdict) — " + "; ".join(parts)
+
+
+def render_profile_result(result: ProfileResult, output_format: str) -> str:
+	"""Render a selected or partial evaluation."""
 	if output_format == "json":
-		return render_json({"case": label, "valid": not errors, "errors": errors})
+		return render_json(build_profile_result_document(result))
+	if output_format == "markdown":
+		return _render_profile_result_markdown(result, build_profile_result_document(result))
+	return _render_profile_result_text(result)
+
+
+def _render_profile_result_text(result: ProfileResult) -> str:
+	profile_names = ", ".join(engine.display_name for engine in result.profile.engines)
+	lines = [
+		f"Moral analysis: {result.label}",
+		f"Action: {result.action}",
+		"Document: profile-result (schema version 1)",
+		f"Profile: {profile_names}",
+		"",
+		"Verdicts:",
+	]
+	for decision in result.decisions:
+		lines.append(f"  {decision.display_name}: {_decision_status_text(decision)}")
+	scope = result.consistency_scope
+	total = len(scope.checks_run) + len(scope.checks_skipped)
+	lines.append("")
+	lines.append(
+		f"Consistency scope: {len(scope.checks_run)} of {total} checks ran; "
+		f"{len(scope.checks_skipped)} skipped."
+	)
+	for skipped in scope.checks_skipped:
+		detail = f" ({skipped.detail})" if skipped.detail else ""
+		lines.append(f"  - {skipped.check_id}: {skipped.reason}{detail}")
+	if result.consistency_notes:
+		lines.append("Consistency notes:")
+		lines.extend(f"  - {note.message}" for note in result.consistency_notes)
+	else:
+		lines.append("Consistency notes: none.")
+	lines.append("")
+	lines.append(
+		"Undetermined means this evaluator has not established a verdict; it is not "
+		"a neutral verdict and does not prove the premises are logically insufficient."
+	)
+	return "\n".join(lines) + "\n"
+
+
+def _render_profile_result_markdown(result: ProfileResult, document: dict[str, Any]) -> str:
+	rows: list[tuple[str, str, str, str]] = []
+	for decision in result.decisions:
+		if decision.status.name == "DETERMINED":
+			value = decision.value
+			assert value is not None
+			rows.append(
+				(
+					decision.display_name,
+					"determined",
+					f"{value} ({value.to_core().name})",
+					value.moral_quality(),
+				)
+			)
+		else:
+			unresolved: list[str] = []
+			if decision.missing:
+				unresolved.append(f"missing: {', '.join(decision.missing)}")
+			if decision.constrained:
+				unresolved.append(f"constrained: {', '.join(decision.constrained)}")
+			if decision.inapplicable:
+				unresolved.append(f"inapplicable: {', '.join(decision.inapplicable)}")
+			rows.append(
+				(
+					decision.display_name,
+					"undetermined",
+					"Not a verdict",
+					"; ".join(unresolved),
+				)
+			)
+	lines = [
+		f"## Moral analysis: {result.label}",
+		"",
+		f"- Action: {result.action}",
+		"- Document: `profile-result` (schema version 1)",
+		f"- Profile: {', '.join(engine.display_name for engine in result.profile.engines)}",
+		f"- Engine version: `{document['engine']['version']}`",
+		f"- Engine revision: `{document['engine']['revision']}`",
+		f"- Revision scope: `{document['engine']['revision_scope']}` "
+		f"(authentication: {str(document['engine']['revision_authentication']).lower()})",
+		f"- Premise contract version: `{document['engine']['premise_contract_version']}`",
+		"",
+		"### Verdicts",
+		"",
+		_markdown_table(("Engine", "Status", "Verdict", "Meaning or unresolved premises"), rows),
+	]
+	scope = result.consistency_scope
+	total = len(scope.checks_run) + len(scope.checks_skipped)
+	lines.append("### Consistency")
+	lines.append("")
+	lines.append(
+		f"- Checks run: {len(scope.checks_run)} of {total}\n"
+		f"- Checks skipped: {len(scope.checks_skipped)}"
+	)
+	for skipped in scope.checks_skipped:
+		detail = f" ({skipped.detail})" if skipped.detail else ""
+		lines.append(f"- `{skipped.check_id}` skipped: {skipped.reason}{detail}")
+	for note in result.consistency_notes:
+		lines.append(f"- Note: {note.message}")
+	lines.append("")
+	lines.append("### Effective assessment")
+	lines.append("")
+	lines.append("```json")
+	lines.append(json.dumps(document["case"]["assessment"], indent=2, ensure_ascii=False))
+	lines.append("```")
+	lines.append("")
+	lines.append("### Selected implementations")
+	lines.append("")
+	lines.append(
+		_markdown_table(
+			("Engine", "ID", "Contract", "Implementation", "Canonical", "Revision covered"),
+			[
+				(
+					engine["name"],
+					engine["id"],
+					engine["contract_version"],
+					engine["implementation_id"],
+					"yes" if engine["canonical"] else "no",
+					"yes" if engine["revision_covered"] else "no",
+				)
+				for engine in document["profile"]["engines"]
+			],
+		)
+	)
+	lines.append("")
+	lines.append(
+		"The revision identifies the built-in engine source files listed in "
+		"`ENGINE_FILES`. It is not an authentication signature and does not cover "
+		"arbitrary custom implementations; a custom engine is identified by its "
+		"implementation ID and marked as not revision-covered."
+	)
+	lines.append("")
+	lines.append(
+		"Undetermined means this evaluator has not established a verdict; it is not "
+		"a neutral verdict and does not prove the premises are logically insufficient."
+	)
+	return "\n".join(lines)
+
+
+def _consistency_metadata(
+	profile: ProfileContract,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+	"""Return check metadata and premises used only by checks."""
+	profile_keys = {premise.definition.key for premise in profile.premises}
+	selected_ids = set(profile.engine_ids)
+	checks: list[dict[str, Any]] = []
+	consistency_only: dict[str, Any] = {}
+	for check in DEFAULT_CONSISTENCY_CHECKS:
+		premises = [premise.key for premise in check.premises]
+		available = all(engine_id in selected_ids for engine_id in check.engine_ids) and (
+			not check.requires_default_engines or set(DEFAULT_ENGINE_IDS) <= selected_ids
+		)
+		checks.append(
+			{
+				"check_id": check.check_id,
+				"engine_ids": list(check.engine_ids),
+				"premises": premises,
+				"requires_default_engines": check.requires_default_engines,
+				"available": available,
+			}
+		)
+		if not available:
+			continue
+		for premise in check.premises:
+			if premise.key not in profile_keys:
+				consistency_only.setdefault(premise.key, premise.machine_dict())
+	return checks, [consistency_only[key] for key in sorted(consistency_only)]
+
+
+def render_requirements(profile: ProfileContract, output_format: str) -> str:
+	"""Render the selected profile's discovered premise requirements."""
+	document = profile.to_dict()
+	checks, consistency_only = _consistency_metadata(profile)
+	if output_format == "json":
+		document["consistency_checks"] = checks
+		document["consistency_only_premises"] = consistency_only
+		document["note"] = (
+			"These are the premises each selected engine reads. A declared "
+			"requirement is not a claim of logical sufficiency."
+		)
+		return render_json(document)
+	if output_format == "markdown":
+		return _render_requirements_markdown(document, checks, consistency_only)
+	return _render_requirements_text(document, checks, consistency_only)
+
+
+def _render_requirements_text(
+	document: dict[str, Any],
+	checks: list[dict[str, Any]],
+	consistency_only: list[dict[str, Any]],
+) -> str:
+	count = len(document["engine_ids"])
+	engine_word = "engine" if count == 1 else "engines"
+	lines = [
+		f"Profile: {count} {engine_word}",
+		"Engines: " + ", ".join(engine["display_name"] for engine in document["engines"]),
+		"",
+		"Engine requirements:",
+	]
+	for premise in document["premises"]:
+		lines.append(f"  {premise['key']}")
+		lines.append(f"    Title: {premise['title']}")
+		lines.append(
+			f"    Type: {premise['type']}; version: {premise['version']}; "
+			f"owner: {premise['owner']}; semantics ID: {premise['semantics_id']}"
+		)
+		lines.append(f"    Domain: {premise['domain_note']}")
+		lines.append(f"    Semantics: {premise['semantics']}")
+		lines.append(f"    Required by: {', '.join(premise['required_by'])}")
+		for engine_id in premise["required_by"]:
+			lines.append(f"      {engine_id}: {premise['interpretations'][engine_id]}")
+		lines.append("")
+	lines.append(
+		"Consistency-only premises (optional checks available for this profile, "
+		"not engine requirements):"
+	)
+	if consistency_only:
+		using: dict[str, list[str]] = {}
+		for check in checks:
+			for key in check["premises"]:
+				for premise in consistency_only:
+					if premise["key"] == key:
+						using.setdefault(key, []).append(check["check_id"])
+		for premise in consistency_only:
+			lines.append(f"  {premise['key']} — used by {', '.join(using.get(premise['key'], []))}")
+	else:
+		lines.append("  (none for this profile)")
+	lines.append("")
+	lines.append(
+		"These are the premises each selected engine reads. A declared requirement "
+		"is not a claim of logical sufficiency."
+	)
+	return "\n".join(lines) + "\n"
+
+
+def _render_requirements_markdown(
+	document: dict[str, Any],
+	checks: list[dict[str, Any]],
+	consistency_only: list[dict[str, Any]],
+) -> str:
+	rows = [
+		(
+			premise["key"],
+			premise["type"],
+			premise["version"],
+			premise["domain_note"],
+			", ".join(premise["required_by"]),
+		)
+		for premise in document["premises"]
+	]
+	lines = [
+		"## Selected engine requirements",
+		"",
+		f"- Engines: {', '.join(engine['display_name'] for engine in document['engines'])}",
+		"",
+		_markdown_table(("Premise", "Type", "Version", "Domain", "Required by"), rows),
+	]
+	for premise in document["premises"]:
+		lines.append(f"### `{premise['key']}`")
+		lines.append("")
+		lines.append(f"- Semantics: {premise['semantics']}")
+		lines.append(f"- Semantics ID: `{premise['semantics_id']}`")
+		lines.append(f"- Owner: `{premise['owner']}`")
+		for engine_id in premise["required_by"]:
+			lines.append(f"- `{engine_id}` interpretation: {premise['interpretations'][engine_id]}")
+		lines.append("")
+	lines.append("### Consistency-only premises")
+	lines.append("")
+	if consistency_only:
+		for premise in consistency_only:
+			lines.append(f"- `{premise['key']}` — optional checks, not engine requirements")
+	else:
+		lines.append("None for this profile.")
+	lines.append("")
+	lines.append("A declared requirement is not a claim of logical sufficiency.")
+	return "\n".join(lines) + "\n"
+
+
+def render_validation(
+	label: str,
+	errors: list[str],
+	output_format: str,
+	document_family: Optional[str] = None,
+	readiness: Optional[dict[str, Any]] = None,
+) -> str:
+	"""Render the outcome of validating one case or assessment document."""
+	if output_format == "json":
+		document: dict[str, Any] = {
+			"case": label,
+			"valid": not errors,
+			"errors": errors,
+		}
+		if document_family is not None:
+			document["document"] = document_family
+		if readiness is not None:
+			document["readiness"] = readiness
+		return render_json(document)
 	if errors:
 		lines = [f"{label}: invalid"]
 		lines.extend(f"  - {error}" for error in errors)
 		return "\n".join(lines) + "\n"
-	return f"{label}: valid\n"
+	lines = [f"{label}: valid"]
+	if document_family is not None:
+		lines.append(f"Document: {document_family}")
+	if readiness is not None:
+		lines.append("Readiness:")
+		for engine_id, report in readiness.items():
+			if report["ready"]:
+				lines.append(f"  {engine_id}: ready")
+				continue
+			parts: list[str] = []
+			for name in ("missing", "constrained", "inapplicable"):
+				if report.get(name):
+					parts.append(f"{name}: {', '.join(report[name])}")
+			lines.append(f"  {engine_id}: not ready ({'; '.join(parts)})")
+		lines.append(
+			"Readiness is not logical sufficiency; an undetermined engine is valid "
+			"when its premises are not supplied."
+		)
+	return "\n".join(lines) + "\n"
 
 
 def render_replay(report: ReplayReport, output_format: str) -> str:
@@ -882,7 +1152,6 @@ def render_replay(report: ReplayReport, output_format: str) -> str:
 
 
 __all__ = [
-	"ENGINE_INFO",
 	"FORMATS",
 	"case_rows",
 	"engine_rows",
@@ -890,6 +1159,8 @@ __all__ = [
 	"render_cases",
 	"render_compare",
 	"render_engines",
+	"render_profile_result",
+	"render_requirements",
 	"render_sweep",
 	"render_json",
 	"render_replay",
