@@ -16,10 +16,16 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 	from morals import (
 		ASSESSMENT_FORMAT,
 		ASSESSMENT_SCHEMA_VERSION,
+		AUDIT_SELECTED_SCHEMA_VERSION,
+		BATCH_SELECTION_SCHEMA_VERSION,
 		BUILTIN_ENGINE_CONTRACTS,
 		BUILTIN_PREMISE_DEFINITIONS,
+		COMPARISON_SELECTION_SCHEMA_VERSION,
+		SWEEP_SELECTION_SCHEMA_VERSION,
 		AssessedCase,
 		Assessment,
+		AuditEngineIdentity,
+		AuditProfile,
 		AuditRecord,
 		AuthorizationEvidence,
 		EngineContract,
@@ -57,7 +63,13 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 	assert MoralValue is not None
 	assert PhilosophicalMoralValue is not None
 	assert AuthorizationEvidence is not None
+	assert AuditEngineIdentity is not None
+	assert AuditProfile is not None
 	assert AuditRecord is not None
+	assert AUDIT_SELECTED_SCHEMA_VERSION == "2"
+	assert COMPARISON_SELECTION_SCHEMA_VERSION == "2"
+	assert SWEEP_SELECTION_SCHEMA_VERSION == "2"
+	assert BATCH_SELECTION_SCHEMA_VERSION == "2"
 	assert build_audit_record is not None
 	assert build_batch_document is not None
 	assert build_case_template is not None

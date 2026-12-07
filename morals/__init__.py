@@ -18,6 +18,7 @@ from .adapters.assessment import (
 )
 from .adapters.batch import (
 	BATCH_SCHEMA_VERSION,
+	BATCH_SELECTION_SCHEMA_VERSION,
 	BatchCaseEntry,
 	BatchCoreAgreement,
 	BatchItem,
@@ -26,6 +27,7 @@ from .adapters.batch import (
 )
 from .adapters.comparison import (
 	COMPARISON_SCHEMA_VERSION,
+	COMPARISON_SELECTION_SCHEMA_VERSION,
 	PremiseDiff,
 	build_comparison_document,
 	compare_premises,
@@ -50,6 +52,7 @@ from .adapters.serialization import (
 )
 from .adapters.sweep import (
 	SWEEP_SCHEMA_VERSION,
+	SWEEP_SELECTION_SCHEMA_VERSION,
 	SweepPoint,
 	SweepStableRun,
 	SweepSummary,
@@ -59,7 +62,10 @@ from .adapters.sweep import (
 	sweepable_leaf_paths,
 )
 from .application.guardrail import (
+	AUDIT_SELECTED_SCHEMA_VERSION,
 	POLICY_VERSION,
+	AuditEngineIdentity,
+	AuditProfile,
 	AuditRecord,
 	AuthorizationEvidence,
 	AuthorizationStatus,
@@ -313,8 +319,14 @@ __all__ = [
 	"INPUT_SCHEMA_VERSION",
 	"RESULT_SCHEMA_VERSION",
 	"COMPARISON_SCHEMA_VERSION",
+	"COMPARISON_SELECTION_SCHEMA_VERSION",
 	"SWEEP_SCHEMA_VERSION",
+	"SWEEP_SELECTION_SCHEMA_VERSION",
 	"BATCH_SCHEMA_VERSION",
+	"BATCH_SELECTION_SCHEMA_VERSION",
+	"AUDIT_SELECTED_SCHEMA_VERSION",
+	"AuditEngineIdentity",
+	"AuditProfile",
 	"PremiseDiff",
 	"SweepPoint",
 	"SweepStableRun",

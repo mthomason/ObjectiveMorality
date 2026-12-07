@@ -46,6 +46,9 @@ from typing import Any, Callable, Optional, Sequence
 from morals import (
 	AssessedCase,
 	Assessment,
+	AuditRecord,
+	AuthorizationEvidence,
+	AuthorizationStatus,
 	BatchItem,
 	Consequences,
 	CooperativeOutcome,
@@ -60,6 +63,7 @@ from morals import (
 	__version__,
 	assessment_document_from_case,
 	build_assessment_schema,
+	build_audit_record,
 	build_batch_document,
 	build_case_schema,
 	build_comparison_document,
@@ -68,8 +72,10 @@ from morals import (
 	builtin_engine_contract,
 	builtin_engine_contracts,
 	compose_engine_contracts,
+	decide_release,
 	load_assessment_document,
 	load_bundled_case,
+	replay_audit,
 	sweepable_leaf_paths,
 	validate_assessment_document,
 	validate_assessment_for,
@@ -563,12 +569,38 @@ def _timings(repetitions: int) -> list[Timing]:
 		builtin_engine_contract("utilitarian"),
 		builtin_engine_contract("aristotelian"),
 	)
+	audit_evidence = AuthorizationEvidence(
+		AuthorizationStatus.VERIFIED_AUTHORIZED, "benchmark-access-list", "benchmark-subject"
+	)
+	selected_audit_results = MoralEngineRunner(select=["kantian", "rawlsian"]).run_engines(
+		"benchmark_audit", primary
+	)
+	selected_audit = build_audit_record(
+		"benchmark_audit",
+		"2026-12-07T00:00:00Z",
+		primary,
+		selected_audit_results,
+		audit_evidence,
+		decide_release(audit_evidence),
+		["kantian", "rawlsian"],
+	)
+	saved_audit = AuditRecord.from_json(
+		str(ROOT / "docs" / "assets" / "examples" / "report_audit.json")
+	)
 
 	timings.extend(
 		[
 			measure(
 				"analysis:comparison",
 				lambda: build_comparison_document("left", primary, "right", comparison_right),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
+				"analysis:comparison_selected_2",
+				lambda: build_comparison_document(
+					"left", primary, "right", comparison_right, ["kantian", "rawlsian"]
+				),
 				max(1, repetitions // 2),
 				1,
 			),
@@ -584,8 +616,38 @@ def _timings(repetitions: int) -> list[Timing]:
 				1,
 			),
 			measure(
+				"analysis:sweep_41_points_selected_utilitarian",
+				lambda: build_sweep_document(
+					"trolley_switch",
+					primary,
+					"consequences.net_utility",
+					sweep_values,
+					["utilitarian"],
+				),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
 				"analysis:batch_14_public_cases",
 				lambda: build_batch_document(batch_items),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
+				"analysis:batch_14_public_cases_selected_2",
+				lambda: build_batch_document(batch_items, ["kantian", "rawlsian"]),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
+				"audit:replay_v1",
+				lambda: replay_audit(saved_audit),
+				max(1, repetitions // 2),
+				1,
+			),
+			measure(
+				"audit:replay_selected_v2",
+				lambda: replay_audit(selected_audit),
 				max(1, repetitions // 2),
 				1,
 			),
