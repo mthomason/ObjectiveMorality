@@ -1232,10 +1232,13 @@ An entry is one of:
 {"value": 0, "source": "supplied"}
 {"constraint": {"kind": "integer_range", "maximum": -1}}
 {"constraint": {"kind": "value_set", "values": ["SHORT", "MEDIUM"]}}
+{"constraint": {"kind": "integer_range", "maximum": -1}, "source": "converted"}
 {"inapplicable": "The scenario is not framed in Rossian duty terms."}
+{"inapplicable": "No Rossian duty framing.", "source": "converted"}
 ```
 
-Absence is unknown. There is no `"status": "unknown"` entry; a redundant form would create two
+`source` is optional on every form and defaults to `"supplied"`; when present it round-trips so
+provenance is never lost. Absence is unknown. There is no `"status": "unknown"` entry; a redundant form would create two
 representations of one state. The result document's assessment report lists the union of the
 selected engines' required premises that are missing, constrained, or inapplicable; it does not
 dump every known leaf. A caller can ask for a per-engine readiness report when it needs the
@@ -2112,6 +2115,15 @@ temporary second evaluation architecture.
 Milestones 1–2 introduce the contract and typed views without exposing partial input. Milestone 3
 introduces the single selected-profile core for complete cases. Milestone 4 extends that core with
 partial assessment; it does not add a second one. Milestones 5–7 expose and document the result.
+
+### 14.4 Release acceptance
+
+Completing every milestone and passing CI are necessary but not sufficient to publish 0.6.0. Before
+publication, the maintainer performs hands-on acceptance testing of the completed 0.6 architecture:
+run the new CLI commands and documented examples, compose a profile, load a partial assessment
+document, replay an audit record, and read the updated documentation as a student would. Automated
+verification alone is not authorization to release 0.6.0. The recorded result of that acceptance
+pass accompanies the release decision.
 
 ---
 

@@ -195,11 +195,21 @@ confirm that the image is published for that commit tag (for example,
 action, verify the new release, replace both the SHA and the comment, and run the workflow
 on a pull request before merging.
 
+## Release readiness gates
+
+Automated verification is necessary but not sufficient to publish a release. For **0.6.0**, the
+maintainer performs hands-on acceptance testing of the completed 0.6 architecture before
+publication: run the new CLI commands and documented examples, compose a profile, load a partial
+assessment document, replay an audit record, and read the updated documentation as a student would.
+Automated verification alone is not authorization to release 0.6.0. Record the result of that
+acceptance pass with the release decision.
+
 ## Release procedure
 
 ### 1. Confirm the version and changelog
 
-1. Confirm `main` is green and the intended source revision is approved.
+1. Confirm `main` is green and the intended source revision is approved. For 0.6.0, confirm the
+   hands-on acceptance pass in **Release readiness gates** is complete.
 2. Confirm the `0.5.0` section in `CHANGELOG.md` is current. The release-engineering entries
    are already folded into it; do not leave an `Unreleased` heading in the release commit.
    Do not invent dates. Release notes are read from the section whose heading starts with
