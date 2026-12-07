@@ -261,10 +261,12 @@ def validate_registrations(registrations: Sequence[EngineRegistration]) -> None:
 			)
 
 
-def resolve_selection(
-	tokens: Sequence[str], registrations: Sequence[EngineRegistration]
-) -> tuple[str, ...]:
-	"""Resolve IDs or exact display names to engine IDs in registry order."""
+def resolve_contract_selection(
+	tokens: Sequence[str], contracts: Sequence[EngineContract]
+) -> tuple[EngineContract, ...]:
+	"""Resolve IDs or exact display names to contracts in supplied order."""
+	if isinstance(tokens, str):
+		raise TypeError("Engine selection tokens must be a sequence of strings")
 	if not tokens:
 		raise EngineSelectionError("A profile must select at least one engine")
 	selected: set[str] = set()
@@ -272,22 +274,31 @@ def resolve_selection(
 		if not isinstance(token, str) or not token:
 			raise TypeError("Engine selection tokens must be non-empty strings")
 		matches = [
-			registration
-			for registration in registrations
-			if token == registration.contract.engine_id
-			or token == registration.contract.display_name
+			contract
+			for contract in contracts
+			if token == contract.engine_id or token == contract.display_name
 		]
 		if not matches:
-			available = ", ".join(registration.contract.engine_id for registration in registrations)
+			available = ", ".join(contract.engine_id for contract in contracts)
 			raise UnknownEngineError(f"Unknown engine {token!r}; available IDs: {available}")
 		if len(matches) > 1:
-			matched = ", ".join(registration.contract.engine_id for registration in matches)
+			matched = ", ".join(contract.engine_id for contract in matches)
 			raise AmbiguousEngineError(f"Engine identity {token!r} is ambiguous between: {matched}")
-		selected.add(matches[0].contract.engine_id)
+		selected.add(matches[0].engine_id)
+	return tuple(contract for contract in contracts if contract.engine_id in selected)
+
+
+def resolve_selection(
+	tokens: Sequence[str], registrations: Sequence[EngineRegistration]
+) -> tuple[str, ...]:
+	"""Resolve IDs or exact display names to engine IDs in registry order."""
+	contracts = tuple(registration.contract for registration in registrations)
+	selected_contracts = resolve_contract_selection(tokens, contracts)
+	selected_ids = {contract.engine_id for contract in selected_contracts}
 	return tuple(
 		registration.contract.engine_id
 		for registration in registrations
-		if registration.contract.engine_id in selected
+		if registration.contract.engine_id in selected_ids
 	)
 
 
@@ -304,6 +315,7 @@ __all__ = [
 	"UnknownEngineError",
 	"custom_registration",
 	"default_engine_registrations",
+	"resolve_contract_selection",
 	"resolve_selection",
 	"validate_registrations",
 ]

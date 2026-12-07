@@ -154,6 +154,51 @@ and never distributed through a package index.
   add the profile result document, new CLI commands, sufficiency, or adaptive acquisition, and it
   does not bump the package version.
 
+## Unreleased — 0.6 partial assessments and profile results
+
+### Added
+
+- `build_profile_result_document(result)` and `PROFILE_RESULT_SCHEMA_VERSION`: a versioned
+  `"document": "profile-result"` family carrying the action, case label, effective assessment,
+  per-engine readiness, selected identities and registry order, contract versions, implementation
+  IDs, canonical flags, premise-definition identities and interpretations, determined and
+  undetermined decisions, consistency notes, and skipped checks with reasons.
+- `validate_assessment_for(document, engine_ids, contracts=...)`, which validates an assessment
+  document and reports each selected engine's readiness without requiring unrelated premises.
+- `ProfileResult.registrations`, so a document can name implementation identities without global
+  state.
+- `build_assessment_schema`, `load_assessment_document`, and `validate_assessment_document` accept a
+  `ProfileContract` as the definition source, combining built-in and selected custom definitions
+  under one compatibility policy: a compatible redefinition is accepted, and an incompatible
+  redefinition of a built-in key is rejected consistently.
+- `validate_assessment_for` uses the same identity-resolution, deduplication, ordering, and
+  conflict semantics as `MoralEngineRunner.select`.
+- Profile-result documents record the actual definition identity for every assessed premise,
+  including consistency-only premises; the definitions each consistency check expects; and the
+  custom definitions and implementations a caller must supply for reproduction.
+- Benchmark workloads for profile-result document construction and selected-profile validation.
+
+### Changed
+
+- `build_result_document` rejects a result set that is not the canonical eight-engine profile; a
+  selected or custom profile uses the profile-result family. The complete result shape is unchanged.
+- The profile-result engine block labels the global source revision as covering built-in engine
+  source files only and records `revision_authentication: false`. It identifies source; it is not a
+  signature or authentication. Custom entries are marked `canonical: false` and
+  `revision_covered: false`.
+- `ProfileResult` requires registration contracts to match the composed profile contracts, not
+  merely the engine IDs, and requires every determined decision to match its contract's verdict
+  type.
+- `engine_revision()` is cached for the process with an explicit `cache_clear()` for tools that edit
+  source in place.
+
+### Unchanged
+
+- The eight engine rules, verdicts, bundled cases, complete-case input and result formats, CLI
+  commands, comparison/sweep/batch documents, audit format, and guardrail policy. This milestone does
+  not add CLI engine selection, audit-profile redesign, sufficiency, or adaptive acquisition, and it
+  does not bump the package version.
+
 ## 0.5.0 — first formal release
 
 ### Release

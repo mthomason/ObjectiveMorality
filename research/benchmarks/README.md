@@ -48,6 +48,8 @@ net snapshot difference "total allocations."
   typed view from a complete `MoralContext` and for running the decision rule against an already
   prepared view. The existing `engine:` workloads now measure the complete-context compatibility
   path, which is projection plus decision rule.
+- **Profile documents and readiness (0.6 milestone 4):** construction of the complete and partial
+  profile-result documents, and `validate_assessment_for` for one and three selected engines.
 
 The baseline also names the architectural workload it cannot measure yet: assessment document
 parsing and the profile result document, which arrive in milestone 4.
@@ -161,6 +163,36 @@ the per-run snapshot and the per-engine view construction; further work should m
 direct complete-context projection can replace the snapshot without losing the validation and
 mutation-isolation guarantees.
 
+## Milestone 4 observations
+
+Milestone 4 adds the profile-result document and selected-profile readiness validation. The engine
+evaluation paths are unchanged. On the recorded machine:
+
+| Workload | CPython 3.13.9 | CPython 3.15.2 |
+| --- | ---: | ---: |
+| Build a complete profile-result document | 54.6 µs | 56.1 µs |
+| Build a partial profile-result document | 24.9 µs | 25.6 µs |
+| `validate_assessment_for`, one engine | 44.8 µs | 41.4 µs |
+| `validate_assessment_for`, three engines | 66.7 µs | 63.9 µs |
+| Warm default profile, `trolley_switch` | 39.0 µs | 37.7 µs |
+| `run_case`, complete assessed case | 36.9 µs | 33.5 µs |
+| `run_case`, partial assessed case | 31.8 µs | 29.4 µs |
+
+Profile-document memory: the complete document retains 36.1 KB net / 36.6 KB peak on 3.13 (35.7 /
+36.4 on 3.15); the partial document retains 20.6 KB net / 20.9 KB peak on 3.13 (20.7 / 21.2 on
+3.15). The complete document embeds the full assessment, actual premise definitions, readiness,
+profile, premise interpretations, consistency-check definitions, reproduction requirements, and
+verdict entries.
+
+The document builder reuses `engine_revision()`, which is cached for the process, and the definition
+machine and compatibility signatures are cached per immutable definition. Building a document does
+not re-run an evaluation. `validate_assessment_for` performs the same document validation as
+`validate_assessment_document` and then derives readiness, so its cost tracks the number of selected
+engines and entries rather than the number of unselected engines.
+
+The milestone 3 full-profile regression remains: the warm default profile is about 39.0 / 37.7 µs,
+and the 2× budget is still not met. The dedicated performance review remains the release gate.
+
 ## Baseline files
 
 | File | Interpreter | Environment |
@@ -173,6 +205,8 @@ mutation-isolation guarantees.
 | `2026-12-07-python315-typed-premise-views.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 2 baseline |
 | `2026-12-07-python313-selection-core.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 3 baseline |
 | `2026-12-07-python315-selection-core.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 3 baseline |
+| `2026-12-07-python313-partial-documents.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 4 baseline |
+| `2026-12-07-python315-partial-documents.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 4 baseline |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded

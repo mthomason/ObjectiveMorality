@@ -955,6 +955,7 @@ class ProfileResult:
 	label: str          # case.label
 	action: str         # the text supplied to the engines
 	profile: ProfileContract
+	registrations: tuple[EngineRegistration, ...]
 	decisions: tuple[EngineDecision, ...]
 	consistency_notes: tuple[ConsistencyNote, ...]
 	consistency_scope: ConsistencyScope
@@ -2244,6 +2245,54 @@ canonical display names; those entries keep their canonical descriptors. Any oth
 custom registration and cannot reuse a canonical ID or display name. A custom engine that declares
 a contract must implement `evaluate_case`; an engine that implements only `evaluate` is a legacy
 adapter that requires all 18 complete-case leaves.
+
+### 14.3.4 Milestone 4 implementation notes
+
+`build_profile_result_document(result)` builds the versioned profile-result family. It embeds the
+effective assessment document, per-engine readiness, the selected registrations in registry order,
+the profile's premise definitions and interpretations, every determined or undetermined decision,
+and the structured consistency scope. `ProfileResult` carries the selected registration descriptors
+so the document can name implementation IDs and canonical flags without consulting global state. It
+requires each registration contract to equal its profile contract, and each determined decision to
+be an instance of that contract's `verdict_type`.
+The global `engine.revision` is labeled `builtin_engine_sources_only` and
+`revision_authentication: false`; custom profile entries carry `canonical: false` and
+`revision_covered: false`. The digest covers the files in `ENGINE_FILES`; it identifies source and
+is not a signature or authentication of the running code. The case block records the actual
+definition identity for every assessed premise, including consistency-only premises;
+`consistency_definitions` records the definitions the checks expect; and `reproduction` names the
+custom definitions and implementations a caller must supply.
+
+`build_result_document` now rejects a result set that is not the canonical eight-engine order. A
+selected or custom profile must use the profile-result family; the complete result shape is
+unchanged for the default profile.
+
+`build_assessment_schema`, `load_assessment_document`, and `validate_assessment_document` accept a
+`ProfileContract` as the definition source. They and `validate_assessment_for` use one policy: the
+built-in definitions are the base, a profile definition may replace a built-in only when it is
+compatible, and an incompatible redefinition is rejected with `PremiseContractConflict`.
+`validate_assessment_for(data, engine_ids, contracts=...)` reuses the same identity resolution,
+deduplication, registry-order selection, and composition as `MoralEngineRunner.select`, then
+reports document errors and per-engine readiness. Readiness is not logical sufficiency.
+
+The profile-result document records the actual definition identity of every assessed premise,
+including premises used only by consistency checks, the definitions each consistency check expects,
+and a `reproduction` block naming the custom definitions and implementation IDs a caller must
+supply. The engine block separates source identification from authentication:
+`revision_scope` names the built-in engine source files in `ENGINE_FILES`, and
+`revision_authentication: false` states that the digest is not a signature or proof of the running
+code.
+
+`engine_revision()` is cached for the process because package source does not change while a process
+runs; the function exposes `cache_clear()` for a tool that edits source in place.
+
+Measured (CPython 3.13.9 / 3.15.2): a complete profile-result document costs 54.6 / 56.1 µs; a
+partial document 24.9 / 25.6 µs; `validate_assessment_for` costs 44.8 / 41.4 µs for one engine and
+66.7 / 63.9 µs for three. The complete document includes the actual assessed-premise definitions,
+consistency-check definitions, and reproduction block. Definition machine and compatibility
+signatures are cached per immutable definition. The warm default profile is 39.0 / 37.7 µs, so this
+milestone adds no evaluation-path regression. The dedicated performance review remains the release
+gate.
 
 ### 14.4 Release acceptance
 

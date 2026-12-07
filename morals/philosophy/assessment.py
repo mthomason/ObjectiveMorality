@@ -200,16 +200,7 @@ def _definition_conflict_fields(
 	left: PremiseDefinition, right: PremiseDefinition
 ) -> tuple[str, ...]:
 	"""Return machine fields whose values disagree between two definitions."""
-	fields: list[str] = []
-	names = ("key", "version", "value_type", "domain_constraint", "owner")
-	for name, left_value, right_value in zip(
-		names, left.compatibility_signature(), right.compatibility_signature()
-	):
-		if left_value != right_value:
-			fields.append(name)
-	if left.semantic_signature() != right.semantic_signature():
-		fields.append("semantics_id")
-	return tuple(fields)
+	return left.compatibility_differences(right)
 
 
 @dataclass(frozen=True)

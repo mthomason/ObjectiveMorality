@@ -18,6 +18,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping as MappingOrigin
 from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
+from functools import lru_cache
 from types import MappingProxyType
 from typing import Any, Mapping, Optional, Sequence, Type, get_args, get_origin, get_type_hints
 
@@ -567,6 +568,7 @@ class PremiseDefinition:
 			if errors:
 				raise ValueError("; ".join(errors))
 
+	@lru_cache(maxsize=None)
 	def compatibility_signature(self) -> tuple[Any, ...]:
 		"""Return the machine-checkable compatibility fields for composition."""
 		domain = None if self.domain_constraint is None else self.domain_constraint.signature()
@@ -590,6 +592,21 @@ class PremiseDefinition:
 			self.compatibility_signature() == other.compatibility_signature()
 			and self.semantic_signature() == other.semantic_signature()
 		)
+
+	def compatibility_differences(self, other: "PremiseDefinition") -> tuple[str, ...]:
+		"""Return the fields that make another definition incompatible."""
+		if not isinstance(other, PremiseDefinition):
+			return ("definition",)
+		fields: list[str] = []
+		names = ("key", "version", "value_type", "domain_constraint", "owner")
+		for name, left_value, right_value in zip(
+			names, self.compatibility_signature(), other.compatibility_signature()
+		):
+			if left_value != right_value:
+				fields.append(name)
+		if self.semantic_signature() != other.semantic_signature():
+			fields.append("semantics_id")
+		return tuple(fields)
 
 	def validate_value(self, value: Any, path: str) -> list[str]:
 		"""Return every validation error for an exact value."""
@@ -632,19 +649,29 @@ class PremiseDefinition:
 			"version": self.version,
 		}
 
+	@lru_cache(maxsize=None)
+	def _machine_signature(self) -> tuple[Any, ...]:
+		"""Cache the immutable machine signature used by ``machine_dict``."""
+		domain = None if self.domain_constraint is None else self.domain_constraint.signature()
+		return (
+			self.key,
+			self.version,
+			self.value_type.signature(),
+			domain,
+			self.owner,
+			self.semantics_id,
+		)
+
 	def machine_dict(self) -> dict[str, Any]:
 		"""Return only the JSON-ready fields that define compatibility."""
+		key, version, value_type, domain, owner, semantics_id = self._machine_signature()
 		return {
-			"key": self.key,
-			"version": self.version,
-			"value_type": _json_signature(self.value_type.signature()),
-			"domain_constraint": (
-				None
-				if self.domain_constraint is None
-				else _json_signature(self.domain_constraint.signature())
-			),
-			"owner": self.owner,
-			"semantics_id": self.semantics_id,
+			"key": key,
+			"version": version,
+			"value_type": _json_signature(value_type),
+			"domain_constraint": None if domain is None else _json_signature(domain),
+			"owner": owner,
+			"semantics_id": semantics_id,
 		}
 
 

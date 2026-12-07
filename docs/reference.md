@@ -515,7 +515,44 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 }
 ```
 
-The premises are echoed so the document is self-contained for reproducibility. `build_result_document()` in `morals.adapters.results` builds it for any consumer, and the verdict keys are the same `value`/`core`/`quality` the audit record uses.
+The premises are echoed so the document is self-contained for reproducibility. `build_result_document()` in `morals.adapters.results` builds it for any consumer, and the verdict keys are the same `value`/`core`/`quality` the audit record uses. This family is only for the canonical eight-engine profile; `build_result_document` raises a specific error for a selected or custom profile.
+
+### Profile result contract (versioned)
+
+A selected or partial evaluation uses `build_profile_result_document(result)`. Its family is `"document": "profile-result"` with `schema_version` `"1"`, so a consumer can distinguish it from the complete result, whose shape has no `document` field.
+
+```json
+{
+  "schema_version": "1",
+  "document": "profile-result",
+  "action": "withdraw support",
+  "case": {
+    "name": "mixed",
+    "assessment": {"format": "objective-morality-assessment", "version": "1", "premises": {}},
+    "definitions": [{"key": "...", "version": "1", "value_type": "...", "domain_constraint": null, "owner": "...", "semantics_id": "..."}],
+    "readiness": {"kantian": {"ready": true}, "ethics_of_care": {"ready": false, "missing": ["..."]}}
+  },
+  "consistency_definitions": [{"check_id": "...", "premises": [{"key": "...", "version": "1", "value_type": "...", "domain_constraint": null, "owner": "...", "semantics_id": "..."}]}],
+  "reproduction": {"custom_definitions": [], "custom_implementations": [], "note": "..."},
+  "profile": {
+    "engines": [{"id": "kantian", "name": "Kantian", "contract_version": "1", "implementation_id": "...", "canonical": true, "revision_covered": true}],
+    "premises": [{"key": "...", "version": "1", "semantics_id": "...", "owner": "...", "required_by": ["..."], "interpretations": {}}]
+  },
+  "verdicts": {
+    "Kantian": {"engine_id": "kantian", "status": "determined", "value": "Impermissible", "core": "BAD", "quality": "..."},
+    "Ethics of Care": {"engine_id": "ethics_of_care", "status": "undetermined", "missing": ["..."], "constrained": [], "inapplicable": []}
+  },
+  "consistency": [],
+  "consistency_scope": {"selected_engines": ["..."], "checks_run": [], "checks_skipped": [{"check_id": "...", "reason": "engine_not_selected", "detail": "..."}]},
+  "engine": {"version": "0.6.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+}
+```
+
+The document preserves the action separately from the case label, the effective assessment including values, constraints, and provenance, the selected identities in registry order, and every determined or undetermined decision. Undetermined entries have no `value` or `core`. `case.definitions` records the actual definition identity for every assessed premise, including premises used only by consistency checks, and `consistency_definitions` records the definitions each check expects. `reproduction` names the custom definitions and implementation IDs a caller must supply.
+
+`engine.revision` covers the built-in engine source files listed in `ENGINE_FILES`; a custom engine has `canonical: false` and `revision_covered: false`, and its `implementation_id` identifies the class rather than claiming the package revision covers it. `revision_authentication` is `false`: the digest identifies source files, but it is not a signature, attestation, or proof that the code was not modified.
+
+`validate_assessment_for(document, engine_ids, contracts=...)` validates an assessment document and reports per-engine readiness. Readiness is not logical sufficiency.
 
 ### Comparison contract (versioned)
 
