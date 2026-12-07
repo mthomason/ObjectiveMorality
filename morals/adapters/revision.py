@@ -10,6 +10,7 @@ that produced its verdicts even between releases.
 """
 
 import hashlib
+from functools import lru_cache
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
@@ -44,8 +45,14 @@ ENGINE_FILES = (
 )
 
 
+@lru_cache(maxsize=1)
 def engine_revision() -> str:
-	"""Return a SHA-256 digest over the engine source files in a fixed order."""
+	"""Return a SHA-256 digest over the engine source files in a fixed order.
+
+	The digest is cached for the process because package source does not
+	change while the process runs. Call ``engine_revision.cache_clear()`` in
+	a tool that deliberately edits source in place.
+	"""
 	digest = hashlib.sha256()
 	for name in ENGINE_FILES:
 		digest.update(name.encode("utf-8"))

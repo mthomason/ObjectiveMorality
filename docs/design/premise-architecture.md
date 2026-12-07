@@ -2245,6 +2245,28 @@ custom registration and cannot reuse a canonical ID or display name. A custom en
 a contract must implement `evaluate_case`; an engine that implements only `evaluate` is a legacy
 adapter that requires all 18 complete-case leaves.
 
+### 14.3.4 Milestone 4 implementation notes
+
+`build_profile_result_document(result)` builds the versioned profile-result family. It embeds the
+effective assessment document, per-engine readiness, the selected registrations in registry order,
+the profile's premise definitions and interpretations, every determined or undetermined decision,
+and the structured consistency scope. `ProfileResult` carries the selected registration descriptors
+so the document can name implementation IDs and canonical flags without consulting global state.
+The global `engine.revision` is labeled `builtin_philosophy_source_only`; custom profile entries
+carry `canonical: false` and `revision_covered: false`.
+
+`build_result_document` now rejects a result set that is not the canonical eight-engine order. A
+selected or custom profile must use the profile-result family; the complete result shape is
+unchanged for the default profile.
+
+`build_assessment_schema`, `load_assessment_document`, and `validate_assessment_document` accept a
+`ProfileContract` as the definition source, combining the built-in definitions with the selected
+engines' definitions. `validate_assessment_for(data, engine_ids, contracts=...)` reports document
+errors and per-engine readiness. Readiness is not logical sufficiency.
+
+`engine_revision()` is cached for the process because package source does not change while a process
+runs; the function exposes `cache_clear()` for a tool that edits source in place.
+
 ### 14.4 Release acceptance
 
 Completing every milestone and passing CI are necessary but not sufficient to publish 0.6.0. Before

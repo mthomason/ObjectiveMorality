@@ -25,17 +25,22 @@ from ..philosophy.assessment import (
 	AssessedCase,
 	Assessment,
 	AssessmentSource,
+	Readiness,
 	_trusted_exact,
 )
 from ..philosophy.contracts import (
+	PREMISE_DEFINITIONS,
 	BooleanType,
+	EngineContract,
 	EnumType,
 	IntegerRange,
 	IntegerType,
 	PremiseConstraint,
 	PremiseDefinition,
+	ProfileContract,
 	TextType,
 	ValueSet,
+	builtin_engine_contracts,
 	definition_mapping,
 )
 from .schema import _validate_against
@@ -45,6 +50,20 @@ ASSESSMENT_SCHEMA_ID = (
 )
 
 SourceList = ("supplied", "converted")
+
+DefinitionSource = Optional[
+	Sequence[PremiseDefinition] | Mapping[str, PremiseDefinition] | ProfileContract
+]
+
+
+def _definitions_from(source: DefinitionSource) -> Mapping[str, PremiseDefinition]:
+	"""Resolve a definition sequence, mapping, or selected profile."""
+	if isinstance(source, ProfileContract):
+		merged = dict(PREMISE_DEFINITIONS)
+		for premise in source.premises:
+			merged[premise.definition.key] = premise.definition
+		return definition_mapping(merged)
+	return definition_mapping(source)
 
 
 def _value_schema(definition: PremiseDefinition) -> dict[str, Any]:
@@ -204,7 +223,7 @@ def _schema_for_definitions(
 
 
 def build_assessment_schema(
-	definitions: Optional[Sequence[PremiseDefinition] | Mapping[str, PremiseDefinition]] = None,
+	definitions: DefinitionSource = None,
 ) -> dict[str, Any]:
 	"""Return the draft-07 JSON Schema for an assessment document.
 
@@ -213,7 +232,7 @@ def build_assessment_schema(
 	fresh and safe to mutate. A custom definition set does not mutate the
 	built-in collection.
 	"""
-	definition_map = definition_mapping(definitions)
+	definition_map = _definitions_from(definitions)
 	return _build_assessment_schema(tuple(definition_map.values()))
 
 
@@ -311,14 +330,14 @@ def _load_with_validation(
 
 def load_assessment_document(
 	data: Any,
-	definitions: Optional[Sequence[PremiseDefinition] | Mapping[str, PremiseDefinition]] = None,
+	definitions: DefinitionSource = None,
 ) -> AssessedCase:
 	"""Load a validated assessment document into an :class:`AssessedCase`.
 
 	The schema and runtime checks run first and every error is raised
 	together. There is no public unchecked loader.
 	"""
-	definition_map = definition_mapping(definitions)
+	definition_map = _definitions_from(definitions)
 	case, errors = _load_with_validation(data, definition_map)
 	if errors:
 		raise ValueError("; ".join(errors))
@@ -329,7 +348,7 @@ def load_assessment_document(
 
 def validate_assessment_document(
 	data: Any,
-	definitions: Optional[Sequence[PremiseDefinition] | Mapping[str, PremiseDefinition]] = None,
+	definitions: DefinitionSource = None,
 ) -> list[str]:
 	"""Return every validation error for an assessment document.
 
@@ -338,8 +357,87 @@ def validate_assessment_document(
 	intersection errors are also reported. The schema and runtime checks are
 	not equivalent by design; the module docstring records the difference.
 	"""
-	_, errors = _load_with_validation(data, definition_mapping(definitions))
+	_, errors = _load_with_validation(data, _definitions_from(definitions))
 	return errors
+
+
+def _readiness_report(readiness: Readiness) -> dict[str, Any]:
+	report: dict[str, Any] = {"ready": readiness.ready}
+	if readiness.missing:
+		report["missing"] = list(readiness.missing)
+	if readiness.constrained:
+		report["constrained"] = list(readiness.constrained)
+	if readiness.inapplicable:
+		report["inapplicable"] = list(readiness.inapplicable)
+	return report
+
+
+def validate_assessment_for(
+	data: Any,
+	engine_ids: Sequence[str],
+	contracts: Optional[Sequence[EngineContract] | ProfileContract] = None,
+) -> dict[str, Any]:
+	"""Validate a document and report each selected engine's readiness.
+
+	The result has ``errors`` (document or identity problems) and
+	``readiness`` keyed by stable engine ID. Readiness means the current
+	engine has every required premise exactly assessed; it is not a claim
+	that the supplied premises are logically sufficient for a verdict.
+	Custom contracts contribute their premise definitions, so a custom key is
+	valid when its contract is supplied.
+	"""
+	if isinstance(engine_ids, str):
+		raise TypeError("engine_ids must be a sequence of engine IDs or names")
+	if contracts is None:
+		available = builtin_engine_contracts()
+	elif isinstance(contracts, ProfileContract):
+		available = contracts.engines
+	else:
+		available = tuple(contracts)
+		if not all(isinstance(contract, EngineContract) for contract in available):
+			raise TypeError("contracts must contain EngineContract values")
+	selected: list[EngineContract] = []
+	errors: list[str] = []
+	for token in engine_ids:
+		if not isinstance(token, str) or not token:
+			errors.append("Engine selection tokens must be non-empty strings")
+			continue
+		matches = [
+			contract
+			for contract in available
+			if token == contract.engine_id or token == contract.display_name
+		]
+		if not matches:
+			choices = ", ".join(contract.engine_id for contract in available)
+			errors.append(f"Unknown engine {token!r}; available IDs: {choices}")
+		elif len(matches) > 1:
+			errors.append(f"Engine identity {token!r} is ambiguous")
+		elif matches[0] not in selected:
+			selected.append(matches[0])
+	if not engine_ids:
+		errors.append("Select at least one engine")
+	definitions: dict[str, PremiseDefinition] = dict(PREMISE_DEFINITIONS)
+	for contract in selected:
+		for binding in contract.bindings:
+			key = binding.definition.key
+			existing = definitions.get(key)
+			if existing is not None and not existing.is_compatible_with(binding.definition):
+				errors.append(
+					f"Premise {key!r} is defined incompatibly for engine {contract.engine_id!r}"
+				)
+			elif existing is None:
+				definitions[key] = binding.definition
+	if errors:
+		return {"errors": errors, "readiness": {}}
+	case, document_errors = _load_with_validation(data, definition_mapping(definitions))
+	if document_errors or case is None:
+		return {"errors": document_errors, "readiness": {}}
+	return {
+		"errors": [],
+		"readiness": {
+			contract.engine_id: _readiness_report(case.readiness(contract)) for contract in selected
+		},
+	}
 
 
 def assessment_document_from_case(case: AssessedCase) -> dict[str, Any]:
@@ -357,4 +455,5 @@ __all__ = [
 	"build_assessment_schema",
 	"load_assessment_document",
 	"validate_assessment_document",
+	"validate_assessment_for",
 ]

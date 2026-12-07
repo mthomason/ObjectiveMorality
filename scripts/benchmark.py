@@ -63,6 +63,7 @@ from morals import (
 	build_batch_document,
 	build_case_schema,
 	build_comparison_document,
+	build_profile_result_document,
 	build_sweep_document,
 	builtin_engine_contract,
 	builtin_engine_contracts,
@@ -71,6 +72,7 @@ from morals import (
 	load_bundled_case,
 	sweepable_leaf_paths,
 	validate_assessment_document,
+	validate_assessment_for,
 	validate_case,
 )
 from morals.data.catalog import PUBLIC_CASES
@@ -545,7 +547,11 @@ def _timings(repetitions: int) -> list[Timing]:
 
 	partial_case = _partial_case()
 	partial_document = assessment_document_from_case(partial_case)
-	complete_document = assessment_document_from_case(AssessedCase.from_context(primary))
+	complete_case = AssessedCase.from_context(primary)
+	complete_document = assessment_document_from_case(complete_case)
+	complete_profile_result = MoralEngineRunner().run_case("trolley_switch", complete_case)
+	selected_runner = MoralEngineRunner(select=["kantian", "ethics_of_care", "rawlsian"])
+	partial_profile_result = selected_runner.run_case("partial", partial_case)
 	all_contracts = builtin_engine_contracts()
 	shared_pair = (
 		builtin_engine_contract("utilitarian"),
@@ -632,6 +638,33 @@ def _timings(repetitions: int) -> list[Timing]:
 				20,
 			),
 			measure(
+				"assessment:validate_for_rawlsian",
+				lambda: validate_assessment_for(partial_document, ["rawlsian"]),
+				repetitions,
+				50,
+			),
+			measure(
+				"assessment:validate_for_three",
+				lambda: validate_assessment_for(
+					partial_document,
+					["kantian", "ethics_of_care", "rawlsian"],
+				),
+				repetitions,
+				50,
+			),
+			measure(
+				"document:profile_complete",
+				lambda: build_profile_result_document(complete_profile_result),
+				repetitions,
+				200,
+			),
+			measure(
+				"document:profile_partial",
+				lambda: build_profile_result_document(partial_profile_result),
+				repetitions,
+				200,
+			),
+			measure(
 				"schema:build_assessment_schema",
 				build_assessment_schema,
 				repetitions,
@@ -660,6 +693,10 @@ def _memory() -> list[Memory]:
 	context = load_bundled_case("trolley_switch")
 	complete_case = AssessedCase.from_context(context)
 	complete_document = assessment_document_from_case(complete_case)
+	complete_profile_result = MoralEngineRunner().run_case("trolley_switch", complete_case)
+	partial_profile_result = MoralEngineRunner(
+		select=["kantian", "ethics_of_care", "rawlsian"]
+	).run_case("partial", _partial_case())
 	reused = MoralEngineRunner()
 	return [
 		measure_memory(
@@ -687,6 +724,14 @@ def _memory() -> list[Memory]:
 		measure_memory(
 			"assessment:validate_complete_document",
 			lambda: validate_assessment_document(complete_document),
+		),
+		measure_memory(
+			"document:profile_complete",
+			lambda: build_profile_result_document(complete_profile_result),
+		),
+		measure_memory(
+			"document:profile_partial",
+			lambda: build_profile_result_document(partial_profile_result),
 		),
 		measure_memory(
 			"synthetic:one_conversion_18_assessments",

@@ -74,6 +74,7 @@ class ProfileResult:
 	label: str
 	action: str
 	profile: ProfileContract
+	registrations: tuple[EngineRegistration, ...]
 	decisions: tuple[EngineDecision, ...]
 	consistency_notes: tuple[ConsistencyNote, ...]
 	consistency_scope: ConsistencyScope
@@ -86,6 +87,15 @@ class ProfileResult:
 			raise TypeError("action must be a string")
 		if not isinstance(self.profile, ProfileContract):
 			raise TypeError("profile must be a ProfileContract")
+		if not isinstance(self.registrations, tuple) or not all(
+			isinstance(registration, EngineRegistration) for registration in self.registrations
+		):
+			raise TypeError("registrations must be a tuple of EngineRegistration values")
+		registration_ids = tuple(
+			registration.contract.engine_id for registration in self.registrations
+		)
+		if registration_ids != self.profile.engine_ids:
+			raise ValueError("registrations must follow the profile's engine order")
 		if not isinstance(self.decisions, tuple) or not all(
 			isinstance(decision, EngineDecision) for decision in self.decisions
 		):
@@ -290,6 +300,7 @@ class MoralEngineRunner:
 			case.label,
 			action,
 			self._profile,
+			self._selected_registrations(),
 			outcome.decisions,
 			outcome.notes,
 			outcome.scope,

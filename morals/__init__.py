@@ -14,6 +14,7 @@ from .adapters.assessment import (
 	build_assessment_schema,
 	load_assessment_document,
 	validate_assessment_document,
+	validate_assessment_for,
 )
 from .adapters.batch import (
 	BATCH_SCHEMA_VERSION,
@@ -30,7 +31,9 @@ from .adapters.comparison import (
 	compare_premises,
 )
 from .adapters.results import (
+	PROFILE_RESULT_SCHEMA_VERSION,
 	RESULT_SCHEMA_VERSION,
+	build_profile_result_document,
 	build_result_document,
 	verdict_summary,
 )
@@ -302,6 +305,7 @@ __all__ = [
 	"load_assessment_document",
 	"premise_definition",
 	"validate_assessment_document",
+	"validate_assessment_for",
 	# Serialization and structured results
 	"MoralContextManager",
 	"context_from_json",
@@ -324,6 +328,8 @@ __all__ = [
 	"build_case_template",
 	"build_comparison_document",
 	"build_batch_document",
+	"PROFILE_RESULT_SCHEMA_VERSION",
+	"build_profile_result_document",
 	"build_result_document",
 	"build_sweep_document",
 	"compare_premises",

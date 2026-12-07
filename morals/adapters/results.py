@@ -15,11 +15,20 @@ describe a verdict the same way.
 from typing import Any
 
 from .._version import __version__
-from ..philosophy.engine import EngineResult
+from ..philosophy.contracts import PREMISE_CONTRACT_VERSION
+from ..philosophy.engine import DecisionStatus, EngineDecision, EngineResult
 from ..philosophy.premises import MoralContext
+from ..philosophy.registry import DEFAULT_ENGINE_REGISTRY
+from ..philosophy.runner import ProfileResult
+from .assessment import assessment_document_from_case
 from .revision import engine_revision
 
 RESULT_SCHEMA_VERSION = "1"
+PROFILE_RESULT_SCHEMA_VERSION = "1"
+
+DEFAULT_ENGINE_NAMES = tuple(
+	registration.contract.display_name for registration in DEFAULT_ENGINE_REGISTRY
+)
 
 
 def verdict_summary(results: dict[str, EngineResult]) -> dict[str, dict[str, str]]:
@@ -47,7 +56,14 @@ def build_result_document(
 
 	The document echoes the effective input premises and records the package
 	version and engine source revision, so a reader can reproduce the run.
+	Only the canonical eight-engine profile has this shape. A selected or
+	custom profile uses :func:`build_profile_result_document`.
 	"""
+	if tuple(results) != DEFAULT_ENGINE_NAMES:
+		raise ValueError(
+			"build_result_document is for the default eight-engine profile; "
+			"use build_profile_result_document for a selected profile"
+		)
 	return {
 		"schema_version": RESULT_SCHEMA_VERSION,
 		"case": {
@@ -63,8 +79,132 @@ def build_result_document(
 	}
 
 
+def _readiness_document(decision: EngineDecision) -> dict[str, Any]:
+	"""Return the document's readiness block for one selected engine."""
+	if decision.status is DecisionStatus.DETERMINED:
+		return {"ready": True}
+	return {
+		"ready": False,
+		"missing": list(decision.missing),
+		"constrained": list(decision.constrained),
+		"inapplicable": list(decision.inapplicable),
+	}
+
+
+def _decision_document(decision: EngineDecision) -> dict[str, Any]:
+	"""Return one determined or undetermined verdict entry."""
+	if decision.status is DecisionStatus.UNDETERMINED:
+		return {
+			"engine_id": decision.engine_id,
+			"status": "undetermined",
+			"missing": list(decision.missing),
+			"constrained": list(decision.constrained),
+			"inapplicable": list(decision.inapplicable),
+		}
+	value = decision.value
+	if value is None:  # Defensive; EngineDecision validates this.
+		raise ValueError(f"Engine {decision.display_name!r} is determined without a value")
+	return {
+		"engine_id": decision.engine_id,
+		"status": "determined",
+		"value": str(value),
+		"core": value.to_core().name,
+		"quality": value.moral_quality(),
+	}
+
+
+def build_profile_result_document(result: ProfileResult) -> dict[str, Any]:
+	"""Build the versioned profile-result document for a selected run.
+
+	The document records the actual action, the effective assessment,
+	per-engine readiness, the selected identities, the premise-definition
+	identities and interpretations, every determined or undetermined decision,
+	and the consistency scope. The global revision covers the built-in
+	philosophy source; custom implementation code is identified by its
+	implementation ID and is explicitly outside that revision.
+	"""
+	if not isinstance(result, ProfileResult):
+		raise TypeError("result must be a ProfileResult")
+	registry_by_id = {
+		registration.contract.engine_id: registration for registration in result.registrations
+	}
+	profile_engines: list[dict[str, Any]] = []
+	for engine_id in result.profile.engine_ids:
+		registration = registry_by_id[engine_id]
+		contract = registration.contract
+		profile_engines.append(
+			{
+				"id": contract.engine_id,
+				"name": contract.display_name,
+				"contract_version": contract.version,
+				"implementation_id": registration.implementation_id,
+				"canonical": registration.canonical,
+				"revision_covered": registration.canonical,
+			}
+		)
+	premises = [
+		{
+			"key": premise["key"],
+			"version": premise["version"],
+			"semantics_id": premise["semantics_id"],
+			"owner": premise["owner"],
+			"required_by": list(premise["required_by"]),
+			"interpretations": dict(premise["interpretations"]),
+		}
+		for premise in result.profile.to_dict()["premises"]
+	]
+	return {
+		"schema_version": PROFILE_RESULT_SCHEMA_VERSION,
+		"document": "profile-result",
+		"action": result.action,
+		"case": {
+			"name": result.label,
+			"assessment": assessment_document_from_case(result.case),
+			"readiness": {
+				decision.engine_id: _readiness_document(decision) for decision in result.decisions
+			},
+		},
+		"profile": {
+			"engines": profile_engines,
+			"premises": premises,
+		},
+		"verdicts": {
+			decision.display_name: _decision_document(decision) for decision in result.decisions
+		},
+		"consistency": [
+			{
+				"check_id": note.check_id,
+				"engine_ids": list(note.engine_ids),
+				"scope": note.scope,
+				"message": note.message,
+			}
+			for note in result.consistency_notes
+		],
+		"consistency_scope": {
+			"selected_engines": list(result.consistency_scope.selected_engines),
+			"checks_run": list(result.consistency_scope.checks_run),
+			"checks_skipped": [
+				{
+					"check_id": skipped.check_id,
+					"reason": skipped.reason,
+					"detail": skipped.detail,
+				}
+				for skipped in result.consistency_scope.checks_skipped
+			],
+		},
+		"engine": {
+			"version": __version__,
+			"revision": engine_revision(),
+			"revision_scope": "builtin_philosophy_source_only",
+			"premise_contract_version": PREMISE_CONTRACT_VERSION,
+		},
+	}
+
+
 __all__ = [
+	"PROFILE_RESULT_SCHEMA_VERSION",
 	"RESULT_SCHEMA_VERSION",
+	"build_profile_result_document",
 	"build_result_document",
 	"verdict_summary",
 ]

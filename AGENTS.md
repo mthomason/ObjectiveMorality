@@ -79,7 +79,7 @@ a philosophy student.
 - `morals/application/guardrail.py` — authorization policy, audit record, replay.
 - `morals/adapters/serialization.py` — JSON save/load manager.
 - `morals/adapters/schema.py` — JSON Schema for a case input, `build_case_template`, and `validate_case`.
-- `morals/adapters/results.py` — versioned structured result document.
+- `morals/adapters/results.py` — versioned complete-result and profile-result documents.
 - `morals/adapters/comparison.py` — versioned two-case comparison document and premise diff.
 - `morals/adapters/sweep.py` — one-premise sensitivity analysis and its versioned document.
 - `morals/adapters/batch.py` — batch evaluation and its versioned aggregate document.

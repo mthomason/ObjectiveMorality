@@ -8,10 +8,11 @@ untranslated: true
 
 # Premise contracts and assessments
 
-This page documents the foundation added in the first two 0.6 implementation milestones. The eight
-engines implement typed `evaluate_case` rules; `evaluate` remains a complete-context compatibility
-path over the same rules. Engine selection, partial-profile execution, and sufficiency analysis are
-later milestones. The APIs here are additive and do not change any verdict.
+This page documents the foundation added in the 0.6 implementation milestones. The eight engines
+implement typed `evaluate_case` rules; `evaluate` remains a complete-context compatibility path over
+the same rules. Engine selection and partial-profile execution are available, and selected or
+partial runs have their own profile-result document. Sufficiency analysis remains a 0.7 feature.
+The APIs here are additive and do not change any verdict.
 
 The design rationale is in [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}).
 
@@ -87,7 +88,7 @@ not zero, false, or neutral, and no default is substituted. A supplied key is on
 - `Assessment.constrained(IntegerRange(...))` or `Assessment.constrained(ValueSet(...))` — a
   non-exact set of admissible values.
 - `Assessment.inapplicable("reason")` — the premise does not apply. An engine that requires it is
-  undetermined in a later milestone; 0.6 does not guess.
+  undetermined; the evaluator does not guess.
 
 Every form carries an optional `source`: `AssessmentSource.SUPPLIED` is the default, and
 `AssessmentSource.CONVERTED` marks a value derived from a complete `MoralContext`. The assessment
@@ -104,7 +105,50 @@ The family identity is `format: "objective-morality-assessment"` and `version: "
 generated from the definitions by `build_assessment_schema`; `validate_assessment_document` runs the
 schema and then the runtime checks. The runtime validator is stricter in two documented places: it
 rejects an integral float such as `4.0` where an integer is required, and it checks domain/constraint
-intersections that JSON Schema draft-07 cannot express.
+intersections that JSON Schema draft-07 cannot express. The schema and loaders also accept a
+selected `ProfileContract`, which supplies the selected engines' custom definitions in addition to
+the built-in ones.
+
+`validate_assessment_for(document, engine_ids, contracts=...)` validates the document and reports
+each selected engine's readiness. Readiness means every premise that engine requires is exactly
+assessed; it does not claim the information is logically sufficient for a verdict. That distinction
+is deliberate and is the input to the later sufficiency work.
+
+## The profile-result document
+
+`run_case(action, case)` returns a `ProfileResult`; `build_profile_result_document(result)` turns it
+into the versioned profile-result family (`document: "profile-result"`, schema version `"1"`). The
+document records:
+
+- the actual action and the case label, as distinct fields;
+- the effective assessment document, including values, constraints, and provenance;
+- per-engine readiness;
+- the selected engine IDs and registry order, contract versions, implementation IDs, and canonical
+  flags;
+- the premise definitions, semantic IDs, owners, required-by sets, and interpretations;
+- every determined verdict and every undetermined status with its missing, constrained, or
+  inapplicable premises;
+- consistency notes, checks run, and skipped checks with reasons;
+- package version, the built-in engine source revision, the revision's scope, and the premise
+  contract version.
+
+The revision covers the built-in philosophy source only. A custom engine's implementation ID names
+its class, and its profile entry records `revision_covered: false`; the package revision is not
+presented as covering arbitrary custom code.
+
+```python
+{% include_relative assets/examples/profile_result.py %}
+```
+
+Run it from the project folder:
+
+```sh
+python3 profile_result.py
+```
+
+Expect:
+
+{% include generated/profile-result-output.md %}
 
 ## Complete example
 
@@ -124,8 +168,7 @@ Expect:
 
 ## Current limits
 
-- The engines implement typed rules, but there is not yet a selected-profile runner over an
-  `AssessedCase`.
+- The CLI does not yet expose engine selection or assessment documents; that is milestone 5.
 - There is no sufficiency computation, explanation, or adaptive premise acquisition yet.
-- The assessment document is a new, additive family. The complete-case input and result formats are
-  unchanged.
+- The assessment and profile-result documents are additive families. The complete-case input and
+  result formats are unchanged.
