@@ -474,15 +474,16 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | Command | What it does |
 | --- | --- |
 | `morals demo` | Run the original nine demonstration cases (text). |
-| `morals run INPUT` | Evaluate one case. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
-| `morals validate INPUT` | Validate the inputs without evaluating them. |
+| `morals run INPUT` | Evaluate a complete case or assessment document. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
+| `morals validate INPUT` | Validate a complete case or assessment and report readiness. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
 | `morals sweep INPUT` | Vary one scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. |
 | `morals replay FILE` | Replay and verify a saved audit record. |
-| `morals engines` | List the eight engines and their verdict values. |
+| `morals engines` | List canonical engine IDs, names, contract versions, premise counts, and verdict values. |
+| `morals requirements` | Show selected-profile premise requirements and interpretations. |
 | `morals cases` | List the public bundled cases. |
 
 `run` and `validate` require exactly one input source. A missing input is a usage error (exit 2), not a wait on standard input; use `-` to read standard input explicitly.
@@ -490,16 +491,19 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 ```sh
 morals run --case trolley_switch
 morals run case.json --format json
-morals validate --case trolley_switch
-cat case.json | morals run -o result.md --format markdown
-morals run --case trolley_switch --format json --output result.json
+morals run partial.json --engine rawlsian --format json
+morals validate --case trolley_switch --engine rawlsian
+morals requirements --engine aristotelian --engine ethics_of_care
+cat partial.json | morals run - --engine rawlsian --format json
 morals new --case trolley_switch -o my_case.json
 morals compare --case trolley_switch --case trolley_fat_man --format json
 morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
 morals batch --bundled --format json
 ```
 
-Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, and any consistency notes, so it is reproducible on its own. An output file that resolves to the command's own input file is refused.
+`--engine` is repeatable and accepts stable IDs or exact display names. A complete case without `--engine` keeps the complete result document. A selected profile or an assessment document uses the profile-result document. An undetermined decision is a valid outcome and exits 0; malformed input, an unsupported document family or version, and an unknown engine exit 1.
+
+Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, `requirements`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, `requirements`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. Complete `run` reports keep their existing text, JSON, and Markdown shapes. Profile-result reports identify each determined or undetermined engine, its unresolved premises, and the consistency scope. An output file that resolves to the command's own input file is refused.
 
 ### Result contract (versioned)
 

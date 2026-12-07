@@ -75,6 +75,11 @@ from morals import (
 	validate_assessment_for,
 	validate_case,
 )
+from morals.cli.reporting import (
+	render_engines,
+	render_profile_result,
+	render_requirements,
+)
 from morals.data.catalog import PUBLIC_CASES
 from morals.philosophy.traditions import (
 	AristotelianEngine,
@@ -552,6 +557,7 @@ def _timings(repetitions: int) -> list[Timing]:
 	complete_profile_result = MoralEngineRunner().run_case("trolley_switch", complete_case)
 	selected_runner = MoralEngineRunner(select=["kantian", "ethics_of_care", "rawlsian"])
 	partial_profile_result = selected_runner.run_case("partial", partial_case)
+	requirements_profile = MoralEngineRunner(select=["aristotelian", "ethics_of_care"]).profile
 	all_contracts = builtin_engine_contracts()
 	shared_pair = (
 		builtin_engine_contract("utilitarian"),
@@ -661,6 +667,30 @@ def _timings(repetitions: int) -> list[Timing]:
 			measure(
 				"document:profile_partial",
 				lambda: build_profile_result_document(partial_profile_result),
+				repetitions,
+				200,
+			),
+			measure(
+				"cli:engines_json",
+				lambda: render_engines("json"),
+				repetitions,
+				50,
+			),
+			measure(
+				"cli:requirements_json",
+				lambda: render_requirements(requirements_profile, "json"),
+				repetitions,
+				50,
+			),
+			measure(
+				"cli:render_profile_text",
+				lambda: render_profile_result(partial_profile_result, "text"),
+				repetitions,
+				200,
+			),
+			measure(
+				"cli:render_profile_markdown",
+				lambda: render_profile_result(partial_profile_result, "markdown"),
 				repetitions,
 				200,
 			),

@@ -2294,6 +2294,30 @@ signatures are cached per immutable definition. The warm default profile is 39.0
 milestone adds no evaluation-path regression. The dedicated performance review remains the release
 gate.
 
+### 14.3.5 Milestone 5 implementation notes
+
+`morals engines` is generated from `DEFAULT_ENGINE_REGISTRY` and the engine contracts, not a
+handwritten catalog. It exposes stable IDs, display names, contract versions, premise counts,
+implementation IDs, canonical flags, verdict values, and the engine class's own docstring summary.
+The existing text shape is extended with ID, contract, and premise columns; the JSON fields are
+additive.
+
+`morals requirements` composes the selected profile through `MoralEngineRunner` and renders
+`ProfileContract.to_dict()` plus consistency-check metadata. It distinguishes premises required by
+selected engines from premises used only by consistency checks that are available for that profile.
+It does not claim logical sufficiency.
+
+`morals run` and `morals validate` accept repeatable or comma-separated `--engine` tokens. The CLI
+detects the document family from `format` and `version`; a wrong family or version, or a
+`premises` field without a family identity, is an error and is never parsed as a complete case. A
+complete case without `--engine` keeps its existing complete-result path and output. A selected
+profile or assessment document uses `run_case` and the profile-result document. Validation uses
+`validate_assessment_for`, so structural validity, definition compatibility, and readiness come
+from the same library path as execution. Undetermined decisions exit 0; invalid input and unknown
+engines exit 1; usage errors exit 2.
+
+Selection-aware `compare`, `sweep`, `batch`, and audit replay remain milestone 6.
+
 ### 14.4 Release acceptance
 
 Completing every milestone and passing CI are necessary but not sufficient to publish 0.6.0. Before

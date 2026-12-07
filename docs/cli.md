@@ -25,15 +25,16 @@ The commands are:
 | Command | What it does |
 | --- | --- |
 | `morals demo` | Run the original nine demonstration cases (text). |
-| `morals run INPUT` | Evaluate one case. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
-| `morals validate INPUT` | Validate the inputs without evaluating them. |
+| `morals run INPUT` | Evaluate one complete case or assessment document. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
+| `morals validate INPUT` | Validate a complete case or assessment and report readiness. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
 | `morals sweep INPUT` | Vary one scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. |
 | `morals replay FILE` | Replay and verify a saved audit record. |
-| `morals engines` | List the eight engines and their verdict values. |
+| `morals engines` | List canonical engines, IDs, contract versions, and premise counts. |
+| `morals requirements` | Show the selected profile's premise requirements and interpretations. |
 | `morals cases` | List the public bundled cases. |
 
 ## For students
@@ -57,6 +58,60 @@ morals demo
 ```
 
 The `suicide` case is part of the demo and the regression tests, but it is never listed by `morals cases` and cannot be loaded with `--case`.
+
+## Select engines and run partial assessments
+
+`--engine` selects one or more engines by stable ID or exact display name. Repeat the flag or use a comma-separated list:
+
+```sh
+morals run --case trolley_switch --engine rawlsian
+morals run partial.json --engine kantian,rawlsian
+morals requirements --engine rawlsian --engine kantian
+```
+
+Without `--engine`, a complete case keeps the canonical eight-engine result document. With `--engine`, or for an assessment document, `run` writes the versioned profile-result document (`"document": "profile-result"`).
+
+An assessment document is the partial form. It declares its family explicitly:
+
+```json
+{
+  "format": "objective-morality-assessment",
+  "version": "1",
+  "label": "mixed",
+  "premises": {
+    "universalized_result.self_collapse": {"value": false},
+    "universalized_result.contradiction_in_will": {"value": true},
+    "cooperative_outcome.societal_trust_change": {"value": -2}
+  }
+}
+```
+
+A premise entry is exact (`{"value": ...}`), constrained (`{"constraint": ...}`), or inapplicable (`{"inapplicable": "reason"}`). Absence means unknown. An exact zero is a value, not an unknown; it does not by itself imply a neutral verdict. Each entry may carry `"source": "supplied"` or `"source": "converted"`.
+
+An engine whose required premises are not all exact is **undetermined** for that run. Undetermined is a valid outcome, not an error or a neutral verdict: `run` exits 0, the document has no `value` or `core` for that engine, and the readiness block lists the missing, constrained, or inapplicable premises. The evaluator does not claim the supplied premises are logically insufficient; sufficiency is later research.
+
+The command detects the document family from `format` and `version`. A document with the wrong family or version, or with a `premises` field but no family identity, is an error; it is never parsed silently as a complete case.
+
+`validate` accepts the same document families and `--engine` selection. It separates structural validity from readiness:
+
+```sh
+morals validate partial.json --engine rawlsian --engine kantian
+morals validate --case trolley_switch --engine rawlsian
+```
+
+A structurally valid partial assessment exits 0 even when selected engines are undetermined. Invalid input exits 1.
+
+## Discover requirements
+
+`morals requirements` reads the actual engine contracts. It shows each selected engine's required premise keys, types, domains, semantic descriptions, versions, definition identities, and engine-specific interpretations. Shared premises are deduplicated by profile composition.
+
+```sh
+morals requirements
+morals requirements --engine aristotelian --engine ethics_of_care
+morals requirements --engine rawlsian -f json
+```
+
+A declared requirement is what the engine reads, not a claim that every declared premise is logically necessary for a verdict. Premises used only by optional consistency checks are listed separately from engine requirements; for a selected profile where a check cannot run, its extra premises are not listed.
 
 ## Author a case
 
@@ -156,7 +211,9 @@ Output defaults to standard output. `-o/--output FILE` writes to a file and refu
 
 `--case NAME` accepts a bundled public case name only. It never opens a filesystem path; `load_bundled_case` rejects paths and traversal with `ValueError`.
 
-An unfavorable verdict still exits 0. A runtime problem exits 1. A usage problem exits 2. With `--format json`, a runtime error appears on standard error as `{"error": "..."}`, so a script can parse it.
+`run` and `validate` accept a complete case or an assessment document. A complete case without `--engine` keeps the version-1 result shape. A selected profile, or any assessment document, uses the profile-result shape, which records the action, case label, effective assessment, readiness, selected identities, premise definitions, determined and undetermined decisions, and consistency scope.
+
+An unfavorable verdict or an undetermined decision still exits 0. A runtime problem, malformed input, or unsupported document family exits 1. A usage problem exits 2. With `--format json`, a runtime error appears on standard error as `{"error": "..."}`, so a script can parse it.
 
 ## For AI agents
 
@@ -164,9 +221,12 @@ Discover the cases, read the schema, validate, then run:
 
 ```sh
 morals cases --format json
+morals engines --format json
+morals requirements --engine rawlsian --format json
 morals schema
 morals validate --case trolley_switch --format json
 morals run --case trolley_switch --format json
+morals run partial.json --engine rawlsian --format json
 morals new --case trolley_switch -o my_case.json
 morals compare my_case.json my_case.json --format json
 ```
@@ -257,9 +317,9 @@ Expect:
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success, including any moral verdict |
-| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, or a `batch` with at least one failed case |
-| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
+| 0 | Valid evaluation, including any moral verdict and any undetermined decision |
+| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case or assessment, unsupported document family or version, unknown engine selection, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, or a `batch` with at least one failed case |
+| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an empty `--engine` token, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
 
 ## Related pages
 
