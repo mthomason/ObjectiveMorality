@@ -395,8 +395,9 @@ and reads the release assets, not the old run's artifacts.
 **Partial publication.** The selector queries the target index before uploading. If a file
 is already published with the same SHA-256, it is skipped; if a file is missing, it is
 uploaded; if a published file has a different digest, or the index has a distribution that
-is not in the verified release, the workflow stops and publishes nothing. Never bypass this
-with a blind "skip existing" flag.
+is not in the verified release, the workflow stops and publishes nothing. The selection is
+a snapshot: if another publication wins the race, the index rejects the duplicate filename,
+which is also fail-closed. Never bypass this with a blind "skip existing" flag.
 
 **A published file is wrong.** Yank the release so installers do not select it, and publish
 a corrected version. Never replace a published file: do not delete and re-upload it under
