@@ -299,8 +299,9 @@ The workflow rejects any dispatch whose ref is not exactly `refs/tags/<tag>`. Th
 TestPyPI does not permit re-uploading an existing filename for a version. A rehearsal of
 0.5.0 consumes that filename on TestPyPI. Repeating a rehearsal requires a **distinct
 development version** (for example `0.5.0.dev1`, then `0.5.0.dev2`) with matching version
-files, a matching tag, and a corresponding GitHub Release. Do not assume that deleting a
-TestPyPI release frees the filename for reuse.
+files, a matching tag, a corresponding GitHub Release, and a `CHANGELOG.md` section headed
+`## <version>` (the release workflow reads the notes from that section). Do not assume that
+deleting a TestPyPI release frees the filename for reuse.
 
 ### 7. Publish to PyPI
 
