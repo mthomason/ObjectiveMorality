@@ -355,10 +355,11 @@ class PremiseDefinition:
 	title: str                    # "Societal trust change"
 	description: str              # one plain sentence for a student
 	semantics: str                # what the value means, and what it does not mean
+	semantics_id: str             # stable machine-readable identity of that meaning
 	owner: str                    # "shared" or a tradition/engine ID
 	value_type: PremiseValueType  # integer, boolean, text, enum, list, mapping
-	domain_constraint: Optional[PremiseConstraint] = None  # narrows value_type; None = full domain
 	domain_note: str              # admissible domain in prose, e.g. "any integer"
+	domain_constraint: Optional[PremiseConstraint] = None  # narrows value_type; None = full domain
 	version: str = "1"            # bumped when the contract changes incompatibly
 ```
 
@@ -384,6 +385,7 @@ PREMISE_SOCIETAL_TRUST_CHANGE = PremiseDefinition(
 		"A signed integer supplied by the case author. It is a proxy, not a measurement "
 		"of justice or of a contract. Engines that read it must state their interpretation."
 	),
+	semantics_id="shared.societal_trust_change.v1",
 	owner="shared",
 	value_type=IntegerType(),
 	domain_note="Any integer; the engines currently use only thresholds and signs.",
@@ -447,12 +449,11 @@ class PremiseBinding:
 
 
 @dataclass(frozen=True)
-class EngineContract(Generic[P, V]):
+class EngineContract:
 	engine_id: str           # stable machine identity, e.g. "ethics_of_care"
 	display_name: str        # current public result key, e.g. "Ethics of Care"
 	version: str             # this engine's contract version
-	premise_type: type[P]    # the frozen dataclass the engine reads
-	verdict_type: type[V]    # the engine's PhilosophicalMoralValue enum
+	verdict_type: type[PhilosophicalMoralValue]
 	bindings: tuple[PremiseBinding, ...]
 
 	@property
@@ -470,7 +471,7 @@ field types agree with the definitions' value types, and that every definition k
 builder is generic:
 
 ```python
-def build_premise_view(contract: EngineContract[P, V], case: AssessedCase) -> P:
+def build_premise_view(contract: EngineContract, case: AssessedCase) -> P:
 	readiness = case.readiness(contract)
 	if not readiness.ready:
 		raise PremisesNotReady(readiness)
@@ -531,16 +532,20 @@ definitions are compatible when their machine-checkable compatibility fields agr
 - `owner`.
 
 `PremiseDefinition.compatibility_signature()` returns these fields in a comparable form.
-`compose_engine_contracts` merges definitions with equal signatures and raises
-`PremiseContractConflict` with the engine IDs and the differing fields otherwise. A different object
-that carries the same signature is compatible. A familiar key alone is not enough; a conflicting
-definition never merges silently.
+`compose_engine_contracts` merges definitions with equal signatures and equal declared semantics,
+and raises `PremiseContractConflict` with the engine IDs and the differing fields otherwise. A
+different object that carries the same signature and semantics is compatible. A familiar key alone
+is not enough; a conflicting definition never merges silently.
 
-The `semantics` declaration is part of the published contract and must agree for a shared key. A
-different semantics declaration for the same key is a conflict that needs review. Matching
+The declared semantic agreement is checked through the stable `semantics_id`, not through the prose
+`semantics` string. `semantics_id` is a machine-readable identity for the declared meaning (for
+example `"shared.net_flourishing.v1"`); `semantics` is the human-readable explanation. Composition
+requires both the compatibility signature and the `semantics_id` to agree. Two definitions with the
+same prose but different `semantics_id` conflict; two definitions with the same `semantics_id` and
+different prose are a documentation inconsistency for review, not a merge failure. Matching
 descriptive strings are not a machine proof of philosophical equivalence, and the design does not
-treat them as one. The machine-checkable signature prevents accidental type/domain/version merges;
-the semantics text is for the human review that decides whether the sharing is philosophically
+treat them as one. The machine-checkable fields prevent accidental type/domain/version/semantic
+merges; the prose is for the human review that decides whether the sharing is philosophically
 justified.
 
 **Deep immutability is required.** A frozen dataclass with a mutable list or dict field is not
@@ -704,7 +709,7 @@ is valid only when the premise's value type supports it: `IntegerRange` for inte
 scalar and enum types. `ListType` and `MappingType` constraints are out of scope.
 
 An empty or inverted constraint has no admissible completion. The research page calls that
-**inconsistent**, which is a validation error, not an undetermined verdict. `validate_assessment`
+**inconsistent**, which is a validation error, not an undetermined verdict. `validate_assessment_document`
 rejects it with the premise key and the constraint. A constraint that is merely non-exact — for
 example `IntegerRange(maximum=-1)` — is valid and produces `UNDETERMINED` in 0.6.
 
@@ -730,10 +735,11 @@ The conversion happens **once per run**, not once per engine. `run_engines` conv
 an `AssessedCase` — or to a lightweight complete-case source implementing the same exact-lookup
 protocol — and delegates to the same core as `run_case`. A direct `engine.evaluate(action, context)`
 call builds only that engine's small premise view from the context; it does not build a full
-assessment. Building 18 `Assessment` objects eight times measures about 19 µs and turns a 9.5 µs
-full-profile run into roughly 29 µs (about 3×); one conversion measures about 2.4 µs. The
-one-conversion rule is a correctness and performance requirement, not an optimization detail. The
-lightweight complete-case source can remove even that 2.4 µs if the benchmark shows it matters.
+assessment. Building 18 bare `Assessment` objects eight times measures about 19 µs; one bare
+construction measures about 2.4 µs. A full `AssessedCase.from_context` conversion — extraction,
+enum conversion, freezing, and validation — measured about 23 µs in milestone 1. The one-conversion
+rule is a correctness and performance requirement, not an optimization detail. The runner should use
+one conversion or a lightweight complete-case source, never a full conversion per engine.
 
 `build_case_template()` stays as it is for version 1. An assessment template contains no fabricated
 values: it is an empty `premises` object plus the profile's required keys printed by the CLI. The
@@ -748,27 +754,31 @@ user must assess them.
 ```python
 @dataclass(frozen=True)
 class EngineRegistration:
-	contract: EngineContract[Any, Any]
-	engine: MoralEngine[Any, Any]
+	contract: EngineContract
+	implementation_id: str
+	engine_factory: Callable[[], MoralEngine]
 	canonical: bool = True
-
-	@property
-	def implementation_id(self) -> str:
-		engine_class = type(self.engine)
-		return f"{engine_class.__module__}:{engine_class.__qualname__}"
 
 
 DEFAULT_ENGINE_REGISTRY: tuple[EngineRegistration, ...] = (
-	EngineRegistration(KANTIAN_CONTRACT, KantianEngine()),
-	EngineRegistration(UTILITARIAN_CONTRACT, UtilitarianEngine()),
-	EngineRegistration(ARISTOTELIAN_CONTRACT, AristotelianEngine()),
-	EngineRegistration(CONTRACTUALIST_CONTRACT, ContractualistEngine()),
-	EngineRegistration(ROSSIAN_CONTRACT, RossianEngine()),
-	EngineRegistration(NIETZSCHEAN_CONTRACT, NietzscheanEngine()),
-	EngineRegistration(CARE_CONTRACT, EthicsOfCareEngine()),
-	EngineRegistration(RAWLSIAN_CONTRACT, RawlsianEngine()),
+	EngineRegistration(
+		KANTIAN_CONTRACT,
+		"morals.philosophy.traditions.kantian:KantianEngine",
+		KantianEngine,
+	),
+	EngineRegistration(
+		UTILITARIAN_CONTRACT,
+		"morals.philosophy.traditions.utilitarian:UtilitarianEngine",
+		UtilitarianEngine,
+	),
+	# ... the other six canonical registrations ...
 )
 ```
+
+The registry stores registration descriptors, not live shared engine instances. A runner creates
+its own engine instance from the factory (or receives a custom instance at registration), so a
+stateful custom engine cannot leak into another runner or the default registry. The canonical
+entries are stateless by contract, but the lifecycle rule still keeps instance ownership explicit.
 
 The tuples are ordered and immutable. `MoralEngineRunner.engines` remains a read-only mapping for
 compatibility; the instance copies it into a per-runner dictionary, and `register_engine` mutates
@@ -852,7 +862,7 @@ The existing `evaluate(action, context)` stays as a default method on `MoralEngi
 
 ```python
 class MoralEngine(Generic[P, V]):
-	contract: ClassVar[EngineContract[P, V]]
+	contract: ClassVar[EngineContract]
 
 	def evaluate_case(self, action: str, premises: P) -> V:
 		raise NotImplementedError("Each engine implements evaluate_case()")
@@ -862,6 +872,10 @@ class MoralEngine(Generic[P, V]):
 		return self.evaluate_case(action, self.contract.premise_from_context(context))
 ```
 
+`EngineContract` is non-generic data. The engine's typed premise view is carried by the
+`evaluate_case` annotation in milestone 2; the contract does not put class type variables inside a
+`ClassVar`, which strict mypy rejects. Milestone 1 keeps the contract data-only and adds the typed
+view when the engines migrate.
 `EngineContract.premise_from_context(context)` extracts only the bound premise values from the
 complete context, validates them, and constructs the small premise view. It does not build an
 `AssessedCase` or touch leaves the engine does not read. This preserves direct calls such as
@@ -935,7 +949,7 @@ class ProfilePremise:
 @dataclass(frozen=True)
 class ProfileContract:
 	engine_ids: tuple[str, ...]              # registry order
-	engines: tuple[EngineContract[Any, Any], ...]
+	engines: tuple[EngineContract, ...]
 	premises: tuple[ProfilePremise, ...]     # deduplicated, stable order
 ```
 
@@ -981,7 +995,7 @@ not selected and therefore not assessed.
 A custom engine subclasses `MoralEngine[P, V]`, sets `contract`, and implements `evaluate_case`. Its
 premise definitions can be new. The Python API accepts the runner's registrations when composing a
 profile and when generating a schema; no global registry mutation is required. `build_assessment_schema`
-and `validate_assessment` take an optional explicit definition set or profile contract, defaulting to
+and `validate_assessment_document` take an optional explicit definition set or profile contract, defaulting to
 the built-in `PREMISE_DEFINITIONS`; a custom key is therefore valid when its contract is passed, not
 silently rejected by `additionalProperties: false`. Register the engine on the runner, then select it
 (`MoralEngineRunner(engines=..., select=[...])` or `runner.select(...)`). The CLI discovers the eight
@@ -1164,8 +1178,9 @@ The package root adds:
 - `IntegerRange`, `ValueSet`
 - `EngineDecision`, `DecisionStatus`, `ProfileResult`
 - `ConsistencyNote`, `ConsistencyScope`, `SkippedCheck`
-- `engine_contract`, `available_engines`, `compose_engine_contracts`
-- `build_assessment_schema`, `validate_assessment`, `validate_assessment_for`
+- `builtin_engine_contract`, `builtin_engine_contracts`, `compose_engine_contracts`
+- `build_assessment_schema`, `validate_assessment_document`
+- `validate_assessment_for` is the later selected-profile readiness check, not part of milestone 1.
 - `build_profile_result_document`
 - `ASSESSMENT_SCHEMA_VERSION`, `PROFILE_RESULT_SCHEMA_VERSION`,
   `PREMISE_CONTRACT_VERSION`
@@ -1234,8 +1249,9 @@ exact value schema taken from the definition's value type. The schema does not m
 required: unknown is admissible in the document, and readiness is a per-engine evaluation question,
 not a document-shape question.
 
-`validate_assessment(data, definitions=...)` validates the document and every entry against its
-definition. `validate_assessment_for(data, engine_ids, contracts=...)` additionally reports, per
+`validate_assessment_document(data, definitions=...)` validates the document and every entry against its
+definition. `validate_assessment_for(data, engine_ids, contracts=...)` is the later selected-profile
+readiness check and additionally reports, per
 selected engine, which required premises are missing, constrained, or inapplicable. The validator
 validates directly against the definitions rather than rebuilding a JSON Schema on every call; the
 schema builder is cached for external consumers.
@@ -1272,11 +1288,11 @@ both families use a `schema_version` of `"1"`. A selected or partial run uses
     },
     "readiness": {
       "kantian": {"ready": true},
-      "rawlsian": {"ready": true},
       "ethics_of_care": {
         "ready": false,
         "missing": ["action_description", "trust_impact.impact_type", "..."]
-      }
+      },
+      "rawlsian": {"ready": true}
     }
   },
   "profile": {
@@ -1289,17 +1305,17 @@ both families use a `schema_version` of `"1"`. A selected or partial run uses
         "canonical": true
       },
       {
-        "id": "rawlsian",
-        "name": "Rawlsian",
-        "contract_version": "1",
-        "implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianEngine",
-        "canonical": true
-      },
-      {
         "id": "ethics_of_care",
         "name": "Ethics of Care",
         "contract_version": "1",
         "implementation_id": "morals.philosophy.traditions.ethics_of_care:EthicsOfCareEngine",
+        "canonical": true
+      },
+      {
+        "id": "rawlsian",
+        "name": "Rawlsian",
+        "contract_version": "1",
+        "implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianEngine",
         "canonical": true
       }
     ]
@@ -1318,11 +1334,18 @@ both families use a `schema_version` of `"1"`. A selected or partial run uses
       "missing": ["action_description", "trust_impact.impact_type", "..."],
       "constrained": [],
       "inapplicable": []
+    },
+    "Rawlsian": {
+      "engine_id": "rawlsian",
+      "status": "determined",
+      "value": "Unjust",
+      "core": "BAD",
+      "quality": "Creates or maintains unfair inequality (unjust)"
     }
   },
   "consistency": [],
   "consistency_scope": {
-    "selected_engines": ["kantian", "rawlsian", "ethics_of_care"],
+    "selected_engines": ["kantian", "ethics_of_care", "rawlsian"],
     "checks_run": [],
     "checks_skipped": [
       {
@@ -1523,7 +1546,7 @@ This is the clearest illustration of the contract/sufficiency distinction: both 
 ### 11.2 Rawlsian: discovering and supplying one integer
 
 ```python
-contract = engine_contract("rawlsian")
+contract = builtin_engine_contract("rawlsian")
 for binding in contract.bindings:
 	print(binding.definition.key, "|", binding.definition.description)
 ```
@@ -1911,7 +1934,8 @@ a full assessment inside a per-engine `evaluate`. It may convert the complete co
 `AssessedCase` once, or use a lightweight complete-case source implementing the same exact-lookup
 protocol; either way there is one evaluation core and no redundant per-engine conversion. Converting
 18 `Assessment` objects eight times measures about 19 µs, turning a 9.5 µs run into roughly 29 µs
-(about 3×); one conversion measures about 2.4 µs. The lightweight source can avoid even that.
+(about 3×); one bare construction measures about 2.4 µs, while a full `from_context` conversion
+measures about 23 µs. The lightweight source can avoid the full conversion.
 
 If the budget is still exceeded, the first remedies are: build views only for selected engines
 (already required), avoid copying collections when an immutable tuple can be shared, and cache
@@ -1951,6 +1975,18 @@ branch-sensitive cases such as `tell_a_lie`, `library_shift`, `mass_surveillance
 - serialization and deserialization for the complete case and assessment documents;
 - batch and sweep with and without selection, once those adapters support it.
 
+Milestone 1 adds real workloads for contract composition, complete-case conversion, partial
+assessment construction (including collection values), document serialization/loading/validation,
+and schema generation. The final CPython 3.13 run measured roughly: 54 µs to compose all eight
+contracts, 14 µs for a shared-premise pair, 23 µs to convert a complete context, 26 µs to convert a
+collection-heavy context, 25 µs to build a partial case, 1.8 µs to serialize a document, 36 µs to
+load and validate it, 36 µs to validate a partial document, 68 µs to validate a complete document,
+and 34 µs to build the assessment schema. Net retained memory was about 5.4 KB for complete-case
+conversion and 1.8 KB for complete-document validation, with peak traced memory of about 6 KB and
+5 KB respectively. Validation was reduced by caching the internal schema and by validating each
+entry once in the loader. It is not in the engine's evaluation hot path in this milestone. The
+committed milestone 1 baseline under `research/benchmarks/` records the exact values and environment.
+
 The harness prints a stable, machine-readable JSON summary and supports `--json PATH` and
 `--compare baseline.json`. The committed baseline under `research/benchmarks/` is a machine-specific
 reference with its environment recorded; it is not a promise that another machine will produce the
@@ -1987,10 +2023,12 @@ The 0.6 suite adds or extends:
    the static AST read set equals the declared bindings (with a documented allow-list); a behavioral
    toggle test per binding reaches a different branch; a recording view catches aliased reads; every
    engine has a branch test for each verdict; the pinned manifest fixture matches its machine fields.
-6. **Assessment semantics.** Missing ≠ neutral; exact neutral is determined neutral; constrained and
-   inapplicable are undetermined with the right reason; invalid values fail validation with a
-   precise path; an empty `ValueSet` or inverted `IntegerRange` is an invalid/inconsistent input,
-   not `UNDETERMINED`; a partial case with all required premises exact is determined.
+6. **Assessment semantics.** Missing ≠ neutral; an exact neutral premise is an assessed value and
+   does not imply a neutral verdict (test a rule that returns a non-neutral verdict from a neutral
+   premise, and separately a rule that returns a neutral verdict); constrained and inapplicable are
+   undetermined with the right reason; invalid values fail validation with a precise path; an empty
+   `ValueSet` or inverted `IntegerRange` is an invalid/inconsistent input, not `UNDETERMINED`; a
+   partial case with all required premises exact is determined.
 7. **Serialization and schema.** Assessment round trip; complete case → assessment conversion marks
    every leaf exact; assessment → complete case conversion refuses when a complete-case leaf is
    absent or non-exact; `jsonschema` cross-checks the assessment schema; a custom definition set is
@@ -2400,6 +2438,8 @@ same machine.
 
 ## Related pages
 
+- [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) — the
+  implemented milestone 1 API.
 - [Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}) — the research that
   defines the 0.7 problem.
 - [Project reference]({{ '/reference/' | relative_url }}) — the current data model, engines, and CLI.

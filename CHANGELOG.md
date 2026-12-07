@@ -35,6 +35,36 @@ and never distributed through a package index.
 - The engine rules, verdicts, bundled case contents, JSON formats, public API, and audit-record
   format. This prerequisite does not bump the package version or publish a distribution.
 
+## Unreleased — 0.6 contract and assessment foundation
+
+### Added
+
+- `PremiseDefinition` and typed value descriptors (integer, boolean, text, enum, list, mapping),
+  with the 18 current premise definitions and their stable compatibility signatures.
+- `EngineContract`, `PremiseBinding`, `ProfileContract`, and `compose_engine_contracts` for the
+  eight canonical engine contracts and custom contracts.
+- `AssessedCase` and `Assessment`, including exact, constrained, inapplicable, and unknown-by-absence
+  semantics; `IntegerRange` and `ValueSet` constraints; deep immutability; and validation against
+  premise domains.
+- The versioned assessment document (`format: "objective-morality-assessment"`, version 1), a schema
+  generated from the definitions, dependency-free validation, and document round trips.
+- Public documentation at `docs/premise-contracts.md` and a runnable example.
+- Contract and assessment workloads in `scripts/benchmark.py`.
+
+### Changed
+
+- The engine source revision changes because the contract and assessment modules are hashed. The
+  saved audit record, generated research outputs, and the example revision pin were regenerated.
+  The historical 0.5.0 revision remains `46bc6bff…`; the current tree prints a different revision
+  while the engine rules and verdicts are unchanged.
+
+### Unchanged
+
+- The eight engines still evaluate `MoralContext`. The engine rules, verdicts, bundled case
+  contents, complete-case input and result formats, and audit-record format are unchanged. This
+  milestone does not implement engine selection, native assessed-case execution, or sufficiency, and
+  it does not bump the package version.
+
 ## 0.5.0 — first formal release
 
 ### Release

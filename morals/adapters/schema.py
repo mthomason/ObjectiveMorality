@@ -269,6 +269,30 @@ def _validate_against(
 		allowed = ", ".join(str(value) for value in schema["enum"])
 		errors.append(f"{path}: expected one of: {allowed}; got {instance!r}")
 
+	if "const" in schema and instance != schema["const"]:
+		errors.append(f"{path}: expected {schema['const']!r}; got {instance!r}")
+
+	if "minLength" in schema and isinstance(instance, str):
+		if len(instance) < schema["minLength"]:
+			errors.append(f"{path}: must be at least {schema['minLength']} character(s)")
+
+	if "oneOf" in schema:
+		form_errors: list[list[str]] = [
+			_validate_against(root, subschema, instance, path) for subschema in schema["oneOf"]
+		]
+		matched = sum(1 for form_error in form_errors if not form_error)
+		if matched == 0:
+			# Report the closest form's errors so a wrong value type or a
+			# missing required key is specific rather than a generic oneOf
+			# failure.
+			best_form = form_errors[0]
+			for candidate in form_errors[1:]:
+				if len(candidate) < len(best_form):
+					best_form = candidate
+			errors.extend(best_form)
+		elif matched > 1:
+			errors.append(f"{path}: matched {matched} allowed forms; exactly one is required")
+
 	if type_name == "object" and isinstance(instance, dict):
 		properties: dict[str, Any] = schema.get("properties", {})
 		for required_key in schema.get("required", []):
@@ -288,6 +312,8 @@ def _validate_against(
 				)
 
 	if type_name == "array" and isinstance(instance, list):
+		if "minItems" in schema and len(instance) < schema["minItems"]:
+			errors.append(f"{path}: must contain at least {schema['minItems']} item(s)")
 		items = schema.get("items")
 		if isinstance(items, dict):
 			for index, value in enumerate(instance):

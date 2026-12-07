@@ -230,12 +230,18 @@ audits show the gap concretely.
 - **Conditional acquisition** can stop early: ask a leaf that can still change the verdict and
   re-check sufficiency after each answer. Choosing the *best* next question is a separate,
   expected-information problem (above), not the minimax depth.
-- **Unknown versus neutral** is not representable today. A partial-premise input that records
-  "assessed" separately from "defaulted" would let the engine report what it actually used, and
-  refuse to invent an assessment it was not given.
-- **The engine must not silently invent missing assessments.** A future design should distinguish
-  a defaulted premise from an assessed one, and expose the sufficiency status of the current
-  verdict.
+- **Unknown versus neutral** is now representable in the contract layer: `AssessedCase` stores only
+  supplied assessments and treats absence as unknown, while the complete-case runner still uses
+  `MoralContext` defaults. The runner does not yet consume an assessed case.
+- **The engine must not silently invent missing assessments.** The contract and assessment layer
+  now distinguishes a defaulted complete-case value from an assessed premise; the selected-profile
+  runner and the sufficiency report remain future work.
+
+**Milestone 1 update (2026-12-07).** `PREMISE_DEFINITIONS`, the engine contracts,
+`compose_engine_contracts`, `AssessedCase`, and the assessment document now exist as public APIs.
+The runner still evaluates all eight engines from `MoralContext`, so the subset limitation and the
+lack of native partial evaluation remain as described. The research results on this page are about
+the implemented rules and are unchanged.
 
 See [Agents and MCP](/research/agents-mcp/) for the workflow and the separation of
 responsibilities.

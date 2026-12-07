@@ -1,6 +1,6 @@
 ```text
 Engine version: 0.5.0
-Engine revision: 46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292
+Engine revision: 078c6d550e750326c2a2e3ea8a346b2880f0da5a7ecc311743c7780ba0e91b40
 
 Ethics of Care relational score (int(score), then > 1 / < -1):
   PARENT_CHILD     + NURTURES       -> CARING

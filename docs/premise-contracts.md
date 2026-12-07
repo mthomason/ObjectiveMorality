@@ -1,0 +1,96 @@
+---
+layout: landing
+title: "Premise contracts and assessments"
+description: "Use the 0.6 contract foundation: premise definitions, engine requirements, partial assessments, and the assessment document."
+permalink: /design/premise-contracts/
+untranslated: true
+---
+
+# Premise contracts and assessments
+
+This page documents the foundation added in the first 0.6 implementation milestone. The eight
+engines still evaluate a complete `MoralContext`; engine selection, partial-profile execution, and
+sufficiency analysis are later milestones. The APIs here are additive and do not change any verdict.
+
+The design rationale is in [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}).
+
+## Premise definitions
+
+`PREMISE_DEFINITIONS` maps a stable key to a `PremiseDefinition`. Each definition declares:
+
+- the stable key, matching the complete-case JSON path where one exists;
+- the value type (`IntegerType`, `BooleanType`, `TextType`, `EnumType`, `ListType`, or `MappingType`);
+- the admissible domain, including an optional `domain_constraint`;
+- a stable `semantics_id` and a prose `semantics` explanation;
+- the owner (`shared` or an engine ID) and a version.
+
+The 18 current definitions cover the existing complete-case leaves. A custom definition can be
+passed explicitly to assessment construction, composition, schema generation, and validation; it does
+not mutate the built-in collection.
+
+## Engine contracts
+
+An `EngineContract` names an engine and binds each premise view field to a definition. The eight
+canonical contracts are available from `builtin_engine_contracts()`. `compose_engine_contracts`
+deduplicates shared premises, records which engines require each premise and how each reads it, and
+rejects a type, domain, version, owner, or `semantics_id` conflict with a specific
+`PremiseContractConflict`.
+
+```python
+from morals import builtin_engine_contract, compose_engine_contracts
+
+profile = compose_engine_contracts(
+	[builtin_engine_contract("contractualist"), builtin_engine_contract("rawlsian")]
+)
+for premise in profile.premises:
+	print(premise.definition.key, premise.required_by)
+```
+
+## Assessments
+
+An `AssessedCase` stores only what the caller supplied. A key that is absent is **unknown**; it is
+not zero, false, or neutral, and no default is substituted. A supplied key is one of:
+
+- `Assessment.exact(value)` — an assessed value. An exact `0` is a neutral *value*; it does not by
+  itself imply a neutral verdict.
+- `Assessment.constrained(IntegerRange(...))` or `Assessment.constrained(ValueSet(...))` — a
+  non-exact set of admissible values.
+- `Assessment.inapplicable("reason")` — the premise does not apply. An engine that requires it is
+  undetermined in a later milestone; 0.6 does not guess.
+
+A constraint must have at least one admissible value within the definition's domain. An empty
+`ValueSet`, an inverted `IntegerRange`, or a constraint that only allows values outside the domain is
+invalid input, not an undetermined assessment.
+
+## The assessment document
+
+`assessment_document_from_case` writes the versioned document; `load_assessment_document` reads it.
+The family identity is `format: "objective-morality-assessment"` and `version: "1"`. The schema is
+generated from the definitions by `build_assessment_schema`; `validate_assessment_document` runs the
+schema and then the runtime checks. The runtime validator is stricter in two documented places: it
+rejects an integral float such as `4.0` where an integer is required, and it checks domain/constraint
+intersections that JSON Schema draft-07 cannot express.
+
+## Complete example
+
+```python
+{% include_relative assets/examples/premise_contract.py %}
+```
+
+Run it from the project folder:
+
+```sh
+python3 premise_contract.py
+```
+
+Expect:
+
+{% include generated/premise-contract-output.md %}
+
+## Current limits
+
+- The engines still read `MoralContext`; this milestone does not execute a selected profile from an
+  `AssessedCase`.
+- There is no sufficiency computation, explanation, or adaptive premise acquisition yet.
+- The assessment document is a new, additive family. The complete-case input and result formats are
+  unchanged.
