@@ -138,6 +138,16 @@ def test_design_page_is_tracked_and_linked() -> None:
 	assert "design:" in ui
 
 
+def test_premise_contracts_guide_uses_the_example() -> None:
+	text = _read("premise-contracts.md")
+	assert "permalink: /design/premise-contracts/" in text
+	assert "assets/examples/premise_contract.py" in text
+	assert "generated/premise-contract-output.md" in text
+	assert "PREMISE_DEFINITIONS" in text
+	assert "Assessment" in text
+	assert "does not by" in text
+
+
 def test_todo_points_at_the_roadmap() -> None:
 	text = (ROOT / "TODO.md").read_text(encoding="utf-8")
 	assert "/roadmap/" in text

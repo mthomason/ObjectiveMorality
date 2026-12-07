@@ -13,9 +13,10 @@ memory measurements distinct:
 - net allocated blocks (``sys.getallocatedblocks`` after minus before).
 
 The standard library does not expose total allocation volume directly, so this
-tool does not claim to measure it. The synthetic conversion workloads are
-microbenchmarks of the planned assessment representation; they are labeled as
-synthetic and are not part of the engine.
+tool does not claim to measure it. The synthetic conversion workloads are a
+forward-looking microbenchmark of the planned assessment representation; they
+are labeled synthetic and are not part of the engine. The contract and
+assessment workloads measure the real 0.6 milestone 1 implementation.
 
 Run from a checkout::
 
@@ -43,19 +44,33 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
 from morals import (
+	AssessedCase,
+	Assessment,
 	BatchItem,
 	Consequences,
 	CooperativeOutcome,
+	DutyType,
+	ImpactSubject,
+	IntegerRange,
 	MoralContext,
 	MoralEngine,
 	MoralEngineRunner,
+	RelationshipType,
+	Virtue,
 	__version__,
+	assessment_document_from_case,
+	build_assessment_schema,
 	build_batch_document,
 	build_case_schema,
 	build_comparison_document,
 	build_sweep_document,
+	builtin_engine_contract,
+	builtin_engine_contracts,
+	compose_engine_contracts,
+	load_assessment_document,
 	load_bundled_case,
 	sweepable_leaf_paths,
+	validate_assessment_document,
 	validate_case,
 )
 from morals.data.catalog import PUBLIC_CASES
@@ -283,6 +298,27 @@ def _contexts() -> dict[str, MoralContext]:
 	return {name: load_bundled_case(name) for name in REPRESENTATIVE_CASES}
 
 
+def _partial_case() -> AssessedCase:
+	"""Build a representative partial assessment with collection values."""
+	return AssessedCase.from_entries(
+		"benchmark_partial",
+		{
+			"action_description": Assessment.exact("A benchmark action."),
+			"universalized_result.self_collapse": Assessment.exact(False),
+			"cooperative_outcome.societal_trust_change": Assessment.constrained(
+				IntegerRange(maximum=-1)
+			),
+			"trust_impact.relationships_affected": Assessment.exact(
+				(RelationshipType.FRIEND_FRIEND, RelationshipType.SPOUSE_SPOUSE)
+			),
+			"agent.virtues": Assessment.exact((Virtue.LOYALTY,)),
+			"duty_assessment.duties_upheld": Assessment.exact((DutyType.FIDELITY,)),
+			"duty_assessment.duties_violated": Assessment.inapplicable("No Rossian duty framing."),
+			"consequences.individual_impact": Assessment.exact({ImpactSubject.FRIEND: 2}),
+		},
+	)
+
+
 def _timings(repetitions: int) -> list[Timing]:
 	contexts = _contexts()
 	primary = contexts["trolley_switch"]
@@ -385,6 +421,15 @@ def _timings(repetitions: int) -> list[Timing]:
 		)
 	)
 
+	partial_case = _partial_case()
+	partial_document = assessment_document_from_case(partial_case)
+	complete_document = assessment_document_from_case(AssessedCase.from_context(primary))
+	all_contracts = builtin_engine_contracts()
+	shared_pair = (
+		builtin_engine_contract("utilitarian"),
+		builtin_engine_contract("aristotelian"),
+	)
+
 	timings.extend(
 		[
 			measure(
@@ -411,6 +456,66 @@ def _timings(repetitions: int) -> list[Timing]:
 				1,
 			),
 			measure(
+				"contract:compose_all_builtin",
+				lambda: compose_engine_contracts(all_contracts),
+				repetitions,
+				200,
+			),
+			measure(
+				"contract:compose_shared_pair",
+				lambda: compose_engine_contracts(shared_pair),
+				repetitions,
+				500,
+			),
+			measure(
+				"assessment:from_context",
+				lambda: AssessedCase.from_context(primary),
+				repetitions,
+				100,
+			),
+			measure(
+				"assessment:from_context_collection",
+				lambda: AssessedCase.from_context(contexts["tell_a_lie"]),
+				repetitions,
+				100,
+			),
+			measure(
+				"assessment:from_entries",
+				_partial_case,
+				repetitions,
+				200,
+			),
+			measure(
+				"assessment:to_document",
+				lambda: assessment_document_from_case(partial_case),
+				repetitions,
+				500,
+			),
+			measure(
+				"assessment:load_document",
+				lambda: load_assessment_document(partial_document),
+				repetitions,
+				100,
+			),
+			measure(
+				"assessment:validate_document",
+				lambda: validate_assessment_document(partial_document),
+				repetitions,
+				50,
+			),
+			measure(
+				"assessment:validate_complete_document",
+				lambda: validate_assessment_document(complete_document),
+				repetitions,
+				20,
+			),
+			measure(
+				"schema:build_assessment_schema",
+				build_assessment_schema,
+				repetitions,
+				50,
+			),
+			measure(
 				"synthetic:one_conversion_18_assessments",
 				_synthetic_one_conversion,
 				repetitions,
@@ -431,10 +536,20 @@ def _timings(repetitions: int) -> list[Timing]:
 
 def _memory() -> list[Memory]:
 	context = load_bundled_case("trolley_switch")
+	complete_document = assessment_document_from_case(AssessedCase.from_context(context))
 	return [
 		measure_memory(
 			"profile:one_full_run",
 			lambda: MoralEngineRunner().run_engines("trolley_switch", context),
+		),
+		measure_memory(
+			"assessment:from_context",
+			lambda: AssessedCase.from_context(context),
+		),
+		measure_memory("assessment:from_entries", _partial_case),
+		measure_memory(
+			"assessment:validate_complete_document",
+			lambda: validate_assessment_document(complete_document),
 		),
 		measure_memory(
 			"synthetic:one_conversion_18_assessments",
@@ -450,7 +565,7 @@ def _memory() -> list[Memory]:
 
 
 def _future_workloads() -> list[dict[str, str]]:
-	"""Name the architectural workloads this prerequisite cannot measure yet."""
+	"""Name the architectural workloads this baseline cannot measure yet."""
 	return [
 		{
 			"name": "premise_view_construction",
@@ -458,24 +573,19 @@ def _future_workloads() -> list[dict[str, str]]:
 			"reason": "Typed premise views arrive in 0.6 milestone 2.",
 		},
 		{
-			"name": "assessment_document_validation",
-			"status": "not_available",
-			"reason": "The assessment document arrives in 0.6 milestone 1.",
-		},
-		{
 			"name": "native_assessed_case_evaluation",
 			"status": "not_available",
 			"reason": "Native evaluation arrives in 0.6 milestone 3.",
 		},
 		{
-			"name": "requirement_discovery_and_composition",
-			"status": "not_available",
-			"reason": "Engine contracts arrive in 0.6 milestone 1.",
-		},
-		{
 			"name": "selected_profile_execution",
 			"status": "not_available",
 			"reason": "Selected profiles arrive in 0.6 milestone 3.",
+		},
+		{
+			"name": "partial_profile_execution",
+			"status": "not_available",
+			"reason": "Partial assessment documents reach the runner in 0.6 milestone 4.",
 		},
 	]
 

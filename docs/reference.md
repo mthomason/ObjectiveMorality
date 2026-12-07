@@ -683,6 +683,7 @@ deterministic descriptions of the implemented models.
 ## Extension points
 
 - **Read the approved 0.6 design:** [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}) describes engine-specific premise contracts, independent engine execution, and partial assessments. It is a design record for the next release, not a description of the current runtime.
+- **Use the 0.6 contract foundation:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the implemented definitions, engine contracts, assessed cases, and assessment document. The eight engines still evaluate `MoralContext` in this milestone.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.
 - **Add a verdict type:** subclass `PhilosophicalMoralValue`, implement `to_core()` and `moral_quality()`, and decide whether the new type needs a new consistency check.

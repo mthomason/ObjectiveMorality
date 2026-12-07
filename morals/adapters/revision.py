@@ -19,9 +19,12 @@ PACKAGE_DIR = Path(__file__).resolve().parents[1]
 # revision tracking, and the CLI are deliberately excluded: they cannot change
 # a verdict. tests/test_revision.py fails if a new philosophy module is missed.
 ENGINE_FILES = (
+	"adapters/assessment.py",
 	"adapters/serialization.py",
 	"philosophy/__init__.py",
+	"philosophy/assessment.py",
 	"philosophy/base.py",
+	"philosophy/contracts.py",
 	"philosophy/engine.py",
 	"philosophy/premises.py",
 	"philosophy/runner.py",

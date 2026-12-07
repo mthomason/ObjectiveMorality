@@ -767,6 +767,8 @@ for quotations, page numbers, and footnotes.
 
 The public probe scripts for [Engine experiments](/research/experiments/) are in
 `docs/assets/examples/` and are executed by `scripts.generate_docs` and `tests/test_examples.py`;
-see [Reproduce the experiments](/research/reproduce/). They ran against engine revision
-`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`. The first run's probe and
-raw transcript are also preserved in the private library under `analysis/engine-probes/`.
+see [Reproduce the experiments](/research/reproduce/). The historical run used engine revision
+`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`; the current source tree prints
+a different revision after the 0.6 contract and assessment modules, while the engine rules and
+verdicts are unchanged. The first run's probe and raw transcript are also preserved in the private
+library under `analysis/engine-probes/`.

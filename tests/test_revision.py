@@ -11,6 +11,7 @@ def test_engine_files_cover_every_philosophy_module() -> None:
 		path.relative_to(PACKAGE_DIR).as_posix()
 		for path in (PACKAGE_DIR / "philosophy").rglob("*.py")
 	}
+	expected.add("adapters/assessment.py")
 	expected.add("adapters/serialization.py")
 	assert set(ENGINE_FILES) == expected
 	assert len(ENGINE_FILES) == len(set(ENGINE_FILES))

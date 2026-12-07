@@ -61,19 +61,23 @@ supplies the facts and an expert owns the judgment.
 - The sufficiency analysis is research code in `docs/assets/examples/research_premises.py`, not a
   public API.
 
+**Milestone 1 update (2026-12-07).** The contract and assessment foundation is now public:
+`PREMISE_DEFINITIONS`, `EngineContract`, `compose_engine_contracts`, `AssessedCase`, `Assessment`,
+and the versioned assessment document with generated schema and validation. The eight engines still
+evaluate `MoralContext`; the runner does not yet execute a selected profile from an
+`AssessedCase`.
+
 ## What it lacks
 
 - **Engine selection in the runner.** The constructor accepts a custom dictionary, but the
   consistency checks read default engine names, so a strict subset raises `KeyError`. Selecting
   engines is a production change.
-- **Partial premises.** `MoralContext` requires every field; defaults fill the rest, so unknown
-  and neutral are indistinguishable.
-- **An engine-requirements manifest.** The dependencies are recoverable from the source (and the
-  research probe does so), but they are not a public, versioned contract.
+- **Native assessment execution.** Partial premises can now be represented without defaults, but
+  the runner still consumes `MoralContext`.
 - **A sufficiency report.** The engine does not say "this verdict is determined by these
   premises" or "this verdict is underdetermined."
-- **A refusal to invent.** A defaulted premise is still a value; the engine cannot tell that the
-  caller never assessed it.
+- **An agent-facing refusal path.** The contract layer distinguishes unknown from assessed, but the
+  current runner has no execution path that consumes that distinction.
 
 ## A minimal research protocol
 
@@ -85,6 +89,9 @@ The following is a sketch, not an API:
 - `next_question(engines, partial) -> leaf` — the highest-information unassessed leaf.
 - `evaluate(engines, partial) -> {verdicts, used_premises, unresolved}` — evaluation that records
   which premises were assessed and which were defaulted.
+
+The first item is now largely implemented by `compose_engine_contracts` and the engine contracts.
+The sufficiency and evaluation items remain future work.
 
 A future MCP tool could expose `requirements`, `sufficiency`, and `evaluate` as three tools, with
 a schema that marks each premise as assessed, defaulted, or unknown. That is a production change

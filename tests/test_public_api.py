@@ -14,24 +14,40 @@ def test_every_exported_name_exists() -> None:
 
 def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 	from morals import (
+		ASSESSMENT_FORMAT,
+		ASSESSMENT_SCHEMA_VERSION,
+		BUILTIN_ENGINE_CONTRACTS,
+		BUILTIN_PREMISE_DEFINITIONS,
+		AssessedCase,
+		Assessment,
 		AuditRecord,
 		AuthorizationEvidence,
+		EngineContract,
+		IntegerRange,
 		MoralContext,
 		MoralContextManager,
 		MoralEngine,
 		MoralEngineRunner,
 		MoralValue,
 		PhilosophicalMoralValue,
+		PremiseDefinition,
+		ProfileContract,
+		ValueSet,
+		assessment_document_from_case,
+		build_assessment_schema,
 		build_audit_record,
 		build_batch_document,
 		build_case_template,
 		build_comparison_document,
 		build_sweep_document,
 		compare_premises,
+		compose_engine_contracts,
 		context_from_json,
 		context_to_json,
+		load_assessment_document,
 		sweep_leaf_kind,
 		sweepable_leaf_paths,
+		validate_assessment_document,
 	)
 
 	assert MoralContext is not None
@@ -52,3 +68,29 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 	assert context_to_json is not None
 	assert sweep_leaf_kind is not None
 	assert sweepable_leaf_paths is not None
+	assert PremiseDefinition is not None
+	assert EngineContract is not None
+	assert ProfileContract is not None
+	assert AssessedCase is not None
+	assert Assessment is not None
+	assert IntegerRange is not None
+	assert ValueSet is not None
+	assert build_assessment_schema is not None
+	assert validate_assessment_document is not None
+	assert load_assessment_document is not None
+	assert assessment_document_from_case is not None
+	assert compose_engine_contracts is not None
+	assert ASSESSMENT_FORMAT == "objective-morality-assessment"
+	assert ASSESSMENT_SCHEMA_VERSION == "1"
+	assert len(BUILTIN_ENGINE_CONTRACTS) == 8
+	assert len(BUILTIN_PREMISE_DEFINITIONS) == 18
+
+
+def test_contract_and_assessment_surface_is_complete() -> None:
+	import morals
+
+	assert len(morals.BUILTIN_PREMISE_DEFINITIONS) == 18
+	assert len(morals.BUILTIN_ENGINE_CONTRACTS) == 8
+	assert len(morals.PREMISE_DEFINITIONS) == 18
+	assert morals.ASSESSMENT_FORMAT == "objective-morality-assessment"
+	assert morals.ASSESSMENT_SCHEMA_VERSION == "1"

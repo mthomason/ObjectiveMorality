@@ -11,7 +11,7 @@ From a checkout:
 ```sh
 python3 -m scripts.benchmark
 python3 -m scripts.benchmark --repeats 7 --json research/benchmarks/YYYY-MM-DD-pythonNNN.json
-python3 -m scripts.benchmark --compare research/benchmarks/2026-12-07-python313.json
+python3 -m scripts.benchmark --compare research/benchmarks/2026-12-07-python313-contract-core.json
 ```
 
 Use `./venv/bin/python` if that is the project virtual environment.
@@ -35,10 +35,15 @@ net snapshot difference "total allocations."
   measure the planned assessment representation, not a production code path.
 - **JSON:** serialization (`dumps`), deserialization (`loads`), the dataclass conversion from a
   loaded dictionary, and the full round trip are separate workloads.
+- **Contracts and assessments (0.6 milestone 1):** contract composition for the full profile and a
+  shared-premise pair; complete-case conversion; partial assessment construction with exact,
+  constrained, inapplicable, and collection-valued premises; document serialization, loading, and
+  validation; and assessment-schema generation. These are measurements of the real implementation,
+  not synthetic placeholders.
 
 The baseline also names the architectural workloads it cannot measure yet: typed premise views,
-assessment-document validation, native assessed-case evaluation, requirement composition, and
-selected-profile execution. They are added as those milestones land.
+native assessed-case evaluation, and selected or partial profile execution. They are added as those
+milestones land.
 
 ## Representative cases
 
@@ -46,12 +51,44 @@ The timing set includes `trolley_switch`, `trolley_fat_man`, `tell_a_lie`, `char
 `library_shift`, `mass_surveillance`, `pork_modern`, and `cook_warned`, plus all 14 public cases
 through `build_batch_document`. A single case is not a representative workload.
 
+## Milestone 1 observations
+
+The milestone 1 baselines add the real contract and assessment workloads. On the recorded machine:
+
+| Workload | CPython 3.13.9 | CPython 3.15.2 |
+| --- | ---: | ---: |
+| Compose all eight built-in contracts | 53.7 µs | 52.3 µs |
+| Compose the Utilitarian + Aristotelian shared pair | 14.3 µs | 14.0 µs |
+| Convert a complete `MoralContext` to `AssessedCase` | 24.0 µs | 23.0 µs |
+| Convert a collection-heavy complete case | 27.3 µs | 26.4 µs |
+| Build a partial case from entries | 25.5 µs | 24.6 µs |
+| Serialize an assessment document | 1.8 µs | 1.8 µs |
+| Load and validate an assessment document | 35.1 µs | 33.9 µs |
+| Validate a partial assessment document | 36.0 µs | 33.8 µs |
+| Validate a complete assessment document | 74.5 µs | 70.1 µs |
+| Build the assessment schema | 35.7 µs | 36.9 µs |
+
+Memory for the milestone 1 workloads (net retained / peak traced bytes):
+
+- complete-case conversion: 5.4 KB / 6.1 KB on 3.13; 5.6 KB / 6.3 KB on 3.15;
+- partial-case construction: 5.5 KB / 6.9 KB on 3.13; 5.9 KB / 7.3 KB on 3.15;
+- complete-document validation: 1.8 KB / 4.9 KB on 3.13; 2.0 KB / 5.1 KB on 3.15.
+
+The loader validates each entry once, and the internal schema is cached; the public schema builder
+returns a fresh document. Complete-document validation is about twice the v1 `validate_case` cost
+because it checks the richer domain and constraint rules. It is not in the engine's evaluation hot
+path in this milestone: the eight engines still evaluate `MoralContext`. The contract/assessment code
+is a foundation for the selected-profile runner, not a replacement for the current path yet. A later
+runner can use a lightweight complete-case source instead of a full `from_context` conversion.
+
 ## Baseline files
 
 | File | Interpreter | Environment |
 | --- | --- | --- |
-| `2026-12-07-python313.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; see the file for the exact build and platform |
-| `2026-12-07-python315.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; see the file for the exact build and platform |
+| `2026-12-07-python313.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; prerequisite baseline |
+| `2026-12-07-python315.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; prerequisite baseline |
+| `2026-12-07-python313-contract-core.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 1 baseline |
+| `2026-12-07-python315-contract-core.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 1 baseline |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded

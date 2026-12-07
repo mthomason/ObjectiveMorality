@@ -17,13 +17,15 @@ not what the philosophy should say.
 - **Philosophical significance** is **preliminary**: it has been through the workstream's AI
   critical review, which is not academic peer review.
 
-The probes ran against **Objective Morality 0.5.0**, engine revision
+The historical probes ran against **Objective Morality 0.5.0**, engine revision
 `46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292` (the SHA-256 over the
-engine source computed by `morals.adapters.revision.engine_revision`). The public probe scripts
-are in `docs/assets/examples/` and can be rerun against the release; see
-[Reproduce the experiments](/research/reproduce/). The original probe and its raw transcript are
-also preserved in the private research library for provenance. These are research probes, not
-regression fixtures.
+engine source computed by `morals.adapters.revision.engine_revision`). The current source tree
+prints a different revision because the 0.6 contract and assessment foundation adds modules to the
+hashed source; the engine rules and the verdicts observed on this page are unchanged. The public
+probe scripts are in `docs/assets/examples/` and print the revision of the source they actually
+run against; see [Reproduce the experiments](/research/reproduce/). The original probe and its raw
+transcript are also preserved in the private research library for provenance. These are research
+probes, not regression fixtures.
 
 ## Method
 

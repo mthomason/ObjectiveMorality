@@ -36,11 +36,13 @@ python3 docs/assets/examples/research_utilitarian.py
 python3 docs/assets/examples/research_engines.py
 ```
 
-Each script prints the package version and the engine source revision first. For this release
-they must be `0.5.0` and
-`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`. If the revision differs,
-the package is not the one these transcripts describe; reinstall 0.5.0 or compare against the
-release at that revision.
+Each script prints the package version and the engine source revision first. The published 0.5.0
+release prints `0.5.0` and
+`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`. The current source tree
+prints a different revision because the 0.6 contract and assessment foundation adds modules to the
+hashed source; the engine rules and verdicts are unchanged. Compare against the revision printed by
+the source you actually installed, not against a hard-coded release hash. The historical transcripts
+describe the 0.5.0 release.
 
 ## Rossian monotonicity and the uncertainty threshold
 
