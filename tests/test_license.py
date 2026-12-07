@@ -34,9 +34,22 @@ def test_license_is_mit() -> None:
 	assert "Copyright (c) 2025-2026 Michael Thomason" in text
 
 
-def test_unlicense_history_is_preserved() -> None:
-	text = (ROOT / "LICENSE-UNLICENSE").read_text(encoding="utf-8")
-	assert "This is free and unencumbered software released into the public domain." in text
+UNLICENSE_REVISION = "26b824a42cd8cf14f9b54a8595b701c71b0263f0"
+
+
+def test_license_unlicense_tree_file_is_gone() -> None:
+	assert not (ROOT / "LICENSE-UNLICENSE").exists()
+
+
+def test_unlicense_history_is_preserved_in_documentation() -> None:
+	page = (ROOT / "docs" / "license.md").read_text(encoding="utf-8")
+	assert UNLICENSE_REVISION in page
+	assert "Unlicense" in page
+	assert "public domain" in page
+	# The historical grant stays reachable at an immutable revision.
+	assert (
+		"https://github.com/mthomason/ObjectiveMorality/blob/" + UNLICENSE_REVISION + "/LICENSE"
+	) in page
 
 
 def test_every_python_file_has_the_mit_header() -> None:
@@ -49,12 +62,22 @@ def test_every_python_file_has_the_mit_header() -> None:
 	assert not missing, "Missing MIT header in: " + ", ".join(missing)
 
 
+PUBLIC_DOMAIN_CLAIMS = (
+	"spdx-license-identifier: unlicense",
+	"released into the public domain",
+	"dedicated to the public domain",
+	"licensed under the unlicense",
+)
+
+
 def test_current_python_files_do_not_claim_public_domain() -> None:
+	# A mention of the removed LICENSE-UNLICENSE filename is not a claim; the
+	# release checker legitimately looks for that file in built artifacts.
 	offenders: list[str] = []
 	for path in python_files():
 		if (ROOT / "tests") in path.parents:
 			continue
 		text = path.read_text(encoding="utf-8").lower()
-		if "public domain" in text or "unlicense" in text:
+		if any(claim in text for claim in PUBLIC_DOMAIN_CLAIMS):
 			offenders.append(str(path.relative_to(ROOT)))
 	assert not offenders, "Current code still claims public domain: " + ", ".join(offenders)

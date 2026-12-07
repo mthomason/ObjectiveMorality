@@ -1,0 +1,316 @@
+name: Release
+
+# Build and verify the distribution artifacts once. Attest them, create the
+# GitHub Release from an approved tag push, and publish the same artifacts to
+# PyPI and TestPyPI only through separately authorized jobs.
+#
+# Ordinary pull requests and branch pushes run the unprivileged build and
+# runtime checks and never receive publishing, repository-write, or OIDC
+# permissions. A manual TestPyPI dispatch is a real publication to TestPyPI;
+# it never creates a GitHub Release or a production PyPI release.
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_test:
+        description: "Publish the verified artifacts to TestPyPI (a real publication)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify distributions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history so the tag-ancestry check can see origin/main.
+          fetch-depth: 0
+
+      - name: Set up Python for build tooling
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install development and build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,build]"
+
+      - name: Run the test suite
+        run: python -m pytest
+
+      - name: Check generated docs
+        run: python -m scripts.generate_docs --check
+
+      - name: Validate the release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG_NAME#v}"
+          python -m scripts.check_release --version "$version"
+          git fetch --no-tags origin main
+          # The release tag must point at a commit already on main.
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Build the wheel and source distribution
+        run: python -m build
+
+      - name: Validate distribution metadata
+        run: python -m twine check dist/*
+
+      - name: Inspect the built artifacts
+        run: python -m scripts.check_release --check-dist dist/*.whl dist/*.tar.gz
+
+      - name: Generate release metadata
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta
+          (cd dist && sha256sum *.whl *.tar.gz) > release-meta/SHA256SUMS
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${TAG_NAME#v}"
+            python - "$version" <<'PY'
+          import sys
+          from pathlib import Path
+
+          heading = "## " + sys.argv[1]
+          lines = Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+          captured: list[str] = []
+          inside = False
+          for line in lines:
+              if line.startswith(heading):
+                  inside = True
+                  continue
+              if inside and line.startswith("## "):
+                  break
+              if inside:
+                  captured.append(line)
+          if not captured:
+              raise SystemExit(f"No changelog section for {sys.argv[1]}.")
+          Path("release-meta/release-notes.md").write_text(
+              "\n".join(captured).strip() + "\n", encoding="utf-8"
+          )
+          PY
+          else
+            echo "No release tag; no release notes generated." > release-meta/release-notes.md
+          fi
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+      - name: Upload release metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-meta
+          path: release-meta/*
+          if-no-files-found: error
+
+  runtime-check:
+    name: Install artifacts on Python ${{ matrix.python-version }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - name: Download the built distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install and exercise each format outside the repository
+        run: |
+          set -euo pipefail
+          for artifact in dist/*.whl dist/*.tar.gz; do
+            venv_dir="$(mktemp -d "$RUNNER_TEMP/om venv.XXXXXX")"
+            work_dir="$(mktemp -d "$RUNNER_TEMP/om work.XXXXXX")"
+            python -m venv "$venv_dir"
+            "$venv_dir/bin/python" -m pip install --quiet --upgrade pip
+            "$venv_dir/bin/python" -m pip install --quiet --no-deps "$PWD/$artifact"
+            "$venv_dir/bin/morals" --version
+            "$venv_dir/bin/python" -m morals --version
+            "$venv_dir/bin/morals" --help > /dev/null
+            for command in demo run validate schema replay engines cases new compare sweep batch; do
+              "$venv_dir/bin/morals" "$command" --help > /dev/null
+            done
+            "$venv_dir/bin/morals" validate --case trolley_switch > /dev/null
+            "$venv_dir/bin/morals" schema > /dev/null
+            "$venv_dir/bin/morals" engines > /dev/null
+            "$venv_dir/bin/morals" cases > /dev/null
+            "$venv_dir/bin/morals" new -o "$work_dir/new_case.json"
+            "$venv_dir/bin/morals" run --case trolley_switch > /dev/null
+            "$venv_dir/bin/morals" compare --case trolley_switch --case trolley_fat_man > /dev/null
+            "$venv_dir/bin/morals" sweep --case trolley_switch --premise consequences.net_utility --values 0,1 > /dev/null
+            "$venv_dir/bin/morals" batch --bundled > /dev/null
+            "$venv_dir/bin/python" -c "import sys; from morals import AuthorizationEvidence, AuthorizationStatus, MoralEngineRunner, build_audit_record, decide_release, load_bundled_case; case = load_bundled_case('report_authorized'); results = MoralEngineRunner().run_engines('report_authorized', case); evidence = AuthorizationEvidence(AuthorizationStatus.VERIFIED_AUTHORIZED, 'access-list', 'ext-1'); record = build_audit_record('REQ-1', '2026-01-01T00:00:00Z', case, results, evidence, decide_release(evidence)); record.to_json(sys.argv[1])" "$work_dir/report_audit.json"
+            "$venv_dir/bin/morals" replay "$work_dir/report_audit.json" > /dev/null
+            "$venv_dir/bin/python" -c "import morals; from morals import MoralEngineRunner, load_bundled_case; results = MoralEngineRunner().run_engines('trolley_switch', load_bundled_case('trolley_switch')); assert 'Kantian' in results; print(morals.__version__)"
+            ( cd "$work_dir" && "$venv_dir/bin/morals" demo > /dev/null )
+            rm -rf "$venv_dir" "$work_dir"
+          done
+
+  attest:
+    name: Attest the verified artifacts
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the built distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"
+
+  github-release:
+    name: Create the GitHub Release
+    needs: [build, runtime-check, attest]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download the verified artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Download the release metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-meta
+          path: release-meta
+
+      - name: Verify the downloaded checksums
+        run: (cd dist && sha256sum --check --strict ../release-meta/SHA256SUMS)
+
+      - name: Create the GitHub Release
+        uses: softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815 # v3.0.5
+        with:
+          body_path: release-meta/release-notes.md
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+            release-meta/SHA256SUMS
+          fail_on_unmatched_files: true
+
+  pypi-publish:
+    name: Publish to PyPI
+    needs: [build, runtime-check, attest, github-release]
+    # Production publication is disabled until the maintainer sets the
+    # repository variable PYPI_PUBLISH_ENABLED to "true" and configures the
+    # protected pypi environment. It also requires a successful GitHub Release.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PYPI_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/objective-morality
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Download the verified artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Download the release metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-meta
+          path: release-meta
+
+      - name: Verify the downloaded checksums
+        run: (cd dist && sha256sum --check --strict ../release-meta/SHA256SUMS)
+
+      - name: Publish the verified distributions
+        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist/
+
+  testpypi-publish:
+    name: Publish to TestPyPI
+    needs: [build, runtime-check, attest]
+    # TestPyPI is a real publication. It requires the manual input, its own
+    # protected environment, and the repository variable TESTPYPI_PUBLISH_ENABLED.
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_test && vars.TESTPYPI_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/objective-morality
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Download the verified artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Download the release metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-meta
+          path: release-meta
+
+      - name: Verify the downloaded checksums
+        run: (cd dist && sha256sum --check --strict ../release-meta/SHA256SUMS)
+
+      - name: Publish the verified distributions to TestPyPI
+        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist/
+          repository-url: https://test.pypi.org/legacy/

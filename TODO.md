@@ -15,20 +15,21 @@ checklist.
 - [x] Beginner guide with two browser-only worked cases
 - [x] Comprehensive project reference
 - [x] Curated public case selection; `suicide` stays out of public surfaces
-- [x] MIT license with the prior Unlicense preserved
+- [x] MIT license; the prior Unlicense grant preserved in Git history
 - [x] Packaging, tests, local lint/type checks, and CI tests
 - [x] Authorization guardrail, audit record, and replay
 - [x] One-shot CLI with case authoring (`new`) and comparison (`compare`)
 - [x] Deterministic sensitivity analysis (`sweep`) with a versioned contract
 - [x] Batch evaluation (`batch`) with a versioned contract
+- [x] Release engineering: changelog, versioning policy, build/verify workflow, release procedure
 
 ## Next
 
+- [ ] First formal publication of 0.5.0 (maintainer approval: tag, GitHub Release, PyPI)
 - [ ] Formal versioned JSON Schema for `MoralContext` and `AuditRecord`
 - [ ] Markdown export for a case report
 - [ ] Resolution or guidance engine
 - [ ] Divine Command, Existentialist, and Buddhist engines
-- [ ] PyPI release and changelog
 - [ ] MCP server or tool definition
 - [ ] Web playground
 - [ ] Probabilistic uncertainty modeling (deterministic `sweep` does not complete this)

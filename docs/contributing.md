@@ -65,7 +65,7 @@ Agents working on this repository must run the tests and the generated-doc check
 
 ## License of contributions
 
-By contributing, you agree that your contribution is licensed under the [MIT License](https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE). Earlier versions of the project were released into the public domain under the Unlicense; that history is preserved in [LICENSE-UNLICENSE](https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE-UNLICENSE). See the [license page]({{ '/license/' | relative_url }}) for the plain-language explanation.
+By contributing, you agree that your contribution is licensed under the [MIT License](https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE). Earlier revisions, through commit `26b824a`, were released into the public domain under the Unlicense; that grant is preserved in the [historical Unlicense text](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE). See the [license page]({{ '/license/' | relative_url }}) for the plain-language explanation.
 
 ## Related pages
 

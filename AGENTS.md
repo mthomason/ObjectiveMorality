@@ -36,7 +36,7 @@ When two versions are equally correct, choose the one a student can read aloud a
 4. **Do not change a verdict silently.** `tests/fixtures/bundled_verdicts_before.json` pins every bundled case. If a change intentionally alters a verdict, update the fixture in the same commit, add a test for the new behavior, and explain the reason in the pull request.
 5. **Public case selection is deliberate.** `morals/data/catalog.py` lists `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES`. The `suicide` case stays bundled for regression and the demo but is excluded from every public inventory, gallery, and the CLI's `cases` command. Never switch a public surface to a directory glob.
 6. **Every documented example runs.** Runnable examples live in `docs/assets/examples/`, are included by reference, are executed by `scripts.generate_docs`, and are tested. Inline fragments that are not complete are labeled as fragments. Do not add a runnable example outside that directory.
-7. **License history.** Current and future versions are MIT with a Michael Thomason copyright notice. `LICENSE-UNLICENSE` preserves the earlier public-domain grant. Keep both files and the SPDX MIT header on every Python file.
+7. **License history.** Current and future versions are MIT with a Michael Thomason copyright notice, and the current tree ships only `LICENSE`. Earlier revisions, through commit `26b824a`, were dedicated to the public domain under the Unlicense; that grant is preserved in Git at <https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE> and is not revoked. Keep the SPDX MIT header on every Python file and point license-history prose at that immutable commit, not at a tree file.
 8. **Lint locally, test in CI.** Run `python3 -m scripts.check` before opening a pull request. CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. There is **no lint in CI**.
 9. **Do not merge.** Agents push branches and open pull requests. The maintainer reviews and merges.
 
@@ -153,6 +153,15 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 - Commit in reviewable chunks. Imperative, scoped messages.
 - Commit generated files with the source change that caused them.
 - Push the branch and open a pull request. Do not merge.
+
+## Releasing
+
+The full procedure and the versioning policy live in `RELEASING.md`. What every contributor and agent must know:
+
+- Bump `pyproject.toml` and `morals/_version.py` together; they must agree. Tests assert the agreement rather than a literal value.
+- Record the change in `CHANGELOG.md`. A change that intentionally alters evaluation behavior for any valid case (not only the bundled fixtures) must say so, update `tests/fixtures/bundled_verdicts_before.json` when a bundled verdict changes, add a test, and carry an appropriate version increment.
+- During 0.x, intentional evaluation-behavior changes and additive or breaking contract changes are **MINOR** increments; corrections with no verdict change are **PATCH**. A philosophical correction does not by itself justify 1.0.
+- Agents never create tags, GitHub Releases, or publish to PyPI/TestPyPI. The maintainer authorizes releases after review.
 
 ## Definition of done
 

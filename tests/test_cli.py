@@ -16,13 +16,14 @@ from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
 	MoralEngineRunner,
+	__version__,
 	build_audit_record,
 	decide_release,
 	load_bundled_case,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.5.0"
+VERSION = __version__
 
 
 def _run(
