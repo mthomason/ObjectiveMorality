@@ -207,6 +207,7 @@ python3 -m scripts.replay_audit report_audit.json
 - [添加框架](https://om.everydayapps.com/zh/guides/add-a-framework/)——实现并注册一个新引擎。
 - [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
 - [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
+- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——开发里程碑和待发布的首次正式发布。
 - [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
 
 <a id="authorship"></a>
@@ -217,6 +218,6 @@ python3 -m scripts.replay_audit report_audit.json
 <a id="license"></a>
 ## 许可证
 
-当前和未来版本采用 [MIT 许可证](../LICENSE)。早期版本在 Unlicense 下发布到公有领域，并继续按那些条款提供；参见 [LICENSE-UNLICENSE](../LICENSE-UNLICENSE)。MIT 声明将 Michael Thomason 列为版权持有人。[许可证页面](https://om.everydayapps.com/zh/license/)用通俗语言解释了这段历史。
+当前和未来版本采用 [MIT 许可证](../LICENSE)。早期修订版本（截至提交 `26b824a`）在 Unlicense 下奉献给公有领域，并继续按那些条款提供；该奉献未被撤销。历史 Unlicense 文本保存在 Git 的 [提交 26b824a](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE) 中。MIT 声明将 Michael Thomason 列为版权持有人。[许可证页面](https://om.everydayapps.com/zh/license/)用通俗语言解释了这段历史。
 
 欢迎提交问题和拉取请求。

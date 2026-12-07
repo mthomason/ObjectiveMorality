@@ -1,0 +1,104 @@
+# Changelog
+
+All notable changes to Objective Morality are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
+pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
+
+**Publication status.** No release has been tagged, published as a GitHub Release, or
+published to PyPI or TestPyPI. The entries below **0.5.0** are development milestones
+reconstructed from the repository history; they were never tagged and never distributed
+through a package index. **0.5.0** is the intended first formal distribution release;
+publication is pending maintainer approval.
+
+## 0.5.0 — first formal release
+
+### Added
+
+- `morals sweep`: vary one scalar premise across a tested domain and report each verdict,
+  the observed transitions, and the stable runs, stating that stability is observed only
+  within the tested values. Adds `SWEEP_SCHEMA_VERSION` and `build_sweep_document`.
+- `morals batch`: evaluate a collection of cases and report descriptive verdict and core
+  distributions, unanimity counts, and core groupings, including tied pluralities without
+  choosing a winner. Adds `BATCH_SCHEMA_VERSION` and `build_batch_document`.
+- Both capabilities are available from the Python API and the command-line interface.
+- `CHANGELOG.md` and `RELEASING.md` (versioning policy and maintainer release procedure).
+- `.github/workflows/release.yml`, which builds and verifies the wheel and source
+  distribution once, installs the same artifacts on Python 3.9 and 3.13, attests build
+  provenance, and creates the GitHub Release as a draft before publishing it.
+- `.github/workflows/publish.yml`, a deferred publication workflow that verifies an existing
+  GitHub Release's assets and publishes them separately to PyPI or TestPyPI without
+  rebuilding or moving the tag.
+- `scripts/check_release.py`, which validates the release version and inspects the built
+  artifacts and their dependency metadata, and `scripts/select_unpublished.py`, which
+  selects only distributions the target index does not already have.
+- A `build` optional dependency extra (`build`, `twine`, `packaging`) for reproducing the
+  release build.
+
+### Changed
+
+- The current source tree ships only the MIT `LICENSE`; `pyproject.toml` declares
+  `license-files = ["LICENSE"]`, and the wheel and sdist carry unambiguous MIT metadata.
+  Earlier revisions, through commit
+  [`26b824a`](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE),
+  remain dedicated to the public domain under the Unlicense. That grant is preserved in Git
+  history and is not revoked.
+- The version tests compare `morals.__version__` with `pyproject.toml` instead of pinning a
+  literal, so a release bump touches only the two version declarations.
+
+### Unchanged
+
+- The engine rules, verdicts, bundled case contents, input format, result format, and audit
+  records.
+
+## 0.4.0 — development milestone, never tagged or published
+
+### Added
+
+- `morals new`: write a valid, editable case template or export a bundled case, with
+  overwrite protection.
+- `morals compare`: evaluate two cases and report premise differences, side-by-side
+  verdicts, verdict and core-value changes, and consistency notes. Adds
+  `COMPARISON_SCHEMA_VERSION`.
+
+### Fixed
+
+- JSON parsing reports an oversized integer literal as a clean error instead of a traceback.
+- Output-producing commands refuse to overwrite a case shipped with the package.
+
+## 0.3.0 — development milestone, never tagged or published
+
+### Added
+
+- A one-shot command-line interface with `demo`, `run`, `validate`, `schema`, `replay`,
+  `engines`, and `cases`.
+- The 15 bundled cases moved into the package at `morals/data/cases/`, so they ship with
+  the wheel and load without a checkout. `moral_data/` became a writable runtime directory.
+
+### Changed
+
+- Bare `morals` prints help instead of running the demo; use `morals demo` for the nine
+  demonstration cases. The console script changed from `morals.cli.demo:main` to
+  `morals.cli.main:main`.
+
+## 0.2.0 — development milestone, never tagged or published
+
+### Changed
+
+- The `morals` package was split into the `philosophy/`, `application/`, `adapters/`, and
+  `cli/` layers, with dependencies pointing inward.
+- `morals/_version.py` was added and the runtime version became importable as
+  `morals.__version__`.
+
+### Removed
+
+- `MoralContext.to_json` and `MoralContext.from_json` (breaking). Use `context_to_json` /
+  `context_from_json` for one file, or `MoralContextManager` for a data directory. The JSON
+  field names and file format were unchanged.
+
+## 0.1.0 — development milestone, never tagged or published
+
+### Added
+
+- The first `pyproject.toml`, SPDX MIT license metadata, the `morals/py.typed` marker, and
+  tab-enforced formatting and tooling.
+- The `morals` console script.

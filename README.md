@@ -201,6 +201,7 @@ Comparing these judgments lets students ask where independent traditions converg
 - [Add a framework](https://om.everydayapps.com/guides/add-a-framework/) — implement a new engine and register it.
 - [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.
 - [Roadmap](https://om.everydayapps.com/roadmap/) — what is done, what is next, and what the project will not do.
+- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the development milestones and the pending first release.
 - [Contributing](https://om.everydayapps.com/contributing/) — setup, standards, and how to add a case or engine.
 
 ## Authorship
@@ -209,6 +210,6 @@ The engine and the original documentation were written by hand, with love, by [M
 
 ## License
 
-Current and future versions are licensed under the [MIT License](LICENSE). Earlier versions were released into the public domain under the Unlicense and remain available under those terms; see [LICENSE-UNLICENSE](LICENSE-UNLICENSE). The MIT notice names Michael Thomason as the copyright holder. The [license page](https://om.everydayapps.com/license/) explains the history in plain language.
+Current and future versions are licensed under the [MIT License](LICENSE). Earlier revisions, through commit `26b824a`, were dedicated to the public domain under the Unlicense and remain available under those terms; that dedication is not revoked. The historical Unlicense text is preserved in Git at [commit 26b824a](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE). The MIT notice names Michael Thomason as the copyright holder. The [license page](https://om.everydayapps.com/license/) explains the history in plain language.
 
 Issues and pull requests are welcome.

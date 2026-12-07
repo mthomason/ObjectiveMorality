@@ -3,6 +3,7 @@
 
 """Packaging and tooling metadata checks."""
 
+import re
 from pathlib import Path
 
 import morals
@@ -10,12 +11,19 @@ import morals
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _declared_version() -> str:
+	text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+	match = re.search(r'^version = "([^"]+)"$', text, re.MULTILINE)
+	assert match is not None, "pyproject.toml has no version line"
+	return match.group(1)
+
+
 def test_project_metadata_is_declared() -> None:
 	text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 	assert 'name = "objective-morality"' in text
 	assert 'requires-python = ">=3.9"' in text
 	assert 'license = "MIT"' in text
-	assert 'license-files = ["LICENSE", "LICENSE-UNLICENSE"]' in text
+	assert 'license-files = ["LICENSE"]' in text
 	assert 'morals = "morals.cli.main:main"' in text
 
 
@@ -32,6 +40,4 @@ def test_py_typed_marker_exists() -> None:
 
 
 def test_version_is_exported_and_matches_pyproject() -> None:
-	assert morals.__version__ == "0.5.0"
-	pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-	assert f'version = "{morals.__version__}"' in pyproject
+	assert morals.__version__ == _declared_version()

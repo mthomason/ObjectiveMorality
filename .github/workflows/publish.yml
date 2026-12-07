@@ -1,0 +1,242 @@
+name: Publish
+
+# Explicitly publish an existing GitHub Release to PyPI or TestPyPI at any
+# later date. This workflow never rebuilds distributions and never moves or
+# recreates the tag. It downloads the release assets, verifies their build
+# provenance and checksums, and selects only files the target index does not
+# already have with the same digest.
+#
+# Run it from the release tag itself (Actions -> Publish -> Run workflow ->
+# "Use workflow from" the tag). The workflow rejects any other ref.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, for example v0.5.0"
+        required: true
+        type: string
+      index:
+        description: "Target package index"
+        required: true
+        type: choice
+        options:
+          - testpypi
+          - pypi
+        default: testpypi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.tag }}-${{ inputs.index }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the release assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      has_files: ${{ steps.select.outputs.has_files }}
+    steps:
+      - name: Validate the tag and dispatch ref
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "The tag must look like vMAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_REF}" != "refs/tags/${TAG}" ]]; then
+            echo "Run this workflow from the release tag ${TAG}, not ${GITHUB_REF}." >&2
+            echo "This keeps the protected environment and the tag in agreement." >&2
+            exit 1
+          fi
+
+      - name: Set up Python for verification
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Checkout the tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Confirm the tag is on main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Download the release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir release-assets \
+            --pattern '*.whl' \
+            --pattern '*.tar.gz' \
+            --pattern 'SHA256SUMS'
+
+      - name: Verify build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          source_digest="$(git rev-parse HEAD)"
+          for asset in release-assets/*.whl release-assets/*.tar.gz; do
+            gh attestation verify "$asset" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref "refs/tags/$TAG" \
+              --source-digest "$source_digest"
+          done
+
+      - name: Verify immutable-release attestations when enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          immutable="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isImmutable --jq '.isImmutable')"
+          if [[ "$immutable" == "true" ]]; then
+            gh release verify "$TAG" --repo "$GITHUB_REPOSITORY"
+            for asset in release-assets/*.whl release-assets/*.tar.gz; do
+              gh release verify-asset "$TAG" "$asset" --repo "$GITHUB_REPOSITORY"
+            done
+          else
+            echo "This release is not immutable; relying on build provenance."
+          fi
+
+      - name: Verify the release checksums
+        run: (cd release-assets && sha256sum --check --strict SHA256SUMS)
+
+      - name: Validate the distribution identity
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet "packaging>=23"
+          version="${TAG#v}"
+          python3 -m scripts.check_release --version "$version"
+          python3 -m scripts.check_release --check-dist release-assets/*.whl release-assets/*.tar.gz
+
+      - name: Select only the missing distributions
+        id: select
+        env:
+          INDEX: ${{ inputs.index }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          mkdir -p to-publish publish-meta
+          python3 -m scripts.select_unpublished \
+            --index "$INDEX" \
+            --project objective-morality \
+            --version "$version" \
+            --assets-dir release-assets \
+            --output-dir to-publish
+          if [ -n "$(find to-publish -type f -print -quit)" ]; then
+            (cd to-publish && sha256sum *) > publish-meta/SELECTED-SHA256SUMS
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the selected distributions
+        if: steps.select.outputs.has_files == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: to-publish
+          path: to-publish/*
+          if-no-files-found: error
+
+      - name: Upload the selected checksums
+        if: steps.select.outputs.has_files == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publish-meta
+          path: publish-meta/*
+          if-no-files-found: error
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: verify
+    if: inputs.index == 'testpypi' && vars.TESTPYPI_PUBLISH_ENABLED == 'true' && needs.verify.outputs.has_files == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/objective-morality
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Download the selected distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: to-publish
+          path: to-publish
+
+      - name: Download the selected checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: publish-meta
+          path: publish-meta
+
+      - name: Verify the selected checksums
+        run: (cd to-publish && sha256sum --check --strict ../publish-meta/SELECTED-SHA256SUMS)
+
+      - name: Publish the verified distributions to TestPyPI
+        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: to-publish/
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: verify
+    # Production publication is disabled until the maintainer sets the
+    # repository variable PYPI_PUBLISH_ENABLED to "true" and configures the
+    # protected pypi environment.
+    if: inputs.index == 'pypi' && vars.PYPI_PUBLISH_ENABLED == 'true' && needs.verify.outputs.has_files == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/objective-morality
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Download the selected distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: to-publish
+          path: to-publish
+
+      - name: Download the selected checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: publish-meta
+          path: publish-meta
+
+      - name: Verify the selected checksums
+        run: (cd to-publish && sha256sum --check --strict ../publish-meta/SELECTED-SHA256SUMS)
+
+      - name: Publish the verified distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: to-publish/

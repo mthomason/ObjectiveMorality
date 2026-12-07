@@ -52,9 +52,10 @@ def test_readme_states_authorship_and_license_history() -> None:
 	assert "written by hand" in README.lower()
 	assert "AI coding agents" in README
 	assert "MIT" in README
-	assert "LICENSE-UNLICENSE" in README
-	assert "Earlier versions" in README
+	assert "26b824a42cd8cf14f9b54a8595b701c71b0263f0" in README
+	assert "Earlier revisions" in README
 	assert "public domain" in README
+	assert "LICENSE-UNLICENSE" not in README
 
 
 def test_readme_has_badges() -> None:

@@ -9,7 +9,7 @@ description = "A deterministic, inspectable ethics engine for AI agents and phil
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-license-files = ["LICENSE", "LICENSE-UNLICENSE"]
+license-files = ["LICENSE"]
 authors = [{ name = "Michael Thomason" }]
 keywords = ["ethics", "philosophy", "ai", "guardrail", "audit", "moral-reasoning"]
 classifiers = [
@@ -27,7 +27,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "mypy>=1.8,<2", "ruff>=0.6", "jsonschema>=4", "types-jsonschema"]
+dev = ["pytest>=7", "mypy>=1.8,<2", "ruff>=0.6", "jsonschema>=4", "types-jsonschema", "pyyaml>=6", "types-PyYAML", "packaging>=23"]
+build = ["build>=1.2", "twine>=5", "packaging>=23"]
 
 [project.scripts]
 morals = "morals.cli.main:main"
@@ -37,6 +38,7 @@ Homepage = "https://om.everydayapps.com/"
 Repository = "https://github.com/mthomason/ObjectiveMorality"
 Documentation = "https://om.everydayapps.com/reference/"
 Issues = "https://github.com/mthomason/ObjectiveMorality/issues"
+Changelog = "https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 include = ["morals*"]
@@ -76,4 +78,10 @@ exclude = ["venv", "docs/_site"]
 
 [[tool.mypy.overrides]]
 module = ["pytest", "_pytest", "pytest.*", "_pytest.*"]
+follow_imports = "skip"
+
+# The installed packaging source uses syntax newer than the 3.9 target mypy is
+# configured with. Use its runtime behavior without analyzing its source.
+[[tool.mypy.overrides]]
+module = ["packaging", "packaging.*"]
 follow_imports = "skip"

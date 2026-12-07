@@ -1,0 +1,152 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Contract checks for the release workflow and its authorization conditions."""
+
+import re
+from pathlib import Path
+from typing import Any, cast
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW_PATH = ROOT / ".github" / "workflows" / "release.yml"
+
+
+def _workflow() -> dict[str, Any]:
+	return cast(dict[str, Any], yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8")))
+
+
+def _triggers(workflow: dict[str, Any]) -> dict[str, Any]:
+	# PyYAML resolves the bare key ``on`` to boolean True under YAML 1.1 rules.
+	if "on" in workflow:
+		return cast(dict[str, Any], workflow["on"])
+	untyped = cast(dict[Any, Any], workflow)
+	return cast(dict[str, Any], untyped[True])
+
+
+def _job(workflow: dict[str, Any], name: str) -> dict[str, Any]:
+	return cast(dict[str, Any], workflow["jobs"][name])
+
+
+def _step_names(job: dict[str, Any]) -> list[str]:
+	return [str(step.get("name")) for step in job["steps"]]
+
+
+def _pinned_actions(path: Path) -> list[str]:
+	references: list[str] = []
+	for line in path.read_text(encoding="utf-8").splitlines():
+		match = re.search(r"uses:\s*([^\s#]+)", line)
+		if match is None:
+			continue
+		reference = match.group(1)
+		if not reference.startswith("./"):
+			references.append(reference)
+	assert references
+	return references
+
+
+def test_the_workflow_is_valid_yaml_with_the_expected_jobs() -> None:
+	workflow = _workflow()
+	assert set(workflow["jobs"]) == {
+		"build",
+		"runtime-check",
+		"attest",
+		"github-release",
+	}
+
+
+def test_triggers_cover_tag_push_pull_requests_and_manual_dispatch() -> None:
+	triggers = _triggers(_workflow())
+	assert "pull_request" in triggers
+	assert "workflow_dispatch" in triggers
+	push = cast(dict[str, Any], triggers["push"])
+	assert push["branches"] == ["main"]
+	assert push["tags"] == ["v*"]
+
+
+def test_the_workflow_defaults_to_read_only_contents() -> None:
+	workflow = _workflow()
+	assert workflow["permissions"] == {"contents": "read"}
+
+
+def test_the_build_job_has_full_history_and_no_write_permissions() -> None:
+	build = _job(_workflow(), "build")
+	assert build["permissions"] == {"contents": "read"}
+	checkout = next(
+		step for step in build["steps"] if str(step.get("uses", "")).startswith("actions/checkout@")
+	)
+	assert checkout["with"]["fetch-depth"] == 0
+	assert any(
+		step.get("uses", "").startswith("actions/upload-artifact@") for step in build["steps"]
+	)
+
+
+def test_attestation_is_limited_to_tag_and_manual_release_builds() -> None:
+	condition = _job(_workflow(), "attest")["if"]
+	assert "startsWith(github.ref, 'refs/tags/v')" in condition
+	assert "workflow_dispatch" in condition
+	assert "pull_request" not in condition
+	permissions = _job(_workflow(), "attest")["permissions"]
+	assert permissions["id-token"] == "write"
+	assert permissions["attestations"] == "write"
+
+
+def test_the_github_release_requires_an_approved_tag_push() -> None:
+	job = _job(_workflow(), "github-release")
+	assert job["if"] == "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
+	assert job["permissions"] == {"actions": "read", "contents": "write"}
+	assert "id-token" not in job["permissions"]
+	assert "environment" not in job
+
+
+def test_the_github_release_is_created_as_a_draft_then_published() -> None:
+	job = _job(_workflow(), "github-release")
+	draft = next(
+		step
+		for step in job["steps"]
+		if str(step.get("uses", "")).startswith("softprops/action-gh-release@")
+	)
+	assert draft["with"]["draft"] is True
+	names = _step_names(job)
+	assert "Publish the GitHub Release" in names
+	publish = job["steps"][names.index("Publish the GitHub Release")]
+	assert "gh release edit" in publish["run"]
+	assert "--draft=false" in publish["run"]
+
+
+def test_the_release_workflow_does_not_publish_to_a_package_index() -> None:
+	text = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert "gh-action-pypi-publish" not in text
+	assert "PYPI_PUBLISH_ENABLED" not in text
+
+
+def test_runtime_checks_use_the_same_artifacts_on_python_39_and_313() -> None:
+	job = _job(_workflow(), "runtime-check")
+	assert job["needs"] == "build"
+	assert job["strategy"]["matrix"]["python-version"] == ["3.9", "3.13"]
+	assert any(
+		str(step.get("uses", "")).startswith("actions/download-artifact@") for step in job["steps"]
+	)
+
+
+def test_release_notes_and_checksums_are_generated_in_the_build_job() -> None:
+	build = _job(_workflow(), "build")
+	names = _step_names(build)
+	assert "Generate release metadata" in names
+	metadata_step = build["steps"][names.index("Generate release metadata")]
+	script = metadata_step["run"]
+	assert "SHA256SUMS" in script
+	assert "CHANGELOG.md" in script
+	assert "release-notes.md" in script
+
+
+def test_every_action_is_pinned_to_an_immutable_commit_sha() -> None:
+	for reference in _pinned_actions(WORKFLOW_PATH):
+		assert re.search(r"@[0-9a-f]{40}$", reference), reference
+		line = next(
+			line
+			for line in WORKFLOW_PATH.read_text(encoding="utf-8").splitlines()
+			if reference in line
+		)
+		assert "#" in line, f"missing version comment for {reference}"

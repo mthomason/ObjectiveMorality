@@ -207,6 +207,7 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Añadir un marco](https://om.everydayapps.com/es/guides/add-a-framework/) — implementa y registra un motor nuevo.
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — los hitos de desarrollo y la primera versión formal pendiente.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>
@@ -217,6 +218,6 @@ El motor y la documentación original fueron **escritos a mano, con cariño, por
 <a id="license"></a>
 ## Licencia
 
-Las versiones actuales y futuras están licenciadas bajo la [Licencia MIT](../LICENSE). Las versiones anteriores se publicaron en el dominio público bajo la Unlicense y siguen disponibles bajo esos términos; consulta [LICENSE-UNLICENSE](../LICENSE-UNLICENSE). El aviso MIT nombra a Michael Thomason como titular de los derechos de autor. La [página de licencia](https://om.everydayapps.com/es/license/) explica la historia en lenguaje sencillo.
+Las versiones actuales y futuras están licenciadas bajo la [Licencia MIT](../LICENSE). Las revisiones anteriores, hasta el commit `26b824a`, se dedicaron al dominio público bajo la Unlicense y siguen disponibles bajo esos términos; esa dedicación no se revoca. El texto histórico de la Unlicense se conserva en Git en el [commit 26b824a](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE). El aviso MIT nombra a Michael Thomason como titular de los derechos de autor. La [página de licencia](https://om.everydayapps.com/es/license/) explica la historia en lenguaje sencillo.
 
 Se agradecen los informes de problemas y las solicitudes de incorporación.

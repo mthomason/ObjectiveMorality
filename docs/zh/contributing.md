@@ -67,7 +67,7 @@ morals --help
 
 ## 贡献的许可证
 
-通过参与贡献，你同意你的贡献以 [MIT License](https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE) 授权。项目早期版本曾在 Unlicense 下发布到公有领域；那段历史保留在 [LICENSE-UNLICENSE](https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE-UNLICENSE) 中。平实的解释见[许可证页面]({{ '/zh/license/' | relative_url }})。
+通过参与贡献，你同意你的贡献以 [MIT License](https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE) 授权。项目早期修订版本（截至提交 `26b824a`）曾在 Unlicense 下发布到公有领域；该授权保留在 [历史 Unlicense 文本](https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE) 中。平实的解释见[许可证页面]({{ '/zh/license/' | relative_url }})。
 
 ## 相关页面
 

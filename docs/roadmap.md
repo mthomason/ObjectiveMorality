@@ -31,6 +31,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Curated case gallery | Public comparisons with inspectable premises; `suicide` stays out of public surfaces |
 | Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
 | Tests and CI | pytest, generated-doc checks, and Python 3.9/3.12/3.13 |
+| Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure; publication is pending approval |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and `scripts.replay_audit` |
 | Comprehensive reference | Every class, field, enum, engine rule, JSON field, script, and limitation |
 | Localized documentation | English, Simplified Chinese, and Spanish page mirrors with a shared language switcher |
@@ -53,9 +54,9 @@ These are the highest-value additions that are not implemented yet. Each entry s
 
 ### A PyPI release
 
-**What it would take:** a release workflow, a versioning policy, a changelog, and a trusted-publishing configuration.
+**Status:** the release workflow, versioning policy, changelog, and Trusted Publishing configuration are in place, including a separately dispatched workflow that publishes an existing verified GitHub Release. The first publication awaits maintainer approval; the package is not yet available on PyPI and its name is not reserved.
 
-**Why it matters:** `pip install objective-morality` is a lower-friction path than cloning the repository.
+**Why it matters:** once published and verified, `pip install objective-morality` would be a lower-friction path than cloning the repository.
 
 ### An MCP server or tool definition
 
