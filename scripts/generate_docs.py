@@ -47,6 +47,7 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("cli_sweep", "cli-sweep-output"),
 	("cli_batch", "cli-batch-output"),
 	("premise_contract", "premise-contract-output"),
+	("engine_premise_view", "engine-premise-view-output"),
 	("research_rossian", "research-rossian-output"),
 	("research_utilitarian", "research-utilitarian-output"),
 	("research_engines", "research-engines-output"),

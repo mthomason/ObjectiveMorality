@@ -40,10 +40,13 @@ net snapshot difference "total allocations."
   constrained, inapplicable, and collection-valued premises; document serialization, loading, and
   validation; and assessment-schema generation. These are measurements of the real implementation,
   not synthetic placeholders.
+- **Typed premise views (0.6 milestone 2):** for every engine, separate workloads for projecting the
+  typed view from a complete `MoralContext` and for running the decision rule against an already
+  prepared view. The existing `engine:` workloads now measure the complete-context compatibility
+  path, which is projection plus decision rule.
 
-The baseline also names the architectural workloads it cannot measure yet: typed premise views,
-native assessed-case evaluation, and selected or partial profile execution. They are added as those
-milestones land.
+The baseline also names the architectural workloads it cannot measure yet: native assessed-case
+evaluation and selected or partial profile execution. They are added as those milestones land.
 
 ## Representative cases
 
@@ -81,6 +84,39 @@ path in this milestone: the eight engines still evaluate `MoralContext`. The con
 is a foundation for the selected-profile runner, not a replacement for the current path yet. A later
 runner can use a lightweight complete-case source instead of a full `from_context` conversion.
 
+## Milestone 2 observations
+
+Milestone 2 moves each decision rule onto a typed, engine-specific premise view. The inherited
+`evaluate(action, context)` projects the bound leaves and calls the same rule, so the compatibility
+path now includes view construction. On the recorded machine:
+
+| Workload | CPython 3.13.9 | CPython 3.15.2 |
+| --- | ---: | ---: |
+| Full default profile, `trolley_switch` | 22.2 µs | 19.3 µs |
+| Full default profile, `charitable_donation` | 20.7 µs | 18.2 µs |
+| Project a Rawlsian view (1 integer) | 0.32 µs | 0.29 µs |
+| Run the Rawlsian rule on a prepared view | 0.05 µs | 0.04 µs |
+| Project a Rossian view (7 leaves, collection copy) | 1.95 µs | 1.83 µs |
+| Run the Rossian rule on a prepared view | 2.23 µs | 2.37 µs |
+| Project an Ethics-of-Care view (5 leaves) | 1.42 µs | 1.31 µs |
+| Run the Ethics-of-Care rule on a prepared view | 2.22 µs | 2.13 µs |
+
+The complete-context compatibility path is about 2.2–2.8× the milestone 1 profile time (9.6 µs on
+3.13 and 8.7 µs on 3.15 for `trolley_switch`). The cost is the per-engine typed projection: the
+rules themselves still execute in nanoseconds to a few microseconds. `run_engines` calls
+`evaluate` for each of the eight engines in this milestone, so shared leaves are validated and
+collection-valued leaves are copied once per engine that reads them.
+
+The milestone 3 runner should not assume that a single `AssessedCase.from_context` conversion fixes
+this. That conversion alone measures about 24 µs, already above the complete profile it would
+replace. One conversion rather than eight is necessary if conversion is used, but it is not
+sufficient to establish a performance improvement. Milestone 3 should investigate a lightweight
+complete-case source, per-evaluation reuse of validated and frozen shared premises, and cached
+profile composition.
+
+Memory for one full default run improved with the positional view construction and slots-based
+views: 3.1 KB net retained / 4.2 KB peak traced on 3.13 and 3.4 KB / 4.6 KB on 3.15.
+
 ## Baseline files
 
 | File | Interpreter | Environment |
@@ -89,6 +125,8 @@ runner can use a lightweight complete-case source instead of a full `from_contex
 | `2026-12-07-python315.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; prerequisite baseline |
 | `2026-12-07-python313-contract-core.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 1 baseline |
 | `2026-12-07-python315-contract-core.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 1 baseline |
+| `2026-12-07-python313-typed-premise-views.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; milestone 2 baseline |
+| `2026-12-07-python315-typed-premise-views.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 2 baseline |
 
 Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
 interpreter; do not treat a cross-machine difference as a regression without checking the recorded

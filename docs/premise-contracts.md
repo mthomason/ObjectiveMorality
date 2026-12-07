@@ -8,9 +8,10 @@ untranslated: true
 
 # Premise contracts and assessments
 
-This page documents the foundation added in the first 0.6 implementation milestone. The eight
-engines still evaluate a complete `MoralContext`; engine selection, partial-profile execution, and
-sufficiency analysis are later milestones. The APIs here are additive and do not change any verdict.
+This page documents the foundation added in the first two 0.6 implementation milestones. The eight
+engines implement typed `evaluate_case` rules; `evaluate` remains a complete-context compatibility
+path over the same rules. Engine selection, partial-profile execution, and sufficiency analysis are
+later milestones. The APIs here are additive and do not change any verdict.
 
 The design rationale is in [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}).
 
@@ -45,6 +46,36 @@ profile = compose_engine_contracts(
 for premise in profile.premises:
 	print(premise.definition.key, premise.required_by)
 ```
+
+## Typed engine premise views
+
+Each engine implements `evaluate_case(action, premises)` over a small frozen dataclass that names
+only the leaves that tradition reads. The contract binds every view field to a premise definition
+and declares `premise_type`; construction rejects a view whose fields are missing, extra, out of
+binding order, keyword-only, or annotated as a different value type. `contract.premise_from_context`
+reads only those leaves from a complete `MoralContext`, validates them, and freezes collections
+before building the view.
+
+Directly constructing a view is a trusted, low-level path: the frozen dataclass does not validate
+or deep-freeze, so a list or mapping passed directly stays mutable and aliased. Use
+`premise_from_context` whenever input must be validated and isolated.
+
+The inherited `evaluate(action, context)` is the complete-case compatibility path. It projects the
+same view and calls the same `evaluate_case`, so each engine has one authoritative decision rule.
+
+```python
+{% include_relative assets/examples/engine_premise_view.py %}
+```
+
+Run it from the project folder:
+
+```sh
+python3 engine_premise_view.py
+```
+
+Expect:
+
+{% include generated/engine-premise-view-output.md %}
 
 ## Assessments
 
@@ -93,7 +124,7 @@ Expect:
 
 ## Current limits
 
-- The engines still read `MoralContext`; this milestone does not execute a selected profile from an
+- The engines implement typed rules, but there is not yet a selected-profile runner over an
   `AssessedCase`.
 - There is no sufficiency computation, explanation, or adaptive premise acquisition yet.
 - The assessment document is a new, additive family. The complete-case input and result formats are

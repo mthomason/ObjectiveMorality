@@ -4,33 +4,37 @@
 
 """Ross's intuitionist engine."""
 
+from ..contracts import ROSSIAN_CONTRACT
 from ..engine import MoralEngine
-from ..premises import AgentType, DutyType, MoralContext, TimeHorizon
-from ..values import PhilosophicalMoralValue, RossianMoralValue
+from ..premise_views import RossianPremises
+from ..premises import AgentType, DutyType, TimeHorizon
+from ..values import RossianMoralValue
 
 
-class RossianEngine(MoralEngine):
-	def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue:
-		"""
-		Ross's intuitionist pluralism: Duties are prima facie obligations
-		that must be weighed against each other in specific contexts.
-		"""
+class RossianEngine(MoralEngine[RossianPremises, RossianMoralValue]):
+	"""Ross's intuitionist pluralism: duties are prima facie obligations
+	that must be weighed against each other in specific contexts.
+	"""
+
+	contract = ROSSIAN_CONTRACT
+
+	def evaluate_case(self, action: str, premises: RossianPremises) -> RossianMoralValue:
 		# Context-sensitive duty weights
-		duty_weights = self._calculate_contextual_weights(context)
+		duty_weights = self._calculate_contextual_weights(premises)
 
 		# Sum the stringency of upheld vs. violated duties
-		weight_upheld = sum(duty_weights[d] for d in context.duty_assessment.duties_upheld)
-		weight_violated = sum(duty_weights[d] for d in context.duty_assessment.duties_violated)
+		weight_upheld = sum(duty_weights[d] for d in premises.duties_upheld)
+		weight_violated = sum(duty_weights[d] for d in premises.duties_violated)
 
 		# Add margin for Ross's "moral uncertainty"
-		if abs(weight_upheld - weight_violated) < self._get_uncertainty_threshold(context):
+		if abs(weight_upheld - weight_violated) < self._get_uncertainty_threshold(premises):
 			return RossianMoralValue.CONFLICTING
 		elif weight_upheld > weight_violated:
 			return RossianMoralValue.PERMISSIBLE
 		else:
 			return RossianMoralValue.IMPERMISSIBLE
 
-	def _calculate_contextual_weights(self, context: MoralContext) -> dict[DutyType, int]:
+	def _calculate_contextual_weights(self, premises: RossianPremises) -> dict[DutyType, int]:
 		"""
 		Ross's duty weighting considers:
 		1. Basic stringency of duty types
@@ -46,11 +50,11 @@ class RossianEngine(MoralEngine):
 			DutyType.BENEFICENCE: 6,  # Helping others
 			DutyType.SELF_IMPROVEMENT: 5,  # Improving oneself
 		}
-		self._apply_contextual_modifiers(weights, context)
+		self._apply_contextual_modifiers(weights, premises)
 		return weights
 
 	def _apply_contextual_modifiers(
-		self, weights: dict[DutyType, int], context: MoralContext
+		self, weights: dict[DutyType, int], premises: RossianPremises
 	) -> None:
 		"""Apply Ross's contextual considerations to duty weights"""
 
@@ -60,36 +64,34 @@ class RossianEngine(MoralEngine):
 			TimeHorizon.SHORT: 0.8,  # Short-term consequences discounted
 			TimeHorizon.MEDIUM: 1.0,  # Standard weighting
 			TimeHorizon.LONG: 1.2,  # Long-term consequences emphasized
-		}[context.consequences.time_horizon]
+		}[premises.time_horizon]
 
 		for duty in weights:
 			weights[duty] = int(weights[duty] * time_modifier)
 
 		# Relationship-based modifiers (Ross emphasized special obligations)
-		if context.agent.agent_type in [AgentType.FRIEND, AgentType.FAMILY_MEMBER]:
+		if premises.agent_type in [AgentType.FRIEND, AgentType.FAMILY_MEMBER]:
 			weights[DutyType.FIDELITY] += 3  # Stronger fidelity to close relations
 			weights[DutyType.GRATITUDE] += 2  # Stronger gratitude to intimates
 
 		# Harm severity amplifies non-maleficence
-		if context.consequences.net_utility < -10:
+		if premises.net_utility < -10:
 			weights[DutyType.NON_MALEFICENCE] += 4
 
 		# Significant injustice amplifies justice duty
-		if context.cooperative_outcome.societal_trust_change < -5:
+		if premises.societal_trust_change < -5:
 			weights[DutyType.JUSTICE] += 3
 
-	def _get_uncertainty_threshold(self, context: MoralContext) -> int:
+	def _get_uncertainty_threshold(self, premises: RossianPremises) -> int:
 		"""
 		Ross acknowledged moral decisions often involve uncertain weighing
 		of competing duties. This threshold reflects that uncertainty.
 		"""
 		# More complex situations have higher uncertainty
-		complexity_factor = len(context.duty_assessment.duties_upheld) + len(
-			context.duty_assessment.duties_violated
-		)
+		complexity_factor = len(premises.duties_upheld) + len(premises.duties_violated)
 
 		# Conflicting relationships increase uncertainty
-		relationship_complexity = len(context.trust_impact.relationships_affected)
+		relationship_complexity = len(premises.relationships_affected)
 
 		return 2 + complexity_factor + relationship_complexity
 

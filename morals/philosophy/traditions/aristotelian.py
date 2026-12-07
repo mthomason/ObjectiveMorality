@@ -4,27 +4,32 @@
 
 """Aristotle's virtue-ethics engine."""
 
+from ..contracts import ARISTOTELIAN_CONTRACT
 from ..engine import MoralEngine
-from ..premises import MoralContext, TimeHorizon
-from ..values import AristotelianMoralValue, PhilosophicalMoralValue
+from ..premise_views import AristotelianPremises
+from ..premises import TimeHorizon, effective_utility
+from ..values import AristotelianMoralValue
 
 
-class AristotelianEngine(MoralEngine):
-	def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue:
-		"""
-		Action is virtuous if it aligns with flourishing life & stable character.
-		Uses consequences + trust + social stability as proxies.
-		"""
-		net_flourishing: int = context.consequences.net_flourishing
-		stable: bool = context.cooperative_outcome.stable
-		has_virtues: bool = len(context.agent.virtues) > 0
-		has_vices: bool = len(context.agent.vices) > 0
+class AristotelianEngine(MoralEngine[AristotelianPremises, AristotelianMoralValue]):
+	"""Action is virtuous if it aligns with flourishing life and stable character.
+
+	Uses consequences, social stability, and character evidence as proxies.
+	"""
+
+	contract = ARISTOTELIAN_CONTRACT
+
+	def evaluate_case(self, action: str, premises: AristotelianPremises) -> AristotelianMoralValue:
+		net_flourishing: int = premises.net_flourishing
+		stable: bool = premises.stable
+		has_virtues: bool = len(premises.virtues) > 0
+		has_vices: bool = len(premises.vices) > 0
 
 		# Long-term negative consequences might indicate vice even if short-term looks good
 		if (
-			context.consequences.net_flourishing > 0
-			and context.consequences.time_horizon == TimeHorizon.SHORT
-			and context.consequences.effective_utility() < 0
+			premises.net_flourishing > 0
+			and premises.time_horizon == TimeHorizon.SHORT
+			and effective_utility(premises.net_utility, premises.time_horizon) < 0
 		):
 			return AristotelianMoralValue.INCONTINENT  # Short-sighted action
 

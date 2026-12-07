@@ -4,19 +4,22 @@
 
 """The utilitarian engine."""
 
+from ..contracts import UTILITARIAN_CONTRACT
 from ..engine import MoralEngine
-from ..premises import MoralContext
-from ..values import PhilosophicalMoralValue, UtilitarianMoralValue
+from ..premise_views import UtilitarianPremises
+from ..premises import effective_utility
+from ..values import UtilitarianMoralValue
 
 
-class UtilitarianEngine(MoralEngine):
-	def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue:
-		"""
-		Action is right if net flourishing > 0
-		"""
-		net_value: int = context.consequences.effective_utility()
+class UtilitarianEngine(MoralEngine[UtilitarianPremises, UtilitarianMoralValue]):
+	"""Action is right if discounted net flourishing is positive."""
+
+	contract = UTILITARIAN_CONTRACT
+
+	def evaluate_case(self, action: str, premises: UtilitarianPremises) -> UtilitarianMoralValue:
+		net_value: int = effective_utility(premises.net_utility, premises.time_horizon)
 		if net_value == 0:
-			net_value = context.consequences.net_flourishing
+			net_value = premises.net_flourishing
 
 		if net_value > 0:
 			return UtilitarianMoralValue.PERMISSIBLE

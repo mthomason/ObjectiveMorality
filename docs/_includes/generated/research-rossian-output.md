@@ -1,6 +1,6 @@
 ```text
 Engine version: 0.5.0
-Engine revision: 27b414158c0d73c54d7fe4ca2737f66d4cc262682ae7ee027f530b74140dede3
+Engine revision: e000e6db1d32915758f688164e87c3a649d2a1243b9cd3ee113c7bf632e40b0a
 
 Monotonicity (core order IMPERMISSIBLE < CONFLICTING < PERMISSIBLE):
   MEDIUM/stranger: upheld-add 0, violated-add 0

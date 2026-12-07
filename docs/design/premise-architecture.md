@@ -1159,6 +1159,12 @@ imports only `premises.py` and `values.py`. Engine modules import `contracts.py`
 `registry.py` imports the engines; `runner.py` imports the registry, contracts, assessment, and
 consistency. No cycles.
 
+**Milestone 2 implementation note.** The eight canonical contracts remain in `contracts.py`, and the
+eight view dataclasses live together in `philosophy/premise_views.py`, rather than one file per
+tradition. This keeps the contract data layer importable by `engine.py` without a cycle and gives
+each engine one obvious place to find its view type. `contracts.py` now imports `premise_views.py`
+in addition to `premises.py` and `values.py`; `premise_views.py` imports only `premises.py`.
+
 The `morals/computation/` package is intentionally absent in 0.6. A generic sufficiency algorithm
 should not need to know who Kant or Rawls was, but there is no concrete algorithm yet. Creating an
 empty hierarchy would be speculative. The first 0.7 algorithm creates the package with a README, a
@@ -2115,6 +2121,36 @@ temporary second evaluation architecture.
 Milestones 1–2 introduce the contract and typed views without exposing partial input. Milestone 3
 introduces the single selected-profile core for complete cases. Milestone 4 extends that core with
 partial assessment; it does not add a second one. Milestones 5–7 expose and document the result.
+
+### 14.3.1 Milestone 2 differential check
+
+On 2026-12-07 the migrated rules were compared with the pre-migration implementation at commit
+`9967b17516e2f3d81df92099ce4a15687b1c0b06`, the milestone 1 base. The inputs were the generated
+grids in `tests/test_engine_premise_views.py`, rebuilt as legacy `MoralContext` documents and
+evaluated by the pinned legacy engines:
+
+| Engine | Comparisons |
+| --- | ---: |
+| Kantian | 4 |
+| Utilitarian | 45 |
+| Aristotelian | 216 |
+| Contractualist | 8 |
+| Rossian | 432 |
+| Nietzschean | 480 |
+| Ethics of Care | 324 |
+| Rawlsian | 4 |
+| **Total** | **1,513** |
+
+There were zero verdict-name discrepancies. The comparison imported the pinned package from a
+temporary directory; no legacy implementation is retained in the tree.
+
+### 14.3.2 Milestone 3 performance note
+
+`AssessedCase.from_context` measures about 24 µs, which already exceeds the milestone 1 complete
+profile time of about 9.6 µs. Converting once per run rather than eight times is necessary if the
+runner uses conversion, but it is not sufficient to establish a performance improvement. Milestone
+3 should investigate a lightweight complete-case source, per-evaluation reuse of validated and
+frozen shared premises, and cached profile composition before claiming a budget improvement.
 
 ### 14.4 Release acceptance
 
