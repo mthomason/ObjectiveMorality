@@ -24,6 +24,15 @@ become standard citations. Not inspected: the Greek, *Eudemian Ethics*, *Magna M
 (local HTML), cited by section. Engine behavior comes from the code, `docs/reference.md` lines
 239-254, and [Engine experiments](/research/experiments/).
 
+> **Library update (2026-12-07).** A PDF of Bartlett and Collins's translation (University of
+> Chicago Press) is now held. It prints Bekker numbers and its translation of the *Ethics* is
+> complete; the volume's Introduction and Interpretive Essay are not in the scan. A
+> public-domain Oxford Classical Text (Bywater, 1894) with Bekker margins and Ross's 1925
+> translation with bracketed Bekker references were also acquired; the scanned Ross volume is
+> licensing-unresolved because it includes later editorial matter. None was used in this audit,
+> whose line citations still refer to the Gutenberg text. See the
+> [bibliography](/research/bibliography/).
+
 ## 1. Literature-supported claims
 
 - *Eudaimonia* is the final, self-sufficient end (Book I, lines 1212-1240); the human good is

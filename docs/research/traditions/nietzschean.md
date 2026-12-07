@@ -24,6 +24,15 @@ and Political Philosophy" (rev. 5 Sep 2024). **Not inspected:** *Zarathustra*, *
 Science*, *Twilight of the Idols*, *Ecce Homo*, *The Will to Power*, and monographs; section 2
 rests on the SEP, not Leiter, Hunt, Swanton, or Hurka.
 
+> **Library update (2026-12-07).** The public-domain Zimmern and Kennedy/Samuel translations
+> remain the inspected sources. Public-domain German originals were acquired: *Jenseits von Gut
+> und Böse* (Naumann, 1900) and *Zur Genealogie der Moral*, 2nd ed. (Naumann, 1892). They allow
+> the translation of *Ressentiment*, *Rangordnung*, and related terms to be checked. Critical
+> editions (for example the Cambridge Horstmann/Norman *Beyond Good and Evil* and
+> Ansell-Pearson/Diethe *Genealogy*) and Leiter's *Nietzsche on Morality* remain purchase-only.
+> Open-access scholarship acquired in the expansion was not used in this audit. See the
+> [bibliography](/research/bibliography/).
+
 ## 1. Literature-supported claims
 
 **Master and slave morality.** BGE 260 (lines 5150–5237) distinguishes two types. The noble

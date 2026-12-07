@@ -95,6 +95,11 @@ has been through the AI critical review, which is not academic peer review.
 - **Methodology** — written. *Complete for this pass.*
 - **Limitations** — the prioritized register is written. *Complete for this pass.*
 - **Next steps** — prioritized source and tool requests. *Complete for this pass.*
+- **Library expansion (2026-12-07)** — a bounded acquisition pass added verified editions and
+  primary texts for the existing traditions, prospective traditions, and computational research,
+  plus the ETHICS archive and 37 new SEP orientation entries. The
+  [bibliography](/research/bibliography/) records each item's status, licensing, and what remains
+  purchase-only. *Complete for this pass; no engine finding changed.*
 
 ### Review status
 

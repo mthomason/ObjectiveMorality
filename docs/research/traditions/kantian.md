@@ -20,6 +20,14 @@ the *Metaphysics of Morals*, *Religion*, the *Lectures on Ethics*, a German text
 commentaries SEP cites. Those rest on SEP alone; this audit is not comprehensive.
 **Established** for the files; quotations **preliminary** as textual evidence.
 
+> **Library update (2026-12-07).** Two PDFs are now held: Pluhar's translation of the
+> *Critique of Practical Reason* (Hackett, 2002), whose marginal Akademie page numbers were
+> verified (AA V p. 20), and Bennett's 2017 revision of the *Groundwork*, which is not a
+> scholarly edition and has no Academy pagination. Public-domain Akademie-Ausgabe volumes IV
+> and V were also acquired as page scans; the *Groundwork* runs from AA IV 385 to 463 and the
+> second *Critique* from AA V 1 to 163. None was used in this audit, whose line citations still
+> refer to the Abbott Gutenberg texts. See the [bibliography](/research/bibliography/).
+
 ## 1. Literature-supported claims
 
 Kant's Formula of Universal Law (FUL) directs the agent to act only on a maxim that could

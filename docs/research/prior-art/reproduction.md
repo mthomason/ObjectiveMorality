@@ -72,13 +72,19 @@ but not built: `categorical_imperative_naive.thy` needs a custom three-theory em
 
 ## ETHICS
 
-Not reproduced. The dataset is distributed externally; we did not download it or train a model.
-The repository and both papers were read. A selective inspection of a licensed subset could test
-the construct-validity critique, but it would not make ETHICS a measure of ethical adequacy.
+Not reproduced as a benchmark. The archive is now acquired and verified
+(SHA-256 `40acbf1a…`), and its CSVs were parsed and inspected on 2026-12-07; no model was
+trained and no score was reproduced. The repository and both papers were read. The archive
+confirms the construct-validity critique's starting point: an item is a scenario plus a label,
+not a set of explicit premises. A selective hand-encoding could test how far the scenarios
+underdetermine a `MoralContext`, but it would not make ETHICS a measure of ethical adequacy.
+See [The ETHICS benchmark](/research/prior-art/ethics-benchmark/).
 
 ## What would change these statuses
 
-- Obtain the ETHICS dataset under its license, then hand-encode a subset as explicit premises.
+- Hand-encode a small ETHICS subset as explicit premises and report where the mapping is
+  underdetermined. The archive is acquired; the licensing question does not block private
+  research, but it does block redistribution.
 - For HERA Python, decide whether the CUDD build is worth the environment cost; the Prolog
   implementations already run.
 - Extend the Isabelle reproduction beyond `SDL.thy` (for example a LogiKEy DDL theory or the

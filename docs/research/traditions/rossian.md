@@ -130,3 +130,12 @@ passages, not to quote. **Established.**
 including Rawls 1971. The SEP entry was read from the local Markdown snapshot (rev. 2 March
 2022); the HTML snapshot was not diffed. FE, KT, and OJ references are second-hand (SEP).
 **Established** (scope).
+
+> **Library update (2026-12-07).** A complete 107-image microfilm scan of the 1930 *The Right
+> and the Good* — all seven chapters, both appendices, and the index — is now held. Its
+> licensing and provenance are **unresolved**: it is a Columbia University Libraries microfilm
+> master negative with a reproduction reservation, and the work's US status after URAA
+> restoration is not established while UK copyright runs to 2041. It was not used in this
+> audit; the 2002 partial scan remains the inspected source. *The Foundations of Ethics* (1939)
+> and the other Ross works remain purchase-only. See the
+> [bibliography](/research/bibliography/).
