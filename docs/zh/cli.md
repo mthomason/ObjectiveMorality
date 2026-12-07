@@ -9,7 +9,7 @@ permalink: /zh/guides/cli/
 
 # 使用命令行
 
-`morals` 命令用与 Python 库相同的八个引擎一次运行一个案例。它面向三类读者：想不写代码就得到判断的哲学学生、想要稳定 JSON 结果的开发者，以及需要发现输入格式并自查工作的 AI 智能体。
+`morals` 命令用与 Python 库相同的八个引擎一次运行一个案例。关于 0.6 的引导流程，请先阅读[从 0.6 开发版本开始]({{ '/zh/guides/getting-started/' | relative_url }})。它面向三类读者：想不写代码就得到判断的哲学学生、想要稳定 JSON 结果的开发者，以及需要发现输入格式并自查工作的 AI 智能体。
 
 它是确定性的、离线的。它从不调用模型，而不利的判断是结果，不是错误。
 
@@ -30,11 +30,11 @@ morals --help
 | `morals run INPUT` | 评估一个案例。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
 | `morals validate INPUT` | 仅验证输入，不进行评估。 |
 | `morals new [--case NAME]` | 写出有效、可编辑的案例模板，或导出捆绑的公开案例。 |
-| `morals compare INPUT INPUT` | 比较两个案例的前提和八个判断。 |
+| `morals compare INPUT INPUT` | 比较两个案例的前提和所选判断。 |
 | `morals sweep INPUT` | 在一个范围或一组值上改变一个标量前提。 |
 | `morals batch [INPUT ...]` | 评估多个案例并报告描述性聚合。 |
 | `morals schema` | 打印案例输入的 JSON Schema。 |
-| `morals replay FILE` | 重放并验证保存的审计记录。 |
+| `morals replay FILE [--allow-semantic-match]` | 重放审计记录；默认严格，可显式接受语义匹配。 |
 | `morals engines` | 列出八个引擎及其判断值。 |
 | `morals cases` | 列出公开的捆绑案例。 |
 
@@ -100,6 +100,8 @@ morals compare original.json modified.json -f markdown -o comparison.md
 
 列表按有序序列和重数比较。Rossian 和 Nietzschean 规则会计数条目。当前的 Ethics of Care 实现还会按列表顺序累加浮点关系权重后再取整，因此重新排列相同条目可能改变其判断。这是算法的已知数值限制，而不是有意的哲学属性；比较会保留顺序，以便如实报告引擎看到的差异。本版本不改变该算法。
 
+使用 `--engine` 时，两侧在同一已选画像下评估，JSON 的 `schema_version` 变为 `"2"`，并记录所选契约与每侧一致性范围。没有该选项时，版本 1 形状保持不变。
+
 比较报告的是观察到的差异，不是原因。当多个前提同时改变时，它不会把其中任何一个认定为某个判断改变的原因。
 
 ## 扫描一个前提
@@ -120,7 +122,7 @@ morals sweep --case trolley_switch --premise agent.agent_type --values STRANGER,
 
 **请谨慎理解“稳定”。** 稳定性仅在测试值范围内被观察到。未测试的值可能产生不同的判断。这些是实现模型在受控前提下的行为，不是概率、置信区间，也不是哲学确定性的主张。
 
-JSON 文档单独带版本（`schema_version` 为 `"1"`），记录基础案例、测试域、每个已评估点及其有效前提、转变、稳定段，以及引擎版本和源代码修订。
+JSON 文档单独带版本（`schema_version` 为 `"1"`），记录基础案例、测试域、每个已评估点及其有效前提、转变、稳定段，以及引擎版本和源代码修订。使用 `--engine` 时使用 `schema_version` `"2"`，并添加已选画像与一个一致性范围；显式扫描的前提始终会被评估。
 
 ## 批量评估
 
@@ -142,7 +144,22 @@ morals batch --case trolley_switch --case trolley_fat_man
 - 有多少案例是一致的（八个核心值相同），有多少不一致。
 - 对于每个案例，八个引擎如何按核心值分组，包括每一个并列的多数。报告不会选择赢家，也不会把某一组标为“一致”。
 
+使用 `--engine` 时，JSON 的 `schema_version` 变为 `"2"`，每个案例嵌入 profile-result 文档。分布与一致性只使用所选引擎。单引擎画像设置 `single_engine: true`、`cross_tradition_agreement_applicable: false` 和 `agreement_scope: "not_applicable_single_engine"`，并报告个体判断与核心值分布，但不报告一致性统计。未确定的所选引擎会单独记录，绝不当作 `NEUTRAL`。无效案例被隔离，不影响其他结果。没有 `--engine` 时版本 1 形状保持不变。
+
 一致是对这些案例的计数，不是正确性的度量，也不是统计频率。
+
+## 重放审计记录
+
+`morals replay FILE` 在记录的画像上重跑记录的前提，重新应用提供方的策略，并报告逐字段比较。默认严格匹配：判断、决策、画像、策略版本、包版本、引擎修订、引擎契约身份、修订元数据与前提契约版本都必须一致。
+
+```sh
+morals replay report_audit.json
+morals replay report_audit.json --allow-semantic-match
+```
+
+`--allow-semantic-match` 接受判断、决策、画像与策略一致但包、修订或契约元数据漂移的记录，打印警告并以 0 退出。语义不匹配或无效/不支持的记录在两种模式下都失败。记录的自定义实现、未注册引擎或实现身份不匹配属于不支持，绝不用规范实现替代。示例中保留的真实 v0.5.0 记录可用于迁移检查：严格重放因其源代码修订不同而退出 1，显式选项则接受语义匹配并警告。
+
+重放会严格验证记录的前提并要求完整的有效前提往返。语义匹配是可复现性，不是对记录的认证。
 
 ## 面向开发者
 

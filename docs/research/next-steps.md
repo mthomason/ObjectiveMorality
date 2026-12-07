@@ -185,10 +185,12 @@ directed relationship relation (care), and degrees of duty (Ross).
   checks read default engine names, so at the time of this analysis a one-engine runner raised
   `KeyError: 'Contractualist'`. Resolved in 0.6 milestone 3: `select`, `run_case`, and scoped
   checks now run a subset and record unavailable checks as skipped.
-- **Requirements manifest and partial-premise input.** A public, versioned declaration of the
-  leaves each engine reads, and an input type distinguishing assessed, defaulted, and unknown.
-- **Sufficiency layer.** A public function reporting which verdicts a partial premise set
-  determines and which leaves can still change them.
+- **Requirements manifest and partial-premise input.** Implemented in 0.6: premise definitions,
+  engine contracts, typed views, assessment documents, selected profiles, and determined or
+  undetermined decisions now distinguish supplied, constrained, inapplicable, and absent premises.
+- **Sufficiency layer (0.7).** A public function reporting which verdicts a partial premise set
+  determines and which leaves can still change them. The 0.6 readiness report is not a sufficiency
+  claim.
 
 ## Open questions
 

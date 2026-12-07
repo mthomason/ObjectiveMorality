@@ -21,7 +21,13 @@ from enum import Enum
 from pathlib import Path
 from typing import Final, Optional
 
-from morals import MoralValue, PhilosophicalMoralValue, load_bundled_case
+from morals import (
+	DEFAULT_ENGINE_REGISTRY,
+	MoralEngineRunner,
+	MoralValue,
+	PhilosophicalMoralValue,
+	load_bundled_case,
+)
 from morals.philosophy import premises
 from morals.philosophy.base import MoralEnumBase
 from scripts.case_catalog import PUBLIC_CASES
@@ -49,6 +55,9 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("premise_contract", "premise-contract-output"),
 	("engine_premise_view", "engine-premise-view-output"),
 	("profile_result", "profile-result-output"),
+	("getting_started", "getting-started-output"),
+	("research_adapters", "research-adapters-output"),
+	("audit_replay", "audit-replay-output"),
 	("research_rossian", "research-rossian-output"),
 	("research_utilitarian", "research-utilitarian-output"),
 	("research_engines", "research-engines-output"),
@@ -178,6 +187,39 @@ def render_labels_yaml() -> str:
 	return "\n".join(lines) + "\n"
 
 
+def render_engine_inventory() -> str:
+	"""Render the canonical engine registry and contract identities."""
+	lines = [
+		"| Engine | ID | Contract | Premises | Implementation | Canonical |",
+		"| --- | --- | --- | --- | --- | --- |",
+	]
+	for registration in DEFAULT_ENGINE_REGISTRY:
+		contract = registration.contract
+		lines.append(
+			f"| {contract.display_name} | `{contract.engine_id}` | `{contract.version}` | "
+			f"{len(contract.bindings)} | `{registration.implementation_id}` | "
+			f"{str(registration.canonical).lower()} |"
+		)
+	return "\n".join(lines) + "\n"
+
+
+def render_premise_inventory() -> str:
+	"""Render each selected-profile premise definition and its readers."""
+	lines = [
+		"| Premise | Type | Owner | Version | Semantics ID | Required by |",
+		"| --- | --- | --- | --- | --- | --- |",
+	]
+	for premise in MoralEngineRunner().profile.premises:
+		definition = premise.definition
+		value_kind = str(definition.value_type.signature()[0])
+		required_by = ", ".join(premise.required_by)
+		lines.append(
+			f"| `{definition.key}` | {value_kind} | {definition.owner} | "
+			f"`{definition.version}` | `{definition.semantics_id}` | {required_by} |"
+		)
+	return "\n".join(lines) + "\n"
+
+
 def render_case_inventory() -> str:
 	"""Render the curated public cases, never the private regression cases."""
 	lines = ["| Case | Premises | JSON |", "| --- | --- | --- |"]
@@ -268,6 +310,8 @@ def write_generated(check: bool) -> list[str]:
 	outputs[GENERATED_DIR / "value-table.zh.md"] = render_value_table("zh-CN")
 	outputs[GENERATED_DIR / "value-table.es.md"] = render_value_table("es-419")
 	outputs[GENERATED_DIR / "case-inventory.md"] = render_case_inventory()
+	outputs[GENERATED_DIR / "engine-inventory.md"] = render_engine_inventory()
+	outputs[GENERATED_DIR / "premise-inventory.md"] = render_premise_inventory()
 
 	example_outputs: dict[str, str] = {}
 	for script_stem, output_stem in EXAMPLES:

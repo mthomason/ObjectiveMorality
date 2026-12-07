@@ -34,6 +34,8 @@ def test_reference_covers_every_part() -> None:
 	assert "generated/enum-inventory.md" in text
 	assert "generated/value-table.md" in text
 	assert "generated/case-inventory.md" in text
+	assert "generated/engine-inventory.md" in text
+	assert "generated/premise-inventory.md" in text
 
 
 def test_cli_guide_uses_every_example() -> None:
@@ -80,9 +82,13 @@ def test_add_a_framework_guide_explains_registration() -> None:
 	assert "permalink: /guides/add-a-framework/" in text
 	assert "assets/examples/add_framework.py" in text
 	assert "generated/add-framework-output.md" in text
+	assert "PremiseDefinition" in text
+	assert "EngineContract" in text
+	assert "evaluate_case" in text
 	assert "register_engine" in text
-	assert "DutyType" in text
 	assert "__all__" in text
+	assert "revision_covered" in text
+	assert "DutyType" in text
 
 
 def test_guardrail_guide_uses_the_confidential_report_cases() -> None:
@@ -109,6 +115,48 @@ def test_roadmap_has_status_sections() -> None:
 	assert "## Later / research" in text
 	assert "## Non-goals" in text
 	assert "post-overhaul" in text.lower()
+	assert "0.7" in text
+	assert "0.8" in text
+	assert "sufficiency" in text.lower()
+
+
+def test_getting_started_guide_is_complete_and_executable() -> None:
+	text = _read("getting-started.md")
+	assert "permalink: /guides/getting-started/" in text
+	assert "0.6 development" in text.lower()
+	assert "published 0.5.0" in text.lower()
+	assert "objective-morality-assessment" in text
+	assert "universalized_result.self_collapse" in text
+	assert "cooperative_outcome.societal_trust_change" in text
+	assert "assets/examples/getting_started.py" in text
+	assert "assets/examples/research_adapters.py" in text
+	assert "assets/examples/audit_replay.py" in text
+	assert "generated/getting-started-output.md" in text
+	assert "generated/research-adapters-output.md" in text
+	assert "generated/audit-replay-output.md" in text
+	assert "Readiness" in text and "sufficiency" in text
+	assert "python3 -m venv .venv" in text
+	assert "morals run kantian.json --engine kantian --engine rawlsian" in text
+	assert "morals replay docs/assets/examples/report_audit_v0.5.0.json" in text
+	assert "record_audit" not in text
+
+
+def test_acceptance_checklist_covers_release_gates() -> None:
+	text = _read("0.6-acceptance.md")
+	assert "permalink: /design/0.6-acceptance/" in text
+	assert "untranslated: true" in text
+	for term in (
+		"python3 -m scripts.check",
+		"getting_started.py",
+		"research_adapters.py",
+		"add_framework.py",
+		"report_audit_v0.5.0.json",
+		"--allow-semantic-match",
+		"rawlsian_zero.json",
+		"python3 docs/assets/examples/getting_started.py",
+		"performance review",
+	):
+		assert term in text
 
 
 def test_contributing_and_license_pages() -> None:

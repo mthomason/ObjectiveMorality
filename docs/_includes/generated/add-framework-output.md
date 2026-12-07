@@ -1,3 +1,6 @@
 ```text
-Stoic: Indifferent (NEUTRAL)
+Stoic: Virtuous (GOOD)
+Implementation: __main__:StoicEngine
+Canonical: False
+Revision covered: False
 ```

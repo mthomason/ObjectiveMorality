@@ -9,6 +9,7 @@ en-US:
   primary_nav: Primary
   footer_nav: Footer
   cases: Cases
+  getting_started: Get started
   write_a_case: Write a case
   cli: CLI
   reference: Reference
@@ -40,6 +41,7 @@ zh-CN:
   primary_nav: 主导航
   footer_nav: 页脚
   cases: 案例
+  getting_started: 开始使用
   write_a_case: 编写案例
   cli: 命令行
   reference: 参考
@@ -71,6 +73,7 @@ es-419:
   primary_nav: Navegación principal
   footer_nav: Pie de página
   cases: Casos
+  getting_started: Empezar
   write_a_case: Escribe un caso
   cli: Línea de comandos
   reference: Referencia

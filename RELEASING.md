@@ -36,6 +36,7 @@ the reference for future releases and recovery.
 | PyPI / TestPyPI project | `objective-morality` 0.5.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
+| Next release | 0.6 documentation and acceptance are complete; 0.6.0 is not tagged or published |
 
 ## First-release record (completed 2026-12-07)
 
@@ -201,8 +202,9 @@ Automated verification is necessary but not sufficient to publish a release. For
 maintainer performs hands-on acceptance testing of the completed 0.6 architecture before
 publication: run the new CLI commands and documented examples, compose a profile, load a partial
 assessment document, replay an audit record, and read the updated documentation as a student would.
-Automated verification alone is not authorization to release 0.6.0. Record the result of that
-acceptance pass with the release decision.
+Automated verification alone is not authorization to release 0.6.0. Use the exact commands and
+expected outcomes in the [0.6 maintainer acceptance checklist](docs/0.6-acceptance.md), and record
+the result with the release decision.
 
 A dedicated performance review is also required before 0.6.0 acceptance and publication. It
 profiles cold construction, warm execution, consistency bookkeeping, validation, typed-view
@@ -216,9 +218,9 @@ Any remaining material regression must be explained and explicitly reviewed befo
 
 1. Confirm `main` is green and the intended source revision is approved. For 0.6.0, confirm the
    hands-on acceptance pass in **Release readiness gates** is complete.
-2. Confirm the `0.5.0` section in `CHANGELOG.md` is current. The release-engineering entries
-   are already folded into it; do not leave an `Unreleased` heading in the release commit.
-   Do not invent dates. Release notes are read from the section whose heading starts with
+2. Confirm the release version's section in `CHANGELOG.md` is current. Fold the relevant
+   `Unreleased` entries into that section and do not leave an `Unreleased` heading in the release
+   commit. Do not invent dates. Release notes are read from the section whose heading starts with
    `## X.Y.Z`.
 3. Confirm the same version in both places:
    - `pyproject.toml` → `version = "X.Y.Z"`
@@ -297,7 +299,9 @@ A tag push triggers `.github/workflows/release.yml`:
    `SHA256SUMS` and the changelog release notes, and uploads the artifacts. `contents: read`
    only.
 2. **runtime-check** — installs the same wheel and sdist on Python 3.11 and 3.15 in clean
-   environments and exercises all eleven subcommands.
+   environments, exercises all twelve subcommands, validates a minimal assessment, runs selected
+   engines, compares/sweeps/batches selected profiles, and checks strict versus historical semantic
+   audit replay.
 3. **attest** — creates SLSA build provenance for the verified artifacts. It does not run
    for pull requests.
 4. **github-release** — verifies the downloaded checksums, creates a **draft** release with

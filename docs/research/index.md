@@ -89,7 +89,8 @@ has been through the AI critical review, which is not academic peer review.
   `generate_docs` and tested. *Complete for this pass.*
 - **Premise sufficiency** — engine dependencies, minimal sufficient sets, the
   computational-versus-philosophical distinction, a public probe, bounded and unbounded Z3
-  cross-checks, and the runner's engine-subset limitation. *Complete for this pass.*
+  cross-checks, and the 0.6 representational layer. Sufficiency analysis itself remains 0.7
+  research. *Research pass complete; implementation status updated for 0.6.*
 - **Agents and MCP** — a research sketch of the acquisition workflow and the separation of
   responsibilities. *Complete for this pass.*
 - **Methodology** — written. *Complete for this pass.*
@@ -121,10 +122,10 @@ Most tradition audits end with open questions; the highest-value ones are:
   threshold and the Utilitarian fallback defects or design choices?
 - Which missing capabilities (maxims, distributions, causal structure, credences) are worth the
   representational cost, and in what order?
-- Should the runner support a strict engine subset, and how should its consistency checks degrade
-  when a default engine is absent? Milestone 3 answers the execution question with scoped checks
-  and recorded skip reasons; which cross-tradition comparisons remain philosophically meaningful
-  is still open.
+- Which cross-tradition comparisons remain philosophically meaningful for a selected engine
+  subset, now that 0.6 runs profiles with scoped checks and recorded skip reasons?
+- Which of the 0.7 sufficiency, relevance, and adaptive-acquisition questions can be answered
+  without changing the eight philosophical rules?
 
 ---
 

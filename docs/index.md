@@ -11,7 +11,7 @@ Imagine being asked to explain a consequential answer your company's AI gave som
 
 Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine.
 
-Install it from PyPI with `python3 -m pip install objective-morality`. The published 0.5.0 supports Python 3.9 or later; the next release requires Python 3.11 or later. The engine has no runtime dependencies.
+Install the published package from PyPI with `python3 -m pip install objective-morality`. The published 0.5.0 supports Python 3.9 or later; the 0.6 development tree requires Python 3.11 or later and is available from a checkout. The engine has no runtime dependencies.
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
@@ -23,6 +23,10 @@ Install it from PyPI with `python3 -m pip install objective-morality`. The publi
 </p>
 
 <div class="next-steps">
+  <a href="{{ '/guides/getting-started/' | relative_url }}">
+    <strong>Try the 0.6 workflow</strong>
+    <span>Inspect requirements, write a minimal assessment, select traditions, and see determined and undetermined decisions.</span>
+  </a>
   <a href="{{ '/write-a-case/' | relative_url }}">
     <strong>Make an ethics case</strong>
     <span>Start with two worked cases in your browser, then write and run your own.</span>

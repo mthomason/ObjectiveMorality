@@ -128,6 +128,26 @@ def test_runtime_checks_use_the_same_artifacts_on_the_minimum_and_current_python
 	assert any(
 		str(step.get("uses", "")).startswith("actions/download-artifact@") for step in job["steps"]
 	)
+	assert any(step.get("name") == "Download the historical audit fixture" for step in job["steps"])
+	build = _job(_workflow(), "build")
+	assert any(step.get("name") == "Upload historical audit fixture" for step in build["steps"])
+	runtime = next(
+		step
+		for step in job["steps"]
+		if step.get("name") == "Install and exercise each format outside the repository"
+	)
+	script = runtime["run"]
+	for command in (
+		"demo run validate schema replay engines requirements cases new compare sweep batch",
+		"requirements --engine rawlsian",
+		'validate "$work_dir/rawlsian.json" --engine rawlsian',
+		"compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian",
+		"sweep --case trolley_switch --premise consequences.net_utility --values 0,1 --engine utilitarian",
+		"batch --case trolley_switch --engine rawlsian",
+		"historical_audit.json",
+		"--allow-semantic-match",
+	):
+		assert command in script
 
 
 def test_release_notes_and_checksums_are_generated_in_the_build_job() -> None:

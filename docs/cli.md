@@ -7,7 +7,7 @@ permalink: /guides/cli/
 
 # Use the command line
 
-The `morals` command runs the same eight engines as the Python library, one case at a time. It is built for three readers: a philosophy student who wants a verdict without writing code, a developer who wants a stable JSON result, and an AI agent that needs to discover the input format and check its own work.
+The `morals` command runs the same eight engines as the Python library, one case at a time. For a guided 0.6 walkthrough, start with [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}). It is built for three readers: a philosophy student who wants a verdict without writing code, a developer who wants a stable JSON result, and an AI agent that needs to discover the input format and check its own work.
 
 It is deterministic and offline. It never calls a model, and an unfavorable verdict is a result, not an error.
 
@@ -28,11 +28,11 @@ The commands are:
 | `morals run INPUT` | Evaluate one complete case or assessment document. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
 | `morals validate INPUT` | Validate a complete case or assessment and report readiness. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
-| `morals compare INPUT INPUT` | Compare two cases' premises and eight verdicts. |
+| `morals compare INPUT INPUT` | Compare two cases' premises and verdicts. |
 | `morals sweep INPUT` | Vary one scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. |
-| `morals replay FILE` | Replay and verify a saved audit record. |
+| `morals replay FILE [--allow-semantic-match]` | Replay a saved audit record; strict by default, with an explicit semantic opt-in. |
 | `morals engines` | List canonical engines, IDs, contract versions, and premise counts. |
 | `morals requirements` | Show the selected profile's premise requirements and interpretations. |
 | `morals cases` | List the public bundled cases. |
@@ -206,6 +206,29 @@ The report lists each case with its status. An invalid or unreadable case is rec
 With `--engine`, the JSON `schema_version` becomes `"2"` and each case embeds a profile-result document. Distributions and agreement use only the selected engines. A one-engine profile sets `single_engine: true`, `cross_tradition_agreement_applicable: false`, and `agreement_scope: "not_applicable_single_engine"`; it reports individual verdict and core distributions but no unanimity or grouping statistics. An undetermined selected engine is recorded and counted separately, never as `NEUTRAL`. A malformed case is isolated to its own entry and does not discard other results. Without `--engine`, the version-1 eight-engine shape is unchanged.
 
 Agreement is a count over these cases, not a measure of correctness, and not a statistical frequency.
+
+## Replay audit records
+
+`morals replay FILE` re-runs the recorded premises under the recorded profile, re-applies the provider's
+policy, and reports field-level comparisons. Strict matching is the default: verdicts, decision,
+profile, policy version, package version, engine revision, engine contract identities, revision
+metadata, and premise-contract version must all agree.
+
+```sh
+morals replay report_audit.json
+morals replay report_audit.json --allow-semantic-match
+```
+
+`--allow-semantic-match` accepts matching verdicts, decision, profile, and policy with package,
+revision, or contract metadata drift, prints a warning, and exits 0. A semantic mismatch or an
+invalid/unsupported record fails in both modes. A recorded custom implementation, unregistered
+engine, or implementation identity mismatch is unsupported and is never replaced with canonical
+code. The historical v0.5.0 record shipped in `docs/assets/examples/` is a useful migration check:
+strict replay exits 1 because its source revision differs, while the opt-in accepts the semantic
+match with a warning.
+
+Replay validates recorded premises strictly and requires an exact complete-case round trip. A
+semantic match is reproducibility, not authentication of the record.
 
 ## For developers
 

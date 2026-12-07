@@ -208,7 +208,7 @@ print(manager.context_exists("library_shift"))
 
 ## 八种引擎 {#the-eight-engines}
 
-每个引擎都继承 `MoralEngine` 并实现 `evaluate(action: str, context: MoralContext) -> PhilosophicalMoralValue`。引擎注册表顺序是稳定的：Kantian、Utilitarian、Aristotelian、Contractualist、Rossian、Nietzschean、Ethics of Care、Rawlsian。
+每个引擎都继承 `MoralEngine`，在类型化前提视图上实现 `evaluate_case(action, premises) -> PhilosophicalMoralValue`；继承的 `evaluate(action, context)` 是完整上下文兼容路径。引擎注册表顺序是稳定的：Kantian、Utilitarian、Aristotelian、Contractualist、Rossian、Nietzschean、Ethics of Care、Rawlsian。
 
 ### Kantian（康德式） {#kantian}
 
@@ -343,6 +343,69 @@ print(manager.context_exists("library_shift"))
 
 **注意：** 这一实现用社会信任下降作为不正义的代理指标。这是有意为之的简化，当该代理指标对某个论证很重要时，参考文档应当明确指出它。
 
+## 0.6 前提、评估与选择 {#premise-contracts-and-selection}
+
+0.6 增加了类型化前提契约、评估文档、引擎选择、profile-result 文档、已选研究适配器与审计画像。详细 API 见[前提契约与评估]({{ '/design/premise-contracts/' | relative_url }})（英文）。
+
+### 引擎与前提清单
+
+以下表由 `DEFAULT_ENGINE_REGISTRY`、引擎契约和完整八引擎画像生成：
+
+{% include generated/engine-inventory.md %}
+
+{% include generated/premise-inventory.md %}
+
+### 定义、视图与契约
+
+18 个内置 `PremiseDefinition` 声明稳定键、值类型、域约束、所有者、版本与 `semantics_id`。
+`EngineContract` 声明引擎 ID、显示名、契约版本、判断类型、可选 `premise_type`，并把每个视图字段
+绑定到定义与解释。组合会去重共享前提，并拒绝类型、域、版本、所有者或 `semantics_id` 冲突。
+
+每个规范引擎在 `morals/philosophy/premise_views.py` 有一个冻结视图，只包含它读取的叶子。
+直接构造视图是受信任的低层路径，不验证也不深冻结；`contract.premise_from_context(context)`
+验证并冻结绑定叶子；`run_case` 读取已经验证并冻结的 `AssessedCase`。
+
+### 评估、确定与未确定
+
+`AssessedCase` 只保存提供的前提。缺失键表示未知，而不是零、false 或中性。条目可以是
+`Assessment.exact(value)`、`Assessment.constrained(IntegerRange(...))` 或
+`Assessment.constrained(ValueSet(...))`、`Assessment.inapplicable(reason)`。来源
+`AssessmentSource.SUPPLIED` / `CONVERTED` 会随文档保存。
+
+所选引擎读取的每个前提都是精确值时，判断才是**确定**的；受约束、不适用或缺失的前提产生
+**未确定**判断，并列出未解决键。未确定不是 `NEUTRAL`。`validate_assessment_for` 报告就绪，
+但就绪不等于逻辑充分；充分性属于 0.7 研究。
+
+### 选择与一致性范围
+
+`MoralEngineRunner(select=[...])` 接受稳定 ID 或精确显示名，按注册表顺序去重选择。自定义引擎
+只在单个 runner 上注册，不能复用规范身份。`run_case` 是唯一评估核心；`run_engines` 是完整案例
+兼容适配器。一致性检查声明所需引擎与前提；未满足时记录
+`engine_not_selected`、`engine_undetermined`、`premise_not_exact`、`premise_incompatible` 或
+`default_engines_not_selected` 的跳过原因。
+
+### 公共 API 增补
+
+包根新增 `PremiseDefinition`、`EngineContract`、`PremiseBinding`、`ProfileContract`、
+`compose_engine_contracts`、`AssessedCase`、`Assessment`、`IntegerRange`、`ValueSet`、
+`EngineDecision`、`ProfileResult`、`builtin_engine_contract` /
+`builtin_engine_contracts`、`PREMISE_DEFINITIONS`、`build_assessment_schema`、
+`load_assessment_document`、`validate_assessment_document`、`validate_assessment_for`、
+`assessment_document_from_case`、`build_profile_result_document`、`AuditProfile`、
+`AuditEngineIdentity`、`AUDIT_SELECTED_SCHEMA_VERSION` 以及各适配器的
+`*_SELECTION_SCHEMA_VERSION` 常量。
+
+### 已选适配器与审计
+
+`compare`、`sweep`、`batch` 的 Python API 接受 `engine_ids`，CLI 使用 `--engine`。显式选择写出
+`schema_version` `"2"`，记录引擎契约、实现身份、修订范围、认证状态与前提契约版本；未选择时保留
+版本 1 形状。单引擎批量的 `cross_tradition_agreement_applicable` 为 false，不报告平凡一致性。
+
+审计记录默认保持版本 1 形状；`build_audit_record(..., engine_ids=...)` 写出带 `profile` 的版本 2
+记录。重放使用记录的画像，缺失实现、自定义实现或实现身份不匹配属于不支持，绝不以规范实现替代；
+仅契约版本漂移可作为元数据漂移。`morals replay` 默认严格，`--allow-semantic-match` 接受语义匹配
+并警告。严格或语义匹配都不是记录认证。
+
 ## 运行器 {#the-runner}
 
 `MoralEngineRunner` 拥有一个引擎实例注册表。默认顺序就是上面的八种引擎。新的运行器会复制默认注册表，因此在一个运行器上注册自定义引擎不会影响另一个运行器或类默认值。
@@ -442,11 +505,11 @@ morals --version          # 0.5.0
 | `morals run INPUT` | 评估一个案例。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
 | `morals validate INPUT` | 仅验证输入，不进行评估。 |
 | `morals new [--case NAME]` | 写出有效、可编辑的案例模板，或导出捆绑的公开案例。 |
-| `morals compare INPUT INPUT` | 比较两个案例的前提和八个判断。 |
+| `morals compare INPUT INPUT` | 比较两个案例的前提和所选判断。 |
 | `morals sweep INPUT` | 在一个范围或一组值上改变一个标量前提。 |
 | `morals batch [INPUT ...]` | 评估多个案例并报告描述性聚合。 |
 | `morals schema` | 打印案例输入的 JSON Schema。 |
-| `morals replay FILE` | 重放并验证保存的审计记录。 |
+| `morals replay FILE [--allow-semantic-match]` | 重放审计记录；默认严格，可显式接受语义匹配。 |
 | `morals engines` | 列出八个引擎及其判断值。 |
 | `morals cases` | 列出公开的捆绑案例。 |
 
@@ -620,7 +683,7 @@ CI 在 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 pytest 和 `generate_
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。已发布的 0.5.0 支持 Python 3.9 及更高版本；下一个版本要求 Python 3.11 或更高版本。引擎没有运行时依赖。
+Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。已发布的 0.5.0 支持 Python 3.9 及更高版本，并且不包含 0.6 的评估、选择与适配器接口。0.6 开发树要求 Python 3.11 或更高版本，需从代码检出使用；0.6.0 尚未发布。引擎没有运行时依赖。
 
 ```sh
 python3 -m pip install objective-morality

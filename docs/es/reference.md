@@ -208,7 +208,7 @@ Cada veredicto filosófico se asigna a uno de tres valores centrales: `GOOD`, `B
 
 ## Los ocho motores {#the-eight-engines}
 
-Cada motor hereda de `MoralEngine` e implementa `evaluate(action: str, context: MoralContext) -> PhilosophicalMoralValue`. El orden del registro de motores es estable: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian.
+Cada motor hereda de `MoralEngine` e implementa `evaluate_case(action, premises) -> PhilosophicalMoralValue` sobre una vista tipada; `evaluate(action, context)` es la ruta compatible de contexto completo. El orden del registro de motores es estable: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian.
 
 ### Kantian (kantiano) {#kantian}
 
@@ -343,6 +343,80 @@ Entonces: activo + afirmador + desde la fuerza → `MASTER_GOOD`; reactivo + neg
 
 **Nota:** Esta implementación usa una caída de la confianza social como indicador indirecto de injusticia. Es una simplificación deliberada, y la referencia debe nombrarla cuando el indicador importe para un argumento.
 
+## 0.6: premisas, evaluaciones y selección {#premise-contracts-and-selection}
+
+0.6 añade contratos tipados de premisas, documentos de evaluación, selección de motores, documentos
+de resultado de perfil, adaptadores de investigación seleccionados y perfiles de auditoría. La API
+detallada está en [Contratos de premisas y evaluaciones]({{ '/design/premise-contracts/' | relative_url }}) (inglés).
+
+### Inventarios de motores y premisas
+
+Las tablas siguientes se generan desde `DEFAULT_ENGINE_REGISTRY`, los contratos y el perfil completo
+de ocho motores:
+
+{% include generated/engine-inventory.md %}
+
+{% include generated/premise-inventory.md %}
+
+### Definiciones, vistas y contratos
+
+Las 18 definiciones integradas declaran clave estable, tipo, restricción de dominio, propietario,
+versión y `semantics_id`. Un `EngineContract` declara ID, nombre, versión, tipo de veredicto, el
+`premise_type` opcional y un enlace por campo a su definición e interpretación. La composición
+deduplica premisas compartidas y rechaza conflictos de tipo, dominio, versión, propietario o
+`semantics_id`.
+
+Cada motor canónico tiene una vista congelada en `morals/philosophy/premise_views.py` con solo las
+hojas que lee. Construir una vista directamente es una ruta de confianza que no valida ni congela en
+profundidad; `contract.premise_from_context(context)` valida y congela; `run_case` lee un
+`AssessedCase` ya validado.
+
+### Evaluación, determinación e indeterminación
+
+`AssessedCase` guarda solo las premisas suministradas. Una clave ausente es desconocida, no cero,
+false ni neutral. Una entrada puede ser `Assessment.exact(value)`,
+`Assessment.constrained(IntegerRange(...))` o `Assessment.constrained(ValueSet(...))`, o
+`Assessment.inapplicable(reason)`. El origen `SUPPLIED` / `CONVERTED` sobrevive al documento.
+
+Un motor está **determinado** solo si todas las premisas que lee son exactas. Una premisa restringida,
+inaplicable o ausente produce una decisión **indeterminada** con las claves sin resolver.
+Indeterminado no es `NEUTRAL`. `validate_assessment_for` informa preparación, pero estar preparado no
+es suficiencia lógica; la suficiencia es investigación de 0.7.
+
+### Selección y alcance de consistencia
+
+`MoralEngineRunner(select=[...])` acepta IDs o nombres exactos, deduplica y devuelve el orden del
+registro. Un motor propio se registra en un solo ejecutor y no puede reutilizar una identidad
+canónica. `run_case` es el único núcleo de evaluación; `run_engines` es el adaptador de caso completo.
+Las comprobaciones declaran motores y premisas; si faltan, registran
+`engine_not_selected`, `engine_undetermined`, `premise_not_exact`, `premise_incompatible` o
+`default_engines_not_selected`.
+
+### Ampliaciones de la API pública
+
+La raíz del paquete añade `PremiseDefinition`, `EngineContract`, `PremiseBinding`, `ProfileContract`,
+`compose_engine_contracts`, `AssessedCase`, `Assessment`, `IntegerRange`, `ValueSet`,
+`EngineDecision`, `ProfileResult`, `builtin_engine_contract` / `builtin_engine_contracts`,
+`PREMISE_DEFINITIONS`, `build_assessment_schema`, `load_assessment_document`,
+`validate_assessment_document`, `validate_assessment_for`, `assessment_document_from_case`,
+`build_profile_result_document`, `AuditProfile`, `AuditEngineIdentity`,
+`AUDIT_SELECTED_SCHEMA_VERSION` y las constantes `*_SELECTION_SCHEMA_VERSION` de los adaptadores.
+
+### Adaptadores seleccionados y auditoría
+
+Las APIs de `compare`, `sweep` y `batch` aceptan `engine_ids`; la CLI usa `--engine`. Una selección
+explícita escribe `schema_version` `"2"` y registra contratos, identidades de implementación, alcance
+de revisión, autenticación y versión del contrato de premisas; sin selección se conserva la forma 1.
+Un lote de un solo motor marca `cross_tradition_agreement_applicable` como false y no informa una
+unanimidad trivial.
+
+Los registros de auditoría predeterminados conservan la forma 1;
+`build_audit_record(..., engine_ids=...)` escribe un registro versión 2 con `profile`. La repetición
+usa el perfil registrado; una implementación ausente, propia o con identidad distinta no se admite y
+nunca se sustituye por código canónico. Solo la deriva de versión de contrato es deriva de metadatos.
+`morals replay` es estricto por defecto; `--allow-semantic-match` acepta una coincidencia semántica
+con advertencia. Ninguna coincidencia autentica el registro.
+
 ## El ejecutor {#the-runner}
 
 `MoralEngineRunner` posee un registro de instancias de motores. El orden predeterminado es el de los ocho motores anteriores. Un nuevo ejecutor copia el registro predeterminado, así que registrar un motor personalizado en un ejecutor no afecta a otro ejecutor ni al valor predeterminado de la clase.
@@ -442,11 +516,11 @@ Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostraci
 | `morals run INPUT` | Evalúa un caso. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
 | `morals validate INPUT` | Valida las entradas sin evaluarlas. |
 | `morals new [--case NAME]` | Escribe una plantilla de caso válida y editable, o exporta un caso público incluido. |
-| `morals compare INPUT INPUT` | Compara las premisas y los ocho veredictos de dos casos. |
+| `morals compare INPUT INPUT` | Compara las premisas y los veredictos seleccionados de dos casos. |
 | `morals sweep INPUT` | Varía una premisa escalar en un rango o un conjunto de valores. |
 | `morals batch [INPUT ...]` | Evalúa muchos casos e informa agregados descriptivos. |
 | `morals schema` | Imprime el JSON Schema para una entrada de caso. |
-| `morals replay FILE` | Reproduce y verifica un registro de auditoría guardado. |
+| `morals replay FILE [--allow-semantic-match]` | Reproduce un registro guardado; estricto por defecto, con opción semántica explícita. |
 | `morals engines` | Lista los ocho motores y sus valores de veredicto. |
 | `morals cases` | Lista los casos públicos incluidos. |
 
@@ -620,7 +694,7 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). La versión publicada 0.5.0 es compatible con Python 3.9 y posteriores; la próxima versión requiere Python 3.11 o posterior. El motor no tiene dependencias en tiempo de ejecución.
+Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). La versión publicada 0.5.0 es compatible con Python 3.9 y posteriores y es anterior a las superficies 0.6 de evaluación, selección y adaptadores. El árbol de desarrollo 0.6 requiere Python 3.11 o posterior y se usa desde una copia; 0.6.0 no está publicado. El motor no tiene dependencias en tiempo de ejecución.
 
 ```sh
 python3 -m pip install objective-morality

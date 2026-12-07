@@ -9,7 +9,7 @@ permalink: /es/guides/cli/
 
 # Usar la línea de comandos
 
-El comando `morals` ejecuta los mismos ocho motores que la biblioteca de Python, un caso a la vez. Está pensado para tres lectores: un estudiante de filosofía que quiere un veredicto sin escribir código, un desarrollador que quiere un resultado JSON estable y un agente de IA que necesita descubrir el formato de entrada y comprobar su propio trabajo.
+El comando `morals` ejecuta los mismos ocho motores que la biblioteca de Python, un caso a la vez. Para el recorrido 0.6, empieza con [Empezar con la versión de desarrollo 0.6]({{ '/es/guides/getting-started/' | relative_url }}). Está pensado para tres lectores: un estudiante de filosofía que quiere un veredicto sin escribir código, un desarrollador que quiere un resultado JSON estable y un agente de IA que necesita descubrir el formato de entrada y comprobar su propio trabajo.
 
 Es determinista y sin conexión. Nunca llama a un modelo, y un veredicto desfavorable es un resultado, no un error.
 
@@ -30,11 +30,11 @@ Los comandos son:
 | `morals run INPUT` | Evalúa un caso. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
 | `morals validate INPUT` | Valida las entradas sin evaluarlas. |
 | `morals new [--case NAME]` | Escribe una plantilla de caso válida y editable, o exporta un caso público incluido. |
-| `morals compare INPUT INPUT` | Compara las premisas y los ocho veredictos de dos casos. |
+| `morals compare INPUT INPUT` | Compara las premisas y los veredictos seleccionados de dos casos. |
 | `morals sweep INPUT` | Varía una premisa escalar en un rango o un conjunto de valores. |
 | `morals batch [INPUT ...]` | Evalúa muchos casos e informa agregados descriptivos. |
 | `morals schema` | Imprime el JSON Schema para una entrada de caso. |
-| `morals replay FILE` | Reproduce y verifica un registro de auditoría guardado. |
+| `morals replay FILE [--allow-semantic-match]` | Reproduce un registro guardado; estricto por defecto, con opción semántica explícita. |
 | `morals engines` | Lista los ocho motores y sus valores de veredicto. |
 | `morals cases` | Lista los casos públicos incluidos. |
 
@@ -100,6 +100,8 @@ El informe contiene:
 
 Las listas se comparan como secuencias ordenadas con multiplicidad. Es deliberado: las reglas rossianas y nietzscheanas cuentan entradas, y Ethics of Care suma pesos de relación en punto flotante en el orden de la lista antes de truncar el total, así que reordenar entradas idénticas puede cambiar un veredicto.
 
+Con `--engine`, ambos lados se evalúan bajo el mismo perfil seleccionado y el `schema_version` del JSON pasa a `"2"`, registrando los contratos seleccionados y el alcance de consistencia de cada lado. Sin esa opción, la forma de la versión 1 no cambia.
+
 La comparación informa diferencias observadas, no causas. Cuando cambian varias premisas a la vez, no identifica ninguna de ellas como la causa de un veredicto cambiado.
 
 ## Varía una premisa
@@ -120,7 +122,7 @@ El informe separa el veredicto propio de cada tradición de su valor central GOO
 
 **Lee «estable» con cuidado.** La estabilidad se observa solo en los valores probados. Un valor no probado puede producir un veredicto distinto. Son el comportamiento de los modelos implementados bajo premisas controladas, no una probabilidad, un intervalo de confianza ni una afirmación de certeza filosófica.
 
-El documento JSON tiene su propia versión (`schema_version` `"1"`) y registra el caso base, el dominio probado, cada punto evaluado con sus premisas efectivas, las transiciones, las rachas estables, y la versión y revisión del código fuente del motor.
+El documento JSON tiene su propia versión (`schema_version` `"1"`) y registra el caso base, el dominio probado, cada punto evaluado con sus premisas efectivas, las transiciones, las rachas estables, y la versión y revisión del código fuente del motor. Con `--engine` usa `schema_version` `"2"` y añade el perfil seleccionado y un alcance de consistencia; la premisa barrida explícita siempre se evalúa.
 
 ## Evaluación por lotes
 
@@ -142,7 +144,22 @@ El informe enumera cada caso con su estado. Un caso inválido o ilegible se regi
 - Cuántos casos fueron unánimes (los ocho valores centrales iguales) y cuántos no.
 - Para cada caso, cómo se agruparon los ocho motores por valor central, incluidas todas las pluralidades empatadas. El informe no elige un ganador ni etiqueta un grupo como «acuerdo».
 
+Con `--engine`, el `schema_version` del JSON pasa a `"2"` y cada caso incorpora un documento de resultado de perfil. Las distribuciones y la concordancia usan solo los motores seleccionados. Un perfil de un solo motor establece `single_engine: true`, `cross_tradition_agreement_applicable: false` y `agreement_scope: "not_applicable_single_engine"`, y conserva las distribuciones individuales de veredictos y valores centrales pero no informa estadísticas de unanimidad. Un motor seleccionado indeterminado se registra por separado y nunca se cuenta como `NEUTRAL`. Un caso inválido se aísla y no descarta los demás. Sin `--engine`, la forma de la versión 1 no cambia.
+
 El acuerdo es un recuento de estos casos, no una medida de corrección, y no una frecuencia estadística.
+
+## Repetir registros de auditoría
+
+`morals replay FILE` vuelve a ejecutar las premisas registradas con el perfil registrado, vuelve a aplicar la política del proveedor e informa comparaciones campo por campo. La coincidencia estricta es la predeterminada: veredictos, decisión, perfil, versión de política, versión del paquete, revisión del motor, identidades de contrato, metadatos de revisión y versión del contrato de premisas deben coincidir.
+
+```sh
+morals replay report_audit.json
+morals replay report_audit.json --allow-semantic-match
+```
+
+`--allow-semantic-match` acepta veredictos, decisión, perfil y política coincidentes con deriva de metadatos, imprime una advertencia y sale con 0. Una discrepancia semántica o un registro inválido o no admitido falla en ambos modos. Una implementación propia registrada, un motor no registrado o una identidad de implementación distinta no se admiten y nunca se sustituyen por código canónico. El registro histórico real de v0.5.0 incluido en los ejemplos sirve para comprobar la migración: la repetición estricta sale con 1 porque su revisión difiere, mientras que la opción explícita acepta la coincidencia semántica con una advertencia.
+
+La repetición valida estrictamente las premisas registradas y exige una ida y vuelta exacta del caso completo. Una coincidencia semántica es reproducibilidad, no autenticación del registro.
 
 ## Para desarrolladores
 

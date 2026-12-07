@@ -3,91 +3,122 @@ layout: landing
 lang: zh-CN
 locale: zh_CN
 title: "添加框架"
-description: "实现一个新的道德引擎，为它提供判断类型，并在运行器上注册它。"
+description: "使用前提定义、前提视图、引擎契约、判断类型、注册与评估案例构建类型化引擎。"
 permalink: /zh/guides/add-a-framework/
 ---
 
 # 添加框架
 
-一个引擎是一个只做一件事的小类：读取 `MoralContext` 并返回一个判断。判断是一个 `PhilosophicalMoralValue` 子类，它知道如何把自己映射到共享的 `GOOD`/`BAD`/`NEUTRAL` 核心，并解释自己的标签。
+引擎读取一个小型、类型化的前提视图并返回判断。前提契约是公开的：它列出引擎读取的每个叶子、
+验证值的定义，以及引擎对其含义的解释。
 
-## 契约
+本指南扩展哲学模型，不要求读者理解运行器内部。完整示例使用开发树中的 0.6 API。
 
-引擎继承 `MoralEngine` 并实现：
+## 组成部分
 
-```python
-def evaluate(self, action: str, context: MoralContext) -> PhilosophicalMoralValue: ...
-```
-
-判断类型继承 `PhilosophicalMoralValue` 并实现：
-
-```python
-def to_core(self) -> MoralValue: ...
-
-
-def moral_quality(self) -> str: ...
-```
-
-运行器存储 `value_obj`（你的枚举成员）、`value_str`（它的显示标签）、`quality`（你的解释）和 `core`（共享值）。除此之外没有别的要求。
+1. **判断类型**继承 `PhilosophicalMoralValue`，把每个成员映射到共享的
+   `GOOD`/`BAD`/`NEUTRAL`。
+2. **前提定义**是引擎读取叶子的稳定 `PremiseDefinition`。当键、类型、域、所有者与
+   `semantics_id` 一致时复用内置定义；含义不同时定义新的前提。
+3. **类型化前提视图**是一个冻结 dataclass，只包含引擎读取的叶子。
+4. **引擎契约**把每个视图字段绑定到定义，并声明视图与判断类型。
+5. **引擎**在视图上实现 `evaluate_case(action, premises)`。
 
 ## 完整示例
 
-下面的示例定义了一个 Stoic（斯多葛式）判断类型和一个 Stoic 引擎，在一个运行器上注册该引擎，并打印它的判断。它不修改包的注册表。
+斯多葛示例复用共享的 `consequences.net_flourishing`，并添加一个自定义布尔前提
+`custom.stoic_control`。没有内置定义能表达“结果是否在行动者控制之内”，所以需要新的前提。
 
 ```python
 {% include generated/examples/add_framework.py.txt %}
 ```
 
-从项目文件夹运行它：
+运行：
 
 ```sh
-python3 add_framework.py
+python3 docs/assets/examples/add_framework.py
 ```
 
 预期：
 
 {% include generated/add-framework-output.md %}
 
-该案例返回 `INDIFFERENT`，因为行动的净繁荣为零且合作稳定。Stoic 引擎把这视为行动者控制之外的事情。不同的规则会返回不同的标签；要点在于引擎明确说明它读取哪些前提。
+引擎在类上声明契约。只在当前 runner 上注册，不修改包注册表：
 
-## 把引擎加入包
+```python
+runner = MoralEngineRunner()
+runner.register_engine("Stoic", StoicEngine())
+runner.select(["stoic"])
+```
 
-要让引擎成为默认的“八加”注册表的一部分：
+`run_case` 通过类型化视图评估 `AssessedCase`。示例同时提供共享前提与自定义前提的精确值；
+缺少自定义前提时，引擎会是未确定，而不是凭空产生值。
 
-1. **实现它**，放在 `morals/philosophy/traditions/` 下以该传统命名的新文件中。
-2. **添加判断类型**，加入 `morals/philosophy/values.py` 及其 `__all__`。
-3. **重新导出引擎类**，从 `morals/philosophy/traditions/__init__.py`、`morals/philosophy/__init__.py` 和包根 `morals/__init__.py` 导出。
-4. **注册它**，在 `MoralEngineRunner.engines` 中用稳定的名称。该名称是 JSON、文档和下游代码使用的公共键；以后不要重命名它。
-5. **加入修订清单**，在 `morals/adapters/revision.py` 中。若缺少哲学模块，`tests/test_revision.py` 会失败。
-6. **添加测试**，覆盖引擎可能返回的每个判断、一个检验每个分支的案例，以及一个确认默认注册表顺序仍符合预期的测试。
-7. **更新文档**：引擎表、参考规则、枚举清单以及任何生成的数据。
-8. **重新生成**，运行 `python3 -m scripts.generate_docs`，并运行 `python3 -m scripts.check`。
+## 共享前提与不同定义
 
-对于一次性实验，`runner.register_engine("Stoic", StoicEngine())` 就足够了。注册是按运行器进行的；它不会修改类默认值，因此测试和其他调用者不受影响。
+当键、版本、值类型、域约束、所有者与 `semantics_id` 一致时，定义是兼容的。只有在引擎使用相同
+代理含义时才复用 `PREMISE_NET_FLOURISHING`。若含义、类型、域或所有者不同，请定义不同的键与
+`semantics_id`；组合会拒绝不兼容的内置前提重定义。
 
-## 不要随意添加义务
+构造或验证评估时必须提供自定义定义：
 
-`DutyType` 是有意封闭的。它的七个成员是 W. D. Ross 的 prima facie duties（初始义务），而 Rossian 权重恰好假定这些义务。在没有匹配权重、测试和文档的情况下添加成员，会静默改变 Rossian 模型。如果你的引擎需要一种新的义务，请给你的引擎自己的字段或判断词汇，而不是扩展 `DutyType`。
+```python
+case = AssessedCase.from_entries(
+	"returned_wallet",
+	{...},
+	[PREMISE_NET_FLOURISHING, CONTROL],
+)
+```
 
-`RelationshipType` 和 `ImpactSubject` 更开放，但它们会进入 Ethics of Care（关怀伦理）规则。没有权重的新关系会回退到 0.5。添加一个关系时，要同时添加权重、测试和参考条目。
+## 实现身份
+
+自定义引擎只在单个 runner 上注册，在 profile-result 文档中 `canonical: false`。实现 ID 标识
+类（脚本中通常是 `__main__:StoicEngine`）。包源代码修订只覆盖内置引擎文件，因此该引擎的
+`revision_covered: false`。复现需要提供指定的实现与自定义定义；修订号不是认证签名。
+
+## 加入软件包
+
+要把引擎加入规范包：
+
+1. 在 `morals/philosophy/contracts.py` 添加新前提定义。
+2. 在 `morals/philosophy/premise_views.py` 添加类型化视图。
+3. 在 `morals/philosophy/values.py` 添加判断类型。
+4. 在 `morals/philosophy/contracts.py` 定义 `EngineContract`。
+5. 在 `morals/philosophy/traditions/` 实现引擎并声明契约。
+6. 通过 traditions 包、`morals/philosophy/__init__.py` 和包根导出。
+7. 在 `DEFAULT_ENGINE_REGISTRY` 添加带稳定实现 ID 的 `EngineRegistration`。
+8. 在 `morals/adapters/revision.py` 的 `ENGINE_FILES` 添加模块。
+9. 为每个判断、契约/视图一致性、注册表顺序、选择与生成文档添加测试。
+10. 运行 `python3 -m scripts.generate_docs` 与 `python3 -m scripts.check`。
+
+引擎 ID 与显示名会成为公开身份，发布后不要重命名。
+
+## 不要随意扩展义务
+
+`DutyType` 是封闭的：七个成员是罗斯的表面义务，罗尔斯权重依赖它们。引擎需要其他义务时，给它
+自己的前提与字段，而不是扩展 `DutyType`。
+
+`RelationshipType` 与 `ImpactSubject` 服务于关怀伦理规则。新增关系没有权重时会回退到 0.5；
+请有意添加权重、测试与参考条目。
 
 ## 一致性检查
 
-运行器默认记录四种张力。新引擎不需要检查，但如果它提出的主张应当与另一个模型比较，请在 `_perform_consistency_checks` 中添加检查。让检查保持信息性：日志是给人类的提示，不是错误。
+规范一致性检查位于 `morals/philosophy/consistency.py`，并声明所需的引擎与前提。自定义引擎
+不必有检查；若它需要与其他模型比较，在那里添加检查，并保持信息性而非错误。
 
 ## 检查清单
 
-- [ ] 引擎返回一个 `PhilosophicalMoralValue`，而不是字符串。
+- [ ] 引擎返回声明的判断类型，而非字符串或 `None`。
 - [ ] `to_core()` 把每个成员映射到 `GOOD`、`BAD` 或 `NEUTRAL`。
-- [ ] `moral_quality()` 用引擎自己的词汇解释标签。
-- [ ] 引擎只读取它记录在案的字段。
-- [ ] 注册表名称稳定且唯一。
-- [ ] 测试覆盖每个返回值以及注册表顺序。
-- [ ] 参考文档、生成的清单和文档都已更新。
+- [ ] 视图只包含文档化叶子，并与契约绑定一致。
+- [ ] 仅在含义真正共享时复用定义。
+- [ ] 构造与验证评估时提供自定义定义。
+- [ ] 注册与选择有测试。
+- [ ] 如实说明实现身份与修订覆盖范围。
 - [ ] `python3 -m scripts.check` 通过。
 
 ## 相关页面
 
-- [项目参考]({{ '/zh/reference/' | relative_url }})——运行器、结果形状以及每条现有规则。
-- [添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})——输入侧。
-- [参与贡献]({{ '/zh/contributing/' | relative_url }})——环境设置和标准。
+- [前提契约与评估]({{ '/design/premise-contracts/' | relative_url }})（英文）
+- [从 0.6 开发版本开始]({{ '/zh/guides/getting-started/' | relative_url }})
+- [项目参考]({{ '/zh/reference/' | relative_url }})
