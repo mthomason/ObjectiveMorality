@@ -616,6 +616,85 @@ def test_a_view_cannot_declare_extra_or_missing_fields() -> None:
 		)
 
 
+def test_custom_contract_annotations_must_match_the_bound_definitions() -> None:
+	from dataclasses import dataclass
+
+	from morals import EngineContract, PremiseBinding, premise_definition
+
+	@dataclass(frozen=True)
+	class WrongAnnotationPremises:
+		net_utility: bool
+
+	with pytest.raises(ValueError, match="annotated"):
+		EngineContract(
+			engine_id="custom",
+			display_name="Custom",
+			version="1",
+			verdict_type=UtilitarianMoralValue,
+			premise_type=WrongAnnotationPremises,
+			bindings=(
+				PremiseBinding(
+					premise_definition("consequences.net_utility"),
+					"net_utility",
+					"Custom reading.",
+				),
+			),
+		)
+
+
+def test_custom_contracts_reject_keyword_only_views() -> None:
+	from dataclasses import dataclass
+
+	from morals import EngineContract, PremiseBinding, premise_definition
+
+	@dataclass(frozen=True, kw_only=True)
+	class KeywordOnlyPremises:
+		net_utility: int
+
+	with pytest.raises(ValueError, match="keyword-only"):
+		EngineContract(
+			engine_id="custom",
+			display_name="Custom",
+			version="1",
+			verdict_type=UtilitarianMoralValue,
+			premise_type=KeywordOnlyPremises,
+			bindings=(
+				PremiseBinding(
+					premise_definition("consequences.net_utility"),
+					"net_utility",
+					"Custom reading.",
+				),
+			),
+		)
+
+
+def test_direct_view_construction_is_trusted_not_validated_or_isolated() -> None:
+	contract = _contract("rossian")
+	duties = [DutyType.FIDELITY]
+	view = contract.premise_type(
+		duties_upheld=duties,
+		duties_violated=(),
+		time_horizon=TimeHorizon.MEDIUM,
+		agent_type=AgentType.STRANGER,
+		net_utility=0,
+		societal_trust_change=0,
+		relationships_affected=(),
+	)
+	duties.append(DutyType.JUSTICE)
+	assert view.duties_upheld == [DutyType.FIDELITY, DutyType.JUSTICE]
+
+	impact = {ImpactSubject.CHILD: 1}
+	care = _contract("ethics_of_care").premise_type(
+		action_description="help",
+		impact_type=(),
+		relationships_affected=(),
+		individual_impact=impact,
+		net_flourishing=0,
+	)
+	impact[ImpactSubject.STRANGER] = -1
+	assert ImpactSubject.STRANGER in care.individual_impact
+
+
 def test_utilitarian_truncation_boundary_is_preserved() -> None:
 	# int(-0.8) truncates toward zero, so a medium-horizon loss of one unit
 	# falls back to net flourishing. This numerical artifact is unchanged.

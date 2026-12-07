@@ -36,7 +36,13 @@ class MoralEngine(Generic[PremiseView, VerdictType]):
 	contract: ClassVar[Optional[EngineContract]] = None
 
 	def evaluate_case(self, action: str, premises: PremiseView) -> VerdictType:
-		"""Apply this tradition's rule to its typed premises."""
+		"""Apply this tradition's rule to its typed premises.
+
+		The view is trusted: it must satisfy the engine contract's annotation
+		and must not be changed while the rule runs. Use
+		:meth:`EngineContract.premise_from_context` when input must be
+		validated and frozen first.
+		"""
 		raise NotImplementedError("Each moral engine must implement evaluate_case()")
 
 	def evaluate(self, action: str, context: MoralContext) -> VerdictType:

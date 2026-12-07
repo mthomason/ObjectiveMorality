@@ -15,10 +15,11 @@ library.
 
 import re
 from abc import ABC, abstractmethod
+from collections.abc import Mapping as MappingOrigin
 from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, Mapping, Optional, Sequence, Type
+from typing import Any, Mapping, Optional, Sequence, Type, get_args, get_origin, get_type_hints
 
 from .premise_views import (
 	AristotelianPremises,
@@ -481,6 +482,37 @@ def _same_value(left: Any, right: Any) -> bool:
 	return type(left) is type(right) and left == right
 
 
+def _annotation_matches(annotation: Any, value_type: PremiseValueType) -> bool:
+	"""Return whether a premise-view field annotation matches a value type."""
+	if isinstance(value_type, IntegerType):
+		return annotation is int
+	if isinstance(value_type, BooleanType):
+		return annotation is bool
+	if isinstance(value_type, TextType):
+		return annotation is str
+	if isinstance(value_type, EnumType):
+		return annotation is value_type.enum_type
+	if isinstance(value_type, ListType):
+		if get_origin(annotation) is not tuple:
+			return False
+		arguments = get_args(annotation)
+		return (
+			len(arguments) == 2
+			and arguments[1] is Ellipsis
+			and _annotation_matches(arguments[0], value_type.item_type)
+		)
+	if isinstance(value_type, MappingType):
+		if get_origin(annotation) is not MappingOrigin:
+			return False
+		arguments = get_args(annotation)
+		return (
+			len(arguments) == 2
+			and arguments[0] is value_type.key_type.enum_type
+			and _annotation_matches(arguments[1], value_type.value_type)
+		)
+	return False
+
+
 def _max_bound(first: Optional[int], second: Optional[int]) -> Optional[int]:
 	if first is None:
 		return second
@@ -692,7 +724,7 @@ class EngineContract:
 		):
 			raise TypeError("verdict_type must be a PhilosophicalMoralValue subclass")
 		if self.premise_type is not None:
-			self._validate_premise_type(tuple(binding.field_name for binding in self.bindings))
+			self._validate_premise_type(self.bindings)
 		object.__setattr__(
 			self,
 			"_projection_steps",
@@ -702,8 +734,8 @@ class EngineContract:
 			),
 		)
 
-	def _validate_premise_type(self, binding_order: tuple[str, ...]) -> None:
-		"""Check that the view has exactly the bound fields, in binding order."""
+	def _validate_premise_type(self, bindings: tuple[PremiseBinding, ...]) -> None:
+		"""Check the view's fields, constructor shape, order, and annotations."""
 		premise_type = self.premise_type
 		if not isinstance(premise_type, type):
 			raise TypeError("premise_type must be a dataclass type")
@@ -712,7 +744,15 @@ class EngineContract:
 		params = getattr(premise_type, "__dataclass_params__", None)
 		if params is None or not params.frozen:
 			raise ValueError("premise_type must be a frozen dataclass")
-		view_fields = tuple(field.name for field in fields(premise_type))
+		view_field_objects = fields(premise_type)
+		if any(view_field.kw_only for view_field in view_field_objects):
+			raise ValueError(
+				"premise_type must use positional fields; keyword-only fields are not supported"
+			)
+		if any(not view_field.init for view_field in view_field_objects):
+			raise ValueError("premise_type fields must all be constructor arguments")
+		view_fields = tuple(view_field.name for view_field in view_field_objects)
+		binding_order = tuple(binding.field_name for binding in bindings)
 		if set(view_fields) != set(binding_order):
 			missing = sorted(set(binding_order) - set(view_fields))
 			extra = sorted(set(view_fields) - set(binding_order))
@@ -724,6 +764,23 @@ class EngineContract:
 			raise ValueError(
 				f"premise_type fields for engine {self.engine_id!r} must follow the binding order"
 			)
+		try:
+			annotations = get_type_hints(premise_type)
+		except (NameError, TypeError) as error:
+			raise ValueError(
+				f"premise_type annotations for engine {self.engine_id!r} must be "
+				f"resolvable: {error}"
+			) from None
+		for binding in bindings:
+			annotation = annotations.get(binding.field_name)
+			if annotation is None or not _annotation_matches(
+				annotation, binding.definition.value_type
+			):
+				raise ValueError(
+					f"premise_type field {binding.field_name!r} for engine "
+					f"{self.engine_id!r} must be annotated as the value type of "
+					f"{binding.definition.key!r}"
+				)
 
 	def premise_from_context(self, context: MoralContext) -> Any:
 		"""Build this engine's typed premise view from a complete context.

@@ -5,12 +5,15 @@
 """The typed premises each engine reads.
 
 Each frozen dataclass names only the leaves one tradition actually consults.
-The field order follows the engine's contract bindings. Collections are tuples
-or read-only mappings so a caller cannot change a view after it is built.
+The field order follows the engine's contract bindings.
 
-These classes are deliberately simple. Validation happens where a view is
-projected from a complete :class:`MoralContext`; a caller that constructs a
-view directly is responsible for supplying values of the annotated types.
+The annotations describe the validated form produced by
+:meth:`EngineContract.premise_from_context`: tuples and read-only mappings,
+checked against the premise definitions before the view is built. Direct
+construction is a trusted, low-level interface for tests and custom callers.
+It does not validate or deep-freeze; a list or mapping passed directly stays
+mutable and aliased. Use the projection path whenever untrusted or shared
+input must be validated and isolated.
 """
 
 from dataclasses import dataclass
