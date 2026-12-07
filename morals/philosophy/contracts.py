@@ -18,7 +18,6 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping as MappingOrigin
 from dataclasses import dataclass, field, fields, is_dataclass
 from enum import Enum
-from functools import lru_cache
 from types import MappingProxyType
 from typing import Any, Mapping, Optional, Sequence, Type, get_args, get_origin, get_type_hints
 
@@ -544,6 +543,8 @@ class PremiseDefinition:
 	domain_note: str
 	domain_constraint: Optional[PremiseConstraint] = None
 	version: str = "1"
+	_compatibility_cache: tuple[Any, ...] = field(init=False, repr=False, compare=False)
+	_machine_cache: tuple[Any, ...] = field(init=False, repr=False, compare=False)
 
 	def __post_init__(self) -> None:
 		for name in (
@@ -567,18 +568,22 @@ class PremiseDefinition:
 			errors = self.domain_constraint.validate_for(self.value_type, "domain_constraint")
 			if errors:
 				raise ValueError("; ".join(errors))
+		domain = None if self.domain_constraint is None else self.domain_constraint.signature()
+		value_signature = self.value_type.signature()
+		object.__setattr__(
+			self,
+			"_compatibility_cache",
+			(self.key, self.version, value_signature, domain, self.owner),
+		)
+		object.__setattr__(
+			self,
+			"_machine_cache",
+			(self.key, self.version, value_signature, domain, self.owner, self.semantics_id),
+		)
 
-	@lru_cache(maxsize=None)
 	def compatibility_signature(self) -> tuple[Any, ...]:
 		"""Return the machine-checkable compatibility fields for composition."""
-		domain = None if self.domain_constraint is None else self.domain_constraint.signature()
-		return (
-			self.key,
-			self.version,
-			self.value_type.signature(),
-			domain,
-			self.owner,
-		)
+		return self._compatibility_cache
 
 	def semantic_signature(self) -> str:
 		"""Return the stable declared meaning used for semantic agreement."""
@@ -649,18 +654,9 @@ class PremiseDefinition:
 			"version": self.version,
 		}
 
-	@lru_cache(maxsize=None)
 	def _machine_signature(self) -> tuple[Any, ...]:
-		"""Cache the immutable machine signature used by ``machine_dict``."""
-		domain = None if self.domain_constraint is None else self.domain_constraint.signature()
-		return (
-			self.key,
-			self.version,
-			self.value_type.signature(),
-			domain,
-			self.owner,
-			self.semantics_id,
-		)
+		"""Return the immutable machine signature used by ``machine_dict``."""
+		return self._machine_cache
 
 	def machine_dict(self) -> dict[str, Any]:
 		"""Return only the JSON-ready fields that define compatibility."""

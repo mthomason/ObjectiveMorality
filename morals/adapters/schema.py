@@ -24,6 +24,7 @@ callers are not surprised.
 """
 
 from enum import Enum
+from functools import lru_cache
 from typing import Any, Type
 
 from ..philosophy.premises import (
@@ -322,6 +323,17 @@ def _validate_against(
 	return errors
 
 
+@lru_cache(maxsize=1)
+def _validation_schema() -> dict[str, Any]:
+	"""Return the read-only schema used by the validator.
+
+	``build_case_schema`` still returns a fresh mutable document for callers.
+	The validator never mutates this copy, so building it once removes repeated
+	schema construction from sweeps, batches, and validation commands.
+	"""
+	return build_case_schema()
+
+
 def validate_case(data: Any) -> list[str]:
 	"""Return every validation error for a parsed case, or an empty list.
 
@@ -329,7 +341,7 @@ def validate_case(data: Any) -> list[str]:
 	``MoralContext.from_dict`` so that anything the dataclasses reject (for
 	example an integral float where an ``int`` is required) is also reported.
 	"""
-	schema = build_case_schema()
+	schema = _validation_schema()
 	errors = _validate_against(schema, schema, data, "$")
 	if not errors:
 		try:

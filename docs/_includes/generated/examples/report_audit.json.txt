@@ -3,7 +3,7 @@
   "timestamp": "2026-12-06T00:00:01Z",
   "engine": {
     "version": "0.5.0",
-    "revision": "64cd22318ea6806cdc8396368403ad40fe7b7b40ad34ed53a3be3d5acb80652d"
+    "revision": "d9760dc82a3cea46e80adf9721dd1fe367afaff881383e683e833068e09004b5"
   },
   "policy": {
     "version": "1",

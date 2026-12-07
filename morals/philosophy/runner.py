@@ -36,6 +36,7 @@ from .engine import (
 	EngineVerdictError,
 	MoralEngine,
 )
+from .execution import AssessedPlan, CompletePlan, build_assessed_plan, build_complete_plan
 from .premises import MoralContext
 from .registry import (
 	DEFAULT_ENGINE_REGISTRY,
@@ -51,6 +52,10 @@ DEFAULT_ENGINE_ENGINES: Mapping[str, MoralEngine[Any, Any]] = MappingProxyType(
 		registration.contract.display_name: registration.engine_factory()
 		for registration in DEFAULT_ENGINE_REGISTRY
 	}
+)
+_DEFAULT_REGISTRATIONS = tuple(DEFAULT_ENGINE_REGISTRY)
+_DEFAULT_PROFILE = compose_engine_contracts(
+	tuple(registration.contract for registration in _DEFAULT_REGISTRATIONS)
 )
 
 
@@ -133,6 +138,28 @@ class ProfileResult:
 						"the contract's verdict type"
 					)
 
+	@classmethod
+	def _from_evaluated(
+		cls,
+		label: str,
+		action: str,
+		result: "_RunOutcome",
+		profile: ProfileContract,
+		registrations: tuple[EngineRegistration, ...],
+		case: AssessedCase,
+	) -> "ProfileResult":
+		"""Build a result already checked by the evaluation core."""
+		profile_result = object.__new__(cls)
+		object.__setattr__(profile_result, "label", label)
+		object.__setattr__(profile_result, "action", action)
+		object.__setattr__(profile_result, "profile", profile)
+		object.__setattr__(profile_result, "registrations", registrations)
+		object.__setattr__(profile_result, "decisions", result.decisions)
+		object.__setattr__(profile_result, "consistency_notes", result.notes)
+		object.__setattr__(profile_result, "consistency_scope", result.scope)
+		object.__setattr__(profile_result, "case", case)
+		return profile_result
+
 	def decision(self, engine_id: str) -> EngineDecision:
 		"""Return one engine's decision, or raise ``KeyError``."""
 		for decision in self.decisions:
@@ -195,6 +222,7 @@ class MoralEngineRunner:
 		self.engines = MappingProxyType(self._instances)
 		self._selected_ids: Optional[tuple[str, ...]] = None
 		self._profile = self._compose_all()
+		self._refresh_selection()
 		if select is not None:
 			self.select(select)
 
@@ -214,11 +242,17 @@ class MoralEngineRunner:
 		return self._profile.engine_ids
 
 	def _compose_all(self) -> ProfileContract:
+		if self._registrations == _DEFAULT_REGISTRATIONS:
+			return _DEFAULT_PROFILE
 		return compose_engine_contracts(
 			tuple(registration.contract for registration in self._registrations)
 		)
 
 	def _compose_ids(self, engine_ids: Sequence[str]) -> ProfileContract:
+		if self._registrations == _DEFAULT_REGISTRATIONS and tuple(engine_ids) == tuple(
+			registration.contract.engine_id for registration in _DEFAULT_REGISTRATIONS
+		):
+			return _DEFAULT_PROFILE
 		selected = set(engine_ids)
 		return compose_engine_contracts(
 			tuple(
@@ -236,6 +270,7 @@ class MoralEngineRunner:
 		profile = self._compose_ids(engine_ids)
 		self._selected_ids = engine_ids
 		self._profile = profile
+		self._refresh_selection()
 
 	def register_engine(self, name: str, engine: MoralEngine[Any, Any]) -> None:
 		"""Register one custom engine on this runner only.
@@ -254,12 +289,41 @@ class MoralEngineRunner:
 		self._registrations = proposed
 		self._instances[registration.contract.display_name] = engine
 		self._profile = proposed_profile
+		self._refresh_selection()
 
-	def _selected_registrations(self) -> tuple[EngineRegistration, ...]:
+	def _refresh_selection(self) -> None:
+		"""Refresh selected registrations and the complete-context plan."""
 		by_id = {
 			registration.contract.engine_id: registration for registration in self._registrations
 		}
-		return tuple(by_id[engine_id] for engine_id in self._profile.engine_ids)
+		self._selected_registrations_cache = tuple(
+			by_id[engine_id] for engine_id in self._profile.engine_ids
+		)
+		self._complete_plan: Optional[CompletePlan] = None
+		self._complete_plan_ready = False
+		self._assessed_plan: Optional[AssessedPlan] = None
+		self._assessed_plan_ready = False
+
+	def _ensure_complete_plan(self) -> Optional[CompletePlan]:
+		if not self._complete_plan_ready:
+			self._complete_plan = build_complete_plan(
+				self._selected_registrations_cache,
+				self._instances,
+			)
+			self._complete_plan_ready = True
+		return self._complete_plan
+
+	def _ensure_assessed_plan(self) -> Optional[AssessedPlan]:
+		if not self._assessed_plan_ready:
+			self._assessed_plan = build_assessed_plan(
+				self._selected_registrations_cache,
+				self._instances,
+			)
+			self._assessed_plan_ready = True
+		return self._assessed_plan
+
+	def _selected_registrations(self) -> tuple[EngineRegistration, ...]:
+		return self._selected_registrations_cache
 
 	def _decision_for(
 		self,
@@ -290,7 +354,7 @@ class MoralEngineRunner:
 
 	def _evaluate_source(self, action: str, source: PremiseCase) -> _RunOutcome:
 		self.consistency_log.clear()
-		registrations = self._selected_registrations()
+		registrations = self._selected_registrations_cache
 		for registration in registrations:
 			source.validate_contract(registration.contract)
 		decisions = tuple(
@@ -312,15 +376,20 @@ class MoralEngineRunner:
 			raise TypeError("action must be a string")
 		if not isinstance(case, AssessedCase):
 			raise TypeError("case must be an AssessedCase")
-		outcome = self._evaluate_source(action, case)
-		return ProfileResult(
+		plan = self._ensure_assessed_plan()
+		if plan is None:
+			outcome = self._evaluate_source(action, case)
+		else:
+			decisions, notes, scope = plan.evaluate(action, case)
+			self.consistency_log.clear()
+			self.consistency_log.extend(note.message for note in notes)
+			outcome = _RunOutcome(decisions, notes, scope)
+		return ProfileResult._from_evaluated(
 			case.label,
 			action,
+			outcome,
 			self._profile,
-			self._selected_registrations(),
-			outcome.decisions,
-			outcome.notes,
-			outcome.scope,
+			self._selected_registrations_cache,
 			case,
 		)
 
@@ -330,10 +399,16 @@ class MoralEngineRunner:
 			raise TypeError("action must be a string")
 		if not isinstance(context, MoralContext):
 			raise TypeError("context must be a MoralContext")
+		plan = self._ensure_complete_plan()
+		if plan is not None:
+			planned_results, notes, _scope = plan.evaluate(action, context)
+			self.consistency_log.clear()
+			self.consistency_log.extend(note.message for note in notes)
+			return planned_results
 		source = CompleteContextCase(context, action)
-		outcome = self._evaluate_source(action, source)
+		decisions = self._evaluate_source(action, source).decisions
 		results: dict[str, EngineResult] = {}
-		for decision in outcome.decisions:
+		for decision in decisions:
 			if decision.status is not DecisionStatus.DETERMINED:
 				raise EngineSelectionError(
 					f"Selected engine {decision.display_name!r} is undetermined for a "

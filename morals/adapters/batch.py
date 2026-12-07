@@ -139,7 +139,8 @@ def build_batch_document(
 
 	Every item appears in ``cases`` in its original order. Without
 	``engine_ids`` the document keeps the version-1 eight-engine shape and
-	evaluates each valid item with its own fresh runner.
+	evaluates the valid items with one canonical runner; each item still builds
+	a fresh complete-context snapshot.
 
 	An explicit selection produces a version-2 document. The profile is composed
 	once and reused for every selected case; each case still builds a fresh
@@ -167,6 +168,7 @@ def build_batch_document(
 
 	cases: list[BatchCaseEntry] = []
 	selected_notes: list[str] = []
+	default_runner = MoralEngineRunner() if selected is None else None
 	for index, item in enumerate(items):
 		label = item.get("label", f"case {index}")
 		source = item.get("source", label)
@@ -178,7 +180,9 @@ def build_batch_document(
 			continue
 		context = item["context"]
 		if selected is None:
-			runner = MoralEngineRunner()
+			if default_runner is None:
+				raise RuntimeError("default runner was not constructed")
+			runner = default_runner
 			try:
 				results = runner.run_engines(label, context)
 			except EngineVerdictError:
