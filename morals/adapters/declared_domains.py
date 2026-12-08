@@ -93,7 +93,12 @@ class FiniteDomainSource(Protocol):
 		...
 
 	def size_for(self, leaf: str) -> Optional[int]:
-		"""Return the number of declared values for ``leaf``, or ``None``."""
+		"""Return the declared cardinality for ``leaf``, or ``None``.
+
+		This is O(1) metadata: it must not enumerate, materialise, or perform
+		expensive work. The adapter may consult it before charging the source;
+		``values_for`` and every iterator pull are invoked only after a charge.
+		"""
 		...
 
 

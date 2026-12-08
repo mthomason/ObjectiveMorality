@@ -78,8 +78,8 @@ ledger=None)` resolves one engine's finite domain and assessment constraint and
 returns an `EngineAnalysis`:
 
 - `SUPPORTED`: the domain, constraint, classifier, and premise-backed validator
-  are present; `run_scan(ledger=...)` scans them through the real
-  `evaluate_case` method.
+  are present; `run_scan()` scans them through the real `evaluate_case` method
+  on the retained construction ledger.
 - `UNSUPPORTED`: a valid input cannot be analysed (an `INAPPLICABLE` premise, an
   infinite contract domain without a declaration, or an exact value outside a
   declaration). The record names the leaf, reason, and remedy.
@@ -94,9 +94,18 @@ recorded `Verdict` failure (`overflow` or `error`); a wrong verdict type is an
 `EngineVerdictError`. A preset result is `EXHAUSTIVE_DECLARED_DOMAIN`, never a
 broader mathematical claim.
 
-`SUPPORTED` means the assessed case was resolved into finite records. The
-computation scan remains the structural validation authority: for example, a
-duplicate declared value is rejected by `run_scan`, not silently deduplicated.
+`SUPPORTED` means the assessed case was resolved into finite records. Duplicate
+declared and assessment values are rejected during resolution, and an
+exact-assessment declaration is fully validated rather than truncated at its
+first match. The computation scan remains the structural validation authority for
+the records it receives.
+
+**Cumulative operation.** The result retains the construction ledger.
+`run_scan()` with no arguments uses it, so construction, validation, and
+evaluation are cumulative by default; `current_budget_usage` exposes the current
+total. Passing a new `ledger` or a `budget` is an explicit separate operation and
+deliberately excludes construction charges. Repeated scans on the same record also
+accumulate.
 
 **Single source of truth.** The classifier builds the engine's typed premise view
 from the frozen assignment and calls `evaluate_case`; the adapter contains no
@@ -104,21 +113,30 @@ philosophical rule. Every list-typed leaf is conservatively marked
 `order_sensitive`, so the Ethics of Care float-accumulation counterexample is
 preserved. Mapping values are read as mappings, not by insertion order.
 
-**Accounting.** Resolution freezes and validates each declaration candidate with
-the cumulative ledger before filtering it. `DeclaredDomain.build` and
-`Constraint.build` then freeze their own copies with the same ledger. A known
-source cardinality is checked against `completions` before the source is consumed;
-a filtered source is checked as allowed values accumulate. The adapter therefore
-makes several structural passes over a declaration candidate (resolve, domain,
-and sometimes constraint); each freeze pass is charged, and a huge product is
-stopped before the second leaf or source is consumed. The definition validation
-after a declaration freeze is a second traversal bounded by the frozen candidate
-size; it is not separately charged. Exact-in-declaration membership uses the
-canonical `value_key`, another bounded canonicalisation pass over the exact value
-and declaration candidates; it stops at the match and is not separately charged.
+**Accounting.** A finite source is never advanced before the ledger permits it.
+`_consume_source` charges `validations` before calling `values_for` and before
+every `next`. A known source cardinality costs exactly that many pull charges and
+does not perform a final end-of-iteration pull; an unknown cardinality charges one
+for every pull attempt, including the final `StopIteration` observation, so it
+costs one more unit than the number of values. An already-terminated ledger fails
+before the source factory or iterator is invoked. `size_for` is O(1) metadata and
+may be read before a charge; `values_for` and iterator pulls may not.
 
-The `completions` guard bounds the **enumeration product** (the constraint
-intersection). Materialising a larger declared domain is bounded by
+Resolution freezes and validates each candidate with the cumulative ledger before
+filtering it. Duplicate values are rejected using the canonical `value_key`.
+`DeclaredDomain.build` and `Constraint.build` then freeze their own copies with
+the same ledger. The definition validation after a declaration freeze is a second
+traversal bounded by the frozen candidate size; it is not separately charged.
+Exact-in-declaration membership validates the entire declaration, so a malformed
+suffix after a matching value cannot be hidden by the exact singleton. Its
+canonical-key and duplicate checks are bounded canonicalisation passes; they are
+not separately charged.
+
+Affordability guards use the ledger's **remaining** budget, not only the original
+configured maximum, and call `refuse` (which records no usage) when a known
+planned product cannot fit. The actual enumeration product is charged later by
+the scan. The `completions` guard bounds the **enumeration product** (the
+constraint intersection). Materialising a larger declared domain is bounded by
 `validations`: for a constrained leaf the domain keeps the full finite source and
 the constraint keeps the allowed subset, so a large declared domain with a small
 allowed subset does not consume the completions cap, but its values are still
@@ -126,18 +144,53 @@ frozen and validated with the shared ledger.
 
 **Complexity.** The structural loop is `O(L)` in bound leaves. Materialisation is
 proportional to the examined source values and the nested size of the retained
-domain and constraint. Let `S` be the examined source candidates, `N` the nested
-nodes of the retained domain plus constraint, `R` the temporary collected source
-values, and `D` the allowed product. Time is `O(S + N + L)` for
-resolution/construction (with each freeze pass charged, plus the bounded
-declaration-validation and exact-membership passes described above) and
-`O(D · (L + C))` for the scan, where `C` is the engine call cost. Peak
-construction memory is `O(N + R)`; the scan adds `O(V · L + K)` for `V` distinct
-witnessed verdicts and `K` failure kinds. These are operation-count budgets, not
-absolute memory or wall-clock guarantees.
+domain and constraint. Let `S` be the number of source pull attempts (including
+the end-of-iteration pull for an unknown source), `N` the nested nodes of the
+retained domain plus constraint, `R` the temporary collected source values, `Kd`
+the canonical keys retained for duplicate detection, and `D` the allowed product.
+Time is `O(S + N + L)` for resolution/construction (with each freeze pass and
+source pull charged, plus the bounded declaration-validation and
+exact-membership passes described above) and `O(D · (L + C))` for the scan, where
+`C` is the engine call cost. Peak construction memory is `O(N + R + Kd)`; the scan
+adds `O(V · L + K)` for `V` distinct witnessed verdicts and `K` failure kinds.
+These are operation-count budgets, not absolute memory or wall-clock guarantees.
 
 The analysis layer is deliberately not imported by `import morals` or the
 `run_engines`/`run_case` hot path. M2 provides no CLI or document; those are M8.
+
+### Determination domain versus background domain (M4 input)
+
+`EngineAnalysis.domain` is the **determination domain**: exact assessments become
+singletons, and an assessment `ValueSet` on an otherwise infinite type becomes the
+analysis domain. It must not be used as the background for reason-constraint
+removal. The mathematical objects are distinct:
+
+- `D`, the **background domain** per leaf: the contract domain (Boolean/enum, or a
+  finite definition `ValueSet`) or an explicit finite declaration. Integer, text,
+  list, and mapping leaves without such a declaration have no finite background.
+- `C`, the **assessment constraint**: exact singleton, constrained subset, or the
+  full background for an absent assessment.
+- M2 determination scans `C` over `D`; for an exact assessment this is a singleton
+  intersection and is correct for determination.
+
+A reason `R` is a constraint over `D`. Removing a supplied leaf constraint means
+restoring that leaf's full background values `D_i`, not leaving the singleton
+domain in place. The empty reason is sufficient only if the rule is constant over
+`D`; a singleton determination domain makes that test vacuous. For the complete
+Kantian example `(self_collapse=True, contradiction_in_will=False)`, `D` is the
+four Boolean pairs and `(False, False)` yields `PERMISSIBLE`, so the empty reason
+is not sufficient even though the point-domain scan says `IMPERMISSIBLE`.
+
+Proposed M4 interface: an adapter-side `resolve_background_domain(contract, case,
+declaration, ledger)` returning the finite per-leaf background values, or naming
+the leaves with no finite background. M4 should scan the background `D` with the
+candidate constraint `R` and carry the background's strategy/claim strength. An
+infinite background cannot be finitely weakened: M4 must retain the finite
+assessment restriction, require an explicit finite declaration, or use the M6
+symbolic proof. A finite assessment `ValueSet` is `C`, not `D`; removing it
+requires restoring the infinite contract domain or a declaration. No M4 code is
+implemented in M2; this note fixes the interface requirement and the mathematical
+separation.
 
 ## `serialization.py`
 

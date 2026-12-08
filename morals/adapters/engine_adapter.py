@@ -26,12 +26,25 @@ domain. A caller must supply an exact assessment or a
 research presets are available only through an explicit
 ``research_preset(engine_id)`` call and are labelled ``EXPERIMENTAL_PRESET``.
 
-**Accounting.** Every sub-operation shares one ``BudgetLedger``. A declaration
-candidate is frozen with the ledger before it is validated or filtered; the
-domain and constraint builders then freeze their own copies with the same ledger.
-A known source cardinality is checked against ``completions`` before the source is
-consumed; a filtered source is checked as values accumulate. No research preset
-is materialised before the budget allows it.
+**Accounting.** Every sub-operation shares one ``BudgetLedger``, and the result
+retains it: ``EngineAnalysis.run_scan()`` with no arguments continues on the
+construction ledger, so cumulative accounting is the default. Passing a new
+ledger or budget is an explicit separate operation. A finite source is never
+advanced before the ledger permits it: one ``validations`` unit is charged before
+``values_for`` and before every iterator pull. A known cardinality costs exactly
+that many pull charges; an unknown cardinality also pays for the final
+``StopIteration`` observation. Affordability guards use the ledger's remaining
+budget and ``refuse`` without recording a charge; the scan later charges the
+actual enumeration product. A declaration candidate is frozen and validated
+before filtering, and duplicate values are rejected. Exact-in-declaration
+membership validates the whole declaration, so a malformed suffix cannot hide
+behind the exact singleton. No research preset is materialised before the budget
+allows it.
+
+**Determination and background domains.** ``EngineAnalysis.domain`` is the
+determination domain (singleton for an exact assessment). It is not the
+background domain for M4 constraint removal; the module README records the
+mathematical separation and the proposed M4 interface.
 
 **Canonical equivalence at the engine boundary.** The classifier consumes the
 computation layer's frozen values, so list type is tuple, mappings are read-only,
@@ -44,10 +57,11 @@ is a regression.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Hashable
+from dataclasses import dataclass, field
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, FrozenSet, Iterator, Mapping, Optional, Tuple
+from typing import Any, Callable, FrozenSet, Iterator, Mapping, Optional, Tuple
 
 from ..computation import (
 	BudgetExhausted,
@@ -220,14 +234,26 @@ class EngineAnalysis:
 	For ``SUPPORTED``, ``domain``, ``constraint``, ``classifier``, and
 	``validator`` are present. For ``UNSUPPORTED`` or ``INCONSISTENT`` they are
 	absent, and ``reason``, ``leaf``, and (for unsupported) ``remedy`` explain the
-	result. ``budget_usage`` is a snapshot taken when construction finished; a
-	subsequent scan adds its own charges when passed the same ledger.
+	result.
+
+	``domain`` is the **determination domain**: the assessment-resolved domain
+	used for the scan. It is a singleton for an exact assessment and may be an
+	assessment ``ValueSet`` for an otherwise infinite type. It is not
+	automatically the background domain for constraint-removal reasoning; see
+	``run_scan`` and the M4 note in the module README.
+
+	``budget_usage`` is a snapshot taken when construction finished. The analysis
+	retains the construction ledger; ``run_scan()`` with no arguments continues on
+	that same ledger, so construction, validation, and evaluation are cumulative
+	by default. Passing a new ``ledger`` or a ``budget`` is an explicit separate
+	operation.
 	"""
 
 	contract: EngineContract
 	action: str
 	status: EngineAnalysisStatus
 	budget_usage: BudgetUsage
+	_ledger: BudgetLedger = field(repr=False, compare=False)
 	domain: Optional[DeclaredDomain] = None
 	constraint: Optional[Constraint] = None
 	classifier: Optional[EngineClassifier] = None
@@ -245,6 +271,8 @@ class EngineAnalysis:
 			raise TypeError("status must be an EngineAnalysisStatus")
 		if not isinstance(self.budget_usage, BudgetUsage):
 			raise TypeError("budget_usage must be a BudgetUsage")
+		if not isinstance(self._ledger, BudgetLedger):
+			raise TypeError("the analysis must retain its BudgetLedger")
 		if self.status is EngineAnalysisStatus.SUPPORTED:
 			if not isinstance(self.domain, DeclaredDomain):
 				raise TypeError("a supported analysis needs a DeclaredDomain")
@@ -283,6 +311,16 @@ class EngineAnalysis:
 	def engine_id(self) -> str:
 		return self.contract.engine_id
 
+	@property
+	def operation_ledger(self) -> BudgetLedger:
+		"""Return the cumulative ledger retained by this analysis."""
+		return self._ledger
+
+	@property
+	def current_budget_usage(self) -> BudgetUsage:
+		"""Return the retained ledger's current usage, including later scans."""
+		return self._ledger.usage()
+
 	def run_scan(
 		self,
 		*,
@@ -291,14 +329,18 @@ class EngineAnalysis:
 	) -> Scan:
 		"""Scan the supported domain with the premise-backed validator.
 
-		Pass the same ``ledger`` used to build the analysis to keep construction,
-		validation, and evaluation cumulative. With neither argument, the scan uses
-		a fresh provisional ledger (whose usage does not include construction).
+		Cumulative accounting is the default: with neither argument, the scan
+		continues on the ledger that built this analysis. Pass a new ``ledger`` or
+		a ``budget`` only for an intentionally separate operation; that explicitly
+		excludes construction charges. A terminated retained ledger fails before
+		the scan begins.
 		"""
 		if self.status is not EngineAnalysisStatus.SUPPORTED:
 			raise EngineAnalysisNotSupported(
 				f"{self.engine_id}: {self.status.value}; {self.reason}"
 			)
+		if ledger is not None and budget is not None:
+			raise ValueError("pass a ledger or a budget, not both")
 		domain = self.domain
 		constraint = self.constraint
 		classifier = self.classifier
@@ -307,11 +349,16 @@ class EngineAnalysis:
 			domain is None or constraint is None or classifier is None or validator is None
 		):  # Defensive; __post_init__ checks.
 			raise EngineAnalysisNotSupported(f"{self.engine_id}: incomplete analysis record")
+		selected_ledger = ledger
+		if ledger is None and budget is None:
+			selected_ledger = self._ledger
+		if selected_ledger is not None:
+			selected_ledger.ensure_active()
 		return scan(
 			classifier,
 			constraint,
 			domain,
-			ledger=ledger,
+			ledger=selected_ledger,
 			budget=budget,
 			validator=validator,
 		)
@@ -321,6 +368,104 @@ class EngineAnalysis:
 class _LeafResolution:
 	domain_values: Tuple[object, ...]
 	constraint_values: Optional[Tuple[object, ...]]
+
+
+@dataclass(frozen=True)
+class _FiniteSource:
+	"""A finite value source that is invoked only through the budget.
+
+	``factory`` is called after the first source-consumption charge, so a
+	caller-supplied ``values_for`` cannot run before the ledger permits it.
+	``size`` is the declared cardinality when it is O(1) metadata; ``None`` means
+	the adapter must pull until ``StopIteration``. A known size is trusted: the
+	adapter consumes exactly that many values and does not perform an extra
+	end-of-iteration pull. A source that declares more values than it yields is
+	rejected; a source that yields a surplus is outside the declared contract.
+	"""
+
+	factory: Callable[[], Iterator[object]]
+	size: Optional[int]
+	label: str
+	declaration: bool = False
+
+
+def _literal_finite_source(
+	values: Tuple[object, ...],
+	label: str,
+	*,
+	declaration: bool = False,
+) -> _FiniteSource:
+	return _FiniteSource(lambda: iter(values), len(values), label, declaration)
+
+
+def _finite_contract_source(definition: PremiseDefinition) -> Optional[_FiniteSource]:
+	"""Return the definition's finite contract source, or None.
+
+	A Boolean or enum type is finite. An integer or text definition whose
+	``domain_constraint`` is an explicit ``ValueSet`` is also finite; its values
+	are the definition's contract domain. A custom non-``ValueSet`` constraint has
+	no generic finite enumeration and is unsupported without a declaration.
+	"""
+	value_type = definition.value_type
+	constraint = definition.domain_constraint
+	if isinstance(constraint, ValueSet) and isinstance(
+		value_type, (BooleanType, EnumType, IntegerType, TextType)
+	):
+		return _literal_finite_source(constraint.values, "definition domain value set")
+	if isinstance(value_type, BooleanType):
+		return _literal_finite_source((False, True), "contract domain")
+	if isinstance(value_type, EnumType):
+		return _literal_finite_source(tuple(value_type.enum_type), "contract domain")
+	return None
+
+
+def _declaration_source(declaration: FiniteDomainSource, leaf: str) -> _FiniteSource:
+	size = _declaration_size(declaration, leaf)
+	return _FiniteSource(
+		lambda: declaration.values_for(leaf),
+		size,
+		"declared finite domain",
+		True,
+	)
+
+
+def _consume_source(source: _FiniteSource, ledger: BudgetLedger, leaf: str) -> Iterator[object]:
+	"""Yield a finite source's values, charging before each pull attempt.
+
+	A known cardinality costs exactly ``size`` source-consumption charges and does
+	not perform a final end-of-iteration pull. An unknown cardinality charges one
+	unit before every ``next`` attempt, including the final attempt that observes
+	``StopIteration``; it therefore costs one more unit than the number of values
+	yielded. Every charge happens before the source factory or iterator is
+	invoked, and an already-terminated ledger fails before either.
+	"""
+	ledger.ensure_active()
+	size = source.size
+	if size is not None and size == 0:
+		return
+	if size is not None:
+		ledger.charge(BudgetPool.VALIDATIONS)
+		iterator = iter(source.factory())
+		for index in range(size):
+			if index > 0:
+				ledger.charge(BudgetPool.VALIDATIONS)
+			try:
+				value = next(iterator)
+			except StopIteration:
+				raise InvalidAnalysisInput(
+					f"{leaf}: finite source declared {size} values but yielded fewer"
+				) from None
+			yield value
+		return
+	ledger.charge(BudgetPool.VALIDATIONS)
+	iterator = iter(source.factory())
+	while True:
+		try:
+			value = next(iterator)
+		except StopIteration:
+			return
+		yield value
+		ledger.charge(BudgetPool.VALIDATIONS)
 
 
 def _value_type_name(value_type: PremiseValueType) -> str:
@@ -358,37 +503,6 @@ def _declaration_hint(leaf: str, value_type: PremiseValueType) -> str:
 	return f"supply an exact assessment or an explicit finite {name} domain for {leaf!r}"
 
 
-def _contract_source(value_type: PremiseValueType) -> Optional[Iterator[object]]:
-	"""Return the finite type domain for bool/enum, or None."""
-	if isinstance(value_type, BooleanType):
-		return iter((False, True))
-	if isinstance(value_type, EnumType):
-		return iter(value_type.enum_type)
-	return None
-
-
-def _finite_contract_source(
-	definition: PremiseDefinition,
-) -> Optional[Tuple[Iterator[object], str]]:
-	"""Return the definition's finite contract source and a label, or None.
-
-	A Boolean or enum type is finite. An integer or text definition whose
-	``domain_constraint`` is an explicit ``ValueSet`` is also finite; its values
-	are the definition's contract domain. A custom non-``ValueSet`` constraint has
-	no generic finite enumeration and is unsupported without a declaration.
-	"""
-	value_type = definition.value_type
-	constraint = definition.domain_constraint
-	if isinstance(constraint, ValueSet) and isinstance(
-		value_type, (BooleanType, EnumType, IntegerType, TextType)
-	):
-		return iter(constraint.values), "definition domain value set"
-	type_source = _contract_source(value_type)
-	if type_source is not None:
-		return type_source, "contract domain"
-	return None
-
-
 def _definition_allows(definition: PremiseDefinition, value: object) -> bool:
 	"""Return whether the definition's declared domain admits a frozen value."""
 	constraint = definition.domain_constraint
@@ -424,10 +538,9 @@ def _declaration_size(declaration: FiniteDomainSource, leaf: str) -> Optional[in
 	return size
 
 
-def _raise_completions(ledger: BudgetLedger, amount: int) -> None:
-	"""Raise the hard completions cap without materialising the product."""
-	ledger.charge(BudgetPool.COMPLETIONS, amount)
-	raise AssertionError("an over-limit completions charge must raise")
+def _refuse_completions(ledger: BudgetLedger, amount: int) -> None:
+	"""Terminate because a planned enumeration product cannot fit."""
+	ledger.refuse(BudgetPool.COMPLETIONS, amount)
 
 
 def _early_size(
@@ -468,17 +581,29 @@ def _early_size(
 	return None
 
 
+def _record_unique(
+	seen: set[Hashable],
+	value: object,
+	leaf: str,
+	label: str,
+) -> None:
+	key = value_key(value)
+	if key in seen:
+		raise InvalidAnalysisInput(f"{leaf}: duplicate value {value!r} in the {label}")
+	seen.add(key)
+
+
 def _collect_values(
-	source: Iterator[object],
+	source: _FiniteSource,
 	leaf: str,
 	definition: PremiseDefinition,
 	ledger: BudgetLedger,
-	max_completions: Optional[int],
 	*,
 	validate_definition: bool,
 ) -> list[object]:
 	values: list[object] = []
-	for candidate in source:
+	seen: set[Hashable] = set()
+	for candidate in _consume_source(source, ledger, leaf):
 		frozen = _freeze_candidate(
 			candidate,
 			leaf,
@@ -488,26 +613,28 @@ def _collect_values(
 		)
 		if not _definition_allows(definition, frozen):
 			continue
+		_record_unique(seen, frozen, leaf, source.label)
 		values.append(frozen)
-		if max_completions is not None and len(values) > max_completions:
-			_raise_completions(ledger, len(values))
+		remaining = ledger.remaining(BudgetPool.COMPLETIONS)
+		if remaining is not None and len(values) > remaining:
+			_refuse_completions(ledger, len(values))
 	return values
 
 
 def _collect_constrained(
-	source: Iterator[object],
+	source: _FiniteSource,
 	constraint: PremiseConstraint,
 	leaf: str,
 	definition: PremiseDefinition,
 	ledger: BudgetLedger,
-	max_completions: Optional[int],
 	*,
 	validate_definition: bool,
 ) -> Tuple[list[object], list[object]]:
 	"""Return (all source values, allowed values) from one charged pass."""
 	all_values: list[object] = []
 	allowed: list[object] = []
-	for candidate in source:
+	seen: set[Hashable] = set()
+	for candidate in _consume_source(source, ledger, leaf):
 		frozen = _freeze_candidate(
 			candidate,
 			leaf,
@@ -517,23 +644,37 @@ def _collect_constrained(
 		)
 		if not _definition_allows(definition, frozen):
 			continue
+		_record_unique(seen, frozen, leaf, source.label)
 		all_values.append(frozen)
 		if constraint.allows(frozen):
 			allowed.append(frozen)
-			if max_completions is not None and len(allowed) > max_completions:
-				_raise_completions(ledger, len(allowed))
+			remaining = ledger.remaining(BudgetPool.COMPLETIONS)
+			if remaining is not None and len(allowed) > remaining:
+				_refuse_completions(ledger, len(allowed))
+	if source.declaration and not all_values:
+		raise InvalidAnalysisInput(f"{leaf}: the declared finite domain has no values")
 	return all_values, allowed
 
 
 def _declaration_accepts_exact(
 	exact: object,
+	source: _FiniteSource,
 	leaf: str,
 	definition: PremiseDefinition,
-	declaration: FiniteDomainSource,
 	ledger: BudgetLedger,
 ) -> bool:
+	"""Validate the whole declaration and report whether it contains ``exact``.
+
+	Every value is frozen and validated against the real definition, and duplicate
+	values are rejected. A malformed value after a match is therefore still
+	reported; the exact singleton cannot hide it. The source is streamed, not
+	materialised.
+	"""
 	target = value_key(exact)
-	for candidate in declaration.values_for(leaf):
+	seen: set[Hashable] = set()
+	count = 0
+	found = False
+	for candidate in _consume_source(source, ledger, leaf):
 		frozen = _freeze_candidate(
 			candidate,
 			leaf,
@@ -541,9 +682,16 @@ def _declaration_accepts_exact(
 			ledger,
 			validate_definition=True,
 		)
-		if value_key(frozen) == target:
-			return True
-	return False
+		key = value_key(frozen)
+		if key in seen:
+			raise InvalidAnalysisInput(f"{leaf}: duplicate value {frozen!r} in the {source.label}")
+		seen.add(key)
+		if key == target:
+			found = True
+		count += 1
+	if count == 0:
+		raise InvalidAnalysisInput(f"{leaf}: the declared finite domain has no values")
+	return found
 
 
 def _constrained_source(
@@ -551,10 +699,10 @@ def _constrained_source(
 	definition: PremiseDefinition,
 	declaration: Optional[FiniteDomainSource],
 	leaf: str,
-) -> Optional[Tuple[Iterator[object], str]]:
-	"""Return a finite constrained source and a label, or None."""
+) -> Optional[_FiniteSource]:
+	"""Return a finite constrained source, or None."""
 	if declaration is not None:
-		return declaration.values_for(leaf), "declared finite domain"
+		return _declaration_source(declaration, leaf)
 	finite_contract = _finite_contract_source(definition)
 	if finite_contract is not None:
 		return finite_contract
@@ -562,7 +710,7 @@ def _constrained_source(
 	if isinstance(constraint, ValueSet) and isinstance(
 		definition.value_type, (IntegerType, TextType)
 	):
-		return iter(constraint.values), "assessment value set"
+		return _literal_finite_source(constraint.values, "assessment value set")
 	return None
 
 
@@ -572,9 +720,9 @@ def _resolve_leaf(
 	assessment: Optional[Assessment],
 	declaration: Optional[FiniteDomainSource],
 	ledger: BudgetLedger,
-	max_completions: Optional[int],
 ) -> _LeafResolution:
 	"""Resolve one leaf's domain and assessment constraint, or raise control flow."""
+	ledger.ensure_active()
 	if assessment is not None and assessment.kind is AssessmentKind.INAPPLICABLE:
 		raise _Unsupported(
 			leaf,
@@ -590,15 +738,15 @@ def _resolve_leaf(
 			ledger,
 			validate_definition=False,
 		)
-		if declaration is not None and not _declaration_accepts_exact(
-			exact, leaf, definition, declaration, ledger
-		):
-			raise _Unsupported(
-				leaf,
-				f"{leaf}: exact value is outside the declared finite domain",
-				"include the exact value in the declared finite domain, or remove the "
-				"declaration for this leaf",
-			)
+		if declaration is not None:
+			declared_source = _declaration_source(declaration, leaf)
+			if not _declaration_accepts_exact(exact, declared_source, leaf, definition, ledger):
+				raise _Unsupported(
+					leaf,
+					f"{leaf}: exact value is outside the declared finite domain",
+					"include the exact value in the declared finite domain, or remove the "
+					"declaration for this leaf",
+				)
 		return _LeafResolution((exact,), (exact,))
 
 	if assessment is not None and assessment.kind is AssessmentKind.CONSTRAINED:
@@ -614,31 +762,30 @@ def _resolve_leaf(
 				f"does not enumerate a finite value set",
 				_declaration_hint(leaf, definition.value_type),
 			)
-		source, label = constrained_source
 		all_values, allowed = _collect_constrained(
-			source,
+			constrained_source,
 			constraint,
 			leaf,
 			definition,
 			ledger,
-			max_completions,
 			validate_definition=declaration is not None,
 		)
 		if not allowed:
 			raise _Inconsistent(
 				leaf,
-				f"{leaf}: the constrained assessment admits no value of the {label}",
+				f"{leaf}: the constrained assessment admits no value of the "
+				f"{constrained_source.label}",
 			)
 		return _LeafResolution(tuple(all_values), tuple(allowed))
 
 	# Absent assessment.
 	if declaration is not None:
+		declared_source = _declaration_source(declaration, leaf)
 		values = _collect_values(
-			declaration.values_for(leaf),
+			declared_source,
 			leaf,
 			definition,
 			ledger,
-			max_completions,
 			validate_definition=True,
 		)
 		if not values:
@@ -654,13 +801,11 @@ def _resolve_leaf(
 			f"enumerated finite domain in M2",
 			_declaration_hint(leaf, definition.value_type),
 		)
-	contract_source, _label = finite_contract
 	values = _collect_values(
-		contract_source,
+		finite_contract,
 		leaf,
 		definition,
 		ledger,
-		max_completions,
 		validate_definition=False,
 	)
 	if not values:
@@ -772,9 +917,9 @@ def build_engine_analysis(
 
 	``action`` is passed unchanged to the authoritative ``evaluate_case`` method,
 	matching the shipped runner's use of the case label as the action. The same
-	``ledger`` is used for declaration resolution, domain/constraint construction,
-	and (if the caller passes it to ``EngineAnalysis.run_scan``) validation and
-	evaluation.
+	``ledger`` is retained by the result; ``EngineAnalysis.run_scan()`` with no
+	arguments continues on it, so construction, validation, and evaluation are
+	cumulative by default.
 
 	Invalid declarations, contract conflicts, and values outside the 0.7 value
 	contract raise :class:`InvalidAnalysisInput` (or the specific philosophy
@@ -782,8 +927,10 @@ def build_engine_analysis(
 	returns ``UNSUPPORTED``; a valid but empty intersection returns
 	``INCONSISTENT``. Resource caps raise
 	:class:`~morals.computation.budget.BudgetExhausted`; construction stops before
-	the charged work. An engine evaluation failure during a later scan is a
-	``Verdict.failure``, not a construction error.
+	the charged work. Affordability checks use the ledger's **remaining** budget,
+	not only the configured maximum, and refuse without recording a charge. An
+	engine evaluation failure during a later scan is a ``Verdict.failure``, not a
+	construction error.
 	"""
 	if not isinstance(registration, EngineRegistration):
 		raise TypeError("registration must be an EngineRegistration")
@@ -795,6 +942,8 @@ def build_engine_analysis(
 		raise TypeError("declaration must implement FiniteDomainSource")
 	if ledger is not None and not isinstance(ledger, BudgetLedger):
 		raise TypeError("ledger must be a BudgetLedger or None")
+	actual_ledger = ledger if ledger is not None else BudgetLedger()
+	actual_ledger.ensure_active()
 	contract = registration.contract
 	if contract.premise_type is None:
 		leaf = contract.bindings[0].definition.key
@@ -802,7 +951,8 @@ def build_engine_analysis(
 			contract=contract,
 			action=action,
 			status=EngineAnalysisStatus.UNSUPPORTED,
-			budget_usage=BudgetUsage(),
+			budget_usage=actual_ledger.usage(),
+			_ledger=actual_ledger,
 			reason=(
 				f"{leaf}: the engine contract does not declare a typed premise view; "
 				f"analysis requires evaluate_case with one"
@@ -812,24 +962,24 @@ def build_engine_analysis(
 		)
 	case.validate_contract(contract)
 	_validate_declaration(declaration, contract)
-	actual_ledger = ledger if ledger is not None else BudgetLedger()
-	max_completions = actual_ledger.budget.max_completions
 	domain_values: dict[str, Tuple[object, ...]] = {}
 	constraint_values: dict[str, Tuple[object, ...]] = {}
 	product = 1
 	leaves: list[str] = []
 
 	for binding in contract.bindings:
+		actual_ledger.ensure_active()
 		leaf = binding.definition.key
 		definition = binding.definition
 		assessment = case.entry(leaf)
 		declared = declaration if declaration is not None and leaf in declaration.leaves else None
 		leaves.append(leaf)
 		early = _early_size(assessment, definition, declared, leaf)
-		if early is not None and max_completions is not None:
+		remaining = actual_ledger.remaining(BudgetPool.COMPLETIONS)
+		if early is not None and remaining is not None:
 			planned = product * early
-			if planned > max_completions:
-				_raise_completions(actual_ledger, planned)
+			if planned > remaining:
+				_refuse_completions(actual_ledger, planned)
 		try:
 			resolution = _resolve_leaf(
 				leaf,
@@ -837,7 +987,6 @@ def build_engine_analysis(
 				assessment,
 				declared,
 				actual_ledger,
-				max_completions,
 			)
 		except _Unsupported as stop:
 			return EngineAnalysis(
@@ -845,6 +994,7 @@ def build_engine_analysis(
 				action=action,
 				status=EngineAnalysisStatus.UNSUPPORTED,
 				budget_usage=actual_ledger.usage(),
+				_ledger=actual_ledger,
 				reason=stop.reason,
 				leaf=stop.leaf,
 				remedy=stop.remedy,
@@ -855,6 +1005,7 @@ def build_engine_analysis(
 				action=action,
 				status=EngineAnalysisStatus.INCONSISTENT,
 				budget_usage=actual_ledger.usage(),
+				_ledger=actual_ledger,
 				reason=stop.reason,
 				leaf=stop.leaf,
 			)
@@ -867,8 +1018,9 @@ def build_engine_analysis(
 			else len(resolution.domain_values)
 		)
 		product *= scan_leaf_count
-		if max_completions is not None and product > max_completions:
-			_raise_completions(actual_ledger, product)
+		remaining = actual_ledger.remaining(BudgetPool.COMPLETIONS)
+		if remaining is not None and product > remaining:
+			_refuse_completions(actual_ledger, product)
 
 	strategy, note = _domain_provenance(declaration, tuple(leaves))
 	order_sensitive = _order_sensitive(contract, declaration)
@@ -893,6 +1045,7 @@ def build_engine_analysis(
 		action=action,
 		status=EngineAnalysisStatus.SUPPORTED,
 		budget_usage=actual_ledger.usage(),
+		_ledger=actual_ledger,
 		domain=domain,
 		constraint=constraint,
 		classifier=classifier,

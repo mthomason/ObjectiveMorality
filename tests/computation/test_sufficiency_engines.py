@@ -37,6 +37,7 @@ from morals.computation import (
 	ClaimStrength,
 	Determination,
 	EvaluationStatus,
+	ResourceBudget,
 	ScanStatus,
 	Verdict,
 )
@@ -330,12 +331,30 @@ def test_one_ledger_is_cumulative_across_construction_and_evaluation() -> None:
 	case = AssessedCase.from_entries("kantian", {})
 	analysis = build_engine_analysis(registration, "kantian", case, ledger=ledger)
 	assert analysis.status is EngineAnalysisStatus.SUPPORTED
-	assert analysis.budget_usage.validations == 8
-	result = analysis.run_scan(ledger=ledger)
-	assert result.budget_usage.validations == 12
+	# Two source pulls and two candidate freezes per Boolean leaf, plus four
+	# domain freezes.
+	assert analysis.budget_usage.validations == 12
+	# No ledger argument: the scan continues on the construction ledger.
+	result = analysis.run_scan()
+	assert result.budget_usage.validations == 16
 	assert result.budget_usage.completions == 4
 	assert result.budget_usage.evaluations == 4
 	assert ledger.usage() == result.budget_usage
+	assert analysis.current_budget_usage == result.budget_usage
+
+
+def test_an_explicit_budget_starts_a_separate_scan_operation() -> None:
+	registration = _registration("kantian")
+	case = AssessedCase.from_entries("kantian", {})
+	analysis = build_engine_analysis(registration, "kantian", case)
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	assert analysis.budget_usage.validations == 12
+	result = analysis.run_scan(budget=ResourceBudget())
+	# A fresh ledger deliberately excludes construction charges.
+	assert result.budget_usage.validations == 4
+	assert result.budget_usage.completions == 4
+	assert result.budget_usage.evaluations == 4
+	assert analysis.current_budget_usage.validations == 12
 
 
 def test_research_preset_builds_the_same_domain_as_an_explicit_declaration() -> None:

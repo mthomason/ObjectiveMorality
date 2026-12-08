@@ -58,7 +58,6 @@ from morals.computation import (
 	ClaimStrength,
 	Determination,
 	DomainStrategy,
-	InvalidDomain,
 	ResourceBudget,
 	ScanStatus,
 )
@@ -723,15 +722,15 @@ def test_declaration_validation_boundary_is_exact() -> None:
 			declaration=declaration,
 			ledger=ledger,
 		)
-	# Three candidate freezes plus two domain freezes fit; the third domain
-	# freeze stops at the exact boundary.
+	# Three source pulls cost 3 and the first two candidate freezes cost 2; the
+	# third candidate freeze stops at the exact boundary.
 	assert ledger.used(BudgetPool.VALIDATIONS) == 5
 	assert ledger.terminated
 
 
 def test_declaration_build_succeeds_at_the_exact_validation_boundary() -> None:
 	declaration = _declaration({_RAWLSIAN_TRUST: (0, 1, 2)})
-	ledger = BudgetLedger(ResourceBudget(max_validations=6))
+	ledger = BudgetLedger(ResourceBudget(max_validations=9))
 	analysis = build_engine_analysis(
 		_registration("rawlsian"),
 		"case",
@@ -740,7 +739,8 @@ def test_declaration_build_succeeds_at_the_exact_validation_boundary() -> None:
 		ledger=ledger,
 	)
 	assert analysis.status is EngineAnalysisStatus.SUPPORTED
-	assert analysis.budget_usage.validations == 6
+	# Three source pulls, three candidate freezes, and three domain freezes.
+	assert analysis.budget_usage.validations == 9
 
 
 class _CountingSource:
@@ -796,6 +796,392 @@ def test_constrained_source_stops_at_the_completions_boundary() -> None:
 	assert info.value.pool is BudgetPool.COMPLETIONS
 	assert source.yielded == 11
 	assert ledger.terminated
+
+
+class _PullCountingIterator:
+	def __init__(self, values: tuple[object, ...], owner: "_PullCountingSource") -> None:
+		self._values = values
+		self._owner = owner
+		self._index = 0
+
+	def __iter__(self) -> "_PullCountingIterator":
+		return self
+
+	def __next__(self) -> object:
+		self._owner.pull_attempts += 1
+		if self._index >= len(self._values):
+			raise StopIteration
+		value = self._values[self._index]
+		self._index += 1
+		return value
+
+
+class _PullCountingSource:
+	"""An instrumented finite source counting factory calls and iterator pulls."""
+
+	def __init__(self, values: tuple[object, ...], size: Optional[int]) -> None:
+		self._values = values
+		self._size = size
+		self.factory_calls = 0
+		self.pull_attempts = 0
+
+	@property
+	def engine_id(self) -> Optional[str]:
+		return None
+
+	@property
+	def strategy(self) -> DomainStrategy:
+		return DomainStrategy.EXPLICIT_FINITE
+
+	@property
+	def note(self) -> str:
+		return "pull-counting test source"
+
+	@property
+	def order_sensitive(self) -> frozenset[str]:
+		return frozenset()
+
+	@property
+	def leaves(self) -> tuple[str, ...]:
+		return (_RAWLSIAN_TRUST,)
+
+	def values_for(self, leaf: str) -> Iterator[object]:
+		self.factory_calls += 1
+		return _PullCountingIterator(self._values, self)
+
+	def size_for(self, leaf: str) -> Optional[int]:
+		return self._size
+
+
+def _rawlsian_absent_case() -> AssessedCase:
+	return _case("case", {})
+
+
+def _rawlsian_exact_case(value: int) -> AssessedCase:
+	return _case("case", {_RAWLSIAN_TRUST: Assessment.exact(value)})
+
+
+def test_known_source_cardinality_is_consumed_exactly() -> None:
+	source = _PullCountingSource((0, 1, 2), 3)
+	analysis = build_engine_analysis(
+		_registration("rawlsian"),
+		"case",
+		_rawlsian_absent_case(),
+		declaration=source,
+	)
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 3
+	# Three source pulls, three candidate freezes, three domain freezes.
+	assert analysis.budget_usage.validations == 9
+
+
+def test_unknown_source_charges_the_end_of_iteration_pull() -> None:
+	source = _PullCountingSource((0, 1, 2), None)
+	analysis = build_engine_analysis(
+		_registration("rawlsian"),
+		"case",
+		_rawlsian_absent_case(),
+		declaration=source,
+	)
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 4
+	# Four pull attempts (including StopIteration), three freezes, three domain
+	# freezes.
+	assert analysis.budget_usage.validations == 10
+
+
+def test_known_source_boundary_stops_before_the_next_pull() -> None:
+	source = _PullCountingSource((0, 1, 2), 3)
+	ledger = BudgetLedger(ResourceBudget(max_validations=4))
+	with pytest.raises(BudgetExhausted):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+			ledger=ledger,
+		)
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 2
+	assert ledger.used(BudgetPool.VALIDATIONS) == 4
+	assert ledger.terminated
+
+
+def test_unknown_source_boundary_requires_an_end_pull_charge() -> None:
+	source = _PullCountingSource((0, 1, 2), None)
+	ledger = BudgetLedger(ResourceBudget(max_validations=6))
+	with pytest.raises(BudgetExhausted):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+			ledger=ledger,
+		)
+	# All three values were pulled; the fourth charge, for the pull that would
+	# observe StopIteration, did not fit.
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 3
+	assert ledger.used(BudgetPool.VALIDATIONS) == 6
+
+
+def test_unknown_source_end_pull_is_charged_at_the_next_boundary() -> None:
+	source = _PullCountingSource((0, 1, 2), None)
+	ledger = BudgetLedger(ResourceBudget(max_validations=7))
+	with pytest.raises(BudgetExhausted):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+			ledger=ledger,
+		)
+	# The end-of-iteration pull is the fourth pull attempt; the domain build then
+	# stops at the boundary.
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 4
+	assert ledger.used(BudgetPool.VALIDATIONS) == 7
+
+
+def test_terminated_ledger_invokes_no_source() -> None:
+	source = _PullCountingSource((0, 1, 2), 3)
+	ledger = BudgetLedger(ResourceBudget(max_completions=0))
+	with pytest.raises(BudgetExhausted):
+		ledger.charge(BudgetPool.COMPLETIONS)
+	with pytest.raises(BudgetExhausted) as info:
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+			ledger=ledger,
+		)
+	assert info.value.terminated is True
+	assert source.factory_calls == 0
+	assert source.pull_attempts == 0
+	assert ledger.used(BudgetPool.VALIDATIONS) == 0
+
+
+def test_zero_validation_budget_stops_before_the_source_factory() -> None:
+	source = _PullCountingSource((0,), 1)
+	ledger = BudgetLedger(ResourceBudget(max_validations=0))
+	with pytest.raises(BudgetExhausted):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+			ledger=ledger,
+		)
+	assert source.factory_calls == 0
+	assert source.pull_attempts == 0
+	assert ledger.used(BudgetPool.VALIDATIONS) == 0
+	assert ledger.terminated
+
+
+def test_remaining_completions_are_checked_without_charging() -> None:
+	source = _PullCountingSource((0, 1, 2), 3)
+	ledger = BudgetLedger(ResourceBudget(max_completions=10, max_validations=1_000))
+	ledger.charge(BudgetPool.COMPLETIONS, 8)
+	with pytest.raises(BudgetExhausted) as info:
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+			ledger=ledger,
+		)
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert info.value.limit == 10
+	assert info.value.used == 8
+	assert ledger.used(BudgetPool.COMPLETIONS) == 8
+	assert source.factory_calls == 0
+	assert source.pull_attempts == 0
+	assert ledger.used(BudgetPool.VALIDATIONS) == 0
+
+
+def test_remaining_completions_after_a_scan_are_not_charged_by_refusal() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_completions=6, max_validations=1_000))
+	first = build_engine_analysis(
+		_registration("kantian"), "case", _case("case", {}), ledger=ledger
+	)
+	assert first.status is EngineAnalysisStatus.SUPPORTED
+	first_result = first.run_scan()
+	assert first_result.budget_usage.completions == 4
+	with pytest.raises(BudgetExhausted) as info:
+		build_engine_analysis(_registration("kantian"), "case", _case("case", {}), ledger=ledger)
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert info.value.limit == 6
+	assert info.value.used == 4
+	assert ledger.used(BudgetPool.COMPLETIONS) == 4
+	assert ledger.terminated
+
+
+def test_exact_membership_validates_a_malformed_suffix() -> None:
+	source = _PullCountingSource((1, "invalid"), 2)
+	with pytest.raises(InvalidAnalysisInput):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_exact_case(1),
+			declaration=source,
+		)
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 2
+
+
+def test_exact_membership_rejects_a_duplicate_after_the_match() -> None:
+	source = _PullCountingSource((1, 1), 2)
+	with pytest.raises(InvalidAnalysisInput) as info:
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_exact_case(1),
+			declaration=source,
+		)
+	assert "duplicate value" in str(info.value)
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 2
+
+
+def test_exact_membership_rejects_an_empty_known_source() -> None:
+	source = _PullCountingSource((), 0)
+	with pytest.raises(InvalidAnalysisInput):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_exact_case(1),
+			declaration=source,
+		)
+	assert source.factory_calls == 0
+	assert source.pull_attempts == 0
+
+
+def test_exact_membership_rejects_an_empty_unknown_source() -> None:
+	source = _PullCountingSource((), None)
+	with pytest.raises(InvalidAnalysisInput):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_exact_case(1),
+			declaration=source,
+		)
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 1
+
+
+def test_exact_membership_consumes_and_validates_a_valid_suffix() -> None:
+	source = _PullCountingSource((1, 2, 3), 3)
+	analysis = build_engine_analysis(
+		_registration("rawlsian"),
+		"case",
+		_rawlsian_exact_case(1),
+		declaration=source,
+	)
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	assert analysis.domain is not None
+	assert analysis.domain.values[_RAWLSIAN_TRUST] == (1,)
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 3
+
+
+def test_known_source_yielding_fewer_values_is_invalid() -> None:
+	source = _PullCountingSource((0,), 2)
+	with pytest.raises(InvalidAnalysisInput):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+		)
+	assert source.factory_calls == 1
+	assert source.pull_attempts == 2
+
+
+def test_empty_absent_declaration_is_invalid() -> None:
+	source = _PullCountingSource((), 0)
+	with pytest.raises(InvalidAnalysisInput):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_rawlsian_absent_case(),
+			declaration=source,
+		)
+	assert source.factory_calls == 0
+	assert source.pull_attempts == 0
+
+
+def test_empty_constrained_declaration_is_invalid() -> None:
+	source = _PullCountingSource((), 0)
+	case = _case(
+		"case",
+		{_RAWLSIAN_TRUST: Assessment.constrained(ValueSet((0,)))},
+	)
+	with pytest.raises(InvalidAnalysisInput):
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			case,
+			declaration=source,
+		)
+	assert source.factory_calls == 0
+	assert source.pull_attempts == 0
+
+
+def test_duplicate_assessment_value_set_is_rejected() -> None:
+	case = _case(
+		"case",
+		{_RAWLSIAN_TRUST: Assessment.constrained(ValueSet((0, 0)))},
+	)
+	with pytest.raises(InvalidAnalysisInput):
+		build_engine_analysis(_registration("rawlsian"), "case", case)
+
+
+def test_run_scan_defaults_to_the_construction_ledger() -> None:
+	analysis = build_engine_analysis(_registration("kantian"), "case", _case("case", {}))
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	result = analysis.run_scan()
+	# Scan validation adds four value keys; construction already charged 12.
+	assert result.budget_usage.validations == 16
+	assert analysis.current_budget_usage == result.budget_usage
+
+
+def test_terminated_retained_ledger_stops_run_scan() -> None:
+	analysis = build_engine_analysis(_registration("kantian"), "case", _case("case", {}))
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	with pytest.raises(BudgetExhausted):
+		analysis.operation_ledger.charge(BudgetPool.COMPLETIONS, 10**9)
+	with pytest.raises(BudgetExhausted) as info:
+		analysis.run_scan()
+	assert info.value.terminated is True
+
+
+def test_exact_singleton_is_not_the_background_for_reason_removal() -> None:
+	complete = _case(
+		"complete",
+		{
+			"universalized_result.self_collapse": Assessment.exact(True),
+			"universalized_result.contradiction_in_will": Assessment.exact(False),
+		},
+	)
+	point = build_engine_analysis(_registration("kantian"), "complete", complete)
+	assert point.status is EngineAnalysisStatus.SUPPORTED
+	point_result = point.run_scan()
+	assert point_result.witnessed == frozenset({"IMPERMISSIBLE"})
+	assert point_result.determination is Determination.UNCONDITIONAL
+
+	# The background required for removing both exact constraints is the full
+	# Boolean product, not the point domain. It witnesses a different verdict, so
+	# an empty reason over the background is not sufficient.
+	background = build_engine_analysis(
+		_registration("kantian"), "background", _case("background", {})
+	)
+	assert background.status is EngineAnalysisStatus.SUPPORTED
+	background_result = background.run_scan()
+	assert background_result.witnessed == frozenset({"IMPERMISSIBLE", "PERMISSIBLE"})
+	assert background_result.determination is Determination.NOT_DETERMINED
 
 
 def test_contract_conflict_is_not_treated_as_unsupported() -> None:
@@ -935,17 +1321,16 @@ def test_a_finite_definition_value_set_supplies_the_contract_domain() -> None:
 	assert constrained_analysis.run_scan().evaluations == 2
 
 
-def test_scan_validation_rejects_a_duplicate_declared_value() -> None:
+def test_duplicate_declared_value_is_rejected_during_resolution() -> None:
 	declaration = _declaration({_RAWLSIAN_TRUST: (0, 0)})
-	analysis = build_engine_analysis(
-		_registration("rawlsian"),
-		"case",
-		_case("case", {}),
-		declaration=declaration,
-	)
-	assert analysis.status is EngineAnalysisStatus.SUPPORTED
-	with pytest.raises(InvalidDomain):
-		analysis.run_scan()
+	with pytest.raises(InvalidAnalysisInput) as info:
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"case",
+			_case("case", {}),
+			declaration=declaration,
+		)
+	assert "duplicate value" in str(info.value)
 
 
 def test_exact_boolean_outside_a_declaration_is_unsupported() -> None:
@@ -970,9 +1355,10 @@ def test_product_guard_across_leaves_stops_before_the_second_leaf() -> None:
 			_case("case", {}),
 			ledger=ledger,
 		)
-	# The first Boolean leaf is resolved and charged; the second leaf's known
-	# size would push the product over the cap, so it is never resolved.
-	assert ledger.used(BudgetPool.VALIDATIONS) == 2
+	# Two source pulls and two candidate freezes for the first Boolean leaf; the
+	# second leaf's known size would push the product over the cap, so it is
+	# never resolved.
+	assert ledger.used(BudgetPool.VALIDATIONS) == 4
 	assert ledger.terminated
 
 
