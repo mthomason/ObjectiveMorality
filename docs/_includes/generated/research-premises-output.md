@@ -1,8 +1,18 @@
 ```text
 Engine version: 0.5.0
-Engine revision: 69fd446da716bec3e87889a8829d435d828c815b375c7206d39f870087f50515
+Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba
 
-Context chains each engine reads (static AST analysis):
+Declared premise dependencies (from engine contracts):
+  Kantian          ['universalized_result.self_collapse', 'universalized_result.contradiction_in_will']
+  Utilitarian      ['consequences.net_utility', 'consequences.time_horizon', 'consequences.net_flourishing']
+  Aristotelian     ['consequences.net_flourishing', 'consequences.net_utility', 'consequences.time_horizon', 'cooperative_outcome.stable', 'agent.virtues', 'agent.vices']
+  Contractualist   ['trust_impact.breach', 'cooperative_outcome.societal_trust_change']
+  Rossian          ['duty_assessment.duties_upheld', 'duty_assessment.duties_violated', 'consequences.time_horizon', 'agent.agent_type', 'consequences.net_utility', 'cooperative_outcome.societal_trust_change', 'trust_impact.relationships_affected']
+  Nietzschean      ['consequences.power_expression', 'consequences.net_flourishing', 'cooperative_outcome.societal_trust_change', 'cooperative_outcome.stable', 'trust_impact.breach', 'agent.virtues', 'agent.vices']
+  Ethics of Care   ['action_description', 'trust_impact.impact_type', 'trust_impact.relationships_affected', 'consequences.individual_impact', 'consequences.net_flourishing']
+  Rawlsian         ['cooperative_outcome.societal_trust_change']
+
+Historical observation: context chains in legacy engine source (static AST):
   Kantian          []
   Utilitarian      []
   Aristotelian     []
@@ -11,6 +21,7 @@ Context chains each engine reads (static AST analysis):
   Nietzschean      []
   Ethics of Care   ['trust_impact', 'trust_impact.impact_type']
   Rawlsian         []
+  The AST probe does not see typed premise views and does not expand method calls.
 
 Inclusion-minimal sufficient point-assignments:
   Kantian:

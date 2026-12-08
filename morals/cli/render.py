@@ -8,6 +8,11 @@ from ..philosophy.engine import EngineResult
 from ..philosophy.premises import MoralContext
 from ..philosophy.values import MoralValue
 
+RULE_SCOPE_NOTE = (
+	"Verdicts apply the implemented computational rules to the supplied premises. "
+	"They are not independent proof of a tradition's philosophical claims."
+)
+
 
 def display_consistency_report(consistency_log: list[str]) -> None:
 	"""Display any detected consistency issues"""
@@ -75,7 +80,7 @@ def display_results(action: str, context: MoralContext, results: dict[str, Engin
 		core_groups[core_value].append(f"  {philosopher:.<25}: {data['value_str']}")
 
 	print(f"\n{'─' * 80}")
-	print("QUICK CONSENSUS:")
+	print("CORE VERDICT SUMMARY:")
 	print(f"{'─' * 80}")
 	print(f"✓ GOOD ({len(core_groups[MoralValue.GOOD])}):")
 	for item in core_groups[MoralValue.GOOD]:
@@ -115,5 +120,8 @@ def display_results(action: str, context: MoralContext, results: dict[str, Engin
 	for core_value, philosophers in core_summary.items():
 		print(f"{core_value.name}: {', '.join(philosophers)}")
 
+	print("\nINTERPRETATION:")
+	print(f"  {RULE_SCOPE_NOTE}")
 
-__all__ = ["display_consistency_report", "display_results"]
+
+__all__ = ["RULE_SCOPE_NOTE", "display_consistency_report", "display_results"]

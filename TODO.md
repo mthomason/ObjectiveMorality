@@ -52,6 +52,15 @@ checklist.
   development cycle.
 - [ ] Continue reducing unnecessary `Any` usage and improve typed internal document interfaces.
 
+## Acceptance follow-up (not blockers for 0.6)
+
+- [ ] Separate action text from the case label in assessment documents and human-readable output.
+- [ ] Improve first-use discoverability and general usability beyond the current guides.
+- [ ] Reduce selected-profile adapter overhead; the default complete path remains faster per
+  point/case for high-volume selected sweeps and batches.
+- [ ] Design more precise, explicitly versioned philosophical explanation contracts, without
+  changing the established audit-record `quality` strings in place.
+
 ## Later — integration
 
 - [ ] MCP server or tool definition

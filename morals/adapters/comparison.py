@@ -103,9 +103,15 @@ def compare_premises(left: dict[str, Any], right: dict[str, Any]) -> list[Premis
 def _evaluate(
 	runner: MoralEngineRunner, label: str, context: MoralContext
 ) -> tuple[dict[str, Any], list[str]]:
-	"""Evaluate one case with the document's runner and return results and log."""
+	"""Evaluate one case and snapshot its consistency log immediately.
+
+	The runner replaces the contents of one mutable log on every evaluation.
+	Returning that list by reference would make both comparison sides observe
+	the second evaluation's notes, so each side must copy its own snapshot
+	before the next evaluation starts.
+	"""
 	results = runner.run_engines(label, context)
-	return results, runner.consistency_log
+	return results, list(runner.consistency_log)
 
 
 def _verdict_entry(

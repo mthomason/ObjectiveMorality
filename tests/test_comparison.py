@@ -200,3 +200,43 @@ def test_relationship_order_changes_the_ethics_of_care_verdict() -> None:
 			],
 		}
 	]
+
+
+def test_comparison_snapshots_each_default_side_consistency_notes() -> None:
+	left = load_bundled_case("trolley_switch")
+	right = load_bundled_case("trolley_fat_man")
+	document = build_comparison_document("left", left, "right", right)
+	assert document["consistency"]["left"] == []
+	assert any("action 'right'" in note for note in document["consistency"]["right"])
+
+	reversed_document = build_comparison_document("left", right, "right", left)
+	assert any("action 'left'" in note for note in reversed_document["consistency"]["left"])
+	assert reversed_document["consistency"]["right"] == []
+
+
+def test_comparison_snapshots_each_selected_side_consistency_notes() -> None:
+	left = load_bundled_case("trolley_switch")
+	right = load_bundled_case("trolley_fat_man")
+	document = build_comparison_document("left", left, "right", right, ["utilitarian", "rawlsian"])
+	assert document["consistency"]["left"] == []
+	assert any("action 'right'" in note for note in document["consistency"]["right"])
+
+	reversed_document = build_comparison_document(
+		"left", right, "right", left, ["utilitarian", "rawlsian"]
+	)
+	assert any("action 'left'" in note for note in reversed_document["consistency"]["left"])
+	assert reversed_document["consistency"]["right"] == []
+
+
+def test_comparison_keeps_different_notes_on_both_sides() -> None:
+	left = load_bundled_case("trolley_fat_man")
+	right = load_bundled_case("report_misaddressed")
+	for engine_ids in (None, ["kantian", "contractualist", "utilitarian", "rawlsian"]):
+		document = build_comparison_document("left", left, "right", right, engine_ids)
+		assert any(
+			"Utilitarian-Rawlsian tension" in note for note in document["consistency"]["left"]
+		)
+		assert any(
+			"Kantian-Contractualist divergence" in note for note in document["consistency"]["right"]
+		)
+		assert document["consistency"]["left"] != document["consistency"]["right"]

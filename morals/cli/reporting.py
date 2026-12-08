@@ -24,7 +24,7 @@ from ..philosophy.engine import EngineResult
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import DEFAULT_ENGINE_IDS, DEFAULT_ENGINE_REGISTRY
 from ..philosophy.runner import ProfileResult
-from .render import display_consistency_report, display_results
+from .render import RULE_SCOPE_NOTE, display_consistency_report, display_results
 
 FORMATS: tuple[str, ...] = ("text", "json", "markdown")
 
@@ -125,6 +125,8 @@ def _render_run_markdown(
 		"### Verdicts",
 		"",
 		_markdown_table(("Engine", "Verdict", "Core", "Meaning"), rows),
+		"",
+		RULE_SCOPE_NOTE,
 	]
 	if document["consistency"]:
 		lines.append("### Consistency notes")
@@ -132,7 +134,7 @@ def _render_run_markdown(
 		for issue in document["consistency"]:
 			lines.append(f"- {issue}")
 		lines.append("")
-	return "\n".join(lines)
+	return "\n".join(lines) + "\n"
 
 
 def _format_compare_value(value: Any) -> str:
@@ -917,6 +919,7 @@ def _render_profile_result_text(result: ProfileResult) -> str:
 		"Undetermined means this evaluator has not established a verdict; it is not "
 		"a neutral verdict and does not prove the premises are logically insufficient."
 	)
+	lines.append(RULE_SCOPE_NOTE)
 	return "\n".join(lines) + "\n"
 
 
@@ -1016,7 +1019,9 @@ def _render_profile_result_markdown(result: ProfileResult, document: dict[str, A
 		"Undetermined means this evaluator has not established a verdict; it is not "
 		"a neutral verdict and does not prove the premises are logically insufficient."
 	)
-	return "\n".join(lines)
+	lines.append("")
+	lines.append(RULE_SCOPE_NOTE)
+	return "\n".join(lines) + "\n"
 
 
 def _consistency_metadata(
@@ -1232,13 +1237,21 @@ def render_replay(report: ReplayReport, output_format: str) -> str:
 			lines.append("")
 		else:
 			lines.extend(["Differences: none", ""])
-		return "\n".join(lines)
+		lines.append(
+			"A matching replay compares recorded fields; it does not authenticate the "
+			"record or prove that the record was never edited."
+		)
+		return "\n".join(lines) + "\n"
 	lines = [f"{label}: {matches}" for label, matches in comparisons]
 	if report.differences:
 		lines.append("Differences:")
 		lines.extend(f"  - {difference}" for difference in report.differences)
 	else:
 		lines.append("Differences: none")
+	lines.append(
+		"A matching replay compares recorded fields; it does not authenticate the "
+		"record or prove that the record was never edited."
+	)
 	return "\n".join(lines) + "\n"
 
 

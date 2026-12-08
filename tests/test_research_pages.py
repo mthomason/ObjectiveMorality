@@ -3,7 +3,10 @@
 
 """The research pages exist, declare their locale correctly, and are linked."""
 
+import re
 from pathlib import Path
+
+from morals import builtin_engine_contracts
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
@@ -104,3 +107,21 @@ def test_research_is_summarized_in_chinese_and_spanish() -> None:
 	assert "permalink: /es/research/" in es
 	assert "/research/" in zh
 	assert "/research/" in es
+
+
+def test_premise_sufficiency_inventory_matches_engine_contracts() -> None:
+	text = _read("research/premise-sufficiency.md")
+	section = text.split("## What each engine declares", 1)[1].split("## Reproduce it", 1)[0]
+	rows = {
+		line.split("|")[1].strip(): line.split("|")[2]
+		for line in section.splitlines()
+		if line.startswith("| ") and not line.startswith("| Engine ") and "---" not in line
+	}
+	contracts = builtin_engine_contracts()
+	assert set(rows) == {contract.display_name for contract in contracts}
+	for contract in contracts:
+		declared = [binding.definition.key for binding in contract.bindings]
+		assert re.findall(r"`([^`]+)`", rows[contract.display_name]) == declared
+	assert "not independent proof that the declared read set is minimal or complete" in section
+	assert "not a claim of logical sufficiency" in section
+	assert "Method calls expand" not in text

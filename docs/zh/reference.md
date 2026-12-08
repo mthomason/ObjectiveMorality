@@ -436,7 +436,7 @@ runner.register_engine("Stoic", StoicEngine())  # one runner only
 
 一致性报告是信息性的。张力可能正是案例中有趣的部分。
 
-`display_results(action, context, results)`（位于 `morals/cli/render.py`）打印上下文、快速共识、详细分析、核心映射，然后 `display_consistency_report()` 打印任何已记录的张力。
+`display_results(action, context, results)`（位于 `morals/cli/render.py`）打印上下文、核心裁决摘要、详细分析、核心映射，然后 `display_consistency_report()` 打印任何已记录的张力。
 
 ## JSON 格式 {#json-format}
 

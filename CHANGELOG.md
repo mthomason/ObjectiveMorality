@@ -391,6 +391,47 @@ and never distributed through a package index.
   public validation semantics, and custom-engine support. No package version bump or publication is
   included. Maintainer acceptance remains pending.
 
+## Unreleased — 0.6 independent acceptance corrections
+
+### Fixed
+
+- The version-1 comparison now snapshots each side's consistency notes at evaluation time. The
+  default comparison previously returned a live reference to the runner's mutable log, so the
+  second evaluation overwrote the first and could attribute a note to the wrong case.
+- A runtime type diagnostic for an assessment value now uses one full field path instead of
+  repeating the premise key. Integral floats remain rejected; validation was not relaxed.
+- Profile-result Markdown output now ends with a newline, matching the other report formats.
+- A wrong constraint kind, such as `integer_range` for a boolean premise, now names the constraint
+  kind and value type instead of reporting only a required/unexpected field pair.
+- `MoralContextManager` named-context operations now reject empty names, path separators, absolute
+  paths, traversal, and existing symlink targets outside the configured data directory.
+  `list_contexts` omits entries that fail the same check. Explicit-path serialization is unchanged.
+
+### Documentation and presentation
+
+- The premise-sufficiency research page now derives its declared dependency table from engine
+  contracts, retains the legacy AST observation as historical provenance, and distinguishes
+  declared dependencies, observed syntax, and logical sufficiency. The incorrect claim that the AST
+  probe expands method calls was removed.
+- Profile-result documentation explains the structured `value_type` machine signature and its
+  compatibility purpose. Batch documentation states the mixed-input ordering rule. Output
+  documentation states the overwrite policy and how it differs from `new`.
+- Human-readable evaluation output now labels the cross-engine grouping as a core verdict summary
+  and states that verdicts apply the implemented rules to supplied premises rather than proving a
+  tradition's philosophical claims. Replay text and Markdown output state that a match is not
+  authentication and does not prove a record was never edited. Structured output remains
+  machine-readable, and recorded quality strings are unchanged.
+
+### Verification
+
+- Regression tests cover asymmetric comparison notes in both directions, different notes on both
+  sides, default and selected comparison paths, text/JSON/Markdown rendering, the corrected
+  diagnostics, Markdown newlines, substantive contract-to-page dependency inventory, and named
+  context containment.
+- The historical v0.5.0 audit fixture still reproduces semantically.
+- No philosophical decision rule, bundled verdict, document version, or authorization policy
+  changed. No package version bump, tag, release, or publication is included.
+
 ## 0.5.0 — first formal release
 
 ### Release
