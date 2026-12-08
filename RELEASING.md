@@ -1,23 +1,34 @@
 # Releasing Objective Morality
 
 This is the maintainer-facing release procedure. It covers the versioning policy, the
-one-time account and environment configuration, the release and publication workflows, and
-recovery. **Objective Morality 0.5.0 was released on 2026-12-07**; the procedure below is
-the reference for future releases and recovery. **0.6.0 is release-prepared but not tagged or
-published.** Its tag and publication require separate maintainer authorization.
+one-time account and environment configuration, the release and publication workflows,
+versioned documentation, and recovery. **Objective Morality 0.5.0 was released on 2026-12-07 and
+0.6.0 was released on 2026-12-08**; the procedure below is the reference for future releases and
+recovery.
 
 ## Status and scope
 
-- **0.5.0** is published as an immutable
+- **0.6.0** is published as an immutable
+  [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.6.0), on
+  [TestPyPI](https://test.pypi.org/project/objective-morality/0.6.0/), and on
+  [PyPI](https://pypi.org/project/objective-morality/0.6.0/). The GitHub Release, both
+  indexes, and the original artifacts carry the same SHA-256 digests:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `objective_morality-0.6.0-py3-none-any.whl` | `a59be0d25021a8c8f5591c9729a5175611b7dcd8fbf133fd7f424763a3d74f21` |
+  | `objective_morality-0.6.0.tar.gz` | `0f7a7cdc073dcc72322e67206073ecf7e0ec1c9f4e007f5b67ca9e0023a2b80e` |
+
+- **0.5.0** remains published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), on
-  [TestPyPI](https://test.pypi.org/project/objective-morality/0.5.0/), and on
-  [PyPI](https://pypi.org/project/objective-morality/0.5.0/). The GitHub Release, both
-  indexes, and the original artifacts carry the same SHA-256 digests.
-- Development milestones 0.1.0 through 0.4.0 were never tagged or published.
-- **0.6.0** is prepared from the reviewed 0.6 implementation in this release pull request. It is
-  not yet tagged, published as a GitHub Release, or uploaded to TestPyPI or PyPI.
+  TestPyPI, and on PyPI with the same digests on each.
+- Development milestones 0.1.0 through 0.4.0 were never tagged or published. They now carry
+  retrospective `milestone-*` tags (see **Historical milestone tags**); those tags are not
+  releases.
 - GitHub Releases are independent of PyPI. `release.yml` creates a verified GitHub Release
   and never publishes to a package index.
+- Documentation deployment is independent of package publication. `pages.yml` builds the
+  versioned site; it never packages or uploads a distribution. See **Versioned documentation**.
 - Publishing an existing release is a separate, explicitly invoked workflow,
   `.github/workflows/publish.yml`, which accepts a release tag and publishes its verified
   assets. It never rebuilds distributions and never moves or recreates the tag.
@@ -31,15 +42,15 @@ published.** Its tag and publication require separate maintainer authorization.
 | --- | --- |
 | Repository | Public, default branch `main`, maintainer has admin |
 | Default `GITHUB_TOKEN` permissions | Read-only |
-| Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false` |
-| Tags | `v0.5.0` (release) and `publish-workflow-0.5.0` (historical recovery support tag) |
-| GitHub Releases | `v0.5.0`, published and immutable |
+| Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (created when the Pages source is switched to GitHub Actions) |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false`, `PAGES_DEPLOY_ENABLED` unset (the Pages deploy job is inert until cutover) |
+| Tags | `v0.5.0` and `v0.6.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
+| GitHub Releases | `v0.5.0` and `v0.6.0`, published and immutable |
 | Immutable releases | `enabled: true` |
-| PyPI / TestPyPI project | `objective-morality` 0.5.0 published on both |
+| PyPI / TestPyPI project | `objective-morality` 0.5.0 and 0.6.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.6.0 release preparation is complete: implementation, documentation, acceptance checklist, dedicated performance review, independent agent screening, correction verification, and maintainer hands-on testing. Tagging and publication are pending explicit maintainer authorization; 0.6.0 is not tagged or published |
+| Next release | None authorized. 0.7 development has not begun; any future release follows the procedure below |
 
 ## First-release record (completed 2026-12-07)
 
@@ -60,6 +71,25 @@ published.** Its tag and publication require separate maintainer authorization.
 
 See **Release procedure** for the repeatable steps and **Failure recovery** for the
 publishing-workflow recovery path used by 0.5.0.
+
+## 0.6.0 publication record (completed 2026-12-08)
+
+Verified after publication, without rebuilding or moving anything:
+
+1. `v0.6.0` is an annotated tag whose peeled commit is
+   `b47e33def5ceb45a4a3c33c95c99987df5617045` on `main`.
+2. The GitHub Release is published (`isDraft: false`), immutable (`isImmutable: true`), and
+   carries the wheel, the sdist, and `SHA256SUMS`.
+3. The `release.yml` jobs (`build`, `runtime-check`, `attest`, `github-release`) completed
+   successfully for the tag.
+4. PyPI and TestPyPI both serve 0.6.0 with digests identical to the release assets and to
+   `SHA256SUMS`.
+5. `gh attestation verify` succeeds for both artifacts against `release.yml`, source ref
+   `refs/tags/v0.6.0`, and source digest `b47e33d`. `gh release verify` succeeds for the
+   immutable-release attestation.
+6. Fresh isolated installations from both indexes report version 0.6.0 and run `morals
+   --help`, `morals engines`, `morals run --case trolley_switch`, and the Python API.
+7. `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` are both `false` again.
 
 ## Versioning policy (pre-1.0)
 
@@ -129,6 +159,17 @@ The workflow filename is the actual publishing workflow, not `release.yml`. A pe
 publisher does **not** reserve the name. If someone else claims the name first, the pending
 publisher is invalidated. The first successful OIDC upload creates the project and converts
 the pending publisher into a normal one. There is no long-lived token to store.
+
+**Environment restriction.** The Trusted Publisher must name the workflow environment:
+`pypi` for production and `testpypi` for rehearsal. A publisher registered without the
+environment field accepts an OIDC token from any job in `publish.yml`, which bypasses the
+GitHub environment's reviewer and tag gates. PyPI notified the maintainer that the publisher
+was configured without an environment restriction; the table above is the intended
+configuration. The GitHub side is verified here (the two environments exist, carry required
+reviewers and `v*` policies, and the publish jobs request `id-token: write`). **The PyPI-side
+setting must be confirmed and corrected by the maintainer in each index's publisher
+settings.** This document does not claim that the private index settings have been verified,
+and no API token is used or requested.
 
 ### 3. GitHub environments and approval
 
@@ -219,9 +260,8 @@ release decision.
 hands-on testing on 2026-12-08. That was the maintainer's own testing, not an agent-executed
 session. A separate independent agent screening against `77f2cd8` returned a conditional pass,
 confirmed the reported defects, and did not substitute for the maintainer's personal testing. The
-corrections were verified against `f5be5ca` with a fresh isolated installation. Release
-preparation is authorized; tagging, publication, and any claim that 0.6.0 has been released remain
-separate maintainer decisions.
+corrections were verified against `f5be5ca` with a fresh isolated installation. The maintainer then
+authorized tagging and publication, and 0.6.0 was tagged and published on 2026-12-08.
 
 The dedicated performance review was completed on 2026-12-07. It profiled cold construction, warm
 execution, consistency bookkeeping, validation, typed-view construction, result construction,
@@ -267,6 +307,13 @@ cd docs
 bundle exec jekyll build
 cd ..
 python3 scripts/check_localized_site.py docs/_site
+```
+
+Then build every version tree, including the archived tags, and run the rendered-page and
+internal-link checks:
+
+```sh
+python3 -m scripts.build_versioned_docs --staging build/pages --check
 ```
 
 ### 3. Build and test the distributions locally
@@ -395,6 +442,93 @@ expected Python requirement. Only after the installation is verified, update:
 
 Do not advertise `pip install objective-morality` before this verification succeeds.
 
+### 9. Archive the documentation version
+
+The documentation site is built from tags, not from duplicated trees. After the release tag
+exists, add it to the manifest:
+
+1. In `scripts/build_versioned_docs.py`, change the `latest` entry's `ref` and `label` to
+   the new tag (for example `v0.7.0`, `"0.7 · latest"`).
+2. Insert a new archived entry above the previous archive, for example
+   `Version(key="v0.7", label="0.7 · archived", path="/0.7", ref="v0.7.0", ...)` with the
+   same `exclude_extra` and `archived` settings as the existing archives.
+3. Open a maintenance pull request. When it merges, `pages.yml` rebuilds and deploys the
+   root, `/dev/`, and every archived version.
+
+Do not commit a generated `_site` tree. The root and the newest numbered archive are
+identical builds of the same tag; the orchestrator points that archive's canonical URLs at
+the root (so it is not indexed twice) while keeping it independently addressable.
+
+## Versioned documentation
+
+`docs/` is the Jekyll source. `scripts/build_versioned_docs.py` materializes each Git ref
+with `git archive`, overlays version-independent chrome, writes a per-version config, runs
+`bundle exec jekyll build` with that version's `baseurl`, and assembles the outputs:
+
+| URL | Ref | baseurl | Indexing |
+| --- | --- | --- | --- |
+| `/` | latest release tag | `""` | indexable, canonical self |
+| `/dev/` | `main` working tree | `/dev` | `noindex,follow`, no analytics, excluded from the sitemap |
+| `/0.6/` | `v0.6.0` | `/0.6` | canonical points at the root duplicate |
+| `/0.5/` | `v0.5.0` | `/0.5` | indexable, canonical self |
+
+The version selector is injected by `docs/_plugins/version_chrome.rb`. It preserves the
+current page and language when that page exists in the destination version, and otherwise
+falls back to the destination version's localized home page. `robots.txt` allows crawlers so
+they can read the `/dev/` `noindex,follow` directive; `/dev/` is omitted from `sitemap.xml`.
+
+### Pages cutover (one-time, after this maintenance PR is reviewed and merged)
+
+The live site currently deploys with GitHub's "Deploy from a branch" source (`main` /
+`docs`). `pages.yml` is inert until the source changes.
+
+1. Confirm the maintenance pull request is merged and the `docs-build.yml` versioned job is
+   green.
+2. Settings → Secrets and variables → Actions → Variables → set `PAGES_DEPLOY_ENABLED` to
+   `true`.
+3. Settings → Pages → Build and deployment → Source → **GitHub Actions**.
+4. Run **Actions → Deploy documentation → Run workflow** on `main`.
+5. Verify the root, `/dev/`, `/0.5/`, and `/0.6/` in both themes, canonical and hreflang
+   tags, the version selector, and a representative deep link in each language.
+
+### Rollback
+
+If the Actions deployment is wrong, set `PAGES_DEPLOY_ENABLED` back to `false` and switch
+Settings → Pages → Source back to **Deploy from a branch** (`main` / `docs`). That restores
+the previous single-version site without changing any tag or package. Then fix the workflow
+on a branch and repeat the cutover. Do not force-push `main` or move tags to recover.
+
+### Deployment behavior and permissions
+
+`pages.yml` runs only on a push to `main` that touches docs, scripts, or the workflow, or on
+manual dispatch. It uses `concurrency: {group: pages, cancel-in-progress: false}` so
+deployments never overlap and an in-progress deployment is never cancelled. The deploy job
+has only `contents: read`, `pages: write`, and `id-token: write`, and uses the `github-pages`
+environment. It has no access to publication variables or package credentials.
+
+## Historical milestone tags
+
+Four retrospective annotated tags record development boundaries. They are **not** releases:
+they have no GitHub Release, no package, and no `vX.Y.Z` name that `release.yml` would act on.
+
+| Tag | Commit | Date | Boundary |
+| --- | --- | --- | --- |
+| `milestone-0.1.0` | `47bb66a` | 2025-09-25 | Final commit of the original development phase |
+| `milestone-0.2.0` | `c403e37` | 2026-12-06 | Merge of PR #14, layered package |
+| `milestone-0.3.0` | `d26c6ef` | 2026-12-06 | Merge of PR #15, one-shot CLI |
+| `milestone-0.4.0` | `29cc5a4` | 2026-12-06 | Merge of PR #16, authoring and comparison |
+
+Push safety: `release.yml` triggers only on `v*` tags; `publish.yml` is dispatch-only;
+`pages.yml` triggers on `main` branches only. `tests.yml` has a bare `push` trigger, so a
+milestone tag push runs the historical revision's tests; that is intended and harmless.
+`docs-build.yml` has no push trigger. At `47bb66a` no workflows existed; at the three
+December commits only `tests.yml` and `docs-build.yml` existed, and only `tests.yml` runs on
+a tag push.
+
+The hiatus description is precise: the original development phase ended 2025-09-25 and was
+followed by a 44-day pause; three documentation and front-end commits landed 2025-11-08;
+then an extended ~13-month hiatus ran to 2026-12-06.
+
 ## Trigger and permission model
 
 `release.yml`:
@@ -412,6 +546,14 @@ Do not advertise `pip install objective-morality` before this verification succe
 | --- | --- | --- | --- |
 | `index: testpypi` | yes | after approval and if enabled | no |
 | `index: pypi` | yes | no | after approval and if enabled |
+
+`pages.yml`:
+
+| Trigger | Build and check | Deploy |
+| --- | --- | --- |
+| Push to `main` touching docs/scripts/workflow | yes | yes |
+| Manual dispatch | yes | yes |
+| Any tag push | no | no |
 
 - Ordinary pull requests and branch pushes receive `contents: read` only. Fork pull requests
   never receive `id-token` or `attestations` permissions.

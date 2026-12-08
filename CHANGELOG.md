@@ -4,14 +4,31 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** Objective Morality 0.5.0 was published on 2026-12-07 as an immutable
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), to
-[TestPyPI](https://test.pypi.org/project/objective-morality/0.5.0/), and to
-[PyPI](https://pypi.org/project/objective-morality/0.5.0/). The **0.6.0** section below records the
-release prepared from the reviewed 0.6 implementation. At the time of this entry, 0.6.0 is not yet
-tagged or published; tagging and publication require separate maintainer authorization. The entries
-below **0.5.0** are development milestones reconstructed from the repository history; they were
-never tagged and never distributed through a package index.
+**Publication status.** Objective Morality 0.6.0 was published on 2026-12-08 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.6.0), to
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.6.0/), and to
+[PyPI](https://pypi.org/project/objective-morality/0.6.0/). 0.5.0 was published on 2026-12-07 and
+remains available with the same digests on each surface. The entries below **0.5.0** are development
+milestones reconstructed from the repository history; they were never tagged or published at the
+time, and they now carry retrospective `milestone-*` tags that are not releases.
+
+## Unreleased
+
+Maintenance only. No package version, engine revision, verdict, premise contract, or versioned
+document shape changed.
+
+### Changed
+
+- Documentation is versioned. The site root serves the latest stable release, `/dev/` serves
+  unreleased development documentation, and `/0.5/` and `/0.6/` preserve their releases. A version
+  selector keeps the current page and language when it exists in the destination version and falls
+  back to that version's localized home otherwise.
+- `/dev/` is `noindex,follow` and excluded from the sitemap. The `/0.6/` archive, identical to the
+  latest stable root, uses root-pointing canonical URLs; `/0.5/` keeps self-canonical URLs.
+- Historical milestones are recorded as annotated `milestone-0.1.0` through `milestone-0.4.0`
+  tags. They are not releases and publish no packages.
+- `RELEASING.md` records the 0.6.0 publication verification, the Trusted Publisher environment
+  restriction, the versioned-documentation procedure, and the Pages cutover and rollback steps.
 
 ## 0.6.0 — 2026-12-08
 
@@ -26,8 +43,7 @@ never tagged and never distributed through a package index.
 - All philosophical decision rules and all 120 bundled verdicts are unchanged. Existing version-1
   document shapes and the v0.5.0 audit fixture are preserved.
 - The dedicated performance review, independent agent screening, correction verification, and
-  maintainer hands-on testing are recorded below. 0.6.0 is release-prepared but not yet tagged or
-  published.
+  maintainer hands-on testing are recorded below. 0.6.0 was tagged and published on 2026-12-08.
 
 ### Acceptance and verification record
 
@@ -46,8 +62,21 @@ never tagged and never distributed through a package index.
 - **Dedicated performance review:** completed on 2026-12-07. The warm full-profile workload is
   within the approved 2x budget; the report is
   `research/benchmarks/2026-12-07-performance-review.md`.
-- **Release authorization:** release preparation was authorized. Tagging, publication, and any
-  statement that 0.6.0 has been released remain separate maintainer decisions.
+- **Release authorization:** tagging and publication were authorized by the maintainer and
+  completed on 2026-12-08.
+
+### Publication
+
+- `v0.6.0` is an immutable GitHub Release whose peeled commit is `b47e33d` on `main`. Its wheel,
+  sdist, and `SHA256SUMS` digests match the artifacts served by TestPyPI and PyPI:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `objective_morality-0.6.0-py3-none-any.whl` | `a59be0d25021a8c8f5591c9729a5175611b7dcd8fbf133fd7f424763a3d74f21` |
+  | `objective_morality-0.6.0.tar.gz` | `0f7a7cdc073dcc72322e67206073ecf7e0ec1c9f4e007f5b67ca9e0023a2b80e` |
+
+- Build provenance verifies against `release.yml`, ref `refs/tags/v0.6.0`, and source digest
+  `b47e33d`. The immutable-release attestation verifies with `gh release verify`.
 
 ### 0.6 prerequisites
 
