@@ -74,6 +74,14 @@ def test_page_urls_are_read_from_front_matter(tmp_path: Path) -> None:
 	assert builder.discover_page_urls(tmp_path) == ["/a/", "/zh/a/"]
 
 
+def test_vendored_markdown_is_ignored(tmp_path: Path) -> None:
+	(tmp_path / "a.md").write_text("---\npermalink: /a/\n---\n", encoding="utf-8")
+	vendor = tmp_path / "vendor" / "bundle" / "gem"
+	vendor.mkdir(parents=True)
+	(vendor / "README.md").write_text("no front matter\n", encoding="utf-8")
+	assert builder.discover_page_urls(tmp_path) == ["/a/"]
+
+
 def test_version_page_map_is_written_for_the_selector(tmp_path: Path) -> None:
 	builder.write_version_pages(tmp_path, {"/0.5": ["/"], "": ["/", "/cases/"]})
 	data = json.loads((tmp_path / "_data" / "version_pages.json").read_text(encoding="utf-8"))

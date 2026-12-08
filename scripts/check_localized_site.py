@@ -148,7 +148,7 @@ def discover_pages(docs: Path = DOCS) -> dict[str, dict[str, PageSource]]:
 	pages: dict[str, dict[str, PageSource]] = {}
 	for path in sorted(docs.rglob("*.md")):
 		parts = path.relative_to(docs).parts
-		if any(part in {"superpowers", "_includes", "_site"} for part in parts):
+		if any(part in {"superpowers", "_includes", "_site", "vendor"} for part in parts):
 			continue
 		meta = read_front_matter(path)
 		url = meta.get("permalink")

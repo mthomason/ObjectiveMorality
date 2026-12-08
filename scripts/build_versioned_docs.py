@@ -165,7 +165,7 @@ def discover_page_urls(docs: Path) -> list[str]:
 	urls: set[str] = set()
 	for path in docs.rglob("*.md"):
 		parts = path.relative_to(docs).parts
-		if any(part in {"superpowers", "_includes", "_site"} for part in parts):
+		if any(part in {"superpowers", "_includes", "_site", "vendor"} for part in parts):
 			continue
 		meta = read_front_matter(path)
 		permalink = meta.get("permalink")
@@ -194,6 +194,8 @@ def rewrite_research_links(docs: Path) -> int:
 	"""
 	changed = 0
 	for path in docs.rglob("*.md"):
+		if "vendor" in path.relative_to(docs).parts:
+			continue
 		text = path.read_text(encoding="utf-8")
 		updated, count = RESEARCH_LINK.subn(
 			lambda match: ']({{ "' + match.group(1) + '" | relative_url }})',
@@ -288,6 +290,7 @@ def _copy_worktree(repo: Path, destination: Path) -> Path:
 			".sass-cache",
 			".jekyll-metadata",
 			".DS_Store",
+			"vendor",
 		),
 	)
 	return destination / "docs"
