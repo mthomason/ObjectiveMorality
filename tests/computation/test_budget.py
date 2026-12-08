@@ -173,3 +173,62 @@ def test_provisional_defaults_are_finite_and_documented() -> None:
 	assert budget.max_reasons == 10_000
 	assert budget.max_forks == 10_000
 	assert budget.max_profile_evaluations == 10_000_000
+
+
+def test_ensure_active_is_a_no_op_until_termination() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_states=1))
+	ledger.ensure_active()
+	ledger.charge(BudgetPool.STATES)
+	ledger.ensure_active()
+	with pytest.raises(BudgetExhausted):
+		ledger.charge(BudgetPool.STATES)
+	assert ledger.terminated
+	with pytest.raises(BudgetExhausted) as info:
+		ledger.ensure_active()
+	assert info.value.terminated is True
+	assert info.value.pool is BudgetPool.STATES
+
+
+def test_refuse_terminates_without_charging() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_completions=5))
+	ledger.charge(BudgetPool.COMPLETIONS, 3)
+	with pytest.raises(BudgetExhausted) as info:
+		ledger.refuse(BudgetPool.COMPLETIONS, 3)
+	assert info.value.hard is True
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert info.value.limit == 5
+	assert info.value.used == 3
+	assert info.value.terminated is False
+	assert ledger.used(BudgetPool.COMPLETIONS) == 3
+	assert ledger.exhausted(BudgetPool.COMPLETIONS)
+	assert ledger.terminated
+
+
+def test_refuse_rejects_an_affordable_amount() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_completions=5))
+	ledger.charge(BudgetPool.COMPLETIONS, 3)
+	with pytest.raises(ValueError):
+		ledger.refuse(BudgetPool.COMPLETIONS, 2)
+	assert ledger.used(BudgetPool.COMPLETIONS) == 3
+	assert not ledger.terminated
+
+
+def test_refuse_rejects_invalid_amounts_and_unbounded_pools() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_completions=5, max_evaluations=None))
+	with pytest.raises(TypeError):
+		ledger.refuse(BudgetPool.COMPLETIONS, cast(int, True))
+	with pytest.raises(ValueError):
+		ledger.refuse(BudgetPool.COMPLETIONS, -1)
+	with pytest.raises(ValueError):
+		ledger.refuse(BudgetPool.EVALUATIONS, 10_000)
+	assert not ledger.terminated
+
+
+def test_refuse_after_termination_fails_fast() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_completions=1))
+	with pytest.raises(BudgetExhausted):
+		ledger.charge(BudgetPool.COMPLETIONS, 2)
+	with pytest.raises(BudgetExhausted) as info:
+		ledger.refuse(BudgetPool.COMPLETIONS, 2)
+	assert info.value.terminated is True
+	assert ledger.used(BudgetPool.COMPLETIONS) == 0

@@ -214,6 +214,60 @@ class BudgetLedger:
 			raise error
 		self._used[pool] = used + amount
 
+	def ensure_active(self) -> None:
+		"""Raise the operation-wide termination error if the ledger is terminated.
+
+		This performs no work and charges nothing. It lets a caller refuse to
+		invoke potentially expensive work, such as a caller-supplied source
+		iterator, after an earlier pool already exhausted.
+		"""
+		if self._terminated_by is not None:
+			previous = self._terminated_by
+			raise BudgetExhausted(
+				previous.pool,
+				True,
+				previous.limit,
+				previous.used,
+				terminated=True,
+			)
+
+	def refuse(self, pool: BudgetPool, amount: int) -> None:
+		"""Terminate because a known planned ``amount`` cannot fit in ``pool``.
+
+		Unlike :meth:`charge`, this records no usage. It preserves the
+		distinction between checking the affordability of a planned operation and
+		actually charging it: the caller may prove that a product cannot fit
+		without pretending that it was paid for. A price of exactly the remaining
+		budget is affordable; only a strictly larger amount is refused.
+		"""
+		if isinstance(amount, bool) or not isinstance(amount, int):
+			raise TypeError("amount must be an integer")
+		if amount < 0:
+			raise ValueError("amount must be non-negative")
+		if self._terminated_by is not None:
+			previous = self._terminated_by
+			raise BudgetExhausted(
+				previous.pool,
+				True,
+				previous.limit,
+				previous.used,
+				terminated=True,
+			)
+		limit = self._budget.limit_for(pool)
+		if limit is None:
+			raise ValueError(f"cannot refuse work from the unbounded {pool.value} pool")
+		used = self._used[pool]
+		remaining = max(0, limit - used)
+		if amount <= remaining:
+			raise ValueError(
+				f"{amount} units fit in the remaining {remaining} of {pool.value}; "
+				"use charge() to pay for affordable work"
+			)
+		error = BudgetExhausted(pool, pool in HARD_POOLS, limit, used)
+		self._exhausted.add(pool)
+		self._terminated_by = error
+		raise error
+
 	def exhausted(self, pool: BudgetPool) -> bool:
 		return pool in self._exhausted
 

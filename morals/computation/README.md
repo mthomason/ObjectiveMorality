@@ -172,6 +172,13 @@ limit. It also cannot bound work that a caller-supplied custom `Mapping`, value
 validator, or classifier performs inside its own methods; the ledger bounds the
 computation layer's own traversal and evaluation steps.
 
+`BudgetLedger.ensure_active()` raises the operation-wide termination error without
+charging, so a caller can avoid invoking more work after an earlier pool has
+exhausted. `refuse(pool, amount)` terminates when a known planned amount is larger
+than the remaining budget, also without recording usage. It is the affordability
+check, distinct from `charge`, which records the units an affordable operation
+actually spends.
+
 ## Example fragment
 
 The following is a **fragment**, not a runnable documentation example. The complete,
