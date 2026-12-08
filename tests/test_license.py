@@ -13,6 +13,7 @@ EXCLUDED_DIRECTORIES = {
 	".superpowers",
 	"__pycache__",
 	"_site",
+	".venv",
 	"venv",
 }
 SPDX_LINE = "# SPDX-License-Identifier: MIT"

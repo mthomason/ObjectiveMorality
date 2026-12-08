@@ -302,36 +302,83 @@ def _load_unchecked(
 			)
 		form = forms[0]
 		if form == "value":
+			path = f"$.premises.{key}.value"
 			try:
 				source = AssessmentSource(entry.get("source", "supplied"))
 				value = definition.value_type.from_json_value(entry["value"])
-				errors = definition.validate_value(value, key)
+				errors = definition.validate_value(value, path)
 				if errors:
 					raise ValueError("; ".join(errors))
 				frozen = definition.value_type.freeze(value)
 				entries[key] = _trusted_exact(frozen, source)
 			except (TypeError, ValueError) as error:
-				raise ValueError(f"{key}: {error}") from error
+				message = str(error)
+				if message.startswith(path):
+					raise ValueError(message) from error
+				raise ValueError(f"{path}: {message}") from error
 		elif form == "constraint":
+			path = f"$.premises.{key}.constraint"
 			try:
 				source = AssessmentSource(entry.get("source", "supplied"))
 				constraint = _constraint_from_document(definition, entry["constraint"])
-				errors = definition.validate_constraint(constraint, key)
+				errors = definition.validate_constraint(constraint, path)
 				if errors:
 					raise ValueError("; ".join(errors))
 				entries[key] = Assessment.constrained(constraint, source=source)
 			except (TypeError, ValueError) as error:
-				raise ValueError(f"{key}: {error}") from error
+				message = str(error)
+				if message.startswith(path):
+					raise ValueError(message) from error
+				raise ValueError(f"{path}: {message}") from error
 		else:
 			reason = entry["inapplicable"]
 			if not isinstance(reason, str):
 				raise TypeError(f"inapplicable reason for {key!r} must be a string")
+			path = f"$.premises.{key}.inapplicable"
 			try:
 				source = AssessmentSource(entry.get("source", "supplied"))
 				entries[key] = Assessment.inapplicable(reason, source=source)
 			except (TypeError, ValueError) as error:
-				raise ValueError(f"{key}: {error}") from error
+				message = str(error)
+				if message.startswith(path):
+					raise ValueError(message) from error
+				raise ValueError(f"{path}: {message}") from error
 	return AssessedCase._from_validated(label, entries, definition_map)
+
+
+def _constraint_kind_errors(
+	data: Any,
+	definition_map: Mapping[str, PremiseDefinition],
+) -> list[str]:
+	"""Return specific errors for a constraint kind the premise cannot use.
+
+	The generated schema rejects a wrong constraint form as an unexpected
+	field, which does not explain the actual problem. When the document has a
+	well-formed constraint whose kind is invalid for the premise's value type,
+	the runtime check names the kind and type instead.
+	"""
+	if not isinstance(data, Mapping):
+		return []
+	premises = data.get("premises")
+	if not isinstance(premises, Mapping):
+		return []
+	errors: list[str] = []
+	for key, entry in premises.items():
+		if not isinstance(key, str) or key not in definition_map:
+			continue
+		if not isinstance(entry, Mapping):
+			continue
+		constraint_document = entry.get("constraint")
+		if not isinstance(constraint_document, Mapping):
+			continue
+		definition = definition_map[key]
+		try:
+			constraint = _constraint_from_document(definition, constraint_document)
+		except (TypeError, ValueError):
+			continue
+		path = f"$.premises.{key}.constraint"
+		errors.extend(definition.validate_constraint(constraint, path))
+	return errors
 
 
 def _load_with_validation(
@@ -342,11 +389,17 @@ def _load_with_validation(
 	schema = _schema_for_definitions(definition_map)
 	errors = _validate_against(schema, schema, data, "$")
 	if errors:
+		kind_errors = _constraint_kind_errors(data, definition_map)
+		if kind_errors:
+			return None, kind_errors
 		return None, errors
 	try:
 		return _load_unchecked(data, definition_map), []
 	except (KeyError, TypeError, ValueError) as error:
-		return None, [f"$: {error}"]
+		message = str(error)
+		if message.startswith("$"):
+			return None, [message]
+		return None, [f"$: {message}"]
 
 
 def load_assessment_document(

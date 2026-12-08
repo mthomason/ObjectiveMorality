@@ -580,3 +580,56 @@ def test_an_integer_literal_too_large_is_a_parse_error() -> None:
 		# Python parses arbitrarily large integers, so validation rejects the
 		# value when it cannot be evaluated.
 		assert error["error"] == "The case is not valid."
+
+
+def test_compare_renders_asymmetric_consistency_notes_in_every_format() -> None:
+	commands = [
+		["compare", "--case", "trolley_switch", "--case", "trolley_fat_man"],
+		["compare", "--case", "trolley_fat_man", "--case", "trolley_switch"],
+	]
+	for command in commands:
+		json_result = _run(command + ["--format", "json"])
+		assert json_result.returncode == 0
+		document = json.loads(json_result.stdout)
+		left_has_note = any("trolley_fat_man" in note for note in document["consistency"]["left"])
+		right_has_note = any("trolley_fat_man" in note for note in document["consistency"]["right"])
+		assert left_has_note != right_has_note
+
+		markdown = _run(command + ["--format", "markdown"])
+		assert markdown.returncode == 0
+		sections = markdown.stdout.split("### Consistency notes: ")
+		assert len(sections) == 3
+		first_name, first_body = sections[1].split("\n", 1)
+		second_name, second_body = sections[2].split("\n", 1)
+		assert first_name != second_name
+		if first_name == "trolley_fat_man":
+			assert "trolley_fat_man" in first_body
+			assert "None." in second_body
+		else:
+			assert "None." in first_body
+			assert "trolley_fat_man" in second_body
+
+		text = _run(command)
+		assert text.returncode == 0
+		assert text.stdout.count("Consistency notes for trolley_fat_man:") == 1
+		assert "Consistency notes for trolley_switch:" not in text.stdout
+
+
+def test_human_readable_run_output_states_the_rule_scope() -> None:
+	text = _run(["run", "--case", "trolley_switch"])
+	assert text.returncode == 0
+	assert "CORE VERDICT SUMMARY:" in text.stdout
+	assert "not independent proof of a tradition's philosophical claims" in text.stdout
+
+	markdown = _run(["run", "--case", "trolley_switch", "--format", "markdown"])
+	assert markdown.returncode == 0
+	assert "not independent proof of a tradition's philosophical claims" in markdown.stdout
+
+
+def test_output_commands_replace_an_existing_non_input_file(tmp_path: Path) -> None:
+	output = tmp_path / "existing.txt"
+	output.write_text("old report", encoding="utf-8")
+	completed = _run(["run", "--case", "trolley_switch", "-o", str(output)])
+	assert completed.returncode == 0
+	assert completed.stdout == ""
+	assert "old report" not in output.read_text(encoding="utf-8")

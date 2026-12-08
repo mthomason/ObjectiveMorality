@@ -545,3 +545,23 @@ def test_help_lists_new_commands_and_options() -> None:
 	requirements_help = _run(["requirements", "--help"])
 	assert requirements_help.returncode == 0
 	assert "--engine" in requirements_help.stdout
+
+
+def test_profile_markdown_ends_with_a_newline(tmp_path: Path) -> None:
+	path = _write(
+		tmp_path,
+		"partial.json",
+		_assessment(
+			{"universalized_result.self_collapse": {"value": True}},
+			label="partial",
+		),
+	)
+	completed = _run(["run", str(path), "--engine", "kantian", "-f", "markdown"])
+	assert completed.returncode == 0
+	assert completed.stdout.endswith("\n")
+	assert "implemented computational rules" in completed.stdout
+
+	output = tmp_path / "result.md"
+	exported = _run(["run", str(path), "--engine", "kantian", "-f", "markdown", "-o", str(output)])
+	assert exported.returncode == 0
+	assert output.read_text(encoding="utf-8").endswith("\n")

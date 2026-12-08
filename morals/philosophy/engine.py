@@ -87,17 +87,17 @@ class EngineDecision:
 		if value is not None and not isinstance(value, PhilosophicalMoralValue):
 			raise TypeError("value must be a PhilosophicalMoralValue")
 		decision = object.__new__(cls)
-		object.__setattr__(decision, "engine_id", engine_id)
-		object.__setattr__(decision, "display_name", display_name)
-		object.__setattr__(
-			decision,
-			"status",
-			DecisionStatus.DETERMINED if value is not None else DecisionStatus.UNDETERMINED,
+		decision.__dict__.update(
+			engine_id=engine_id,
+			display_name=display_name,
+			status=(
+				DecisionStatus.DETERMINED if value is not None else DecisionStatus.UNDETERMINED
+			),
+			value=value,
+			missing=missing,
+			constrained=constrained,
+			inapplicable=inapplicable,
 		)
-		object.__setattr__(decision, "value", value)
-		object.__setattr__(decision, "missing", missing)
-		object.__setattr__(decision, "constrained", constrained)
-		object.__setattr__(decision, "inapplicable", inapplicable)
 		return decision
 
 	def to_result(self) -> EngineResult:
@@ -106,12 +106,33 @@ class EngineDecision:
 			raise ValueError(
 				f"Engine {self.display_name!r} is undetermined; use the status-aware result"
 			)
+		value_str, quality, core = _result_fields(self.value)
 		return {
 			"value_obj": self.value,
-			"value_str": str(self.value),
-			"quality": self.value.moral_quality(),
-			"core": self.value.to_core(),
+			"value_str": value_str,
+			"quality": quality,
+			"core": core,
 		}
+
+
+_CANONICAL_VERDICT_TYPES = frozenset(PhilosophicalMoralValue.__subclasses__())
+_RESULT_FIELDS: dict[PhilosophicalMoralValue, tuple[str, str, MoralValue]] = {}
+
+
+def _result_fields(value: PhilosophicalMoralValue) -> tuple[str, str, MoralValue]:
+	"""Return display fields, caching only the finite canonical verdict set.
+
+	Custom verdict types are not retained in a process-wide dictionary and are
+	not assumed to have immutable display methods.
+	"""
+	if type(value) not in _CANONICAL_VERDICT_TYPES:
+		return (str(value), value.moral_quality(), value.to_core())
+	try:
+		return _RESULT_FIELDS[value]
+	except KeyError:
+		fields = (str(value), value.moral_quality(), value.to_core())
+		_RESULT_FIELDS[value] = fields
+		return fields
 
 
 PremiseView = TypeVar("PremiseView")

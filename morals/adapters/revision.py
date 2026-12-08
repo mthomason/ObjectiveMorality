@@ -28,6 +28,7 @@ ENGINE_FILES = (
 	"philosophy/consistency.py",
 	"philosophy/contracts.py",
 	"philosophy/engine.py",
+	"philosophy/execution.py",
 	"philosophy/premise_views.py",
 	"philosophy/premises.py",
 	"philosophy/registry.py",

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from morals import Consequences, ImpactSubject, MoralContextManager, TimeHorizon
+from morals import Consequences, ImpactSubject, MoralContext, MoralContextManager, TimeHorizon
 from morals.adapters import context_from_json
 
 
@@ -71,3 +71,46 @@ def test_effective_utility_discounts_by_time_horizon() -> None:
 	assert Consequences(net_utility=100, time_horizon=TimeHorizon.SHORT).effective_utility() == 100
 	assert Consequences(net_utility=100, time_horizon=TimeHorizon.MEDIUM).effective_utility() == 80
 	assert Consequences(net_utility=100, time_horizon=TimeHorizon.LONG).effective_utility() == 60
+
+
+def test_manager_rejects_names_that_are_paths(tmp_path: Path) -> None:
+	manager = MoralContextManager(tmp_path / "data")
+	for name in ("", ".", "..", "../outside", "subdir/case", "/tmp/outside"):
+		with pytest.raises(ValueError, match="context name"):
+			manager.save_context(MoralContext(), name)
+		with pytest.raises(ValueError, match="context name"):
+			manager.load_context(name)
+		with pytest.raises(ValueError, match="context name"):
+			manager.context_exists(name)
+
+
+def test_manager_rejects_a_symlink_that_escapes_the_data_directory(tmp_path: Path) -> None:
+	data = tmp_path / "data"
+	data.mkdir()
+	outside = tmp_path / "outside.json"
+	outside.write_text("{}", encoding="utf-8")
+	(data / "escape.json").symlink_to(outside)
+	manager = MoralContextManager(data)
+
+	with pytest.raises(ValueError, match="must stay inside"):
+		manager.load_context("escape")
+	with pytest.raises(ValueError, match="must stay inside"):
+		manager.save_context(MoralContext(), "escape")
+	with pytest.raises(ValueError, match="must stay inside"):
+		manager.context_exists("escape")
+	assert manager.list_contexts() == []
+	assert outside.read_text(encoding="utf-8") == "{}"
+
+
+def test_manager_accepts_ordinary_single_component_names(tmp_path: Path) -> None:
+	manager = MoralContextManager(tmp_path / "data")
+	manager.save_context(MoralContext(), "my case.v1")
+	assert manager.context_exists("my case.v1")
+	assert manager.list_contexts() == ["my case.v1"]
+	assert manager.load_context("my case.v1").action_description
+
+
+def test_manager_does_not_list_json_directories(tmp_path: Path) -> None:
+	(tmp_path / "directory.json").mkdir()
+	manager = MoralContextManager(tmp_path)
+	assert manager.list_contexts() == []

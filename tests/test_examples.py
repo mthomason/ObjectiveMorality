@@ -87,7 +87,7 @@ EXPECTED = {
 		"Kantian core counts: 2 good, 1 bad",
 	),
 	"research_rossian.py": (
-		"Engine revision: 64cd22318ea6806cdc8396368403ad40fe7b7b40ad34ed53a3be3d5acb80652d",
+		"Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
 		"MEDIUM/stranger: upheld-add 0, violated-add 0",
 		"SHORT/friend: upheld-add 0, violated-add 0",
 		"LONG/family + harm/trust modifiers: upheld-add 0, violated-add 0",
@@ -146,7 +146,8 @@ EXPECTED = {
 		"Source revision changed: True",
 	),
 	"research_premises.py": (
-		"Context chains each engine reads",
+		"Declared premise dependencies (from engine contracts)",
+		"Historical observation: context chains in legacy engine source",
 		"{'self_collapse': True} => IMPERMISSIBLE",
 		"trust in (-2, -1) => UNJUST",
 		"Adaptive worst-case number of additional assessments",

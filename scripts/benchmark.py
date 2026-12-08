@@ -55,9 +55,11 @@ from morals import (
 	DutyType,
 	ImpactSubject,
 	IntegerRange,
+	IntegerType,
 	MoralContext,
 	MoralEngine,
 	MoralEngineRunner,
+	PremiseDefinition,
 	RelationshipType,
 	Virtue,
 	__version__,
@@ -337,6 +339,28 @@ def _run_case_workload(
 
 	def run() -> object:
 		return runner.run_case(name, case)
+
+	return run
+
+
+def _discard_custom_definitions(count: int = 500) -> Callable[[], object]:
+	"""Return a workload that creates and drops many distinct definitions."""
+
+	def run() -> object:
+		for index in range(count):
+			definition = PremiseDefinition(
+				key=f"custom.cache_probe_{index}",
+				title="Cache lifetime probe",
+				description="A temporary definition.",
+				semantics="A probe for signature-cache retention.",
+				semantics_id=f"custom.cache_probe_{index}.v1",
+				owner="cache_probe",
+				value_type=IntegerType(),
+				domain_note="Any integer.",
+			)
+			definition.compatibility_signature()
+			definition._machine_signature()
+		return None
 
 	return run
 
@@ -664,6 +688,12 @@ def _timings(repetitions: int) -> list[Timing]:
 				500,
 			),
 			measure(
+				"cache:create_discard_500_custom_definitions",
+				_discard_custom_definitions(500),
+				3,
+				1,
+			),
+			measure(
 				"assessment:from_context",
 				lambda: AssessedCase.from_context(primary),
 				repetitions,
@@ -826,6 +856,10 @@ def _memory() -> list[Memory]:
 			lambda: build_profile_result_document(partial_profile_result),
 		),
 		measure_memory(
+			"cache:create_discard_500_custom_definitions",
+			_discard_custom_definitions(500),
+		),
+		measure_memory(
 			"synthetic:one_conversion_18_assessments",
 			_synthetic_one_conversion,
 			synthetic=True,
@@ -842,9 +876,9 @@ def _future_workloads() -> list[dict[str, str]]:
 	"""Name the architectural workloads this baseline cannot measure yet."""
 	return [
 		{
-			"name": "partial_assessment_document",
+			"name": "sufficiency_analysis",
 			"status": "not_available",
-			"reason": "Assessment document parsing and the profile result document arrive in milestone 4.",
+			"reason": "0.7 research. The 0.6 readiness report is not a sufficiency computation.",
 		},
 	]
 

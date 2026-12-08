@@ -291,10 +291,10 @@ def build_sweep_document(
 
 	The base case is never mutated. Each variant is a deep copy of the base
 	effective premises with exactly one leaf replaced, validated against the case
-	schema, and evaluated. An unselected sweep uses a fresh runner for each point
-	so no state leaks between points. A selected sweep composes the profile once
-	and reuses it; each point still builds a fresh assessed case, so no premise
-	snapshot or verdict is reused.
+	schema, and evaluated. The unselected sweep reuses one canonical runner across
+	points; each point still builds a fresh complete-context snapshot, so no
+	premise values or verdicts are reused. A selected sweep composes the profile
+	once and reuses it; each point still builds a fresh assessed case.
 
 	The selected premise is always evaluated, even when no selected engine reads
 	it. In that case the sweep truthfully reports that nothing changed.
@@ -327,8 +327,8 @@ def build_sweep_document(
 	selected_scope: Optional[dict[str, Any]] = None
 	selected_profile: Optional[dict[str, Any]] = None
 	if engine_ids is None:
+		runner = MoralEngineRunner()
 		for value, context in zip(ordered_values, variants):
-			runner = MoralEngineRunner()
 			results = runner.run_engines(label, context)
 			points.append(
 				{

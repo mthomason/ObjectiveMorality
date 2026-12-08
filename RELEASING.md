@@ -36,7 +36,7 @@ the reference for future releases and recovery.
 | PyPI / TestPyPI project | `objective-morality` 0.5.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.6 documentation and acceptance are complete; 0.6.0 is not tagged or published |
+| Next release | 0.6 implementation, documentation, acceptance checklist, and dedicated performance review are complete; maintainer hands-on acceptance is pending; 0.6.0 is not tagged or published |
 
 ## First-release record (completed 2026-12-07)
 
@@ -202,15 +202,17 @@ Automated verification is necessary but not sufficient to publish a release. For
 maintainer performs hands-on acceptance testing of the completed 0.6 architecture before
 publication: run the new CLI commands and documented examples, compose a profile, load a partial
 assessment document, replay an audit record, and read the updated documentation as a student would.
-Automated verification alone is not authorization to release 0.6.0. Use the exact commands and
-expected outcomes in the [0.6 maintainer acceptance checklist](docs/0.6-acceptance.md), and record
-the result with the release decision.
+Automated verification and performance review alone are not authorization to release 0.6.0. Use the
+exact commands and expected outcomes in the [0.6 maintainer acceptance checklist](docs/0.6-acceptance.md),
+and record the result with the release decision.
 
-A dedicated performance review is also required before 0.6.0 acceptance and publication. It
-profiles cold construction, warm execution, consistency bookkeeping, validation, typed-view
-construction, result construction, and representative batch workloads against the recorded
-baselines. The 2× full-profile budget remains an engineering objective, not a CI timing assertion.
-Any remaining material regression must be explained and explicitly reviewed before release.
+The dedicated performance review was completed on 2026-12-07. It profiled cold construction, warm
+execution, consistency bookkeeping, validation, typed-view construction, result construction,
+research adapters, and cache lifetime against the recorded baselines. The review achieved the 2×
+full-profile objective on the recorded primary workload; the report and its remaining representative
+case measurements are in `research/benchmarks/2026-12-07-performance-review.md`. The 2× budget remains
+an engineering objective, not a CI timing assertion. The maintainer's hands-on acceptance session is
+still mandatory; this review does not authorize release.
 
 ## Release procedure
 

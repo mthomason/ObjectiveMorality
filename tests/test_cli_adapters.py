@@ -190,7 +190,16 @@ def test_selected_audit_replays_strictly_by_default(tmp_path: Path) -> None:
 	assert strict.returncode == 0
 	assert "Profile match: True" in strict.stdout
 	assert "Strict match: True" in strict.stdout
+	assert "does not authenticate the record" in strict.stdout
 	assert "warning:" not in strict.stderr
+
+	markdown = _run(["replay", str(path), "-f", "markdown"])
+	assert markdown.returncode == 0
+	assert "does not authenticate the record" in markdown.stdout
+	json_output = _run(["replay", str(path), "-f", "json"])
+	assert json_output.returncode == 0
+	assert "does not authenticate the record" not in json_output.stdout
+	assert "strict_match" in json.loads(json_output.stdout)
 
 
 def test_a_version_one_record_can_be_accepted_as_semantic_only(tmp_path: Path) -> None:

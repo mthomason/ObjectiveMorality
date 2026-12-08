@@ -51,7 +51,7 @@ Pick one and evaluate it:
 morals run --case trolley_switch
 ```
 
-Text output shows the premises, the eight verdicts grouped by good, bad, and neutral, a per-engine explanation, and any cross-engine tensions. The original nine-case demonstration is still available:
+Text output shows the premises, the eight verdicts grouped into a core verdict summary by good, bad, and neutral, a per-engine explanation, and any cross-engine tensions. It also states that the verdicts apply the implemented computational rules to the supplied premises; they are not independent proof of a tradition's philosophical claims. Several quality strings name a proxy (for example, a trust-change integer for the Rawlsian rule) and should be read with that scope in mind. The original nine-case demonstration is still available:
 
 ```sh
 morals demo
@@ -194,7 +194,9 @@ morals batch --case trolley_switch --case trolley_fat_man
 morals batch --bundled --engine rawlsian
 ```
 
-Inputs are positional files (with at most one `-` for standard input), one or more `--case NAME` public cases, or `--bundled` for every public case. `--bundled` never includes `suicide`. The report preserves input order, and every case carries an `index` and its `source`, so two inputs with the same file stem remain distinct.
+Inputs are positional files (with at most one `-` for standard input), one or more `--case NAME` public cases, or `--bundled` for every public case. `--bundled` never includes `suicide`.
+
+The forms can be mixed. The report always uses this order, regardless of the order the flags appear on the command line: `--bundled` cases in catalog order, then repeated `--case` names in the order given, then positional files in command-line order. Every case carries an `index` and its `source`, so two inputs with the same file stem or a repeated case remain distinct.
 
 The report lists each case with its status. An invalid or unreadable case is recorded with its errors instead of aborting the run; the command exits 1 if any case failed, but still writes the full report to standard output. Input failures and evaluation failures are distinguishable: a case that validates but fails numerically during evaluation also keeps its effective premises, so the failure can be reproduced and investigated. The aggregates cover the evaluated cases only:
 
@@ -240,7 +242,9 @@ cat case.json | morals run -
 morals run --case trolley_switch --format json --output result.json
 ```
 
-Output defaults to standard output. `-o/--output FILE` writes to a file and refuses to overwrite the command's own input. Formats are `text` (the default), `json`, and `markdown` for `run`, `replay`, `engines`, and `cases`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, and any consistency notes, so the report is reproducible on its own.
+Output defaults to standard output. `-o/--output FILE` writes to a file and refuses to overwrite the command's own input or a packaged case. Otherwise `run`, `compare`, `sweep`, and `batch` truncate and replace an existing output file without a prompt or backup, and write directly rather than via an atomic rename. `new` is deliberately different: it creates exclusively and refuses an existing file unless `--force` is given. Choose a distinct output path when you need to keep an earlier report.
+
+Formats are `text` (the default), `json`, and `markdown` for `run`, `replay`, `engines`, and `cases`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, any consistency notes, and a rule-scope caveat, so the report is reproducible on its own. Profile-result Markdown ends with a newline, like the other report formats.
 
 `--case NAME` accepts a bundled public case name only. It never opens a filesystem path; `load_bundled_case` rejects paths and traversal with `ValueError`.
 
@@ -278,7 +282,7 @@ The JSON result is a versioned document:
 }
 ```
 
-The premises are echoed as the engine received them, and the engine version and source revision are recorded, so a run can be reproduced. The `value`/`core`/`quality` keys match the audit record that `morals replay` verifies.
+The premises are echoed as the engine received them, and the engine version and source revision are recorded, so a run can be reproduced. The `value`/`core`/`quality` keys match the audit record that `morals replay` verifies. The `quality` text explains the implemented rule; it is not independent evidence for the tradition's broader philosophical claim. The same caveat applies to Rawlsian, Kantian, Contractualist, and Nietzschean explanations in particular.
 
 ## The same steps from a script
 

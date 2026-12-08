@@ -447,7 +447,7 @@ El ejecutor también agrega entradas a `consistency_log`, que es de nivel de ins
 
 El informe de consistencia es informativo. Una tensión puede ser la parte interesante de un caso.
 
-`display_results(action, context, results)` (en `morals/cli/render.py`) imprime el contexto, un consenso rápido, un análisis detallado, la asignación al núcleo y luego `display_consistency_report()` imprime las tensiones registradas.
+`display_results(action, context, results)` (en `morals/cli/render.py`) imprime el contexto, un resumen de veredictos centrales, un análisis detallado, la asignación al núcleo y luego `display_consistency_report()` imprime las tensiones registradas.
 
 ## Formato JSON {#json-format}
 

@@ -55,30 +55,45 @@ shrinking its allowed value-set **strengthens** it.
 - **Inconsistent** — no admissible completion (for example, a constraint outside the domain). A
   constraint with no completions is *inconsistent* (or unsatisfiable), not *sufficient*.
 
-## What each engine reads
+## What each engine declares
 
-Static analysis of the engine source (`ast`) finds the `context.<attr>...` chains each module
-mentions. Method calls expand to their inputs: `consequences.effective_utility()` reads
-`net_utility` and `time_horizon`.
+The 0.6 engine contracts declare which premise leaves each engine may read. The table below lists
+that declared set in contract order:
 
-| Engine | Premise leaves it reads |
+| Engine | Declared premise leaves |
 | --- | --- |
-| Kantian | `universalized_result.self_collapse`, `.contradiction_in_will` |
-| Utilitarian | `consequences.net_utility`, `.time_horizon`, `.net_flourishing` |
-| Aristotelian | `consequences.net_flourishing`, `.net_utility`, `.time_horizon`, `cooperative_outcome.stable`, `agent.virtues`, `.vices` |
+| Kantian | `universalized_result.self_collapse`, `universalized_result.contradiction_in_will` |
+| Utilitarian | `consequences.net_utility`, `consequences.time_horizon`, `consequences.net_flourishing` |
+| Aristotelian | `consequences.net_flourishing`, `consequences.net_utility`, `consequences.time_horizon`, `cooperative_outcome.stable`, `agent.virtues`, `agent.vices` |
 | Contractualist | `trust_impact.breach`, `cooperative_outcome.societal_trust_change` |
-| Rossian | `duty_assessment.duties_upheld`, `.duties_violated`, `consequences.time_horizon`, `agent.agent_type`, `consequences.net_utility`, `cooperative_outcome.societal_trust_change`, `trust_impact.relationships_affected` |
-| Nietzschean | `consequences.power_expression`, `.net_flourishing`, `cooperative_outcome.societal_trust_change`, `.stable`, `trust_impact.breach`, `agent.virtues`, `.vices` |
-| Ethics of Care | `trust_impact.impact_type`, `.relationships_affected`, `consequences.individual_impact`, `.net_flourishing`, `action_description` |
+| Rossian | `duty_assessment.duties_upheld`, `duty_assessment.duties_violated`, `consequences.time_horizon`, `agent.agent_type`, `consequences.net_utility`, `cooperative_outcome.societal_trust_change`, `trust_impact.relationships_affected` |
+| Nietzschean | `consequences.power_expression`, `consequences.net_flourishing`, `cooperative_outcome.societal_trust_change`, `cooperative_outcome.stable`, `trust_impact.breach`, `agent.virtues`, `agent.vices` |
+| Ethics of Care | `action_description`, `trust_impact.impact_type`, `trust_impact.relationships_affected`, `consequences.individual_impact`, `consequences.net_flourishing` |
 | Rawlsian | `cooperative_outcome.societal_trust_change` |
 
-The Rawlsian engine reads exactly one integer. That is a computational fact, not a Rawlsian one.
+The Rawlsian engine declares exactly one integer. That is a fact about the implemented contract,
+not a Rawlsian one.
+
+**Declared is not proven.** The contract inventory is an independent record of what each engine
+says it reads. It is not independent proof that the declared read set is minimal or complete, and
+it is not a claim of logical sufficiency or of a tradition's philosophical requirements. The
+sufficiency experiments below test only the implemented rules on a finite domain.
+
+### Historical observation: legacy context chains
+
+The original probe walked the engine source for explicit `context.<attr>...` attribute chains.
+Seven engines now read a typed premise view and no longer mention `context`, so that probe finds
+an empty list for them. The probe also does not expand a method call into the fields the method
+reads; the earlier claim that it did was incorrect. Its output is preserved in the transcript as
+historical provenance for the complete-context implementation, not as the current declared
+inventory.
 
 ## Reproduce it
 
-`research_premises.py` prints the static table and computes the sufficiency results for the three
-simplest engines. It is executed by `scripts.generate_docs` and `tests/test_examples.py`, so the
-transcript below cannot drift from the code.
+`research_premises.py` prints the declared contract inventory, the retained historical AST
+observation, and the sufficiency results for the three simplest engines. It is executed by
+`scripts.generate_docs` and `tests/test_examples.py`, so the transcript below cannot drift from the
+code.
 
 {% include generated/research-premises-output.md %}
 

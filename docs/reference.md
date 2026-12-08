@@ -188,6 +188,8 @@ print(manager.list_contexts())  # sorted names without .json
 print(manager.context_exists("library_shift"))
 ```
 
+A context name is one file-name component, not a path. `save_context`, `load_context`, and `context_exists` reject an empty name, `.`/`..`, a path separator, an absolute path, and an existing symlink whose target resolves outside the data directory. `list_contexts` omits files that fail the same check. These checks run at each operation; they are not a defense against another process changing the filesystem concurrently. The explicit-path `context_to_json` and `context_from_json` functions are unchanged.
+
 All keys are required in `from_dict` except `Consequences.individual_impact`, which defaults to `{}`. Enum names are case-sensitive strings in JSON.
 
 The 15 bundled cases ship inside the package at `morals/data/cases/`, so they load from an installed wheel regardless of the working directory. `load_bundled_case(name)` returns one as a `MoralContext`, and `bundled_case_names()` lists them. It accepts a bundled name only: a path, a name with a path separator or `..`, and any name outside the explicit catalog raise `ValueError`. `MoralContextManager` is still the tool for a writable directory: the demo and the examples write to a `moral_data` folder they create at runtime.
@@ -208,6 +210,8 @@ The engine uses enums rather than loose strings so a misspelled duty or relation
 ### Verdict types and the core mapping
 
 Every philosophical verdict maps to one of three core values: `GOOD`, `BAD`, or `NEUTRAL`. The generated table below is produced by calling each verdict's own `to_core()` and `moral_quality()` methods.
+
+A `quality` string summarizes **the implemented rule**, not independent proof of a tradition's full philosophical claim. In particular, the Rawlsian rule reads one author-supplied integer, `cooperative_outcome.societal_trust_change`, and uses non-negativity as its proxy for a just arrangement; the Kantian rule reads two author-supplied booleans; the Contractualist rule reads a breach flag and the same trust integer; and the Nietzschean fallback labels some no-breach, non-negative-flourishing cases as slave virtue. Human-readable CLI output states this rule scope, and the structured `quality` field retains the established text for audit-record compatibility.
 
 {% include generated/value-table.md %}
 
@@ -428,11 +432,14 @@ a member of its contract's verdict type; `None` or another tradition's enum rais
 `ProfileResult.label` is the case label and `ProfileResult.action` is the action text actually
 passed to the engines. Consistency messages use the action.
 
-`run_engines(action, context)` is the complete-case compatibility adapter. It snapshots and
-validates only the leaves the selected engines read, calls the same core, and returns the version-1
-dictionary keyed by engine name. The snapshot is lazy per premise: a value is read, validated, and
-frozen on first access and reused for that run, but it is not an atomic snapshot of the whole
-context. `run_engines` raises rather than fabricating a verdict if a selected engine is undetermined.
+`run_engines(action, context)` is the complete-case compatibility adapter. It calls the same core
+and returns the version-1 dictionary keyed by engine name. For a canonical complete-profile
+selection, a precomputed execution plan reads, validates, and freezes the selected premise values at
+the start of each run, then constructs the typed views and runs the same engine rules. The plan is
+rebuilt when the selection or registration changes and reads the current context on every run, so a
+later context change is observed by the next evaluation. Custom contracts use the generic
+`CompleteContextCase` path, whose per-premise snapshot is lazy rather than atomic. `run_engines`
+raises rather than fabricating a verdict if a selected engine is undetermined.
 Each entry is an `EngineResult`:
 
 | Key | Type | Meaning |
@@ -475,7 +482,7 @@ scoped to the current evaluation rather than accumulating across cases.
 
 The consistency report is informational. A tension can be the interesting part of a case.
 
-`display_results(action, context, results)` prints the context, a quick consensus, a detailed analysis, the core mapping, and then `display_consistency_report()` prints any logged tensions.
+`display_results(action, context, results)` prints the context, a core verdict summary, a detailed analysis, the core mapping, a rule-scope interpretation note, and then `display_consistency_report()` prints any logged tensions.
 
 ## JSON format
 
@@ -521,7 +528,7 @@ Rules for JSON:
 - Every top-level and nested key is required except `Consequences.individual_impact`, which defaults to `{}`.
 - Enum values are the member names, case-sensitive: `"FIDELITY"`, `"FRIEND"`, `"MEDIUM"`.
 - `individual_impact` is an object whose keys are `ImpactSubject` names and whose values are integers.
-- `MoralContext.from_json(path)` loads a file; `to_json(path)` writes one. `MoralContextManager` adds a data directory, `save_context`, `load_context`, `list_contexts`, and `context_exists`.
+- `context_from_json(path)` loads a file; `context_to_json(context, path)` writes one. `MoralContextManager` adds a data directory, `save_context`, `load_context`, `list_contexts`, and `context_exists`, with the single-file-name containment rule described under [Validation and serialization](#validation-and-serialization).
 
 The [Add a case]({{ '/guides/add-a-case/' | relative_url }}) guide shows the Python, JSON-only, and fully specified paths. The generated table below lists the curated public cases; the `suicide` case is bundled for regression testing and the CLI but is deliberately excluded from public surfaces.
 
@@ -648,10 +655,10 @@ A selected or partial evaluation uses `build_profile_result_document(result)`. I
   "case": {
     "name": "mixed",
     "assessment": {"format": "objective-morality-assessment", "version": "1", "premises": {}},
-    "definitions": [{"key": "...", "version": "1", "value_type": "...", "domain_constraint": null, "owner": "...", "semantics_id": "..."}],
+    "definitions": [{"key": "...", "version": "1", "value_type": ["integer"], "domain_constraint": null, "owner": "...", "semantics_id": "..."}],
     "readiness": {"kantian": {"ready": true}, "ethics_of_care": {"ready": false, "missing": ["..."]}}
   },
-  "consistency_definitions": [{"check_id": "...", "premises": [{"key": "...", "version": "1", "value_type": "...", "domain_constraint": null, "owner": "...", "semantics_id": "..."}]}],
+  "consistency_definitions": [{"check_id": "...", "premises": [{"key": "...", "version": "1", "value_type": ["integer"], "domain_constraint": null, "owner": "...", "semantics_id": "..."}]}],
   "reproduction": {"custom_definitions": [], "custom_implementations": [], "note": "..."},
   "profile": {
     "engines": [{"id": "kantian", "name": "Kantian", "contract_version": "1", "implementation_id": "...", "canonical": true, "revision_covered": true}],
@@ -670,6 +677,8 @@ A selected or partial evaluation uses `build_profile_result_document(result)`. I
 The document preserves the action separately from the case label, the effective assessment including values, constraints, and provenance, the selected identities in registry order, and every determined or undetermined decision. Undetermined entries have no `value` or `core`. `case.definitions` records the actual definition identity for every assessed premise, including premises used only by consistency checks, and `consistency_definitions` records the definitions each check expects. `reproduction` names the custom definitions and implementation IDs a caller must supply.
 
 `engine.revision` covers the built-in engine source files listed in `ENGINE_FILES`; a custom engine has `canonical: false` and `revision_covered: false`, and its `implementation_id` identifies the class rather than claiming the package revision covers it. `revision_authentication` is `false`: the digest identifies source files, but it is not a signature, attestation, or proof that the code was not modified.
+
+Each definition's `value_type` and `domain_constraint` are **machine signatures**, not display strings. A scalar is a one-element list such as `["integer"]`. A nested type is a structured list, for example an enum records its enum name and member names, and a list or mapping records its element or value signature. The signature exists so a consumer or replay check can compare definition identity exactly. Its embedded module names identify the implementing type for that comparison; they are not a promise that the module path is importable from outside the package. Consumers should compare the complete structure, accept the documented shapes, and reject an unknown form rather than assuming that a newer scalar string is equivalent. The human-readable `"type"` and `"domain"` fields in `definition.to_dict()` are separate presentation fields.
 
 `validate_assessment_for(document, engine_ids, contracts=...)` validates an assessment document and reports per-engine readiness. Readiness is not logical sufficiency.
 
@@ -923,6 +932,7 @@ deterministic descriptions of the implemented models.
 - **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
 - **Start the 0.6 workflow:** [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
 - **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session.
+- **Review performance:** the [0.6 performance review](https://github.com/mthomason/ObjectiveMorality/blob/main/research/benchmarks/2026-12-07-performance-review.md) records the before/after measurements, rejected alternatives, memory behavior, and remaining limitations.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.
 - **Add a verdict type:** subclass `PhilosophicalMoralValue`, implement `to_core()` and `moral_quality()`, and decide whether the new type needs a new consistency check.

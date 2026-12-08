@@ -137,6 +137,27 @@ def test_integral_float_is_the_documented_schema_runtime_difference() -> None:
 	assert any("expected an integer" in error for error in errors)
 
 
+def test_float_diagnostic_does_not_repeat_the_field_path() -> None:
+	errors = validate_assessment_document(_document({"consequences.net_utility": {"value": 4.0}}))
+	assert errors == ["$.premises.consequences.net_utility.value: expected an integer; got float"]
+
+
+def test_a_wrong_constraint_kind_names_the_kind_and_type() -> None:
+	errors = validate_assessment_document(
+		_document(
+			{
+				"universalized_result.self_collapse": {
+					"constraint": {"kind": "integer_range", "minimum": 0, "maximum": 1}
+				}
+			}
+		)
+	)
+	assert errors == [
+		"$.premises.universalized_result.self_collapse.constraint: "
+		"an integer_range is not valid for BooleanType"
+	]
+
+
 def test_invalid_constraints_are_rejected() -> None:
 	assert validate_assessment_document(
 		_document(

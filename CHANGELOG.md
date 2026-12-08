@@ -343,6 +343,95 @@ and never distributed through a package index.
   core. No package version bump or publication is included. The dedicated performance review remains
   a separate release gate.
 
+## Unreleased — 0.6 performance engineering
+
+### Changed
+
+- Complete canonical profiles use a precomputed execution plan: projection paths, readers, view
+  argument indexes, and static consistency scope are prepared once per runner selection. The plan
+  reads and freezes the current context on every run and is rebuilt when selection or registration
+  changes.
+- Canonical complete-case results are built directly from values without constructing an
+  intermediate `EngineDecision`; the status-aware core remains authoritative for assessed cases and
+  custom contracts.
+- Assessed cases use a prepared plan and cache only their immutable exact values. Typed views are
+  built by index instead of repeating readiness and definition scans for every engine.
+- The default canonical profile composition is shared as an immutable value, and complete/assessed
+  plans are built lazily on first use.
+- Premise-definition compatibility and machine signatures are stored per immutable definition
+  instead of in unbounded process-wide `lru_cache` entries.
+- Verdict display fields are cached for the finite canonical verdict types; custom verdict types are
+  recomputed and are not retained process-wide.
+- Case validation reuses a read-only schema internally while `build_case_schema` still returns a
+  fresh document.
+- Comparison, sweep, and batch adapters reuse canonical runners within one document instead of
+  constructing a runner per side, point, or case.
+- Final review corrections preserve scalar subclass validation, current-run-only consistency
+  logging on failure, validate-before-execute ordering, and custom-engine fallback; plan and verdict
+  caches are bounded or restricted to canonical identities. Differential coverage now compares
+  verdicts, consistency messages, and consistency scope on every bundled case and all 255 canonical
+  subsets.
+
+### Performance
+
+- Warm full-profile `trolley_switch`: 16.70 µs on CPython 3.13 and 15.89 µs on CPython 3.15, from
+  38.74 / 37.43 µs. The 2× objective (18.7 / 17.44 µs) is met on the recorded primary workload.
+- Representative `tell_a_lie`: 17.51 / 16.81 µs.
+- Selected single-engine Rawlsian: 0.89 / 0.76 µs, from 5.62 / 5.09 µs.
+- Selected three-engine profile: 2.50 / 2.38 µs, from 11.51 / 10.95 µs.
+- Complete / selected comparison: 78.96 / 117.21 µs and 80.79 / 106.42 µs.
+- Complete / selected 41-point sweep: 2.42 / 2.76 ms and 2.24 / 2.53 ms.
+- Complete / selected 14-case batch: 378.58 / 972.29 µs and 383.17 / 1000.67 µs.
+- Audit replay: 68.88 / 52.12 µs and 67.62 / 55.46 µs, with strict historical premise validation
+  retained.
+
+### Unchanged
+
+- Philosophical rules, verdicts, document versions, authorization policy, strict audit validation,
+  public validation semantics, and custom-engine support. No package version bump or publication is
+  included. Maintainer acceptance remains pending.
+
+## Unreleased — 0.6 independent acceptance corrections
+
+### Fixed
+
+- The version-1 comparison now snapshots each side's consistency notes at evaluation time. The
+  default comparison previously returned a live reference to the runner's mutable log, so the
+  second evaluation overwrote the first and could attribute a note to the wrong case.
+- A runtime type diagnostic for an assessment value now uses one full field path instead of
+  repeating the premise key. Integral floats remain rejected; validation was not relaxed.
+- Profile-result Markdown output now ends with a newline, matching the other report formats.
+- A wrong constraint kind, such as `integer_range` for a boolean premise, now names the constraint
+  kind and value type instead of reporting only a required/unexpected field pair.
+- `MoralContextManager` named-context operations now reject empty names, path separators, absolute
+  paths, traversal, and existing symlink targets outside the configured data directory.
+  `list_contexts` omits entries that fail the same check. Explicit-path serialization is unchanged.
+
+### Documentation and presentation
+
+- The premise-sufficiency research page now derives its declared dependency table from engine
+  contracts, retains the legacy AST observation as historical provenance, and distinguishes
+  declared dependencies, observed syntax, and logical sufficiency. The incorrect claim that the AST
+  probe expands method calls was removed.
+- Profile-result documentation explains the structured `value_type` machine signature and its
+  compatibility purpose. Batch documentation states the mixed-input ordering rule. Output
+  documentation states the overwrite policy and how it differs from `new`.
+- Human-readable evaluation output now labels the cross-engine grouping as a core verdict summary
+  and states that verdicts apply the implemented rules to supplied premises rather than proving a
+  tradition's philosophical claims. Replay text and Markdown output state that a match is not
+  authentication and does not prove a record was never edited. Structured output remains
+  machine-readable, and recorded quality strings are unchanged.
+
+### Verification
+
+- Regression tests cover asymmetric comparison notes in both directions, different notes on both
+  sides, default and selected comparison paths, text/JSON/Markdown rendering, the corrected
+  diagnostics, Markdown newlines, substantive contract-to-page dependency inventory, and named
+  context containment.
+- The historical v0.5.0 audit fixture still reproduces semantically.
+- No philosophical decision rule, bundled verdict, document version, or authorization policy
+  changed. No package version bump, tag, release, or publication is included.
+
 ## 0.5.0 — first formal release
 
 ### Release

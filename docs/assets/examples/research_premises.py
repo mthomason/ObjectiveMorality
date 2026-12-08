@@ -8,13 +8,15 @@ Run from a checkout, or with the package installed::
     python3 research_premises.py
 
 The printed transcript backs the premise-sufficiency research page. It lists
-the context fields each engine reads (by static analysis of the installed
-engine source) and computes, for the three simplest engines, which partial
-premise assignments determine the verdict.
+the premise leaves each engine declares in its contract, preserves the older
+``context.<attr>`` static-AST observation as historical provenance, and
+computes, for the three simplest engines, which partial premise assignments
+determine the verdict.
 
-The results are about *computational* sufficiency under the implemented rules.
-They do not establish that a premise set is sufficient for a defensible
-judgment under the underlying ethical tradition.
+The contract inventory is a declared read set. It is not independent proof
+that the declarations are minimal or complete, and it is not a claim about a
+tradition's philosophical requirements. The sufficiency results are about
+*computational* sufficiency under the implemented rules.
 """
 
 import ast
@@ -33,6 +35,7 @@ from morals import (
 	TrustImpact,
 	UniversalizedResult,
 	build_result_document,
+	builtin_engine_contracts,
 )
 
 PACKAGE = Path(morals.__file__).resolve().parent
@@ -49,7 +52,13 @@ MODULES = {
 
 
 def context_chains(relative_path: str) -> list[str]:
-	"""Return every ``context.<attr>...`` chain the module's AST mentions."""
+	"""Return every ``context.<attr>...`` chain the module's AST mentions.
+
+	This is the historical probe. It only sees explicit ``context.<attr>``
+	attribute access in the complete-context engine modules; it does not read
+	typed premise-view declarations and does not expand method calls into the
+	fields those methods read.
+	"""
 	tree = ast.parse((PACKAGE / relative_path).read_text(encoding="utf-8"))
 	chains: set[str] = set()
 	for node in ast.walk(tree):
@@ -63,6 +72,14 @@ def context_chains(relative_path: str) -> list[str]:
 		if isinstance(current, ast.Name) and current.id == "context":
 			chains.add(".".join(reversed(parts)))
 	return sorted(chains)
+
+
+def declared_dependencies() -> dict[str, list[str]]:
+	"""Return each canonical engine's declared premise keys in contract order."""
+	return {
+		contract.display_name: [binding.definition.key for binding in contract.bindings]
+		for contract in builtin_engine_contracts()
+	}
 
 
 # --- three simplest engines, expressed over short leaf names ---
@@ -235,9 +252,14 @@ def main() -> None:
 	"""Print the dependency table, the sufficiency results, and default verdicts."""
 	print_identity()
 	print()
-	print("Context chains each engine reads (static AST analysis):")
+	print("Declared premise dependencies (from engine contracts):")
+	for name, keys in declared_dependencies().items():
+		print(f"  {name:16} {keys}")
+	print()
+	print("Historical observation: context chains in legacy engine source (static AST):")
 	for name, module in MODULES.items():
 		print(f"  {name:16} {context_chains(module)}")
+	print("  The AST probe does not see typed premise views and does not expand method calls.")
 	print()
 	print("Inclusion-minimal sufficient point-assignments:")
 	for engine in ENGINES:

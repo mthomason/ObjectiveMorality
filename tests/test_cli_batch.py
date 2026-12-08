@@ -161,3 +161,26 @@ def test_batch_protects_inputs_from_output_overwrite(tmp_path: Path) -> None:
 	assert completed.returncode == 1
 	assert "Refusing to overwrite" in completed.stderr
 	assert case_path.read_text(encoding="utf-8") == original
+
+
+def test_batch_mixed_forms_use_the_documented_order(tmp_path: Path) -> None:
+	path = _write_case(tmp_path, "positional.json", "trolley_switch")
+	completed = _run(
+		[
+			"batch",
+			str(path),
+			"--case",
+			"trolley_fat_man",
+			"--case",
+			"charitable_donation",
+			"--format",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	assert [case["name"] for case in document["cases"]] == [
+		"trolley_fat_man",
+		"charitable_donation",
+		"positional",
+	]
