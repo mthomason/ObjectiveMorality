@@ -42,16 +42,17 @@ recovery.
 | --- | --- |
 | Repository | Public, default branch `main`, maintainer has admin |
 | Default `GITHUB_TOKEN` permissions | Read-only |
-| Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (created when the Pages source is switched to GitHub Actions) |
+| Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
 | Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false`, `PAGES_DEPLOY_ENABLED` unset (the Pages deploy job is inert until cutover) |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false`, `PAGES_DEPLOY_ENABLED=true` (enabled at the completed Pages cutover) |
+| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**; the cutover deployment succeeded in run `48164625640` |
 | Tags | `v0.5.0` and `v0.6.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
 | GitHub Releases | `v0.5.0` and `v0.6.0`, published and immutable |
 | Immutable releases | `enabled: true` |
 | PyPI / TestPyPI project | `objective-morality` 0.5.0 and 0.6.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | None authorized. 0.7 development has not begun; any future release follows the procedure below |
+| Next release | None authorized. 0.7 implementation is under way under the approved final design; no release is authorized and any future release follows the procedure below |
 
 ## First-release record (completed 2026-12-07)
 
@@ -513,23 +514,21 @@ version is checked automatically.
 `robots.txt` allows crawlers so they can read the `/dev/` `noindex,follow` directive;
 `/dev/` is omitted from `sitemap.xml`.
 
-### Pages cutover (one-time, after this maintenance PR is reviewed and merged)
+### Pages cutover (completed 2026-12-08)
 
-The live site currently deploys with GitHub's "Deploy from a branch" source (`main` /
-`docs`). `pages.yml` is inert until the source changes.
+The site deploys with **GitHub Actions** (`pages.yml`). The former "Deploy from a branch"
+source (`main` / `docs`) is no longer used.
 
-1. Confirm the maintenance pull request is merged and the `docs-build.yml` versioned job is
-   green.
-2. Settings → Secrets and variables → Actions → Variables → set `PAGES_DEPLOY_ENABLED` to
-   `true`.
-3. Settings → Pages → Build and deployment → Source → **GitHub Actions**.
-4. Keep the `github-pages` environment's deployment branch policy restricted to `main`. The
-   deploy job also requires `github.ref == 'refs/heads/main'`, so a manual dispatch from a
-   branch or tag cannot deploy.
-5. Run **Actions → Deploy documentation → Run workflow** on `main`.
-6. Verify the root, `/dev/`, `/0.5/`, and `/0.6/` in both themes, canonical and hreflang
-   tags, the version selector in all three languages, and a representative deep link in each
-   language.
+- `PAGES_DEPLOY_ENABLED=true`.
+- Settings → Pages → Build and deployment → Source is **GitHub Actions**.
+- The cutover deployment succeeded in run `48164625640`.
+- The `github-pages` environment's deployment branch policy remains restricted to `main`, and
+  the deploy job requires `github.ref == 'refs/heads/main'`, so a manual dispatch from a
+  branch or tag cannot deploy.
+
+For a later deployment, use **Actions → Deploy documentation → Run workflow** on `main`, then
+check the root, `/dev/`, `/0.5/`, and `/0.6/` in both themes, canonical and hreflang tags, the
+version selector in all three languages, and a representative deep link in each language.
 
 ### Rollback
 
