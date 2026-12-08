@@ -12,10 +12,11 @@ claimed when the scan is exhaustive and the determination is unconditional.
 A completed scan obeys the invariants that a truthful record must satisfy:
 ``evaluations`` equals successful evaluations plus failures, an exhaustive scan
 evaluates every completion, witnessed verdicts and their first witnesses agree,
-and an exhausted scan has no upper bound. A partial (exhausted) scan that has
-already witnessed a verdict different from a target **refutes** sufficiency for
-that target even though the complete verdict set is still unknown; it is a known
-counterexample, not an unknown conclusion.
+failure counts are positive, and an exhausted scan has no upper bound. For a
+partial (exhausted) scan, a witnessed verdict different from a target **refutes**
+both unconditional and conditional sufficiency for that target, and a witnessed
+evaluation failure refutes unconditional sufficiency while conditional
+sufficiency may remain unknown; these are known facts, not unknown conclusions.
 """
 
 from __future__ import annotations
@@ -74,8 +75,8 @@ class Scan:
 		for kind, count in frozen_failures.items():
 			if not isinstance(kind, str) or not kind:
 				raise ValueError("failure kinds must be non-empty strings")
-			if isinstance(count, bool) or not isinstance(count, int) or count < 0:
-				raise ValueError("failure counts must be non-negative integers")
+			if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+				raise ValueError("failure counts must be positive integers")
 		if self.evaluations != self.successful + sum(frozen_failures.values()):
 			raise ValueError("evaluations must equal successful evaluations plus failures")
 		if self.evaluations > self.total_completions:
@@ -106,6 +107,10 @@ class Scan:
 			raise ValueError(
 				"successful evaluations must be at least the number of witnessed verdicts"
 			)
+		if self.successful > 0 and not witnessed:
+			raise ValueError("a successful evaluation must witness a verdict")
+		if self.successful == 0 and witnessed:
+			raise ValueError("no witnessed verdicts when there are no successes")
 		if self.status is ScanStatus.EXHAUSTIVE:
 			if self.upper_bound is None or frozenset(self.upper_bound) != witnessed:
 				raise ValueError("an exhaustive scan has the witnessed set as its upper bound")
@@ -149,19 +154,27 @@ class Scan:
 			Determination.CONDITIONAL_ON_SUCCESS,
 		)
 
-	def sufficiency(self, target: str) -> SufficiencyKind:
+	def sufficiency(self, target: str, conditional: bool = False) -> SufficiencyKind:
 		"""Return the sufficiency kind of this scan for ``target``.
 
-		For an incomplete (exhausted) scan, a witnessed verdict different from
-		``target`` is a known counterexample: it refutes sufficiency for ``target``
-		(``NOT_SUFFICIENT``) even though the complete verdict set is unknown. Only
-		when every witnessed verdict equals ``target`` is the conclusion unknown.
+		The ``conditional`` flag selects the question. By default it asks about
+		*unconditional* sufficiency over every admissible completion; with
+		``conditional=True`` it asks about sufficiency over successful completions
+		only. For an incomplete (exhausted) scan:
+
+		- a witnessed verdict different from ``target`` is a known counterexample
+		  and refutes both questions (``NOT_SUFFICIENT``);
+		- a witnessed evaluation failure refutes unconditional sufficiency, while
+		  conditional sufficiency may still be unknown;
+		- otherwise the conclusion is unknown.
 		"""
 		determination = self.determination
 		if determination is Determination.INCONSISTENT:
 			return SufficiencyKind.INCONSISTENT
 		if determination is Determination.UNKNOWN:
 			if any(verdict != target for verdict in self.witnessed):
+				return SufficiencyKind.NOT_SUFFICIENT
+			if self.has_failures and not conditional:
 				return SufficiencyKind.NOT_SUFFICIENT
 			return SufficiencyKind.UNKNOWN
 		if len(self.witnessed) != 1:
@@ -178,12 +191,13 @@ class Scan:
 	def sufficient_for(self, target: str, require_unconditional: bool = True) -> Optional[bool]:
 		"""Return True/False if established, or None when the conclusion is unknown.
 
-		``False`` means a counterexample is known (either another exhaustive verdict,
-		a conditional-on-success result, or a witnessed verdict different from
-		``target`` in an incomplete scan). ``None`` means only ``target`` has been
-		witnessed so far and the scan did not finish.
+		``False`` means a counterexample is known: either another exhaustive verdict,
+		a conditional-on-success result, a witnessed verdict different from
+		``target`` in an incomplete scan, or (for the unconditional question) a
+		witnessed evaluation failure. ``None`` means the scan did not finish and no
+		counterexample has been witnessed for the selected question.
 		"""
-		kind = self.sufficiency(target)
+		kind = self.sufficiency(target, conditional=not require_unconditional)
 		if kind is SufficiencyKind.UNKNOWN:
 			return None
 		if require_unconditional:
@@ -256,9 +270,7 @@ def scan(
 		if allowed is None:
 			allowed = domain.values[leaf]
 		per_leaf.append(allowed)
-	total = 1
-	for allowed in per_leaf:
-		total *= len(allowed)
+	total = _product_size(per_leaf, actual_ledger)
 	actual_ledger.charge(BudgetPool.COMPLETIONS, total)
 
 	witnessed: set[str] = set()
@@ -278,7 +290,7 @@ def scan(
 			status = ScanStatus.EXHAUSTED
 			exhausted_reason = "max_evaluations"
 			break
-		assignment = _frozen_assignment(leaves, combo)
+		assignment = _shared_assignment(leaves, combo)
 		result = classifier.evaluate(assignment)
 		evaluations += 1
 		if result.ok:
@@ -312,9 +324,31 @@ def scan(
 	)
 
 
-def _frozen_assignment(leaves: Tuple[str, ...], combo: Tuple[object, ...]) -> Mapping[str, object]:
-	"""Return a deeply immutable read-only assignment for one completion."""
-	return freeze_assignment(dict(zip(leaves, combo)))
+def _product_size(per_leaf: list[Tuple[object, ...]], ledger: BudgetLedger) -> int:
+	"""Return the number of completions, short-circuiting before a huge multiply.
+
+	The declared-domain and constraint values are already validated, so every leaf
+	has at least one value. If the running product would exceed the completions
+	cap, the function stops early and returns a sentinel greater than the cap, so
+	the later ``charge`` fails without computing an astronomically large integer.
+	"""
+	max_completions = ledger.budget.max_completions
+	total = 1
+	for allowed in per_leaf:
+		width = len(allowed)
+		if max_completions is not None and total > max_completions // width:
+			return max_completions + 1
+		total *= width
+	return total
+
+
+def _shared_assignment(leaves: Tuple[str, ...], combo: Tuple[object, ...]) -> Mapping[str, object]:
+	"""Return a read-only assignment sharing the already-frozen domain values.
+
+	The values in ``combo`` come from the declared domain or constraint, which
+	freeze them at construction, so no deep copy is needed here.
+	"""
+	return MappingProxyType(dict(zip(leaves, combo)))
 
 
 __all__ = ["Scan", "scan"]

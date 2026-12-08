@@ -89,29 +89,56 @@ def test_cap_boundary_is_exact() -> None:
 
 
 def test_charge_amounts_and_validation() -> None:
+	# An over-limit charge terminates the operation and adds nothing.
 	ledger = BudgetLedger(ResourceBudget(max_completions=4))
-	with pytest.raises(BudgetExhausted):
+	with pytest.raises(BudgetExhausted) as info:
 		ledger.charge(BudgetPool.COMPLETIONS, 5)
+	assert info.value.terminated is False
 	assert ledger.used(BudgetPool.COMPLETIONS) == 0
-	ledger.charge(BudgetPool.COMPLETIONS, 4)
-	assert ledger.used(BudgetPool.COMPLETIONS) == 4
+	assert ledger.terminated is True
+
+	# A charge within the cap succeeds on a fresh ledger.
+	ok = BudgetLedger(ResourceBudget(max_completions=4))
+	ok.charge(BudgetPool.COMPLETIONS, 4)
+	assert ok.used(BudgetPool.COMPLETIONS) == 4
+	assert ok.terminated is False
+
+	# Invalid amounts are rejected without terminating.
+	valid = BudgetLedger(ResourceBudget(max_completions=4))
 	with pytest.raises(ValueError):
-		ledger.charge(BudgetPool.COMPLETIONS, -1)
+		valid.charge(BudgetPool.COMPLETIONS, -1)
 	with pytest.raises(TypeError):
-		ledger.charge(BudgetPool.COMPLETIONS, cast(int, True))
-	ledger.charge(BudgetPool.COMPLETIONS, 0)
-	assert ledger.used(BudgetPool.COMPLETIONS) == 4
+		valid.charge(BudgetPool.COMPLETIONS, cast(int, True))
+	valid.charge(BudgetPool.COMPLETIONS, 0)
+	assert valid.used(BudgetPool.COMPLETIONS) == 0
+	assert valid.terminated is False
 
 
-def test_exhaustion_is_per_pool() -> None:
+def test_exhaustion_terminates_the_operation() -> None:
 	ledger = BudgetLedger(ResourceBudget(max_evaluations=1, max_states=1))
 	ledger.charge(BudgetPool.EVALUATIONS)
+	with pytest.raises(BudgetExhausted) as first:
+		ledger.charge(BudgetPool.EVALUATIONS)
+	assert first.value.terminated is False
+	assert ledger.exhausted(BudgetPool.EVALUATIONS)
+	assert ledger.terminated is True
+	# A different pool can no longer be charged: the operation is terminated.
+	with pytest.raises(BudgetExhausted) as second:
+		ledger.charge(BudgetPool.STATES)
+	assert second.value.terminated is True
+	assert ledger.used(BudgetPool.STATES) == 0
+	assert not ledger.exhausted(BudgetPool.STATES)
+
+
+def test_inspection_remains_available_after_termination() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_evaluations=2))
+	ledger.charge(BudgetPool.EVALUATIONS, 2)
 	with pytest.raises(BudgetExhausted):
 		ledger.charge(BudgetPool.EVALUATIONS)
-	assert ledger.exhausted(BudgetPool.EVALUATIONS)
-	assert not ledger.exhausted(BudgetPool.STATES)
-	ledger.charge(BudgetPool.STATES)
-	assert ledger.used(BudgetPool.STATES) == 1
+	assert ledger.terminated is True
+	assert ledger.used(BudgetPool.EVALUATIONS) == 2
+	assert ledger.remaining(BudgetPool.EVALUATIONS) == 0
+	assert ledger.usage().evaluations == 2
 
 
 def test_unbounded_pool() -> None:

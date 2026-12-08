@@ -493,3 +493,75 @@ def test_function_classifier_reraises_budget_exhaustion() -> None:
 		classifier.evaluate({"x": 0})
 	assert info.value.hard is True
 	assert info.value.pool is BudgetPool.STATES
+
+
+def _fails_at_two(values: Mapping[str, object]) -> str:
+	if values["x"] == 2:
+		raise OverflowError("boom")
+	return "V"
+
+
+def test_incomplete_failure_refutes_unconditional_but_not_conditional() -> None:
+	classifier = function_classifier("partial", ("x",), _fails_at_two)
+	domain = DeclaredDomain({"x": (0, 1, 2, 3)})
+	result = scan(classifier, Constraint({}), domain, budget=ResourceBudget(max_evaluations=3))
+	# Evaluates x=0 (V), x=1 (V), x=2 (overflow), then the cap stops before x=3.
+	assert result.status is ScanStatus.EXHAUSTED
+	assert result.evaluations == 3
+	assert result.witnessed == frozenset({"V"})
+	assert result.failures == {"overflow": 1}
+	assert result.determination is Determination.UNKNOWN
+	# A witnessed failure refutes unconditional sufficiency.
+	assert result.sufficiency("V", conditional=False) is SufficiencyKind.NOT_SUFFICIENT
+	assert result.sufficient_for("V") is False
+	# Conditional sufficiency remains unknown: only "V" has been witnessed.
+	assert result.sufficiency("V", conditional=True) is SufficiencyKind.UNKNOWN
+	assert result.sufficient_for("V", require_unconditional=False) is None
+
+
+def test_successful_without_witness_is_rejected() -> None:
+	with pytest.raises(ValueError):
+		Scan(
+			status=ScanStatus.EXHAUSTIVE,
+			total_completions=1,
+			evaluations=1,
+			successful=1,
+			failures={},
+			witnessed=frozenset(),
+			witnesses={},
+			upper_bound=frozenset(),
+			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+			budget_usage=BudgetLedger().usage(),
+		)
+
+
+def test_zero_failure_count_is_rejected() -> None:
+	with pytest.raises(ValueError):
+		Scan(
+			status=ScanStatus.EXHAUSTED,
+			total_completions=2,
+			evaluations=1,
+			successful=1,
+			failures={"overflow": 0},
+			witnessed=frozenset({"V"}),
+			witnesses={"V": {"x": 0}},
+			upper_bound=None,
+			claim_strength=ClaimStrength.EMPIRICAL,
+			budget_usage=BudgetLedger().usage(),
+		)
+
+
+def test_product_guard_stops_before_enumeration() -> None:
+	calls: list[Mapping[str, object]] = []
+
+	def counting(values: Mapping[str, object]) -> str:
+		calls.append(values)
+		return "V"
+
+	classifier = function_classifier("counting", ("a", "b"), counting)
+	domain = DeclaredDomain({"a": tuple(range(500)), "b": tuple(range(500))})
+	with pytest.raises(BudgetExhausted) as info:
+		scan(classifier, Constraint({}), domain, budget=ResourceBudget(max_completions=100_000))
+	assert info.value.hard is True
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert calls == []

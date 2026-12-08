@@ -227,3 +227,47 @@ def test_constraint_build_charges_before_freezing() -> None:
 		Constraint.build({"a": (0, 1)}, ledger=ledger)
 	assert ledger.used(BudgetPool.VALIDATIONS) == 0
 	assert ledger.exhausted(BudgetPool.VALIDATIONS)
+
+
+def test_domain_equality_preserves_type_identity() -> None:
+	assert DeclaredDomain({"a": (True,)}) != DeclaredDomain({"a": (1,)})
+	assert DeclaredDomain({"a": (1,)}) == DeclaredDomain({"a": (1,)})
+	assert hash(DeclaredDomain({"a": (True,)})) != hash(DeclaredDomain({"a": (1,)}))
+	# A list and a tuple normalize to the same value and compare equal.
+	assert DeclaredDomain({"a": ([1, 2],)}) == DeclaredDomain({"a": ((1, 2),)})
+
+
+def test_domain_equality_preserves_enum_class_identity() -> None:
+	from enum import Enum
+
+	class _FirstEnum(Enum):
+		MEMBER = 1
+
+	class _SecondEnum(Enum):
+		MEMBER = 1
+
+	assert DeclaredDomain({"a": (_FirstEnum.MEMBER,)}) != DeclaredDomain(
+		{"a": (_SecondEnum.MEMBER,)}
+	)
+
+
+def test_constraint_equality_preserves_type_identity() -> None:
+	assert Constraint({"a": (True,)}) != Constraint({"a": (1,)})
+	assert Constraint({"a": (1,)}) == Constraint({"a": (1,)})
+	assert hash(Constraint({"a": (True,)})) != hash(Constraint({"a": (1,)}))
+
+
+def test_build_charges_nested_work() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_validations=10))
+	# [[1, 2, 3], 4] has nested_node_count 6: outer list + inner list + 3 ints + 1 int.
+	DeclaredDomain.build({"a": ([[1, 2, 3], 4],)}, ledger=ledger)
+	assert ledger.used(BudgetPool.VALIDATIONS) == 6
+
+
+def test_build_charges_before_freezing_a_large_nested_value() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_validations=5))
+	with pytest.raises(BudgetExhausted) as info:
+		DeclaredDomain.build({"a": ([[1, 2, 3], 4],)}, ledger=ledger)
+	assert info.value.hard is False
+	assert ledger.used(BudgetPool.VALIDATIONS) == 0
+	assert ledger.exhausted(BudgetPool.VALIDATIONS)

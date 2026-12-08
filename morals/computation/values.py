@@ -7,9 +7,12 @@
 The computation value contract is explicit and closed. Supported values are the
 premise-domain values and their immutable containers:
 
-- ``bool``, ``int``, and ``str`` scalars;
+- ``bool``, ``int``, and ``str`` scalars, accepted only at their exact types (a
+  subclass of ``int`` or ``str`` is rejected: subclasses may carry mutable state or
+  override equality/hash, which would undermine the identity guarantee);
 - ``Enum`` members (including ``IntEnum`` and ``StrEnum``), whose actual class is
-  preserved;
+  preserved and which are assumed stable singletons for the lifetime of an
+  analysis (the computation layer does not copy them);
 - ``tuple`` and ``list`` (the latter frozen to a tuple, order and multiplicity
   preserved);
 - ``frozenset`` and ``set`` (the latter frozen to a frozenset);
@@ -22,9 +25,11 @@ still be mutable, so there is no "arbitrary hashable" fallback.
 Floating-point values are deliberately unsupported. The 0.6 premise domain has no
 ``float`` type, and floats cannot be handled faithfully here: ``nan`` is not equal
 to itself (so it breaks membership and duplicate detection), and ``-0.0`` compares
-equal to ``0.0`` despite a distinct representation. Rather than define fragile
-semantics for non-finite values and signed zero, the contract rejects floats
-outright.
+equal to ``0.0`` despite a distinct representation.
+
+Freezing uses structural sharing: an already-deeply-immutable container is returned
+unchanged rather than copied, so repeated freezing of the same value does not
+perform redundant deep copies.
 """
 
 from __future__ import annotations
@@ -40,7 +45,19 @@ class UnsupportedValue(ValueError):
 	"""A value cannot be frozen or keyed without changing its meaning."""
 
 
-_SUPPORTED_KINDS = "bool, int, str, Enum, tuple, list, set, frozenset, and Mapping"
+def _deeply_frozen(value: object) -> bool:
+	"""Return True when ``value`` is already deeply immutable under the contract."""
+	if isinstance(value, Enum):
+		return True
+	if type(value) is bool or type(value) is int or type(value) is str:
+		return True
+	if type(value) is tuple:
+		return all(_deeply_frozen(item) for item in value)
+	if type(value) is frozenset:
+		return all(_deeply_frozen(item) for item in value)
+	if type(value) is MappingProxyType:
+		return all(_deeply_frozen(key) and _deeply_frozen(item) for key, item in value.items())
+	return False
 
 
 def freeze_value(value: object) -> object:
@@ -49,17 +66,14 @@ def freeze_value(value: object) -> object:
 	Lists become tuples, sets become frozensets, and mappings become read-only
 	mappings with frozen keys and values. The original object is never retained
 	mutably, so later changes to a caller's list or dict cannot change a declared
-	domain. Unsupported types are rejected rather than passed through.
+	domain. Unsupported types are rejected rather than passed through. An
+	already-deeply-frozen container is returned unchanged (structural sharing).
 	"""
 	if value is None:
 		raise UnsupportedValue("None is not a premise value")
 	if isinstance(value, Enum):
 		return value
-	if isinstance(value, bool):
-		return value
-	if isinstance(value, int):
-		return value
-	if isinstance(value, str):
+	if type(value) is bool or type(value) is int or type(value) is str:
 		return value
 	if isinstance(value, float):
 		raise UnsupportedValue(
@@ -67,15 +81,21 @@ def freeze_value(value: object) -> object:
 			f"contract (no float premise type; nan, inf, and -0.0 have no faithful "
 			f"semantics here): {value!r}"
 		)
-	if isinstance(value, tuple):
+	if type(value) is tuple:
+		if _deeply_frozen(value):
+			return value
 		return tuple(freeze_value(item) for item in value)
-	if isinstance(value, list):
+	if type(value) is list:
 		return tuple(freeze_value(item) for item in value)
-	if isinstance(value, frozenset):
+	if type(value) is frozenset:
+		if _deeply_frozen(value):
+			return value
 		return frozenset(freeze_value(item) for item in value)
-	if isinstance(value, set):
+	if type(value) is set:
 		return frozenset(freeze_value(item) for item in value)
 	if isinstance(value, Mapping):
+		if _deeply_frozen(value):
+			return value
 		frozen: dict[Hashable, object] = {}
 		for key, item in value.items():
 			frozen_key = freeze_value(key)
@@ -87,7 +107,36 @@ def freeze_value(value: object) -> object:
 		return MappingProxyType(frozen)
 	raise UnsupportedValue(
 		f"unsupported value type {type(value).__name__}; the computation value "
-		f"contract supports {_SUPPORTED_KINDS}"
+		f"contract supports bool, int, str, Enum, tuple, list, set, frozenset, and Mapping"
+	)
+
+
+def nested_node_count(value: object) -> int:
+	"""Return the number of freeze operations a deep freeze of ``value`` performs.
+
+	Used by the budget-aware construction paths to charge for nested structural
+	work, not only top-level values. Raises ``UnsupportedValue`` for an unsupported
+	value before any charge is made.
+	"""
+	if isinstance(value, Enum):
+		return 1
+	if type(value) is bool or type(value) is int or type(value) is str:
+		return 1
+	if isinstance(value, float):
+		raise UnsupportedValue(
+			f"floating-point values are not supported by the computation value contract: {value!r}"
+		)
+	if type(value) is tuple or type(value) is list:
+		return 1 + sum(nested_node_count(item) for item in value)
+	if type(value) is frozenset or type(value) is set:
+		return 1 + sum(nested_node_count(item) for item in value)
+	if isinstance(value, Mapping):
+		return 1 + sum(
+			nested_node_count(key) + nested_node_count(item) for key, item in value.items()
+		)
+	raise UnsupportedValue(
+		f"unsupported value type {type(value).__name__}; the computation value "
+		f"contract supports bool, int, str, Enum, tuple, list, set, frozenset, and Mapping"
 	)
 
 
@@ -97,21 +146,20 @@ def value_key(value: object) -> Hashable:
 	``True`` and ``1`` produce different keys. Two enum members of different enum
 	classes produce different keys, identified by the enum *class object*, not its
 	name. A tuple's order and repeated elements are part of its key. A mapping's key
-	is order-insensitive. Subclasses of ``int`` and ``str`` keep their actual type
-	in the key, so a primitive subclass is never conflated with its base.
+	is order-insensitive.
 	"""
 	frozen = freeze_value(value)
 	if isinstance(frozen, Enum):
 		return ("enum", type(frozen), frozen.name)
-	if isinstance(frozen, bool):
+	if type(frozen) is bool:
 		return ("bool", frozen)
-	if isinstance(frozen, int):
-		return ("int", type(frozen), frozen)
-	if isinstance(frozen, str):
-		return ("str", type(frozen), frozen)
-	if isinstance(frozen, tuple):
+	if type(frozen) is int:
+		return ("int", frozen)
+	if type(frozen) is str:
+		return ("str", frozen)
+	if type(frozen) is tuple:
 		return ("tuple", tuple(value_key(item) for item in frozen))
-	if isinstance(frozen, frozenset):
+	if type(frozen) is frozenset:
 		return ("frozenset", frozenset(value_key(item) for item in frozen))
 	if isinstance(frozen, Mapping):
 		return (
@@ -122,7 +170,10 @@ def value_key(value: object) -> Hashable:
 
 
 def freeze_assignment(assignment: Mapping[str, object]) -> Mapping[str, object]:
-	"""Return a read-only assignment whose values are deeply frozen."""
+	"""Return a read-only assignment whose values are deeply frozen.
+
+	Already-frozen values are shared, not copied.
+	"""
 	frozen: dict[str, object] = {}
 	for leaf, value in assignment.items():
 		if not isinstance(leaf, str):
@@ -149,8 +200,8 @@ class ValueValidator(Protocol):
 class StructuralValidator:
 	"""A generic validator: a value must be deeply freezable and not ``None``.
 
-	Because ``freeze_value`` rejects floats, ``bytes``, and custom objects, this
-	validator rejects them too.
+	Because ``freeze_value`` rejects floats, ``bytes``, primitive subclasses, and
+	custom objects, this validator rejects them too.
 	"""
 
 	def validate_value(self, leaf: str, value: object) -> None:
@@ -165,5 +216,6 @@ __all__ = [
 	"ValueValidator",
 	"freeze_assignment",
 	"freeze_value",
+	"nested_node_count",
 	"value_key",
 ]

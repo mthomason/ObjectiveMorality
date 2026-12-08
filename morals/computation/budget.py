@@ -11,6 +11,17 @@ exhausted and raise the same exception with ``hard=False`` so the caller can sto
 and report an honest partial result. A charge is made *before* the work it pays
 for, so no work happens after exhaustion.
 
+**Operation-wide termination.** Once any charge exhausts a pool, the ledger is
+terminated: every later ``charge`` raises immediately, so a sub-operation cannot
+continue expensive analysis work through a different pool after an earlier pool
+exhausted. Inspection and reporting of accumulated evidence (``used``,
+``remaining``, ``exhausted``, ``usage``) remains available after termination.
+
+**Operation counts, not memory or time.** A cap bounds the number of charged
+operations in each pool. It is not an absolute guarantee on memory bytes or
+wall-clock: those are measured separately by the benchmark harness, not by this
+ledger.
+
 The default caps are provisional. The final defaults are a benchmark-derived
 decision in milestone M8.
 """
@@ -41,19 +52,31 @@ HARD_POOLS: FrozenSet[BudgetPool] = frozenset(
 
 
 class BudgetExhausted(RuntimeError):
-	"""A resource pool reached its cap.
+	"""A resource pool reached its cap, or the operation was already terminated.
 
 	``hard`` is true when the operation cannot proceed; false when the caller may
-	stop and return a partial, honest result.
+	stop and return a partial, honest result. ``terminated`` is true when this
+	exception is a fast-fail on a ledger that an earlier pool already exhausted.
 	"""
 
-	def __init__(self, pool: BudgetPool, hard: bool, limit: int, used: int) -> None:
-		kind = "hard" if hard else "soft"
+	def __init__(
+		self,
+		pool: BudgetPool,
+		hard: bool,
+		limit: int,
+		used: int,
+		terminated: bool = False,
+	) -> None:
+		if terminated:
+			kind = "operation already terminated"
+		else:
+			kind = "hard" if hard else "soft"
 		super().__init__(f"{kind} budget exhausted for {pool.value}: used {used} of limit {limit}")
 		self.pool = pool
 		self.hard = hard
 		self.limit = limit
 		self.used = used
+		self.terminated = terminated
 
 
 @dataclass(frozen=True)
@@ -152,16 +175,24 @@ class BudgetLedger:
 		self._budget = budget if budget is not None else ResourceBudget.provisional()
 		self._used: Dict[BudgetPool, int] = {pool: 0 for pool in BudgetPool}
 		self._exhausted: Set[BudgetPool] = set()
+		self._terminated_by: Optional[BudgetExhausted] = None
 
 	@property
 	def budget(self) -> ResourceBudget:
 		return self._budget
 
+	@property
+	def terminated(self) -> bool:
+		"""True once any pool has exhausted and the operation must stop."""
+		return self._terminated_by is not None
+
 	def charge(self, pool: BudgetPool, amount: int = 1) -> None:
 		"""Charge ``amount`` to ``pool`` before doing the work it pays for.
 
 		A cap of N permits exactly N units. The next charge raises
-		:class:`BudgetExhausted` with ``hard`` set from ``HARD_POOLS``.
+		:class:`BudgetExhausted` with ``hard`` set from ``HARD_POOLS``. After any
+		exhaustion the ledger is terminated and every later charge raises with
+		``terminated=True``.
 		"""
 		if isinstance(amount, bool) or not isinstance(amount, int):
 			raise TypeError("amount must be an integer")
@@ -169,11 +200,18 @@ class BudgetLedger:
 			raise ValueError("amount must be non-negative")
 		if amount == 0:
 			return
+		if self._terminated_by is not None:
+			previous = self._terminated_by
+			raise BudgetExhausted(
+				previous.pool, True, previous.limit, previous.used, terminated=True
+			)
 		limit = self._budget.limit_for(pool)
 		used = self._used[pool]
 		if limit is not None and used + amount > limit:
+			error = BudgetExhausted(pool, pool in HARD_POOLS, limit, used)
 			self._exhausted.add(pool)
-			raise BudgetExhausted(pool, pool in HARD_POOLS, limit, used)
+			self._terminated_by = error
+			raise error
 		self._used[pool] = used + amount
 
 	def exhausted(self, pool: BudgetPool) -> bool:

@@ -16,6 +16,7 @@ from morals.computation import (
 	UnsupportedValue,
 	freeze_assignment,
 	freeze_value,
+	nested_node_count,
 	value_key,
 )
 
@@ -133,16 +134,20 @@ def test_freeze_assignment_is_read_only_and_deeply_frozen() -> None:
 	assert frozen["a"] == (1, 2)
 
 
-def test_int_and_str_subclasses_keep_their_type() -> None:
+def test_int_and_str_subclasses_are_rejected() -> None:
+	# Subclasses of int/str may carry mutable attributes or override equality and
+	# hash, so the value contract accepts only the exact primitive types.
 	class WeirdInt(int):
 		pass
 
 	class WeirdStr(str):
 		pass
 
-	assert value_key(WeirdInt(1)) != value_key(1)
-	assert value_key(WeirdStr("a")) != value_key("a")
-	assert value_key(WeirdInt(1)) == value_key(WeirdInt(1))
+	for value in (WeirdInt(1), WeirdStr("a")):
+		with pytest.raises(UnsupportedValue):
+			freeze_value(value)
+		with pytest.raises(UnsupportedValue):
+			value_key(value)
 
 
 def test_int_enum_and_str_enum_keep_enum_identity() -> None:
@@ -187,3 +192,27 @@ def test_structural_validator() -> None:
 		validator.validate_value("a", None)
 	with pytest.raises(UnsupportedValue):
 		validator.validate_value("a", cast(Any, bytearray(b"x")))
+
+
+def test_freeze_value_shares_already_frozen_values() -> None:
+	# Already-deeply-frozen containers are returned unchanged (structural sharing).
+	frozen = freeze_value((1, 2))
+	assert freeze_value(frozen) is frozen
+	nested = ((1, 2), (3, 4))
+	assert freeze_value(nested) is nested
+	# A mutable element forces a copy of the outer container only.
+	mixed: object = (1, [2, 3])
+	frozen_mixed = freeze_value(mixed)
+	assert frozen_mixed == (1, (2, 3))
+	assert frozen_mixed is not mixed
+
+
+def test_nested_node_count() -> None:
+	assert nested_node_count(1) == 1
+	assert nested_node_count("a") == 1
+	assert nested_node_count(True) == 1
+	assert nested_node_count((1, 2)) == 3
+	assert nested_node_count([1, (2, 3)]) == 5
+	assert nested_node_count({"a": [1, 2]}) == 5
+	with pytest.raises(UnsupportedValue):
+		nested_node_count(0.5)

@@ -54,6 +54,7 @@ from .values import (
 	ValueValidator,
 	freeze_assignment,
 	freeze_value,
+	nested_node_count,
 	value_key,
 )
 
@@ -78,6 +79,7 @@ __all__ = [
 	"ValueValidator",
 	"freeze_assignment",
 	"freeze_value",
+	"nested_node_count",
 	"value_key",
 	"InconsistentConstraint",
 	"InconsistentDomain",

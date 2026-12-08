@@ -62,26 +62,45 @@ float premise type, and `nan`, `inf`, and `-0.0` have no faithful semantics here
 `bytes`, and any custom object, including frozen dataclasses. Hashability is not
 immutability, so there is no arbitrary-hashable fallback.
 
+## Value contract
+
+The computation value layer supports `bool`, `int`, `str`, `Enum` members
+(including `IntEnum`/`StrEnum` with class identity preserved), tuples/lists,
+frozensets/sets, and mappings, all deeply frozen. It accepts primitive scalars only
+at their exact types: a subclass of `int` or `str` is rejected, because subclasses
+may carry mutable state or override equality/hash. It rejects `float` (there is no
+float premise type, and `nan`, `inf`, and `-0.0` have no faithful semantics here),
+`bytes`, and any custom object, including frozen dataclasses. Hashability is not
+immutability, so there is no arbitrary-hashable fallback.
+
+`DeclaredDomain` and `Constraint` equality and hashing are type-identity-preserving:
+a domain whose values differ only by `True` versus `1`, or by enum class, compares
+unequal and hashes differently, so these records can be used for semantic
+comparison and caching without conflating distinct values.
+
 ## Complexity
 
 Let `n` be the number of leaves, `D = ∏|D_i|` the product size, `V` the number of
-distinct witnessed verdicts, `K` the number of failure kinds, and `S` the total
-nested size of the declared values.
+distinct witnessed verdicts, `K` the number of failure kinds, `S` the total nested
+size of the declared values, and `C` the per-call cost of the classifier.
 
-- Domain validation is `O(S)` time (each value is keyed and examined once) and
-  `O(S)` transient memory for the duplicate-detection index.
+- Domain validation is `O(S)` time and `O(S)` transient memory: every value is
+  deep-frozen, then keyed (`value_key`, `O(nested size)` per value, so `O(S)`
+  total), and stored in a duplicate-detection index.
 - Constraint validation is `O(Σ_{constrained leaves} |D_i| + Σ allowed values)`
-  time for the membership indexes and lookups, with `O(max |D_i|)` transient
-  memory for one index at a time.
-- Enumeration is `O(D · (n + S/n))` time: each completion builds an `n`-wide
-  assignment whose values are already-frozen and shared, so no deep copy per
-  completion.
+  time for the per-leaf membership indexes and the allowed-value lookups, with
+  `O(max |D_i|)` transient memory for one index at a time.
+- Enumeration is `O(D · (n + C))` time: each completion builds an `n`-wide
+  read-only assignment by **structural sharing** (the already-frozen domain values
+  are referenced, not deep-copied) and calls the classifier once.
 - Retained auxiliary memory is `O(V · n + K + S)`: one `n`-wide first-witness
   assignment per distinct verdict, the failure-category counts, and the
   already-frozen domain values that the witnesses reference.
 
 There is no constant or verdict-only memory bound: stored witnesses, failure
-categories, and the declared values themselves are all retained.
+categories, the declared values themselves, and the classifier's own cost are all
+retained or paid. The `ResourceBudget` caps **operation counts**, not absolute
+memory bytes or wall-clock, which are measured separately by the benchmark harness.
 
 ## Budgets
 
