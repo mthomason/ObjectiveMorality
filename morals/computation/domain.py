@@ -6,14 +6,17 @@
 
 The plain constructor deep-freezes values and is for trusted, already-small inputs
 (tests and examples). ``DeclaredDomain.build`` and ``Constraint.build`` are the
-budget-aware construction paths: they charge the cumulative ledger for the full
-nested structural work before any freezing happens, so a caller cannot freeze an
-arbitrarily large or deeply nested domain before enforcing a resource limit.
+budget-aware construction paths: they freeze with the cumulative ledger, charging
+one validation unit per nested node *as the traversal proceeds*, so a large or
+deeply nested value stops at the resource boundary instead of being counted in full
+first.
 
 Equality and hashing are type-identity-preserving: a domain or constraint whose
 values differ only by ``True`` versus ``1``, or by enum class, compares unequal and
 hashes differently, so it can be used for semantic comparison and caching without
-conflating distinct values.
+conflating distinct values. Every stored mapping is copied into a private
+dictionary, so mutating a caller-owned source or mapping-proxy backing dictionary
+after construction cannot change the stored values or the cached signature.
 """
 
 from __future__ import annotations
@@ -23,9 +26,29 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import FrozenSet, Optional, Tuple
 
-from .budget import BudgetLedger, BudgetPool
+from .budget import BudgetLedger
 from .types import DomainStrategy
-from .values import freeze_value, nested_node_count, value_key
+from .values import _key_of_frozen, freeze_value
+
+
+def _check_leaf(leaf: object, label: str = "domain") -> str:
+	if not isinstance(leaf, str) or not leaf:
+		raise ValueError(f"every {label} leaf must be a non-empty string")
+	return leaf
+
+
+def _check_leaf_values(leaf: str, values: object, label: str = "domain") -> Tuple[object, ...]:
+	if not isinstance(values, tuple):
+		raise TypeError(f"{leaf}: {label} values must be a tuple")
+	return values
+
+
+def _check_sensitive(order_sensitive: FrozenSet[str]) -> FrozenSet[str]:
+	sensitive = frozenset(order_sensitive)
+	for leaf in sensitive:
+		if not isinstance(leaf, str):
+			raise TypeError("order_sensitive must contain leaf names")
+	return sensitive
 
 
 @dataclass(frozen=True, eq=False)
@@ -54,30 +77,52 @@ class DeclaredDomain:
 			raise TypeError("note must be a string")
 		frozen: dict[str, Tuple[object, ...]] = {}
 		for leaf, values in self.values.items():
-			if not isinstance(leaf, str) or not leaf:
-				raise ValueError("every domain leaf must be a non-empty string")
-			if not isinstance(values, tuple):
-				raise TypeError(f"{leaf}: domain values must be a tuple")
-			frozen[leaf] = tuple(freeze_value(value) for value in values)
-		object.__setattr__(self, "values", MappingProxyType(frozen))
-		sensitive = frozenset(self.order_sensitive)
-		for leaf in sensitive:
-			if not isinstance(leaf, str):
-				raise TypeError("order_sensitive must contain leaf names")
-		object.__setattr__(self, "order_sensitive", sensitive)
-		object.__setattr__(
-			self,
-			"_signature",
-			(
-				self.strategy,
-				self.note,
-				sensitive,
-				tuple(
-					(leaf, tuple(value_key(value) for value in frozen[leaf]))
-					for leaf in sorted(frozen)
-				),
+			checked_leaf = _check_leaf(leaf)
+			checked_values = _check_leaf_values(checked_leaf, values)
+			frozen[checked_leaf] = tuple(freeze_value(value) for value in checked_values)
+		self._finalize(
+			frozen,
+			strategy=self.strategy,
+			note=self.note,
+			order_sensitive=self.order_sensitive,
+		)
+
+	def _finalize(
+		self,
+		frozen: Mapping[str, Tuple[object, ...]],
+		*,
+		strategy: DomainStrategy,
+		note: str,
+		order_sensitive: FrozenSet[str],
+	) -> None:
+		"""Store already-frozen values and compute the cached signature.
+
+		``frozen`` must come from ``freeze_value``; this method deliberately does
+		not freeze again, so the budget-aware ``build`` path traverses the input
+		once for freezing rather than counting it first and freezing it second.
+		"""
+		normalized: dict[str, Tuple[object, ...]] = {}
+		for leaf, values in frozen.items():
+			checked_leaf = _check_leaf(leaf)
+			normalized[checked_leaf] = _check_leaf_values(checked_leaf, values)
+		sensitive = _check_sensitive(order_sensitive)
+		signature: Tuple[object, ...] = (
+			strategy,
+			note,
+			sensitive,
+			tuple(
+				(
+					leaf,
+					tuple(_key_of_frozen(value) for value in normalized[leaf]),
+				)
+				for leaf in sorted(normalized)
 			),
 		)
+		object.__setattr__(self, "values", MappingProxyType(normalized))
+		object.__setattr__(self, "strategy", strategy)
+		object.__setattr__(self, "note", note)
+		object.__setattr__(self, "order_sensitive", sensitive)
+		object.__setattr__(self, "_signature", signature)
 
 	def __eq__(self, other: object) -> bool:
 		if not isinstance(other, DeclaredDomain):
@@ -108,28 +153,36 @@ class DeclaredDomain:
 		order_sensitive: FrozenSet[str] = frozenset(),
 		ledger: Optional[BudgetLedger] = None,
 	) -> "DeclaredDomain":
-		"""Build a domain, charging the ledger for nested work before any freeze.
+		"""Build a domain, charging the ledger per nested node during freezing.
 
-		One validation unit is charged per nested node (``nested_node_count``), not
-		per top-level value, and the charge precedes the constructor's deep freeze.
-		Without a ledger, a fresh provisional ledger is used. This is the path
-		adapters must use for untrusted or potentially large inputs.
+		One validation unit is charged immediately before each node is processed.
+		If the cap is reached, traversal stops at that node, the operation is
+		terminated, and no domain is constructed. Without a ledger, a fresh
+		provisional ledger is used. This is the path adapters must use for
+		untrusted or potentially large inputs.
 		"""
 		if not isinstance(values, Mapping):
 			raise TypeError("values must be a mapping from leaf to a tuple of values")
+		if not isinstance(strategy, DomainStrategy):
+			raise TypeError("strategy must be a DomainStrategy")
+		if not isinstance(note, str):
+			raise TypeError("note must be a string")
 		actual_ledger = ledger if ledger is not None else BudgetLedger()
-		total = 0
-		for leaf, leaf_values in values.items():
-			if not isinstance(leaf_values, tuple):
-				raise TypeError(f"{leaf}: domain values must be a tuple")
-			total += sum(nested_node_count(value) for value in leaf_values)
-		actual_ledger.charge(BudgetPool.VALIDATIONS, total)
-		return cls(
-			values,
+		frozen: dict[str, Tuple[object, ...]] = {}
+		for leaf, values_for_leaf in values.items():
+			checked_leaf = _check_leaf(leaf)
+			checked_values = _check_leaf_values(checked_leaf, values_for_leaf)
+			frozen[checked_leaf] = tuple(
+				freeze_value(value, ledger=actual_ledger) for value in checked_values
+			)
+		instance = object.__new__(cls)
+		instance._finalize(
+			frozen,
 			strategy=strategy,
 			note=note,
 			order_sensitive=order_sensitive,
 		)
+		return instance
 
 
 @dataclass(frozen=True, eq=False)
@@ -148,19 +201,26 @@ class Constraint:
 			raise TypeError("allowed must be a mapping from leaf to a tuple of values")
 		frozen: dict[str, Tuple[object, ...]] = {}
 		for leaf, values in self.allowed.items():
-			if not isinstance(leaf, str) or not leaf:
-				raise ValueError("every constraint leaf must be a non-empty string")
-			if not isinstance(values, tuple):
-				raise TypeError(f"{leaf}: allowed values must be a tuple")
-			frozen[leaf] = tuple(freeze_value(value) for value in values)
-		object.__setattr__(self, "allowed", MappingProxyType(frozen))
-		object.__setattr__(
-			self,
-			"_signature",
-			tuple(
-				(leaf, tuple(value_key(value) for value in frozen[leaf])) for leaf in sorted(frozen)
-			),
+			checked_leaf = _check_leaf(leaf, "constraint")
+			checked_values = _check_leaf_values(checked_leaf, values, "allowed")
+			frozen[checked_leaf] = tuple(freeze_value(value) for value in checked_values)
+		self._finalize(frozen)
+
+	def _finalize(self, frozen: Mapping[str, Tuple[object, ...]]) -> None:
+		"""Store already-frozen values and compute the cached signature."""
+		normalized: dict[str, Tuple[object, ...]] = {}
+		for leaf, values in frozen.items():
+			checked_leaf = _check_leaf(leaf, "constraint")
+			normalized[checked_leaf] = _check_leaf_values(checked_leaf, values, "allowed")
+		signature: Tuple[object, ...] = tuple(
+			(
+				leaf,
+				tuple(_key_of_frozen(value) for value in normalized[leaf]),
+			)
+			for leaf in sorted(normalized)
 		)
+		object.__setattr__(self, "allowed", MappingProxyType(normalized))
+		object.__setattr__(self, "_signature", signature)
 
 	def __eq__(self, other: object) -> bool:
 		if not isinstance(other, Constraint):
@@ -186,17 +246,20 @@ class Constraint:
 		*,
 		ledger: Optional[BudgetLedger] = None,
 	) -> "Constraint":
-		"""Build a constraint, charging the ledger for nested work before any freeze."""
+		"""Build a constraint, charging the ledger per nested node during freezing."""
 		if not isinstance(allowed, Mapping):
 			raise TypeError("allowed must be a mapping from leaf to a tuple of values")
 		actual_ledger = ledger if ledger is not None else BudgetLedger()
-		total = 0
+		frozen: dict[str, Tuple[object, ...]] = {}
 		for leaf, values in allowed.items():
-			if not isinstance(values, tuple):
-				raise TypeError(f"{leaf}: allowed values must be a tuple")
-			total += sum(nested_node_count(value) for value in values)
-		actual_ledger.charge(BudgetPool.VALIDATIONS, total)
-		return cls(allowed)
+			checked_leaf = _check_leaf(leaf, "constraint")
+			checked_values = _check_leaf_values(checked_leaf, values, "allowed")
+			frozen[checked_leaf] = tuple(
+				freeze_value(value, ledger=actual_ledger) for value in checked_values
+			)
+		instance = object.__new__(cls)
+		instance._finalize(frozen)
+		return instance
 
 
 __all__ = ["Constraint", "DeclaredDomain"]

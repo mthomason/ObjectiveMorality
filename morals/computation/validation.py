@@ -10,11 +10,18 @@ supplied by the caller; the engine adapter in a later milestone supplies one bac
 by the premise contract.
 
 Every expensive step is charged to the cumulative ledger *before* the work it pays
-for: value-key construction, duplicate detection, membership-index construction,
-and the validator call. Because a soft ``validations`` cap raises
+for: value-key construction charges one validation unit per nested node as the key
+is traversed, duplicate detection and the validator call follow the key, and
+membership-index construction uses the same charged key path. Because a soft
+``validations`` cap raises
 :class:`~morals.computation.budget.BudgetExhausted`, the caller observes an
 exhausted operation without any partial completion count or mathematical
 conclusion being manufactured.
+
+Domain and constraint values are already deeply frozen when they reach this module,
+so keying never re-freezes and never copies a mapping; the freeze charge was paid
+once at construction. The validator is the generic top-level shape hook here; the
+engine adapter replaces it with a contract-aware validator in a later milestone.
 """
 
 from __future__ import annotations
@@ -22,10 +29,10 @@ from __future__ import annotations
 from collections.abc import Hashable
 from typing import Dict
 
-from .budget import BudgetLedger, BudgetPool
+from .budget import BudgetLedger
 from .classifier import Classifier
 from .domain import Constraint, DeclaredDomain
-from .values import ValueValidator, value_key
+from .values import ValueValidator, _key_of_frozen
 
 
 class InvalidDomain(ValueError):
@@ -82,8 +89,7 @@ def validate_domain(
 			raise InconsistentDomain(f"{leaf}: the declared domain has no values")
 		seen: Dict[Hashable, object] = {}
 		for value in values:
-			ledger.charge(BudgetPool.VALIDATIONS)
-			key = value_key(value)
+			key = _key_of_frozen(value, ledger=ledger)
 			if key in seen:
 				raise InvalidDomain(f"{leaf}: duplicate domain value {seen[key]!r}")
 			seen[key] = value
@@ -96,8 +102,7 @@ def _domain_index(
 	"""Return a value-key -> value membership index for one leaf, charging as built."""
 	index: Dict[Hashable, object] = {}
 	for value in domain.values[leaf]:
-		ledger.charge(BudgetPool.VALIDATIONS)
-		index[value_key(value)] = value
+		index[_key_of_frozen(value, ledger=ledger)] = value
 	return index
 
 
@@ -120,8 +125,7 @@ def validate_constraint(
 		domain_keys = _domain_index(leaf, domain, ledger)
 		seen: Dict[Hashable, object] = {}
 		for value in allowed:
-			ledger.charge(BudgetPool.VALIDATIONS)
-			key = value_key(value)
+			key = _key_of_frozen(value, ledger=ledger)
 			if key in seen:
 				raise InvalidConstraint(f"{leaf}: duplicate allowed value {seen[key]!r}")
 			seen[key] = value

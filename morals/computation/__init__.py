@@ -49,12 +49,12 @@ from .validation import (
 	validate_domain,
 )
 from .values import (
+	MAX_NESTING_DEPTH,
 	StructuralValidator,
 	UnsupportedValue,
 	ValueValidator,
 	freeze_assignment,
 	freeze_value,
-	nested_node_count,
 	value_key,
 )
 
@@ -74,12 +74,12 @@ __all__ = [
 	"HARD_POOLS",
 	"ResourceBudget",
 	# Values and validation
+	"MAX_NESTING_DEPTH",
 	"StructuralValidator",
 	"UnsupportedValue",
 	"ValueValidator",
 	"freeze_assignment",
 	"freeze_value",
-	"nested_node_count",
 	"value_key",
 	"InconsistentConstraint",
 	"InconsistentDomain",

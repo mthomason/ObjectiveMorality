@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Callable, Mapping
+from types import MappingProxyType
 from typing import cast
 
 import pytest
@@ -469,6 +470,24 @@ def test_witnesses_are_deeply_immutable_even_when_constructed_directly() -> None
 	assert witness["b"] == {"k": 3}
 	with pytest.raises(TypeError):
 		cast(dict[str, object], witness["b"])["k"] = 9
+
+
+def test_witnesses_snapshot_mapping_proxies_after_construction() -> None:
+	backing: dict[str, object] = {"a": 1}
+	scan_record = Scan(
+		status=ScanStatus.EXHAUSTIVE,
+		total_completions=1,
+		evaluations=1,
+		successful=1,
+		failures={},
+		witnessed=frozenset({"V"}),
+		witnesses={"V": {"x": MappingProxyType(backing)}},
+		upper_bound=frozenset({"V"}),
+		claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+		budget_usage=BudgetLedger().usage(),
+	)
+	backing["a"] = 2
+	assert scan_record.witnesses["V"]["x"] == {"a": 1}
 
 
 def test_inconsistent_scan_is_not_vacuous_sufficiency() -> None:
