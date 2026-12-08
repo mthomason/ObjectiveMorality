@@ -7,7 +7,7 @@ permalink: /guides/cli/
 
 # Use the command line
 
-The `morals` command runs the same eight engines as the Python library, one case at a time. For a guided 0.6 walkthrough, start with [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}). It is built for three readers: a philosophy student who wants a verdict without writing code, a developer who wants a stable JSON result, and an AI agent that needs to discover the input format and check its own work.
+The `morals` command runs the same eight engines as the Python library, one case at a time. For a guided 0.6 walkthrough, start with [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}). It is built for three readers: a philosophy student who wants a verdict without writing code, a developer who wants a stable JSON result, and an AI agent that needs to discover the input format and check its own work.
 
 It is deterministic and offline. It never calls a model, and an unfavorable verdict is a result, not an error.
 
@@ -276,7 +276,7 @@ The JSON result is a versioned document:
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }

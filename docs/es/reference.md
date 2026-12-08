@@ -505,7 +505,7 @@ El comando `morals` es una interfaz de una sola ejecución para el mismo motor. 
 
 ```sh
 morals --help
-morals --version          # 0.5.0
+morals --version          # 0.6.0
 ```
 
 Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostración; usa `morals demo` para eso.
@@ -548,7 +548,7 @@ Cada comando que produce salida acepta `-o/--output FILE`; por defecto es la sal
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -577,7 +577,7 @@ Las premisas se repiten para que el documento sea autocontenido y reproducible. 
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -619,7 +619,7 @@ La comparación informa diferencias observadas. Nunca nombra una sola premisa co
               "core_transitions": 1, "value_only_transitions": 0,
               "stable_engines": 7, "stability_scope": "tested_values_only"},
   "consistency": [],
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -653,7 +653,7 @@ Los ejemplos abrevian los arreglos largos con `...`; un documento real enumera c
      "plurality_cores": ["GOOD"], "plurality_tied": false}
   ],
   "consistency": [],
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -694,7 +694,7 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). La versión publicada 0.5.0 es compatible con Python 3.9 y posteriores y es anterior a las superficies 0.6 de evaluación, selección y adaptadores. El árbol de desarrollo 0.6 requiere Python 3.11 o posterior y se usa desde una copia; 0.6.0 no está publicado. El motor no tiene dependencias en tiempo de ejecución.
+Objective Morality 0.6.0 es la versión actual. Requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9 y son anteriores a las superficies de evaluación, selección y adaptadores. Si tu índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 hasta que se actualice.
 
 ```sh
 python3 -m pip install objective-morality

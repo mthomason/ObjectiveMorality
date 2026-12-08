@@ -34,7 +34,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Empaquetado | `pip install -e .`, un script de consola `morals` y un extra `dev` |
 | Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.11–3.15, con verificación experimental de 3.16 |
 | Ingeniería de publicación | Un registro de cambios, una política de versiones anterior a 1.0, un flujo de compilación y verificación, y un procedimiento de publicación para el mantenedor |
-| Paquete publicado | El paquete publicado está en [PyPI](https://pypi.org/project/objective-morality/) con una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable, procedencia verificada y los mismos digests en TestPyPI y PyPI |
+| Paquete publicado | Objective Morality 0.6.0 es la versión actual; la [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable 0.5.0 sigue disponible con procedencia verificada y los mismos digests en TestPyPI y PyPI |
 | Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y repetición estricta/semántica |
 | Contratos de premisas y vistas tipadas | 18 definiciones versionadas, ocho contratos, vistas tipadas y composición de perfiles |
 | Evaluaciones y resultados de perfil | Premisas exactas, restringidas, inaplicables y ausentes; decisiones determinadas/indeterminadas; preparación separada de suficiencia |
@@ -46,7 +46,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 
 ## Próximos pasos
 
-La arquitectura de desarrollo 0.6 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. El trabajo siguiente se divide en investigación 0.7, mejora filosófica 0.8 e integración posterior.
+La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. El trabajo siguiente se divide en investigación 0.7, mejora filosófica 0.8 e integración posterior.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 

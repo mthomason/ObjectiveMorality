@@ -276,7 +276,7 @@ requires and whether a partial set already determines a verdict.
 | Formal verification | explicit rules | Independent |
 | Reproducible scenario generation | none | Independent |
 
-The first recommendation is now implemented in the 0.6 development architecture. The sufficiency,
+The first recommendation is now implemented in the 0.6.0 release. The sufficiency,
 relevance, and acquisition layer remains 0.7 work. The earlier research findings and their
 provenance are preserved; this status note does not retroactively change them. See
 [Premise sufficiency](/research/premise-sufficiency/) and [Agents and MCP](/research/agents-mcp/).

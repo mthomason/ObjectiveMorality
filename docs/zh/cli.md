@@ -9,7 +9,7 @@ permalink: /zh/guides/cli/
 
 # 使用命令行
 
-`morals` 命令用与 Python 库相同的八个引擎一次运行一个案例。关于 0.6 的引导流程，请先阅读[从 0.6 开发版本开始]({{ '/zh/guides/getting-started/' | relative_url }})。它面向三类读者：想不写代码就得到判断的哲学学生、想要稳定 JSON 结果的开发者，以及需要发现输入格式并自查工作的 AI 智能体。
+`morals` 命令用与 Python 库相同的八个引擎一次运行一个案例。关于 0.6 的引导流程，请先阅读[从 0.6 版本开始]({{ '/zh/guides/getting-started/' | relative_url }})。它面向三类读者：想不写代码就得到判断的哲学学生、想要稳定 JSON 结果的开发者，以及需要发现输入格式并自查工作的 AI 智能体。
 
 它是确定性的、离线的。它从不调用模型，而不利的判断是结果，不是错误。
 
@@ -198,7 +198,7 @@ JSON 结果是一个带版本的文档：
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }

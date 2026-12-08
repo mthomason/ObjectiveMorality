@@ -494,7 +494,7 @@ JSON 规则：
 
 ```sh
 morals --help
-morals --version          # 0.5.0
+morals --version          # 0.6.0
 ```
 
 不带参数时，`morals` 打印帮助并以 0 退出。它不会运行演示；请使用 `morals demo`。
@@ -537,7 +537,7 @@ morals batch --bundled --format json
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -566,7 +566,7 @@ morals batch --bundled --format json
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -608,7 +608,7 @@ morals batch --bundled --format json
               "core_transitions": 1, "value_only_transitions": 0,
               "stable_engines": 7, "stability_scope": "tested_values_only"},
   "consistency": [],
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -642,7 +642,7 @@ morals batch --bundled --format json
      "plurality_cores": ["GOOD"], "plurality_tied": false}
   ],
   "consistency": [],
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -683,7 +683,7 @@ CI 在 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 pytest 和 `generate_
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。已发布的 0.5.0 支持 Python 3.9 及更高版本，并且不包含 0.6 的评估、选择与适配器接口。0.6 开发树要求 Python 3.11 或更高版本，需从代码检出使用；0.6.0 尚未发布。引擎没有运行时依赖。
+Objective Morality 0.6.0 是当前版本。它要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，保留其历史 Python 3.9 兼容性，并且不包含评估、选择与适配器接口。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出使用。
 
 ```sh
 python3 -m pip install objective-morality

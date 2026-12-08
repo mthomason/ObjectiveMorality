@@ -29,7 +29,7 @@ Objective Morality 用八种伦理传统返回八种判断。引擎是一个确�
 2. [既有成果](/research/prior-art/) — 我们调查过的计算伦理项目及其真正展示的能力。
 3. [各传统](/research/traditions/) — 每个引擎一份审计。
 4. [引擎实验](/research/experiments/) — 可疑行为的可复现探针：输入、命令、输出与引擎修订号。
-5. [复现实验](/research/reproduce/) — 用 0.5.0 版本亲自运行公开的实验探针。
+5. [复现实验](/research/reproduce/) — 用 0.6.0 版本亲自运行公开的实验探针。
 6. [前提充分性](/research/premise-sufficiency/) — 每个引擎实际需要哪些前提，何时部分前提已足以确定判断。
 7. [智能体与 MCP](/research/agents-mcp/) — 智能体如何在不了解实现的情况下使用引擎。
 8. [方法论](/research/methodology/) — 如何科学地评估引擎，以及为什么软件正确不等于哲学充分。

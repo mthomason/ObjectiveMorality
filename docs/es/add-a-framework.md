@@ -14,7 +14,7 @@ es público: nombra cada hoja que lee el motor, la definición que valida cada v
 interpretación que el motor le da.
 
 Esta guía extiende el modelo filosófico sin exigir conocer las interioridades del ejecutor. El
-ejemplo completo usa las APIs 0.6 del árbol de desarrollo.
+ejemplo completo usa las APIs 0.6 de la versión 0.6.0.
 
 ## Las piezas
 

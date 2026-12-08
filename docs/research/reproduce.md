@@ -1,7 +1,7 @@
 ---
 layout: landing
 title: Reproduce the experiments
-description: "Run the research probes against Objective Morality 0.5.0 and reproduce the recorded observations without the maintainer's private research library."
+description: "Run the research probes against Objective Morality 0.6.0 and reproduce the recorded observations without the maintainer's private research library."
 permalink: /research/reproduce/
 untranslated: true
 ---
@@ -19,7 +19,7 @@ verdicts. The canonical regression gate remains `tests/fixtures/bundled_verdicts
 ## Requirements
 
 - Python 3.11 or newer. No extra dependencies.
-- Objective Morality 0.5.0: `python3 -m pip install objective-morality==0.5.0`, or a checkout
+- Objective Morality 0.6.0: `python3 -m pip install objective-morality==0.6.0`, or a checkout
   where `pip install -e .` has been run.
 
 The probes use only the public package root; the private research library is not needed. The
@@ -36,13 +36,13 @@ python3 docs/assets/examples/research_utilitarian.py
 python3 docs/assets/examples/research_engines.py
 ```
 
-Each script prints the package version and the engine source revision first. The published 0.5.0
-release prints `0.5.0` and
-`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`. The current source tree
-prints a different revision because the 0.6 contract and assessment foundation adds modules to the
-hashed source; the engine rules and verdicts are unchanged. Compare against the revision printed by
-the source you actually installed, not against a hard-coded release hash. The historical transcripts
-describe the 0.5.0 release.
+Each script prints the package version and the engine source revision first. The 0.6.0 transcripts
+below were generated from the 0.6.0 source. The earlier 0.5.0 release printed `0.5.0` and revision
+`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`; the historical observations
+remain in [Engine experiments](/research/experiments/). The revision differs because the 0.6
+architecture adds modules to the hashed source, while the engine rules and verdicts are unchanged.
+Compare against the revision printed by the source you actually installed, not against a hard-coded
+release hash.
 
 ## Rossian monotonicity and the uncertainty threshold
 

@@ -54,7 +54,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.5.0 已发布到 [PyPI](https://pypi.org/project/objective-morality/)。需要 Python 3.9 或更高版本，且没有运行时依赖。
+Objective Morality 0.6.0 是当前版本。它要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，并保留其历史 Python 3.9 兼容性。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出安装。
 
 ```sh
 python3 -m pip install objective-morality
@@ -73,7 +73,7 @@ python3 -m pip install objective-morality
 python3 -m morals demo
 ```
 
-该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。包捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。0.6 的评估、选择、requirements 与已选适配器命令位于开发树，不在已发布的 0.5.0 包中；请使用[0.6 入门指南](https://om.everydayapps.com/zh/guides/getting-started/)与可编辑检出。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
+该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。包捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。评估、选择、requirements 与已选适配器命令属于 0.6.0；请使用[0.6 入门指南](https://om.everydayapps.com/zh/guides/getting-started/)。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
 
 同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
 
@@ -225,7 +225,7 @@ morals replay report_audit.json
 - [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
 - [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
 - [PyPI 包](https://pypi.org/project/objective-morality/)——安装已发布的包并查看其元数据。
-- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——开发里程碑和 0.5.0 发布。
+- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.6.0 发布和开发里程碑。
 - [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
 
 <a id="authorship"></a>

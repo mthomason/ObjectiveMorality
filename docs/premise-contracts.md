@@ -14,7 +14,7 @@ Engine selection, partial assessments, selected research adapters, and the profi
 are implemented. Sufficiency analysis, relevance, and adaptive premise acquisition remain 0.7
 research. The APIs here are additive and do not change any verdict.
 
-For the introductory workflow, start with [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}).
+For the introductory workflow, start with [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}).
 
 The design rationale is in [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}).
 

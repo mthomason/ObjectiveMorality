@@ -1,18 +1,19 @@
 ---
 layout: landing
-title: "Start with the 0.6 development build"
-description: "Install the 0.6 development build, inspect engine requirements, write a minimal assessment, and run selected-profile comparisons, sweeps, batches, and audit replay."
+title: "Start with the 0.6 release"
+description: "Install the 0.6 release, inspect engine requirements, write a minimal assessment, and run selected-profile comparisons, sweeps, batches, and audit replay."
 permalink: /guides/getting-started/
 ---
 
-# Start with the 0.6 development build
+# Start with the 0.6 release
 
 This walkthrough uses the 0.6 architecture: typed premise contracts, assessment documents, selected
 profiles, determined and undetermined decisions, and selected research adapters.
 
-**Version notice.** The package on PyPI is still 0.5.0 and supports the complete-case workflow. The
-commands and assessment documents on this page are in the 0.6 development tree and are not in the
-published 0.5.0 package. Use a checkout for this walkthrough.
+**Version notice.** Objective Morality 0.6.0 is the current release and requires Python 3.11 or
+later. The earlier 0.5.0 package remains available with its historical complete-case workflow. If
+your package index still serves 0.5.0, use a checkout of the 0.6.0 tag or `main` for this
+walkthrough until the index is updated.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

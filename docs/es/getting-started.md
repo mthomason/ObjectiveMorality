@@ -2,20 +2,21 @@
 layout: landing
 lang: es-419
 locale: es_419
-title: "Empezar con la versión de desarrollo 0.6"
-description: "Instala la versión de desarrollo 0.6, inspecciona los requisitos de los motores, escribe una evaluación mínima y ejecuta comparación, barrido, lote y repetición de auditoría con perfiles seleccionados."
+title: "Empezar con la versión 0.6"
+description: "Instala la versión 0.6, inspecciona los requisitos de los motores, escribe una evaluación mínima y ejecuta comparación, barrido, lote y repetición de auditoría con perfiles seleccionados."
 permalink: /es/guides/getting-started/
 ---
 
-# Empezar con la versión de desarrollo 0.6
+# Empezar con la versión 0.6
 
 Este recorrido usa la arquitectura 0.6: contratos tipados de premisas, documentos de evaluación,
 perfiles seleccionados, decisiones determinadas e indeterminadas, y adaptadores de investigación
 seleccionados.
 
-**Aviso de versión.** El paquete en PyPI sigue siendo 0.5.0 y admite el flujo de caso completo. Los
-comandos y documentos de evaluación de esta página están en el árbol de desarrollo 0.6 y no están
-en el paquete publicado 0.5.0. Usa una copia del repositorio.
+**Aviso de versión.** Objective Morality 0.6.0 es la versión actual y requiere Python 3.11 o
+posterior. El paquete anterior 0.5.0 sigue disponible con su flujo histórico de caso completo. Si tu
+índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 o de `main` para este
+recorrido hasta que se actualice el índice.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

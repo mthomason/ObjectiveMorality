@@ -52,7 +52,7 @@ The utilitarian verdict holds because both scenarios assign the same positive ne
 
 ## Install
 
-Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 or later; the 0.6 development tree requires Python 3.11 or later. There are no runtime dependencies.
+Objective Morality 0.6.0 is the current release. It requires Python 3.11 or later and has no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility. If your package index still serves 0.5.0, install the 0.6.0 release from a checkout of its tag until the package index is updated.
 
 ```sh
 python3 -m pip install objective-morality
@@ -60,7 +60,7 @@ python3 -m pip install objective-morality
 
 This installs the `morals` console script and the `morals` Python package, including the 15 bundled cases. `python3 -m morals` behaves identically.
 
-The 0.6 assessment, selection, requirements, and selected-adapter commands are in the development tree, not in the published 0.5.0 package. Use the [0.6 getting-started guide](https://om.everydayapps.com/guides/getting-started/) with an editable checkout. Contributors who want to change the engine should clone the repository and install it editable; see [Contributing](https://om.everydayapps.com/contributing/).
+The assessment, selection, requirements, and selected-adapter commands are part of 0.6.0. Use the [0.6 getting-started guide](https://om.everydayapps.com/guides/getting-started/). Contributors who want to change the engine should clone the repository and install it editable; see [Contributing](https://om.everydayapps.com/contributing/).
 
 ## Try it in two minutes
 
@@ -218,7 +218,7 @@ Comparing these judgments lets students ask where independent traditions converg
 - [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.
 - [Roadmap](https://om.everydayapps.com/roadmap/) — what is done, what is next, and what the project will not do.
 - [PyPI package](https://pypi.org/project/objective-morality/) — install the published package and inspect its metadata.
-- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the development milestones and the 0.5.0 release.
+- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the 0.6.0 release and the development milestones.
 - [Contributing](https://om.everydayapps.com/contributing/) — setup, standards, and how to add a case or engine.
 
 ## Authorship

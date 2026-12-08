@@ -12,7 +12,7 @@ it names every leaf the engine reads, the definition that validates each value, 
 interpretation the engine places on it.
 
 This guide extends the philosophical model without requiring the runner internals. The complete
-example uses the 0.6 APIs in the development tree.
+example uses the 0.6 APIs in the 0.6.0 release.
 
 ## The pieces
 
@@ -132,6 +132,6 @@ should be compared with another model, add a check there; keep it informational,
 
 - [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) — the
   definition, assessment, and profile-result API.
-- [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}) — the
+- [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}) — the
   introductory workflow.
 - [Project reference]({{ '/reference/' | relative_url }}) — every existing contract and rule.

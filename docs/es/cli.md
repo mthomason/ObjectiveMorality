@@ -9,7 +9,7 @@ permalink: /es/guides/cli/
 
 # Usar la línea de comandos
 
-El comando `morals` ejecuta los mismos ocho motores que la biblioteca de Python, un caso a la vez. Para el recorrido 0.6, empieza con [Empezar con la versión de desarrollo 0.6]({{ '/es/guides/getting-started/' | relative_url }}). Está pensado para tres lectores: un estudiante de filosofía que quiere un veredicto sin escribir código, un desarrollador que quiere un resultado JSON estable y un agente de IA que necesita descubrir el formato de entrada y comprobar su propio trabajo.
+El comando `morals` ejecuta los mismos ocho motores que la biblioteca de Python, un caso a la vez. Para el recorrido 0.6, empieza con [Empezar con la versión 0.6]({{ '/es/guides/getting-started/' | relative_url }}). Está pensado para tres lectores: un estudiante de filosofía que quiere un veredicto sin escribir código, un desarrollador que quiere un resultado JSON estable y un agente de IA que necesita descubrir el formato de entrada y comprobar su propio trabajo.
 
 Es determinista y sin conexión. Nunca llama a un modelo, y un veredicto desfavorable es un resultado, no un error.
 
@@ -198,7 +198,7 @@ El resultado JSON es un documento con versión:
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }

@@ -540,7 +540,7 @@ The `morals` command is a one-shot interface to the same engine. The installed c
 
 ```sh
 morals --help
-morals --version          # 0.5.0
+morals --version          # 0.6.0
 ```
 
 With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.
@@ -590,7 +590,7 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -703,7 +703,7 @@ Each definition's `value_type` and `domain_constraint` are **machine signatures*
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -745,7 +745,7 @@ The comparison reports observed differences. It never names a single premise as 
               "core_transitions": 1, "value_only_transitions": 0,
               "stable_engines": 7, "stability_scope": "tested_values_only"},
   "consistency": [],
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -779,7 +779,7 @@ The snippets abbreviate long arrays with `...`; a real document lists every poin
      "plurality_cores": ["GOOD"], "plurality_tied": false}
   ],
   "consistency": [],
-  "engine": {"version": "0.5.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -861,7 +861,7 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.5.0 is published on [PyPI](https://pypi.org/project/objective-morality/). The published 0.5.0 supports Python 3.9 and later and predates the 0.6 assessment, selection, and adapter surfaces. The 0.6 development tree requires Python 3.11 or later and is used from a checkout; 0.6.0 is not published. The engine has no runtime dependencies.
+Objective Morality 0.6.0 is the current release. It requires Python 3.11 or later and has no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces. If your package index still serves 0.5.0, use a checkout of the 0.6.0 tag until it is updated.
 
 ```sh
 python3 -m pip install objective-morality
@@ -930,7 +930,7 @@ deterministic descriptions of the implemented models.
 
 - **Read the 0.6 design record:** [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}) records the approved architecture, implementation notes, and remaining release gates.
 - **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
-- **Start the 0.6 workflow:** [Start with the 0.6 development build]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
+- **Start the 0.6 workflow:** [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
 - **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session.
 - **Review performance:** the [0.6 performance review](https://github.com/mthomason/ObjectiveMorality/blob/main/research/benchmarks/2026-12-07-performance-review.md) records the before/after measurements, rejected alternatives, memory behavior, and remaining limitations.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.

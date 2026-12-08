@@ -48,7 +48,7 @@ tampoco deciden).
 2. [Trabajo previo](/research/prior-art/)
 3. [Tradiciones](/research/traditions/)
 4. [Experimentos del motor](/research/experiments/)
-5. [Reproducir los experimentos](/research/reproduce/) — ejecuta las pruebas públicas con la versión 0.5.0.
+5. [Reproducir los experimentos](/research/reproduce/) — ejecuta las pruebas públicas con la versión 0.6.0.
 6. [Suficiencia de premisas](/research/premise-sufficiency/) — qué premisas necesita cada motor y cuándo un conjunto parcial determina el veredicto.
 7. [Agentes y MCP](/research/agents-mcp/) — cómo un agente podría usar el motor sin conocer su implementación.
 8. [Metodología](/research/methodology/)
