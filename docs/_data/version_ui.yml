@@ -1,0 +1,29 @@
+# Localized interface strings for the documentation version selector, the
+# archived/unreleased notices, and the latest-documentation link. The build
+# orchestrator overlays this file onto every version tree, including frozen
+# release tags, so the chrome is localized without changing historical page
+# content or the rest of ui.yml. Keep the keys complete in every locale.
+en-US:
+  version_nav: Documentation version
+  version_status_latest: latest
+  version_status_unreleased: unreleased
+  version_status_archived: archived
+  version_latest_link: View the latest documentation
+  version_notice_unreleased: "Unreleased development documentation; it may describe functionality not yet released."
+  version_notice_archived: "Archived documentation for the %{version} release."
+zh-CN:
+  version_nav: 文档版本
+  version_status_latest: 最新
+  version_status_unreleased: 未发布
+  version_status_archived: 已归档
+  version_latest_link: 查看最新文档
+  version_notice_unreleased: "未发布的开发文档；其中可能介绍尚未发布的功能。"
+  version_notice_archived: "%{version} 版本的归档文档。"
+es-419:
+  version_nav: Versión de la documentación
+  version_status_latest: más reciente
+  version_status_unreleased: sin publicar
+  version_status_archived: archivada
+  version_latest_link: Ver la documentación más reciente
+  version_notice_unreleased: "Documentación de desarrollo sin publicar; puede describir funciones que aún no se han publicado."
+  version_notice_archived: "Documentación archivada de la versión %{version}."

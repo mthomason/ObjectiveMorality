@@ -12,8 +12,8 @@ untranslated: true
 incorporating the maintainer's approval corrections. The design and implementation milestones are
 complete, including the documentation and acceptance material. The dedicated performance review,
 independent agent screening, correction verification, and maintainer hands-on testing are complete.
-0.6.0 is release-prepared but not tagged or published; tagging and publication require separate
-maintainer authorization. This document remains the durable design record, and its earlier sections
+0.6.0 was released and published on 2026-12-08. This document remains the durable design record,
+and its earlier sections
 describe the 0.5 starting point rather than the current runtime.
 
 **Scope of this document:** a concrete architecture and implementation plan for engine-specific

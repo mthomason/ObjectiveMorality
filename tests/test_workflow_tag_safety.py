@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Push-safety checks: historical tags must not trigger release or publishing."""
+
+from pathlib import Path
+from typing import Any, cast
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+
+def _triggers(name: str) -> dict[str, Any]:
+	workflow = cast(
+		dict[str, Any],
+		yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8")),
+	)
+	if "on" in workflow:
+		return cast(dict[str, Any], workflow["on"])
+	untyped = cast(dict[Any, Any], workflow)
+	return cast(dict[str, Any], untyped[True])
+
+
+def test_only_release_workflow_reacts_to_version_tags() -> None:
+	release_push = cast(dict[str, Any], _triggers("release.yml")["push"])
+	assert release_push["tags"] == ["v*"]
+
+
+def test_publishing_is_never_triggered_by_a_tag_push() -> None:
+	assert set(_triggers("publish.yml")) == {"workflow_dispatch"}
+
+
+def test_pages_deployment_is_branch_and_dispatch_only() -> None:
+	triggers = _triggers("pages.yml")
+	assert set(triggers) == {"push", "workflow_dispatch"}
+	assert "tags" not in cast(dict[str, Any], triggers["push"])
+
+
+def test_docs_validation_does_not_run_on_tag_pushes() -> None:
+	assert "push" not in _triggers("docs-build.yml")
+
+
+def test_only_the_test_workflow_may_run_on_any_push() -> None:
+	# tests.yml intentionally has a bare push trigger. That means a milestone
+	# tag push runs the tagged revision's tests; it never publishes anything.
+	triggers = _triggers("tests.yml")
+	assert "push" in triggers
+	assert triggers["push"] is None

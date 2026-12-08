@@ -39,7 +39,7 @@ Readability is layered. The philosophical engines, premise views, and interpreta
 5. **Public case selection is deliberate.** `morals/data/catalog.py` lists `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES`. The `suicide` case stays bundled for regression and the demo but is excluded from every public inventory, gallery, and the CLI's `cases` command. Never switch a public surface to a directory glob.
 6. **Every documented example runs.** Runnable examples live in `docs/assets/examples/`, are included by reference, are executed by `scripts.generate_docs`, and are tested. Inline fragments that are not complete are labeled as fragments. Do not add a runnable example outside that directory.
 7. **License history.** Current and future versions are MIT with a Michael Thomason copyright notice, and the current tree ships only `LICENSE`. Earlier revisions, through commit `26b824a`, were dedicated to the public domain under the Unlicense; that grant is preserved in Git at <https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE> and is not revoked. Keep the SPDX MIT header on every Python file and point license-history prose at that immutable commit, not at a tree file.
-8. **Lint locally, test in CI.** Run `python3 -m scripts.check` before opening a pull request. CI runs pytest and `generate_docs --check` on Python 3.9, 3.12, and 3.13. There is **no lint in CI**.
+8. **Lint locally, test in CI.** Run `python3 -m scripts.check` before opening a pull request. CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and 3.15, plus a non-blocking experimental 3.16 job. There is **no lint in CI**.
 9. **Do not merge.** Agents push branches and open pull requests. The maintainer reviews and merges.
 
 ## Package architecture
@@ -88,8 +88,9 @@ a philosophy student.
 - `morals/data/cases/` — the 15 bundled case JSON files, shipped as package data.
 - `morals/cli/main.py` — one-shot CLI; `reporting.py` — its presentation.
 - `morals/cli/demo.py` — nine-case demo; `render.py` — its output.
-- `scripts/` — generators, checks, and the replay CLI.
-- `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`.
+- `scripts/` — generators, checks, and the replay CLI. `build_versioned_docs.py` assembles the documentation versions; `check_site_links.py` verifies every internal link in the assembled site.
+- `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`. Its `_plugins/version_chrome.rb` injects the version selector at build time.
+- `.github/workflows/pages.yml` — builds and deploys the versioned documentation; it is separate from release and publication.
 - `translations/` — Simplified Chinese and Spanish READMEs. Their generated blocks are maintained by `scripts.generate_docs`.
 - `tests/` — pytest suite and the pre-change verdict fixture.
 - `docs/superpowers/` — local design and plan notes, git-ignored and excluded from Jekyll. Never commit it.
@@ -118,6 +119,9 @@ morals cases                          # list the public bundled cases
 python3 -m pytest                     # run the tests
 python3 -m scripts.generate_docs      # refresh data, README blocks, examples, inventories
 python3 -m scripts.generate_docs --check  # fail if generated files are stale
+python3 -m scripts.build_versioned_docs --staging build/pages --check  # build root, /dev, /0.5, /0.6 and check them
+# add --migrate-unmarked-output once if build/pages or build/version-work predates the ownership markers
+python3 -m scripts.check_site_links build/pages  # check every internal link in the assembled site
 python3 -m scripts.check              # ruff, format, mypy, pytest, docs check
 python3 -m scripts.replay_audit FILE  # replay an audit record
 python3 -m pip install -e ".[dev]"    # install the dev extra
@@ -125,7 +129,7 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 
 ## Python style
 
-- Tabs for indentation; line length 100; target Python 3.9. Do not use `match`, `X | Y` type unions, or other 3.10+ syntax.
+- Tabs for indentation; line length 100; the package requires Python 3.11 (`requires-python`). Do not use `match` or `X | Y` type unions: keep the plain, explicit form the rest of the code uses.
 - Imports: standard library, then local, sorted. Keep `__all__` current on public modules.
 - Examples, docs, and tests import from the `morals` package root. Internal modules use relative imports and may be reorganized.
 - Use frozen dataclasses for context objects and validate in `__post_init__`.
@@ -154,6 +158,8 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 - Every example runs in a temporary directory whose path contains a space.
 - `generate_docs --check` must pass; it is the guard against stale docs.
 - The Pages build runs `scripts/check_localized_site.py` after building, which checks the rendered HTML language, selected language, localized header, self-canonical URL, and reciprocal equivalent-language links for every translated page.
+- The versioned build runs `scripts/check_site_links.py` after assembling the site, which checks every internal link, image, stylesheet, manifest, example, and fragment across all versions, and verifies that content links stay inside their version except for the selector, notice, and canonical/hreflang metadata.
+- Documentation versions: the root serves the latest stable release, `/dev/` serves unreleased development documentation, and each published release keeps a numbered archive. Versions are derived from Git tags by `scripts/build_versioned_docs.py`; never commit a built `_site` tree.
 - The pre-change verdict fixture is the regression gate.
 
 ## Git

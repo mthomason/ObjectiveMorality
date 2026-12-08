@@ -4,6 +4,9 @@
 """Unit checks for the rendered-site localization verifier."""
 
 from pathlib import Path
+from typing import Any, cast
+
+import yaml
 
 from scripts import check_localized_site as checker
 
@@ -28,6 +31,26 @@ def test_pages_are_discovered_from_front_matter() -> None:
 	assert groups["/write-a-case/"]["zh-CN"].url == "/zh/write-a-case/"
 
 
+def test_version_selector_strings_exist_in_every_language() -> None:
+	path = ROOT / "docs" / "_data" / "version_ui.yml"
+	data = cast(
+		dict[str, dict[str, Any]],
+		yaml.safe_load(path.read_text(encoding="utf-8")),
+	)
+	keys = (
+		"version_nav",
+		"version_status_latest",
+		"version_status_unreleased",
+		"version_status_archived",
+		"version_latest_link",
+		"version_notice_unreleased",
+		"version_notice_archived",
+	)
+	for locale in checker.LANGUAGES:
+		for key in keys:
+			assert data[locale].get(key), f"{locale} is missing {key}"
+
+
 def test_expected_titles_include_the_localized_site_name_once() -> None:
 	ui = checker.read_ui()
 	groups = checker.discover_pages()
@@ -43,7 +66,7 @@ def test_expected_titles_include_the_localized_site_name_once() -> None:
 def test_alternates_use_actual_pages_and_es_for_spanish() -> None:
 	groups = checker.discover_pages()
 	alternates = checker.expected_alternates(
-		groups["/guides/add-a-case/"], "https://om.everydayapps.com"
+		groups["/guides/add-a-case/"], "https://om.everydayapps.com", ""
 	)
 	assert alternates["en"] == "https://om.everydayapps.com/guides/add-a-case/"
 	assert alternates["zh-CN"] == "https://om.everydayapps.com/zh/guides/add-a-case/"
@@ -54,11 +77,18 @@ def test_alternates_use_actual_pages_and_es_for_spanish() -> None:
 
 def test_alternates_omit_missing_translations() -> None:
 	page = checker.discover_pages()["/"]["en-US"]
-	alternates = checker.expected_alternates({"en-US": page}, "https://om.everydayapps.com")
+	alternates = checker.expected_alternates({"en-US": page}, "https://om.everydayapps.com", "")
 	assert alternates == {
 		"en": "https://om.everydayapps.com/",
 		"x-default": "https://om.everydayapps.com/",
 	}
+
+
+def test_alternates_accept_a_future_version_baseurl() -> None:
+	page = checker.discover_pages()["/"]["en-US"]
+	alternates = checker.expected_alternates({"en-US": page}, "https://example.test", "/0.7")
+	assert alternates["en"] == "https://example.test/0.7/"
+	assert alternates["x-default"] == "https://example.test/0.7/"
 
 
 def test_markdown_cell_escapes_pipes() -> None:

@@ -98,9 +98,9 @@ def read_front_matter(path: Path) -> dict[str, str]:
 	return data
 
 
-def read_ui() -> dict[str, dict[str, str]]:
+def read_ui(docs: Path = DOCS) -> dict[str, dict[str, str]]:
 	"""Read the flat locale->key->string ui.yml file."""
-	text = (DOCS / "_data" / "ui.yml").read_text(encoding="utf-8")
+	text = (docs / "_data" / "ui.yml").read_text(encoding="utf-8")
 	ui: dict[str, dict[str, str]] = {}
 	locale: Optional[str] = None
 	for raw in text.splitlines():
@@ -117,12 +117,12 @@ def read_ui() -> dict[str, dict[str, str]]:
 	return ui
 
 
-def read_site_url() -> str:
+def read_site_url(docs: Path = DOCS) -> str:
 	"""Read the absolute site URL from the Jekyll config."""
-	text = (DOCS / "_config.yml").read_text(encoding="utf-8")
+	text = (docs / "_config.yml").read_text(encoding="utf-8")
 	match = re.search(r'^url:\s*"([^"]+)"', text, re.MULTILINE)
 	if not match:
-		raise ValueError("No url found in docs/_config.yml")
+		raise ValueError(f"No url found in {docs / '_config.yml'}")
 	return match.group(1).rstrip("/")
 
 
@@ -139,16 +139,16 @@ def _base_url(url: str, lang: str) -> str:
 	return url
 
 
-def discover_pages() -> dict[str, dict[str, PageSource]]:
+def discover_pages(docs: Path = DOCS) -> dict[str, dict[str, PageSource]]:
 	"""Discover every public docs page from its source front matter.
 
 	The key is the language-neutral path. A new English page, a new
 	translation, or a new guide is picked up automatically.
 	"""
 	pages: dict[str, dict[str, PageSource]] = {}
-	for path in sorted(DOCS.rglob("*.md")):
-		parts = path.relative_to(DOCS).parts
-		if any(part in {"superpowers", "_includes", "_site"} for part in parts):
+	for path in sorted(docs.rglob("*.md")):
+		parts = path.relative_to(docs).parts
+		if any(part in {"superpowers", "_includes", "_site", "vendor"} for part in parts):
 			continue
 		meta = read_front_matter(path)
 		url = meta.get("permalink")
@@ -223,15 +223,22 @@ def expected_title(page: PageSource, ui: dict[str, dict[str, str]]) -> str:
 	return f"{page.title} | {ui[page.lang]['site_name']}"
 
 
-def expected_alternates(group: dict[str, PageSource], site_url: str) -> dict[str, str]:
+def expected_alternates(
+	group: dict[str, PageSource], site_url: str, canonical_baseurl: str
+) -> dict[str, str]:
 	"""Return hreflang entries for pages that actually exist.
 
 	The language homepage fallback used by the navigation is deliberately not
-	included: it is not an equivalent translation.
+	included: it is not an equivalent translation. ``canonical_baseurl`` is the
+	prefix the canonical copy lives under, which lets an identical archived
+	copy point at the stable root.
 	"""
-	alternates = {LANGUAGES[locale][2]: site_url + page.url for locale, page in group.items()}
+	alternates = {
+		LANGUAGES[locale][2]: site_url + canonical_baseurl + page.url
+		for locale, page in group.items()
+	}
 	if "en-US" in group:
-		alternates["x-default"] = site_url + group["en-US"].url
+		alternates["x-default"] = site_url + canonical_baseurl + group["en-US"].url
 	return alternates
 
 
@@ -241,6 +248,11 @@ def check_page(
 	group: dict[str, PageSource],
 	ui: dict[str, dict[str, str]],
 	site_url: str,
+	baseurl: str,
+	canonical_baseurl: str,
+	expect_version_menu: bool,
+	expect_noindex: bool,
+	expect_no_analytics: bool,
 ) -> list[str]:
 	"""Return every rendered-page problem for one page."""
 	problems: list[str] = []
@@ -254,8 +266,8 @@ def check_page(
 	expected_locale = locale.replace("-", "_")
 	expected_browser_title = expected_title(page, ui)
 	expected_description = page.description
-	expected_canonical = site_url + page.url
-	nav_prefix = LANGUAGE_HOME[locale].rstrip("/")
+	expected_canonical = site_url + canonical_baseurl + page.url
+	nav_prefix = baseurl + LANGUAGE_HOME[locale].rstrip("/")
 
 	def check(condition: bool, message: str) -> None:
 		if not condition:
@@ -300,14 +312,18 @@ def check_page(
 	)
 
 	nav = _first(r'<nav class="site-nav"[^>]*>(.*?)</nav>', raw, re.DOTALL) or ""
-	for label, key, path_part in (
-		(ui[locale]["cases"], "cases", "/cases/"),
-		(ui[locale]["write_a_case"], "write_a_case", "/write-a-case/"),
-		(ui[locale]["cli"], "cli", "/guides/cli/"),
-		(ui[locale]["reference"], "reference", "/reference/"),
-		(ui[locale]["roadmap"], "roadmap", "/roadmap/"),
-		(ui[locale]["research"], "research", "/research/"),
+	for key, path_part in (
+		("cases", "/cases/"),
+		("write_a_case", "/write-a-case/"),
+		("cli", "/guides/cli/"),
+		("reference", "/reference/"),
+		("roadmap", "/roadmap/"),
+		("research", "/research/"),
 	):
+		label = ui[locale].get(key)
+		if label is None:
+			# Older archives predate a nav item; only check what they render.
+			continue
 		check(f'href="{nav_prefix}{path_part}"' in nav, f"header missing {key} link")
 		check(f">{label}</a>" in nav, f"header missing localized {key} label")
 
@@ -320,8 +336,24 @@ def check_page(
 		lang: href
 		for lang, href in _all(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"', raw)
 	}
-	expected = expected_alternates(group, site_url)
+	expected = expected_alternates(group, site_url, canonical_baseurl)
 	check(alternates == expected, f"wrong hreflang map: {alternates!r}")
+
+	if expect_version_menu:
+		check('class="version-menu"' in raw, "missing version selector")
+	if expect_noindex:
+		robots = _first(r'<meta name="robots" content="([^"]*)"', raw) or ""
+		check("noindex" in robots and "follow" in robots, "missing noindex,follow robots meta")
+	if expect_no_analytics:
+		for marker in (
+			"googletagmanager",
+			"gtag(",
+			"G-3CN00BD8NY",
+			"analytics-consent",
+			"consent.js",
+			"data-cookie-settings",
+		):
+			check(marker not in raw, f"development page contains analytics marker {marker}")
 
 	check(
 		_first(r'<meta property="og:title" content="([^"]*)"', raw) == page.title,
@@ -375,7 +407,7 @@ def check_page(
 		if other_locale == locale:
 			continue
 		if other_locale in group:
-			href = group[other_locale].url
+			href = baseurl + group[other_locale].url
 			anchor = anchors_by_href.get(href)
 			check(anchor is not None, f"language menu missing {other_locale} equivalent")
 			check(
@@ -383,7 +415,7 @@ def check_page(
 				f"language menu missing {other_hreflang} hreflang",
 			)
 		else:
-			fallback = LANGUAGE_HOME[other_locale]
+			fallback = baseurl + LANGUAGE_HOME[other_locale]
 			anchor = anchors_by_href.get(fallback)
 			check(anchor is not None, f"language menu missing {other_locale} fallback")
 			check(
@@ -393,15 +425,37 @@ def check_page(
 	return problems
 
 
-def check_site(site: Path) -> list[str]:
+def check_site(
+	site: Path,
+	docs: Path = DOCS,
+	baseurl: str = "",
+	canonical_baseurl: Optional[str] = None,
+	expect_version_menu: bool = False,
+	expect_noindex: bool = False,
+	expect_no_analytics: bool = False,
+) -> list[str]:
 	"""Check every discovered public page and return all problems."""
-	ui = read_ui()
-	site_url = read_site_url()
-	pages = discover_pages()
+	ui = read_ui(docs)
+	site_url = read_site_url(docs)
+	pages = discover_pages(docs)
+	canonical_prefix = baseurl if canonical_baseurl is None else canonical_baseurl
 	problems = untranslated_problems(pages)
 	for group in pages.values():
 		for page in group.values():
-			problems.extend(check_page(site, page, group, ui, site_url))
+			problems.extend(
+				check_page(
+					site,
+					page,
+					group,
+					ui,
+					site_url,
+					baseurl,
+					canonical_prefix,
+					expect_version_menu,
+					expect_noindex,
+					expect_no_analytics,
+				)
+			)
 	return problems
 
 
@@ -410,9 +464,9 @@ def _markdown_cell(value: Optional[str]) -> str:
 	return (value or "").replace("|", "\\|")
 
 
-def guide_table(site: Path) -> str:
+def guide_table(site: Path, docs: Path = DOCS) -> str:
 	"""Render the student-guide handoff table from the built pages."""
-	groups = discover_pages()
+	groups = discover_pages(docs)
 	group = groups.get("/write-a-case/")
 	if group is None:
 		raise ValueError("No student guide found at /write-a-case/")
@@ -449,19 +503,51 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 	"""Run the rendered-site checks."""
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("site", nargs="?", default=str(DEFAULT_SITE), help="Built site directory")
+	parser.add_argument(
+		"--docs", type=Path, default=DOCS, help="Documentation source directory to inspect"
+	)
+	parser.add_argument("--baseurl", default="", help="URL prefix of this build (for example /0.6)")
+	parser.add_argument(
+		"--canonical-baseurl",
+		default=None,
+		help="Prefix canonical URLs use; defaults to --baseurl",
+	)
+	parser.add_argument(
+		"--expect-version-menu",
+		action="store_true",
+		help="Require the injected documentation version selector",
+	)
+	parser.add_argument(
+		"--expect-noindex",
+		action="store_true",
+		help="Require a noindex,follow robots meta tag",
+	)
+	parser.add_argument(
+		"--expect-no-analytics",
+		action="store_true",
+		help="Require that no analytics, consent, or cookie-settings markup is present",
+	)
 	parser.add_argument("--table", action="store_true", help="Print the student-guide table")
 	args = parser.parse_args(list(argv) if argv is not None else None)
 	site = Path(args.site)
 	if not site.is_dir():
 		parser.error(f"Built site directory not found: {site}")
 	try:
-		pages = discover_pages()
-		problems = check_site(site)
+		pages = discover_pages(args.docs)
+		problems = check_site(
+			site,
+			args.docs,
+			args.baseurl,
+			args.canonical_baseurl,
+			args.expect_version_menu,
+			args.expect_noindex,
+			args.expect_no_analytics,
+		)
 	except ValueError as error:
 		print(error)
 		return 1
 	if args.table:
-		print(guide_table(site))
+		print(guide_table(site, args.docs))
 	if problems:
 		for problem in problems:
 			print(problem)
