@@ -35,6 +35,7 @@ import sys
 import tarfile
 import tempfile
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Final, Optional, Sequence
 from xml.etree import ElementTree
@@ -45,10 +46,11 @@ DEFAULT_STAGING: Final = ROOT / "build" / "pages"
 DEFAULT_WORK: Final = ROOT / "build" / "version-work"
 RESEARCH_LINK: Final = re.compile(r"\]\((/research/[^)\s]*)\)")
 
-# A marker written into the work directory lets a rerun tell a directory this
-# builder created from an arbitrary existing user directory. Staging is never
-# marked because its contents are deployed.
-BUILD_DIRECTORY_MARKER: Final = ".om-build-directory"
+# A sibling marker records that this builder owns a staging or work directory.
+# It is written next to the directory, not inside it, so it is never deployed
+# and so staging can be protected without shipping a marker file. A populated
+# directory without a matching marker is never deleted.
+OWNERSHIP_MARKER_SUFFIX: Final = ".om-build-directory"
 
 
 @dataclass(frozen=True)
@@ -419,40 +421,84 @@ def _within_any(path: Path, roots: Sequence[Path]) -> bool:
 	return any(_is_within(path, root) for root in roots)
 
 
-def _replace_permitted(path: Path, build_root: Path, allow_marker: bool) -> bool:
-	"""Return True when an existing directory may be replaced safely.
-
-	Directories inside the repository's dedicated build area are the builder's
-	own output. Anywhere else, only an empty directory or one carrying the work
-	marker may be removed; an arbitrary populated user directory is never
-	deleted.
-	"""
-	if not path.exists():
-		return True
-	if _is_within(path, build_root):
-		return True
-	if not any(path.iterdir()):
-		return True
-	return allow_marker and (path / BUILD_DIRECTORY_MARKER).is_file()
+def marker_path(path: Path) -> Path:
+	"""Return the sibling ownership marker for a staging or work directory."""
+	return path.parent / (path.name + OWNERSHIP_MARKER_SUFFIX)
 
 
-def validate_output_directories(repo: Path, staging: Path, work: Path) -> tuple[Path, Path]:
+def is_owned(path: Path) -> bool:
+	"""Return True when the marker beside path names this exact directory."""
+	marker = marker_path(path)
+	if marker.is_symlink() or not marker.is_file():
+		return False
+	try:
+		recorded = marker.read_text(encoding="utf-8").strip()
+	except OSError:
+		return False
+	return recorded == str(path)
+
+
+def write_marker(path: Path) -> None:
+	"""Record that this builder owns path."""
+	marker = marker_path(path)
+	marker.write_text(str(path) + "\n", encoding="utf-8")
+
+
+def _is_populated(path: Path) -> bool:
+	"""Return True when path exists and contains at least one entry."""
+	return path.exists() and any(path.iterdir())
+
+
+def _migration_backup(path: Path) -> Path:
+	"""Return an unused, timestamped sibling name for a preserved backup."""
+	stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+	base = f"{path.name}.pre-ownership-{stamp}"
+	candidate = path.with_name(base)
+	counter = 1
+	while candidate.exists() or candidate.is_symlink():
+		candidate = path.with_name(f"{base}-{counter}")
+		counter += 1
+	return candidate
+
+
+def migrate_unmarked_directory(path: Path) -> Path:
+	"""Preserve an unmarked populated directory by renaming it aside."""
+	backup = _migration_backup(path)
+	path.rename(backup)
+	marker = marker_path(path)
+	if marker.exists() or marker.is_symlink():
+		marker.rename(_migration_backup(marker))
+	return backup
+
+
+def validate_output_directories(
+	repo: Path, staging: Path, work: Path, migrate_unmarked: bool = False
+) -> tuple[Path, Path]:
 	"""Validate staging and work paths before any filesystem mutation.
 
 	Only the repository's ``build/`` tree and the system temporary directories
 	are allowed, and only in subdirectories dedicated to this builder. The
 	repository, its ancestors, the home directory, the filesystem root, the
-	temporary roots, and repository source trees are rejected. Symlinks are
-	resolved first, so a link into a source tree is rejected too.
+	temporary roots, and repository source trees are rejected. Symlinked build
+	roots and symlinked output directories are rejected. A populated directory
+	must carry this builder's ownership marker; an unmarked one is rejected
+	unless ``migrate_unmarked`` is set and it lives under ``build/``, in which
+	case the preparation step preserves it by renaming it aside.
 	"""
 	repo = repo.resolve()
-	build_root = (repo / "build").resolve()
+	raw_build_root = repo / "build"
+	if raw_build_root.is_symlink():
+		raise SystemExit(f"Refusing to use a symlinked build root: {raw_build_root}")
+	build_root = raw_build_root.resolve()
 	temp_roots = tuple({Path(tempfile.gettempdir()).resolve(), Path("/tmp").resolve()})
 	home = Path.home().resolve()
 	filesystem_root = Path("/").resolve()
 
 	def one(label: str, raw: Path) -> Path:
-		path = Path(raw).expanduser().resolve()
+		provided = Path(raw).expanduser()
+		if provided.is_symlink():
+			raise SystemExit(f"Refusing to use a symlinked {label}: {provided}")
+		path = provided.resolve()
 		if path == filesystem_root:
 			raise SystemExit(f"Refusing to use the filesystem root as the {label}")
 		if path == home:
@@ -480,42 +526,49 @@ def validate_output_directories(repo: Path, staging: Path, work: Path) -> tuple[
 	work_path = one("work directory", work)
 	if _is_within(staging_path, work_path) or _is_within(work_path, staging_path):
 		raise SystemExit("The staging and work directories must not overlap")
-	if not _replace_permitted(staging_path, build_root, allow_marker=False):
+	for label, path in (("staging", staging_path), ("work", work_path)):
+		if not _is_populated(path) or is_owned(path):
+			continue
+		if migrate_unmarked and _is_within(path, build_root):
+			continue
 		raise SystemExit(
-			f"Refusing to replace a populated staging directory not created by this builder: "
-			f"{staging_path}"
-		)
-	if not _replace_permitted(work_path, build_root, allow_marker=True):
-		raise SystemExit(
-			f"Refusing to replace a populated work directory not created by this builder: "
-			f"{work_path}"
+			f"Refusing to replace the populated {label} directory {path}: it has no "
+			"builder ownership marker. Rerun with --migrate-unmarked-output to rename "
+			"existing output aside without deleting it."
 		)
 	return staging_path, work_path
 
 
-def prepare_work_directory(work: Path, build_root: Path) -> None:
+def _prepare_owned_directory(
+	path: Path, build_root: Path, migrate_unmarked: bool, label: str
+) -> None:
+	"""Create a clean, marked directory without deleting unowned content."""
+	if path.is_symlink():
+		raise SystemExit(f"Refusing to use a symlinked {label} directory: {path}")
+	if _is_populated(path) and not is_owned(path):
+		if not (migrate_unmarked and _is_within(path, build_root)):
+			raise SystemExit(
+				f"Refusing to delete the populated {label} directory {path}: it has no "
+				"builder ownership marker. Rerun with --migrate-unmarked-output to "
+				"preserve it under a timestamped name."
+			)
+		migrate_unmarked_directory(path)
+	elif path.exists():
+		shutil.rmtree(path)
+	path.mkdir(parents=True)
+	write_marker(path)
+
+
+def prepare_work_directory(work: Path, build_root: Path, migrate_unmarked: bool = False) -> None:
 	"""Create a clean work directory this builder owns."""
-	if not _replace_permitted(work, build_root, allow_marker=True):
-		raise SystemExit(
-			f"Refusing to delete a populated work directory not created by this builder: {work}"
-		)
-	if work.exists():
-		shutil.rmtree(work)
-	work.mkdir(parents=True)
-	(work / BUILD_DIRECTORY_MARKER).write_text(
-		"Objective Morality documentation build directory\n", encoding="utf-8"
-	)
+	_prepare_owned_directory(work, build_root, migrate_unmarked, "work")
 
 
-def prepare_staging_directory(staging: Path, build_root: Path) -> None:
+def prepare_staging_directory(
+	staging: Path, build_root: Path, migrate_unmarked: bool = False
+) -> None:
 	"""Create a clean staging directory without deleting user content."""
-	if not _replace_permitted(staging, build_root, allow_marker=False):
-		raise SystemExit(
-			f"Refusing to delete a populated staging directory not created by this builder: {staging}"
-		)
-	if staging.exists():
-		shutil.rmtree(staging)
-	staging.mkdir(parents=True)
+	_prepare_owned_directory(staging, build_root, migrate_unmarked, "staging")
 
 
 def assemble(staging: Path, build_root: Path, versions: Sequence[Version]) -> None:
@@ -623,14 +676,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 		action="store_true",
 		help="Run the rendered localization and internal-link checks",
 	)
+	parser.add_argument(
+		"--migrate-unmarked-output",
+		action="store_true",
+		help=(
+			"Preserve existing unmarked staging/work output by renaming it aside "
+			"under a timestamped name, then create fresh marked directories"
+		),
+	)
 	args = parser.parse_args(list(argv) if argv is not None else None)
 	versions = VERSIONS
 	policy_problems = canonical_policy_problems(versions)
 	if policy_problems:
 		raise SystemExit("Invalid version manifest:\n" + "\n".join(policy_problems))
 	dedicated_root = (ROOT / "build").resolve()
-	staging, work = validate_output_directories(ROOT, args.staging, args.work_dir)
-	prepare_work_directory(work, dedicated_root)
+	staging, work = validate_output_directories(
+		ROOT, args.staging, args.work_dir, args.migrate_unmarked_output
+	)
+	prepare_work_directory(work, dedicated_root, args.migrate_unmarked_output)
+	prepare_staging_directory(staging, dedicated_root, args.migrate_unmarked_output)
 
 	docs_by_ref: dict[str, Path] = {}
 	for ref in sorted({version.ref for version in versions}):
@@ -649,7 +713,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 		print(f"Building {version.key} from {version.ref} at {version.path or '/'}")
 		build_version(ROOT, docs_by_ref[version.ref], version, build_root)
 
-	prepare_staging_directory(staging, dedicated_root)
 	assemble(staging, build_root, versions)
 	site_url = read_site_url(docs_by_ref[versions[0].ref])
 	write_sitemap(staging, site_url, versions, pages)

@@ -267,10 +267,20 @@ def test_safe_temporary_directories_are_accepted(tmp_path: Path) -> None:
 	staging, work = builder.validate_output_directories(
 		builder.ROOT, tmp_path / "site", tmp_path / "work"
 	)
-	builder.prepare_work_directory(work, (builder.ROOT / "build").resolve())
-	builder.prepare_staging_directory(staging, (builder.ROOT / "build").resolve())
+	build_root = (builder.ROOT / "build").resolve()
+	builder.prepare_work_directory(work, build_root)
+	builder.prepare_staging_directory(staging, build_root)
 	assert staging.is_dir()
-	assert (work / builder.BUILD_DIRECTORY_MARKER).is_file()
+	assert builder.marker_path(work).is_file()
+	assert builder.marker_path(staging).is_file()
+	assert builder.marker_path(work).read_text(encoding="utf-8").strip() == str(work)
+
+
+def _fake_repo(tmp_path: Path) -> Path:
+	"""Create a minimal repository-shaped tree with a real build root."""
+	repo = tmp_path / "repo"
+	(repo / "build").mkdir(parents=True)
+	return repo
 
 
 def test_prepare_refuses_a_populated_foreign_work_directory(tmp_path: Path) -> None:
@@ -296,9 +306,61 @@ def test_prepare_reuses_a_marked_work_directory(tmp_path: Path) -> None:
 	(work / "stale.txt").write_text("old", encoding="utf-8")
 	builder.prepare_work_directory(work, build_root)
 	assert not (work / "stale.txt").exists()
-	assert (work / builder.BUILD_DIRECTORY_MARKER).is_file()
+	assert builder.marker_path(work).is_file()
 
 
-def test_dedicated_build_subdirectory_may_be_replaced() -> None:
-	build_root = (builder.ROOT / "build").resolve()
-	assert builder._replace_permitted(build_root / "pages", build_root, False) is True
+def test_unrelated_populated_build_subdirectory_is_rejected(tmp_path: Path) -> None:
+	repo = _fake_repo(tmp_path)
+	unrelated = repo / "build" / "unrelated"
+	unrelated.mkdir()
+	sentinel = unrelated / "keep.txt"
+	sentinel.write_text("keep me", encoding="utf-8")
+	with pytest.raises(SystemExit):
+		builder.validate_output_directories(repo, repo / "build" / "pages", unrelated)
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+	with pytest.raises(SystemExit):
+		builder.prepare_work_directory(unrelated, (repo / "build").resolve())
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+
+
+def test_migration_preserves_unmarked_output(tmp_path: Path) -> None:
+	repo = _fake_repo(tmp_path)
+	unrelated = repo / "build" / "unrelated"
+	unrelated.mkdir()
+	sentinel = unrelated / "keep.txt"
+	sentinel.write_text("keep me", encoding="utf-8")
+	staging, work = builder.validate_output_directories(
+		repo, repo / "build" / "pages", unrelated, migrate_unmarked=True
+	)
+	builder.prepare_work_directory(work, (repo / "build").resolve(), migrate_unmarked=True)
+	backups = sorted((repo / "build").glob("unrelated.pre-ownership-*"))
+	assert len(backups) == 1
+	assert (backups[0] / "keep.txt").read_text(encoding="utf-8") == "keep me"
+	assert work.is_dir()
+	assert builder.marker_path(work).is_file()
+	assert not (staging).exists()
+
+
+def test_symlinked_build_root_is_rejected(tmp_path: Path) -> None:
+	repo = tmp_path / "repo"
+	repo.mkdir()
+	real_build = tmp_path / "real-build"
+	real_build.mkdir()
+	sentinel = real_build / "keep.txt"
+	sentinel.write_text("keep me", encoding="utf-8")
+	(repo / "build").symlink_to(real_build)
+	with pytest.raises(SystemExit):
+		builder.validate_output_directories(repo, repo / "build" / "pages", repo / "build" / "work")
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+
+
+def test_symlinked_output_directory_is_rejected(tmp_path: Path) -> None:
+	repo = _fake_repo(tmp_path)
+	target = tmp_path / "unrelated" / "pages"
+	target.mkdir(parents=True)
+	sentinel = target / "keep.txt"
+	sentinel.write_text("keep me", encoding="utf-8")
+	(repo / "build" / "pages").symlink_to(target)
+	with pytest.raises(SystemExit):
+		builder.validate_output_directories(repo, repo / "build" / "pages", repo / "build" / "work")
+	assert sentinel.read_text(encoding="utf-8") == "keep me"

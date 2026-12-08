@@ -43,6 +43,7 @@ recovery.
 | Repository | Public, default branch `main`, maintainer has admin |
 | Default `GITHUB_TOKEN` permissions | Read-only |
 | Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (created when the Pages source is switched to GitHub Actions) |
+| Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
 | Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false`, `PAGES_DEPLOY_ENABLED` unset (the Pages deploy job is inert until cutover) |
 | Tags | `v0.5.0` and `v0.6.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
 | GitHub Releases | `v0.5.0` and `v0.6.0`, published and immutable |
@@ -142,10 +143,16 @@ performed by the implementation pull request.
 The maintainer has created the accounts. Confirm that two-factor authentication is enabled
 on both, and that the email addresses are verified.
 
-### 2. Pending Trusted Publishers
+### 2. Trusted Publishers (completed)
 
-On each index, open the account's **Publishing** page (not a project page, because the
-project does not exist yet) and add a **pending trusted publisher**:
+**Completed and maintainer-confirmed (2026-12-08).** Both Trusted Publishers are configured
+with their environment restrictions — `pypi` on PyPI and `testpypi` on TestPyPI — and both
+former unrestricted publishers have been removed. The maintainer received confirmation
+emails for the additions and the deletions. This record is maintainer-confirmed; the private
+index settings were not independently inspected by an agent, and no API token is used.
+
+The configured fields are (account **Publishing** page, not a project page, because the
+project did not exist when the publisher was created):
 
 | Field | Production (PyPI) | Rehearsal (TestPyPI) |
 | --- | --- | --- |
@@ -163,13 +170,15 @@ the pending publisher into a normal one. There is no long-lived token to store.
 **Environment restriction.** The Trusted Publisher must name the workflow environment:
 `pypi` for production and `testpypi` for rehearsal. A publisher registered without the
 environment field accepts an OIDC token from any job in `publish.yml`, which bypasses the
-GitHub environment's reviewer and tag gates. PyPI notified the maintainer that the publisher
-was configured without an environment restriction; the table above is the intended
-configuration. The GitHub side is verified here (the two environments exist, carry required
-reviewers and `v*` policies, and the publish jobs request `id-token: write`). **The PyPI-side
-setting must be confirmed and corrected by the maintainer in each index's publisher
-settings.** This document does not claim that the private index settings have been verified,
-and no API token is used or requested.
+GitHub environment's reviewer and tag gates. PyPI previously notified the maintainer that the
+publisher was configured without an environment restriction. The maintainer has since added
+the restrictions above to both publishers, removed the two former unrestricted publishers,
+and received confirmation emails for both the additions and the deletions.
+
+The GitHub side is independently verified here: the two environments exist, carry required
+reviewers and `v*` policies, and the publish jobs request `id-token: write`. The PyPI-side
+change is recorded on the maintainer's confirmation, not on an agent inspection of the
+private index settings.
 
 ### 3. GitHub environments and approval
 
@@ -484,6 +493,14 @@ falls back to the destination version's localized home page. Its interface strin
 archived and unreleased notices, and the latest-documentation link come from
 `docs/_data/ui.yml` in English, Simplified Chinese, and Spanish; the latest link keeps the
 reader's language.
+
+**Builder-owned output.** Staging and work directories are protected by sibling ownership
+markers (`<dir>.om-build-directory`) that record the exact path. The markers sit beside the
+directories, so they are never deployed. A populated directory without a matching marker is
+never deleted, even under `build/`. If output from an older layout exists, run once with
+`--migrate-unmarked-output`; the builder renames it to `<name>.pre-ownership-<timestamp>`
+(preserving it) and creates fresh marked output. A symlinked build root or a symlinked
+staging/work directory is rejected before any mutation.
 
 `scripts/check_site_links.py` resolves every HTML `href`, `src`, `srcset`, and web-manifest
 target and checks fragments. It also requires root-relative content links in `/dev/` and each

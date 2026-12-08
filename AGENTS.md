@@ -120,6 +120,7 @@ python3 -m pytest                     # run the tests
 python3 -m scripts.generate_docs      # refresh data, README blocks, examples, inventories
 python3 -m scripts.generate_docs --check  # fail if generated files are stale
 python3 -m scripts.build_versioned_docs --staging build/pages --check  # build root, /dev, /0.5, /0.6 and check them
+# add --migrate-unmarked-output once if build/pages or build/version-work predates the ownership markers
 python3 -m scripts.check_site_links build/pages  # check every internal link in the assembled site
 python3 -m scripts.check              # ruff, format, mypy, pytest, docs check
 python3 -m scripts.replay_audit FILE  # replay an audit record
