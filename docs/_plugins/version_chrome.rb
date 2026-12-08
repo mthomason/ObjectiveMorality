@@ -100,7 +100,7 @@ module ObjectiveMorality
       <style>
       .version-nav{display:inline-block;margin-left:.5rem}
       .version-menu{position:relative}
-      .version-menu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .55rem;border:1px solid currentColor;border-radius:999px;font-size:.8rem;line-height:1}
+      .version-menu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .55rem;border:1px solid currentColor;border-radius:999px;font-size:.8rem;line-height:1;white-space:nowrap}
       .version-menu summary::-webkit-details-marker{display:none}
       .version-links{position:absolute;right:0;z-index:30;margin-top:.35rem;min-width:10rem;padding:.35rem;border:1px solid;border-radius:.4rem;background:Canvas;color:CanvasText;box-shadow:0 6px 20px rgba(0,0,0,.15)}
       .version-links a,.version-links span{display:block;padding:.35rem .5rem;border-radius:.3rem}
