@@ -39,14 +39,49 @@ not export this package in M1, so the evaluation hot path is unchanged.
 - `INCONSISTENT` — the declared domain has no completion.
 - `UNKNOWN` — the scan stopped at the evaluation cap.
 
-`sufficient_for(target)` defaults to the unconditional reading and returns `None`
-when the scan is incomplete. A singleton witnessed verdict under an incomplete scan
-is never sufficiency.
+`sufficient_for(target)` defaults to the unconditional reading. It returns `None`
+only when the conclusion is genuinely unknown — the scan did not finish and has
+witnessed no verdict different from `target`. A singleton witnessed verdict under
+an incomplete scan is never sufficiency; and an incomplete scan that has already
+witnessed a verdict different from `target` returns `False`, because that is a
+known counterexample even though the complete verdict set remains unknown.
 
 An **invalid domain declaration** (an empty leaf domain, duplicate values, a
 malformed constraint) is rejected by validation. A constraint that is well formed
-but excludes every value is an **inconsistent constraint**. These are different
-errors.
+but whose intersection with its domain admits no completion is represented as an
+`INCONSISTENT` scan (`Scan.inconsistent()`), whose `sufficiency` is `INCONSISTENT`
+for every target — never vacuous sufficiency. These are different from each other
+and from `NOT_DETERMINED`.
+
+## Value contract
+
+The computation value layer supports `bool`, `int`, `str`, `Enum` members
+(including `IntEnum`/`StrEnum` with class identity preserved), tuples/lists,
+frozensets/sets, and mappings, all deeply frozen. It rejects `float` (there is no
+float premise type, and `nan`, `inf`, and `-0.0` have no faithful semantics here),
+`bytes`, and any custom object, including frozen dataclasses. Hashability is not
+immutability, so there is no arbitrary-hashable fallback.
+
+## Complexity
+
+Let `n` be the number of leaves, `D = ∏|D_i|` the product size, `V` the number of
+distinct witnessed verdicts, `K` the number of failure kinds, and `S` the total
+nested size of the declared values.
+
+- Domain validation is `O(S)` time (each value is keyed and examined once) and
+  `O(S)` transient memory for the duplicate-detection index.
+- Constraint validation is `O(Σ_{constrained leaves} |D_i| + Σ allowed values)`
+  time for the membership indexes and lookups, with `O(max |D_i|)` transient
+  memory for one index at a time.
+- Enumeration is `O(D · (n + S/n))` time: each completion builds an `n`-wide
+  assignment whose values are already-frozen and shared, so no deep copy per
+  completion.
+- Retained auxiliary memory is `O(V · n + K + S)`: one `n`-wide first-witness
+  assignment per distinct verdict, the failure-category counts, and the
+  already-frozen domain values that the witnesses reference.
+
+There is no constant or verdict-only memory bound: stored witnesses, failure
+categories, and the declared values themselves are all retained.
 
 ## Budgets
 

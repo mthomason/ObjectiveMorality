@@ -166,7 +166,7 @@ def test_validation_charges_before_work() -> None:
 	assert ledger.exhausted(BudgetPool.VALIDATIONS)
 
 
-def test_constraint_validation_charges_before_work() -> None:
+def test_constraint_index_construction_charges_before_the_validator() -> None:
 	validator = _CountingValidator()
 	ledger = _ledger(max_validations=1)
 	domain = DeclaredDomain({"a": (0, 1)})
@@ -179,4 +179,51 @@ def test_constraint_validation_charges_before_work() -> None:
 			ledger,
 		)
 	assert info.value.hard is False
-	assert validator.calls == 1
+	# The membership index over the two-value domain charges first and exhausts
+	# after one entry, before the allowed-value loop reaches the validator.
+	assert validator.calls == 0
+	assert ledger.exhausted(BudgetPool.VALIDATIONS)
+
+
+def test_constraint_allowed_value_charge_precedes_the_validator() -> None:
+	validator = _CountingValidator()
+	# The domain index (one value) costs 1; the single allowed value costs 1.
+	# A cap of 1 exhausts at the index, so use a cap that lets the index finish
+	# but stops the allowed-value loop before the validator.
+	ledger = _ledger(max_validations=1)
+	domain = DeclaredDomain({"a": (0,)})
+	with pytest.raises(BudgetExhausted):
+		validate_constraint(
+			Constraint({"a": (0,)}),
+			domain,
+			_classifier("a"),
+			cast(ValueValidator, validator),
+			ledger,
+		)
+	# The index consumed the single unit; the allowed value never reached the validator.
+	assert validator.calls == 0
+	assert ledger.used(BudgetPool.VALIDATIONS) == 1
+
+
+def test_declared_domain_build_charges_before_freezing() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_validations=1))
+	with pytest.raises(BudgetExhausted) as info:
+		DeclaredDomain.build({"a": (0, 1)}, ledger=ledger)
+	assert info.value.hard is False
+	assert ledger.used(BudgetPool.VALIDATIONS) == 0
+	assert ledger.exhausted(BudgetPool.VALIDATIONS)
+
+
+def test_declared_domain_build_without_ledger_uses_provisional_caps() -> None:
+	# A small domain builds fine and is deep-frozen.
+	domain = DeclaredDomain.build({"a": ([1, 2], {"k": 1})})
+	assert domain.values["a"][0] == (1, 2)
+	assert domain.values["a"][1] == {"k": 1}
+
+
+def test_constraint_build_charges_before_freezing() -> None:
+	ledger = BudgetLedger(ResourceBudget(max_validations=1))
+	with pytest.raises(BudgetExhausted):
+		Constraint.build({"a": (0, 1)}, ledger=ledger)
+	assert ledger.used(BudgetPool.VALIDATIONS) == 0
+	assert ledger.exhausted(BudgetPool.VALIDATIONS)

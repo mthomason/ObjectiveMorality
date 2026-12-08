@@ -7,8 +7,15 @@
 The scan evaluates every admissible completion, up to a cumulative evaluation cap.
 It keeps successful verdicts and evaluation failures apart, records the first
 witness of each verdict, and reports whether it finished. Sufficiency is only
-claimed when the scan is exhaustive and the determination is unconditional; a
-singleton witnessed verdict under an incomplete scan proves nothing.
+claimed when the scan is exhaustive and the determination is unconditional.
+
+A completed scan obeys the invariants that a truthful record must satisfy:
+``evaluations`` equals successful evaluations plus failures, an exhaustive scan
+evaluates every completion, witnessed verdicts and their first witnesses agree,
+and an exhausted scan has no upper bound. A partial (exhausted) scan that has
+already witnessed a verdict different from a target **refutes** sufficiency for
+that target even though the complete verdict set is still unknown; it is a known
+counterexample, not an unknown conclusion.
 """
 
 from __future__ import annotations
@@ -28,14 +35,9 @@ from .budget import (
 )
 from .classifier import Classifier
 from .domain import Constraint, DeclaredDomain
-from .types import (
-	ClaimStrength,
-	Determination,
-	ScanStatus,
-	SufficiencyKind,
-)
+from .types import ClaimStrength, Determination, ScanStatus, SufficiencyKind
 from .validation import validate_classifier, validate_constraint, validate_domain
-from .values import StructuralValidator, ValueValidator
+from .values import StructuralValidator, ValueValidator, freeze_assignment
 
 
 @dataclass(frozen=True)
@@ -61,10 +63,13 @@ class Scan:
 			raise TypeError("claim_strength must be a ClaimStrength")
 		if not isinstance(self.budget_usage, BudgetUsage):
 			raise TypeError("budget_usage must be a BudgetUsage")
+		if self.exhausted_reason is not None and not isinstance(self.exhausted_reason, str):
+			raise TypeError("exhausted_reason must be a string or None")
 		for name in ("total_completions", "evaluations", "successful"):
 			value = getattr(self, name)
 			if isinstance(value, bool) or not isinstance(value, int) or value < 0:
 				raise ValueError(f"{name} must be a non-negative integer")
+
 		frozen_failures = dict(self.failures)
 		for kind, count in frozen_failures.items():
 			if not isinstance(kind, str) or not kind:
@@ -73,22 +78,38 @@ class Scan:
 				raise ValueError("failure counts must be non-negative integers")
 		if self.evaluations != self.successful + sum(frozen_failures.values()):
 			raise ValueError("evaluations must equal successful evaluations plus failures")
-		if self.total_completions < self.evaluations:
+		if self.evaluations > self.total_completions:
 			raise ValueError("evaluations cannot exceed total_completions")
+
+		if self.status is ScanStatus.EXHAUSTIVE:
+			if self.evaluations != self.total_completions:
+				raise ValueError("an exhaustive scan evaluates every completion")
+			if self.claim_strength is not ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN:
+				raise ValueError("an exhaustive scan claims the declared domain")
+		else:
+			if self.evaluations >= self.total_completions:
+				raise ValueError("an exhausted scan evaluated fewer than the total")
+			if self.claim_strength is not ClaimStrength.EMPIRICAL:
+				raise ValueError("an exhausted scan is empirical")
+			if self.upper_bound is not None:
+				raise ValueError("an exhausted scan has no upper bound")
+
 		frozen_witnesses: Dict[str, Mapping[str, object]] = {}
 		for verdict, assignment in self.witnesses.items():
 			if not isinstance(verdict, str) or not verdict:
 				raise ValueError("witness verdicts must be non-empty strings")
-			frozen_witnesses[verdict] = MappingProxyType(dict(assignment))
+			frozen_witnesses[verdict] = freeze_assignment(assignment)
 		witnessed = frozenset(self.witnessed)
 		if set(frozen_witnesses) != set(witnessed):
 			raise ValueError("witnesses must contain exactly one assignment per witnessed verdict")
+		if self.successful < len(witnessed):
+			raise ValueError(
+				"successful evaluations must be at least the number of witnessed verdicts"
+			)
 		if self.status is ScanStatus.EXHAUSTIVE:
 			if self.upper_bound is None or frozenset(self.upper_bound) != witnessed:
 				raise ValueError("an exhaustive scan has the witnessed set as its upper bound")
 			object.__setattr__(self, "upper_bound", frozenset(self.upper_bound))
-		elif self.upper_bound is not None:
-			raise ValueError("an exhausted scan has no upper bound")
 		object.__setattr__(self, "failures", MappingProxyType(frozen_failures))
 		object.__setattr__(self, "witnessed", witnessed)
 		object.__setattr__(self, "witnesses", MappingProxyType(frozen_witnesses))
@@ -129,11 +150,19 @@ class Scan:
 		)
 
 	def sufficiency(self, target: str) -> SufficiencyKind:
-		"""Return the sufficiency kind of this scan for ``target``."""
+		"""Return the sufficiency kind of this scan for ``target``.
+
+		For an incomplete (exhausted) scan, a witnessed verdict different from
+		``target`` is a known counterexample: it refutes sufficiency for ``target``
+		(``NOT_SUFFICIENT``) even though the complete verdict set is unknown. Only
+		when every witnessed verdict equals ``target`` is the conclusion unknown.
+		"""
 		determination = self.determination
 		if determination is Determination.INCONSISTENT:
 			return SufficiencyKind.INCONSISTENT
 		if determination is Determination.UNKNOWN:
+			if any(verdict != target for verdict in self.witnessed):
+				return SufficiencyKind.NOT_SUFFICIENT
 			return SufficiencyKind.UNKNOWN
 		if len(self.witnessed) != 1:
 			return SufficiencyKind.NOT_SUFFICIENT
@@ -147,13 +176,50 @@ class Scan:
 		return SufficiencyKind.NOT_SUFFICIENT
 
 	def sufficient_for(self, target: str, require_unconditional: bool = True) -> Optional[bool]:
-		"""Return True/False if established, or None when the scan is incomplete."""
+		"""Return True/False if established, or None when the conclusion is unknown.
+
+		``False`` means a counterexample is known (either another exhaustive verdict,
+		a conditional-on-success result, or a witnessed verdict different from
+		``target`` in an incomplete scan). ``None`` means only ``target`` has been
+		witnessed so far and the scan did not finish.
+		"""
 		kind = self.sufficiency(target)
 		if kind is SufficiencyKind.UNKNOWN:
 			return None
 		if require_unconditional:
 			return kind is SufficiencyKind.UNCONDITIONAL
 		return kind in (SufficiencyKind.UNCONDITIONAL, SufficiencyKind.CONDITIONAL_ONLY)
+
+	@classmethod
+	def inconsistent(
+		cls,
+		*,
+		claim_strength: ClaimStrength = ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+		budget_usage: Optional[BudgetUsage] = None,
+		exhausted_reason: Optional[str] = None,
+	) -> "Scan":
+		"""Return a scan representing an admissible set with no completion.
+
+		This is the honest representation of a *valid* constraint whose intersection
+		with its domain admits no completion. It is ``INCONSISTENT``, and
+		``sufficiency`` reports ``INCONSISTENT`` for every target — never vacuous
+		sufficiency. It is distinct from a malformed empty value-set, which raises
+		``InconsistentConstraint`` at validation.
+		"""
+		usage = budget_usage if budget_usage is not None else BudgetUsage()
+		return cls(
+			status=ScanStatus.EXHAUSTIVE,
+			total_completions=0,
+			evaluations=0,
+			successful=0,
+			failures={},
+			witnessed=frozenset(),
+			witnesses={},
+			upper_bound=frozenset(),
+			claim_strength=claim_strength,
+			budget_usage=usage,
+			exhausted_reason=exhausted_reason,
+		)
 
 
 def scan(
@@ -172,7 +238,8 @@ def scan(
 	are made before each value is examined; the product is charged as a hard
 	``completions`` cost before enumeration; each evaluation is charged before the
 	classifier is called. A soft evaluation cap yields an exhausted scan with no
-	upper bound.
+	upper bound. A soft validation cap propagates ``BudgetExhausted`` (``hard=False``)
+	without a partial ``Scan``, because no completion count or conclusion exists.
 	"""
 	if ledger is not None and budget is not None:
 		raise ValueError("pass a ledger or a budget, not both")
@@ -194,21 +261,6 @@ def scan(
 		total *= len(allowed)
 	actual_ledger.charge(BudgetPool.COMPLETIONS, total)
 
-	if total == 0:
-		return Scan(
-			status=ScanStatus.EXHAUSTIVE,
-			total_completions=0,
-			evaluations=0,
-			successful=0,
-			failures={},
-			witnessed=frozenset(),
-			witnesses={},
-			upper_bound=frozenset(),
-			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
-			budget_usage=actual_ledger.usage(),
-			exhausted_reason="empty domain: no admissible completion",
-		)
-
 	witnessed: set[str] = set()
 	witnesses: dict[str, Mapping[str, object]] = {}
 	failures: Counter[str] = Counter()
@@ -226,7 +278,7 @@ def scan(
 			status = ScanStatus.EXHAUSTED
 			exhausted_reason = "max_evaluations"
 			break
-		assignment: Mapping[str, object] = MappingProxyType(dict(zip(leaves, combo)))
+		assignment = _frozen_assignment(leaves, combo)
 		result = classifier.evaluate(assignment)
 		evaluations += 1
 		if result.ok:
@@ -258,6 +310,11 @@ def scan(
 		budget_usage=actual_ledger.usage(),
 		exhausted_reason=exhausted_reason,
 	)
+
+
+def _frozen_assignment(leaves: Tuple[str, ...], combo: Tuple[object, ...]) -> Mapping[str, object]:
+	"""Return a deeply immutable read-only assignment for one completion."""
+	return freeze_assignment(dict(zip(leaves, combo)))
 
 
 __all__ = ["Scan", "scan"]

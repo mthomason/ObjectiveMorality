@@ -14,6 +14,7 @@ import pytest
 from morals.computation import (
 	BudgetExhausted,
 	BudgetLedger,
+	BudgetPool,
 	ClaimStrength,
 	Constraint,
 	DeclaredDomain,
@@ -327,3 +328,168 @@ def test_scan_record_rejects_inconsistent_counts() -> None:
 			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 			budget_usage=BudgetLedger().usage(),
 		)
+
+
+def _two_verdicts(values: Mapping[str, object]) -> str:
+	return "A" if values["x"] == 0 else "B"
+
+
+def test_incomplete_scan_with_counterexample_refutes_sufficiency() -> None:
+	classifier = function_classifier("two", ("x",), _two_verdicts)
+	domain = DeclaredDomain({"x": (0, 1, 2, 3)})
+	result = scan(classifier, Constraint({}), domain, budget=ResourceBudget(max_evaluations=2))
+	# 2 of 4 completions evaluated: x=0 ("A") and x=1 ("B").
+	assert result.status is ScanStatus.EXHAUSTED
+	assert result.evaluations == 2
+	assert result.witnessed == frozenset({"A", "B"})
+	assert result.upper_bound is None
+	assert result.determination is Determination.UNKNOWN
+	# A counterexample is known for any target: witnessed verdicts differ from it.
+	assert result.sufficiency("A") is SufficiencyKind.NOT_SUFFICIENT
+	assert result.sufficiency("B") is SufficiencyKind.NOT_SUFFICIENT
+	assert result.sufficiency("C") is SufficiencyKind.NOT_SUFFICIENT
+	assert result.sufficient_for("A") is False
+	assert result.sufficient_for("B") is False
+
+
+def test_incomplete_scan_with_only_target_is_unknown() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = DeclaredDomain({"a": _BOOLS, "b": _BOOLS})
+	result = scan(classifier, Constraint({}), domain, budget=ResourceBudget(max_evaluations=3))
+	assert result.status is ScanStatus.EXHAUSTED
+	assert result.witnessed == frozenset({"V"})
+	# Only "V" witnessed, but the scan is incomplete: unknown, not refuted.
+	assert result.sufficiency("V") is SufficiencyKind.UNKNOWN
+	assert result.sufficient_for("V") is None
+	# A different target is refuted by the witnessed "V".
+	assert result.sufficiency("W") is SufficiencyKind.NOT_SUFFICIENT
+	assert result.sufficient_for("W") is False
+
+
+def test_exhaustive_requires_evaluations_equal_total() -> None:
+	with pytest.raises(ValueError):
+		Scan(
+			status=ScanStatus.EXHAUSTIVE,
+			total_completions=4,
+			evaluations=3,
+			successful=3,
+			failures={},
+			witnessed=frozenset({"V"}),
+			witnesses={"V": {"a": True, "b": True}},
+			upper_bound=frozenset({"V"}),
+			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+			budget_usage=BudgetLedger().usage(),
+		)
+
+
+def test_exhausted_requires_evaluations_less_than_total() -> None:
+	with pytest.raises(ValueError):
+		Scan(
+			status=ScanStatus.EXHAUSTED,
+			total_completions=2,
+			evaluations=2,
+			successful=2,
+			failures={},
+			witnessed=frozenset({"V"}),
+			witnesses={"V": {"x": 0}},
+			upper_bound=None,
+			claim_strength=ClaimStrength.EMPIRICAL,
+			budget_usage=BudgetLedger().usage(),
+		)
+
+
+def test_contradictory_records_are_rejected() -> None:
+	# evaluations != successful + failures
+	with pytest.raises(ValueError):
+		Scan(
+			status=ScanStatus.EXHAUSTIVE,
+			total_completions=1,
+			evaluations=1,
+			successful=0,
+			failures={},
+			witnessed=frozenset({"V"}),
+			witnesses={"V": {"x": 0}},
+			upper_bound=frozenset({"V"}),
+			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+			budget_usage=BudgetLedger().usage(),
+		)
+	# successful < number of witnessed verdicts
+	with pytest.raises(ValueError):
+		Scan(
+			status=ScanStatus.EXHAUSTIVE,
+			total_completions=2,
+			evaluations=2,
+			successful=1,
+			failures={},
+			witnessed=frozenset({"A", "B"}),
+			witnesses={"A": {"x": 0}, "B": {"x": 1}},
+			upper_bound=frozenset({"A", "B"}),
+			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+			budget_usage=BudgetLedger().usage(),
+		)
+	# witnesses disagree with witnessed
+	with pytest.raises(ValueError):
+		Scan(
+			status=ScanStatus.EXHAUSTIVE,
+			total_completions=1,
+			evaluations=1,
+			successful=1,
+			failures={},
+			witnessed=frozenset({"V"}),
+			witnesses={"W": {"x": 0}},
+			upper_bound=frozenset({"V"}),
+			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+			budget_usage=BudgetLedger().usage(),
+		)
+
+
+def test_witnesses_are_deeply_immutable_even_when_constructed_directly() -> None:
+	source_list = [1, 2]
+	scan_record = Scan(
+		status=ScanStatus.EXHAUSTIVE,
+		total_completions=1,
+		evaluations=1,
+		successful=1,
+		failures={},
+		witnessed=frozenset({"V"}),
+		witnesses={"V": {"a": source_list, "b": {"k": 3}}},
+		upper_bound=frozenset({"V"}),
+		claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+		budget_usage=BudgetLedger().usage(),
+	)
+	witness = scan_record.witnesses["V"]
+	# The witness value is a frozen tuple, not the caller's list.
+	assert witness["a"] == (1, 2)
+	with pytest.raises(TypeError):
+		cast(dict[str, object], witness)["a"] = (9,)
+	# Mutating the source after construction does not change the stored witness.
+	source_list.append(3)
+	assert witness["a"] == (1, 2)
+	# The nested mapping is also read-only.
+	assert witness["b"] == {"k": 3}
+	with pytest.raises(TypeError):
+		cast(dict[str, object], witness["b"])["k"] = 9
+
+
+def test_inconsistent_scan_is_not_vacuous_sufficiency() -> None:
+	result = Scan.inconsistent()
+	assert result.status is ScanStatus.EXHAUSTIVE
+	assert result.total_completions == 0
+	assert result.evaluations == 0
+	assert result.determination is Determination.INCONSISTENT
+	assert result.sufficiency("V") is SufficiencyKind.INCONSISTENT
+	assert result.sufficient_for("V") is False
+	assert result.sufficient_for("V", require_unconditional=False) is False
+
+
+def test_function_classifier_reraises_budget_exhaustion() -> None:
+	def raising(_values: Mapping[str, object]) -> str:
+		ledger = BudgetLedger(ResourceBudget(max_states=0))
+		ledger.charge(BudgetPool.STATES)
+		return "unreachable"
+
+	classifier = function_classifier("raising", ("x",), raising)
+	with pytest.raises(BudgetExhausted) as info:
+		classifier.evaluate({"x": 0})
+	assert info.value.hard is True
+	assert info.value.pool is BudgetPool.STATES

@@ -7,9 +7,14 @@
 This module is the single authority for structural validity. Type-specific value
 validity is delegated to a :class:`~morals.computation.values.ValueValidator`
 supplied by the caller; the engine adapter in a later milestone supplies one backed
-by the premise contract. Validation charges the cumulative ledger before examining
-each value, so a validation cap is enforceable and no work happens after it is
-reached.
+by the premise contract.
+
+Every expensive step is charged to the cumulative ledger *before* the work it pays
+for: value-key construction, duplicate detection, membership-index construction,
+and the validator call. Because a soft ``validations`` cap raises
+:class:`~morals.computation.budget.BudgetExhausted`, the caller observes an
+exhausted operation without any partial completion count or mathematical
+conclusion being manufactured.
 """
 
 from __future__ import annotations
@@ -36,7 +41,7 @@ class InvalidConstraint(ValueError):
 
 
 class InconsistentConstraint(InvalidConstraint):
-	"""A constraint has an empty allowed set."""
+	"""A constraint declares an explicitly empty value-set."""
 
 
 def validate_classifier(classifier: Classifier) -> None:
@@ -77,12 +82,23 @@ def validate_domain(
 			raise InconsistentDomain(f"{leaf}: the declared domain has no values")
 		seen: Dict[Hashable, object] = {}
 		for value in values:
+			ledger.charge(BudgetPool.VALIDATIONS)
 			key = value_key(value)
 			if key in seen:
 				raise InvalidDomain(f"{leaf}: duplicate domain value {seen[key]!r}")
 			seen[key] = value
-			ledger.charge(BudgetPool.VALIDATIONS)
 			validator.validate_value(leaf, value)
+
+
+def _domain_index(
+	leaf: str, domain: DeclaredDomain, ledger: BudgetLedger
+) -> Dict[Hashable, object]:
+	"""Return a value-key -> value membership index for one leaf, charging as built."""
+	index: Dict[Hashable, object] = {}
+	for value in domain.values[leaf]:
+		ledger.charge(BudgetPool.VALIDATIONS)
+		index[value_key(value)] = value
+	return index
 
 
 def validate_constraint(
@@ -101,14 +117,14 @@ def validate_constraint(
 		allowed = constraint.allowed[leaf]
 		if len(allowed) == 0:
 			raise InconsistentConstraint(f"{leaf}: the allowed value-set is empty")
-		domain_keys = {value_key(value): value for value in domain.values[leaf]}
+		domain_keys = _domain_index(leaf, domain, ledger)
 		seen: Dict[Hashable, object] = {}
 		for value in allowed:
+			ledger.charge(BudgetPool.VALIDATIONS)
 			key = value_key(value)
 			if key in seen:
 				raise InvalidConstraint(f"{leaf}: duplicate allowed value {seen[key]!r}")
 			seen[key] = value
-			ledger.charge(BudgetPool.VALIDATIONS)
 			if key not in domain_keys:
 				raise InvalidConstraint(
 					f"{leaf}: allowed value {value!r} is outside the declared domain"

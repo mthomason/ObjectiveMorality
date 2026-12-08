@@ -31,8 +31,15 @@ class _Second(Enum):
 def test_bool_and_int_are_distinct() -> None:
 	assert value_key(True) != value_key(1)
 	assert value_key(False) != value_key(0)
-	assert value_key(1) != value_key(1.0)
 	assert value_key(1) != value_key("1")
+
+
+def test_floats_are_rejected() -> None:
+	for value in (0.0, -0.0, 1.0, 1.5, float("nan"), float("inf"), float("-inf")):
+		with pytest.raises(UnsupportedValue):
+			freeze_value(value)
+		with pytest.raises(UnsupportedValue):
+			value_key(value)
 
 
 def test_enum_classes_are_distinct() -> None:
@@ -77,6 +84,41 @@ def test_freeze_value_handles_sets_and_rejects_unfreezable_values() -> None:
 		freeze_value(None)
 	with pytest.raises(UnsupportedValue):
 		freeze_value(bytearray(b"x"))
+	with pytest.raises(UnsupportedValue):
+		freeze_value(b"bytes")
+
+
+def test_bytes_and_custom_objects_are_rejected() -> None:
+	with pytest.raises(UnsupportedValue):
+		freeze_value(b"bytes")
+
+	class MutableHashable:
+		def __init__(self) -> None:
+			self.value = 1
+
+		def __hash__(self) -> int:
+			return 1
+
+		def __eq__(self, other: object) -> bool:
+			return isinstance(other, MutableHashable)
+
+	with pytest.raises(UnsupportedValue):
+		freeze_value(MutableHashable())
+
+
+def test_dataclasses_are_rejected_despite_equality() -> None:
+	from dataclasses import dataclass
+
+	@dataclass(frozen=True)
+	class Point:
+		x: int
+		y: int
+
+	# Frozen dataclasses are hashable but are not part of the value contract.
+	with pytest.raises(UnsupportedValue):
+		freeze_value(Point(1, 2))
+	with pytest.raises(UnsupportedValue):
+		value_key(Point(1, 2))
 
 
 def test_freeze_assignment_is_read_only_and_deeply_frozen() -> None:
@@ -89,6 +131,49 @@ def test_freeze_assignment_is_read_only_and_deeply_frozen() -> None:
 	if isinstance(first, list):
 		first.append(3)
 	assert frozen["a"] == (1, 2)
+
+
+def test_int_and_str_subclasses_keep_their_type() -> None:
+	class WeirdInt(int):
+		pass
+
+	class WeirdStr(str):
+		pass
+
+	assert value_key(WeirdInt(1)) != value_key(1)
+	assert value_key(WeirdStr("a")) != value_key("a")
+	assert value_key(WeirdInt(1)) == value_key(WeirdInt(1))
+
+
+def test_int_enum_and_str_enum_keep_enum_identity() -> None:
+	from enum import IntEnum, StrEnum
+
+	class FirstInt(IntEnum):
+		ONE = 1
+
+	class SecondInt(IntEnum):
+		ONE = 1
+
+	class FirstStr(StrEnum):
+		ONE = "one"
+
+	class SecondStr(StrEnum):
+		ONE = "one"
+
+	# IntEnum members are ints and StrEnum members are strs; the enum class must
+	# win, and two distinct enum classes with the same name/value must stay apart.
+	assert value_key(FirstInt.ONE) != value_key(1)
+	assert value_key(FirstInt.ONE) != value_key(SecondInt.ONE)
+	assert value_key(FirstStr.ONE) != value_key("one")
+	assert value_key(FirstStr.ONE) != value_key(SecondStr.ONE)
+	assert value_key(FirstInt.ONE) == value_key(FirstInt.ONE)
+	assert value_key(FirstStr.ONE) == value_key(FirstStr.ONE)
+
+
+def test_nested_mapping_keys_preserve_type_identity() -> None:
+	# A nested mapping key keeps bool vs int distinct inside the key.
+	assert value_key({(True,): "a"}) != value_key({(1,): "a"})
+	assert value_key({"a": [1, 2]}) == value_key({"a": (1, 2)})
 
 
 def test_structural_validator() -> None:

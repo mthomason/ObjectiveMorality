@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Mapping, Optional, Protocol, Tuple, runtime_checkable
 
+from .budget import BudgetExhausted
 from .types import EvaluationStatus
 
 
@@ -75,9 +76,12 @@ class FunctionClassifier:
 
 	The function may return a verdict string or a :class:`Verdict`. An
 	``OverflowError`` is recorded as the failure kind ``"overflow"`` and any other
-	exception as ``"error"``; the scan counts failures separately from verdicts.
-	This adapter is for generic examples and tests. The engine adapter in a later
-	milestone records engine failures with its own vocabulary.
+	exception as ``"error"``; the scan counts failures separately from verdicts. A
+	:class:`~morals.computation.budget.BudgetExhausted` is a resource-control
+	signal, not a classifier failure: it is re-raised so the operation stops rather
+	than being recorded as an ordinary error. This adapter is for generic examples
+	and tests. The engine adapter in a later milestone records engine failures with
+	its own vocabulary.
 	"""
 
 	name: str
@@ -102,6 +106,8 @@ class FunctionClassifier:
 	def evaluate(self, assignment: Mapping[str, object]) -> Verdict:
 		try:
 			outcome = self.fn(assignment)
+		except BudgetExhausted:
+			raise
 		except OverflowError as error:
 			return Verdict.failure("overflow", str(error))
 		except Exception as error:  # noqa: BLE001 - a generic partial function
