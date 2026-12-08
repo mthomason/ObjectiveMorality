@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Generic, standard-library-only computation contracts for sufficiency analysis.
+
+This package is independent of the philosophical engines, adapters, application
+code, and CLI. It operates on a classifier over a declared finite domain and does
+not import ``morals.philosophy``, ``morals.adapters``, ``morals.application``, or
+``morals.cli``. Engine integration lives in the adapter layer in a later
+milestone.
+
+Reading order: ``types.py``, ``budget.py``, ``values.py``, ``validation.py``,
+``domain.py``, ``classifier.py``, ``space.py``. See ``README.md`` in this package.
+"""
+
+from .budget import (
+	HARD_POOLS,
+	BudgetExhausted,
+	BudgetLedger,
+	BudgetPool,
+	BudgetUsage,
+	ResourceBudget,
+)
+from .classifier import (
+	Classifier,
+	FunctionClassifier,
+	Verdict,
+	constant_classifier,
+	function_classifier,
+)
+from .domain import Constraint, DeclaredDomain
+from .space import Scan, scan
+from .types import (
+	ClaimStrength,
+	Determination,
+	DomainStrategy,
+	EvaluationStatus,
+	ScanStatus,
+	SufficiencyKind,
+)
+from .validation import (
+	InconsistentConstraint,
+	InconsistentDomain,
+	InvalidConstraint,
+	InvalidDomain,
+	validate_classifier,
+	validate_constraint,
+	validate_domain,
+)
+from .values import (
+	StructuralValidator,
+	UnsupportedValue,
+	ValueValidator,
+	freeze_assignment,
+	freeze_value,
+	value_key,
+)
+
+__all__ = [
+	# Enumerated statuses
+	"ClaimStrength",
+	"Determination",
+	"DomainStrategy",
+	"EvaluationStatus",
+	"ScanStatus",
+	"SufficiencyKind",
+	# Budgets
+	"BudgetExhausted",
+	"BudgetLedger",
+	"BudgetPool",
+	"BudgetUsage",
+	"HARD_POOLS",
+	"ResourceBudget",
+	# Values and validation
+	"StructuralValidator",
+	"UnsupportedValue",
+	"ValueValidator",
+	"freeze_assignment",
+	"freeze_value",
+	"value_key",
+	"InconsistentConstraint",
+	"InconsistentDomain",
+	"InvalidConstraint",
+	"InvalidDomain",
+	"validate_classifier",
+	"validate_constraint",
+	"validate_domain",
+	# Domains and constraints
+	"Constraint",
+	"DeclaredDomain",
+	# Classifiers and outcomes
+	"Classifier",
+	"FunctionClassifier",
+	"Verdict",
+	"constant_classifier",
+	"function_classifier",
+	# Enumeration
+	"Scan",
+	"scan",
+]
