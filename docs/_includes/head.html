@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="Michael Thomason">
   <meta name="content-language" content="{{ page_lang }}">
+  {%- if site.noindex -%}<meta name="robots" content="noindex,follow">{%- endif -%}
   <title>{{ browser_title | escape }}</title>
   {%- capture seo_markup -%}{%- seo title=false -%}{%- endcapture -%}
   {%- assign json_ld_language = '"inLanguage":"' | append: page_lang | append: '",' -%}

@@ -1,0 +1,82 @@
+name: Deploy documentation
+
+# Build and deploy the versioned documentation site: the stable root, /dev/,
+# and every archived release listed in scripts/build_versioned_docs.py.
+#
+# This workflow is separate from release.yml and publish.yml. It never
+# packages or publishes the Python distribution; switching the repository's
+# Pages source to "GitHub Actions" (a one-time maintainer setting documented
+# in RELEASING.md) is what activates it. Until then it is inert.
+#
+# Refs are built from Git tags and main. The deployment is serialized: a
+# running deployment is never cancelled by a newer push.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/**"
+      - "scripts/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy the versioned site
+    # Inert until the maintainer deliberately cuts the live site over to
+    # GitHub Actions and sets this repository variable. This prevents red
+    # deployments while Pages still deploys from the main branch.
+    if: vars.PAGES_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout with tags and history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Set up Ruby and install the docs gems
+        uses: ruby/setup-ruby@e5517072e87f198d9533967ae13d97c11b604005 # v1.99.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: docs
+
+      - name: Build and check every documentation version
+        run: >-
+          python3 -m scripts.build_versioned_docs
+          --staging build/pages
+          --work-dir build/version-work
+          --dev-source worktree
+          --check
+
+      - name: Configure Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
+      - name: Upload the assembled site
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: build/pages
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

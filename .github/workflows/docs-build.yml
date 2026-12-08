@@ -8,6 +8,8 @@ on:
     paths:
       - "docs/**"
       - "scripts/check_localized_site.py"
+      - "scripts/check_site_links.py"
+      - "scripts/build_versioned_docs.py"
       - "scripts/generate_docs.py"
       - "scripts/localized_labels.py"
       - ".github/workflows/docs-build.yml"
@@ -24,10 +26,12 @@ jobs:
   build:
     name: Build site with the Pages toolchain
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout with tags and history
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Build with Jekyll
         uses: actions/jekyll-build-pages@v1
@@ -40,3 +44,20 @@ jobs:
       # production build.
       - name: Check localized rendering
         run: python3 scripts/check_localized_site.py docs/_site
+
+      - name: Set up Ruby for the versioned build
+        uses: ruby/setup-ruby@e5517072e87f198d9533967ae13d97c11b604005 # v1.99.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: docs
+
+      # Build the same four version trees the deploy workflow builds, including
+      # archived tags, and verify localization plus every internal link.
+      - name: Build and check every version
+        run: >-
+          python3 -m scripts.build_versioned_docs
+          --staging build/pages
+          --work-dir build/version-work
+          --dev-source worktree
+          --check

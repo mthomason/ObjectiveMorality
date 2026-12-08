@@ -1,21 +1,24 @@
+---
+permalink: /site.webmanifest
+---
 {
   "name": "Objective Morality",
   "short_name": "Objective Morality",
   "description": "An ethics engine for AI agents.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "{{ "/" | relative_url }}",
+  "scope": "{{ "/" | relative_url }}",
   "display": "browser",
   "background_color": "#ffffff",
   "theme_color": "#05617f",
   "icons": [
     {
-      "src": "/assets/favicon.svg",
+      "src": "{{ "/assets/favicon.svg" | relative_url }}",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/assets/images/logo.png",
+      "src": "{{ "/assets/images/logo.png" | relative_url }}",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
