@@ -3,7 +3,8 @@
 This is the maintainer-facing release procedure. It covers the versioning policy, the
 one-time account and environment configuration, the release and publication workflows, and
 recovery. **Objective Morality 0.5.0 was released on 2026-12-07**; the procedure below is
-the reference for future releases and recovery.
+the reference for future releases and recovery. **0.6.0 is release-prepared but not tagged or
+published.** Its tag and publication require separate maintainer authorization.
 
 ## Status and scope
 
@@ -13,6 +14,8 @@ the reference for future releases and recovery.
   [PyPI](https://pypi.org/project/objective-morality/0.5.0/). The GitHub Release, both
   indexes, and the original artifacts carry the same SHA-256 digests.
 - Development milestones 0.1.0 through 0.4.0 were never tagged or published.
+- **0.6.0** is prepared from the reviewed 0.6 implementation in this release pull request. It is
+  not yet tagged, published as a GitHub Release, or uploaded to TestPyPI or PyPI.
 - GitHub Releases are independent of PyPI. `release.yml` creates a verified GitHub Release
   and never publishes to a package index.
 - Publishing an existing release is a separate, explicitly invoked workflow,
@@ -22,7 +25,7 @@ the reference for future releases and recovery.
   `TESTPYPI_PUBLISH_ENABLED` are `false` until a maintainer enables them for an authorized
   publication, then returns them to `false`.
 
-## Current repository state (verified 2026-12-07)
+## Current repository state (verified 2026-12-08)
 
 | Item | Current state |
 | --- | --- |
@@ -36,7 +39,7 @@ the reference for future releases and recovery.
 | PyPI / TestPyPI project | `objective-morality` 0.5.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.6 implementation, documentation, acceptance checklist, and dedicated performance review are complete; maintainer hands-on acceptance is pending; 0.6.0 is not tagged or published |
+| Next release | 0.6.0 release preparation is complete: implementation, documentation, acceptance checklist, dedicated performance review, independent agent screening, correction verification, and maintainer hands-on testing. Tagging and publication are pending explicit maintainer authorization; 0.6.0 is not tagged or published |
 
 ## First-release record (completed 2026-12-07)
 
@@ -86,12 +89,18 @@ verdict key. Adding a field to an existing versioned document should bump that d
 schema version. Name the affected consumer contract in the changelog.
 
 **Engine revision.** `morals/adapters/revision.py` computes the engine revision as a
-SHA-256 over 16 files in a fixed order: `adapters/serialization.py` plus every module under
-`morals/philosophy/` (`__init__.py`, `base.py`, `engine.py`, `premises.py`, `runner.py`,
-`values.py`, `traditions/__init__.py`, and the eight engine files in `traditions/`). Each
-file contributes its path, a NUL byte, its bytes, and another NUL byte. Provider policy,
-revision tracking, the CLI, and the non-serialization adapters are excluded. The revision
-changes whenever one of those files changes, independently of the package version.
+SHA-256 over the 23 paths in `ENGINE_FILES`, in their fixed declaration order. The inventory is:
+
+- `adapters/assessment.py` and `adapters/serialization.py`;
+- every module under `morals/philosophy/`: `__init__.py`, `assessment.py`, `base.py`,
+  `consistency.py`, `contracts.py`, `engine.py`, `execution.py`, `premise_views.py`,
+  `premises.py`, `registry.py`, `runner.py`, and `values.py`;
+- `philosophy/traditions/__init__.py` and the eight engine files in `philosophy/traditions/`.
+
+Each file contributes its path, a NUL byte, its bytes, and another NUL byte. Provider policy,
+revision tracking, the CLI, and the adapters other than assessment and serialization are
+excluded. The revision changes whenever one of the listed files changes, independently of the
+package version. `tests/test_revision.py` fails if a new philosophy module is omitted.
 
 ## One-time maintainer configuration
 
@@ -202,24 +211,34 @@ Automated verification is necessary but not sufficient to publish a release. For
 maintainer performs hands-on acceptance testing of the completed 0.6 architecture before
 publication: run the new CLI commands and documented examples, compose a profile, load a partial
 assessment document, replay an audit record, and read the updated documentation as a student would.
-Automated verification and performance review alone are not authorization to release 0.6.0. Use the
-exact commands and expected outcomes in the [0.6 maintainer acceptance checklist](docs/0.6-acceptance.md),
-and record the result with the release decision.
+Use the exact commands and expected outcomes in the
+[0.6 maintainer acceptance checklist](docs/0.6-acceptance.md), and record the result with the
+release decision.
+
+**Recorded 0.6.0 acceptance status.** The maintainer explicitly reported completing personal
+hands-on testing on 2026-12-08. That was the maintainer's own testing, not an agent-executed
+session. A separate independent agent screening against `77f2cd8` returned a conditional pass,
+confirmed the reported defects, and did not substitute for the maintainer's personal testing. The
+corrections were verified against `f5be5ca` with a fresh isolated installation. Release
+preparation is authorized; tagging, publication, and any claim that 0.6.0 has been released remain
+separate maintainer decisions.
 
 The dedicated performance review was completed on 2026-12-07. It profiled cold construction, warm
 execution, consistency bookkeeping, validation, typed-view construction, result construction,
 research adapters, and cache lifetime against the recorded baselines. The review achieved the 2×
 full-profile objective on the recorded primary workload; the report and its remaining representative
 case measurements are in `research/benchmarks/2026-12-07-performance-review.md`. The 2× budget remains
-an engineering objective, not a CI timing assertion. The maintainer's hands-on acceptance session is
-still mandatory; this review does not authorize release.
+an engineering objective, not a CI timing assertion. The recorded maintainer hands-on testing and
+the separate independent agent screening remain mandatory; this review alone does not authorize
+release.
 
 ## Release procedure
 
 ### 1. Confirm the version and changelog
 
 1. Confirm `main` is green and the intended source revision is approved. For 0.6.0, confirm the
-   hands-on acceptance pass in **Release readiness gates** is complete.
+   recorded maintainer hands-on acceptance and the separate agent screening in
+   **Release readiness gates** are complete.
 2. Confirm the release version's section in `CHANGELOG.md` is current. Fold the relevant
    `Unreleased` entries into that section and do not leave an `Unreleased` heading in the release
    commit. Do not invent dates. Release notes are read from the section whose heading starts with

@@ -55,7 +55,7 @@ provider can see exactly what they are relying on.
    unsupported assumptions, known limitations and counterexamples, and open questions.
 4. [Engine experiments](/research/experiments/) — reproducible probes of questionable
    behavior, with inputs, commands, outputs, and the engine revision.
-5. [Reproduce the experiments](/research/reproduce/) — run the public probes against 0.5.0.
+5. [Reproduce the experiments](/research/reproduce/) — run the public probes against 0.6.0.
 6. [Premise sufficiency](/research/premise-sufficiency/) — which premises each engine needs,
    when a partial set determines a verdict, and why computational sufficiency is not
    philosophical sufficiency.

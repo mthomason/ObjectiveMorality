@@ -54,7 +54,7 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.5.0 está publicado en [PyPI](https://pypi.org/project/objective-morality/). Requiere Python 3.9 o posterior y no tiene dependencias en tiempo de ejecución.
+Objective Morality 0.6.0 es la versión actual. Requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9. Si tu índice de paquetes todavía sirve 0.5.0, instala la versión 0.6.0 desde una copia de su etiqueta hasta que se actualice el índice.
 
 ```sh
 python3 -m pip install objective-morality
@@ -62,7 +62,7 @@ python3 -m pip install objective-morality
 
 Esto instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos incluidos. `python3 -m morals` se comporta de forma idéntica.
 
-Los comandos 0.6 de evaluación, selección, requisitos y adaptadores seleccionados están en el árbol de desarrollo, no en el paquete publicado 0.5.0; usa la [guía de inicio 0.6](https://om.everydayapps.com/es/guides/getting-started/) con una copia editable. Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+Los comandos de evaluación, selección, requisitos y adaptadores seleccionados forman parte de 0.6.0; usa la [guía de inicio 0.6](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
 <a id="two-minutes"></a>
 ## Pruébalo en dos minutos
@@ -224,7 +224,7 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
 - [Paquete en PyPI](https://pypi.org/project/objective-morality/) — instala el paquete publicado e inspecciona sus metadatos.
-- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — los hitos de desarrollo y la versión 0.5.0.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — la versión 0.6.0 y los hitos de desarrollo.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>

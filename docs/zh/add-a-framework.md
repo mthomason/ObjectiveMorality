@@ -12,7 +12,7 @@ permalink: /zh/guides/add-a-framework/
 引擎读取一个小型、类型化的前提视图并返回判断。前提契约是公开的：它列出引擎读取的每个叶子、
 验证值的定义，以及引擎对其含义的解释。
 
-本指南扩展哲学模型，不要求读者理解运行器内部。完整示例使用开发树中的 0.6 API。
+本指南扩展哲学模型，不要求读者理解运行器内部。完整示例使用 0.6.0 版本中的 API。
 
 ## 组成部分
 
@@ -120,5 +120,5 @@ case = AssessedCase.from_entries(
 ## 相关页面
 
 - [前提契约与评估]({{ '/design/premise-contracts/' | relative_url }})（英文）
-- [从 0.6 开发版本开始]({{ '/zh/guides/getting-started/' | relative_url }})
+- [从 0.6 版本开始]({{ '/zh/guides/getting-started/' | relative_url }})
 - [项目参考]({{ '/zh/reference/' | relative_url }})

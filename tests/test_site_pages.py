@@ -123,8 +123,8 @@ def test_roadmap_has_status_sections() -> None:
 def test_getting_started_guide_is_complete_and_executable() -> None:
 	text = _read("getting-started.md")
 	assert "permalink: /guides/getting-started/" in text
-	assert "0.6 development" in text.lower()
-	assert "published 0.5.0" in text.lower()
+	assert "0.6.0 is the current release" in text
+	assert "0.5.0" in text
 	assert "objective-morality-assessment" in text
 	assert "universalized_result.self_collapse" in text
 	assert "cooperative_outcome.societal_trust_change" in text

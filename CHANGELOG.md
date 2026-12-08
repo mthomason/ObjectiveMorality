@@ -7,13 +7,51 @@ pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 **Publication status.** Objective Morality 0.5.0 was published on 2026-12-07 as an immutable
 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), to
 [TestPyPI](https://test.pypi.org/project/objective-morality/0.5.0/), and to
-[PyPI](https://pypi.org/project/objective-morality/0.5.0/). The entries below **0.5.0** are
-development milestones reconstructed from the repository history; they were never tagged
-and never distributed through a package index.
+[PyPI](https://pypi.org/project/objective-morality/0.5.0/). The **0.6.0** section below records the
+release prepared from the reviewed 0.6 implementation. At the time of this entry, 0.6.0 is not yet
+tagged or published; tagging and publication require separate maintainer authorization. The entries
+below **0.5.0** are development milestones reconstructed from the repository history; they were
+never tagged and never distributed through a package index.
 
-## Unreleased — 0.6 prerequisites
+## 0.6.0 — 2026-12-08
 
-### Changed
+### Release summary
+
+- 0.6.0 is the first release with the premise-architecture implementation: 18 versioned premise
+  definitions, eight immutable engine contracts, typed premise views, assessment documents,
+  `AssessedCase`, selected profiles, determined and undetermined decisions, versioned
+  profile-result documents, selected research adapters, and selected-profile audit replay.
+- The package requires Python 3.11 or later and has no runtime dependencies. The 0.5.0 artifacts
+  remain available with their historical Python 3.9 compatibility metadata.
+- All philosophical decision rules and all 120 bundled verdicts are unchanged. Existing version-1
+  document shapes and the v0.5.0 audit fixture are preserved.
+- The dedicated performance review, independent agent screening, correction verification, and
+  maintainer hands-on testing are recorded below. 0.6.0 is release-prepared but not yet tagged or
+  published.
+
+### Acceptance and verification record
+
+- **Maintainer hands-on testing:** completed and explicitly reported by the maintainer on
+  2026-12-08. This was the maintainer's personal testing against the reviewed implementation, not
+  an agent-executed session. The maintainer continues to own final acceptance and release
+  authorization.
+- **Independent agent screening:** completed by a separate screening session against commit
+  `77f2cd8`, which was not the maintainer's personal testing. The screening returned a conditional
+  pass and confirmed one material comparison defect, two small runtime/presentation defects, and
+  one stale research transcript. Its report and session transcript were preserved unchanged.
+- **Correction verification:** completed against the corrected commit `f5be5ca`, including a fresh
+  isolated installation, the affected screening experiments, an equivalent comparison
+  consistency cross-check, historical semantic replay, the full local suite, distribution
+  verification, and remote CI.
+- **Dedicated performance review:** completed on 2026-12-07. The warm full-profile workload is
+  within the approved 2x budget; the report is
+  `research/benchmarks/2026-12-07-performance-review.md`.
+- **Release authorization:** release preparation was authorized. Tagging, publication, and any
+  statement that 0.6.0 has been released remain separate maintainer decisions.
+
+### 0.6 prerequisites
+
+#### Changed
 
 - The minimum supported Python version is now 3.11. Python 3.9 and 3.10 are end of life; the
   published 0.5.0 artifacts remain available with their historical compatibility metadata. The
@@ -22,7 +60,7 @@ and never distributed through a package index.
 - Packaging, typing configuration, syntax checks, release verification, documentation, and
   translations follow the new minimum.
 
-### Added
+#### Added
 
 - The approved 0.6 premise-architecture specification is tracked at
   `docs/design/premise-architecture.md`.
@@ -30,14 +68,14 @@ and never distributed through a package index.
   `research/benchmarks/`. The harness reports environment metadata, median timings, and distinct
   memory measurements; it is not a CI gate.
 
-### Unchanged
+#### Unchanged
 
 - The engine rules, verdicts, bundled case contents, JSON formats, public API, and audit-record
   format. This prerequisite does not bump the package version or publish a distribution.
 
-## Unreleased — 0.6 contract and assessment foundation
+### 0.6 contract and assessment foundation
 
-### Added
+#### Added
 
 - `PremiseDefinition` and typed value descriptors (integer, boolean, text, enum, list, mapping),
   with the 18 current premise definitions and their stable compatibility signatures.
@@ -51,23 +89,23 @@ and never distributed through a package index.
 - Public documentation at `docs/premise-contracts.md` and a runnable example.
 - Contract and assessment workloads in `scripts/benchmark.py`.
 
-### Changed
+#### Changed
 
 - The engine source revision changes because the contract and assessment modules are hashed. The
   saved audit record, generated research outputs, and the example revision pin were regenerated.
   The historical 0.5.0 revision remains `46bc6bff…`; the current tree prints a different revision
   while the engine rules and verdicts are unchanged.
 
-### Unchanged
+#### Unchanged
 
 - The eight engines still evaluate `MoralContext`. The engine rules, verdicts, bundled case
   contents, complete-case input and result formats, and audit-record format are unchanged. This
   milestone does not implement engine selection, native assessed-case execution, or sufficiency, and
   it does not bump the package version.
 
-## Unreleased — 0.6 typed premise views
+### 0.6 typed premise views
 
-### Added
+#### Added
 
 - A frozen, engine-specific premise view for each of the eight traditions, containing only the
   leaves that engine reads.
@@ -82,7 +120,7 @@ and never distributed through a package index.
   boundary, and the Utilitarian truncation boundary.
 - Typed-view projection and decision-rule workloads in `scripts/benchmark.py`.
 
-### Changed
+#### Changed
 
 - The engine source revision changes because the philosophy modules changed. The saved audit record,
   generated research outputs, and the example revision pin were regenerated.
@@ -90,16 +128,16 @@ and never distributed through a package index.
   still holds a mutated nested collection now raises a premise-specific `ValueError` instead of
   passing an invalid value into a rule.
 
-### Unchanged
+#### Unchanged
 
 - The eight engine rules, verdicts, bundled case contents, complete-case input and result formats,
   CLI behavior, comparison/sweep/batch documents, and audit-record format. This milestone does not
   implement engine selection, native assessed-case execution, or sufficiency, and it does not bump
   the package version.
 
-## Unreleased — 0.6 engine selection core
+### 0.6 engine selection core
 
-### Added
+#### Added
 
 - An immutable default engine registry with canonical registration descriptors, stable engine IDs,
   display names, implementation IDs, and per-runner engine instances.
@@ -130,7 +168,7 @@ and never distributed through a package index.
 - A dedicated performance review is recorded as a required engagement before 0.6.0 acceptance and
   publication.
 
-### Changed
+#### Changed
 
 - A one-engine or other strict subset now runs without the old consistency-check `KeyError`. Checks
   whose engines are not selected are recorded as skipped.
@@ -147,16 +185,16 @@ and never distributed through a package index.
   implement only `evaluate` are adapted conservatively over all 18 complete-case leaves. A custom
   engine cannot reuse a canonical ID or display name.
 
-### Unchanged
+#### Unchanged
 
 - The eight engine rules, verdicts, bundled cases, complete-case input and result formats, existing
   CLI commands, comparison/sweep/batch documents, and guardrail behavior. This milestone does not
   add the profile result document, new CLI commands, sufficiency, or adaptive acquisition, and it
   does not bump the package version.
 
-## Unreleased — 0.6 partial assessments and profile results
+### 0.6 partial assessments and profile results
 
-### Added
+#### Added
 
 - `build_profile_result_document(result)` and `PROFILE_RESULT_SCHEMA_VERSION`: a versioned
   `"document": "profile-result"` family carrying the action, case label, effective assessment,
@@ -178,7 +216,7 @@ and never distributed through a package index.
   custom definitions and implementations a caller must supply for reproduction.
 - Benchmark workloads for profile-result document construction and selected-profile validation.
 
-### Changed
+#### Changed
 
 - `build_result_document` rejects a result set that is not the canonical eight-engine profile; a
   selected or custom profile uses the profile-result family. The complete result shape is unchanged.
@@ -192,16 +230,16 @@ and never distributed through a package index.
 - `engine_revision()` is cached for the process with an explicit `cache_clear()` for tools that edit
   source in place.
 
-### Unchanged
+#### Unchanged
 
 - The eight engine rules, verdicts, bundled cases, complete-case input and result formats, CLI
   commands, comparison/sweep/batch documents, audit format, and guardrail policy. This milestone does
   not add CLI engine selection, audit-profile redesign, sufficiency, or adaptive acquisition, and it
   does not bump the package version.
 
-## Unreleased — 0.6 CLI and discovery
+### 0.6 CLI and discovery
 
-### Added
+#### Added
 
 - `morals requirements`, showing the selected profile's premise keys, types, domains, semantic
   descriptions, versions, definition identities, owners, required-by sets, and engine-specific
@@ -220,7 +258,7 @@ and never distributed through a package index.
 - Registry-derived `engines` metadata: stable IDs, names, contract versions, premise counts,
   implementation IDs, canonical flags, verdict values, and accurate implementation summaries.
 
-### Changed
+#### Changed
 
 - `morals engines` text and Markdown output adds ID, contract, and premise columns; JSON fields are
   additive. The hard-coded engine catalog was removed.
@@ -236,16 +274,16 @@ and never distributed through a package index.
   for JSON and Markdown.
 - Complete-case `run` without `--engine` keeps its existing complete result document and renderers.
 
-### Unchanged
+#### Unchanged
 
 - The eight engine rules, verdicts, bundled cases, complete-case input and result formats,
   comparison/sweep/batch documents, audit format, and guardrail policy. Selection-aware `compare`,
   `sweep`, `batch`, and audit replay remain milestone 6. This milestone does not add sufficiency or
   adaptive acquisition and does not bump the package version.
 
-## Unreleased — 0.6 adapters and audit selection
+### 0.6 adapters and audit selection
 
-### Added
+#### Added
 
 - Selected-profile support in the comparison, sweep, and batch adapters and in the
   `compare`, `sweep`, and `batch` commands. An explicit `engine_ids`/`--engine` selection emits a
@@ -269,7 +307,7 @@ and never distributed through a package index.
 - Constants `COMPARISON_SELECTION_SCHEMA_VERSION`, `SWEEP_SELECTION_SCHEMA_VERSION`,
   `BATCH_SELECTION_SCHEMA_VERSION`, and `AUDIT_SELECTED_SCHEMA_VERSION`.
 
-### Changed
+#### Changed
 
 - A selected comparison evaluates both sides under one profile. A selected sweep composes the
   profile once and builds a fresh assessed case per point. A selected batch composes the profile
@@ -283,7 +321,7 @@ and never distributed through a package index.
 - The provider's release policy is unchanged: selection changes which verdicts an audit records,
   not `decide_release`, and audit records remain complete-case.
 
-### Corrected after review
+#### Corrected after review
 
 - Version-2 audit parsing requires `revision_scope`, `revision_authentication`,
   `premise_contract_version`, `profile.engine_ids`, and each engine's `revision_covered` with exact
@@ -301,15 +339,15 @@ and never distributed through a package index.
 - Migration tests use the actual v0.5.0 audit fixture from tag `v0.5.0`, pinned by SHA-256, and
   verify strict failure, semantic reproduction, the opt-in warning, and semantic mismatch failure.
 
-### Unchanged
+#### Unchanged
 
 - The eight engine rules and all bundled verdicts. Version-1 comparison, sweep, batch, result,
   profile-result, and audit documents keep their shapes. This milestone does not add
   partial-assessment authorization, package-version changes, or publication.
 
-## Unreleased — 0.6 documentation and acceptance
+### 0.6 documentation and acceptance
 
-### Added
+#### Added
 
 - A 0.6 getting-started guide covering installation from a development checkout, engine discovery,
   requirements, one- and two-premise assessments, validation, selected profiles, determined and
@@ -327,7 +365,7 @@ and never distributed through a package index.
 - A localized getting-started page and an updated typed-engine guide in Chinese and Spanish, with
   preserved code identifiers, enum values, JSON keys, and executable output.
 
-### Changed
+#### Changed
 
 - The reference, CLI guide, premise-contract page, roadmap, TODO, research index, premise-sufficiency
   page, limitations, and audit guide now describe the implemented 0.6 architecture rather than
@@ -337,15 +375,15 @@ and never distributed through a package index.
   to the migration tests; its SHA-256 remains
   `5e41712d290bf46edadb21870d465aab0d81ee2d6adbecac05651645c48b4ba5`.
 
-### Unchanged
+#### Unchanged
 
 - Philosophical rules, verdicts, bundled cases, version-1 document shapes, and the single evaluation
   core. No package version bump or publication is included. The dedicated performance review remains
   a separate release gate.
 
-## Unreleased — 0.6 performance engineering
+### 0.6 performance engineering
 
-### Changed
+#### Changed
 
 - Complete canonical profiles use a precomputed execution plan: projection paths, readers, view
   argument indexes, and static consistency scope are prepared once per runner selection. The plan
@@ -372,7 +410,7 @@ and never distributed through a package index.
   verdicts, consistency messages, and consistency scope on every bundled case and all 255 canonical
   subsets.
 
-### Performance
+#### Performance
 
 - Warm full-profile `trolley_switch`: 16.70 µs on CPython 3.13 and 15.89 µs on CPython 3.15, from
   38.74 / 37.43 µs. The 2× objective (18.7 / 17.44 µs) is met on the recorded primary workload.
@@ -385,15 +423,15 @@ and never distributed through a package index.
 - Audit replay: 68.88 / 52.12 µs and 67.62 / 55.46 µs, with strict historical premise validation
   retained.
 
-### Unchanged
+#### Unchanged
 
 - Philosophical rules, verdicts, document versions, authorization policy, strict audit validation,
   public validation semantics, and custom-engine support. No package version bump or publication is
   included. Maintainer acceptance remains pending.
 
-## Unreleased — 0.6 independent acceptance corrections
+### 0.6 independent acceptance corrections
 
-### Fixed
+#### Fixed
 
 - The version-1 comparison now snapshots each side's consistency notes at evaluation time. The
   default comparison previously returned a live reference to the runner's mutable log, so the
@@ -407,7 +445,7 @@ and never distributed through a package index.
   paths, traversal, and existing symlink targets outside the configured data directory.
   `list_contexts` omits entries that fail the same check. Explicit-path serialization is unchanged.
 
-### Documentation and presentation
+#### Documentation and presentation
 
 - The premise-sufficiency research page now derives its declared dependency table from engine
   contracts, retains the legacy AST observation as historical provenance, and distinguishes
@@ -422,7 +460,7 @@ and never distributed through a package index.
   authentication and does not prove a record was never edited. Structured output remains
   machine-readable, and recorded quality strings are unchanged.
 
-### Verification
+#### Verification
 
 - Regression tests cover asymmetric comparison notes in both directions, different notes on both
   sides, default and selected comparison paths, text/JSON/Markdown rendering, the corrected

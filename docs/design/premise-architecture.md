@@ -10,11 +10,11 @@ untranslated: true
 
 **Status:** approved architecture specification for Objective Morality 0.6, dated 2026-12-07 and
 incorporating the maintainer's approval corrections. The design and implementation milestones are
-complete, including the documentation and acceptance material. The dedicated performance review is
-complete; the maintainer's hands-on acceptance session remains the release gate. 0.6.0 is not
-published. This document
-remains the durable design record, and its earlier sections describe the 0.5 starting point rather
-than the current runtime.
+complete, including the documentation and acceptance material. The dedicated performance review,
+independent agent screening, correction verification, and maintainer hands-on testing are complete.
+0.6.0 is release-prepared but not tagged or published; tagging and publication require separate
+maintainer authorization. This document remains the durable design record, and its earlier sections
+describe the 0.5 starting point rather than the current runtime.
 
 **Scope of this document:** a concrete architecture and implementation plan for engine-specific
 premise requirements, independent engine execution, and partially assessed cases. It is written
@@ -2306,8 +2306,8 @@ partial document 24.9 / 25.6 µs; `validate_assessment_for` costs 44.8 / 41.4 µ
 66.7 / 63.9 µs for three. The complete document includes the actual assessed-premise definitions,
 consistency-check definitions, and reproduction block. Definition machine and compatibility
 signatures are cached per immutable definition. The warm default profile is 39.0 / 37.7 µs, so this
-milestone adds no evaluation-path regression. The dedicated performance review remains the release
-gate.
+milestone adds no evaluation-path regression. The dedicated performance review later verified the
+2x objective; its report is `research/benchmarks/2026-12-07-performance-review.md`.
 
 ### 14.3.5 Milestone 5 implementation notes
 
@@ -2394,8 +2394,10 @@ Completing every milestone and passing CI are necessary but not sufficient to pu
 publication, the maintainer performs hands-on acceptance testing of the completed 0.6 architecture:
 run the new CLI commands and documented examples, compose a profile, load a partial assessment
 document, replay an audit record, and read the updated documentation as a student would. Automated
-verification alone is not authorization to release 0.6.0. The recorded result of that acceptance
-pass accompanies the release decision.
+verification alone is not authorization to release 0.6.0. The maintainer reported that personal
+hands-on testing complete on 2026-12-08; a separate independent agent screening returned a
+conditional pass, and its correction verification is recorded in the release preparation. The
+maintainer retains final acceptance, tagging, and publication authorization.
 
 A **dedicated performance review** is also required before 0.6.0 acceptance and publication. The hands-on checklist is tracked at [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}); it is not a substitute for the performance review. It
 profiles cold runner construction, warm execution, consistency bookkeeping, validation, typed-view

@@ -32,7 +32,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
 | Tests and CI | pytest, generated-doc checks, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Published package | The released package is on [PyPI](https://pypi.org/project/objective-morality/) with an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0), verified provenance, and identical digests on TestPyPI and PyPI |
+| Published package | Objective Morality 0.6.0 is the current release; the immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Premise contracts and typed views | 18 versioned premise definitions, eight engine contracts, typed engine premise views, and profile composition |
 | Assessments and profile results | Assessment documents with exact, constrained, inapplicable, and absent premises; determined and undetermined decisions; readiness distinct from sufficiency |
@@ -44,7 +44,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 
 ## Next
 
-The current 0.6 development architecture implements the premise, assessment, selection, adapter,
+The 0.6.0 release implements the premise, assessment, selection, adapter,
 and replay layer. The next work is split deliberately: 0.7 research, 0.8 philosophical improvement,
 and later integration.
 

@@ -34,7 +34,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 打包 | `pip install -e .`、`morals` 控制台脚本以及 `dev` 附加项 |
 | 测试与 CI | pytest、生成文档检查以及 Python 3.11–3.15，并实验性地验证 3.16 |
 | 发布工程 | 变更日志、1.0 之前的版本策略、构建与验证工作流，以及维护者发布流程 |
-| 已发布的包 | 已发布的包在 [PyPI](https://pypi.org/project/objective-morality/) 上提供，并配有不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0)、经过验证的来源，以及 TestPyPI 和 PyPI 上完全相同的摘要 |
+| 已发布的包 | Objective Morality 0.6.0 是当前版本；不可变的 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) 仍可用，并保留经过验证的来源以及 TestPyPI 与 PyPI 上相同的摘要 |
 | 护栏与重放 | 授权策略、审计记录、引擎修订以及严格/语义重放 |
 | 前提契约与类型化视图 | 18 个带版本的前提定义、八个引擎契约、类型化前提视图与画像组合 |
 | 评估与 profile-result | 精确、受约束、不适用与缺失前提；确定/未确定判断；就绪与充分性分离 |
@@ -46,7 +46,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 
 ## 后续
 
-当前 0.6 开发架构已实现前提、评估、选择、适配器与重放层。后续工作分为 0.7 研究、0.8 哲学改进和更晚的集成。
+0.6.0 版本已实现前提、评估、选择、适配器与重放层。后续工作分为 0.7 研究、0.8 哲学改进和更晚的集成。
 
 ### 0.7 — 充分性、相关性与自适应获取
 
