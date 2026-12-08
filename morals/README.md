@@ -21,7 +21,8 @@ change between releases.
 |---|---|---|
 | `philosophy/` | Structured premises, verdict types, the eight engines, the runner | nothing outside itself |
 | `application/` | Provider policy: what to do with the verdicts, audit record, replay | `philosophy`, `adapters` |
-| `adapters/` | JSON serialization, the input JSON Schema and template, structured results, two-case comparison, sensitivity analysis, batch evaluation, and the engine revision | `philosophy` |
+| `adapters/` | JSON serialization, the input JSON Schema and template, structured results, two-case comparison, sensitivity analysis, batch evaluation, the engine revision, and the 0.7 real-engine analysis bridge | `philosophy`, `computation` |
+| `computation/` | Generic sufficiency computation: typed statuses, cumulative budgets, finite domains, and scans | standard library only |
 | `data/` | The bundled case files and the explicit public catalog | `philosophy` |
 | `cli/` | The one-shot CLI, the demonstration command, and their rendering | `application`, `adapters`, `data`, `philosophy` |
 
