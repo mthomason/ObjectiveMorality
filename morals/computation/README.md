@@ -1,0 +1,211 @@
+# `morals.computation` — generic sufficiency computation
+
+The standard-library-only core for the 0.7 sufficiency layer. It knows nothing
+about moral traditions, premise keys, engines, adapters, or the CLI. It operates on
+a **classifier** (a deterministic function over a finite set of leaves) and a
+**declared domain**, and it reports what an enumeration establishes.
+
+This package is introduced by milestone M1. Engine integration, relevance,
+explanations, acquisition, symbolic proofs, profile determination, the document,
+and the CLI belong to later milestones and are not here yet.
+
+## Reading order
+
+1. `types.py` — the enumerated statuses (`Determination`, `SufficiencyKind`, …).
+2. `budget.py` — immutable caps and the cumulative `BudgetLedger`.
+3. `values.py` — deep freezing and type-identity-preserving value keys.
+4. `validation.py` — the single domain/constraint validation authority.
+5. `domain.py` — `DeclaredDomain` and `Constraint`.
+6. `classifier.py` — `Verdict`, the `Classifier` protocol, and partial functions.
+7. `space.py` — `Scan` and exact finite enumeration.
+
+## Independence
+
+The modules import only the Python standard library and each other. The package
+must not import `morals.philosophy`, `morals.adapters`, `morals.application`, or
+`morals.cli`; a test enforces this. Engine-specific integration is placed in the
+adapter layer in a later milestone. The package root (`morals/__init__.py`) does
+not export this package in M1, so the evaluation hot path is unchanged.
+
+## What a scan reports
+
+`Scan.determination` is one of:
+
+- `UNCONDITIONAL` — exhaustive, at least one successful completion, no evaluation
+  failures, exactly one verdict. This is the only unqualified "determined".
+- `CONDITIONAL_ON_SUCCESS` — one verdict among successful completions, but some
+  admissible completions failed. Failures are reported separately.
+- `NOT_DETERMINED` — more than one verdict, or no successful completion.
+- `INCONSISTENT` — the declared domain has no completion.
+- `UNKNOWN` — the scan stopped at the evaluation cap.
+
+`sufficient_for(target)` defaults to the unconditional reading. It returns `None`
+only when the conclusion is genuinely unknown — the scan did not finish and has
+witnessed no verdict different from `target`. A singleton witnessed verdict under
+an incomplete scan is never sufficiency; and an incomplete scan that has already
+witnessed a verdict different from `target` returns `False`, because that is a
+known counterexample even though the complete verdict set remains unknown.
+
+An **invalid domain declaration** (an empty leaf domain, duplicate values, a
+malformed constraint) is rejected by validation. A constraint that is well formed
+but whose intersection with its domain admits no completion is represented as an
+`INCONSISTENT` scan (`Scan.inconsistent()`), whose `sufficiency` is `INCONSISTENT`
+for every target — never vacuous sufficiency. These are different from each other
+and from `NOT_DETERMINED`.
+
+## Value contract
+
+The computation value layer supports `bool`, `int`, `str`, `Enum` members
+(including `IntEnum`/`StrEnum` with class identity preserved), tuples/lists,
+frozensets/sets, and mappings, all deeply frozen. It accepts primitive scalars only
+at their exact types: a subclass of `int` or `str` is rejected, because subclasses
+may carry mutable state or override equality/hash. It rejects `float` (there is no
+float premise type, and `nan`, `inf`, and `-0.0` have no faithful semantics here),
+`bytes`, and any custom object, including frozen dataclasses. Hashability is not
+immutability, so there is no arbitrary-hashable fallback.
+
+`DeclaredDomain` and `Constraint` equality and hashing are type-identity-preserving:
+a domain whose values differ only by `True` versus `1`, or by enum class, compares
+unequal and hashes differently, so these records can be used for semantic
+comparison and caching without conflating distinct values.
+
+### Ownership and structural sharing
+
+A `MappingProxyType` is a read-only *view*, not an immutable snapshot. Every
+mapping — a `dict`, an `OrderedDict`, or a mapping proxy over a caller-owned
+dictionary — is copied into a private dictionary behind a fresh proxy. Mutating a
+source or a proxy's backing dictionary after construction cannot change a stored
+domain, a constraint, a scan witness, or a cached equality/hash signature.
+
+Structural sharing is kept where it is genuinely safe: scalars and enum members
+are shared, and enumeration builds each `n`-wide assignment from references to the
+already-frozen domain values rather than copying them.
+
+Supported values are finite, acyclic nestings at most `MAX_NESTING_DEPTH` (256)
+deep. A cycle or an over-deep nesting raises `UnsupportedValue` rather than
+recursing without bound or raising `RecursionError`.
+
+### Canonical identity and classifier assumptions
+
+`value_key` is computed over the frozen canonical value, so freezing is idempotent
+and `value_key(freeze_value(x)) == value_key(x)`. Equal keys imply equal canonical
+frozen values: exact primitive types and enum classes are preserved, tuple order
+and multiplicity are preserved, lists normalize to tuples, and mappings and sets
+are unordered.
+
+Equal keys make classifier inputs interchangeable only for a classifier that
+depends on the canonical frozen structure alone. A conforming classifier must:
+
+- read mappings and sets by key or membership, never by iteration order;
+- not distinguish a list from a tuple after freezing (both arrive as tuples);
+- not depend on object identity or on mutable state outside the assignment;
+- treat a failure as a failure, not as a verdict.
+
+An arbitrary Python function can still observe mapping insertion order or a
+pre-freeze container type; the package does not and cannot claim universal
+equivalence for such functions. The tests include both a conforming classifier
+whose result is invariant across equal-key mappings and a deliberately
+order-sensitive function that is not, documenting the boundary. Value keys are
+stable snapshots, so they are safe cache keys for conforming classifiers.
+
+## Complexity
+
+Let `n` be the number of leaves, `D = ∏|D_i|` the product size, `V` the number of
+distinct witnessed verdicts, `K` the number of failure kinds, `S` the total nested
+size of the declared values, and `C` the per-call cost of the classifier.
+
+- Construction (`DeclaredDomain.build`, `Constraint.build`) freezes each value in
+  one depth-first pass, charging one `validations` unit per node *immediately
+  before* that node is processed, so it stops at the cap instead of counting the
+  whole value first. The cached signature is then computed over the frozen value
+  in a second linear pass, `O(S)` total and not separately charged; it runs only
+  after construction succeeded, so it is bounded by the charged size.
+- Domain validation keys each frozen value once (`_key_of_frozen`, `O(nested size)`
+  per value, `O(S)` total), charging one unit per node as it goes, and builds a
+  duplicate-detection index. It never re-freezes or copies a mapping.
+- Constraint validation is `O(Σ_{constrained leaves} |D_i| + Σ allowed values)`
+  time for the per-leaf membership indexes and the allowed-value lookups, with
+  `O(max |D_i|)` transient memory for one index at a time. The index and the
+  allowed values use the same charged, non-copying key path.
+- Enumeration is `O(D · (n + C))` time: each completion builds an `n`-wide
+  read-only assignment by **structural sharing** (the already-frozen domain values
+  are referenced, not deep-copied) and calls the classifier once.
+- Record construction (`Scan`) freezes each distinct first-witness assignment
+  once, `O(V · nested witness size)`; this is result bookkeeping, not part of the
+  enumeration charge.
+- Retained auxiliary memory is `O(V · n + K + S)`: one `n`-wide first-witness
+  assignment per distinct verdict, the failure-category counts, and the
+  already-frozen domain values that the witnesses reference.
+
+There is no constant or verdict-only memory bound: stored witnesses, failure
+categories, the declared values themselves, and the classifier's own cost are all
+retained or paid. The `ResourceBudget` caps **operation counts**, not absolute
+memory bytes or wall-clock, which are measured separately by the benchmark harness.
+
+## Budgets
+
+`ResourceBudget` is immutable; `BudgetLedger` is the mutable per-operation account.
+Every sub-operation shares the ledger, so caps are cumulative. Charges are made
+before the work they pay for.
+
+| Pool | Kind | Cap in M1 |
+| --- | --- | --- |
+| `completions` | hard | 1,000,000 |
+| `evaluations` | soft | 10,000,000 |
+| `validations` | soft | 1,000,000 |
+| `states` | hard | 200,000 |
+| `scans` | soft | 20,000 |
+| `reasons` | soft | 10,000 |
+| `forks` | hard | 10,000 |
+| `profile_evaluations` | soft | 10,000,000 |
+
+These defaults are **provisional**. Final defaults are a benchmark-derived decision
+in M8. A hard cap raises `BudgetExhausted`; a soft cap raises the same exception
+with `hard=False`, and the caller returns an honest partial result. A cap of N
+permits exactly N units; the next charge raises. No work occurs after exhaustion.
+
+`validations` counts nested value **nodes**, not top-level values: freezing and
+keying charge one unit for each scalar, enum, container, mapping key, and mapping
+value they visit. A mapping with N entries therefore costs `1 + 2N` nodes. The
+counter stops a traversal at the boundary; it is not a memory-byte or wall-clock
+limit. It also cannot bound work that a caller-supplied custom `Mapping`, value
+validator, or classifier performs inside its own methods; the ledger bounds the
+computation layer's own traversal and evaluation steps.
+
+## Example fragment
+
+The following is a **fragment**, not a runnable documentation example. The complete,
+tested versions of the circuit, majority, and threshold examples live in
+`tests/computation/test_examples.py`.
+
+```python
+from morals.computation import (
+	Constraint,
+	DeclaredDomain,
+	Determination,
+	function_classifier,
+	scan,
+)
+
+circuit = function_classifier(
+	"a_or_b_and_c",
+	("a", "b", "c"),
+	lambda values: "1" if (values["a"] or (values["b"] and values["c"])) else "0",
+)
+domain = DeclaredDomain({"a": (False, True), "b": (False, True), "c": (False, True)})
+result = scan(circuit, Constraint({}), domain)
+assert result.determination is Determination.NOT_DETERMINED
+```
+
+## Later-milestone obligations
+
+These are binding on later milestones and are deliberately not implemented in M1:
+
+- `NO_JOINT_SUCCESS` requires a proof, not merely an unsuccessful bounded witness
+  search.
+- Symbolic sufficiency requires at least one satisfiable path.
+- An exact assessment of an otherwise infinite-domain premise is a singleton and
+  does not require a separate finite-domain declaration.
+- Streaming domain construction — a budgeted iterator that never materializes the
+  full declared domain — is M2 work. M1 `build` materializes the declared values
+  but stops its traversal at the validation boundary.
