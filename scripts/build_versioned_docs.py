@@ -439,9 +439,32 @@ def is_owned(path: Path) -> bool:
 
 
 def write_marker(path: Path) -> None:
-	"""Record that this builder owns path."""
+	"""Create this builder's ownership marker without overwriting anything.
+
+	An existing marker that names this exact directory is reused untouched. A
+	symlink, an unrelated file, a directory, or any other existing object at the
+	marker path is refused. A new marker is created exclusively, so a concurrent
+	creation cannot be overwritten either.
+	"""
 	marker = marker_path(path)
-	marker.write_text(str(path) + "\n", encoding="utf-8")
+	if marker.is_symlink():
+		raise SystemExit(f"Refusing to follow a symlinked ownership marker: {marker}")
+	if marker.exists():
+		if marker.is_file():
+			try:
+				recorded = marker.read_text(encoding="utf-8").strip()
+			except OSError:
+				recorded = ""
+			if recorded == str(path):
+				return
+		raise SystemExit(f"Refusing to overwrite an unrelated ownership marker: {marker}")
+	try:
+		with marker.open("x", encoding="utf-8") as handle:
+			handle.write(str(path) + "\n")
+	except FileExistsError as error:
+		raise SystemExit(
+			f"Refusing to overwrite an ownership marker created concurrently: {marker}"
+		) from error
 
 
 def _is_populated(path: Path) -> bool:

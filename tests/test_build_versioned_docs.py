@@ -299,6 +299,40 @@ def test_prepare_refuses_a_populated_foreign_staging_directory(tmp_path: Path) -
 	assert sentinel.read_text(encoding="utf-8") == "keep me"
 
 
+def test_write_marker_refuses_an_unrelated_file(tmp_path: Path) -> None:
+	work = tmp_path / "work"
+	work.mkdir()
+	marker = builder.marker_path(work)
+	marker.write_text("unrelated sentinel\n", encoding="utf-8")
+	with pytest.raises(SystemExit):
+		builder.write_marker(work)
+	assert marker.read_text(encoding="utf-8") == "unrelated sentinel\n"
+	assert work.is_dir()
+
+
+def test_write_marker_refuses_to_follow_a_symlink(tmp_path: Path) -> None:
+	work = tmp_path / "work"
+	work.mkdir()
+	target = tmp_path / "unrelated.txt"
+	target.write_text("sentinel\n", encoding="utf-8")
+	marker = builder.marker_path(work)
+	marker.symlink_to(target)
+	with pytest.raises(SystemExit):
+		builder.write_marker(work)
+	assert target.read_text(encoding="utf-8") == "sentinel\n"
+	assert marker.is_symlink()
+
+
+def test_write_marker_reuses_a_valid_marker_without_rewriting(tmp_path: Path) -> None:
+	work = tmp_path / "work"
+	work.mkdir()
+	marker = builder.marker_path(work)
+	marker.write_text(str(work) + "\n\n", encoding="utf-8")
+	before = marker.read_bytes()
+	builder.write_marker(work)
+	assert marker.read_bytes() == before
+
+
 def test_prepare_reuses_a_marked_work_directory(tmp_path: Path) -> None:
 	work = tmp_path / "work"
 	build_root = (builder.ROOT / "build").resolve()
