@@ -447,12 +447,18 @@ Do not advertise `pip install objective-morality` before this verification succe
 The documentation site is built from tags, not from duplicated trees. After the release tag
 exists, add it to the manifest:
 
-1. In `scripts/build_versioned_docs.py`, change the `latest` entry's `ref` and `label` to
-   the new tag (for example `v0.7.0`, `"0.7 · latest"`).
+1. In `scripts/build_versioned_docs.py`, change the `latest` entry's `ref`, `label`, and
+   `release` to the new tag (for example `v0.7.0`, `"0.7"`, `"0.7.0"`).
 2. Insert a new archived entry above the previous archive, for example
-   `Version(key="v0.7", label="0.7 · archived", path="/0.7", ref="v0.7.0", ...)` with the
-   same `exclude_extra` and `archived` settings as the existing archives.
-3. Open a maintenance pull request. When it merges, `pages.yml` rebuilds and deploys the
+   `Version(key="v0.7", label="0.7", path="/0.7", ref="v0.7.0", release="0.7.0",
+   archived=True, canonical_root=True, ...)`. The new archive is the duplicate of the new
+   stable root, so it starts with root-pointing canonical URLs.
+3. Change the **former** latest archive (for example `/0.6`) to `canonical_root=False`. It now
+   differs from the new stable root, so it keeps self-canonical URLs.
+4. Run `python3 -m scripts.check`; `canonical_policy_problems` rejects a manifest with no
+   single stable root, no single duplicate archive, or a duplicate archive that builds a
+   different ref.
+5. Open a maintenance pull request. When it merges, `pages.yml` rebuilds and deploys the
    root, `/dev/`, and every archived version.
 
 Do not commit a generated `_site` tree. The root and the newest numbered archive are
@@ -474,8 +480,21 @@ with `git archive`, overlays version-independent chrome, writes a per-version co
 
 The version selector is injected by `docs/_plugins/version_chrome.rb`. It preserves the
 current page and language when that page exists in the destination version, and otherwise
-falls back to the destination version's localized home page. `robots.txt` allows crawlers so
-they can read the `/dev/` `noindex,follow` directive; `/dev/` is omitted from `sitemap.xml`.
+falls back to the destination version's localized home page. Its interface strings, the
+archived and unreleased notices, and the latest-documentation link come from
+`docs/_data/ui.yml` in English, Simplified Chinese, and Spanish; the latest link keeps the
+reader's language.
+
+`scripts/check_site_links.py` resolves every HTML `href`, `src`, `srcset`, and web-manifest
+target and checks fragments. It also requires root-relative content links in `/dev/` and each
+archive to stay inside that version. Deliberate cross-version links are exempt: the version
+selector, the notice's latest-documentation link, and canonical/hreflang metadata for the
+duplicate archive. It does not follow CSS `url(...)`, JavaScript navigation, Open Graph image
+content, or external sites. Version prefixes come from the `VERSIONS` manifest, so a future
+version is checked automatically.
+
+`robots.txt` allows crawlers so they can read the `/dev/` `noindex,follow` directive;
+`/dev/` is omitted from `sitemap.xml`.
 
 ### Pages cutover (one-time, after this maintenance PR is reviewed and merged)
 
@@ -487,16 +506,29 @@ The live site currently deploys with GitHub's "Deploy from a branch" source (`ma
 2. Settings → Secrets and variables → Actions → Variables → set `PAGES_DEPLOY_ENABLED` to
    `true`.
 3. Settings → Pages → Build and deployment → Source → **GitHub Actions**.
-4. Run **Actions → Deploy documentation → Run workflow** on `main`.
-5. Verify the root, `/dev/`, `/0.5/`, and `/0.6/` in both themes, canonical and hreflang
-   tags, the version selector, and a representative deep link in each language.
+4. Keep the `github-pages` environment's deployment branch policy restricted to `main`. The
+   deploy job also requires `github.ref == 'refs/heads/main'`, so a manual dispatch from a
+   branch or tag cannot deploy.
+5. Run **Actions → Deploy documentation → Run workflow** on `main`.
+6. Verify the root, `/dev/`, `/0.5/`, and `/0.6/` in both themes, canonical and hreflang
+   tags, the version selector in all three languages, and a representative deep link in each
+   language.
 
 ### Rollback
 
-If the Actions deployment is wrong, set `PAGES_DEPLOY_ENABLED` back to `false` and switch
-Settings → Pages → Source back to **Deploy from a branch** (`main` / `docs`). That restores
-the previous single-version site without changing any tag or package. Then fix the workflow
-on a branch and repeat the cutover. Do not force-push `main` or move tags to recover.
+Disabling the variable stops **new** deployments; it does not cancel or undo one already
+running. To roll back:
+
+1. Set `PAGES_DEPLOY_ENABLED` back to `false`.
+2. In **Actions**, open any running **Deploy documentation** run and cancel it, or wait for it
+   to finish. The workflow's `cancel-in-progress: false` concurrency setting means a newer run
+   queues rather than cancelling the active one.
+3. Confirm the Pages settings show no deployment in progress.
+4. Switch Settings → Pages → Source back to **Deploy from a branch** (`main` / `docs`).
+5. Verify the branch-built single-version site.
+
+Then fix the workflow on a branch and repeat the cutover. Do not force-push `main` or move
+tags to recover.
 
 ### Deployment behavior and permissions
 
@@ -552,7 +584,8 @@ then an extended ~13-month hiatus ran to 2026-12-06.
 | Trigger | Build and check | Deploy |
 | --- | --- | --- |
 | Push to `main` touching docs/scripts/workflow | yes | yes |
-| Manual dispatch | yes | yes |
+| Manual dispatch from `main` | yes | yes |
+| Manual dispatch from any other branch or tag | yes | no (the job requires `github.ref == 'refs/heads/main'`) |
 | Any tag push | no | no |
 
 - Ordinary pull requests and branch pushes receive `contents: read` only. Fork pull requests

@@ -84,3 +84,41 @@ def test_manifest_targets_are_checked(tmp_path: Path) -> None:
 	problems = check_site_links(tmp_path)
 	assert len(problems) == 1
 	assert "broken manifest target: /0.6/assets/missing.svg" in problems[0]
+
+
+def test_content_links_must_stay_inside_a_version(tmp_path: Path) -> None:
+	_write(tmp_path / "0.6" / "index.html", '<a href="/guides/">root guide</a>')
+	_write(tmp_path / "guides" / "index.html", "<p>root guide</p>")
+	problems = check_site_links(tmp_path)
+	assert any("content link escapes /0.6: /guides/" in problem for problem in problems)
+
+
+def test_root_relative_assets_must_stay_inside_a_version(tmp_path: Path) -> None:
+	_write(tmp_path / "0.6" / "index.html", '<img src="/assets/logo.png" alt="logo">')
+	_write(tmp_path / "assets" / "logo.png", "png")
+	problems = check_site_links(tmp_path)
+	assert any("content link escapes /0.6: /assets/logo.png" in problem for problem in problems)
+
+
+def test_deliberate_cross_version_links_are_allowed(tmp_path: Path) -> None:
+	_write(
+		tmp_path / "0.6" / "index.html",
+		'<link rel="canonical" href="https://om.everydayapps.com/">'
+		'<link rel="alternate" hreflang="en" href="https://om.everydayapps.com/">'
+		'<div class="version-notice"><p>Archived <a href="/zh/">latest</a></p></div>'
+		'<div class="version-links"><a href="/0.5/">0.5</a></div>',
+	)
+	_write(tmp_path / "index.html", "<p>root</p>")
+	_write(tmp_path / "zh" / "index.html", "<p>zh</p>")
+	_write(tmp_path / "0.5" / "index.html", "<p>0.5</p>")
+	assert check_site_links(tmp_path) == []
+
+
+def test_a_synthetic_future_version_is_contained(tmp_path: Path) -> None:
+	_write(
+		tmp_path / "0.7" / "index.html",
+		'<nav class="site-nav"><a href="/0.6/">wrong version</a></nav>',
+	)
+	_write(tmp_path / "0.6" / "index.html", "<p>archive</p>")
+	problems = check_site_links(tmp_path, prefixes=("/0.7", "/0.6", "/0.5", "/dev"))
+	assert any("site navigation link escapes /0.7: /0.6/" in problem for problem in problems)

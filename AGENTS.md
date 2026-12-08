@@ -157,7 +157,7 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 - Every example runs in a temporary directory whose path contains a space.
 - `generate_docs --check` must pass; it is the guard against stale docs.
 - The Pages build runs `scripts/check_localized_site.py` after building, which checks the rendered HTML language, selected language, localized header, self-canonical URL, and reciprocal equivalent-language links for every translated page.
-- The versioned build runs `scripts/check_site_links.py` after assembling the site, which checks every internal link, image, stylesheet, manifest, example, and fragment across all versions.
+- The versioned build runs `scripts/check_site_links.py` after assembling the site, which checks every internal link, image, stylesheet, manifest, example, and fragment across all versions, and verifies that content links stay inside their version except for the selector, notice, and canonical/hreflang metadata.
 - Documentation versions: the root serves the latest stable release, `/dev/` serves unreleased development documentation, and each published release keeps a numbered archive. Versions are derived from Git tags by `scripts/build_versioned_docs.py`; never commit a built `_site` tree.
 - The pre-change verdict fixture is the regression gate.
 

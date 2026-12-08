@@ -45,7 +45,7 @@ def test_deployments_are_serialized_and_never_cancelled() -> None:
 
 def test_the_deploy_job_is_inert_until_the_cutover_variable_is_set() -> None:
 	job = _workflow()["jobs"]["deploy"]
-	assert job["if"] == "vars.PAGES_DEPLOY_ENABLED == 'true'"
+	assert job["if"] == ("vars.PAGES_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'")
 
 
 def test_the_deploy_job_has_only_the_pages_permissions() -> None:

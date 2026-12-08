@@ -7,9 +7,20 @@ This runs against the merged staging tree, so it sees the version selector,
 navigation, images, stylesheets, downloadable examples, manifests, feed, and
 representative deep links exactly as they will be deployed. Internal links are
 resolved to files; fragments are checked against the target page's ``id`` or
-``name`` attributes. Links inside a version's navigation, footer, and language
-menu must stay inside that version (the version selector and the status notice
-are the deliberate cross-version links).
+``name`` attributes.
+
+Version containment goes beyond broken links: every root-relative content link
+in an archived or development page must stay inside that version. Deliberate
+cross-version links are exempt: the version selector, the status notice's
+latest-documentation link, and the canonical/hreflang metadata for a duplicate
+archive. Version prefixes come from the authoritative manifest in
+``scripts/build_versioned_docs.py``, so a future version is picked up
+automatically.
+
+Limitations: HTML ``href``/``src``/``srcset`` only, plus web-manifest targets.
+CSS ``url(...)``, JavaScript navigation, Open Graph image content, and external
+sites are not followed. Query strings do not affect target existence, and
+fragments are checked only in HTML targets.
 """
 
 import argparse
@@ -17,17 +28,28 @@ import html
 import json
 import re
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Sequence
 from urllib.parse import unquote, urlsplit
+
+from scripts.build_versioned_docs import VERSIONS
 
 LINK_ATTRIBUTES = re.compile(r'(?:href|src)="([^"]*)"')
 SRCSET = re.compile(r'srcset="([^"]*)"')
 SITE_NAV = re.compile(r'<nav class="site-nav"[^>]*>(.*?)</nav>', re.DOTALL)
 FOOTER_NAV = re.compile(r'<nav class="footer-nav"[^>]*>(.*?)</nav>', re.DOTALL)
 LANGUAGE_LINKS = re.compile(r'<div class="lang-links">(.*?)</div>', re.DOTALL)
+VERSION_LINKS = re.compile(r'<div class="version-links">(.*?)</div>', re.DOTALL)
+VERSION_NOTICE = re.compile(r'<div class="version-notice">(.*?)</div>', re.DOTALL)
+CANONICAL = re.compile(r'<link rel="canonical" href="([^"]*)"')
+ALTERNATE = re.compile(r'<link rel="alternate"[^>]*href="([^"]*)"[^>]*>')
 HREF = re.compile(r'href="([^"]*)"')
-VERSION_DIRECTORIES = frozenset({"dev", "0.5", "0.6"})
 SITE_HOST = "om.everydayapps.com"
+
+
+def version_prefixes() -> tuple[str, ...]:
+	"""Return version URL prefixes from the authoritative manifest, longest first."""
+	paths = (version.path for version in VERSIONS if version.path)
+	return tuple(sorted(paths, key=len, reverse=True))
 
 
 def _is_external(url: str) -> bool:
@@ -90,17 +112,56 @@ def _fragment_exists(target: Path, fragment: str) -> bool:
 	return any(pattern in raw for pattern in patterns)
 
 
-def _version_prefix(page: Path, site: Path) -> str:
+def _version_prefix(page: Path, site: Path, prefixes: Sequence[str]) -> str:
 	"""Return the version prefix of a page, or "" for the stable root."""
-	parts = page.relative_to(site).parts
-	if parts and parts[0] in VERSION_DIRECTORIES:
-		return "/" + parts[0]
+	url = "/" + page.relative_to(site).as_posix()
+	for prefix in prefixes:
+		if url == prefix or url.startswith(prefix + "/"):
+			return prefix
 	return ""
 
 
-def _nav_problems(page: Path, site: Path, raw: str) -> list[str]:
+def _href_paths(block: str) -> set[str]:
+	"""Return internal paths named by hrefs in one HTML block."""
+	paths: set[str] = set()
+	for href in HREF.findall(block):
+		path = _internal_path(html.unescape(href))
+		if path is not None:
+			paths.add(path)
+	return paths
+
+
+def _allowed_cross_version_paths(raw: str) -> set[str]:
+	"""Paths a version page may deliberately link to outside its own version."""
+	allowed: set[str] = set()
+	for pattern in (VERSION_LINKS, VERSION_NOTICE):
+		match = pattern.search(raw)
+		if match is not None:
+			allowed.update(_href_paths(match.group(1)))
+	for href in CANONICAL.findall(raw):
+		path = _internal_path(html.unescape(href))
+		if path is not None:
+			allowed.add(path)
+	for href in ALTERNATE.findall(raw):
+		path = _internal_path(html.unescape(href))
+		if path is not None:
+			allowed.add(path)
+	return allowed
+
+
+def _structural_paths(raw: str) -> set[str]:
+	"""Paths already governed by the navigation and language checks."""
+	paths: set[str] = set()
+	for pattern in (SITE_NAV, FOOTER_NAV, LANGUAGE_LINKS):
+		match = pattern.search(raw)
+		if match is not None:
+			paths.update(_href_paths(match.group(1)))
+	return paths
+
+
+def _nav_problems(page: Path, site: Path, raw: str, prefixes: Sequence[str]) -> list[str]:
 	"""Require navigation, footer, and language links to stay in-version."""
-	prefix = _version_prefix(page, site)
+	prefix = _version_prefix(page, site, prefixes)
 	if not prefix:
 		return []
 	problems: list[str] = []
@@ -118,6 +179,25 @@ def _nav_problems(page: Path, site: Path, raw: str) -> list[str]:
 				continue
 			if not href.startswith(prefix + "/"):
 				problems.append(f"{page.relative_to(site)}: {label} link escapes {prefix}: {href}")
+	return problems
+
+
+def _cross_version_problems(page: Path, site: Path, raw: str, prefixes: Sequence[str]) -> list[str]:
+	"""Flag content links that leave a version without a deliberate reason."""
+	prefix = _version_prefix(page, site, prefixes)
+	if not prefix:
+		return []
+	allowed = _allowed_cross_version_paths(raw) | _structural_paths(raw)
+	problems: list[str] = []
+	for url in _links(raw):
+		path = _internal_path(url)
+		if path is None or not path.startswith("/"):
+			continue
+		if path == prefix or path.startswith(prefix + "/"):
+			continue
+		if path in allowed:
+			continue
+		problems.append(f"{page.relative_to(site)}: content link escapes {prefix}: {url}")
 	return problems
 
 
@@ -144,14 +224,16 @@ def _manifest_problems(manifest: Path, site: Path) -> list[str]:
 	return problems
 
 
-def check_site_links(site: Path) -> list[str]:
+def check_site_links(site: Path, prefixes: Optional[Sequence[str]] = None) -> list[str]:
 	"""Return every broken or out-of-version internal link."""
 	problems: list[str] = []
+	version_paths = version_prefixes() if prefixes is None else tuple(prefixes)
 	for manifest in sorted(site.rglob("site.webmanifest")):
 		problems.extend(_manifest_problems(manifest, site))
 	for page in sorted(site.rglob("*.html")):
 		raw = page.read_text(encoding="utf-8")
-		problems.extend(_nav_problems(page, site, raw))
+		problems.extend(_nav_problems(page, site, raw, version_paths))
+		problems.extend(_cross_version_problems(page, site, raw, version_paths))
 		for url in _links(raw):
 			parsed = urlsplit(url)
 			path = _internal_path(url)

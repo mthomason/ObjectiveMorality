@@ -252,6 +252,7 @@ def check_page(
 	canonical_baseurl: str,
 	expect_version_menu: bool,
 	expect_noindex: bool,
+	expect_no_analytics: bool,
 ) -> list[str]:
 	"""Return every rendered-page problem for one page."""
 	problems: list[str] = []
@@ -343,6 +344,16 @@ def check_page(
 	if expect_noindex:
 		robots = _first(r'<meta name="robots" content="([^"]*)"', raw) or ""
 		check("noindex" in robots and "follow" in robots, "missing noindex,follow robots meta")
+	if expect_no_analytics:
+		for marker in (
+			"googletagmanager",
+			"gtag(",
+			"G-3CN00BD8NY",
+			"analytics-consent",
+			"consent.js",
+			"data-cookie-settings",
+		):
+			check(marker not in raw, f"development page contains analytics marker {marker}")
 
 	check(
 		_first(r'<meta property="og:title" content="([^"]*)"', raw) == page.title,
@@ -421,6 +432,7 @@ def check_site(
 	canonical_baseurl: Optional[str] = None,
 	expect_version_menu: bool = False,
 	expect_noindex: bool = False,
+	expect_no_analytics: bool = False,
 ) -> list[str]:
 	"""Check every discovered public page and return all problems."""
 	ui = read_ui(docs)
@@ -441,6 +453,7 @@ def check_site(
 					canonical_prefix,
 					expect_version_menu,
 					expect_noindex,
+					expect_no_analytics,
 				)
 			)
 	return problems
@@ -509,6 +522,11 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 		action="store_true",
 		help="Require a noindex,follow robots meta tag",
 	)
+	parser.add_argument(
+		"--expect-no-analytics",
+		action="store_true",
+		help="Require that no analytics, consent, or cookie-settings markup is present",
+	)
 	parser.add_argument("--table", action="store_true", help="Print the student-guide table")
 	args = parser.parse_args(list(argv) if argv is not None else None)
 	site = Path(args.site)
@@ -523,6 +541,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 			args.canonical_baseurl,
 			args.expect_version_menu,
 			args.expect_noindex,
+			args.expect_no_analytics,
 		)
 	except ValueError as error:
 		print(error)

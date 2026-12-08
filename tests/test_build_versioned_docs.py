@@ -34,6 +34,19 @@ def test_development_build_is_noindex_and_analytics_free() -> None:
 	assert development.noindex is True
 	assert development.disable_analytics is True
 	assert development.path == "/dev"
+	text = builder.overlay_yaml(development, builder.VERSIONS)
+	assert "google_analytics: false" in text
+	assert 'google_analytics: ""' not in text
+
+
+def test_manifest_statuses_are_stable_localization_keys() -> None:
+	statuses = {version.path: version.status for version in builder.VERSIONS}
+	assert statuses == {
+		"": "latest",
+		"/dev": "unreleased",
+		"/0.6": "archived",
+		"/0.5": "archived",
+	}
 
 
 def test_archived_overlay_sets_baseurl_menu_and_exclusions() -> None:
@@ -41,10 +54,13 @@ def test_archived_overlay_sets_baseurl_menu_and_exclusions() -> None:
 	text = builder.overlay_yaml(version, builder.VERSIONS)
 	assert 'baseurl: "/0.6"' in text
 	assert 'canonical_version_path: "/0.6"' in text
+	assert 'version_status: "archived"' in text
+	assert 'version_release: "0.6.0"' in text
 	assert '  - "superpowers"' in text
 	assert '  - "404.html"' in text
 	assert "versions_menu:" in text
 	assert text.count("  - label:") == len(builder.VERSIONS)
+	assert text.count("    status:") == len(builder.VERSIONS)
 	assert text.count("    path:") == len(builder.VERSIONS)
 
 
@@ -132,3 +148,157 @@ def test_robots_allows_crawlers_and_points_at_the_sitemap(tmp_path: Path) -> Non
 	assert "Disallow" not in text
 	assert "Allow: /" in text
 	assert "Sitemap: https://example.test/sitemap.xml" in text
+
+
+def test_promoting_a_release_moves_the_former_archive_to_self_canonical() -> None:
+	promoted = (
+		builder.Version(key="latest", label="0.7", path="", ref="v0.7.0", release="0.7.0"),
+		builder.Version(key="dev", label="dev", path="/dev", ref="main", unreleased=True),
+		builder.Version(
+			key="v0.7",
+			label="0.7",
+			path="/0.7",
+			ref="v0.7.0",
+			release="0.7.0",
+			archived=True,
+			canonical_root=True,
+		),
+		builder.Version(
+			key="v0.6",
+			label="0.6",
+			path="/0.6",
+			ref="v0.6.0",
+			release="0.6.0",
+			archived=True,
+		),
+	)
+	assert builder.canonical_policy_problems(promoted) == []
+	broken = (
+		promoted[0],
+		promoted[1],
+		promoted[2],
+		builder.Version(
+			key="v0.6",
+			label="0.6",
+			path="/0.6",
+			ref="v0.6.0",
+			release="0.6.0",
+			archived=True,
+			canonical_root=True,
+		),
+	)
+	assert builder.canonical_policy_problems(broken)
+	assert builder.canonical_policy_problems(builder.VERSIONS) == []
+
+
+def test_sitemap_accommodates_a_synthetic_future_version(tmp_path: Path) -> None:
+	versions = (
+		builder.Version(key="latest", label="0.7", path="", ref="v0.7.0", release="0.7.0"),
+		builder.Version(
+			key="v0.7",
+			label="0.7",
+			path="/0.7",
+			ref="v0.7.0",
+			release="0.7.0",
+			archived=True,
+			canonical_root=True,
+		),
+		builder.Version(
+			key="v0.6",
+			label="0.6",
+			path="/0.6",
+			ref="v0.6.0",
+			release="0.6.0",
+			archived=True,
+		),
+	)
+	pages = {"": ["/"], "/0.7": ["/"], "/0.6": ["/"]}
+	builder.write_sitemap(tmp_path, "https://example.test", versions, pages)
+	text = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+	assert "https://example.test/" in text
+	assert "https://example.test/0.6/" in text
+	assert "https://example.test/0.7/" not in text
+
+
+def test_unsafe_output_directories_are_rejected_before_mutation(tmp_path: Path) -> None:
+	sentinel = tmp_path / "sentinel.txt"
+	sentinel.write_text("keep me", encoding="utf-8")
+	with pytest.raises(SystemExit):
+		builder.validate_output_directories(builder.ROOT, tmp_path, tmp_path / "work")
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+	with pytest.raises(SystemExit):
+		builder.validate_output_directories(builder.ROOT, tmp_path / "site", tmp_path)
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+	with pytest.raises(SystemExit):
+		builder.prepare_work_directory(tmp_path, (builder.ROOT / "build").resolve())
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+
+
+def test_repository_ancestors_source_and_home_are_rejected() -> None:
+	for unsafe in (
+		builder.ROOT,
+		builder.ROOT.parent,
+		builder.ROOT / "docs",
+		Path.home(),
+		Path("/"),
+	):
+		with pytest.raises(SystemExit):
+			builder.validate_output_directories(
+				builder.ROOT, unsafe, builder.ROOT / "build" / "version-work"
+			)
+
+
+def test_overlapping_output_directories_are_rejected() -> None:
+	safe_staging = builder.ROOT / "build" / "pages"
+	with pytest.raises(SystemExit):
+		builder.validate_output_directories(builder.ROOT, safe_staging, safe_staging / "nested")
+
+
+def test_a_symlink_into_a_source_tree_is_rejected(tmp_path: Path) -> None:
+	link = tmp_path / "link"
+	link.symlink_to(builder.ROOT / "docs")
+	with pytest.raises(SystemExit):
+		builder.validate_output_directories(
+			builder.ROOT, link, builder.ROOT / "build" / "version-work"
+		)
+
+
+def test_safe_temporary_directories_are_accepted(tmp_path: Path) -> None:
+	staging, work = builder.validate_output_directories(
+		builder.ROOT, tmp_path / "site", tmp_path / "work"
+	)
+	builder.prepare_work_directory(work, (builder.ROOT / "build").resolve())
+	builder.prepare_staging_directory(staging, (builder.ROOT / "build").resolve())
+	assert staging.is_dir()
+	assert (work / builder.BUILD_DIRECTORY_MARKER).is_file()
+
+
+def test_prepare_refuses_a_populated_foreign_work_directory(tmp_path: Path) -> None:
+	sentinel = tmp_path / "keep.txt"
+	sentinel.write_text("keep me", encoding="utf-8")
+	with pytest.raises(SystemExit):
+		builder.prepare_work_directory(tmp_path, (builder.ROOT / "build").resolve())
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+
+
+def test_prepare_refuses_a_populated_foreign_staging_directory(tmp_path: Path) -> None:
+	sentinel = tmp_path / "keep.txt"
+	sentinel.write_text("keep me", encoding="utf-8")
+	with pytest.raises(SystemExit):
+		builder.prepare_staging_directory(tmp_path, (builder.ROOT / "build").resolve())
+	assert sentinel.read_text(encoding="utf-8") == "keep me"
+
+
+def test_prepare_reuses_a_marked_work_directory(tmp_path: Path) -> None:
+	work = tmp_path / "work"
+	build_root = (builder.ROOT / "build").resolve()
+	builder.prepare_work_directory(work, build_root)
+	(work / "stale.txt").write_text("old", encoding="utf-8")
+	builder.prepare_work_directory(work, build_root)
+	assert not (work / "stale.txt").exists()
+	assert (work / builder.BUILD_DIRECTORY_MARKER).is_file()
+
+
+def test_dedicated_build_subdirectory_may_be_replaced() -> None:
+	build_root = (builder.ROOT / "build").resolve()
+	assert builder._replace_permitted(build_root / "pages", build_root, False) is True

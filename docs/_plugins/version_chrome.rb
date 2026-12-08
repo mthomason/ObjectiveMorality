@@ -4,10 +4,11 @@
 # policy for archived copies. The build orchestrator
 # (scripts/build_versioned_docs.py) sets these config keys per build:
 #
-#   versions_menu          array of {label, path} entries, newest first
+#   versions_menu          array of {label, status, path} entries, newest first
 #   version_path           this build's URL prefix ("" for the stable root)
-#   version_label          this build's selector label, e.g. "dev · unreleased"
-#   version_notice         status sentence shown above the page content
+#   version_label          this build's version identifier, e.g. "0.6"
+#   version_status         "latest", "unreleased", or "archived"
+#   version_release        the release number, e.g. "0.6.0"
 #   canonical_version_path when set, canonical links point at the stable root
 #                          copy of this page instead of this archived copy
 #
@@ -16,8 +17,10 @@
 # link never points at a page that the destination version does not have: it
 # falls back to that version's localized home page instead.
 #
-# The plugin is overlaid onto tagged documentation trees at build time, so
-# frozen release tags gain the same selector without being modified. It is a
+# Interface strings live in _data/ui.yml under each locale, so the selector,
+# notices, and latest-documentation link follow the reader's language. The
+# plugin is overlaid onto tagged documentation trees at build time, so frozen
+# release tags gain the same localized chrome without being modified. It is a
 # no-op unless versions_menu is present (plain `jekyll serve` is unchanged).
 
 require "cgi"
@@ -26,18 +29,51 @@ module ObjectiveMorality
   module VersionChrome
     module_function
 
+    FALLBACKS = {
+      "version_nav" => "Documentation version",
+      "version_status_latest" => "latest",
+      "version_status_unreleased" => "unreleased",
+      "version_status_archived" => "archived",
+      "version_latest_link" => "View the latest documentation",
+      "version_notice_unreleased" =>
+        "Unreleased development documentation; it may describe functionality not yet released.",
+      "version_notice_archived" => "Archived documentation for the %{version} release.",
+    }.freeze
+
     def escape(value)
       CGI.escapeHTML(value.to_s)
     end
 
+    # The reader's language, taken from the URL first so a stale front-matter
+    # value cannot turn a translated page back into English.
+    def page_lang(site, page_url)
+      return "zh-CN" if page_url.start_with?("/zh/")
+      return "es-419" if page_url.start_with?("/es/")
+
+      site.config["lang"] || "en-US"
+    end
+
     # The language home page for a page URL. English pages live at the root;
-    # translated pages keep their language prefix so switching versions also
-    # preserves the reader's language.
+    # translated pages keep their language prefix so switching versions or
+    # following the latest-documentation link preserves the reader's language.
     def language_home(page_url)
       return "/zh/" if page_url.start_with?("/zh/")
       return "/es/" if page_url.start_with?("/es/")
 
       "/"
+    end
+
+    def ui_string(site, lang, key)
+      data = site.data["version_ui"]
+      table = data.is_a?(Hash) ? data[lang] : nil
+      value = table.is_a?(Hash) ? table[key] : nil
+      value.nil? ? FALLBACKS.fetch(key, "") : value.to_s
+    end
+
+    def display(site, lang, entry)
+      status = entry["status"].to_s
+      word = ui_string(site, lang, "version_status_#{status}")
+      "#{entry["label"]} · #{word}"
     end
 
     def pages_for(site, version_path)
@@ -63,10 +99,11 @@ module ObjectiveMorality
     end
 
     def menu_html(site, page_url)
+      lang = page_lang(site, page_url)
       current_path = site.config["version_path"].to_s
       entries = site.config["versions_menu"]
       items = entries.map do |entry|
-        label = escape(entry["label"])
+        label = escape(display(site, lang, entry))
         path = entry["path"].to_s
         if path == current_path
           %(<span aria-current="page">#{label}</span>)
@@ -75,10 +112,15 @@ module ObjectiveMorality
           %(<a href="#{href}">#{label}</a>)
         end
       end
+      aria = escape(ui_string(site, lang, "version_nav"))
+      current = escape(display(site, lang, {
+        "label" => site.config["version_label"],
+        "status" => site.config["version_status"],
+      }))
       <<~HTML
-        <nav class="version-nav" aria-label="Documentation version">
+        <nav class="version-nav" aria-label="#{aria}">
           <details class="version-menu">
-            <summary><span class="version-current">#{escape(site.config["version_label"])}</span><span class="chevron" aria-hidden="true">&#9662;</span></summary>
+            <summary><span class="version-current">#{current}</span><span class="chevron" aria-hidden="true">&#9662;</span></summary>
             <div class="version-links">
               #{items.join("\n            ")}
             </div>
@@ -87,12 +129,19 @@ module ObjectiveMorality
       HTML
     end
 
-    def notice_html(site)
-      notice = site.config["version_notice"].to_s
-      return "" if notice.empty?
+    def notice_html(site, page_url)
+      status = site.config["version_status"].to_s
+      return "" if status.empty? || status == "latest"
 
+      lang = page_lang(site, page_url)
+      text = ui_string(site, lang, "version_notice_#{status}")
+      if status == "archived"
+        text = text.gsub("%{version}", site.config["version_release"].to_s)
+      end
+      link_label = escape(ui_string(site, lang, "version_latest_link"))
+      href = escape(language_home(page_url))
       <<~HTML
-        <div class="version-notice"><p>#{escape(notice)} <a href="/">View the latest documentation</a>.</p></div>
+        <div class="version-notice"><p>#{escape(text)} <a href="#{href}">#{link_label}</a></p></div>
       HTML
     end
 
@@ -161,7 +210,9 @@ Jekyll::Hooks.register :pages, :post_render do |page|
     end
   end
 
-  output = output.sub(/<main\b[^>]*>/) { |tag| tag + ObjectiveMorality::VersionChrome.notice_html(site) }
+  output = output.sub(/<main\b[^>]*>/) do |tag|
+    tag + ObjectiveMorality::VersionChrome.notice_html(site, page.url)
+  end
   output = output.sub('<nav class="lang-nav"') do |tag|
     ObjectiveMorality::VersionChrome.menu_html(site, page.url) + tag
   end

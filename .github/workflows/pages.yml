@@ -31,9 +31,9 @@ jobs:
   deploy:
     name: Build and deploy the versioned site
     # Inert until the maintainer deliberately cuts the live site over to
-    # GitHub Actions and sets this repository variable. This prevents red
-    # deployments while Pages still deploys from the main branch.
-    if: vars.PAGES_DEPLOY_ENABLED == 'true'
+    # GitHub Actions and sets this repository variable. The ref condition means
+    # a manual dispatch from any branch or tag cannot deploy; only main can.
+    if: vars.PAGES_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

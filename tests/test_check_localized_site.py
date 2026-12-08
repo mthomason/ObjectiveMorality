@@ -4,6 +4,9 @@
 """Unit checks for the rendered-site localization verifier."""
 
 from pathlib import Path
+from typing import Any, cast
+
+import yaml
 
 from scripts import check_localized_site as checker
 
@@ -26,6 +29,26 @@ def test_pages_are_discovered_from_front_matter() -> None:
 	assert sum(len(group) for group in groups.values()) >= 30
 	assert set(groups["/write-a-case/"]) == {"en-US", "zh-CN", "es-419"}
 	assert groups["/write-a-case/"]["zh-CN"].url == "/zh/write-a-case/"
+
+
+def test_version_selector_strings_exist_in_every_language() -> None:
+	path = ROOT / "docs" / "_data" / "version_ui.yml"
+	data = cast(
+		dict[str, dict[str, Any]],
+		yaml.safe_load(path.read_text(encoding="utf-8")),
+	)
+	keys = (
+		"version_nav",
+		"version_status_latest",
+		"version_status_unreleased",
+		"version_status_archived",
+		"version_latest_link",
+		"version_notice_unreleased",
+		"version_notice_archived",
+	)
+	for locale in checker.LANGUAGES:
+		for key in keys:
+			assert data[locale].get(key), f"{locale} is missing {key}"
 
 
 def test_expected_titles_include_the_localized_site_name_once() -> None:
@@ -59,6 +82,13 @@ def test_alternates_omit_missing_translations() -> None:
 		"en": "https://om.everydayapps.com/",
 		"x-default": "https://om.everydayapps.com/",
 	}
+
+
+def test_alternates_accept_a_future_version_baseurl() -> None:
+	page = checker.discover_pages()["/"]["en-US"]
+	alternates = checker.expected_alternates({"en-US": page}, "https://example.test", "/0.7")
+	assert alternates["en"] == "https://example.test/0.7/"
+	assert alternates["x-default"] == "https://example.test/0.7/"
 
 
 def test_markdown_cell_escapes_pipes() -> None:
