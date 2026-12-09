@@ -247,7 +247,8 @@ determined. A finite exhaustive scan with one verdict and no failures satisfies
 it. So does a complete symbolic proof that establishes one target over the
 applicable assessment and requested finite declaration with no narrowing claim
 constraint. A conditional scan, a failure, an unsupported engine, a
-counterexample, an incomplete proof, or a proof over a narrower claim does not
+counterexample, an incomplete proof, a proof over a narrower claim, or a
+complete proof that names a different target than the finite evidence does not
 satisfy it.
 
 The document is still written when strict determination is unmet. This flag is
