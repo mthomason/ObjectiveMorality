@@ -16,9 +16,13 @@ from morals import (
 	Assessment,
 	EngineContract,
 	EngineRegistration,
+	ImpactSubject,
 	PremiseBinding,
 	RawlsianEngine,
 	RawlsianMoralValue,
+	RelationshipImpact,
+	RelationshipType,
+	TimeHorizon,
 	ValueSet,
 	default_engine_registrations,
 )
@@ -32,10 +36,15 @@ from morals.adapters.explanations import (
 )
 from morals.computation import (
 	DomainStrategy,
+	FoilExclusionStatus,
+	FoilReachabilityStatus,
 	MinimalityStatus,
 	ReasonMode,
 	ReasonScope,
+	SufficiencyKind,
 	established_reasons,
+	foil_reasons,
+	point_reasons,
 )
 
 
@@ -352,6 +361,156 @@ def test_contractualist_established_reasons_match_the_research_fixture() -> None
 		(trust,),
 	}
 	assert all(reason.minimality is MinimalityStatus.PROVEN_MINIMAL for reason in report.reasons)
+
+
+def test_care_multivalued_foil_matches_the_research_fixture() -> None:
+	import itertools
+
+	impact_values = tuple(
+		tuple(combination)
+		for size in range(len(tuple(RelationshipImpact)) + 1)
+		for combination in itertools.combinations(tuple(RelationshipImpact), size)
+	)
+	relationship_values: list[tuple[RelationshipType, ...]] = [()]
+	relationship_values.extend((value,) for value in RelationshipType)
+	relationship_values.extend(
+		(first, second) for first in RelationshipType for second in RelationshipType
+	)
+	action = "action_description"
+	impact = "trust_impact.impact_type"
+	relationships = "trust_impact.relationships_affected"
+	individual = "consequences.individual_impact"
+	flourishing = "consequences.net_flourishing"
+	declaration = FiniteDomainDeclaration(
+		{
+			action: (
+				"a routine administrative filing",
+				"an action that shows care",
+			),
+			impact: impact_values,
+			relationships: tuple(relationship_values),
+			individual: ({}, {ImpactSubject.CHILD: 1}),
+			flourishing: (0, 1),
+		},
+		note="Care research domain",
+		engine_id="ethics_of_care",
+		order_sensitive=frozenset({relationships}),
+	)
+	case = AssessedCase.from_entries(
+		"care_multivalued_foil",
+		{
+			action: Assessment.exact("a routine administrative filing"),
+			impact: Assessment.exact((RelationshipImpact.NURTURES,)),
+			relationships: Assessment.exact((RelationshipType.PARENT_CHILD,)),
+			individual: Assessment.exact({}),
+			flourishing: Assessment.exact(0),
+		},
+	)
+	analysis = _analysis("ethics_of_care", case, declaration)
+	assert analysis.classifier is not None
+	assert analysis.validator is not None
+	resolution = resolve_background_domain(analysis, case, declaration=declaration)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.domain is not None
+	assert resolution.case_point is not None
+	assert resolution.restricted_leaves == frozenset()
+	assert resolution.analysis_completions == 175_616
+	report = foil_reasons(
+		analysis.classifier,
+		{leaf: resolution.case_point[leaf] for leaf in resolution.case_point},
+		"NEUTRAL",
+		resolution.domain,
+		target="CARING",
+		validator=analysis.validator,
+		ledger=resolution._ledger,
+		restricted_leaves=resolution.restricted_leaves,
+	)
+	assert report.foil_reachability is FoilReachabilityStatus.REACHABLE
+	assert report.complete is True
+	assert report.exhausted is False
+	assert len(report.reasons) == 1
+	reason = report.reasons[0]
+	assert reason.constraint.allowed == {
+		impact: ((RelationshipImpact.NURTURES,),),
+		relationships: ((RelationshipType.PARENT_CHILD,),),
+	}
+	assert reason.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_UNCONDITIONALLY
+	# For a three-valued verdict this is a "not NEUTRAL" cube. Target
+	# sufficiency is a separate field, not implied by foil exclusion.
+	assert reason.target_sufficiency is not None
+
+
+def test_utilitarian_truncation_reasons_match_the_research_fixture() -> None:
+	utility = "consequences.net_utility"
+	horizon = "consequences.time_horizon"
+	flourishing = "consequences.net_flourishing"
+	declaration = FiniteDomainDeclaration(
+		{
+			utility: tuple(range(-6, 7)),
+			flourishing: tuple(range(-3, 4)),
+		},
+		note="Utilitarian truncation band around zero",
+		engine_id="utilitarian",
+	)
+	fixtures = [
+		(
+			-6,
+			TimeHorizon.SHORT,
+			-3,
+			"IMPERMISSIBLE",
+			{utility: (-6,)},
+		),
+		(
+			-1,
+			TimeHorizon.MEDIUM,
+			0,
+			"NEUTRAL",
+			{utility: (-1,), horizon: (TimeHorizon.MEDIUM,), flourishing: (0,)},
+		),
+		(
+			-1,
+			TimeHorizon.MEDIUM,
+			1,
+			"PERMISSIBLE",
+			{utility: (-1,), horizon: (TimeHorizon.MEDIUM,), flourishing: (1,)},
+		),
+	]
+	for index, (utility_value, horizon_value, flourishing_value, target, expected) in enumerate(
+		fixtures
+	):
+		case = AssessedCase.from_entries(
+			f"utilitarian_{index}",
+			{
+				utility: Assessment.exact(utility_value),
+				horizon: Assessment.exact(horizon_value),
+				flourishing: Assessment.exact(flourishing_value),
+			},
+		)
+		analysis = _analysis("utilitarian", case, declaration)
+		assert analysis.classifier is not None
+		assert analysis.validator is not None
+		resolution = resolve_background_domain(analysis, case, declaration=declaration)
+		assert resolution.status is BackgroundStatus.SUPPORTED
+		assert resolution.domain is not None
+		assert resolution.case_point is not None
+		assert resolution.restricted_leaves == frozenset()
+		report = point_reasons(
+			analysis.classifier,
+			{leaf: resolution.case_point[leaf] for leaf in resolution.case_point},
+			resolution.domain,
+			mode=ReasonMode.GREEDY,
+			validator=analysis.validator,
+			ledger=resolution._ledger,
+		)
+		assert report.exhausted is False
+		assert len(report.reasons) == 1
+		reason = report.reasons[0]
+		assert reason.target == target
+		assert reason.constraint.allowed == expected
+		assert reason.sufficiency is SufficiencyKind.UNCONDITIONAL
+		# The research prototype reported these as minimality-unknown; the
+		# production anchored one-pass proves immediate-subcube minimality.
+		assert reason.minimality is MinimalityStatus.PROVEN_MINIMAL
 
 
 def test_care_assessment_reasons_are_labelled_established_and_hypothetical() -> None:

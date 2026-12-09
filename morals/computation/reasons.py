@@ -694,7 +694,13 @@ def _minimality(
 	target: str,
 	semantics: SuccessSemantics,
 	restricted: FrozenSet[str],
-) -> MinimalityStatus:
+) -> Tuple[MinimalityStatus, Optional[Tuple[Constraint, Scan]]]:
+	"""Check immediate weakenings and retain the first sufficient witness.
+
+	The witness is a strictly smaller constraint whose scan already proved
+	sufficiency. Callers may preserve it if later work exhausts before the
+	ordinary enumeration reaches it; it is never a minimality claim.
+	"""
 	unknown = False
 	for leaf in constraint.allowed:
 		if leaf in restricted:
@@ -719,13 +725,14 @@ def _minimality(
 			break
 		kind = engine.kind(scan, target, semantics)
 		if _accepted(kind, semantics):
-			return MinimalityStatus.NOT_MINIMAL
+			return (MinimalityStatus.NOT_MINIMAL, (trial, scan))
 		if kind is SufficiencyKind.UNKNOWN:
 			unknown = True
 		if engine.ledger.terminated:
 			unknown = True
 			break
-	return MinimalityStatus.MINIMALITY_UNKNOWN if unknown else MinimalityStatus.PROVEN_MINIMAL
+	status = MinimalityStatus.MINIMALITY_UNKNOWN if unknown else MinimalityStatus.PROVEN_MINIMAL
+	return (status, None)
 
 
 def _foil_minimality(
@@ -885,6 +892,7 @@ def _enumerate_restrictions(
 	exhausted = False
 	exhausted_reason: Optional[str] = None
 	used_reserved = False
+	known_sufficient: Optional[Tuple[Constraint, Scan]] = None
 
 	def key(
 		literals: Sequence[Tuple[str, Tuple[object, ...]]],
@@ -894,7 +902,8 @@ def _enumerate_restrictions(
 		)
 
 	def visit(literals: Sequence[Tuple[str, Tuple[object, ...]]]) -> Tuple[bool, bool]:
-		nonlocal unknown_subsets, complete, exhausted, exhausted_reason, used_reserved
+		nonlocal unknown_subsets, complete, exhausted
+		nonlocal exhausted_reason, used_reserved, known_sufficient
 		try:
 			engine.visit_candidate()
 		except BudgetExhausted as error:
@@ -927,7 +936,12 @@ def _enumerate_restrictions(
 		if not _accepted(kind, semantics):
 			return (False, False)
 		blocking.append(candidate_key)
-		minimality = _minimality(engine, constraint, target, semantics, restricted)
+		minimality, witness = _minimality(engine, constraint, target, semantics, restricted)
+		if witness is not None:
+			if known_sufficient is None:
+				known_sufficient = witness
+			elif len(witness[0].allowed) < len(known_sufficient[0].allowed):
+				known_sufficient = witness
 		if minimality is MinimalityStatus.NOT_MINIMAL:
 			return (True, False)
 		if engine.ledger.terminated and minimality is MinimalityStatus.MINIMALITY_UNKNOWN:
@@ -968,15 +982,24 @@ def _enumerate_restrictions(
 	# The root with mandatory-only is a candidate; optional literals are added below.
 	rec(0, root)
 
-	if not reasons and reserved and anchor_scan is not None and anchor_constraint is not None:
-		# Preserve the accounted anchor if the DFS stopped before reporting it.
-		anchor_kind = engine.kind(anchor_scan, target, semantics)
-		if _accepted(anchor_kind, semantics):
+	if not reasons and reserved:
+		# Preserve the strongest accounted evidence if the DFS stopped before
+		# reporting it. A sufficient proper subset discovered by a minimality
+		# check is stronger than the original anchor and is never known-minimal.
+		fallback: Optional[Tuple[Constraint, Scan]] = None
+		if known_sufficient is not None:
+			fallback = known_sufficient
+		elif anchor_scan is not None and anchor_constraint is not None:
+			anchor_kind = engine.kind(anchor_scan, target, semantics)
+			if _accepted(anchor_kind, semantics):
+				fallback = (anchor_constraint, anchor_scan)
+		if fallback is not None:
+			fallback_constraint, fallback_scan = fallback
 			reasons.append(
 				_make_reason(
 					engine,
-					anchor_constraint,
-					anchor_scan,
+					fallback_constraint,
+					fallback_scan,
 					target,
 					establishment,
 					scope,
@@ -995,12 +1018,19 @@ def _enumerate_restrictions(
 		target=target,
 		mode=ReasonMode.EXHAUSTIVE,
 		reasons=reasons,
-		complete=complete,
+		# A restricted leaf makes removal/necessity unanalysable, so the report
+		# cannot claim completeness for the intended reason family even when the
+		# mandatory restricted fragment was fully traversed.
+		complete=complete and not restricted,
 		unknown_subsets=unknown_subsets,
 		start=start,
 		exhausted=exhausted,
 		exhausted_reason=exhausted_reason,
-		note="bounded inclusion-minimal reasons",
+		note=(
+			"bounded inclusion-minimal reasons; restricted leaves make the family incomplete"
+			if restricted
+			else "bounded inclusion-minimal reasons"
+		),
 	)
 	return result, used_reserved
 
@@ -1593,7 +1623,9 @@ def compatible_completions(
 		if not _accepted(kind, success_semantics):
 			return (False, False)
 		blocking.append(candidate_key)
-		minimality = _minimality(engine, constraint, target, success_semantics, restricted_leaves)
+		minimality, _ = _minimality(
+			engine, constraint, target, success_semantics, restricted_leaves
+		)
 		if minimality is MinimalityStatus.NOT_MINIMAL:
 			return (True, False)
 		hypothetical = tuple(leaf for leaf in constraint.allowed if len(supplied.allowed[leaf]) > 1)
@@ -1657,12 +1689,18 @@ def compatible_completions(
 		target=target,
 		mode=ReasonMode.EXHAUSTIVE,
 		reasons=reasons,
-		complete=complete,
+		# The analysable fragment can be complete while the intended family is
+		# not: restricted leaves make some removals unanalysable.
+		complete=complete and not restricted_leaves,
 		unknown_subsets=unknown_subsets,
 		start=start,
 		exhausted=exhausted,
 		exhausted_reason=exhausted_reason,
-		note="bounded compatible point cubes; necessary/minimum not claimed",
+		note=(
+			"bounded compatible point cubes; restricted leaves make the family incomplete"
+			if restricted_leaves
+			else "bounded compatible point cubes; necessary/minimum not claimed"
+		),
 	)
 	return result
 
@@ -1757,14 +1795,24 @@ def foil_reasons(
 		if _hard_stop(engine, error):
 			raise
 		reach_scan = None
-	if reach_scan is None or engine.ledger.terminated:
-		reachability = FoilReachabilityStatus.UNKNOWN
-	elif foil in reach_scan.witnessed:
+	if reach_scan is not None and foil in reach_scan.witnessed:
+		# A witnessed foil is established even when the scan stopped early.
 		reachability = FoilReachabilityStatus.REACHABLE
+	elif reach_scan is None or engine.ledger.terminated:
+		reachability = FoilReachabilityStatus.UNKNOWN
 	elif reach_scan.complete and not restricted_leaves:
 		raise UnreachableFoil("the foil is unreachable over the fully resolved background")
 	else:
 		reachability = FoilReachabilityStatus.UNKNOWN
+	if engine.ledger.terminated:
+		return _foil_unknown_report(
+			engine,
+			foil,
+			target,
+			start,
+			reachability,
+			"the reachability examination was interrupted; no further analysis is attempted",
+		)
 	if reachability is FoilReachabilityStatus.UNKNOWN:
 		return _foil_unknown_report(
 			engine,
@@ -1889,6 +1937,7 @@ def foil_reasons(
 	complete = (
 		complete
 		and not exhausted
+		and not restricted_leaves
 		and all(
 			reason.minimality is MinimalityStatus.PROVEN_MINIMAL for reason in reasons + vacuous
 		)
@@ -1909,7 +1958,12 @@ def foil_reasons(
 		budget_usage=engine.ledger.usage(),
 		exhausted=exhausted,
 		exhausted_reason=exhausted_reason,
-		note="inclusion-minimal point cubes excluding the declared foil",
+		note=(
+			"inclusion-minimal point cubes excluding the declared foil; "
+			"restricted leaves limit the claim"
+			if restricted_leaves
+			else "inclusion-minimal point cubes excluding the declared foil"
+		),
 	)
 
 

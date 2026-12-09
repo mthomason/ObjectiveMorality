@@ -15,6 +15,7 @@ from morals.computation import (
 	BudgetLedger,
 	BudgetPool,
 	BudgetUsage,
+	Classifier,
 	Constraint,
 	DeclaredDomain,
 	FoilExclusionStatus,
@@ -28,6 +29,7 @@ from morals.computation import (
 	ResourceBudget,
 	SuccessSemantics,
 	SufficiencyKind,
+	Verdict,
 	compatible_completions,
 	constant_classifier,
 	established_reasons,
@@ -913,6 +915,169 @@ def test_disconnected_success_has_conditional_leaf_reasons_but_no_empty_reason()
 	assert allowed == {("a",), ("b",)}
 	assert report.necessary_leaves == ()
 	assert all(reason.sufficiency is SufficiencyKind.CONDITIONAL_ONLY for reason in report.reasons)
+
+
+def test_interrupted_reachability_preserves_a_witnessed_foil() -> None:
+	def foil_first(values: Mapping[str, object]) -> str:
+		return "FOIL" if values["a"] else "GOOD"
+
+	classifier = function_classifier("foil_first", ("a", "b"), foil_first)
+	domain = _domain(a=(False, True), b=(False, True))
+	# The case point costs one evaluation; the reachability scan then witnesses
+	# FOIL at its third evaluation and stops before the fourth.
+	report = foil_reasons(
+		classifier,
+		_case(a=False, b=False),
+		"FOIL",
+		domain,
+		budget=ResourceBudget(max_evaluations=4),
+	)
+	assert report.foil_reachability is FoilReachabilityStatus.REACHABLE
+	assert report.reasons == ()
+	assert report.vacuous_reasons == ()
+	assert report.complete is False
+	assert report.exhausted is True
+	assert report.exhausted_reason == "evaluations"
+	assert report.candidate_visits == 2  # case anchor plus reachability scan
+	assert report.scans == 2
+
+
+def test_candidate_exhaustion_preserves_a_smaller_sufficient_witness() -> None:
+	def second_only(values: Mapping[str, object]) -> str:
+		return "1" if values["b"] else "0"
+
+	classifier = function_classifier("second_only", ("a", "b"), second_only)
+	domain = _domain(a=(False, True), b=(False, True))
+	# The full {a,b} anchor is examined first; its minimality check finds {b}
+	# sufficient. The candidate cap then stops before the ordinary {b} visit.
+	report = point_reasons(
+		classifier,
+		_case(a=True, b=True),
+		domain,
+		mode=ReasonMode.EXHAUSTIVE,
+		budget=ResourceBudget(max_candidates=5),
+	)
+	assert report.exhausted is True
+	assert report.exhausted_reason == "candidates"
+	assert report.complete is False
+	assert len(report.reasons) == 1
+	assert report.reasons[0].constraint.allowed == {"b": (True,)}
+	assert report.reasons[0].minimality is MinimalityStatus.MINIMALITY_UNKNOWN
+
+
+def test_restricted_compatible_fragment_is_not_family_complete() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(True,), b=(False, True))
+	supplied = Constraint({"a": (True,), "b": (False, True)})
+	report = compatible_completions(
+		classifier,
+		supplied,
+		domain,
+		"V",
+		mode=ReasonMode.EXHAUSTIVE,
+		restricted_leaves=frozenset({"a"}),
+	)
+	assert report.reasons == ()
+	assert report.exhausted is False
+	assert report.complete is False
+	assert report.necessary_leaves is None
+	assert report.minimum_cardinality is None
+
+
+def _truth_table_oracle(
+	classifier: Classifier,
+	domain: DeclaredDomain,
+	case: Mapping[str, object],
+	target: str,
+	semantics: SuccessSemantics,
+) -> set[frozenset[tuple[str, object]]]:
+	"""Independent oracle over direct classifier rows, not ``scan`` results."""
+	import itertools
+
+	leaves = classifier.leaves
+	rows: list[tuple[Mapping[str, object], Verdict]] = []
+	for combination in itertools.product(*(domain.values[leaf] for leaf in leaves)):
+		assignment = dict(zip(leaves, combination))
+		rows.append((assignment, classifier.evaluate(assignment)))
+
+	def accepted(cube: Mapping[str, tuple[object, ...]]) -> bool:
+		matched = [
+			result
+			for assignment, result in rows
+			if all(assignment[leaf] in values for leaf, values in cube.items())
+		]
+		successes = [result.value for result in matched if result.ok]
+		failures = [result for result in matched if not result.ok]
+		if not successes:
+			return False
+		if any(value != target for value in successes):
+			return False
+		if semantics is SuccessSemantics.UNCONDITIONAL and failures:
+			return False
+		return True
+
+	minimal: list[dict[str, tuple[object, ...]]] = []
+	for size in range(0, len(leaves) + 1):
+		for subset in itertools.combinations(leaves, size):
+			cube: dict[str, Tuple[object, ...]] = {leaf: (case[leaf],) for leaf in subset}
+			if not accepted(cube):
+				continue
+			keys = set(cube)
+			if any(set(existing) < keys for existing in minimal):
+				continue
+			minimal = [existing for existing in minimal if not keys < set(existing)]
+			minimal.append(cube)
+	return {frozenset((leaf, values[0]) for leaf, values in cube.items()) for cube in minimal}
+
+
+def test_greedy_and_exhaustive_match_an_independent_truth_table_oracle() -> None:
+	def partial(values: Mapping[str, object]) -> str:
+		if not values["a"]:
+			return "W"
+		if not values["b"]:
+			raise OverflowError("fail")
+		return "V"
+
+	classifier = function_classifier("partial", ("a", "b"), partial)
+	domain = _domain(a=(False, True), b=(False, True))
+	case = _case(a=True, b=True)
+	for semantics, expected in (
+		(SuccessSemantics.UNCONDITIONAL, {frozenset({("a", True), ("b", True)})}),
+		(
+			SuccessSemantics.CONDITIONAL_ON_SUCCESS,
+			{frozenset({("a", True)})},
+		),
+	):
+		oracle = _truth_table_oracle(classifier, domain, case, "V", semantics)
+		assert oracle == expected
+		exhaustive = point_reasons(
+			classifier,
+			case,
+			domain,
+			mode=ReasonMode.EXHAUSTIVE,
+			success_semantics=semantics,
+		)
+		produced = {
+			frozenset(
+				(leaf, reason.constraint.allowed[leaf][0]) for leaf in reason.constraint.allowed
+			)
+			for reason in exhaustive.reasons
+		}
+		assert exhaustive.complete is True
+		assert produced == oracle
+		greedy = point_reasons(
+			classifier,
+			case,
+			domain,
+			mode=ReasonMode.GREEDY,
+			success_semantics=semantics,
+		)
+		assert len(greedy.reasons) == 1
+		greedy_cube = frozenset(
+			(leaf, greedy.reasons[0].constraint.allowed[leaf][0])
+			for leaf in greedy.reasons[0].constraint.allowed
+		)
+		assert greedy_cube in oracle
 
 
 def test_zero_reason_budget_yields_no_reportable_reason() -> None:

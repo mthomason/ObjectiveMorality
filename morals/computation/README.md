@@ -158,12 +158,14 @@ assumptions stated in the reason records and the implementation docs.
 Foil-excluding cubes are separate from sufficient reasons. `FOIL_EXCLUDED_UNCONDITIONALLY`
 requires no failures; `FOIL_EXCLUDED_CONDITIONALLY` allows failures but no successful foil;
 `FOIL_EXCLUDED_VACUOUSLY` is all-failure. Multi-valued foil exclusion proves only "not foil".
-Foil reachability over a restricted background is `UNKNOWN`, never global unreachability, and an
-interrupted reachability examination is unknown. M4 enumerates CASE cubes that all contain the
-successful case point, so a vacuous CASE cube is mathematically unreachable; the status remains
-for a future assessment-scope foil object that is not anchored at a success. A zero-budget
-examination of the case point is reported as an unknown/interrupted examination, never as "the
-case has no verdict".
+Foil reachability over a restricted background is `UNKNOWN`, never global unreachability. An
+interrupted reachability examination is `UNKNOWN` unless that same partial scan already
+witnessed the foil: a witnessed foil is `REACHABLE` even though the remainder of the scan is
+unknown, and no further analysis is attempted on the terminated ledger. M4 enumerates CASE
+cubes that all contain the successful case point, so a vacuous CASE cube is mathematically
+unreachable; the status remains for a future assessment-scope foil object that is not anchored
+at a success. A zero-budget examination of the case point is reported as an
+unknown/interrupted examination, never as "the case has no verdict".
 
 Permissive single-leaf sets are exact only when every value slice is exhaustive. The unconditional
 maximum is the union of individually unconditional values. The conditional-on-success maximum is
@@ -178,8 +180,12 @@ actual evidence scan; `candidates` per candidate visit (including pruned/cache/u
 visits); `reasons` per reportable reason slot; `evaluations` per classifier call. Structural DFS
 fixes restricted leaves and prunes supersets of sufficient reasons, so exponential traversal is
 bounded even when scans/cache would otherwise hide it. A reason slot is reserved before
-drop/minimality work that can exhaust the ledger; a terminal budget emits the already-accounted
-anchor (or a smaller known sufficient reason) with `MINIMALITY_UNKNOWN` and no new charge.
+drop/minimality work that can exhaust the ledger; a terminal budget emits the strongest
+already-accounted sufficient evidence with `MINIMALITY_UNKNOWN` and no new charge. If a
+minimality check has already proved a proper subset sufficient, that smaller witness is emitted
+instead of the non-minimal anchor. A background with any restricted leaf reports
+`complete=False` even when the mandatory restricted fragment was fully traversed, because
+removal and necessity for that leaf remain unanalysable.
 Cached evidence includes retained witness assignments for compatible completion; each cache miss
 corresponds to exactly one actual scan (`cache_misses == scans`), while a cache hit costs no scan
 but still consumes the candidate visit that reached it. Before a candidate is scanned, the
