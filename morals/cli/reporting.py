@@ -15,6 +15,7 @@ from io import StringIO
 from typing import Any, Optional, Sequence
 
 from ..adapters.results import build_profile_result_document, build_result_document
+from ..adapters.sufficiency import EngineSufficiency, SufficiencyAnalysis
 from ..application.guardrail import ReplayReport
 from ..data.cases import load_bundled_case
 from ..data.catalog import PUBLIC_CASES
@@ -1255,10 +1256,699 @@ def render_replay(report: ReplayReport, output_format: str) -> str:
 	return "\n".join(lines) + "\n"
 
 
+_ANALYSIS_FINITE_CAVEAT = (
+	"Finite determinations are exact only over the declared finite domain actually examined."
+)
+_ANALYSIS_PROFILE_CAVEAT = (
+	"A selected-profile result is not a consensus, average, ranking, or aggregate verdict."
+)
+_ANALYSIS_BUDGET_CAVEAT = "Budget counts are operation counts, not time or memory guarantees."
+_ANALYSIS_PROBABILITY_CAVEAT = (
+	"Probability one under a supplied model is distinct from unconditional determination "
+	"over admissible completions."
+)
+_ANALYSIS_NOT_VERDICT_CAVEAT = (
+	"UNSUPPORTED, INCOMPLETE, UNKNOWN, and evaluation FAILURE are not verdicts."
+)
+_ANALYSIS_SYMBOLIC_SCOPE = (
+	"Symbolic claims apply only to the audited fragment and effective domain shown."
+)
+
+
+def _display_value(value: Any) -> str:
+	"""Render one already-serialized JSON value compactly and deterministically."""
+	if value is None:
+		return "none"
+	if isinstance(value, bool):
+		return "true" if value else "false"
+	if isinstance(value, dict):
+		if set(value) == {"numerator", "denominator"}:
+			return f"{value['numerator']}/{value['denominator']}"
+		return json.dumps(value, sort_keys=True, ensure_ascii=False)
+	if isinstance(value, list):
+		return json.dumps(value, sort_keys=True, ensure_ascii=False)
+	return str(value)
+
+
+def _display_counts(counts: Any) -> str:
+	"""Render a name-to-count mapping in sorted order."""
+	if not isinstance(counts, dict) or not counts:
+		return "none"
+	return ", ".join(f"{name}={counts[name]}" for name in sorted(counts))
+
+
+def _display_names(values: Any) -> str:
+	if not isinstance(values, list) or not values:
+		return "none"
+	return ", ".join(str(value) for value in values)
+
+
+def _verdict_gloss(record: Optional[EngineSufficiency], name: str) -> str:
+	"""Render a verdict name with its core value and existing fixed gloss."""
+	if record is None:
+		return name
+	verdict_type = record.finite_analysis.contract.verdict_type
+	member = verdict_type.__members__.get(name)
+	if member is None:
+		return f"{name} (not a member of {verdict_type.__name__})"
+	return f"{name} ({member.to_core().name}) — {member.moral_quality()}"
+
+
+def _finite_section_lines(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> list[str]:
+	contract = record.finite_analysis.contract
+	lines = [f"Status: {engine_document['status']}"]
+	reads = ", ".join(binding.definition.key for binding in contract.bindings)
+	lines.append(f"Declared reads: {reads or 'none'}")
+	if engine_document["status"] != "supported":
+		lines.append(f"Reason: {engine_document['reason']}")
+		lines.append(f"Leaf: {engine_document['leaf']}")
+		if engine_document["remedy"] is not None:
+			lines.append(f"Remedy: {engine_document['remedy']}")
+		lines.append("Scan: not run")
+		lines.append(f"Finite-scope caveat: {_ANALYSIS_FINITE_CAVEAT}")
+		return lines
+	domain = engine_document["domain"]
+	if domain is not None:
+		lines.append(f"Domain strategy: {domain['strategy']}")
+		lines.append(f"Domain note: {domain['note']}")
+		order_sensitive = _display_names(domain["order_sensitive"])
+		lines.append(f"Order-sensitive leaves: {order_sensitive}")
+		if domain["sizes"] is not None:
+			sizes = ", ".join(f"{leaf}={domain['sizes'][leaf]}" for leaf in domain["leaves"])
+			lines.append(f"Declared sizes: {sizes or 'none'}")
+		elif domain["values"] is not None:
+			values = ", ".join(
+				f"{leaf}={_display_value(domain['values'][leaf])}" for leaf in domain["leaves"]
+			)
+			lines.append(f"Declared finite values: {values or 'none'}")
+	constraint = engine_document["constraint"]
+	if constraint is not None:
+		lines.append(f"Assessment constraint: {_display_value(constraint)}")
+	lines.append(f"Determination: {_display_value(engine_document['determination'])}")
+	scan = engine_document["scan"]
+	if scan is None:
+		lines.append("Scan: not completed")
+	else:
+		lines.append(f"Scan status: {scan['status']}")
+		lines.append(f"Completions: {scan['total_completions']}")
+		lines.append(f"Evaluations: {scan['evaluations']}")
+		lines.append(f"Successful evaluations: {scan['successful']}")
+		lines.append(f"Failures: {_display_counts(scan['failures'])}")
+		lines.append(f"Witnessed verdicts (lower bound): {_display_names(scan['witnessed'])}")
+		if scan["upper_bound"] is None:
+			lines.append("Upper bound: none (an exhausted scan reports no upper bound)")
+		else:
+			lines.append(f"Upper bound: {_display_names(scan['upper_bound'])}")
+		lines.append(f"Claim strength: {scan['claim_strength']}")
+		if scan["exhausted_reason"] is not None:
+			lines.append(f"Exhausted reason: {scan['exhausted_reason']}")
+	lines.append(f"Finite-scope caveat: {_ANALYSIS_FINITE_CAVEAT}")
+	return lines
+
+
+def _verdict_section_lines(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> list[str]:
+	if engine_document["status"] != "supported":
+		lines = [
+			f"No finite verdict: the analysis is {engine_document['status']}, not a verdict.",
+			f"Reason: {engine_document['reason']}",
+		]
+		if engine_document["remedy"] is not None:
+			lines.append(f"Remedy: {engine_document['remedy']}")
+		if engine_document["symbolic"]:
+			lines.append(
+				"Symbolic evidence is reported separately and is not a finite-scan verdict."
+			)
+		lines.append(_ANALYSIS_NOT_VERDICT_CAVEAT)
+		return lines
+	determination = engine_document["determination"]
+	possible = engine_document["possible_verdicts"]
+	witnessed = [] if possible is None else possible["witnessed"]
+	upper_bound = [] if possible is None else possible["upper_bound"]
+	if determination == "unconditional" and witnessed:
+		lines = [f"Determined verdict: {_verdict_gloss(record, witnessed[0])}"]
+	elif determination == "conditional_on_success" and witnessed:
+		lines = [
+			f"Conditional-on-success verdict: {_verdict_gloss(record, witnessed[0])}",
+			"Conditional-on-success determination is not unconditional determination.",
+		]
+	elif determination == "not_determined":
+		lines = ["Determination: not_determined (not a verdict)"]
+		if witnessed:
+			lines.append(
+				"Witnessed possible verdicts (lower bound): "
+				+ "; ".join(_verdict_gloss(record, name) for name in witnessed)
+			)
+	elif determination == "inconsistent":
+		lines = ["Determination: inconsistent (the examined domain is empty)"]
+	elif determination == "unknown":
+		lines = ["Determination: unknown (not a verdict)"]
+	else:
+		lines = [f"Determination: {_display_value(determination)} (not a verdict)"]
+	if upper_bound:
+		lines.append(f"Possible verdicts upper bound: {_display_names(upper_bound)}")
+	lines.append(f"Implemented-rule gloss: {RULE_SCOPE_NOTE}")
+	return lines
+
+
+def _relevance_section_lines(engine_document: dict[str, Any]) -> list[str]:
+	relevance = engine_document["relevance"]
+	if relevance is None:
+		return ["Relevance: not examined."]
+	lines = [
+		f"Complete: {str(relevance['complete']).lower()}",
+		f"Evaluations: {relevance['evaluations']}",
+		f"Failures: {_display_counts(relevance['failures'])}",
+		f"Fixed leaves: {_display_names(relevance['fixed_leaves'])}",
+		f"Unresolved leaves: {_display_names(relevance['unresolved_leaves'])}",
+	]
+	for item in relevance["per_leaf"]:
+		line = f"Leaf {item['leaf']}: {item['status']}"
+		if item["verdicts"] is not None:
+			line += f"; verdicts: {_display_names(item['verdicts'])}"
+		if item["failure_count"]:
+			line += f"; failures: {item['failure_count']}"
+		if item["detail"] is not None:
+			line += f"; detail: {item['detail']}"
+		if item["witness"] is not None:
+			line += f"; witness: {_display_value(item['witness'])}"
+		lines.append(line)
+	if relevance["exhausted_reason"] is not None:
+		lines.append(f"Exhausted reason: {relevance['exhausted_reason']}")
+	lines.append(f"Note: {relevance['note']}")
+	return lines
+
+
+def _reasons_section_lines(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> list[str]:
+	if not record.reasons_requested:
+		return ["Reasons: not requested (use --reason)."]
+	reason_sets = engine_document["sufficient_reasons"] or []
+	lines: list[str] = []
+	if not reason_sets:
+		lines.append("Reason sets: none retained.")
+	for index, reason_set in enumerate(reason_sets, 1):
+		lines.append(
+			f"Reason set {index}: establishment={reason_set['establishment']}; "
+			f"target={reason_set['target']}; scope={reason_set['scope']}; "
+			f"success_semantics={reason_set['success_semantics']}; "
+			f"mode={reason_set['mode']}; complete={str(reason_set['complete']).lower()}"
+		)
+		if not reason_set["reasons"]:
+			lines.append("  Reasons: none.")
+		for reason_index, reason in enumerate(reason_set["reasons"], 1):
+			lines.append(
+				f"  Reason {reason_index}: establishment={reason['establishment']}; "
+				f"constraint={_display_value(reason['constraint'])}; "
+				f"scope={reason['scope']}; sufficiency={reason['sufficiency']}; "
+				f"minimality={reason['minimality']}; "
+				f"claim_strength={reason['claim_strength']}; "
+				f"cardinality={reason['cardinality']}; "
+				f"scans={reason['scans']}; "
+				f"failures={_display_counts(reason['failures'])}; "
+				f"hypothetical_leaves={_display_names(reason['hypothetical_leaves'])}"
+			)
+		if reason_set["necessary_leaves"] is not None:
+			lines.append(f"  Necessary leaves: {_display_names(reason_set['necessary_leaves'])}")
+		if reason_set["minimum_cardinality"] is not None:
+			lines.append(f"  Minimum cardinality: {reason_set['minimum_cardinality']}")
+		if reason_set["unknown_subsets"]:
+			lines.append(f"  Unknown subsets: {reason_set['unknown_subsets']}")
+		lines.append(
+			f"  Candidate visits: {reason_set['candidate_visits']}; "
+			f"cache hits: {reason_set['cache_hits']}; "
+			f"cache misses: {reason_set['cache_misses']}"
+		)
+		if reason_set["exhausted_reason"] is not None:
+			lines.append(f"  Exhausted reason: {reason_set['exhausted_reason']}")
+		if reason_set["note"] is not None:
+			lines.append(f"  Note: {reason_set['note']}")
+	if engine_document["reason_note"] is not None:
+		lines.append(f"Note: {engine_document['reason_note']}")
+	return lines
+
+
+def _foil_section_lines(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> list[str]:
+	report = engine_document["foil_excluding"]
+	if not record.foil_requested and report is None:
+		return ["Foil: not requested."]
+	if report is None:
+		lines = ["Foil: unavailable for this result; no foil report was retained."]
+		if engine_document["foil_note"] is not None:
+			lines.append(f"Note: {engine_document['foil_note']}")
+		return lines
+	lines = [
+		f"Foil verdict: {report['foil']}",
+		f"Target verdict: {report['target']}",
+		f"Foil reachability: {report['foil_reachability']}",
+		f"Complete: {str(report['complete']).lower()}",
+		f"Candidate visits: {report['candidate_visits']}; "
+		f"cache hits: {report['cache_hits']}; cache misses: {report['cache_misses']}",
+		f"Unknown subsets: {report['unknown_subsets']}",
+	]
+	if not report["reasons"]:
+		lines.append("Foil-excluding reasons: none.")
+	for index, reason in enumerate(report["reasons"], 1):
+		lines.append(
+			f"  Reason {index}: constraint={_display_value(reason['constraint'])}; "
+			f"target_sufficiency={_display_value(reason['target_sufficiency'])}; "
+			f"foil_exclusion={reason['foil_exclusion']}; "
+			f"minimality={reason['minimality']}; scope={reason['scope']}; "
+			f"claim_strength={reason['claim_strength']}; scans={reason['scans']}; "
+			f"failures={_display_counts(reason['failures'])}"
+		)
+	if report["vacuous_reasons"]:
+		lines.append(f"Vacuous foil reasons: {len(report['vacuous_reasons'])}")
+		for index, reason in enumerate(report["vacuous_reasons"], 1):
+			lines.append(
+				f"  Vacuous reason {index}: constraint={_display_value(reason['constraint'])}; "
+				f"foil_exclusion={reason['foil_exclusion']}"
+			)
+	if report["exhausted_reason"] is not None:
+		lines.append(f"Exhausted reason: {report['exhausted_reason']}")
+	if report["note"] is not None:
+		lines.append(f"Note: {report['note']}")
+	if engine_document["foil_note"] is not None:
+		lines.append(f"Note: {engine_document['foil_note']}")
+	return lines
+
+
+def _permissive_section_lines(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> list[str]:
+	if not record.permissive_requested:
+		return ["Permissive sets: not requested."]
+	results = engine_document["permissive"] or []
+	if not results:
+		empty_lines = ["Permissive sets: none retained."]
+		if engine_document["permissive_note"] is not None:
+			empty_lines.append(f"Note: {engine_document['permissive_note']}")
+		return empty_lines
+	lines: list[str] = []
+	for result in results:
+		lines.append(
+			f"Leaf {result['leaf']}: complete={str(result['complete']).lower()}; "
+			f"claim_strength={result['claim_strength']}; scans={result['scans']}"
+		)
+		for value in result["values"]:
+			lines.append(
+				f"  Value {_display_value(value['value'])}: status={value['status']}; "
+				f"verdict={_display_value(value['verdict'])}; "
+				f"verdicts={_display_names(value['verdicts'])}; "
+				f"failures={_display_counts(value['failures'])}"
+			)
+		for name in (
+			"unconditional",
+			"conditional_only",
+			"failure_only",
+			"maximal_unconditional",
+			"maximal_conditional",
+		):
+			if result[name] is not None:
+				lines.append(f"  {name}: {_display_value(result[name])}")
+		if result["exhausted_reason"] is not None:
+			lines.append(f"  Exhausted reason: {result['exhausted_reason']}")
+		if result["note"] is not None:
+			lines.append(f"  Note: {result['note']}")
+	if engine_document["permissive_note"] is not None:
+		lines.append(f"Note: {engine_document['permissive_note']}")
+	return lines
+
+
+def _acquisition_section_lines(engine_document: dict[str, Any]) -> list[str]:
+	lines = [f"Acquisition status: {engine_document['acquisition_status']}"]
+	acquisition = engine_document["acquisition"]
+	if acquisition is not None:
+		lines.append("Model: model-free minimax acquisition; no prior or cost model.")
+		lines.append(f"Status: {acquisition['status']}")
+		if acquisition["outcome"] is not None:
+			outcome = acquisition["outcome"]
+			lines.append(f"Outcome completions: {outcome['total_completions']}")
+			lines.append(f"Outcome verdicts: {_display_counts(outcome['verdict_counts'])}")
+			lines.append(f"Outcome failures: {_display_counts(outcome['failure_counts'])}")
+		lines.append(f"Depth: {_display_value(acquisition['depth'])}")
+		lines.append(f"Conditional depth: {_display_value(acquisition['conditional_depth'])}")
+		lines.append(f"First question: {_display_value(acquisition['first_question'])}")
+		lines.append(f"First questions: {_display_names(acquisition['first_questions'])}")
+		lines.append(
+			f"States: {acquisition['states']}; "
+			f"attempted: {acquisition['states_attempted']}; "
+			f"bound: {acquisition['state_bound']}"
+		)
+		lines.append(f"Complete: {str(acquisition['complete']).lower()}")
+		if acquisition["exhausted_reason"] is not None:
+			lines.append(f"Exhausted reason: {acquisition['exhausted_reason']}")
+		if acquisition["note"] is not None:
+			lines.append(f"Note: {acquisition['note']}")
+	preflight = engine_document["acquisition_preflight"]
+	if preflight is not None:
+		lines.append(f"Preflight required states: {preflight['required_states']}")
+		lines.append(f"Preflight remaining states: {_display_value(preflight['remaining_states'])}")
+		lines.append(f"Preflight note: {preflight['note']}")
+	if engine_document["acquisition_note"] is not None:
+		lines.append(f"Note: {engine_document['acquisition_note']}")
+
+	expected = engine_document["expected_cost"]
+	model = engine_document["expected_cost_model"]
+	if expected is not None:
+		lines.append("Expected cost model: explicit supplied prior and cost model.")
+		if model is not None:
+			lines.append(
+				f"Prior implementation: {model['prior_implementation']}; "
+				f"cost implementation: {model['cost_implementation']}"
+			)
+			lines.append(f"Model note: {model['note']}")
+		lines.append(f"Expected cost status: {expected['status']}")
+		if expected["outcome"] is not None:
+			outcome = expected["outcome"]
+			lines.append(f"Expected outcome completions: {outcome['total_completions']}")
+			lines.append(f"Expected outcome verdicts: {_display_counts(outcome['verdict_counts'])}")
+			lines.append(f"Expected outcome failures: {_display_counts(outcome['failure_counts'])}")
+		lines.append(
+			f"Conditional expected cost: {_display_value(expected['conditional_expected_cost'])}"
+		)
+		lines.append(
+			f"Unconditional expected cost: "
+			f"{_display_value(expected['unconditional_expected_cost'])}"
+		)
+		lines.append(
+			f"Success probability: {_display_value(expected['success_probability'])}; "
+			f"failure probability: {_display_value(expected['failure_probability'])}"
+		)
+		lines.append(
+			"Probability one under model: "
+			f"{_display_value(expected['probability_one_under_model'])}; "
+			"unconditional over admissible completions: "
+			f"{_display_value(expected['unconditional_over_admissible'])}"
+		)
+		lines.append(
+			f"Prior total mass: {_display_value(expected['prior_total_mass'])}; "
+			f"prior support size: {_display_value(expected['prior_support_size'])}"
+		)
+		lines.append(
+			f"First question: {_display_value(expected['first_question'])}; "
+			f"conditional first question: "
+			f"{_display_value(expected['conditional_first_question'])}; "
+			f"unconditional first question: "
+			f"{_display_value(expected['unconditional_first_question'])}"
+		)
+		lines.append(f"Complete: {str(expected['complete']).lower()}")
+		if expected["exhausted_reason"] is not None:
+			lines.append(f"Exhausted reason: {expected['exhausted_reason']}")
+		if expected["note"] is not None:
+			lines.append(f"Note: {expected['note']}")
+		lines.append(f"Probability caveat: {_ANALYSIS_PROBABILITY_CAVEAT}")
+	elif model is not None:
+		lines.append("Expected cost model: explicit supplied prior and cost model.")
+		lines.append(
+			f"Prior implementation: {model['prior_implementation']}; "
+			f"cost implementation: {model['cost_implementation']}"
+		)
+		lines.append(f"Model note: {model['note']}")
+	else:
+		lines.append("Expected cost: not computed; no explicit prior and cost model were supplied.")
+	preflight = engine_document["expected_cost_preflight"]
+	if preflight is not None:
+		lines.append(f"Expected-cost preflight required states: {preflight['required_states']}")
+		lines.append(
+			f"Expected-cost preflight remaining states: "
+			f"{_display_value(preflight['remaining_states'])}"
+		)
+		lines.append(f"Expected-cost preflight note: {preflight['note']}")
+	if engine_document["expected_cost_note"] is not None:
+		lines.append(f"Expected-cost note: {engine_document['expected_cost_note']}")
+	return lines
+
+
+def _symbolic_section_lines(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> list[str]:
+	proofs = engine_document["symbolic"] or []
+	lines: list[str] = []
+	if not proofs:
+		lines.append("Symbolic proof: none retained.")
+		if engine_document["symbolic_note"] is not None:
+			lines.append(f"Note: {engine_document['symbolic_note']}")
+	else:
+		for index, proof in enumerate(proofs, 1):
+			lines.append(
+				f"Proof {index}: status={proof['status']}; target={proof['target']}; "
+				f"complete={str(proof['complete']).lower()}; "
+				f"claim_strength={_display_value(proof['claim_strength'])}; "
+				f"evidence=symbolic proof over the audited fragment"
+			)
+			if proof["target"]:
+				lines.append(f"  Target gloss: {_verdict_gloss(record, proof['target'])}")
+			if proof["unsupported"] is not None:
+				lines.append(f"  Unsupported: {proof['unsupported']}")
+			if proof["remedy"] is not None:
+				lines.append(f"  Remedy: {proof['remedy']}")
+			if proof["possible_verdicts"] is not None:
+				lines.append(f"  Possible verdicts: {_display_names(proof['possible_verdicts'])}")
+			lines.append(
+				f"  Observed verdicts: {_display_names(proof['observed_verdicts'])}; "
+				f"failure kinds: {_display_counts(proof['failure_kinds'])}"
+			)
+			if proof["counterexample"] is not None:
+				counterexample = proof["counterexample"]
+				lines.append(
+					f"  Counterexample verdict: {_display_value(counterexample['verdict'])}; "
+					f"assignment: {_display_value(counterexample['assignment'])}"
+				)
+			if proof["failure_witness"] is not None:
+				lines.append(
+					f"  Failure witness: {_display_value(proof['failure_witness']['assignment'])}"
+				)
+			if proof["target_witness"] is not None:
+				lines.append(
+					f"  Target witness: {_display_value(proof['target_witness']['assignment'])}"
+				)
+			if proof["exhausted_reason"] is not None:
+				lines.append(f"  Exhausted reason: {proof['exhausted_reason']}")
+			if proof["note"] is not None:
+				lines.append(f"  Note: {proof['note']}")
+		lines.append(f"Symbolic scope: {_ANALYSIS_SYMBOLIC_SCOPE}")
+	lines.append(_ANALYSIS_NOT_VERDICT_CAVEAT)
+	return lines
+
+
+def _engine_budget_lines(engine_document: dict[str, Any]) -> list[str]:
+	return [f"Budget usage: {_display_counts(engine_document['budget_usage'])}"]
+
+
+def _engine_sections(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> list[tuple[str, list[str]]]:
+	return [
+		("Finite determination", _finite_section_lines(engine_document, record)),
+		("Verdict", _verdict_section_lines(engine_document, record)),
+		("Relevance", _relevance_section_lines(engine_document)),
+		("Reasons", _reasons_section_lines(engine_document, record)),
+		("Foil", _foil_section_lines(engine_document, record)),
+		("Permissive", _permissive_section_lines(engine_document, record)),
+		("Acquisition and expected cost", _acquisition_section_lines(engine_document)),
+		("Symbolic proof", _symbolic_section_lines(engine_document, record)),
+		("Budget", _engine_budget_lines(engine_document)),
+	]
+
+
+def _profile_section_lines(document: dict[str, Any]) -> list[str]:
+	profile = document["profile"]
+	lines: list[str] = []
+	if profile is None:
+		lines.append("Profile: not available (one engine selected, or not examined).")
+	else:
+		lines.append(f"Status: {profile['status']}")
+		lines.append(f"Engines: {_display_names(profile['engines'])}")
+		lines.append(f"Evidence source: {_display_value(profile['evidence_source'])}")
+		lines.append(f"Vectors complete: {str(profile['vectors_complete']).lower()}")
+		lines.append(f"Claim strength: {_display_value(profile['claim_strength'])}")
+		common_domain = profile["common_domain"]
+		if common_domain is not None:
+			lines.append(f"Common domain leaves: {_display_names(common_domain['leaves'])}")
+			if common_domain["sizes"] is not None:
+				sizes = ", ".join(
+					f"{leaf}={common_domain['sizes'][leaf]}" for leaf in common_domain["leaves"]
+				)
+				lines.append(f"Common domain sizes: {sizes or 'none'}")
+		if profile["successful_witnesses"]:
+			for index, witness in enumerate(profile["successful_witnesses"], 1):
+				vector = ", ".join(
+					f"{engine_id}={verdict}" for engine_id, verdict in witness["vector"]
+				)
+				lines.append(f"Successful vector {index}: {vector}")
+		else:
+			lines.append("Successful vectors: none.")
+		lines.append(
+			f"Distinct successful vectors: {len(profile['derived']['distinct_successful_vectors'])}"
+		)
+		lines.append(f"Failure components: {_display_names(profile['failure_components'])}")
+		lines.append(
+			"Unsupported components: "
+			+ (
+				_display_counts(profile["unsupported_components"])
+				if profile["unsupported_components"]
+				else "none"
+			)
+		)
+		lines.append(
+			"Inconsistent components: "
+			+ (
+				_display_counts(profile["inconsistent_components"])
+				if profile["inconsistent_components"]
+				else "none"
+			)
+		)
+		lines.append(f"Exhausted: {str(profile['exhausted']).lower()}")
+		if profile["exhausted_reason"] is not None:
+			lines.append(f"Exhausted reason: {profile['exhausted_reason']}")
+		lines.append(f"Note: {profile['note']}")
+	lines.append(_ANALYSIS_PROFILE_CAVEAT)
+	return lines
+
+
+def _budget_section_lines(document: dict[str, Any]) -> list[str]:
+	budget = document["budget"]
+	caps = ", ".join(f"{name}={_display_value(budget['caps'][name])}" for name in budget["caps"])
+	lines = [
+		f"Caps: {caps}",
+		f"Usage: {_display_counts(budget['usage'])}",
+		f"Terminated: {str(budget['terminated']).lower()}; "
+		f"kind: {_display_value(budget['termination_kind'])}; "
+		f"reason: {_display_value(budget['termination_reason'])}",
+		_ANALYSIS_BUDGET_CAVEAT,
+	]
+	return lines
+
+
+def render_analyze(
+	analysis: SufficiencyAnalysis,
+	document: dict[str, Any],
+	output_format: str,
+) -> str:
+	"""Render one sufficiency analysis as text, Markdown, or the full JSON document.
+
+	Text and Markdown only present retained records. They never run a scan,
+	classify a value, search for a reason, or infer a verdict that the analysis
+	did not establish.
+	"""
+	if output_format == "json":
+		return render_json(document)
+	records = {record.engine_id: record for record in analysis.engines}
+	if output_format == "markdown":
+		return _render_analyze_markdown(document, records)
+	return _render_analyze_text(document, records)
+
+
+def _render_analyze_text(
+	document: dict[str, Any],
+	records: dict[str, EngineSufficiency],
+) -> str:
+	lines = _analysis_header_lines_from_document(document)
+	for engine_document in document["engines"]:
+		record = records[engine_document["id"]]
+		lines.append("")
+		lines.append(f"Engine: {engine_document['name']} ({engine_document['id']})")
+		for title, section_lines in _engine_sections(engine_document, record):
+			lines.append("")
+			lines.append(f"  {title}")
+			for line in section_lines:
+				lines.append(f"    {line}")
+	if not document["engines"]:
+		lines.append("")
+		lines.append("Engines: none examined before termination.")
+	lines.append("")
+	lines.append("Profile")
+	for line in _profile_section_lines(document):
+		lines.append(f"  {line}")
+	lines.append("")
+	lines.append("Budget")
+	for line in _budget_section_lines(document):
+		lines.append(f"  {line}")
+	lines.append("")
+	lines.append("Notes")
+	for note in document["notes"]:
+		lines.append(f"  - {note}")
+	return "\n".join(lines) + "\n"
+
+
+def _render_analyze_markdown(
+	document: dict[str, Any],
+	records: dict[str, EngineSufficiency],
+) -> str:
+	header = _analysis_header_lines_from_document(document)
+	lines = [f"## {header[0]}", ""]
+	lines.extend(f"- {line}" for line in header[1:])
+	for engine_document in document["engines"]:
+		record = records[engine_document["id"]]
+		lines.append("")
+		lines.append(f"### Engine: {engine_document['name']} (`{engine_document['id']}`)")
+		for title, section_lines in _engine_sections(engine_document, record):
+			lines.append("")
+			lines.append(f"#### {title}")
+			lines.append("")
+			lines.extend(f"- {line}" for line in section_lines)
+	if not document["engines"]:
+		lines.append("")
+		lines.append("### Engines")
+		lines.append("")
+		lines.append("- None examined before termination.")
+	lines.append("")
+	lines.append("### Profile")
+	lines.append("")
+	lines.extend(f"- {line}" for line in _profile_section_lines(document))
+	lines.append("")
+	lines.append("### Budget")
+	lines.append("")
+	lines.extend(f"- {line}" for line in _budget_section_lines(document))
+	lines.append("")
+	lines.append("### Notes")
+	lines.append("")
+	lines.extend(f"- {note}" for note in document["notes"])
+	return "\n".join(lines) + "\n"
+
+
+def _analysis_header_lines_from_document(document: dict[str, Any]) -> list[str]:
+	"""Build header lines from the versioned document."""
+	selection = document["selection"]["engines"]
+	selected = ", ".join(f"{item['name']} ({item['id']})" for item in selection)
+	budget = document["budget"]
+	termination = "none"
+	if budget["terminated"]:
+		termination = (
+			f"{_display_value(budget['termination_kind'])} "
+			f"({_display_value(budget['termination_reason'])})"
+		)
+	return [
+		f"Moral sufficiency analysis: {document['action']}",
+		f"Case: {document['case']['name']}",
+		f"Document: {document['document']} (schema version {document['schema_version']})",
+		f"Selected engines: {selected or 'none'}",
+		f"Engine version: {document['engine']['version']}; "
+		f"revision: {document['engine']['revision']}",
+		f"Analysis revision: {document['analysis']['revision']}",
+		f"Termination: {termination}",
+	]
+
+
 __all__ = [
 	"FORMATS",
 	"case_rows",
 	"engine_rows",
+	"render_analyze",
 	"render_batch",
 	"render_cases",
 	"render_compare",
