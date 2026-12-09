@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from types import MappingProxyType
 from typing import Tuple
 
@@ -23,10 +24,13 @@ from morals.computation import (
 	InvalidProfileInput,
 	ProfileComponent,
 	ProfileComponentStatus,
+	ProfileEvidenceSource,
 	ProfileReport,
 	ProfileStatus,
+	ProfileVectorWitness,
 	ResourceBudget,
 	Verdict,
+	constant_classifier,
 	profile_determination,
 )
 
@@ -50,6 +54,23 @@ def _component(
 
 def _effective(leaf: str, constraint: Constraint, domain: DeclaredDomain) -> Tuple[object, ...]:
 	return constraint.allowed.get(leaf, domain.values[leaf])
+
+
+def _assert_evidence_replays(
+	components: Sequence[ProfileComponent],
+	report: ProfileReport,
+) -> None:
+	for retained in report.successful_witnesses:
+		observed: list[Tuple[str, str]] = []
+		for component in components:
+			assert component.classifier is not None
+			result = component.classifier.evaluate(retained.assignment)
+			assert result.ok and result.value is not None
+			observed.append((component.engine_id, result.value))
+		assert tuple(observed) == retained.vector
+	assert report.distinct_successful_vectors == tuple(
+		witness.vector for witness in report.successful_witnesses
+	)
 
 
 def _oracle_status(
@@ -97,11 +118,13 @@ def test_unconditional_composition_determines_the_profile() -> None:
 	assert report.successful_vector == (("a", "A"), ("b", "B"))
 	assert report.distinct_successful_vectors == ((("a", "A"), ("b", "B")),)
 	assert report.vectors_complete is True
+	assert report.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION
 	assert report.failure_components == ()
 	assert report.claim_strength is ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
 	assert report.common_domain is not None
 	assert report.common_domain.leaves == ("x", "y")
 	assert report.exhausted is False
+	_assert_evidence_replays(components, report)
 
 
 def test_two_joint_vectors_establish_non_determination() -> None:
@@ -119,6 +142,7 @@ def test_two_joint_vectors_establish_non_determination() -> None:
 	assert report.claim_strength is ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
 	assert report.unsupported_components == {}
 	assert report.inconsistent_components == {}
+	_assert_evidence_replays(components, report)
 
 
 def test_component_multiple_verdicts_with_one_joint_vector_is_conditional() -> None:
@@ -138,7 +162,9 @@ def test_component_multiple_verdicts_with_one_joint_vector_is_conditional() -> N
 	assert report.joint_success_witness is not None
 	assert report.failure_components == ("b",)
 	assert report.vectors_complete is True
+	assert report.evidence_source is ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN
 	assert report.claim_strength is ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
+	_assert_evidence_replays(components, report)
 
 
 def test_unique_first_witnesses_can_miss_a_joint_assignment() -> None:
@@ -196,9 +222,30 @@ def test_zero_success_component_proves_no_joint_success_without_fallback() -> No
 	report = profile_determination(components, domain, constraint)
 	assert report.status is ProfileStatus.NO_JOINT_SUCCESS
 	assert report.claim_strength is ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
+	assert report.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION
 	# The complete zero-success component scan is the proof; no fallback product
 	# needs to be charged.
 	assert report.budget_usage.completions == 4
+
+
+def test_zero_success_component_terminates_before_later_examinations() -> None:
+	domain = _domain(x=(0, 1), y=(0, 1))
+	components = (
+		_component("a", ("x",), lambda assignment: Verdict.failure("never")),
+		_component("b", ("x", "y"), lambda assignment: "B"),
+	)
+	report = profile_determination(
+		components,
+		domain,
+		_constraint(),
+		budget=ResourceBudget(max_completions=2),
+	)
+	assert report.status is ProfileStatus.NO_JOINT_SUCCESS
+	assert report.exhausted is False
+	assert report.budget_usage.completions == 2
+	assert report.budget_usage.evaluations == 2
+	assert report.component_results[0].status is ProfileComponentStatus.SUPPORTED
+	assert report.component_results[1].status is ProfileComponentStatus.NOT_EXAMINED
 
 
 def test_zero_success_proof_is_sound_even_with_an_unsupported_component() -> None:
@@ -301,8 +348,36 @@ def test_interrupted_fallback_preserves_a_verified_vector_and_witness() -> None:
 	assert report.joint_success_witness is not None
 	assert report.joint_success_witness["x"] == 1
 	assert report.vectors_complete is False
+	assert report.evidence_source is ProfileEvidenceSource.BOUNDED_JOINT_SEARCH
 	assert report.exhausted is True
 	assert report.exhausted_reason == "evaluations"
+	_assert_evidence_replays(components, report)
+
+
+def test_unknown_partial_evidence_cannot_claim_completed_domain_evidence() -> None:
+	domain = _domain(x=tuple(range(10)), y=tuple(range(10)))
+	components = (
+		_component(
+			"a",
+			("x",),
+			lambda assignment: "A0" if assignment["x"] == 0 else "A1",
+		),
+		_component(
+			"b",
+			("x", "y"),
+			lambda assignment: "B0" if assignment["x"] == 0 else Verdict.failure("b"),
+		),
+	)
+	valid = profile_determination(
+		components,
+		domain,
+		_constraint(),
+		budget=ResourceBudget(max_completions=150),
+	)
+	assert valid.status is ProfileStatus.UNKNOWN
+	assert valid.evidence_source is ProfileEvidenceSource.BOUNDED_JOINT_SEARCH
+	with pytest.raises(InvalidProfileInput, match="completed-domain"):
+		replace(valid, evidence_source=ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN)
 
 
 def test_affordable_common_fallback_proves_no_joint_success() -> None:
@@ -329,6 +404,7 @@ def test_affordable_common_fallback_proves_no_joint_success() -> None:
 	assert report.status is ProfileStatus.NO_JOINT_SUCCESS
 	assert report.claim_strength is ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
 	assert report.vectors_complete is True
+	assert report.evidence_source is ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN
 	assert report.budget_usage.completions == 210
 
 
@@ -641,6 +717,7 @@ def test_candidates_cap_stops_witness_search_without_overclaiming() -> None:
 	assert report.joint_success_witness is not None
 	assert report.joint_success_witness["x"] == 0
 	assert report.vectors_complete is False
+	_assert_evidence_replays(components, report)
 
 
 def test_zero_candidate_cap_stops_before_seed_construction() -> None:
@@ -694,6 +771,31 @@ def test_empty_leaf_component_is_a_constant_profile() -> None:
 	assert report.successful_vector == (("a", "A"),)
 	assert report.common_domain is not None
 	assert report.common_domain.leaves == ()
+
+
+def test_large_union_is_composed_without_union_product_enumeration() -> None:
+	leaves = tuple(f"leaf_{index}" for index in range(16))
+	domain = DeclaredDomain({leaf: (False, True) for leaf in leaves})
+	components = []
+	for index in range(8):
+		pair = (leaves[index * 2], leaves[index * 2 + 1])
+		classifier = constant_classifier(pair, f"V{index}", name=f"c{index}")
+		components.append(ProfileComponent(f"c{index}", pair, classifier))
+	report = profile_determination(
+		tuple(components),
+		domain,
+		_constraint(),
+		budget=ResourceBudget(max_completions=32),
+	)
+	assert domain.size() == 65_536
+	assert report.status is ProfileStatus.DETERMINED
+	assert report.vectors_complete is True
+	assert report.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION
+	assert report.budget_usage.completions == 32
+	assert report.budget_usage.evaluations == 32
+	assert report.budget_usage.profile_evaluations == 32
+	assert report.budget_usage.candidates == 0
+	assert len(report.distinct_successful_vectors) == 1
 
 
 def test_profile_matches_full_enumeration_on_small_domains() -> None:
@@ -758,18 +860,112 @@ def test_profile_matches_full_enumeration_on_small_domains() -> None:
 		assert report.status is _oracle_status(components, case_domain, constraint)
 
 
+def _determined_report() -> ProfileReport:
+	return profile_determination(
+		(_component("a", ("x",), lambda assignment: "A"),),
+		_domain(x=(0, 1)),
+		_constraint(),
+	)
+
+
 def test_report_rejects_status_inconsistent_evidence() -> None:
-	with pytest.raises(InvalidProfileInput, match="two distinct"):
-		ProfileReport(
+	valid = _determined_report()
+	with pytest.raises(InvalidProfileInput, match="at least two distinct"):
+		replace(
+			valid,
 			status=ProfileStatus.NOT_DETERMINED,
-			engines=("a",),
-			budget_usage=profile_determination(
-				(_component("a", ("x",), lambda assignment: "A"),),
-				_domain(x=(0, 1)),
-				_constraint(),
-			).budget_usage,
-			note="bad report",
-			common_domain=_domain(x=(0, 1)),
-			common_constraint=_constraint(),
 			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 		)
+
+
+def test_broadening_the_common_domain_without_projections_is_refused() -> None:
+	valid = _determined_report()
+	with pytest.raises(InvalidProfileInput, match="projected domain"):
+		replace(valid, common_domain=_domain(x=(0, 1, 2)))
+
+
+def test_component_result_order_and_coverage_are_checked() -> None:
+	components = (
+		_component("a", ("x",), lambda assignment: "A"),
+		_component("b", ("x",), lambda assignment: "B"),
+	)
+	valid = profile_determination(components, _domain(x=(0, 1)), _constraint())
+	with pytest.raises(InvalidProfileInput, match="engine order"):
+		replace(valid, component_results=tuple(reversed(valid.component_results)))
+	with pytest.raises(InvalidProfileInput, match="engine order"):
+		replace(valid, component_results=valid.component_results[:-1])
+
+
+def test_failure_and_unavailable_metadata_must_match_component_results() -> None:
+	valid = _determined_report()
+	with pytest.raises(InvalidProfileInput, match="failure_components"):
+		replace(valid, failure_components=("a",))
+	with pytest.raises(InvalidProfileInput, match="unsupported_components"):
+		replace(valid, unsupported_components={"a": "not supported"})
+
+
+def test_component_projection_constraint_must_match_the_common_constraint() -> None:
+	domain = _domain(x=(0, 1))
+	component = _component("a", ("x",), lambda assignment: "A")
+	valid = profile_determination((component,), domain, _constraint(x=(0,)))
+	changed = replace(
+		valid.component_results[0],
+		projected_constraint=_constraint(x=(1,)),
+	)
+	with pytest.raises(InvalidProfileInput, match="projected constraint"):
+		replace(valid, component_results=(changed,))
+
+
+def test_evidence_vector_must_have_component_scan_support() -> None:
+	valid = _determined_report()
+	assigned = next(iter(valid.successful_witnesses)).assignment
+	unsupported = ProfileVectorWitness((("a", "WRONG"),), assigned)
+	with pytest.raises(InvalidProfileInput, match="no scan evidence"):
+		replace(valid, successful_witnesses=(unsupported,))
+
+
+def test_determined_profile_requires_the_complete_vector_set() -> None:
+	valid = _determined_report()
+	with pytest.raises(InvalidProfileInput, match="complete vector set"):
+		replace(valid, vectors_complete=False)
+
+
+def test_component_no_joint_proof_needs_a_zero_success_scan() -> None:
+	domain = _domain(x=(0, 1, 2))
+	components = (
+		_component(
+			"a",
+			("x",),
+			lambda assignment: "A" if assignment["x"] == 0 else Verdict.failure("a"),
+		),
+		_component(
+			"b",
+			("x",),
+			lambda assignment: "B" if assignment["x"] == 1 else Verdict.failure("b"),
+		),
+	)
+	valid = profile_determination(components, domain, _constraint())
+	assert valid.status is ProfileStatus.NO_JOINT_SUCCESS
+	assert valid.evidence_source is ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN
+	with pytest.raises(InvalidProfileInput, match="zero-success"):
+		replace(valid, evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION)
+
+
+def test_evidence_must_lie_in_the_effective_common_domain() -> None:
+	valid = _determined_report()
+	outside = ProfileVectorWitness((("a", "A"),), {"x": 2})
+	with pytest.raises(InvalidProfileInput, match="effective common domain"):
+		replace(valid, successful_witnesses=(outside,))
+
+
+def test_retained_witness_reproduces_its_ordered_vector() -> None:
+	domain = _domain(x=(0, 1))
+	components = (
+		_component("a", ("x",), lambda assignment: "A0" if assignment["x"] == 0 else "A1"),
+		_component("b", ("x",), lambda assignment: "B0" if assignment["x"] == 0 else "B1"),
+	)
+	report = profile_determination(components, domain, _constraint())
+	assert report.status is ProfileStatus.NOT_DETERMINED
+	assert report.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION
+	assert len(report.successful_witnesses) == 2
+	_assert_evidence_replays(components, report)

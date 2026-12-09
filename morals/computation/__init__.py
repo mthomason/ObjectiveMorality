@@ -54,7 +54,9 @@ from .profile import (
 	ProfileComponent,
 	ProfileComponentResult,
 	ProfileComponentStatus,
+	ProfileEvidenceSource,
 	ProfileReport,
+	ProfileVectorWitness,
 	profile_determination,
 )
 from .proofs import (
@@ -210,7 +212,9 @@ __all__ = [
 	"ProfileComponent",
 	"ProfileComponentResult",
 	"ProfileComponentStatus",
+	"ProfileEvidenceSource",
 	"ProfileReport",
+	"ProfileVectorWitness",
 	"profile_determination",
 	# Acquisition
 	"MAX_CORRELATED_SUPPORT",

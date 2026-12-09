@@ -230,16 +230,64 @@ def _require_vector(
 	return value
 
 
+class ProfileEvidenceSource(str, Enum):
+	"""How the retained profile evidence or conclusion was established."""
+
+	COMPONENT_COMPOSITION = "component_composition"
+	COMPLETED_COMMON_DOMAIN = "completed_common_domain"
+	BOUNDED_JOINT_SEARCH = "bounded_joint_search"
+
+
+@dataclass(frozen=True)
+class ProfileVectorWitness:
+	"""One retained successful vector and the common assignment that realised it."""
+
+	vector: Tuple[Tuple[str, str], ...]
+	assignment: Mapping[str, object]
+
+	def __post_init__(self) -> None:
+		if not isinstance(self.vector, tuple):
+			raise InvalidProfileInput("evidence vector must be a tuple")
+		seen_engines: Set[str] = set()
+		for entry in self.vector:
+			if not isinstance(entry, tuple) or len(entry) != 2:
+				raise InvalidProfileInput("evidence vector entries must be pairs")
+			engine_id, verdict = entry
+			if not isinstance(engine_id, str) or not engine_id:
+				raise InvalidProfileInput("evidence vector engine IDs must be non-empty strings")
+			if engine_id in seen_engines:
+				raise InvalidProfileInput("evidence vector contains a duplicate engine ID")
+			seen_engines.add(engine_id)
+			if not isinstance(verdict, str) or not verdict:
+				raise InvalidProfileInput("evidence vector verdicts must be non-empty strings")
+		if not isinstance(self.assignment, Mapping):
+			raise InvalidProfileInput("evidence assignment must be a mapping")
+		try:
+			frozen = freeze_assignment(self.assignment)
+		except UnsupportedValue as error:
+			raise InvalidProfileInput(str(error)) from None
+		object.__setattr__(self, "assignment", frozen)
+
+
 @dataclass(frozen=True)
 class ProfileReport:
 	"""One selected-profile determination report.
 
-	The vector fields contain successful verdict vectors only. Evaluation failures
-	remain in the per-component scans and in ``failure_components``.
-	``vectors_complete`` is true only when the result establishes that
-	``distinct_successful_vectors`` is the complete set of distinct vectors; a
-	determination or no-joint proof does, a bounded search that found two vectors
-	does not.
+	The canonical successful evidence is ``successful_witnesses``: one deeply
+	immutable vector/common-assignment association per retained vector. The
+	convenience fields ``successful_vector``, ``joint_success_witness``, and
+	``distinct_successful_vectors`` are derived from it. ``evidence_source``
+	distinguishes component composition, completed common-domain enumeration, and
+	bounded joint search. Evaluation failures remain in the per-component scans and
+	in ``failure_components``. ``vectors_complete`` is true only when the result
+	establishes that the distinct-vector set is complete; a determination or
+	no-joint proof does, a bounded search that found two vectors does not.
+
+	Record validation is a retained-record pass: it checks projection agreement,
+	scan totals, witness membership, metadata consistency, and status invariants.
+	It does not re-run classifiers, enumerate the common product, or charge the
+	operation ledger after termination. It establishes internal consistency, not
+	authentication or independent re-proving of caller-created evidence.
 	"""
 
 	status: ProfileStatus
@@ -248,9 +296,8 @@ class ProfileReport:
 	note: str
 	common_domain: Optional[DeclaredDomain] = None
 	common_constraint: Optional[Constraint] = None
-	successful_vector: Optional[Tuple[Tuple[str, str], ...]] = None
-	joint_success_witness: Optional[Mapping[str, object]] = None
-	distinct_successful_vectors: Tuple[Tuple[Tuple[str, str], ...], ...] = ()
+	successful_witnesses: Tuple[ProfileVectorWitness, ...] = ()
+	evidence_source: Optional[ProfileEvidenceSource] = None
 	vectors_complete: bool = False
 	component_results: Tuple[ProfileComponentResult, ...] = ()
 	failure_components: Tuple[str, ...] = ()
@@ -259,6 +306,29 @@ class ProfileReport:
 	exhausted: bool = False
 	exhausted_reason: Optional[str] = None
 	claim_strength: Optional[ClaimStrength] = None
+
+	@property
+	def successful_vector(self) -> Optional[Tuple[Tuple[str, str], ...]]:
+		if (
+			self.status
+			in (
+				ProfileStatus.DETERMINED,
+				ProfileStatus.DETERMINED_CONDITIONAL,
+			)
+			and len(self.successful_witnesses) == 1
+		):
+			return self.successful_witnesses[0].vector
+		return None
+
+	@property
+	def joint_success_witness(self) -> Optional[Mapping[str, object]]:
+		if len(self.successful_witnesses) == 1:
+			return self.successful_witnesses[0].assignment
+		return None
+
+	@property
+	def distinct_successful_vectors(self) -> Tuple[Tuple[Tuple[str, str], ...], ...]:
+		return tuple(witness.vector for witness in self.successful_witnesses)
 
 	def __post_init__(self) -> None:
 		if not isinstance(self.status, ProfileStatus):
@@ -279,78 +349,105 @@ class ProfileReport:
 			raise InvalidProfileInput("common_constraint must be a Constraint or None")
 		if self.common_domain is None and self.common_constraint is not None:
 			raise InvalidProfileInput("a common constraint needs a common domain")
-		if self.successful_vector is not None:
-			_require_vector(self.successful_vector, "successful_vector", engines)
-		if self.joint_success_witness is not None:
-			if not isinstance(self.joint_success_witness, Mapping):
-				raise InvalidProfileInput("joint_success_witness must be a mapping or None")
+		if self.common_domain is not None:
+			self._validate_common_records()
+		if not isinstance(self.successful_witnesses, tuple):
+			raise InvalidProfileInput("successful_witnesses must be a tuple")
+		seen_vectors: Set[Tuple[Tuple[str, str], ...]] = set()
+		ordered_witnesses: List[ProfileVectorWitness] = []
+		for witness in self.successful_witnesses:
+			if not isinstance(witness, ProfileVectorWitness):
+				raise InvalidProfileInput(
+					"successful_witnesses must contain ProfileVectorWitness values"
+				)
+			_require_vector(witness.vector, "an evidence vector", engines)
+			if witness.vector in seen_vectors:
+				raise InvalidProfileInput("successful_witnesses contains a duplicate vector")
+			seen_vectors.add(witness.vector)
 			if self.common_domain is None:
-				raise InvalidProfileInput("a joint witness needs a common domain")
-			if set(self.joint_success_witness) != set(self.common_domain.leaves):
-				raise InvalidProfileInput("a joint witness must cover exactly the common leaves")
-			frozen = freeze_assignment(
-				{leaf: self.joint_success_witness[leaf] for leaf in self.common_domain.leaves}
-			)
+				raise InvalidProfileInput("successful evidence needs a common domain")
+			if tuple(witness.assignment) != self.common_domain.leaves:
+				raise InvalidProfileInput(
+					"an evidence assignment must follow the common-domain leaf order"
+				)
 			if self.common_constraint is not None:
 				effective = _effective_allowed(self.common_domain, self.common_constraint)
-				for leaf, value in frozen.items():
-					if not any(
-						value_key(value) == value_key(candidate) for candidate in effective[leaf]
-					):
-						raise InvalidProfileInput(
-							f"joint witness value for {leaf!r} is outside the common domain"
-						)
-			object.__setattr__(self, "joint_success_witness", frozen)
-		if not isinstance(self.distinct_successful_vectors, tuple):
-			raise InvalidProfileInput("distinct_successful_vectors must be a tuple")
-		seen_vectors: Set[Tuple[Tuple[str, str], ...]] = set()
-		for vector in self.distinct_successful_vectors:
-			_require_vector(vector, "a distinct successful vector", engines)
-			if vector in seen_vectors:
-				raise InvalidProfileInput("distinct_successful_vectors contains a duplicate")
-			seen_vectors.add(vector)
+			else:
+				effective = {
+					leaf: self.common_domain.values[leaf] for leaf in self.common_domain.leaves
+				}
+			effective_keys = {
+				leaf: frozenset(value_key(value) for value in values)
+				for leaf, values in effective.items()
+			}
+			for leaf, value in witness.assignment.items():
+				if value_key(value) not in effective_keys[leaf]:
+					raise InvalidProfileInput(
+						f"evidence value for {leaf!r} is outside the effective common domain"
+					)
+			ordered_witnesses.append(witness)
+		object.__setattr__(
+			self,
+			"successful_witnesses",
+			tuple(sorted(ordered_witnesses, key=lambda witness: witness.vector)),
+		)
+
 		if not isinstance(self.component_results, tuple):
 			raise InvalidProfileInput("component_results must be a tuple")
-		seen_result_engines: Set[str] = set()
 		for result in self.component_results:
 			if not isinstance(result, ProfileComponentResult):
 				raise InvalidProfileInput(
 					"component_results must contain ProfileComponentResult values"
 				)
-			if result.engine_id not in engines:
-				raise InvalidProfileInput(
-					f"component result names unknown engine {result.engine_id!r}"
-				)
-			if result.engine_id in seen_result_engines:
-				raise InvalidProfileInput(f"duplicate component result for {result.engine_id!r}")
-			seen_result_engines.add(result.engine_id)
+		if tuple(result.engine_id for result in self.component_results) != engines:
+			raise InvalidProfileInput(
+				"component_results must cover every selected engine in engine order"
+			)
+		self._validate_component_evidence()
+
+		observed_failures = tuple(
+			result.engine_id
+			for result in self.component_results
+			if result.scan is not None and result.scan.failures
+		)
 		failure_components = _require_string_tuple(self.failure_components, "failure_components")
-		if any(engine not in engines for engine in failure_components):
-			raise InvalidProfileInput("failure_components names an unknown engine")
+		if failure_components != observed_failures:
+			raise InvalidProfileInput(
+				"failure_components must exactly match component scans with failures"
+			)
+
 		if not isinstance(self.unsupported_components, Mapping):
 			raise InvalidProfileInput("unsupported_components must be a mapping")
-		unsupported: Dict[str, str] = {}
-		for engine, reason in self.unsupported_components.items():
-			if engine not in engines:
-				raise InvalidProfileInput(f"unsupported_components names unknown engine {engine!r}")
-			if not isinstance(reason, str) or not reason:
-				raise InvalidProfileInput("an unsupported component needs a reason")
-			unsupported[engine] = reason
+		unsupported = dict(self.unsupported_components)
+		observed_unsupported = {
+			result.engine_id: result.reason
+			for result in self.component_results
+			if result.status is ProfileComponentStatus.UNSUPPORTED
+		}
+		if unsupported != observed_unsupported:
+			raise InvalidProfileInput(
+				"unsupported_components must exactly match unsupported component results"
+			)
 		object.__setattr__(self, "unsupported_components", MappingProxyType(unsupported))
+
 		if not isinstance(self.inconsistent_components, Mapping):
 			raise InvalidProfileInput("inconsistent_components must be a mapping")
-		inconsistent: Dict[str, str] = {}
-		for engine, reason in self.inconsistent_components.items():
-			if engine not in engines:
-				raise InvalidProfileInput(
-					f"inconsistent_components names unknown engine {engine!r}"
-				)
-			if not isinstance(reason, str) or not reason:
-				raise InvalidProfileInput("an inconsistent component needs a reason")
-			inconsistent[engine] = reason
-		if set(inconsistent) & set(unsupported):
-			raise InvalidProfileInput("a component cannot be both unsupported and inconsistent")
+		inconsistent = dict(self.inconsistent_components)
+		observed_inconsistent = {
+			result.engine_id: result.reason
+			for result in self.component_results
+			if result.status is ProfileComponentStatus.INCONSISTENT
+		}
+		if inconsistent != observed_inconsistent:
+			raise InvalidProfileInput(
+				"inconsistent_components must exactly match inconsistent component results"
+			)
 		object.__setattr__(self, "inconsistent_components", MappingProxyType(inconsistent))
+
+		if self.evidence_source is not None and not isinstance(
+			self.evidence_source, ProfileEvidenceSource
+		):
+			raise InvalidProfileInput("evidence_source must be a ProfileEvidenceSource or None")
 		if not isinstance(self.exhausted, bool):
 			raise InvalidProfileInput("exhausted must be a boolean")
 		if self.exhausted and self.exhausted_reason is None:
@@ -363,6 +460,190 @@ class ProfileReport:
 			raise InvalidProfileInput("vectors_complete must be a boolean")
 		self._validate_status(engines, seen_vectors, failure_components)
 
+	def _validate_common_records(self) -> None:
+		"""Check the retained common domain and constraint structurally.
+
+		This is record consistency, not authentication: it checks canonical
+		duplicates and constraint membership without re-running classifiers or
+		enumerating the common product.
+		"""
+		if self.common_domain is None:  # Defensive; the caller checked.
+			raise InvalidProfileInput("common records need a common domain")
+		domain_keys: Dict[str, Set[object]] = {}
+		for leaf in self.common_domain.leaves:
+			seen: Dict[object, object] = {}
+			keys: Set[object] = set()
+			for value in self.common_domain.values[leaf]:
+				key = value_key(value)
+				if key in seen:
+					raise InvalidProfileInput(
+						f"{leaf}: duplicate common domain value {seen[key]!r}"
+					)
+				seen[key] = value
+				keys.add(key)
+			domain_keys[leaf] = keys
+		if self.common_constraint is None:
+			return
+		for leaf in self.common_constraint.leaves:
+			if leaf not in domain_keys:
+				raise InvalidProfileInput(
+					f"{leaf}: common constraint names a leaf outside the common domain"
+				)
+			seen_allowed: Dict[object, object] = {}
+			for value in self.common_constraint.allowed[leaf]:
+				key = value_key(value)
+				if key in seen_allowed:
+					raise InvalidProfileInput(
+						f"{leaf}: duplicate allowed value {seen_allowed[key]!r}"
+					)
+				seen_allowed[key] = value
+				if key not in domain_keys[leaf]:
+					raise InvalidProfileInput(
+						f"{leaf}: allowed value {value!r} is outside the common domain"
+					)
+
+	def _validate_component_evidence(self) -> None:
+		"""Check retained projections and scans against the common records."""
+		if self.common_domain is None:
+			for result in self.component_results:
+				if (
+					result.projected_domain is not None
+					or result.projected_constraint is not None
+					or result.scan is not None
+				):
+					raise InvalidProfileInput(
+						"a profile without a common domain cannot carry component projections"
+					)
+				if result.status not in (
+					ProfileComponentStatus.UNSUPPORTED,
+					ProfileComponentStatus.INCONSISTENT,
+					ProfileComponentStatus.NOT_EXAMINED,
+				):
+					raise InvalidProfileInput(
+						"a profile without a common domain cannot carry an examined component"
+					)
+			return
+		union: List[str] = []
+		for result in self.component_results:
+			for leaf in result.leaves:
+				if leaf not in union:
+					union.append(leaf)
+		if tuple(union) != self.common_domain.leaves:
+			raise InvalidProfileInput(
+				"component leaves must cover exactly the common domain in first-occurrence order"
+			)
+		result_by_engine = {result.engine_id: result for result in self.component_results}
+		for witness in self.successful_witnesses:
+			for engine_id, verdict in witness.vector:
+				result = result_by_engine[engine_id]
+				if result.scan is None or verdict not in result.scan.witnessed:
+					raise InvalidProfileInput(
+						f"{engine_id}: retained verdict {verdict!r} has no scan evidence"
+					)
+		for result in self.component_results:
+			if result.status in (
+				ProfileComponentStatus.UNSUPPORTED,
+				ProfileComponentStatus.INCONSISTENT,
+			):
+				continue
+			if result.projected_domain is not None:
+				if result.projected_domain.leaves != result.leaves:
+					raise InvalidProfileInput(
+						f"{result.engine_id}: projected domain leaves must match component leaves"
+					)
+				for leaf in result.leaves:
+					projected_keys = tuple(
+						value_key(value) for value in result.projected_domain.values[leaf]
+					)
+					common_keys = tuple(
+						value_key(value) for value in self.common_domain.values[leaf]
+					)
+					if projected_keys != common_keys:
+						raise InvalidProfileInput(
+							f"{result.engine_id}: projected domain for {leaf!r} "
+							"must match the common domain"
+						)
+			elif result.status in (
+				ProfileComponentStatus.SUPPORTED,
+				ProfileComponentStatus.EXHAUSTED,
+			):
+				raise InvalidProfileInput(
+					f"{result.engine_id}: an examined component needs a projected domain"
+				)
+
+			expected_allowed: Optional[Dict[str, Tuple[object, ...]]] = None
+			if self.common_constraint is not None:
+				expected_allowed = {
+					leaf: self.common_constraint.allowed[leaf]
+					for leaf in result.leaves
+					if leaf in self.common_constraint.allowed
+				}
+			if result.projected_constraint is not None:
+				if self.common_constraint is None:
+					raise InvalidProfileInput(
+						f"{result.engine_id}: a projected constraint needs a common constraint"
+					)
+				expected = expected_allowed or {}
+				if set(result.projected_constraint.allowed) != set(expected):
+					raise InvalidProfileInput(
+						f"{result.engine_id}: projected constraint must match the common constraint"
+					)
+				for leaf, expected_values in expected.items():
+					projected_keys = tuple(
+						value_key(value) for value in result.projected_constraint.allowed[leaf]
+					)
+					expected_keys = tuple(value_key(value) for value in expected_values)
+					if projected_keys != expected_keys:
+						raise InvalidProfileInput(
+							f"{result.engine_id}: projected constraint for {leaf!r} "
+							"must match the common constraint"
+						)
+			elif (
+				result.status
+				in (
+					ProfileComponentStatus.SUPPORTED,
+					ProfileComponentStatus.EXHAUSTED,
+				)
+				and expected_allowed
+			):
+				raise InvalidProfileInput(
+					f"{result.engine_id}: an examined component needs its common constraint projection"
+				)
+
+			if result.scan is None:
+				continue
+			if result.projected_domain is None or result.projected_constraint is None:
+				raise InvalidProfileInput(
+					f"{result.engine_id}: a scan needs projected domain and constraint records"
+				)
+			effective = _effective_allowed(result.projected_domain, result.projected_constraint)
+			if any(not allowed for allowed in effective.values()):
+				raise InvalidProfileInput(
+					f"{result.engine_id}: a scanned projection has an empty effective domain"
+				)
+			total = 1
+			for leaf in result.leaves:
+				total *= len(effective[leaf])
+			if result.scan.total_completions != total:
+				raise InvalidProfileInput(
+					f"{result.engine_id}: scan total must match the projected product"
+				)
+			effective_keys = {
+				leaf: frozenset(value_key(value) for value in values)
+				for leaf, values in effective.items()
+			}
+			for assignment in result.scan.witnesses.values():
+				if tuple(assignment) != result.leaves:
+					raise InvalidProfileInput(
+						f"{result.engine_id}: scan witnesses must follow the component leaf order"
+					)
+				for leaf, value in assignment.items():
+					if value_key(value) not in effective_keys[leaf]:
+						raise InvalidProfileInput(
+							f"{result.engine_id}: scan witness value for {leaf!r} "
+							"is outside the projected domain"
+						)
+
 	def _validate_status(
 		self,
 		engines: Tuple[str, ...],
@@ -370,6 +651,7 @@ class ProfileReport:
 		failure_components: Tuple[str, ...],
 	) -> None:
 		status = self.status
+		evidence_count = len(self.successful_witnesses)
 		if status in (
 			ProfileStatus.DETERMINED,
 			ProfileStatus.DETERMINED_CONDITIONAL,
@@ -400,43 +682,84 @@ class ProfileReport:
 				raise InvalidProfileInput(
 					"only an inconsistent profile can carry an inconsistent component"
 				)
+		if status in (
+			ProfileStatus.DETERMINED,
+			ProfileStatus.DETERMINED_CONDITIONAL,
+			ProfileStatus.NOT_DETERMINED,
+			ProfileStatus.NO_JOINT_SUCCESS,
+		):
+			if self.common_domain is None or self.common_constraint is None:
+				raise InvalidProfileInput(
+					"an established conclusion needs a common domain and constraint"
+				)
+			effective = _effective_allowed(self.common_domain, self.common_constraint)
+			if any(not allowed for allowed in effective.values()):
+				raise InvalidProfileInput(
+					"an established non-inconsistent conclusion needs a nonempty common domain"
+				)
+
 		if status is ProfileStatus.DETERMINED:
-			if self.successful_vector is None:
-				raise InvalidProfileInput("a determined profile needs a successful vector")
-			if self.successful_vector not in seen_vectors:
-				raise InvalidProfileInput("the successful vector must be among the known vectors")
-			if len(seen_vectors) != 1:
-				raise InvalidProfileInput("a determined profile has exactly one vector")
+			if evidence_count != 1:
+				raise InvalidProfileInput("a determined profile needs exactly one witness")
+			if self.evidence_source not in (
+				ProfileEvidenceSource.COMPONENT_COMPOSITION,
+				ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN,
+			):
+				raise InvalidProfileInput(
+					"a determined profile needs component or completed-domain evidence"
+				)
 			if not self.vectors_complete:
 				raise InvalidProfileInput("a determined profile has the complete vector set")
 			if failure_components:
 				raise InvalidProfileInput("a determined profile cannot have failing components")
 			if self.claim_strength is not ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN:
 				raise InvalidProfileInput("a determined profile claims the declared domain")
+			if any(
+				result.status is not ProfileComponentStatus.SUPPORTED
+				for result in self.component_results
+			):
+				raise InvalidProfileInput(
+					"a determined profile needs supported component scan evidence"
+				)
+			self._require_unique_component_vector(require_no_failures=True)
 		elif status is ProfileStatus.DETERMINED_CONDITIONAL:
-			if self.successful_vector is None:
-				raise InvalidProfileInput("a conditional profile needs a successful vector")
-			if self.successful_vector not in seen_vectors:
-				raise InvalidProfileInput("the successful vector must be among the known vectors")
-			if len(seen_vectors) != 1:
-				raise InvalidProfileInput("a conditional profile has exactly one vector")
+			if evidence_count != 1:
+				raise InvalidProfileInput("a conditional profile needs exactly one witness")
+			if self.evidence_source not in (
+				ProfileEvidenceSource.COMPONENT_COMPOSITION,
+				ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN,
+			):
+				raise InvalidProfileInput(
+					"a conditional profile needs component or completed-domain evidence"
+				)
 			if not self.vectors_complete:
 				raise InvalidProfileInput("a conditional profile has the complete vector set")
-			if self.joint_success_witness is None:
-				raise InvalidProfileInput("a conditional profile needs a joint-success witness")
 			if not failure_components:
 				raise InvalidProfileInput("a conditional profile needs a failing component")
 			if self.claim_strength is not ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN:
 				raise InvalidProfileInput(
 					"a complete conditional profile claims the declared domain"
 				)
-		elif status is ProfileStatus.NOT_DETERMINED:
-			if self.successful_vector is not None:
+			if any(
+				result.status is not ProfileComponentStatus.SUPPORTED
+				for result in self.component_results
+			):
 				raise InvalidProfileInput(
-					"a non-determined profile has no single successful vector"
+					"a conditional profile needs supported component scan evidence"
 				)
-			if len(seen_vectors) < 2:
-				raise InvalidProfileInput("non-determination needs two distinct successful vectors")
+			if self.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION:
+				self._require_unique_component_vector(require_no_failures=False)
+		elif status is ProfileStatus.NOT_DETERMINED:
+			if evidence_count < 2:
+				raise InvalidProfileInput("non-determination needs at least two distinct witnesses")
+			if self.evidence_source not in (
+				ProfileEvidenceSource.COMPONENT_COMPOSITION,
+				ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN,
+				ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
+			):
+				raise InvalidProfileInput(
+					"non-determination needs typed component, bounded, or completed evidence"
+				)
 			if self.claim_strength not in (
 				ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 				ClaimStrength.CONSERVATIVE,
@@ -444,31 +767,66 @@ class ProfileReport:
 				raise InvalidProfileInput("non-determination needs a sound evidence strength")
 			if self.exhausted and self.claim_strength is not ClaimStrength.CONSERVATIVE:
 				raise InvalidProfileInput("an interrupted non-determination is conservative")
+			if self.evidence_source is ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN:
+				if not self.vectors_complete:
+					raise InvalidProfileInput(
+						"a completed-domain non-determination has the complete vector set"
+					)
+			elif self.vectors_complete:
+				raise InvalidProfileInput(
+					"a non-completed non-determination cannot claim a complete vector set"
+				)
 			if (
 				self.vectors_complete
 				and self.claim_strength is not ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
 			):
-				raise InvalidProfileInput("a complete vector set is an exhaustive claim")
-		elif status is ProfileStatus.NO_JOINT_SUCCESS:
-			if (
-				self.successful_vector is not None
-				or seen_vectors
-				or self.joint_success_witness is not None
+				raise InvalidProfileInput(
+					"non-determination with a complete vector set claims the declared domain"
+				)
+			if any(
+				result.status is not ProfileComponentStatus.SUPPORTED
+				for result in self.component_results
 			):
+				raise InvalidProfileInput(
+					"non-determination needs exhaustive component scan evidence"
+				)
+		elif status is ProfileStatus.NO_JOINT_SUCCESS:
+			if evidence_count or self.successful_vector is not None:
 				raise InvalidProfileInput("no-joint-success cannot carry joint evidence")
 			if not self.vectors_complete:
 				raise InvalidProfileInput("a no-joint proof has the complete empty vector set")
 			if self.claim_strength is not ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN:
 				raise InvalidProfileInput("a proved no-joint-success claims the declared domain")
+			if self.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION:
+				if not any(
+					result.status is ProfileComponentStatus.SUPPORTED
+					and result.scan is not None
+					and result.scan.complete
+					and result.scan.successful == 0
+					for result in self.component_results
+				):
+					raise InvalidProfileInput(
+						"component no-joint evidence needs an exhaustive zero-success scan"
+					)
+			elif self.evidence_source is ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN:
+				if any(
+					result.status is not ProfileComponentStatus.SUPPORTED
+					for result in self.component_results
+				):
+					raise InvalidProfileInput(
+						"completed-domain no-joint evidence needs exhaustive component scans"
+					)
+			else:
+				raise InvalidProfileInput(
+					"no-joint-success needs component or completed-domain evidence"
+				)
 		elif status is ProfileStatus.INCONSISTENT:
-			if (
-				self.successful_vector is not None
-				or seen_vectors
-				or self.joint_success_witness is not None
-			):
+			if evidence_count:
 				raise InvalidProfileInput(
 					"an inconsistent profile cannot carry successful evidence"
 				)
+			if self.evidence_source is not None:
+				raise InvalidProfileInput("an inconsistent profile cannot carry an evidence source")
 			if not self.vectors_complete:
 				raise InvalidProfileInput(
 					"an inconsistent profile has the complete empty vector set"
@@ -476,12 +834,46 @@ class ProfileReport:
 			if self.claim_strength is not ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN:
 				raise InvalidProfileInput("an inconsistent finite domain is decided exactly")
 		elif status is ProfileStatus.UNKNOWN:
+			if evidence_count > 1:
+				raise InvalidProfileInput("an unknown profile retains at most one witness")
+			if evidence_count and self.evidence_source is None:
+				raise InvalidProfileInput("partial joint evidence needs a typed evidence source")
+			if self.evidence_source not in (
+				None,
+				ProfileEvidenceSource.COMPONENT_COMPOSITION,
+				ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
+			):
+				raise InvalidProfileInput(
+					"an unknown profile cannot claim completed-domain evidence"
+				)
 			if self.claim_strength is not None:
 				raise InvalidProfileInput("an unknown profile makes no claim")
 			if self.vectors_complete:
 				raise InvalidProfileInput("an unknown profile does not claim a complete vector set")
-			if self.successful_vector is not None and self.successful_vector not in seen_vectors:
-				raise InvalidProfileInput("a known successful vector must be listed")
+		if status in (ProfileStatus.DETERMINED, ProfileStatus.DETERMINED_CONDITIONAL):
+			if self.successful_vector is None:
+				raise InvalidProfileInput("a determined profile needs a successful vector")
+
+	def _require_unique_component_vector(self, *, require_no_failures: bool) -> None:
+		vectors: List[Tuple[str, str]] = []
+		for result in self.component_results:
+			if result.scan is None or not result.scan.complete:
+				raise InvalidProfileInput(
+					f"{result.engine_id}: unique component evidence needs a complete scan"
+				)
+			if require_no_failures and result.scan.failures:
+				raise InvalidProfileInput(
+					f"{result.engine_id}: unique component evidence cannot have failures"
+				)
+			if len(result.scan.witnessed) != 1:
+				raise InvalidProfileInput(
+					f"{result.engine_id}: unique component evidence needs exactly one verdict"
+				)
+			vectors.append((result.engine_id, next(iter(result.scan.witnessed))))
+		if tuple(vectors) != self.successful_witnesses[0].vector:
+			raise InvalidProfileInput(
+				"the retained vector must match the unique component verdicts"
+			)
 
 
 def _validated_budget(
@@ -716,11 +1108,31 @@ def _component_results(
 	return tuple(results)
 
 
+def _key_for_value(value: object, cache: Dict[int, object]) -> object:
+	"""Return a cached canonical key for an already-frozen retained value."""
+	identifier = id(value)
+	key = cache.get(identifier)
+	if key is None:
+		key = value_key(value)
+		cache[identifier] = key
+	return key
+
+
+def _common_assignment(
+	domain: DeclaredDomain,
+	values: Mapping[str, object],
+) -> Mapping[str, object]:
+	"""Return a read-only assignment over trusted frozen common values."""
+	return MappingProxyType({leaf: values[leaf] for leaf in domain.leaves})
+
+
 def _compose_witness(
 	components: Sequence[ProfileComponent],
 	items: Sequence[Tuple[str, Mapping[str, object]]],
 	domain: DeclaredDomain,
-	constraint: Constraint,
+	effective: Mapping[str, Tuple[object, ...]],
+	effective_keys: Mapping[str, FrozenSet[object]],
+	key_cache: Dict[int, object],
 ) -> Optional[Mapping[str, object]]:
 	assignment: Dict[str, object] = {}
 	for component, (verdict, witness) in zip(components, items):
@@ -731,33 +1143,31 @@ def _compose_witness(
 				raise InvalidProfileInput(f"a component witness is missing leaf {leaf!r}")
 			value = witness[leaf]
 			if leaf in assignment:
-				if value_key(assignment[leaf]) != value_key(value):
+				if _key_for_value(assignment[leaf], key_cache) != _key_for_value(value, key_cache):
 					return None
 			else:
 				assignment[leaf] = value
 	for leaf in domain.leaves:
 		if leaf not in assignment:
-			allowed = constraint.allowed.get(leaf, domain.values[leaf])
+			allowed = effective[leaf]
 			if not allowed:
 				return None
 			assignment[leaf] = allowed[0]
 	if set(assignment) != set(domain.leaves):
 		raise InvalidProfileInput("a composed witness does not cover the common leaves")
-	effective = _effective_allowed(domain, constraint)
 	for leaf, value in assignment.items():
-		allowed = effective[leaf]
-		if not any(value_key(value) == value_key(candidate) for candidate in allowed):
+		if _key_for_value(value, key_cache) not in effective_keys[leaf]:
 			raise InvalidProfileInput(
 				f"a composed witness value for {leaf!r} is outside the domain"
 			)
-	return freeze_assignment({leaf: assignment[leaf] for leaf in domain.leaves})
+	return _common_assignment(domain, assignment)
 
 
 def _seed_assignment(
 	component: ProfileComponent,
 	witness: Mapping[str, object],
 	domain: DeclaredDomain,
-	constraint: Constraint,
+	effective: Mapping[str, Tuple[object, ...]],
 ) -> Mapping[str, object]:
 	"""Complete one component witness into a common assignment.
 
@@ -765,7 +1175,6 @@ def _seed_assignment(
 	seed is evaluated against every component rather than assumed compatible, so
 	an unfavourable default cannot manufacture a joint success.
 	"""
-	effective = _effective_allowed(domain, constraint)
 	assignment: Dict[str, object] = {}
 	for leaf in component.leaves:
 		if leaf not in witness:
@@ -777,14 +1186,16 @@ def _seed_assignment(
 			if not allowed:
 				raise InvalidProfileInput(f"{leaf}: the effective common domain is empty")
 			assignment[leaf] = allowed[0]
-	return freeze_assignment({leaf: assignment[leaf] for leaf in domain.leaves})
+	return _common_assignment(domain, assignment)
 
 
 def _seed_vectors(
 	components: Sequence[ProfileComponent],
 	scans: Mapping[str, Scan],
 	domain: DeclaredDomain,
-	constraint: Constraint,
+	effective: Mapping[str, Tuple[object, ...]],
+	effective_keys: Mapping[str, FrozenSet[object]],
+	key_cache: Dict[int, object],
 	ledger: BudgetLedger,
 	all_unique: bool,
 ) -> Tuple[
@@ -810,8 +1221,10 @@ def _seed_vectors(
 				if charge_error.hard or charge_error.terminated:
 					raise
 				return vectors, True, charge_error
-			assignment = _seed_assignment(seed_component, witness, domain, constraint)
-			assignment_key = tuple(value_key(assignment[leaf]) for leaf in domain.leaves)
+			assignment = _seed_assignment(seed_component, witness, domain, effective)
+			assignment_key = tuple(
+				_key_for_value(assignment[leaf], key_cache) for leaf in domain.leaves
+			)
 			if assignment_key in seen_assignments:
 				continue
 			seen_assignments.add(assignment_key)
@@ -845,7 +1258,9 @@ def _witness_vectors(
 	components: Sequence[ProfileComponent],
 	scans: Mapping[str, Scan],
 	domain: DeclaredDomain,
-	constraint: Constraint,
+	effective: Mapping[str, Tuple[object, ...]],
+	effective_keys: Mapping[str, FrozenSet[object]],
+	key_cache: Dict[int, object],
 	ledger: BudgetLedger,
 ) -> Tuple[
 	Dict[Tuple[Tuple[str, str], ...], Mapping[str, object]], bool, Optional[BudgetExhausted]
@@ -871,7 +1286,9 @@ def _witness_vectors(
 		components,
 		scans,
 		domain,
-		constraint,
+		effective,
+		effective_keys,
+		key_cache,
 		ledger,
 		all_unique,
 	)
@@ -886,7 +1303,14 @@ def _witness_vectors(
 			if charge_error.hard or charge_error.terminated:
 				raise
 			return vectors, True, charge_error
-		witness = _compose_witness(components, combination, domain, constraint)
+		witness = _compose_witness(
+			components,
+			combination,
+			domain,
+			effective,
+			effective_keys,
+			key_cache,
+		)
 		if witness is None:
 			continue
 		vector = tuple(
@@ -914,7 +1338,7 @@ def _merge_vectors(
 def _fallback_vectors(
 	components: Sequence[ProfileComponent],
 	domain: DeclaredDomain,
-	constraint: Constraint,
+	effective: Mapping[str, Tuple[object, ...]],
 	ledger: BudgetLedger,
 ) -> Tuple[
 	Dict[Tuple[Tuple[str, str], ...], Mapping[str, object]],
@@ -929,7 +1353,6 @@ def _fallback_vectors(
 	Returns (vectors, failing components, saw failure, complete, exhaustion,
 	skipped). A skipped enumeration was not affordable; no work was done.
 	"""
-	effective = _effective_allowed(domain, constraint)
 	per_leaf = [effective[leaf] for leaf in domain.leaves]
 	total = _product_size(per_leaf, ledger)
 	remaining = ledger.remaining(BudgetPool.COMPLETIONS)
@@ -972,7 +1395,7 @@ def _fallback_vectors(
 			continue
 		vector = tuple(vector_entries)
 		if vector not in vectors:
-			vectors[vector] = freeze_assignment(assignment)
+			vectors[vector] = assignment
 			if len(vectors) >= 2:
 				# Two vectors are decisive; stop without claiming a full vector set.
 				complete = False
@@ -1162,6 +1585,13 @@ def profile_determination(
 				inconsistent,
 				f"empty effective common domain for {leaf!r}",
 			)
+	effective_keys = {
+		leaf: frozenset(value_key(value) for value in values) for leaf, values in effective.items()
+	}
+	key_cache: Dict[int, object] = {}
+	for values in effective.values():
+		for value in values:
+			key_cache[id(value)] = value_key(value)
 	projected: Dict[str, Tuple[DeclaredDomain, Constraint]] = {}
 	scans: Dict[str, Scan] = {}
 	try:
@@ -1228,6 +1658,10 @@ def profile_determination(
 			operation_ledger,
 		)
 		scans[component.engine_id] = scan
+		if scan.complete and scan.successful == 0:
+			# A completely examined zero-success component proves no joint
+			# success; later examinations cannot change that conclusion.
+			break
 		if not scan.complete:
 			# The ledger is terminated; remaining components were not examined.
 			continue
@@ -1248,17 +1682,18 @@ def profile_determination(
 	def build_report(
 		status: ProfileStatus,
 		*,
-		successful_vector: Optional[Tuple[Tuple[str, str], ...]] = None,
-		joint_success_witness: Optional[Mapping[str, object]] = None,
 		vectors: Optional[Mapping[Tuple[Tuple[str, str], ...], Mapping[str, object]]] = None,
 		vectors_complete: bool = False,
+		evidence_source: Optional[ProfileEvidenceSource] = None,
 		claim_strength: Optional[ClaimStrength] = None,
 		exhausted: bool = False,
 		exhausted_reason: Optional[str] = None,
 		note: str = "",
 	) -> ProfileReport:
 		vector_map = vectors or {}
-		distinct = tuple(sorted(vector_map))
+		evidence = tuple(
+			ProfileVectorWitness(vector, witness) for vector, witness in sorted(vector_map.items())
+		)
 		return ProfileReport(
 			status=status,
 			engines=component_ids,
@@ -1271,9 +1706,8 @@ def profile_determination(
 			),
 			common_domain=common_domain,
 			common_constraint=common_constraint,
-			successful_vector=successful_vector,
-			joint_success_witness=joint_success_witness,
-			distinct_successful_vectors=distinct,
+			successful_witnesses=evidence,
+			evidence_source=evidence_source,
 			vectors_complete=vectors_complete,
 			component_results=results,
 			failure_components=failure_components,
@@ -1288,6 +1722,7 @@ def profile_determination(
 		return build_report(
 			ProfileStatus.NO_JOINT_SUCCESS,
 			vectors_complete=True,
+			evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION,
 			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 			note="An exhaustively examined component has no successful outcome.",
 		)
@@ -1304,6 +1739,7 @@ def profile_determination(
 			),
 			common_domain=common_domain,
 			common_constraint=common_constraint,
+			evidence_source=(ProfileEvidenceSource.COMPONENT_COMPOSITION if scans else None),
 			component_results=results,
 			failure_components=failure_components,
 			unsupported_components=unsupported,
@@ -1320,6 +1756,7 @@ def profile_determination(
 			reason = operation_ledger.termination.pool.value
 		return build_report(
 			ProfileStatus.UNKNOWN,
+			evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION,
 			exhausted=bool(exhausted),
 			exhausted_reason=reason,
 			note=(
@@ -1336,14 +1773,13 @@ def profile_determination(
 		)
 		# Every component succeeds with its sole verdict on every projected
 		# completion. One common assignment therefore witnesses the joint vector.
-		effective_common = _effective_allowed(common_domain, common_constraint)
-		common_assignment = {leaf: effective_common[leaf][0] for leaf in common_domain.leaves}
-		vector_map = {vector: freeze_assignment(common_assignment)}
+		common_assignment = {leaf: effective[leaf][0] for leaf in common_domain.leaves}
+		vector_map = {vector: MappingProxyType(common_assignment)}
 		return build_report(
 			ProfileStatus.DETERMINED,
-			successful_vector=vector,
 			vectors=vector_map,
 			vectors_complete=True,
+			evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION,
 			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 			note="Every component is exhaustively determined with one successful verdict.",
 		)
@@ -1351,13 +1787,20 @@ def profile_determination(
 		component_tuple,
 		scans,
 		common_domain,
-		common_constraint,
+		effective,
+		effective_keys,
+		key_cache,
 		operation_ledger,
 	)
 	if len(vectors) >= 2:
 		return build_report(
 			ProfileStatus.NOT_DETERMINED,
 			vectors=vectors,
+			evidence_source=(
+				ProfileEvidenceSource.BOUNDED_JOINT_SEARCH
+				if witness_exhausted
+				else ProfileEvidenceSource.COMPONENT_COMPOSITION
+			),
 			claim_strength=(
 				ClaimStrength.CONSERVATIVE
 				if witness_exhausted
@@ -1373,19 +1816,17 @@ def profile_determination(
 		return build_report(
 			ProfileStatus.UNKNOWN,
 			vectors=vectors,
-			joint_success_witness=(next(iter(vectors.values())) if len(vectors) == 1 else None),
+			evidence_source=ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
 			exhausted=True,
 			exhausted_reason=witness_error.pool.value if witness_error else "candidates",
 			note="The joint-witness combination search stopped before a conclusion.",
 		)
 	if len(vectors) == 1 and all_unique:
-		vector, witness = next(iter(vectors.items()))
 		return build_report(
 			ProfileStatus.DETERMINED_CONDITIONAL,
-			successful_vector=vector,
-			joint_success_witness=witness,
 			vectors=vectors,
 			vectors_complete=True,
+			evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION,
 			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 			note="A verified joint-success witness fixes the only possible component verdicts.",
 		)
@@ -1394,17 +1835,17 @@ def profile_determination(
 		_fallback_vectors(
 			component_tuple,
 			common_domain,
-			common_constraint,
+			effective,
 			operation_ledger,
 		)
 	)
 	combined = _merge_vectors(vectors, fallback)
-	single_witness = next(iter(combined.values())) if len(combined) == 1 else None
 	if skipped:
 		if len(combined) >= 2:
 			return build_report(
 				ProfileStatus.NOT_DETERMINED,
 				vectors=combined,
+				evidence_source=ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
 				claim_strength=ClaimStrength.CONSERVATIVE,
 				note=(
 					"Two verified joint assignments give distinct vectors; the "
@@ -1412,20 +1853,18 @@ def profile_determination(
 				),
 			)
 		if len(combined) == 1 and all_unique:
-			vector, witness = next(iter(combined.items()))
 			return build_report(
 				ProfileStatus.DETERMINED_CONDITIONAL,
-				successful_vector=vector,
-				joint_success_witness=witness,
 				vectors=combined,
 				vectors_complete=True,
+				evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION,
 				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 				note="A verified joint-success witness fixes the unique component verdicts.",
 			)
 		return build_report(
 			ProfileStatus.UNKNOWN,
 			vectors=combined,
-			joint_success_witness=single_witness,
+			evidence_source=ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
 			note=(
 				"The optional common-domain fallback was not affordable under the "
 				"remaining completions budget; no exhaustive negative claim is made."
@@ -1436,6 +1875,7 @@ def profile_determination(
 			return build_report(
 				ProfileStatus.NOT_DETERMINED,
 				vectors=combined,
+				evidence_source=ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
 				claim_strength=ClaimStrength.CONSERVATIVE,
 				exhausted=True,
 				exhausted_reason=fallback_error.pool.value,
@@ -1445,20 +1885,18 @@ def profile_determination(
 				),
 			)
 		if len(combined) == 1 and all_unique:
-			vector, witness = next(iter(combined.items()))
 			return build_report(
 				ProfileStatus.DETERMINED_CONDITIONAL,
-				successful_vector=vector,
-				joint_success_witness=witness,
 				vectors=combined,
 				vectors_complete=True,
+				evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION,
 				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 				note="A verified joint-success witness fixes the unique component verdicts.",
 			)
 		return build_report(
 			ProfileStatus.UNKNOWN,
 			vectors=combined,
-			joint_success_witness=single_witness,
+			evidence_source=ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
 			exhausted=True,
 			exhausted_reason=fallback_error.pool.value,
 			note="The common-domain fallback stopped before a conclusion.",
@@ -1468,6 +1906,11 @@ def profile_determination(
 			ProfileStatus.NOT_DETERMINED,
 			vectors=combined,
 			vectors_complete=fallback_complete,
+			evidence_source=(
+				ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN
+				if fallback_complete
+				else ProfileEvidenceSource.BOUNDED_JOINT_SEARCH
+			),
 			claim_strength=(
 				ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
 				if fallback_complete
@@ -1483,18 +1926,17 @@ def profile_determination(
 			return build_report(
 				ProfileStatus.NO_JOINT_SUCCESS,
 				vectors_complete=True,
+				evidence_source=ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN,
 				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 				note="The completed common-domain enumeration found no joint success.",
 			)
 		if len(combined) == 1:
-			vector, witness = next(iter(combined.items()))
 			if saw_failure or failure_components:
 				return build_report(
 					ProfileStatus.DETERMINED_CONDITIONAL,
-					successful_vector=vector,
-					joint_success_witness=witness,
 					vectors=combined,
 					vectors_complete=True,
+					evidence_source=ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN,
 					claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 					note=(
 						"Every jointly successful completion has the same vector; "
@@ -1503,9 +1945,9 @@ def profile_determination(
 				)
 			return build_report(
 				ProfileStatus.DETERMINED,
-				successful_vector=vector,
 				vectors=combined,
 				vectors_complete=True,
+				evidence_source=ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN,
 				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 				note="Every common completion succeeds with the same vector.",
 			)
@@ -1515,13 +1957,14 @@ def profile_determination(
 			ProfileStatus.NOT_DETERMINED,
 			vectors=combined,
 			vectors_complete=True,
+			evidence_source=ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN,
 			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 			note="The completed common-domain enumeration found distinct joint vectors.",
 		)
 	return build_report(
 		ProfileStatus.UNKNOWN,
 		vectors=combined,
-		joint_success_witness=single_witness,
+		evidence_source=ProfileEvidenceSource.BOUNDED_JOINT_SEARCH,
 		note=(
 			"The optional common-domain fallback stopped without a conclusion; a "
 			"bounded search is not an exhaustive negative result."
@@ -1596,7 +2039,9 @@ __all__ = [
 	"ProfileComponent",
 	"ProfileComponentResult",
 	"ProfileComponentStatus",
+	"ProfileEvidenceSource",
 	"ProfileReport",
 	"ProfileStatus",
+	"ProfileVectorWitness",
 	"profile_determination",
 ]

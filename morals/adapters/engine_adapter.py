@@ -690,6 +690,7 @@ def _collect_values(
 	ledger: BudgetLedger,
 	*,
 	validate_definition: bool,
+	require_affordable_completions: bool = True,
 ) -> list[object]:
 	values: list[object] = []
 	seen: set[Hashable] = set()
@@ -705,9 +706,10 @@ def _collect_values(
 			continue
 		_record_unique(seen, frozen, leaf, source.label)
 		values.append(frozen)
-		remaining = ledger.remaining(BudgetPool.COMPLETIONS)
-		if remaining is not None and len(values) > remaining:
-			_refuse_completions(ledger, len(values))
+		if require_affordable_completions:
+			remaining = ledger.remaining(BudgetPool.COMPLETIONS)
+			if remaining is not None and len(values) > remaining:
+				_refuse_completions(ledger, len(values))
 	return values
 
 
@@ -719,6 +721,7 @@ def _collect_constrained(
 	ledger: BudgetLedger,
 	*,
 	validate_definition: bool,
+	require_affordable_completions: bool = True,
 ) -> Tuple[list[object], list[object]]:
 	"""Return (all source values, allowed values) from one charged pass."""
 	all_values: list[object] = []
@@ -738,9 +741,10 @@ def _collect_constrained(
 		all_values.append(frozen)
 		if constraint.allows(frozen):
 			allowed.append(frozen)
-			remaining = ledger.remaining(BudgetPool.COMPLETIONS)
-			if remaining is not None and len(allowed) > remaining:
-				_refuse_completions(ledger, len(allowed))
+			if require_affordable_completions:
+				remaining = ledger.remaining(BudgetPool.COMPLETIONS)
+				if remaining is not None and len(allowed) > remaining:
+					_refuse_completions(ledger, len(allowed))
 	if source.declaration and not all_values:
 		raise InvalidAnalysisInput(f"{leaf}: the declared finite domain has no values")
 	return all_values, allowed
@@ -812,6 +816,8 @@ def _resolve_leaf(
 	assessment: Optional[Assessment],
 	declaration: Optional[FiniteDomainSource],
 	ledger: BudgetLedger,
+	*,
+	require_affordable_completions: bool = True,
 ) -> _LeafResolution:
 	"""Resolve one leaf's domain and assessment constraint, or raise control flow."""
 	ledger.ensure_active()
@@ -865,6 +871,7 @@ def _resolve_leaf(
 			definition,
 			ledger,
 			validate_definition=declaration is not None,
+			require_affordable_completions=require_affordable_completions,
 		)
 		if not allowed:
 			raise _Inconsistent(
@@ -886,6 +893,7 @@ def _resolve_leaf(
 			definition,
 			ledger,
 			validate_definition=True,
+			require_affordable_completions=require_affordable_completions,
 		)
 		if not values:
 			raise InvalidAnalysisInput(f"{leaf}: the declared finite domain has no values")
@@ -906,6 +914,7 @@ def _resolve_leaf(
 		definition,
 		ledger,
 		validate_definition=False,
+		require_affordable_completions=require_affordable_completions,
 	)
 	if not values:
 		raise _Inconsistent(leaf, f"{leaf}: the contract domain has no values")
@@ -1110,6 +1119,7 @@ def build_engine_analysis(
 	declaration: Optional[FiniteDomainSource] = None,
 	ledger: Optional[BudgetLedger] = None,
 	bind_explanations: bool = False,
+	require_affordable_completions: bool = True,
 ) -> EngineAnalysis:
 	"""Resolve one engine's finite analysis from an assessed case.
 
@@ -1121,6 +1131,13 @@ def build_engine_analysis(
 	input fingerprint for the M4 explanation layer; the declaration fingerprint is
 	computed from frozen values with the shared ledger, so it is not a caller-supplied
 	claim. Ordinary determination callers should leave it false.
+
+	``require_affordable_completions=False`` is the profile-resolution mode: it
+	defers only the completion-product refusal until the caller has intersected
+	the selected domains and can charge the actual common projections. Validation,
+	freezing, source consumption, and every other operation remain charged to the
+	same cumulative ledger. Ordinary single-engine analysis keeps the default
+	``True`` and its early refusal.
 
 	Invalid declarations, contract conflicts, and values outside the 0.7 value
 	contract raise :class:`InvalidAnalysisInput` (or the specific philosophy
@@ -1145,6 +1162,8 @@ def build_engine_analysis(
 		raise TypeError("ledger must be a BudgetLedger or None")
 	if not isinstance(bind_explanations, bool):
 		raise TypeError("bind_explanations must be a boolean")
+	if not isinstance(require_affordable_completions, bool):
+		raise TypeError("require_affordable_completions must be a boolean")
 	actual_ledger = ledger if ledger is not None else BudgetLedger()
 	actual_ledger.ensure_active()
 	contract = registration.contract
@@ -1180,7 +1199,7 @@ def build_engine_analysis(
 		leaves.append(leaf)
 		early = _early_size(assessment, definition, declared, leaf)
 		remaining = actual_ledger.remaining(BudgetPool.COMPLETIONS)
-		if early is not None and remaining is not None:
+		if require_affordable_completions and early is not None and remaining is not None:
 			planned = product * early
 			if planned > remaining:
 				_refuse_completions(actual_ledger, planned)
@@ -1191,6 +1210,7 @@ def build_engine_analysis(
 				assessment,
 				declared,
 				actual_ledger,
+				require_affordable_completions=require_affordable_completions,
 			)
 		except _Unsupported as stop:
 			return EngineAnalysis(
@@ -1225,7 +1245,7 @@ def build_engine_analysis(
 		)
 		product *= scan_leaf_count
 		remaining = actual_ledger.remaining(BudgetPool.COMPLETIONS)
-		if remaining is not None and product > remaining:
+		if require_affordable_completions and remaining is not None and product > remaining:
 			_refuse_completions(actual_ledger, product)
 
 	strategy, note = _domain_provenance(declaration, tuple(leaves))

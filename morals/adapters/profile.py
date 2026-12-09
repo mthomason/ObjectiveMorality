@@ -616,6 +616,9 @@ def build_profile_analysis(
 			case,
 			declaration=declaration_map.get(engine_id),
 			ledger=actual_ledger,
+			# The profile examines the intersection, not each preliminary domain.
+			# Resolution still charges validations and retains its full accounting.
+			require_affordable_completions=False,
 		)
 		analyses.append(analysis)
 	analysis_tuple = tuple(analyses)

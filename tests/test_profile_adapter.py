@@ -27,7 +27,7 @@ from morals.adapters.declared_domains import (
 	FiniteDomainSource,
 	research_preset,
 )
-from morals.adapters.engine_adapter import prove_engine_threshold
+from morals.adapters.engine_adapter import build_engine_analysis, prove_engine_threshold
 from morals.adapters.profile import (
 	InvalidProfileAnalysis,
 	ProfileAnalysisStatus,
@@ -35,12 +35,18 @@ from morals.adapters.profile import (
 	build_profile_analysis,
 )
 from morals.computation import (
+	BudgetExhausted,
+	BudgetLedger,
 	ClaimStrength,
 	DomainStrategy,
 	IntegerRegion,
+	ProfileComponent,
 	ProfileComponentStatus,
+	ProfileEvidenceSource,
+	ProfileReport,
 	ProfileStatus,
 	ProofStatus,
+	ResourceBudget,
 	SymbolicConstraint,
 )
 
@@ -71,6 +77,27 @@ def _declarations() -> dict[str, FiniteDomainSource]:
 		"rawlsian": research_preset("rawlsian"),
 		"contractualist": research_preset("contractualist"),
 	}
+
+
+def _affordability_case() -> AssessedCase:
+	return AssessedCase.from_entries(
+		"affordability",
+		{BREACH: Assessment.exact(False)},
+	)
+
+
+def _assert_evidence_replays(
+	components: tuple[ProfileComponent, ...],
+	report: ProfileReport,
+) -> None:
+	for retained in report.successful_witnesses:
+		observed: list[tuple[str, str]] = []
+		for component in components:
+			assert component.classifier is not None
+			result = component.classifier.evaluate(retained.assignment)
+			assert result.ok and result.value is not None
+			observed.append((component.engine_id, result.value))
+		assert tuple(observed) == retained.vector
 
 
 def test_negative_trust_profile_is_determined() -> None:
@@ -105,10 +132,12 @@ def test_negative_trust_profile_is_determined() -> None:
 		("contractualist", "IMPERMISSIBLE"),
 	)
 	assert report.vectors_complete is True
+	assert report.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION
 	assert report.claim_strength is ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
 	assert report.failure_components == ()
 	# Rawlsian paid 3 projected completions; Contractualist paid 6.
 	assert report.budget_usage.completions == 9
+	_assert_evidence_replays(analysis.components, report)
 
 
 def test_nonnegative_trust_profile_is_not_determined() -> None:
@@ -124,10 +153,12 @@ def test_nonnegative_trust_profile_is_not_determined() -> None:
 	assert report.successful_vector is None
 	assert len(report.distinct_successful_vectors) == 2
 	assert report.vectors_complete is False
+	assert report.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION
 	assert report.failure_components == ()
 	assert report.claim_strength is ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
 	assert "not a global explanation" in report.note
 	assert "all-reachable-vector enumeration" in report.note
+	_assert_evidence_replays(analysis.components, report)
 
 
 def test_unconstrained_profile_is_not_determined() -> None:
@@ -143,6 +174,59 @@ def test_unconstrained_profile_is_not_determined() -> None:
 	assert len(report.distinct_successful_vectors) >= 2
 	assert report.failure_components == ()
 	assert report.budget_usage.completions == 21
+	_assert_evidence_replays(analysis.components, report)
+
+
+def test_profile_affordability_uses_the_intersected_common_domain() -> None:
+	large = FiniteDomainDeclaration(
+		{TRUST: tuple(range(100))},
+		note="large preliminary rawlsian domain",
+	)
+	narrow = FiniteDomainDeclaration(
+		{TRUST: (5,), BREACH: (False, True)},
+		note="narrow intersecting domain",
+	)
+	declarations: dict[str, FiniteDomainSource] = {
+		"rawlsian": large,
+		"contractualist": narrow,
+	}
+	for order in (
+		("rawlsian", "contractualist"),
+		("contractualist", "rawlsian"),
+	):
+		ledger = BudgetLedger(ResourceBudget(max_completions=2))
+		analysis = build_builtin_profile_analysis(
+			order,
+			"affordability",
+			_affordability_case(),
+			declarations=declarations,
+			ledger=ledger,
+		)
+		assert analysis.status is ProfileAnalysisStatus.SUPPORTED
+		assert analysis.common_domain is not None
+		assert analysis.common_domain.values[TRUST] == (5,)
+		report = analysis.run()
+		assert report.status is ProfileStatus.DETERMINED
+		assert report.budget_usage.completions == 2
+		assert report.budget_usage.candidates == 0
+		assert report.vectors_complete is True
+
+
+def test_ordinary_engine_analysis_keeps_early_completion_refusal() -> None:
+	large = FiniteDomainDeclaration(
+		{TRUST: tuple(range(100))},
+		note="large preliminary rawlsian domain",
+	)
+	with pytest.raises(BudgetExhausted) as raised:
+		build_engine_analysis(
+			_registration("rawlsian"),
+			"affordability",
+			_affordability_case(),
+			declaration=large,
+			ledger=BudgetLedger(ResourceBudget(max_completions=2)),
+		)
+	assert raised.value.hard is True
+	assert raised.value.pool.value == "completions"
 
 
 def test_missing_finite_declaration_is_unsupported_and_not_sampled() -> None:
