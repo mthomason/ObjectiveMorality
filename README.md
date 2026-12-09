@@ -52,7 +52,7 @@ The utilitarian verdict holds because both scenarios assign the same positive ne
 
 ## Install
 
-Objective Morality 0.6.0 is the latest published release. The source tree is prepared as 0.7.0; it is not tagged or published yet. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility. If your package index still serves 0.5.0, install the 0.6.0 release from a checkout of its tag until the package index is updated.
+Objective Morality 0.7.0 is the version in this source tree. The 0.6.0 release was the latest published release before it; check the project release page for the current publication status. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility. If your package index still serves 0.5.0, install the 0.6.0 release from a checkout of its tag until the package index is updated.
 
 ```sh
 python3 -m pip install objective-morality
@@ -97,8 +97,8 @@ The Python API is `analyze_sufficiency`; the JSON document is the versioned `suf
 It reports finite scans, relevance, established and hypothetical reasons, acquisition, symbolic
 proofs, profile determination, and budget exhaustion without producing a consensus or aggregate
 verdict. Unsupported, incomplete, unknown, and failed results are not verdicts. Objective Morality
-0.6.0 remains the latest published release until the 0.7.0 tag and publication are authorized.
-Until then, the prepared-release material is published under `/dev/`: see the
+0.6.0 was the latest published release before 0.7.0; check the release page for the current status.
+The development documentation is published under `/dev/`: see the
 [analysis guide](https://om.everydayapps.com/dev/guides/analyze/) and
 [analysis semantics](https://om.everydayapps.com/dev/research/analysis-semantics/). Reviewers can
 use the [0.7.0 acceptance checklist](https://om.everydayapps.com/dev/design/0.7-acceptance/).

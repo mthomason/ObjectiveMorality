@@ -54,7 +54,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.6.0 是最近发布的版本。源代码树已准备为 0.7.0，但尚未打标签或发布。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，并保留其历史 Python 3.9 兼容性。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出安装。
+Objective Morality 0.7.0 是本源代码树中的版本。0.6.0 是它之前最近发布的版本；当前发布状态请查看项目发布页面。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，并保留其历史 Python 3.9 兼容性。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出安装。
 
 ```sh
 python3 -m pip install objective-morality
@@ -96,7 +96,7 @@ python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。在 0.7.0 标签与发布获得授权之前，Objective Morality 0.6.0 仍是最近发布的版本。参见[分析指南](https://om.everydayapps.com/dev/guides/analyze/)和[分析语义](https://om.everydayapps.com/dev/research/analysis-semantics/)。
+Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。Objective Morality 0.6.0 是 0.7.0 之前最近发布的版本；当前状态请查看发布页面。参见[分析指南](https://om.everydayapps.com/dev/guides/analyze/)和[分析语义](https://om.everydayapps.com/dev/research/analysis-semantics/)。
 
 <a id="make-a-case"></a>
 ## 编写一个伦理案例

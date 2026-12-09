@@ -54,7 +54,7 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.6.0 es la última versión publicada. El árbol de código está preparado como 0.7.0; todavía no está etiquetado ni publicado. Ambas versiones requieren Python 3.11 o posterior y no tienen dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9. Si tu índice de paquetes todavía sirve 0.5.0, instala la versión 0.6.0 desde una copia de su etiqueta hasta que se actualice el índice.
+Objective Morality 0.7.0 es la versión de este árbol de código. La versión 0.6.0 fue la última versión publicada antes; consulta la página de la versión del proyecto para conocer el estado actual de publicación. Ambas versiones requieren Python 3.11 o posterior y no tienen dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9. Si tu índice de paquetes todavía sirve 0.5.0, instala la versión 0.6.0 desde una copia de su etiqueta hasta que se actualice el índice.
 
 ```sh
 python3 -m pip install objective-morality
@@ -96,7 +96,7 @@ python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. Objective Morality 0.6.0 sigue siendo la última versión publicada hasta que se autoricen la etiqueta y la publicación de 0.7.0. Consulta la [guía de análisis](https://om.everydayapps.com/dev/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/dev/research/analysis-semantics/).
+La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. Objective Morality 0.6.0 fue la última versión publicada antes de 0.7.0; consulta la página de la versión para conocer el estado actual. Consulta la [guía de análisis](https://om.everydayapps.com/dev/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/dev/research/analysis-semantics/).
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético
