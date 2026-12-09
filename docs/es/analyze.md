@@ -51,7 +51,9 @@ Los informes de texto y Markdown usan las mismas secciones:
 
 Este programa analiza una evaluación kantiana parcial e imprime la exploración finita y la evidencia de relevancia. La afirmación finita es exacta solo para el dominio declarado.
 
+```python
 {% include generated/examples/analysis_partial.py.txt %}
+```
 
 ```sh
 python3 analysis_partial.py
@@ -63,7 +65,9 @@ python3 analysis_partial.py
 
 Una razón de restricción establecida usa los conjuntos de valores de la propia evaluación. Una completación compatible elige valores puntuales dentro de una restricción suministrada multivaluada y se etiqueta como hipotética. Las dos familias nunca se fusionan.
 
+```python
 {% include generated/examples/analysis_reasons.py.txt %}
+```
 
 ```sh
 python3 analysis_reasons.py
@@ -75,7 +79,9 @@ python3 analysis_reasons.py
 
 La adquisición minimax no depende de un prior. El costo esperado requiere un `Prior` y un `CostModel` explícitos; no existe un prior uniforme ni un costo unitario implícitos. El resultado mantiene separadas la probabilidad del modelo y la determinación incondicional.
 
+```python
 {% include generated/examples/analysis_acquisition.py.txt %}
+```
 
 ```sh
 python3 analysis_acquisition.py
@@ -106,7 +112,9 @@ Los valores se convierten mediante el enlace real de premisas de cada motor sele
 
 La ruta simbólica auditada es estrecha. Prueba un objetivo sobre el fragmento efectivo y las hojas finitas que muestra la prueba. Es independiente de la exploración finita: un análisis finito no admitido sigue sin admitirse aunque una prueba simbólica separada tenga éxito. Un fragmento no admitido se registra como no admitido y nunca se promueve a veredicto.
 
+```python
 {% include generated/examples/analysis_symbolic.py.txt %}
+```
 
 ```sh
 python3 analysis_symbolic.py
@@ -118,7 +126,9 @@ python3 analysis_symbolic.py
 
 Un perfil examina un dominio finito común e informa un vector de veredictos por motor para una completación conjuntamente exitosa. Dos vectores conjuntamente exitosos son no determinación, no un empate que deba promediarse.
 
+```python
 {% include generated/examples/analysis_profile.py.txt %}
+```
 
 ```sh
 python3 analysis_profile.py

@@ -51,7 +51,9 @@ morals analyze partial.json --engine rawlsian --require-determined -f json
 
 下面的程序分析一个部分康德评估，并打印有限扫描与相关性证据。有限主张只在所声明的域内精确。
 
+```python
 {% include generated/examples/analysis_partial.py.txt %}
+```
 
 ```sh
 python3 analysis_partial.py
@@ -63,7 +65,9 @@ python3 analysis_partial.py
 
 已确立约束理由使用评估自身的值集。兼容补全在一个多值的供给约束内部选择点值，并被标记为假设。这两个类别从不合并。
 
+```python
 {% include generated/examples/analysis_reasons.py.txt %}
+```
 
 ```sh
 python3 analysis_reasons.py
@@ -75,7 +79,9 @@ python3 analysis_reasons.py
 
 minimax 获取不依赖先验。期望成本需要显式的 `Prior` 和 `CostModel`；不存在隐式的均匀先验或单位成本。结果将模型概率与无条件确定保持区分。
 
+```python
 {% include generated/examples/analysis_acquisition.py.txt %}
+```
 
 ```sh
 python3 analysis_acquisition.py
@@ -106,7 +112,9 @@ python3 analysis_acquisition.py
 
 经过审计的符号路径很窄。它在一个有效片段和证明中所示的有限叶子上证明一个目标。它与有限扫描相互独立：即使单独的符号证明成功，不支持的有限分析仍保持不支持状态。不支持的片段会被记录为不支持，绝不会被提升为判断。
 
+```python
 {% include generated/examples/analysis_symbolic.py.txt %}
+```
 
 ```sh
 python3 analysis_symbolic.py
@@ -118,7 +126,9 @@ python3 analysis_symbolic.py
 
 画像检查一个公共有限域，并为共同成功的补全报告每个引擎判断组成的向量。两个共同成功的向量属于未确定，而不是需要平均的平局。
 
+```python
 {% include generated/examples/analysis_profile.py.txt %}
+```
 
 ```sh
 python3 analysis_profile.py

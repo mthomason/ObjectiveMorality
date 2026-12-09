@@ -81,7 +81,9 @@ The text and Markdown reports use the same sections:
 This program analyzes a partial Kantian assessment and prints the finite scan
 and relevance evidence. The finite claim is exact only for the declared domain.
 
+```python
 {% include_relative assets/examples/analysis_partial.py %}
+```
 
 ```sh
 python3 analysis_partial.py
@@ -95,7 +97,9 @@ An established constraint reason uses the assessment's own value-sets. A
 compatible completion chooses point values inside a multi-valued supplied
 constraint and is labelled hypothetical. The two families are never merged.
 
+```python
 {% include_relative assets/examples/analysis_reasons.py %}
+```
 
 ```sh
 python3 analysis_reasons.py
@@ -109,7 +113,9 @@ Minimax acquisition is prior-free. Expected cost requires an explicit `Prior`
 and `CostModel`; there is no implicit uniform prior or unit cost. The result
 keeps model probability and unconditional determination separate.
 
+```python
 {% include_relative assets/examples/analysis_acquisition.py %}
+```
 
 ```sh
 python3 analysis_acquisition.py
@@ -149,7 +155,9 @@ scan: an unsupported finite analysis stays unsupported even when a separate
 symbolic proof succeeds. An unsupported fragment is recorded as unsupported,
 never promoted to a verdict.
 
+```python
 {% include_relative assets/examples/analysis_symbolic.py %}
+```
 
 ```sh
 python3 analysis_symbolic.py
@@ -163,7 +171,9 @@ A profile examines a common finite domain and reports a vector of per-engine
 verdicts for a jointly successful completion. Two jointly successful vectors
 are non-determination, not a tie to be averaged.
 
+```python
 {% include_relative assets/examples/analysis_profile.py %}
+```
 
 ```sh
 python3 analysis_profile.py
