@@ -84,11 +84,31 @@ class DomainStrategy(str, Enum):
 	EXPERIMENTAL_PRESET = "experimental_preset"
 
 
+class RelevanceStatus(str, Enum):
+	"""Whether a leaf can change the successful verdict in the current context.
+
+	``RELEVANT`` has an admissible witness pair that agrees on every other leaf,
+	differs at this leaf, and yields two distinct successful verdicts.
+	``IRRELEVANT_PROVEN`` means the applicable declared finite domain was examined
+	exhaustively and no such pair exists. ``UNKNOWN`` means the examination could
+	not finish under the budget.
+
+	These statuses concern successful verdicts only. A failure is not a verdict;
+	an ``IRRELEVANT_PROVEN`` leaf may still affect evaluation success or
+	unconditional determination.
+	"""
+
+	RELEVANT = "relevant"
+	IRRELEVANT_PROVEN = "irrelevant_proven"
+	UNKNOWN = "unknown"
+
+
 __all__ = [
 	"ClaimStrength",
 	"Determination",
 	"DomainStrategy",
 	"EvaluationStatus",
+	"RelevanceStatus",
 	"ScanStatus",
 	"SufficiencyKind",
 ]

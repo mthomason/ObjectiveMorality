@@ -158,6 +158,15 @@ These are operation-count budgets, not absolute memory or wall-clock guarantees.
 The analysis layer is deliberately not imported by `import morals` or the
 `run_engines`/`run_case` hot path. M2 provides no CLI or document; those are M8.
 
+**Real-engine relevance.** `EngineAnalysis.run_relevance()` passes the resolved
+domain, assessment constraint, classifier, and premise-backed validator to
+`morals.computation.relevance`; it does not re-derive the assessment. Like
+`run_scan()`, it continues on the construction ledger by default. The generic layer
+reports fixed and unresolved leaves separately, proves verdict-irrelevance only
+over the declared finite product, and never turns a failure or a budget stop into
+relevance. M3 relevance is under the current assessment; it does not remove
+assessment constraints or generate reasons.
+
 ### Determination domain versus background domain (M4 input)
 
 `EngineAnalysis.domain` is the **determination domain**: exact assessments become

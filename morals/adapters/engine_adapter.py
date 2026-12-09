@@ -27,9 +27,9 @@ research presets are available only through an explicit
 ``research_preset(engine_id)`` call and are labelled ``EXPERIMENTAL_PRESET``.
 
 **Accounting.** Every sub-operation shares one ``BudgetLedger``, and the result
-retains it: ``EngineAnalysis.run_scan()`` with no arguments continues on the
-construction ledger, so cumulative accounting is the default. Passing a new
-ledger or budget is an explicit separate operation. A finite source is never
+retains it: ``EngineAnalysis.run_scan()`` and ``run_relevance()`` with no
+arguments continue on the construction ledger, so cumulative accounting is the
+default. Passing a new ledger or budget is an explicit separate operation. A finite source is never
 advanced before the ledger permits it: one ``validations`` unit is charged before
 ``values_for`` and before every iterator pull. A known cardinality costs exactly
 that many pull charges; an unknown cardinality also pays for the final
@@ -71,11 +71,13 @@ from ..computation import (
 	Constraint,
 	DeclaredDomain,
 	DomainStrategy,
+	RelevanceReport,
 	ResourceBudget,
 	Scan,
 	UnsupportedValue,
 	Verdict,
 	freeze_value,
+	relevance,
 	scan,
 	value_key,
 )
@@ -240,13 +242,13 @@ class EngineAnalysis:
 	used for the scan. It is a singleton for an exact assessment and may be an
 	assessment ``ValueSet`` for an otherwise infinite type. It is not
 	automatically the background domain for constraint-removal reasoning; see
-	``run_scan`` and the M4 note in the module README.
+	``run_scan``/``run_relevance`` and the M4 note in the module README.
 
 	``budget_usage`` is a snapshot taken when construction finished. The analysis
-	retains the construction ledger; ``run_scan()`` with no arguments continues on
-	that same ledger, so construction, validation, and evaluation are cumulative
-	by default. Passing a new ``ledger`` or a ``budget`` is an explicit separate
-	operation.
+	retains the construction ledger; ``run_scan()`` and ``run_relevance()`` with no
+	arguments continue on that same ledger, so construction, validation, and
+	evaluation are cumulative by default. Passing a new ``ledger`` or a ``budget``
+	is an explicit separate operation.
 	"""
 
 	contract: EngineContract
@@ -355,6 +357,46 @@ class EngineAnalysis:
 		if selected_ledger is not None:
 			selected_ledger.ensure_active()
 		return scan(
+			classifier,
+			constraint,
+			domain,
+			ledger=selected_ledger,
+			budget=budget,
+			validator=validator,
+		)
+
+	def run_relevance(
+		self,
+		*,
+		ledger: Optional[BudgetLedger] = None,
+		budget: Optional[ResourceBudget] = None,
+	) -> RelevanceReport:
+		"""Return conditional relevance over this analysis's unresolved leaves.
+
+		Cumulative accounting is the default, exactly as for ``run_scan``: with
+		neither argument this continues on the construction ledger. A new ledger or
+		budget is an explicit separate operation.
+		"""
+		if self.status is not EngineAnalysisStatus.SUPPORTED:
+			raise EngineAnalysisNotSupported(
+				f"{self.engine_id}: {self.status.value}; {self.reason}"
+			)
+		if ledger is not None and budget is not None:
+			raise ValueError("pass a ledger or a budget, not both")
+		domain = self.domain
+		constraint = self.constraint
+		classifier = self.classifier
+		validator = self.validator
+		if (
+			domain is None or constraint is None or classifier is None or validator is None
+		):  # Defensive; __post_init__ checks.
+			raise EngineAnalysisNotSupported(f"{self.engine_id}: incomplete analysis record")
+		selected_ledger = ledger
+		if ledger is None and budget is None:
+			selected_ledger = self._ledger
+		if selected_ledger is not None:
+			selected_ledger.ensure_active()
+		return relevance(
 			classifier,
 			constraint,
 			domain,
