@@ -473,27 +473,56 @@ an interruption, and `None` otherwise. A result records the engine revision, the
 separate analysis revision, the manifest identity and fragment, the effective
 symbolic/finite domain, the constraints, the path/context counts, and the evidence.
 
+`ThresholdProof` rejects contradictory records: a proven result needs a nonempty
+effective domain, exactly the target verdict, no failure counts or refutation, a
+complete context set, and a target-verdict witness; every witness must cover exactly
+the eligible leaves and satisfy the effective domain; a failure result needs an
+actual failure witness; complete refutations are `MATHEMATICAL` and preserved
+incomplete refutations are `CONSERVATIVE`; complete records cannot carry exhaustion
+or unsupported metadata; unsupported/incomplete records cannot be complete and their
+`possible_verdicts` is `None`. These checks establish record consistency among
+program-produced fields. They do not authenticate caller-created evidence; the
+generic `SymbolicRunner` remains a trusted conformance interface.
+
 ### Budgets and complexity
 
-`forks` is a hard guard charged before branch work. `completions` is charged once
-with the admissible finite-context product. `evaluations` is charged before every
-runner call, including a fork-producing run and every witness replay. `validations`
-is charged before examining finite values and before each finite-region narrowing or
-intersection scan. Exhaustion originating in the proof is converted to `INCOMPLETE`
-(or preserves a verified refutation); a ledger already terminated at entry raises.
+`forks` counts authorized, charged forks whose two branches were scheduled;
+`attempted_forks` counts fork events, including one refused by the cap. A complete
+result has `attempted_forks == forks`; an interrupted result can report one more
+attempt than charge. `completions` is charged once with the admissible
+finite-context product. `evaluations` is charged before every runner call,
+including a fork-producing run and every witness replay. `validations` is charged
+before examining finite values, before each finite-region narrowing/intersection
+scan, and before selecting a deterministic witness from a finite region. The
+initial effective-domain intersection is covered by the per-value validation
+charges on the eligibility finite domains and supplied finite regions; the proof
+does not silently process them uncharged. Exhaustion originating in the proof is
+converted to `INCOMPLETE` (or preserves a verified refutation); a ledger already
+terminated at entry raises.
+
+`contexts_started` counts finite contexts whose DFS began; `contexts_completed`
+counts those whose DFS emptied normally. An interruption inside the first context
+therefore reports one started and zero completed contexts. A complete result starts
+and completes exactly the admissible finite-context product.
 
 The executor keeps forced state and regions per instance, not in a module global, so
 two executors nest and interleave safely. The iterative DFS keeps O(1) per-frame
 bookkeeping with undo frames; it does not retain all paths. Sparse finite-region
 undo frames do retain prior finite sets, however: live retained finite-region
 storage is the sum over leaves of the number of narrowings times the set size, not
-one shared set. `finite_region_peak` reports the peak. The actual time includes rule
-re-execution from the start of each path prefix, exact large-integer comparison
-cost, finite-region scans, witness materialisation, and the number of distinct
-verdict/failure records. The prototype's `O(paths · forks)` expression is a loose
-upper bound for a path-copying implementation; this executor uses incremental region
-state and aggregate-only retention. The budgets remain operation-count guards, not
-byte or wall-clock guarantees.
+one shared set. `finite_region_peak` reports the peak of active and undo-frame
+regions. A target candidate is stored as a concrete O(leaves) assignment and path
+condition immediately, not as a retained set of narrowed regions; the final target
+replay uses that assignment. Constructing a target or refutation assignment is
+bounded secondary bookkeeping and is not separately charged; a finite-region
+witness selection is charged before the scan, and the replay is an evaluation
+charge. The actual time includes rule re-execution from the start of each path
+prefix, exact large-integer comparison cost, finite-region scans, witness
+materialisation, and the number of distinct verdict/failure records. The
+prototype's `O(paths · forks)` expression is a loose upper bound for a path-copying
+implementation; this executor uses incremental region state and aggregate-only
+retention. The budgets remain operation-count guards, not byte or wall-clock
+guarantees.
 
 The fragment, statuses, and replay requirements are also documented in the module
 docstring. The initial adapter manifest admits only the Rawlsian and Contractualist

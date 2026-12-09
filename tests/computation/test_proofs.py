@@ -296,7 +296,7 @@ def test_finite_contexts_and_short_circuit() -> None:
 	all_contexts = prove_threshold(runner, eligibility, "FLAG")
 	assert all_contexts.status is ProofStatus.COUNTEREXAMPLE
 	assert all_contexts.finite_contexts == 2
-	assert all_contexts.contexts_explored == 2
+	assert all_contexts.contexts_started == 2 and all_contexts.contexts_completed == 2
 
 
 def test_inconsistent_effective_domain_is_not_vacuously_proven() -> None:
@@ -720,6 +720,165 @@ def test_sparse_finite_region_narrowing_reports_peak_storage() -> None:
 	assert proof.budget_usage.validations >= 100
 
 
+def test_finite_region_target_candidate_accounting() -> None:
+	eligibility = _eligibility()
+	assessment = _region("t", IntegerRegion.from_finite(tuple(range(100))))
+
+	def rule(assignment: Mapping[str, object]) -> str:
+		t = assignment["t"]
+		if t < 10:  # type: ignore[operator]
+			return "TARGET"
+		return "OTHER"
+
+	proof = prove_threshold(_runner(("t",), rule), eligibility, "TARGET", assessment=assessment)
+	assert proof.status is ProofStatus.COUNTEREXAMPLE
+	assert proof.complete
+	assert proof.finite_region_peak == 190
+	assert proof.budget_usage.validations == 401
+	assert proof.counterexample is not None
+	assert proof.counterexample.assignment["t"] == 10
+	assert proof.target_witness is None
+
+
+def test_proven_finite_region_target_candidate_accounting() -> None:
+	eligibility = _eligibility()
+	assessment = _region("t", IntegerRegion.from_finite(tuple(range(100))))
+
+	def rule(assignment: Mapping[str, object]) -> str:
+		t = assignment["t"]
+		if t < 10:  # type: ignore[operator]
+			return "TARGET"
+		return "TARGET"
+
+	proof = prove_threshold(_runner(("t",), rule), eligibility, "TARGET", assessment=assessment)
+	assert proof.status is ProofStatus.PROVEN
+	assert proof.finite_region_peak == 190
+	assert proof.budget_usage.validations == 311
+	assert proof.target_witness is not None
+	assert proof.target_witness.assignment["t"] == 0
+
+
+def test_initial_effective_intersection_and_witness_selection_charges() -> None:
+	eligibility = _eligibility()
+	assessment = _region("t", IntegerRegion.from_finite(tuple(range(100))))
+
+	def rule(assignment: Mapping[str, object]) -> str:
+		return "TARGET"
+
+	proof = prove_threshold(
+		_runner(("t",), rule),
+		eligibility,
+		"TARGET",
+		assessment=assessment,
+		constraint=_region("t", IntegerRegion.at_most(49)),
+	)
+	assert proof.status is ProofStatus.PROVEN
+	assert proof.finite_region_peak == 50
+	assert proof.budget_usage.validations == 151
+	assert proof.target_witness is not None
+	assert proof.target_witness.assignment["t"] == 0
+
+
+def test_attempted_forks_are_distinct_from_authorized_forks() -> None:
+	eligibility = _eligibility()
+	runner = _negative_rule_runner()
+	negative = _region("t", IntegerRegion.at_most(-1))
+	no_forks = prove_threshold(
+		runner,
+		eligibility,
+		"NEG",
+		constraint=negative,
+		budget=ResourceBudget(max_forks=0),
+	)
+	assert no_forks.status is ProofStatus.INCOMPLETE
+	assert no_forks.forks == 0
+	assert no_forks.attempted_forks == 1
+	assert no_forks.budget_usage.forks == 0
+	assert no_forks.contexts_started == 1
+	assert no_forks.contexts_completed == 0
+
+	one_fork = prove_threshold(
+		runner,
+		eligibility,
+		"NEG",
+		constraint=negative,
+		budget=ResourceBudget(max_forks=1),
+	)
+	assert one_fork.status is ProofStatus.PROVEN
+	assert one_fork.forks == 1
+	assert one_fork.attempted_forks == 1
+	assert one_fork.budget_usage.forks == 1
+	assert one_fork.contexts_started == 1
+	assert one_fork.contexts_completed == 1
+
+
+def test_two_fork_attempts_with_one_authorized_fork() -> None:
+	eligibility = _eligibility()
+
+	def rule(assignment: Mapping[str, object]) -> str:
+		t = assignment["t"]
+		if t < 0:  # type: ignore[operator]
+			return "NEG"
+		if t < 10:  # type: ignore[operator]
+			return "MID"
+		return "POS"
+
+	proof = prove_threshold(
+		_runner(("t",), rule),
+		eligibility,
+		"NEG",
+		budget=ResourceBudget(max_forks=1),
+	)
+	assert proof.status is ProofStatus.INCOMPLETE
+	assert proof.forks == 1
+	assert proof.attempted_forks == 2
+	assert proof.budget_usage.forks == 1
+	assert proof.contexts_started == 1
+	assert proof.contexts_completed == 0
+	assert proof.target_witness is None
+
+
+def test_reused_ledger_fork_accounting() -> None:
+	eligibility = _eligibility()
+	runner = _negative_rule_runner()
+	negative = _region("t", IntegerRegion.at_most(-1))
+	ledger = BudgetLedger(ResourceBudget(max_forks=2))
+	ledger.charge(BudgetPool.FORKS)
+	proof = prove_threshold(
+		runner,
+		eligibility,
+		"NEG",
+		constraint=negative,
+		ledger=ledger,
+	)
+	assert proof.status is ProofStatus.PROVEN
+	assert proof.forks == 1
+	assert proof.attempted_forks == 1
+	assert proof.budget_usage.forks == 2
+
+
+def test_context_started_versus_completed_on_first_context_interruption() -> None:
+	eligibility = _eligibility(finite=("flag",), domains={"flag": (False, True)})
+
+	def rule(assignment: Mapping[str, object]) -> str:
+		if assignment["flag"]:
+			return "FLAG"
+		return "OTHER"
+
+	proof = prove_threshold(
+		_runner(("t", "flag"), rule),
+		eligibility,
+		"FLAG",
+		budget=ResourceBudget(max_evaluations=1),
+	)
+	assert proof.status is ProofStatus.INCOMPLETE
+	assert proof.finite_contexts == 2
+	assert proof.contexts_started == 1
+	assert proof.contexts_completed == 0
+	assert proof.complete is False
+	assert proof.possible_verdicts is None
+
+
 def test_large_sparse_assessment_does_not_enumerate_gaps() -> None:
 	eligibility = _eligibility()
 	large = 10**400
@@ -829,6 +988,244 @@ def test_proof_is_deterministic_and_frozen() -> None:
 			symbolic_leaves=("t", "t"),
 			finite_leaves=(),
 			finite_domains={},
+		)
+
+
+def _record_fixtures() -> Tuple[
+	ThresholdProof,
+	ThresholdProof,
+	ThresholdProof,
+	ThresholdProof,
+	ThresholdProof,
+	ThresholdProof,
+	ThresholdProof,
+]:
+	eligibility = _eligibility()
+	negative = _negative_rule_runner()
+	negative_region = _region("t", IntegerRegion.at_most(-1))
+	proven = prove_threshold(negative, eligibility, "NEG", constraint=negative_region)
+	counter = prove_threshold(
+		negative, eligibility, "NEG", constraint=_region("t", IntegerRegion.at_most(0))
+	)
+	inconsistent = prove_threshold(
+		negative,
+		eligibility,
+		"NEG",
+		constraint=_region("t", IntegerRegion.from_finite(())),
+	)
+	incomplete = prove_threshold(
+		negative,
+		eligibility,
+		"NEG",
+		constraint=negative_region,
+		budget=ResourceBudget(max_evaluations=1),
+	)
+
+	def failing_rule(assignment: Mapping[str, object]) -> Verdict:
+		t = assignment["t"]
+		if t < 0:  # type: ignore[operator]
+			return Verdict.failure("boom")
+		return Verdict.verdict("OK")
+
+	failure = prove_threshold(_runner(("t",), failing_rule), eligibility, "OK")
+
+	def unsupported_rule(assignment: Mapping[str, object]) -> str:
+		return str(int(assignment["t"]))  # type: ignore[call-overload]
+
+	unsupported = prove_threshold(
+		_runner(("t",), unsupported_rule),
+		eligibility,
+		"TARGET",
+		constraint=negative_region,
+	)
+
+	def preserved_rule(assignment: Mapping[str, object]) -> str:
+		t = assignment["t"]
+		if t < 0:  # type: ignore[operator]
+			return "TARGET"
+		if t < 10:  # type: ignore[operator]
+			return "MID"
+		return "POS"
+
+	preserved = prove_threshold(
+		_runner(("t",), preserved_rule),
+		eligibility,
+		"TARGET",
+		budget=ResourceBudget(max_evaluations=5),
+	)
+	return proven, counter, inconsistent, incomplete, failure, unsupported, preserved
+
+
+def test_proven_record_rejects_contradictory_replacement() -> None:
+	proven, counter, _, _, _, _, _ = _record_fixtures()
+	assert proven.eligibility is not None
+	assert proven.target_witness is not None
+	assert counter.counterexample is not None
+	with pytest.raises(InvalidProofInput):
+		replace(proven, engine_id="another_engine")
+	with pytest.raises(InvalidProofInput):
+		replace(proven, effective_domain=_region("t", IntegerRegion.from_finite(())))
+	with pytest.raises(InvalidProofInput):
+		replace(proven, target_witness=replace(proven.target_witness, verdict="JUST"))
+	with pytest.raises(InvalidProofInput):
+		replace(
+			proven,
+			target_witness=SymbolicWitness(
+				assignment={"t": 0},
+				verdict="NEG",
+				failure_kind=None,
+				path_condition=(),
+				replay_verified=True,
+			),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(proven, failure_kinds={"boom": 1})
+	in_domain_counter = SymbolicWitness(
+		assignment={"t": -1},
+		verdict="JUST",
+		failure_kind=None,
+		path_condition=(),
+		replay_verified=True,
+	)
+	with pytest.raises(InvalidProofInput):
+		replace(proven, counterexample=in_domain_counter)
+	with pytest.raises(InvalidProofInput):
+		replace(proven, exhausted=True, exhausted_reason="late stop")
+	with pytest.raises(InvalidProofInput):
+		replace(proven, unsupported="late unsupported", remedy="fix it")
+	with pytest.raises(InvalidProofInput):
+		replace(proven, contexts_completed=0)
+	with pytest.raises(InvalidProofInput):
+		replace(proven, attempted_forks=proven.forks + 2)
+
+
+def test_counterexample_record_rejects_contradictory_replacement() -> None:
+	proven, counter, _, _, _, _, preserved = _record_fixtures()
+	assert counter.counterexample is not None
+	assert proven.target_witness is not None
+	assert preserved.counterexample is not None
+	with pytest.raises(InvalidProofInput):
+		replace(counter, claim_strength=ClaimStrength.CONSERVATIVE)
+	with pytest.raises(InvalidProofInput):
+		replace(counter, observed_verdicts=("NEG",))
+	with pytest.raises(InvalidProofInput):
+		replace(counter, target_witness=proven.target_witness)
+	with pytest.raises(InvalidProofInput):
+		replace(counter, complete=True, exhausted=True, exhausted_reason="late stop")
+	with pytest.raises(InvalidProofInput):
+		replace(preserved, claim_strength=ClaimStrength.MATHEMATICAL)
+	with pytest.raises(InvalidProofInput):
+		replace(preserved, complete=True)
+	with pytest.raises(InvalidProofInput):
+		replace(preserved, exhausted=False, exhausted_reason=None)
+	assert preserved.possible_verdicts is None
+
+
+def test_failure_record_rejects_a_successful_failure_witness() -> None:
+	_, _, _, _, failure, _, _ = _record_fixtures()
+	assert failure.failure_witness is not None
+	with pytest.raises(InvalidProofInput):
+		replace(
+			failure,
+			failure_witness=replace(failure.failure_witness, verdict="OK", failure_kind=None),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(failure, failure_kinds={})
+	with pytest.raises(InvalidProofInput):
+		replace(failure, claim_strength=ClaimStrength.CONSERVATIVE)
+
+
+def test_inconsistent_record_rejects_evidence_or_incomplete_claim() -> None:
+	_, _, inconsistent, _, _, _, _ = _record_fixtures()
+	assert inconsistent.possible_verdicts == ()
+	with pytest.raises(InvalidProofInput):
+		replace(inconsistent, complete=False)
+	with pytest.raises(InvalidProofInput):
+		replace(inconsistent, observed_verdicts=("NEG",))
+	with pytest.raises(InvalidProofInput):
+		replace(inconsistent, attempted_forks=1)
+	with pytest.raises(InvalidProofInput):
+		replace(inconsistent, claim_strength=ClaimStrength.MATHEMATICAL)
+	proven, _, _, _, _, _, _ = _record_fixtures()
+	assert proven.target_witness is not None
+	with pytest.raises(InvalidProofInput):
+		replace(inconsistent, target_witness=proven.target_witness)
+	with pytest.raises(InvalidProofInput):
+		replace(inconsistent, finite_contexts=1)
+
+
+def test_unsupported_and_incomplete_records_reject_exhaustive_claims() -> None:
+	proven, counter, _, incomplete, _, unsupported, _ = _record_fixtures()
+	assert counter.counterexample is not None
+	assert proven.target_witness is not None
+	assert unsupported.possible_verdicts is None
+	assert incomplete.possible_verdicts is None
+	with pytest.raises(InvalidProofInput):
+		replace(unsupported, complete=True)
+	with pytest.raises(InvalidProofInput):
+		replace(unsupported, claim_strength=ClaimStrength.MATHEMATICAL)
+	in_domain_counter = SymbolicWitness(
+		assignment={"t": -1},
+		verdict="JUST",
+		failure_kind=None,
+		path_condition=(),
+		replay_verified=True,
+	)
+	with pytest.raises(InvalidProofInput):
+		replace(unsupported, counterexample=in_domain_counter)
+	with pytest.raises(InvalidProofInput):
+		replace(incomplete, complete=True)
+	with pytest.raises(InvalidProofInput):
+		replace(incomplete, claim_strength=ClaimStrength.MATHEMATICAL)
+	with pytest.raises(InvalidProofInput):
+		replace(incomplete, unsupported="late unsupported", remedy="fix it")
+	with pytest.raises(InvalidProofInput):
+		replace(incomplete, target_witness=proven.target_witness)
+
+
+def test_witness_assignments_must_cover_leaves_and_effective_domain() -> None:
+	multi_eligibility = _eligibility(symbolic=("a", "b"))
+
+	def constant(assignment: Mapping[str, object]) -> str:
+		return "TARGET"
+
+	multi = prove_threshold(_runner(("a", "b"), constant), multi_eligibility, "TARGET")
+	assert multi.target_witness is not None
+	with pytest.raises(InvalidProofInput):
+		replace(
+			multi,
+			target_witness=replace(multi.target_witness, assignment={"a": 0}),
+		)
+	bounded = prove_threshold(
+		_runner(("a", "b"), constant),
+		multi_eligibility,
+		"TARGET",
+		constraint=_region("a", IntegerRegion.at_most(-1)),
+	)
+	assert bounded.target_witness is not None
+	with pytest.raises(InvalidProofInput):
+		replace(
+			bounded,
+			target_witness=replace(bounded.target_witness, assignment={"a": 0, "b": 0}),
+		)
+
+	finite_eligibility = _eligibility(finite=("flag",), domains={"flag": (False, True)})
+	finite = prove_threshold(
+		_runner(("t", "flag"), constant),
+		finite_eligibility,
+		"TARGET",
+		constraint=SymbolicConstraint(finite_values={"flag": (True,)}),
+	)
+	assert finite.target_witness is not None
+	with pytest.raises(InvalidProofInput):
+		replace(
+			finite,
+			target_witness=replace(finite.target_witness, assignment={"t": 0}),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(
+			finite,
+			target_witness=replace(finite.target_witness, assignment={"t": 0, "flag": False}),
 		)
 
 

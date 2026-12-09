@@ -22,11 +22,14 @@ checks cannot be intercepted by a value type; the engine adapter's manifest and
 source audit must exclude them. A proof therefore carries a claim about the
 audited implemented rule, not philosophical truth and not arbitrary Python.
 
-Witnesses are concrete assignments. A target witness or counterexample is
-replayed through the same runner before it is reported. An unsupported operation
-or resource stop yields an honest ``UNSUPPORTED``/``INCOMPLETE`` result; a
-verified counterexample is preserved if later exploration is interrupted. An
-empty effective domain yields ``INCONSISTENT``, never a vacuous proof.
+Witnesses are concrete assignments. A target candidate is stored as a concrete
+assignment and path condition as soon as its terminal path is found, not as a
+retained set of narrowed finite regions; it is replayed through the same runner
+after exploration. A counterexample is replayed before it is reported. An
+unsupported operation or resource stop yields an honest
+``UNSUPPORTED``/``INCOMPLETE`` result; a verified counterexample is preserved if
+later exploration is interrupted. An empty effective domain yields
+``INCONSISTENT``, never a vacuous proof.
 """
 
 from __future__ import annotations
@@ -823,10 +826,12 @@ class ThresholdProof:
 	failure_witness: Optional[SymbolicWitness] = None
 	target_witness: Optional[SymbolicWitness] = None
 	forks: int = 0
+	attempted_forks: int = 0
 	satisfiable_paths: int = 0
 	pruned_paths: int = 0
 	finite_contexts: int = 0
-	contexts_explored: int = 0
+	contexts_started: int = 0
+	contexts_completed: int = 0
 	finite_region_peak: int = 0
 	complete: bool = False
 	exhausted: bool = False
@@ -875,10 +880,12 @@ class ThresholdProof:
 				raise InvalidProofInput(f"{name} must be a SymbolicWitness or None")
 		for name in (
 			"forks",
+			"attempted_forks",
 			"satisfiable_paths",
 			"pruned_paths",
 			"finite_contexts",
-			"contexts_explored",
+			"contexts_started",
+			"contexts_completed",
 			"finite_region_peak",
 		):
 			value = getattr(self, name)
@@ -898,62 +905,230 @@ class ThresholdProof:
 			raise InvalidProofInput("claim_strength must be a ClaimStrength or None")
 		self._validate_status()
 
+	def _validate_scope(self) -> None:
+		if self.eligibility is None:
+			if self.status is not ProofStatus.UNSUPPORTED:
+				raise InvalidProofInput("only an unsupported result may omit eligibility")
+			if (
+				self.assessment is not None
+				or self.constraint is not None
+				or self.effective_domain is not None
+			):
+				raise InvalidProofInput(
+					"an unsupported result without eligibility cannot carry domains"
+				)
+			return
+		if self.engine_id != self.eligibility.engine_id:
+			raise InvalidProofInput("engine_id does not match the eligibility")
+		for name in ("assessment", "constraint"):
+			supplied = getattr(self, name)
+			if supplied is None:
+				continue
+			for leaf in supplied.regions:
+				if leaf not in self.eligibility.symbolic_leaves:
+					raise InvalidProofInput(f"{name} names non-symbolic leaf {leaf!r}")
+			for leaf in supplied.finite_values:
+				if leaf not in self.eligibility.finite_leaves:
+					raise InvalidProofInput(f"{name} names non-finite leaf {leaf!r}")
+		if self.effective_domain is not None:
+			if set(self.effective_domain.regions) != set(self.eligibility.symbolic_leaves):
+				raise InvalidProofInput("effective domain regions do not cover the symbolic leaves")
+			if set(self.effective_domain.finite_values) != set(self.eligibility.finite_leaves):
+				raise InvalidProofInput(
+					"effective domain finite values do not cover the finite leaves"
+				)
+
+	def _validate_witness(self, witness: SymbolicWitness, name: str) -> None:
+		if self.eligibility is None or self.effective_domain is None:
+			raise InvalidProofInput(f"{name} needs eligibility and an effective domain")
+		if not witness.replay_verified:
+			raise InvalidProofInput(f"{name} must be replay-verified")
+		if set(witness.assignment) != set(self.eligibility.leaves):
+			raise InvalidProofInput(f"{name} assignment does not cover the eligible leaves")
+		for leaf in self.eligibility.symbolic_leaves:
+			value = _require_exact_int(witness.assignment[leaf], f"{name} {leaf}")
+			if not self.effective_domain.regions[leaf].contains(value):
+				raise InvalidProofInput(
+					f"{name} value for {leaf!r} is outside the effective domain"
+				)
+		for leaf in self.eligibility.finite_leaves:
+			allowed = {value_key(value) for value in self.effective_domain.finite_values[leaf]}
+			if value_key(witness.assignment[leaf]) not in allowed:
+				raise InvalidProofInput(
+					f"{name} value for {leaf!r} is outside the effective domain"
+				)
+		for literal in witness.path_condition:
+			if literal.leaf not in self.eligibility.symbolic_leaves:
+				raise InvalidProofInput(f"{name} path condition names a non-symbolic leaf")
+
 	def _validate_status(self) -> None:
 		status = self.status
+		self._validate_scope()
+		if self.attempted_forks < self.forks:
+			raise InvalidProofInput("attempted_forks cannot be smaller than authorized forks")
+		if self.attempted_forks - self.forks > 1:
+			raise InvalidProofInput("at most one fork attempt may be refused")
+		if self.contexts_completed > self.contexts_started:
+			raise InvalidProofInput("completed contexts cannot exceed started contexts")
+		if self.contexts_started > self.finite_contexts:
+			raise InvalidProofInput("started contexts cannot exceed the finite context product")
+		if self.complete:
+			if (
+				self.exhausted
+				or self.exhausted_reason is not None
+				or self.unsupported is not None
+				or self.remedy is not None
+			):
+				raise InvalidProofInput("a complete result cannot carry interruption metadata")
+			if (
+				self.contexts_started != self.finite_contexts
+				or self.contexts_completed != self.finite_contexts
+			):
+				raise InvalidProofInput("a complete result must start and complete every context")
+			if self.attempted_forks != self.forks:
+				raise InvalidProofInput("a complete result cannot contain a refused fork")
 		if status is ProofStatus.PROVEN:
 			if self.eligibility is None or self.effective_domain is None:
 				raise InvalidProofInput("a proven result needs eligibility and an effective domain")
-			if not self.complete or self.exhausted or self.unsupported is not None:
-				raise InvalidProofInput("a proven result must be complete and uninterrupted")
+			if self.effective_domain.is_empty:
+				raise InvalidProofInput("a proven result cannot have an empty effective domain")
+			if not self.complete:
+				raise InvalidProofInput("a proven result must be complete")
+			if self.finite_contexts < 1:
+				raise InvalidProofInput("a proven result needs at least one finite context")
+			if self.satisfiable_paths < 1:
+				raise InvalidProofInput("a proven result needs a satisfiable target path")
 			if self.observed_verdicts != (self.target,):
 				raise InvalidProofInput("a proven result must observe exactly the target")
-			if self.target_witness is None or not self.target_witness.replay_verified:
-				raise InvalidProofInput("a proven result needs a replay-verified target witness")
+			if self.failure_kinds:
+				raise InvalidProofInput("a proven result cannot carry evaluation failures")
+			if self.target_witness is None:
+				raise InvalidProofInput("a proven result needs a target witness")
+			self._validate_witness(self.target_witness, "target_witness")
+			if self.target_witness.verdict != self.target:
+				raise InvalidProofInput("the target witness verdict must match the target")
 			if self.counterexample is not None or self.failure_witness is not None:
 				raise InvalidProofInput("a proven result cannot carry a refutation")
 			if self.claim_strength is not ClaimStrength.MATHEMATICAL:
 				raise InvalidProofInput("a proven result is MATHEMATICAL")
 		elif status is ProofStatus.COUNTEREXAMPLE:
-			if self.counterexample is None or not self.counterexample.replay_verified:
-				raise InvalidProofInput("a counterexample result needs a verified counterexample")
+			if self.eligibility is None or self.effective_domain is None:
+				raise InvalidProofInput("a counterexample result needs eligibility and a domain")
+			if self.effective_domain.is_empty:
+				raise InvalidProofInput("a counterexample result cannot have an empty domain")
+			if self.counterexample is None:
+				raise InvalidProofInput("a counterexample result needs a counterexample")
+			self._validate_witness(self.counterexample, "counterexample")
 			if self.counterexample.verdict is None or self.counterexample.verdict == self.target:
 				raise InvalidProofInput("the counterexample verdict must differ from the target")
-			if self.claim_strength not in (ClaimStrength.MATHEMATICAL, ClaimStrength.CONSERVATIVE):
-				raise InvalidProofInput(
-					"a counterexample result needs a verified-evidence strength"
-				)
-			if self.complete and self.exhausted:
-				raise InvalidProofInput("a complete counterexample cannot be exhausted")
+			if self.counterexample.verdict not in self.observed_verdicts:
+				raise InvalidProofInput("the counterexample verdict must be observed")
+			if self.target_witness is not None:
+				raise InvalidProofInput("a counterexample result cannot carry a target witness")
+			if self.failure_witness is not None:
+				self._validate_witness(self.failure_witness, "failure_witness")
+				if (
+					self.failure_witness.verdict is not None
+					or self.failure_witness.failure_kind is None
+				):
+					raise InvalidProofInput(
+						"a failure witness must carry a failure kind, not a verdict"
+					)
+				if self.failure_witness.failure_kind not in self.failure_kinds:
+					raise InvalidProofInput("the failure witness kind must be recorded")
+			if self.complete:
+				if self.finite_contexts < 1 or self.satisfiable_paths < 1:
+					raise InvalidProofInput("a complete counterexample needs an inspected context")
+				if self.claim_strength is not ClaimStrength.MATHEMATICAL:
+					raise InvalidProofInput("a complete counterexample is MATHEMATICAL")
+			else:
+				if not self.exhausted and self.unsupported is None:
+					raise InvalidProofInput("an incomplete counterexample needs an interruption")
+				if self.claim_strength is not ClaimStrength.CONSERVATIVE:
+					raise InvalidProofInput("an incomplete counterexample is CONSERVATIVE")
 		elif status is ProofStatus.FAILURE:
-			if self.failure_witness is None or not self.failure_witness.replay_verified:
-				raise InvalidProofInput("a failure result needs a verified failure witness")
-			if self.counterexample is not None:
-				raise InvalidProofInput("a failure result cannot also carry a counterexample")
-			if self.claim_strength not in (ClaimStrength.MATHEMATICAL, ClaimStrength.CONSERVATIVE):
-				raise InvalidProofInput("a failure result needs a verified-evidence strength")
-			if self.complete and self.exhausted:
-				raise InvalidProofInput("a complete failure cannot be exhausted")
+			if self.eligibility is None or self.effective_domain is None:
+				raise InvalidProofInput("a failure result needs eligibility and a domain")
+			if self.effective_domain.is_empty:
+				raise InvalidProofInput("a failure result cannot have an empty domain")
+			if self.failure_witness is None:
+				raise InvalidProofInput("a failure result needs a failure witness")
+			self._validate_witness(self.failure_witness, "failure_witness")
+			if (
+				self.failure_witness.verdict is not None
+				or self.failure_witness.failure_kind is None
+			):
+				raise InvalidProofInput(
+					"a failure witness must carry a failure kind, not a verdict"
+				)
+			if self.failure_witness.failure_kind not in self.failure_kinds:
+				raise InvalidProofInput("the failure witness kind must be recorded")
+			if self.counterexample is not None or self.target_witness is not None:
+				raise InvalidProofInput("a failure result cannot carry a counterexample or target")
+			if self.satisfiable_paths < 1:
+				raise InvalidProofInput("a failure result needs a satisfiable failure path")
+			if self.complete:
+				if self.finite_contexts < 1:
+					raise InvalidProofInput("a complete failure needs a finite context")
+				if self.claim_strength is not ClaimStrength.MATHEMATICAL:
+					raise InvalidProofInput("a complete failure is MATHEMATICAL")
+			else:
+				if not self.exhausted and self.unsupported is None:
+					raise InvalidProofInput("an incomplete failure needs an interruption")
+				if self.claim_strength is not ClaimStrength.CONSERVATIVE:
+					raise InvalidProofInput("an incomplete failure is CONSERVATIVE")
 		elif status is ProofStatus.INCONSISTENT:
+			if self.eligibility is None:
+				raise InvalidProofInput("an inconsistent result needs eligibility")
 			if self.effective_domain is None or not self.effective_domain.is_empty:
 				raise InvalidProofInput("an inconsistent result needs an empty effective domain")
-			if self.observed_verdicts or self.counterexample or self.failure_witness:
+			if self.observed_verdicts or self.failure_kinds:
 				raise InvalidProofInput("an inconsistent result cannot carry path evidence")
-			if not self.complete or self.exhausted:
+			if self.counterexample is not None or self.failure_witness is not None:
+				raise InvalidProofInput("an inconsistent result cannot carry witnesses")
+			if self.target_witness is not None:
+				raise InvalidProofInput("an inconsistent result cannot carry a target witness")
+			if (
+				self.forks
+				or self.attempted_forks
+				or self.satisfiable_paths
+				or self.pruned_paths
+				or self.finite_contexts
+				or self.contexts_started
+				or self.contexts_completed
+				or self.finite_region_peak
+			):
+				raise InvalidProofInput("an inconsistent result cannot carry exploration counters")
+			if not self.complete:
 				raise InvalidProofInput("an empty input domain is decided exactly")
 			if self.claim_strength is not None:
 				raise InvalidProofInput("an inconsistent result makes no claim")
 		elif status is ProofStatus.UNSUPPORTED:
+			if self.complete:
+				raise InvalidProofInput("an unsupported result cannot be complete")
 			if self.unsupported is None or self.remedy is None:
 				raise InvalidProofInput("an unsupported result needs a reason and remedy")
 			if self.claim_strength is not None:
 				raise InvalidProofInput("an unsupported result makes no claim")
-			if self.target_witness is not None:
-				raise InvalidProofInput("an unsupported result cannot carry a target witness")
+			if (
+				self.counterexample is not None
+				or self.failure_witness is not None
+				or self.target_witness is not None
+			):
+				raise InvalidProofInput("an unsupported result cannot carry witnesses")
+			if self.exhausted:
+				raise InvalidProofInput("an unsupported result is not a budget stop")
 		elif status is ProofStatus.INCOMPLETE:
+			if self.complete:
+				raise InvalidProofInput("an incomplete result cannot be complete")
 			if not self.exhausted:
 				raise InvalidProofInput("an incomplete result records the budget stop")
+			if self.unsupported is not None or self.remedy is not None:
+				raise InvalidProofInput("an incomplete result cannot carry unsupported metadata")
 			if self.claim_strength is not None:
 				raise InvalidProofInput("an incomplete result makes no claim")
+			if self.counterexample is not None or self.failure_witness is not None:
+				raise InvalidProofInput("an incomplete result cannot carry a verified refutation")
 			if self.target_witness is not None:
 				raise InvalidProofInput("an incomplete result cannot carry a target witness")
 
@@ -1038,13 +1213,14 @@ class _SymbolicExecutor:
 		self._counterexample: Optional[SymbolicWitness] = None
 		self._failure_witness: Optional[SymbolicWitness] = None
 		self._target_witness: Optional[SymbolicWitness] = None
-		self._target_context: Optional[Mapping[str, object]] = None
+		self._target_assignment: Optional[Mapping[str, object]] = None
 		self._target_path: Optional[Tuple[SymbolicLiteral, ...]] = None
-		self._target_regions: Optional[Tuple[IntegerRegion, ...]] = None
 		self._forks = 0
+		self._attempted_forks = 0
 		self._satisfiable_paths = 0
 		self._pruned_paths = 0
-		self._contexts_explored = 0
+		self._contexts_started = 0
+		self._contexts_completed = 0
 		self._finite_region_peak = 0
 		self._retained_finite_values = 0
 
@@ -1061,9 +1237,10 @@ class _SymbolicExecutor:
 	def run(self) -> None:
 		per_leaf = [self._effective.finite_values[leaf] for leaf in self._eligibility.finite_leaves]
 		for combination in itertools.product(*per_leaf):
-			self._contexts_explored += 1
+			self._contexts_started += 1
 			context = dict(zip(self._eligibility.finite_leaves, combination))
 			self._explore_context(context)
+			self._contexts_completed += 1
 
 	def _explore_context(self, context: Mapping[str, object]) -> None:
 		frozen_context = MappingProxyType(dict(context))
@@ -1155,8 +1332,9 @@ class _SymbolicExecutor:
 			raise UnsupportedSymbolicOperation(
 				f"{atom.leaf}: a forced comparison unexpectedly requested a fork"
 			)
-		self._forks += 1
+		self._attempted_forks += 1
 		self._ledger.charge(BudgetPool.FORKS)
+		self._forks += 1
 		stack.append(_EnterFrame(atom, False, atom.literal(False)))
 		stack.append(_EnterFrame(atom, True, atom.literal(True)))
 
@@ -1197,10 +1375,11 @@ class _SymbolicExecutor:
 			self._observed.add(outcome.value)
 			if outcome.value != self._target:
 				self._verify_verdict_refutation(context, outcome.value)
-			elif self._target_context is None:
-				self._target_context = MappingProxyType(dict(context))
+			elif self._target_assignment is None:
+				self._target_assignment = MappingProxyType(
+					self._assignment_for(context, tuple(self._regions))
+				)
 				self._target_path = tuple(self._path)
-				self._target_regions = tuple(self._regions)
 		else:
 			assert outcome.failure_kind is not None
 			self._failure_counts[outcome.failure_kind] = (
@@ -1217,7 +1396,10 @@ class _SymbolicExecutor:
 		for leaf in self._eligibility.finite_leaves:
 			assignment[leaf] = context[leaf]
 		for index, leaf in enumerate(self._eligibility.symbolic_leaves):
-			value = regions[index].witness()
+			region = regions[index]
+			if region.kind is IntegerRegionKind.FINITE:
+				self._charge_validation(len(region.values))
+			value = region.witness()
 			if value is None:
 				raise UnsupportedSymbolicOperation(
 					f"{leaf}: a satisfiable path has no integer witness"
@@ -1264,14 +1446,9 @@ class _SymbolicExecutor:
 		)
 
 	def verify_target_witness(self) -> None:
-		if (
-			self._target_context is None
-			or self._target_path is None
-			or self._target_regions is None
-		):
+		if self._target_assignment is None or self._target_path is None:
 			return
-		assignment = self._assignment_for(self._target_context, self._target_regions)
-		replay = self._replay(assignment)
+		replay = self._replay(self._target_assignment)
 		if not replay.ok or replay.value != self._target:
 			actual = replay.value if replay.ok else replay.failure_kind
 			raise UnsupportedSymbolicOperation(
@@ -1279,7 +1456,7 @@ class _SymbolicExecutor:
 				f"outcome {self._target!r} (got {actual!r})"
 			)
 		self._target_witness = SymbolicWitness(
-			assignment=assignment,
+			assignment=self._target_assignment,
 			verdict=self._target,
 			failure_kind=None,
 			path_condition=self._target_path,
@@ -1318,6 +1495,10 @@ class _SymbolicExecutor:
 		return self._forks
 
 	@property
+	def attempted_forks(self) -> int:
+		return self._attempted_forks
+
+	@property
 	def satisfiable_paths(self) -> int:
 		return self._satisfiable_paths
 
@@ -1326,8 +1507,12 @@ class _SymbolicExecutor:
 		return self._pruned_paths
 
 	@property
-	def contexts_explored(self) -> int:
-		return self._contexts_explored
+	def contexts_started(self) -> int:
+		return self._contexts_started
+
+	@property
+	def contexts_completed(self) -> int:
+		return self._contexts_completed
 
 	@property
 	def finite_region_peak(self) -> int:
@@ -1643,10 +1828,12 @@ def _proof_from_executor(
 		failure_witness=executor.failure_witness if executor is not None else None,
 		target_witness=executor.target_witness if executor is not None else None,
 		forks=executor.forks if executor is not None else 0,
+		attempted_forks=executor.attempted_forks if executor is not None else 0,
 		satisfiable_paths=executor.satisfiable_paths if executor is not None else 0,
 		pruned_paths=executor.pruned_paths if executor is not None else 0,
 		finite_contexts=context_product,
-		contexts_explored=executor.contexts_explored if executor is not None else 0,
+		contexts_started=executor.contexts_started if executor is not None else 0,
+		contexts_completed=executor.contexts_completed if executor is not None else 0,
 		finite_region_peak=executor.finite_region_peak if executor is not None else 0,
 		complete=complete,
 		exhausted=exhausted,

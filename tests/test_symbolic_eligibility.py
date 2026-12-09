@@ -733,7 +733,7 @@ def test_contractualist_symbolic_claims() -> None:
 	)
 	assert all_contexts.status is ProofStatus.COUNTEREXAMPLE
 	assert all_contexts.finite_contexts == 2
-	assert all_contexts.contexts_explored == 2
+	assert all_contexts.contexts_started == 2 and all_contexts.contexts_completed == 2
 	assert all_contexts.counterexample is not None
 	assert all_contexts.counterexample.verdict == "PERMISSIBLE"
 
