@@ -138,7 +138,7 @@ def test_runtime_checks_use_the_same_artifacts_on_the_minimum_and_current_python
 	)
 	script = runtime["run"]
 	for command in (
-		"demo run validate schema replay engines requirements cases new compare sweep batch",
+		"demo run analyze validate schema replay engines requirements cases new compare sweep batch",
 		"requirements --engine rawlsian",
 		'validate "$work_dir/rawlsian.json" --engine rawlsian',
 		"compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian",
@@ -146,6 +146,9 @@ def test_runtime_checks_use_the_same_artifacts_on_the_minimum_and_current_python
 		"batch --case trolley_switch --engine rawlsian",
 		"historical_audit.json",
 		"--allow-semantic-match",
+		"analyze --case trolley_switch --engine kantian",
+		"analyze_sufficiency",
+		"build_sufficiency_document",
 	):
 		assert command in script
 
