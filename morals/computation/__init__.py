@@ -14,6 +14,25 @@ Reading order: ``types.py``, ``budget.py``, ``values.py``, ``validation.py``,
 ``domain.py``, ``classifier.py``, ``space.py``. See ``README.md`` in this package.
 """
 
+from .acquisition import (
+	MAX_CORRELATED_SUPPORT,
+	MAX_CUSTOM_PRIOR_SUPPORT,
+	AcquisitionOutcome,
+	AcquisitionResult,
+	CorrelatedPrior,
+	CostModel,
+	ExpectedCostResult,
+	FactorizedPrior,
+	InvalidAcquisitionInput,
+	PerLeafCostModel,
+	Prior,
+	UniformPrior,
+	UnitCostModel,
+	assignment_key,
+	expected_cost_acquisition,
+	information_gain,
+	minimax_acquisition,
+)
 from .budget import (
 	HARD_POOLS,
 	BudgetExhausted,
@@ -51,6 +70,7 @@ from .reasons import (
 from .relevance import Relevance, RelevanceReport, relevance
 from .space import Scan, scan
 from .types import (
+	AcquisitionStatus,
 	ClaimStrength,
 	Determination,
 	DomainStrategy,
@@ -88,6 +108,7 @@ from .values import (
 
 __all__ = [
 	# Enumerated statuses
+	"AcquisitionStatus",
 	"ClaimStrength",
 	"Determination",
 	"DomainStrategy",
@@ -137,6 +158,24 @@ __all__ = [
 	# Enumeration
 	"Scan",
 	"scan",
+	# Acquisition
+	"MAX_CORRELATED_SUPPORT",
+	"MAX_CUSTOM_PRIOR_SUPPORT",
+	"AcquisitionOutcome",
+	"AcquisitionResult",
+	"CorrelatedPrior",
+	"CostModel",
+	"ExpectedCostResult",
+	"FactorizedPrior",
+	"InvalidAcquisitionInput",
+	"PerLeafCostModel",
+	"Prior",
+	"UniformPrior",
+	"UnitCostModel",
+	"assignment_key",
+	"expected_cost_acquisition",
+	"information_gain",
+	"minimax_acquisition",
 	# Relevance
 	"Relevance",
 	"RelevanceReport",

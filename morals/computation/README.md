@@ -5,10 +5,10 @@ about moral traditions, premise keys, engines, adapters, or the CLI. It operates
 a **classifier** (a deterministic function over a finite set of leaves) and a
 **declared domain**, and it reports what an enumeration establishes.
 
-This package is introduced by milestone M1; M3 adds relevance. Engine integration
-lives in the adapter layer. Explanations, acquisition, symbolic proofs, profile
-determination, the document, and the CLI belong to later milestones and are not
-here yet.
+This package is introduced by milestone M1; M3 adds relevance, M4 explanations,
+and M5 acquisition. Engine integration lives in the adapter layer. Symbolic
+proofs, profile determination, the document, and the CLI belong to later
+milestones and are not here yet.
 
 ## Reading order
 
@@ -22,6 +22,8 @@ here yet.
 8. `relevance.py` — three-valued streaming relevance and its witness records.
 9. `reasons.py` — sufficient reasons, established removal, compatible cubes, foil, and
    permissive single-leaf sets.
+10. `acquisition.py` — model-free minimax acquisition, explicit priors and costs,
+    expected cost, and greedy information gain.
 
 ## Independence
 
@@ -192,6 +194,115 @@ but still consumes the candidate visit that reached it. Before a candidate is sc
 private trusted `_scan_core` checks leaf coverage and canonical membership in the analysis
 domain, so a private caller cannot widen a cube; public `scan()` still performs full validation
 first. The check is candidate-assembly work covered by the candidate visit.
+
+## What acquisition reports
+
+`acquisition.py` chooses which unresolved leaf to reveal next. A leaf is unresolved when its
+current constraint admits more than one value; singleton-constrained leaves are fixed and are
+never queried. A question branches only over the leaf's currently admissible values. The
+model-free function is `minimax_acquisition(classifier, domain, constraint=None, ...)`.
+
+`AcquisitionResult` distinguishes:
+
+- `DETERMINED` — a finite unconditional depth exists; no admissible completion fails, and the
+  policy determines a verdict for every branch.
+- `DETERMINED_CONDITIONAL` — a finite depth exists among successful outcomes only.
+- `UNDETERMINED` — no query policy establishes the requested conclusion.
+- `ALL_FAILURE` — no completion produces a verdict.
+- `INCONSISTENT` — no completion exists. A malformed empty constraint is rejected before this
+  status can be reported.
+- `UNKNOWN` — an evaluation-budget stop left no conclusion.
+
+The root `AcquisitionOutcome` reports successful verdict counts and failure counts separately.
+The minimax recurrence is `D(C) = 0` when a unique successful verdict is known with no
+failures, and otherwise `1 + min_i max_v D(C ∧ i = v)` over unresolved leaves and admissible
+values. Unconditional depth requires every reachable branch to succeed and be determined. A
+zero-success branch invalidates unconditional viability, even if another branch would otherwise
+be determined; it does not invalidate the conditional-on-success question unless the successful
+branches themselves cannot be determined. This is deliberately stricter than the research
+prototype's skipped zero-success branch.
+
+`expected_cost_acquisition(...)` requires explicit `Prior` and `CostModel` objects; there is no
+implicit uniform prior, unit cost, or hidden moral probability. `UniformPrior` and
+`UnitCostModel` are explicit convenience objects. Priors validate known leaves, admissible
+values, finite nonnegative weights, positive total mass, and conditional denominators.
+`FactorizedPrior` is a product of per-leaf weights and must record every classifier
+leaf and every admissible value explicitly; a missing factor is rejected rather than
+silently defaulted. `CorrelatedPrior` records a full explicit support table and is capped at
+`MAX_CORRELATED_SUPPORT = 4096` completions; an over-cap or sparse correlated model is rejected,
+never silently factorized. `CorrelatedPrior.from_assignments` enforces the cap incrementally,
+and a custom prior whose full-domain validation would exceed `MAX_CUSTOM_PRIOR_SUPPORT`
+is refused before enumeration. Per-leaf costs must be finite, nonnegative, and present for every
+classifier leaf; zero costs are allowed. The recurrence always fixes a leaf, so termination
+does not depend on positive costs.
+
+Expected cost is conditional on successful outcomes and normalized by successful prior mass.
+The result reports failure probability separately. It also distinguishes:
+
+- `unconditional_over_admissible` — every admissible completion succeeds and yields the same
+  verdict. A zero-probability failure or contrary verdict still makes this false.
+- `probability_one_under_model` — one successful verdict has all positive model mass. This can
+  be true while `unconditional_over_admissible` is false.
+- `unconditional_expected_cost` — defined only when no admissible completion fails; zero-mass
+  branches still must admit a policy, but contribute zero expectation.
+- `conditional_expected_cost` — defined when positive successful mass and a policy exist.
+
+`greedy=True` selects the largest information-gain-per-cost question and is labelled a
+heuristic, not an optimum. The accepted truth-table-25 fixture has optimal expected cost 2.25
+and greedy 2.75 under the uniform prior and unit costs. Exact mode reports every tied optimal first question in classifier order.
+Shared `first_question`/`first_questions` describe the unconditional policy when one exists,
+otherwise the conditional policy; `conditional_first_question(s)` and
+`unconditional_first_question(s)` identify each policy separately. A terminal conditional policy
+has no conditional first question even if an unconditional policy still needs one.
+
+### Numerical contract
+
+Exact expected-cost optimization uses `fractions.Fraction`. Every finite `int`, `float`, or
+`Fraction` model value is converted to its exact binary rational value; products, sums, and
+comparisons are exact. Exact proportional rescaling of the supplied rational costs (and of all prior
+weights) therefore cannot change the exact optimal policy, and genuinely unequal near-ties
+remain unequal. Independently rounded float inputs do not necessarily preserve exact
+proportionality; the contract applies to the rational values actually supplied. `ExpectedCostResult` exposes the exact expected costs, masses, and
+probabilities in `*_exact` fields. The ordinary float fields are rounded views; they are `None`
+when the exact value is non-representable or when positive support would round to zero. The
+greedy heuristic’s entropy calculation uses floating-point logarithms and is explicitly not an
+optimality claim; `information_gain` likewise reports a floating-point entropy estimate over
+exact support and masses, not an exact-real entropy proof. `information_gain` returns `None` when there is no positive successful mass
+and `0.0` for a defined zero gain, including an already-fixed leaf. It deliberately requires
+only a prior: it reports raw entropy reduction, not cost-sensitive acquisition. Expected-cost
+records distinguish exact rational quantities from rounded float views and expose undefined
+model quantities as `None` rather than as measured zeros.
+
+Prior and cost values are retrieved once into operation-local exact snapshots before state
+evaluation. Custom priors are bounded by `MAX_CUSTOM_PRIOR_SUPPORT`; concrete factorized and
+correlated priors are validated structurally. This prevents custom-model changes during state
+evaluation from diverging from the validated values. `model_queries` counts full-assignment
+snapshot lookups; `cost_queries` counts the one-time per-leaf cost retrievals.
+
+### Acquisition state and resource bound
+
+A state is a `Constraint` fixing a subset of leaves. For a leaf whose initial admissible set has
+width `m_i`, the reachable state choices are "still unqueried" or "fixed to one of its `m_i`
+values". Therefore the actual state-space upper bound is
+`∏_{i: m_i > 1} (m_i + 1)`, not the design document's abbreviated `∏ |D_i|`. For three free
+Boolean leaves this is `3^3 = 27`; the circuit fixture reaches all 27.
+
+A fully fixed state evaluates one assignment. A wider state's outcome is assembled from its
+children, so each full assignment is evaluated once rather than once per containing state. One
+hard `completions` guard covers the analysis product; `evaluations` charges actual classifier
+calls; `states` charges each unique constraint before its outcome is built. `states` in the
+result counts completed cached states, while `states_attempted` (and `budget_usage.states`)
+includes a charged state whose outcome was interrupted. Evaluation exhaustion returns
+`UNKNOWN` with no claimed depth/cost and with undefined probabilities/booleans set to `None`;
+completion/state hard failures propagate. `prior_total_mass`/`prior_support_size` describe the examined constraint;
+`prior_domain_mass`/`prior_domain_support_size` describe the validated full model.
+`prior_callback_queries` counts actual custom-prior callbacks during snapshot construction;
+`model_queries` counts subsequent exact snapshot lookups at fixed assignments, so the two need
+not match under a constrained acquisition. The caches are operation-local and keyed by the canonical `Constraint`; no prior or
+evidence cache is shared between operations. The limits count operations, not wall-clock or
+memory bytes. Transition processing is proportional to the number of unresolved leaves per
+state; outcome storage is `O(states · (verdicts + failures + assignment width))`, and exact
+probability arithmetic uses arbitrary-precision rationals rather than fixed-width floats.
 
 ## Value contract
 

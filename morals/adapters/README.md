@@ -246,3 +246,15 @@ revision unchanged.
 The revision changes when files move, because the digest includes each file's path.
 Historical audit records keep their recorded revision; replay reports a mismatch
 rather than rewriting them.
+
+### Acquisition input (M5)
+
+The generic acquisition functions in `morals.computation.acquisition` consume the
+`classifier`, determination `domain`, and assessment `constraint` from a supported
+`EngineAnalysis`. They do not build a philosophy-specific acquisition policy:
+`minimax_acquisition(classifier, domain, constraint, ...)` is model-free, and
+`expected_cost_acquisition(..., prior, cost_model, ...)` requires an explicit
+caller-supplied model. The adapter supplies no implicit prior or cost. A constrained
+unresolved leaf remains queryable over its currently admissible values; a singleton
+constraint is fixed. The real-engine M5 tests cover Kantian, Rawlsian, Contractualist,
+and Utilitarian analysis records.
