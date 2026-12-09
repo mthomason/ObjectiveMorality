@@ -276,7 +276,9 @@ requires and whether a partial set already determines a verdict.
 | Formal verification | explicit rules | Independent |
 | Reproducible scenario generation | none | Independent |
 
-The first recommendation is now implemented in the 0.6.0 release. The sufficiency,
-relevance, and acquisition layer remains 0.7 work. The earlier research findings and their
+The first recommendation is now implemented in the 0.6.0 release. The sufficiency, relevance, and
+acquisition layer is implemented in the 0.7 development line, within the finite-domain, explicit
+model, and audited symbolic scopes those surfaces document. The earlier research findings and their
 provenance are preserved; this status note does not retroactively change them. See
-[Premise sufficiency](/research/premise-sufficiency/) and [Agents and MCP](/research/agents-mcp/).
+[Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}) and
+[Agents and MCP]({{ '/research/agents-mcp/' | relative_url }}).

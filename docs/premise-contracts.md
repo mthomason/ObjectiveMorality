@@ -11,8 +11,9 @@ untranslated: true
 This page documents the 0.6 premise-contract foundation. The eight engines implement typed
 `evaluate_case` rules; `evaluate` remains a complete-context compatibility path over the same rules.
 Engine selection, partial assessments, selected research adapters, and the profile-result document
-are implemented. Sufficiency analysis, relevance, and adaptive premise acquisition remain 0.7
-research. The APIs here are additive and do not change any verdict.
+are implemented. The separate sufficiency report, relevance, and adaptive premise acquisition are
+implemented in the 0.7 development line over explicit finite domains, explicit models, and audited
+symbolic fragments. The APIs here are additive and do not change any verdict.
 
 For the introductory workflow, start with [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}).
 

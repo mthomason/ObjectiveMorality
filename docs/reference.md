@@ -262,9 +262,10 @@ reads is exact; constrained, inapplicable, or absent premises produce an `UNDETE
 with the unresolved keys. Undetermined is not `NEUTRAL`.
 
 Readiness, as reported by `validate_assessment_for`, means the selected engines' required premises
-are exact. It is not a claim of logical sufficiency; sufficiency remains 0.7 research. Missing
-information is not neutral information, and an undetermined 0.6 decision does not establish that the
-supplied premises are philosophically insufficient.
+are exact. It is not a claim of logical sufficiency; the separate 0.7 development report in
+`analyze_sufficiency` examines finite and symbolic sufficiency. Missing information is not neutral
+information, and an undetermined 0.6 decision does not establish that the supplied premises are
+philosophically insufficient.
 
 ### Kantian
 

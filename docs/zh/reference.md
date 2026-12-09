@@ -376,7 +376,7 @@ print(manager.context_exists("library_shift"))
 
 所选引擎读取的每个前提都是精确值时，判断才是**确定**的；受约束、不适用或缺失的前提产生
 **未确定**判断，并列出未解决键。未确定不是 `NEUTRAL`。`validate_assessment_for` 报告就绪，
-但就绪不等于逻辑充分；充分性属于 0.7 研究。
+但就绪不等于逻辑充分；独立的 0.7 开发报告 `analyze_sufficiency` 检查有限与符号充分性。
 
 ### 选择与一致性范围
 

@@ -383,7 +383,8 @@ false ni neutral. Una entrada puede ser `Assessment.exact(value)`,
 Un motor está **determinado** solo si todas las premisas que lee son exactas. Una premisa restringida,
 inaplicable o ausente produce una decisión **indeterminada** con las claves sin resolver.
 Indeterminado no es `NEUTRAL`. `validate_assessment_for` informa preparación, pero estar preparado no
-es suficiencia lógica; la suficiencia es investigación de 0.7.
+es suficiencia lógica; el informe separado de la línea de desarrollo 0.7 en `analyze_sufficiency`
+examina la suficiencia finita y simbólica.
 
 ### Selección y alcance de consistencia
 
