@@ -30,12 +30,14 @@ from .classifier import (
 	function_classifier,
 )
 from .domain import Constraint, DeclaredDomain
+from .relevance import Relevance, RelevanceReport, relevance
 from .space import Scan, scan
 from .types import (
 	ClaimStrength,
 	Determination,
 	DomainStrategy,
 	EvaluationStatus,
+	RelevanceStatus,
 	ScanStatus,
 	SufficiencyKind,
 )
@@ -64,6 +66,7 @@ __all__ = [
 	"Determination",
 	"DomainStrategy",
 	"EvaluationStatus",
+	"RelevanceStatus",
 	"ScanStatus",
 	"SufficiencyKind",
 	# Budgets
@@ -100,4 +103,8 @@ __all__ = [
 	# Enumeration
 	"Scan",
 	"scan",
+	# Relevance
+	"Relevance",
+	"RelevanceReport",
+	"relevance",
 ]
