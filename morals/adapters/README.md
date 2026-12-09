@@ -198,16 +198,28 @@ Kantian example `(self_collapse=True, contradiction_in_will=False)`, `D` is the
 four Boolean pairs and `(False, False)` yields `PERMISSIBLE`, so the empty reason
 is not sufficient even though the point-domain scan says `IMPERMISSIBLE`.
 
-Proposed M4 interface: an adapter-side `resolve_background_domain(contract, case,
-declaration, ledger)` returning the finite per-leaf background values, or naming
-the leaves with no finite background. M4 should scan the background `D` with the
-candidate constraint `R` and carry the background's strategy/claim strength. An
-infinite background cannot be finitely weakened: M4 must retain the finite
-assessment restriction, require an explicit finite declaration, or use the M6
-symbolic proof. A finite assessment `ValueSet` is `C`, not `D`; removing it
-requires restoring the infinite contract domain or a declaration. No M4 code is
-implemented in M2; this note fixes the interface requirement and the mathematical
-separation.
+M4 implements this in `morals/adapters/explanations.py`:
+`resolve_background_domain(analysis, case, declaration=..., ledger=...)` returns a
+`BackgroundResolution` with a finite analysis domain, supplied constraint, per-leaf
+provenance, `restricted_leaves`, and the analysis product. The analysis must have been built
+with `bind_explanations=True`, which records a private input binding (contract/action/case and a
+declaration fingerprint computed from frozen values with the shared ledger). The resolver
+recomputes those fingerprints and rejects a mismatched case/declaration before resolution.
+Built-in/custom finite sources are fingerprinted from their actual streamed values; a mutated or
+regenerated source therefore cannot silently change the background. The declaration values used
+for the background are the frozen snapshot actually consumed while building the analysis, not a
+second traversal, so a stateful source cannot diverge between binding and use. The resolver also
+projects its per-leaf background domain and supplied constraint back to the M2 determination
+domain/constraint and returns `INCOMPATIBLE` if they disagree. A supported background with
+a restricted leaf is visibly `MIXED_RESTRICTED`: reasons retaining/fixing the restriction are
+exact over their cube, but removal and minimality/necessity for that leaf are unknown; permissive
+sets refuse; a foil reachability scan on a restricted background is `UNKNOWN`, never global
+unreachability. An infinite background cannot be finitely weakened: M4 retains the finite
+assessment restriction, requires an explicit finite declaration, or leaves it to M6. A finite
+assessment `ValueSet` is `C`, not `D`; removing it requires restoring the infinite contract domain
+or a declaration. M4 keeps the background and determination records separate; the resolver is
+the only place that reconstructs `D` from the contract/declaration, and no ordinary scan uses
+it.
 
 ## `serialization.py`
 

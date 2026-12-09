@@ -41,6 +41,7 @@ class BudgetPool(str, Enum):
 	VALIDATIONS = "validations"
 	STATES = "states"
 	SCANS = "scans"
+	CANDIDATES = "candidates"
 	REASONS = "reasons"
 	FORKS = "forks"
 	PROFILE_EVALUATIONS = "profile_evaluations"
@@ -92,6 +93,7 @@ class ResourceBudget:
 	max_validations: Optional[int] = 1_000_000
 	max_states: Optional[int] = 200_000
 	max_scans: Optional[int] = 20_000
+	max_candidates: Optional[int] = 200_000
 	max_reasons: Optional[int] = 10_000
 	max_forks: Optional[int] = 10_000
 	max_profile_evaluations: Optional[int] = 10_000_000
@@ -103,6 +105,7 @@ class ResourceBudget:
 			"max_validations",
 			"max_states",
 			"max_scans",
+			"max_candidates",
 			"max_reasons",
 			"max_forks",
 			"max_profile_evaluations",
@@ -127,6 +130,8 @@ class ResourceBudget:
 			return self.max_states
 		if pool is BudgetPool.SCANS:
 			return self.max_scans
+		if pool is BudgetPool.CANDIDATES:
+			return self.max_candidates
 		if pool is BudgetPool.REASONS:
 			return self.max_reasons
 		if pool is BudgetPool.FORKS:
@@ -150,6 +155,7 @@ class BudgetUsage:
 	validations: int = 0
 	states: int = 0
 	scans: int = 0
+	candidates: int = 0
 	reasons: int = 0
 	forks: int = 0
 	profile_evaluations: int = 0
@@ -162,6 +168,7 @@ class BudgetUsage:
 			validations=counts.get(BudgetPool.VALIDATIONS, 0),
 			states=counts.get(BudgetPool.STATES, 0),
 			scans=counts.get(BudgetPool.SCANS, 0),
+			candidates=counts.get(BudgetPool.CANDIDATES, 0),
 			reasons=counts.get(BudgetPool.REASONS, 0),
 			forks=counts.get(BudgetPool.FORKS, 0),
 			profile_evaluations=counts.get(BudgetPool.PROFILE_EVALUATIONS, 0),
@@ -185,6 +192,11 @@ class BudgetLedger:
 	def terminated(self) -> bool:
 		"""True once any pool has exhausted and the operation must stop."""
 		return self._terminated_by is not None
+
+	@property
+	def termination(self) -> Optional[BudgetExhausted]:
+		"""The charge that terminated the operation, or None while active."""
+		return self._terminated_by
 
 	def charge(self, pool: BudgetPool, amount: int = 1) -> None:
 		"""Charge ``amount`` to ``pool`` before doing the work it pays for.

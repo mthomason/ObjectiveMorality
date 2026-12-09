@@ -584,3 +584,88 @@ def test_product_guard_stops_before_enumeration() -> None:
 	assert info.value.hard is True
 	assert info.value.pool is BudgetPool.COMPLETIONS
 	assert calls == []
+
+
+def _semantic_fields(result: Scan) -> tuple[object, ...]:
+	return (
+		result.status,
+		result.total_completions,
+		result.evaluations,
+		result.successful,
+		result.failures,
+		result.witnessed,
+		result.witnesses,
+		result.upper_bound,
+		result.claim_strength,
+		result.exhausted_reason,
+	)
+
+
+def test_prevalidated_scan_core_matches_public_scan() -> None:
+	from morals.computation.space import _scan_core
+
+	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
+	domain = _domain(a=_BOOLS, b=_BOOLS, c=_BOOLS)
+	constraint = Constraint({"a": (True,), "b": (False, True)})
+	reference = scan(classifier, constraint, domain)
+	core = _scan_core(classifier, constraint, domain, BudgetLedger(), charge_product=False)
+	assert _semantic_fields(core) == _semantic_fields(reference)
+	assert core.complete is True
+
+	reference_partial = scan(
+		classifier,
+		constraint,
+		domain,
+		budget=ResourceBudget(max_evaluations=1),
+	)
+	core_partial = _scan_core(
+		classifier,
+		constraint,
+		domain,
+		BudgetLedger(ResourceBudget(max_evaluations=1)),
+		charge_product=False,
+	)
+	assert _semantic_fields(core_partial) == _semantic_fields(reference_partial)
+	assert core_partial.status is ScanStatus.EXHAUSTED
+
+
+def test_prevalidated_scan_core_rejects_widened_or_malformed_candidates() -> None:
+	from morals.computation.space import _scan_core
+
+	classifier = constant_classifier(("a",), "V")
+	domain = _domain(a=(True,))
+	with pytest.raises(ValueError):
+		_scan_core(
+			classifier,
+			Constraint._from_frozen({"a": (False,)}),
+			domain,
+			BudgetLedger(),
+			charge_product=False,
+		)
+	with pytest.raises(ValueError):
+		_scan_core(
+			classifier,
+			Constraint._from_frozen({"unknown": (True,)}),
+			domain,
+			BudgetLedger(),
+			charge_product=False,
+		)
+	with pytest.raises(ValueError):
+		# Equality membership would conflate True and 1; canonical keys do not.
+		_scan_core(
+			classifier,
+			Constraint._from_frozen({"a": (1,)}),
+			domain,
+			BudgetLedger(),
+			charge_product=False,
+		)
+	with pytest.raises(ValueError):
+		Constraint._from_frozen({"a": ()})
+
+
+def test_trusted_constraint_builder_snapshots_the_outer_mapping() -> None:
+	source = {"a": (True,)}
+	constraint = Constraint._from_frozen(source)
+	source["a"] = (False,)
+	assert constraint.allowed == {"a": (True,)}
+	assert constraint.allowed is not source

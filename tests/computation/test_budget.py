@@ -37,6 +37,7 @@ def test_limit_for_every_pool() -> None:
 		max_validations=3,
 		max_states=4,
 		max_scans=5,
+		max_candidates=9,
 		max_reasons=6,
 		max_forks=7,
 		max_profile_evaluations=8,
@@ -46,6 +47,7 @@ def test_limit_for_every_pool() -> None:
 	assert budget.limit_for(BudgetPool.VALIDATIONS) == 3
 	assert budget.limit_for(BudgetPool.STATES) == 4
 	assert budget.limit_for(BudgetPool.SCANS) == 5
+	assert budget.limit_for(BudgetPool.CANDIDATES) == 9
 	assert budget.limit_for(BudgetPool.REASONS) == 6
 	assert budget.limit_for(BudgetPool.FORKS) == 7
 	assert budget.limit_for(BudgetPool.PROFILE_EVALUATIONS) == 8
@@ -170,6 +172,7 @@ def test_provisional_defaults_are_finite_and_documented() -> None:
 	assert budget.max_validations == 1_000_000
 	assert budget.max_states == 200_000
 	assert budget.max_scans == 20_000
+	assert budget.max_candidates == 200_000
 	assert budget.max_reasons == 10_000
 	assert budget.max_forks == 10_000
 	assert budget.max_profile_evaluations == 10_000_000
