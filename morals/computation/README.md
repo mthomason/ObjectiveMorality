@@ -618,8 +618,9 @@ cannot be changed by them. After the component scans:
 3. If the evidence is still inconclusive, an explicitly bounded enumeration of the
    common effective domain may run, but only when the hard `completions` budget can
    afford its product. The fallback is never the automatic primary path. It stops
-   once two distinct vectors establish non-determination, unless a complete
-   enumeration is needed for a no-joint or one-vector conclusion.
+   once two distinct vectors establish non-determination, or once one vector is
+   decisive because every component has a unique successful verdict. A complete
+   enumeration is otherwise needed for a no-joint or one-vector conclusion.
 
 `vectors_complete` is false unless the result establishes that
 `distinct_successful_vectors` is the whole distinct-vector set. A determination or
@@ -648,6 +649,13 @@ read-only assignments over trusted domain values; they do not repeatedly deep-fr
 candidates. Candidate bookkeeping is bounded by the number of component verdict
 witnesses and retained joint evidence. A witness is deep-frozen once when it enters
 the canonical report evidence.
+
+If the initial ledger-aware common-record validation stops at a validation cap, the
+UNKNOWN report omits the unvalidated common domain and constraint. Report construction
+therefore cannot re-traverse values beyond the exhausted boundary. The report retains
+the selected component metadata, exhaustion pool/reason, and a note explaining the
+omission. Common-record consistency validation is retained for records that completed
+their budgeted validation.
 
 Let `P_k` be the component projection products and `m` the number of selected
 classifiers. Component examination is `Σ_k P_k` evaluations, not `Π` of the union
