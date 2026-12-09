@@ -351,9 +351,10 @@ factorized prior.
 | CPython 3.15.2 | 14,262,144 / 14,467,456 | 13,360 / 14,530 | 14,248,784 | exceeded | exceeded |
 
 Both committed interpreters exceed both ceilings by a wide margin. **Decision: correlated priors
-are deferred to 0.8.** `MAX_CORRELATED_SUPPORT = 4096` is unchanged; the explicit class remains
-available, and the factorized prior is the supported compact model. The evidence is retained in
-the two schema-2 baselines below.
+are deferred to 0.8.** `MAX_CORRELATED_SUPPORT = 4096` is unchanged. The class remains internal
+computation code for its tests and this retained evidence, but it is not part of the 0.7 public
+root API and the CLI rejects a correlated prior document. The factorized prior is the supported
+compact model. The evidence is retained in the two schema-2 baselines below.
 
 ## Baseline files
 

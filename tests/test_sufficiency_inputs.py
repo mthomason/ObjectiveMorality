@@ -27,7 +27,6 @@ from morals.adapters.sufficiency_inputs import (
 	parse_budget_overrides,
 )
 from morals.computation import (
-	CorrelatedPrior,
 	DomainStrategy,
 	FactorizedPrior,
 	PerLeafCostModel,
@@ -236,7 +235,7 @@ def test_factorized_prior_accepts_exact_weights_and_converts_values() -> None:
 	assert prior.weight({_SELF_COLLAPSE: True, _CONTRADICTION: True}) == Fraction(0)
 
 
-def test_correlated_prior_accepts_complete_assignments() -> None:
+def test_correlated_prior_document_is_deferred_to_0_8() -> None:
 	document = _prior_document(
 		"correlated",
 		leaves=[_SELF_COLLAPSE, _CONTRADICTION],
@@ -244,17 +243,11 @@ def test_correlated_prior_accepts_complete_assignments() -> None:
 			{
 				"assignment": {_SELF_COLLAPSE: True, _CONTRADICTION: False},
 				"weight": 1,
-			},
-			{
-				"assignment": {_SELF_COLLAPSE: True, _CONTRADICTION: True},
-				"weight": {"numerator": 1, "denominator": 2},
-			},
+			}
 		],
 	)
-	prior = build_prior(document, builtin_engine_contract("kantian"))
-	assert isinstance(prior, CorrelatedPrior)
-	assert prior.leaves == (_SELF_COLLAPSE, _CONTRADICTION)
-	assert prior.weight({_SELF_COLLAPSE: True, _CONTRADICTION: True}) == Fraction(1, 2)
+	with pytest.raises(ValueError, match="deferred to 0.8"):
+		build_prior(document, builtin_engine_contract("kantian"))
 
 
 def test_prior_values_are_converted_through_enum_premise_definitions() -> None:
@@ -361,66 +354,6 @@ def test_prior_values_are_converted_through_enum_premise_definitions() -> None:
 				},
 			),
 			"numerator must be non-negative",
-		),
-		(_prior_document("correlated", assignments=[]), "unknown field"),
-		(_prior_document("correlated", rows=[]), "leaves must be a non-empty JSON array"),
-		(
-			_prior_document(
-				"correlated",
-				leaves=[_SELF_COLLAPSE],
-				rows=[],
-			),
-			"must name every selected-engine leaf",
-		),
-		(
-			_prior_document(
-				"correlated",
-				leaves=[_SELF_COLLAPSE, _CONTRADICTION, "unknown.leaf"],
-				rows=[],
-			),
-			"not bound by the selected engine",
-		),
-		(
-			_prior_document(
-				"correlated",
-				leaves=[_SELF_COLLAPSE, _SELF_COLLAPSE],
-				rows=[],
-			),
-			"duplicate prior leaf",
-		),
-		(
-			_prior_document(
-				"correlated",
-				leaves=[_SELF_COLLAPSE, _CONTRADICTION],
-			),
-			"rows must be a non-empty JSON array",
-		),
-		(
-			_prior_document(
-				"correlated",
-				leaves=[_SELF_COLLAPSE, _CONTRADICTION],
-				rows=[
-					{"assignment": {_SELF_COLLAPSE: True}, "weight": 1},
-				],
-			),
-			"must name exactly the prior leaves",
-		),
-		(
-			_prior_document(
-				"correlated",
-				leaves=[_SELF_COLLAPSE, _CONTRADICTION],
-				rows=[
-					{
-						"assignment": {_SELF_COLLAPSE: True, _CONTRADICTION: False},
-						"weight": 1,
-					},
-					{
-						"assignment": {_SELF_COLLAPSE: True, _CONTRADICTION: False},
-						"weight": 2,
-					},
-				],
-			),
-			"duplicate correlated prior assignment",
 		),
 	],
 )

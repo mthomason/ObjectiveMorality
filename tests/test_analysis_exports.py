@@ -89,7 +89,6 @@ DOCUMENTED_MODULES: dict[str, str] = {
 	"ResourceBudget": "morals.computation",
 	"UniformPrior": "morals.computation",
 	"FactorizedPrior": "morals.computation",
-	"CorrelatedPrior": "morals.computation",
 	"UnitCostModel": "morals.computation",
 	"PerLeafCostModel": "morals.computation",
 	"Prior": "morals.computation",
@@ -99,6 +98,7 @@ DOCUMENTED_MODULES: dict[str, str] = {
 # Analysis internals that the design keeps out of the root surface.
 FORBIDDEN_EXPORTS = (
 	"Classifier",
+	"CorrelatedPrior",
 	"SymInt",
 	"Verdict",
 	"build_engine_analysis",

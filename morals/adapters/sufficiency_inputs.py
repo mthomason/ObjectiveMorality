@@ -8,7 +8,7 @@ These three small JSON families make the finite domain, the probability model,
 and the query costs explicit. Nothing here supplies a default: an analysis with
 no domain declaration keeps the contract domains, an analysis with no prior and
 cost model computes no expected-cost quantities, and an analysis with no budget
-overrides uses the provisional resource caps.
+overrides uses the measured default resource caps.
 
 The documents are deliberately versioned because the CLI accepts them from a
 file. The format name and version are checked exactly, unknown fields are
@@ -30,7 +30,6 @@ from fractions import Fraction
 from typing import Any, Optional, Tuple
 
 from ..computation import (
-	CorrelatedPrior,
 	CostModel,
 	FactorizedPrior,
 	PerLeafCostModel,
@@ -338,51 +337,27 @@ def _contract_definitions(contract: EngineContract) -> dict[str, PremiseDefiniti
 	return {binding.definition.key: binding.definition for binding in contract.bindings}
 
 
-def _correlated_leaf_names(
-	document: Mapping[str, Any],
-	contract_leaves: Tuple[str, ...],
-) -> Tuple[str, ...]:
-	"""Validate a correlated prior's declared leaves against the selected engine."""
-	raw_leaves = document.get("leaves")
-	if not isinstance(raw_leaves, list) or not raw_leaves:
-		raise ValueError("prior document: leaves must be a non-empty JSON array")
-	declared: list[str] = []
-	for index, leaf in enumerate(raw_leaves):
-		if not isinstance(leaf, str) or not leaf:
-			raise ValueError(f"prior document: leaves[{index}] must be a non-empty leaf name")
-		if leaf in declared:
-			raise ValueError(f"prior document: duplicate prior leaf {leaf!r}")
-		declared.append(leaf)
-	unknown = sorted(set(declared) - set(contract_leaves))
-	if unknown:
-		names = ", ".join(repr(leaf) for leaf in unknown)
-		raise ValueError(
-			f"prior document: leaves name leaf(s) not bound by the selected engine: {names}"
-		)
-	missing = [leaf for leaf in contract_leaves if leaf not in set(declared)]
-	if missing:
-		names = ", ".join(repr(leaf) for leaf in missing)
-		raise ValueError(
-			f"prior document: a correlated prior must name every selected-engine "
-			f"leaf; missing: {names}"
-		)
-	return tuple(declared)
-
-
 def build_prior(document: object, contract: EngineContract) -> Prior:
 	"""Build the explicit prior described by one version-1 prior document.
 
 	Premise values are JSON values in the selected engine's real premise
 	definitions. A factorized prior has a top-level ``per_leaf`` object mapping
-	each selected-engine leaf to a list of ``{"value", "weight"}`` entries. A
-	correlated prior has a top-level ``leaves`` array and a ``rows`` array of
-	``{"assignment": {leaf: value}, "weight": ...}`` entries. Weights are exact:
-	a JSON integer or a ``{"numerator", "denominator"}`` object, never a float or
-	bool.
+	each selected-engine leaf to a list of ``{"value", "weight"}`` entries.
+	Weights are exact: a JSON integer or a ``{"numerator", "denominator"}``
+	object, never a float or bool.
+
+	Correlated priors were measured against the approved memory ceilings and
+	deferred to 0.8. A correlated document is recognized and rejected with an
+	explicit message rather than being misread as a factorized model.
 	"""
 	if not isinstance(contract, EngineContract):
 		raise TypeError("contract must be an EngineContract")
 	parsed, kind = _prior_header(document)
+	if kind == "correlated":
+		raise ValueError(
+			"prior document: correlated priors are deferred to 0.8 because they "
+			"exceeded the approved memory ceilings; use a uniform or factorized prior"
+		)
 	if kind == "uniform":
 		if "per_leaf" in parsed or "leaves" in parsed or "rows" in parsed:
 			raise ValueError("prior document: a uniform prior takes no per_leaf, leaves, or rows")
@@ -440,39 +415,9 @@ def build_prior(document: object, contract: EngineContract) -> Prior:
 			per_leaf[leaf] = pairs
 		return FactorizedPrior.from_pairs(per_leaf)
 
-	if "per_leaf" in parsed:
-		raise ValueError("prior document: a correlated prior takes leaves and rows, not per_leaf")
-	prior_leaves = _correlated_leaf_names(parsed, leaves)
-	raw_rows = parsed.get("rows")
-	if not isinstance(raw_rows, list) or not raw_rows:
-		raise ValueError("prior document: rows must be a non-empty JSON array")
-	entries: list[Tuple[dict[str, object], Fraction]] = []
-	for index, entry in enumerate(raw_rows):
-		path = f"prior rows[{index}]"
-		if not isinstance(entry, Mapping):
-			raise TypeError(f"{path}: expected a JSON object")
-		extra = set(entry) - {"assignment", "weight"}
-		if extra:
-			names = ", ".join(repr(name) for name in sorted(extra))
-			raise ValueError(f"{path}: unknown field(s): {names}")
-		raw_assignment = entry.get("assignment")
-		if not isinstance(raw_assignment, Mapping):
-			raise TypeError(f"{path}.assignment: expected a JSON object")
-		if set(raw_assignment) != set(prior_leaves):
-			raise ValueError(
-				f"{path}.assignment: every assignment must name exactly the prior "
-				f"leaves {list(prior_leaves)!r}"
-			)
-		converted_assignment: dict[str, object] = {}
-		for leaf in prior_leaves:
-			converted_assignment[leaf] = _convert_premise_value(
-				definitions[leaf], raw_assignment[leaf], f"{path}.assignment.{leaf}"
-			)
-		if "weight" not in entry:
-			raise ValueError(f"{path}: weight is required")
-		weight = _exact_nonnegative(entry["weight"], f"{path}.weight", "weight")
-		entries.append((converted_assignment, weight))
-	return CorrelatedPrior.from_assignments(entries, prior_leaves)
+	raise ValueError(
+		f"prior document: unsupported kind {kind!r}; expected 'uniform' or 'factorized'"
+	)
 
 
 def build_cost_model(document: object, contract: EngineContract) -> CostModel:

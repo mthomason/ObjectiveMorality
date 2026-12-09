@@ -250,9 +250,11 @@ construction plus its operation-local exact snapshot at the 4096-entry cap and
 compared it with the factorized prior over the same 4096 completions. Both
 committed interpreters exceeded the approved 4 MiB peak and 2 MiB incremental
 over factorized ceilings by a wide margin, so correlated priors are deferred to
-0.8. The explicit class remains available for callers that supply it, and the
-factorized prior is the supported compact model. The exact measurements are in
-`research/benchmarks/README.md`; the support cap is unchanged.
+0.8. The class remains as internal computation code for its tests and the
+retained benchmark evidence, but it is not a public root export and the CLI
+rejects a correlated prior document. The factorized prior is the supported
+compact model. The exact measurements are in `research/benchmarks/README.md`;
+the support cap is unchanged.
 
 Per-leaf costs must be finite, nonnegative, and present for every
 classifier leaf; zero costs are allowed. The recurrence always fixes a leaf, so termination

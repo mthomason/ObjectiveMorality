@@ -368,7 +368,7 @@ def test_prior_and_costs_add_expected_cost_evidence(tmp_path: Path) -> None:
 	assert "Probability caveat:" in text.stdout
 
 
-def test_factorized_and_correlated_prior_documents_run_end_to_end(
+def test_factorized_prior_document_runs_and_correlated_is_deferred(
 	tmp_path: Path,
 ) -> None:
 	assessment = _partial_kantian(tmp_path)
@@ -452,10 +452,9 @@ def test_factorized_and_correlated_prior_documents_run_end_to_end(
 			"json",
 		]
 	)
-	assert correlated_result.returncode == 0, correlated_result.stderr
-	correlated_engine = json.loads(correlated_result.stdout)["engines"][0]
-	assert correlated_engine["expected_cost"] is not None
-	assert correlated_engine["expected_cost_model"]["prior_implementation"] == "correlated"
+	assert correlated_result.returncode == 1
+	assert "deferred to 0.8" in correlated_result.stderr
+	assert correlated_result.stdout == ""
 
 
 def test_budget_overrides_soft_hard_and_caps(tmp_path: Path) -> None:
