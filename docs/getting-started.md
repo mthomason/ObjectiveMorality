@@ -139,10 +139,28 @@ versioned profile-result family.
 ## 6. Readiness and sufficiency are different
 
 Readiness means: every premise the selected engine reads is exactly assessed. It does **not** mean
-the available information is logically sufficient for a defensible verdict. Sufficiency analysis,
-relevance, and adaptive premise acquisition are 0.7 research. Missing information is not neutral
-information; an undetermined 0.6 decision does not establish that the supplied premises are
-insufficient in any philosophical sense.
+the available information is logically sufficient for a defensible verdict. Missing information is
+not neutral information; an undetermined 0.6 decision does not establish that the supplied premises
+are insufficient in any philosophical sense.
+
+The 0.7 development line now provides the separate sufficiency report: the typed
+`analyze_sufficiency` API, `morals analyze`, and the versioned sufficiency document. It keeps
+finite scans, relevance, established and hypothetical reasons, acquisition, symbolic proofs, and
+selected-profile determination separate. See [Analyze a case]({{ '/guides/analyze/' | relative_url }})
+for the walkthrough and [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }})
+for the vocabulary.
+
+### Analyze a partial case
+
+With the partial Kantian assessment from the previous step:
+
+```sh
+morals analyze partial_kantian.json --engine kantian --reason
+```
+
+The text report shows the finite domain actually examined, the scan result, the relevance of the
+remaining leaf, and any reason families. A finite claim is exact only for that declared domain. Use
+`-f json` for the full versioned sufficiency document.
 
 ## 7. Run the Python workflow
 
@@ -233,5 +251,7 @@ not authentication of the record, and it is not reproduction of the original bui
 - [Use the command line]({{ '/guides/cli/' | relative_url }}) for all commands, formats, and exit
   codes.
 - [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}) for a typed custom engine.
-- [Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}) for what the 0.6
-  results establish and what 0.7 must still investigate.
+- [Analyze a case]({{ '/guides/analyze/' | relative_url }}) for sufficiency reports, explicit
+  domains, acquisition models, symbolic proofs, and resource exhaustion.
+- [Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}) for what the
+  research results establish and what remains open.
