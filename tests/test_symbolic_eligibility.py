@@ -392,6 +392,7 @@ def test_analysis_revision_covers_every_analysis_module() -> None:
 			"adapters/declared_domains.py",
 			"adapters/engine_adapter.py",
 			"adapters/explanations.py",
+			"adapters/profile.py",
 			"adapters/symbolic_manifest.py",
 		}
 	)
@@ -430,8 +431,10 @@ def test_import_morals_does_not_load_analysis_modules() -> None:
 		"import morals\n"
 		"names = [\n"
 		"    'morals.computation',\n"
+		"    'morals.computation.profile',\n"
 		"    'morals.computation.proofs',\n"
 		"    'morals.adapters.engine_adapter',\n"
+		"    'morals.adapters.profile',\n"
 		"    'morals.adapters.symbolic_manifest',\n"
 		"    'morals.adapters.analysis_revision',\n"
 		"]\n"

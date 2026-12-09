@@ -5,13 +5,13 @@
 """Generic, standard-library-only computation contracts for sufficiency analysis.
 
 This package is independent of the philosophical engines, adapters, application
-code, and CLI. It operates on a classifier over a declared finite domain and does
+code, and CLI. It operates on classifiers over declared finite domains and does
 not import ``morals.philosophy``, ``morals.adapters``, ``morals.application``, or
-``morals.cli``. Engine integration lives in the adapter layer in a later
-milestone.
+``morals.cli``. Engine integration lives in the adapter layer.
 
 Reading order: ``types.py``, ``budget.py``, ``values.py``, ``validation.py``,
-``domain.py``, ``classifier.py``, ``space.py``. See ``README.md`` in this package.
+``domain.py``, ``classifier.py``, ``space.py``; the analysis modules build on
+those. See ``README.md`` in this package.
 """
 
 from .acquisition import (
@@ -49,6 +49,14 @@ from .classifier import (
 	function_classifier,
 )
 from .domain import Constraint, DeclaredDomain
+from .profile import (
+	InvalidProfileInput,
+	ProfileComponent,
+	ProfileComponentResult,
+	ProfileComponentStatus,
+	ProfileReport,
+	profile_determination,
+)
 from .proofs import (
 	Atom,
 	Eligibility,
@@ -98,6 +106,7 @@ from .types import (
 	FoilReachabilityStatus,
 	MinimalityStatus,
 	PermissiveValueStatus,
+	ProfileStatus,
 	ReasonEstablishment,
 	ReasonMode,
 	ReasonScope,
@@ -136,6 +145,7 @@ __all__ = [
 	"FoilReachabilityStatus",
 	"MinimalityStatus",
 	"PermissiveValueStatus",
+	"ProfileStatus",
 	"ReasonEstablishment",
 	"ReasonMode",
 	"ReasonScope",
@@ -195,6 +205,13 @@ __all__ = [
 	"ThresholdProof",
 	"UnsupportedSymbolicOperation",
 	"prove_threshold",
+	# Profile determination
+	"InvalidProfileInput",
+	"ProfileComponent",
+	"ProfileComponentResult",
+	"ProfileComponentStatus",
+	"ProfileReport",
+	"profile_determination",
 	# Acquisition
 	"MAX_CORRELATED_SUPPORT",
 	"MAX_CUSTOM_PRIOR_SUPPORT",
