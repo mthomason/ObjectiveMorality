@@ -20,6 +20,8 @@ here yet.
 6. `classifier.py` — `Verdict`, the `Classifier` protocol, and partial functions.
 7. `space.py` — `Scan` and exact finite enumeration.
 8. `relevance.py` — three-valued streaming relevance and its witness records.
+9. `reasons.py` — sufficient reasons, established removal, compatible cubes, foil, and
+   permissive single-leaf sets.
 
 ## Independence
 
@@ -130,6 +132,53 @@ interrupted and remaining leaves `UNKNOWN`, sets `complete=False`, and performs 
 further evaluation. A product over the completions cap, another hard failure, or
 an already-terminated ledger propagates.
 
+## What reasons report
+
+`reasons.py` explains a target verdict. A **point reason** fixes leaves to singleton values; an
+**established constraint reason** is a sub-constraint of the supplied assessment obtained by
+removing whole leaf constraints, retaining the assessment's value-sets exactly. A **compatible
+completion** is a hypothetical point cube whose literals are values the assessment allows; it is
+never labelled established, and omitted supplied leaves range over the background. An empty
+reason removes every supplied restriction and is analyzed over the true background; on a
+background with restricted infinite leaves it is unanalysable.
+
+Three-valued minimality distinguishes `PROVEN_MINIMAL`, `MINIMALITY_UNKNOWN`, and `NOT_MINIMAL`.
+Inclusion-minimality is not minimum cardinality. Necessary leaves are reported only when the
+relevant minimal-reason enumeration is complete and nonempty. Exact-singleton/assessment
+restrictions must never be used as the background for removal; the adapter resolves that
+background separately (see `morals/adapters/README.md`).
+
+The family/standard is explicit: case point reasons, established assessment constraints, or
+compatible point cubes, under unconditional or conditional-on-success sufficiency. Failures are
+not verdicts; an all-failure or empty domain never establishes a reason; a partial scan that has
+seen only the target is not sufficiency. The anchored monotonicity lemma lets a clean greedy
+drop-one pass claim minimality and lets minimality check immediate weakenings, with the
+assumptions stated in the reason records and the implementation docs.
+
+Foil-excluding cubes are separate from sufficient reasons. `FOIL_EXCLUDED_UNCONDITIONALLY`
+requires no failures; `FOIL_EXCLUDED_CONDITIONALLY` allows failures but no successful foil;
+`FOIL_EXCLUDED_VACUOUSLY` is all-failure. Multi-valued foil exclusion proves only "not foil".
+Foil reachability over a restricted background is `UNKNOWN`, never global unreachability, and an
+interrupted reachability examination is unknown.
+
+Permissive single-leaf sets are exact only when every value slice is exhaustive. The unconditional
+maximum is the union of individually unconditional values. The conditional-on-success maximum is
+not just the union of individually conditional values: failure-only values (which introduce no
+successful verdict) are included whenever the target-success part is nonempty. Individual
+maps and maximal maps are distinct; no maximality is claimed from incomplete evidence. The
+single-leaf union theorem does not authorize products of per-leaf maxima or composition of
+context-relative sets.
+
+Accounting: one analysis-background `completions` guard per prepared operation; `scans` per
+actual evidence scan; `candidates` per candidate visit (including pruned/cache/unanalysable
+visits); `reasons` per reportable reason slot; `evaluations` per classifier call. Structural DFS
+fixes restricted leaves and prunes supersets of sufficient reasons, so exponential traversal is
+bounded even when scans/cache would otherwise hide it. A reason slot is reserved before
+drop/minimality work that can exhaust the ledger; a terminal budget emits the already-accounted
+anchor (or a smaller known sufficient reason) with `MINIMALITY_UNKNOWN` and no new charge.
+Cached evidence includes retained witness assignments for compatible completion; cache hits cost
+no scans but still count as candidate visits.
+
 ## Value contract
 
 The computation value layer supports `bool`, `int`, `str`, `Enum` members
@@ -232,6 +281,7 @@ before the work they pay for.
 | `validations` | soft | 1,000,000 |
 | `states` | hard | 200,000 |
 | `scans` | soft | 20,000 |
+| `candidates` | soft | 200,000 |
 | `reasons` | soft | 10,000 |
 | `forks` | hard | 10,000 |
 | `profile_evaluations` | soft | 10,000,000 |

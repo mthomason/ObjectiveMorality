@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""The adapter-side M4 background resolver and input binding."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import FrozenSet
+
+from morals import (
+	AssessedCase,
+	Assessment,
+	EngineRegistration,
+	ValueSet,
+	default_engine_registrations,
+)
+from morals.adapters.declared_domains import FiniteDomainDeclaration
+from morals.adapters.engine_adapter import EngineAnalysis, build_engine_analysis
+from morals.adapters.explanations import (
+	BackgroundStatus,
+	BackgroundStrategy,
+	resolve_background_domain,
+)
+from morals.computation import (
+	DomainStrategy,
+	ReasonMode,
+	ReasonScope,
+	established_reasons,
+)
+
+
+def _registration(engine_id: str) -> EngineRegistration:
+	for registration in default_engine_registrations():
+		if registration.contract.engine_id == engine_id:
+			return registration
+	raise KeyError(engine_id)
+
+
+def _analysis(
+	engine_id: str,
+	case: AssessedCase,
+	declaration: FiniteDomainDeclaration | None = None,
+) -> EngineAnalysis:
+	return build_engine_analysis(
+		_registration(engine_id),
+		engine_id,
+		case,
+		declaration=declaration,
+		bind_explanations=True,
+	)
+
+
+def test_kantian_exact_background_is_not_the_determination_singleton() -> None:
+	case = AssessedCase.from_entries(
+		"kantian",
+		{
+			"universalized_result.self_collapse": Assessment.exact(True),
+			"universalized_result.contradiction_in_will": Assessment.exact(False),
+		},
+	)
+	analysis = _analysis("kantian", case)
+	assert analysis.classifier is not None
+	assert analysis.validator is not None
+	resolution = resolve_background_domain(analysis, case)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.domain is not None
+	assert resolution.supplied is not None
+	assert resolution.restricted_leaves == frozenset()
+	assert resolution.case_point is not None
+	assert set(resolution.domain.values["universalized_result.self_collapse"]) == {False, True}
+	assert set(resolution.domain.values["universalized_result.contradiction_in_will"]) == {
+		False,
+		True,
+	}
+	reasons = established_reasons(
+		analysis.classifier,
+		resolution.supplied,
+		resolution.domain,
+		"IMPERMISSIBLE",
+		mode=ReasonMode.GREEDY,
+		validator=analysis.validator,
+		ledger=resolution._ledger,
+		restricted_leaves=resolution.restricted_leaves,
+	)
+	assert reasons.reasons
+	assert reasons.reasons[0].constraint.allowed == {"universalized_result.self_collapse": (True,)}
+	assert reasons.reasons[0].scope is ReasonScope.ASSESSMENT
+
+
+def test_rawlsian_range_is_established_without_an_exact_value() -> None:
+	declaration = FiniteDomainDeclaration(
+		{"cooperative_outcome.societal_trust_change": (-3, -2, -1, 0, 1, 2, 3)},
+		note="rawlsian background",
+		engine_id="rawlsian",
+	)
+	case = AssessedCase.from_entries(
+		"rawlsian_range",
+		{
+			"cooperative_outcome.societal_trust_change": Assessment.constrained(
+				ValueSet((-3, -2, -1))
+			)
+		},
+	)
+	analysis = _analysis("rawlsian", case, declaration)
+	assert analysis.classifier is not None
+	assert analysis.validator is not None
+	resolution = resolve_background_domain(analysis, case, declaration=declaration)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.domain is not None
+	assert resolution.supplied is not None
+	assert resolution.restricted_leaves == frozenset()
+	assert resolution.domain.values["cooperative_outcome.societal_trust_change"] == (
+		-3,
+		-2,
+		-1,
+		0,
+		1,
+		2,
+		3,
+	)
+	report = established_reasons(
+		analysis.classifier,
+		resolution.supplied,
+		resolution.domain,
+		"UNJUST",
+		mode=ReasonMode.EXHAUSTIVE,
+		validator=analysis.validator,
+		ledger=resolution._ledger,
+	)
+	assert report.complete is True
+	assert len(report.reasons) == 1
+	assert report.reasons[0].constraint.allowed == {
+		"cooperative_outcome.societal_trust_change": (-3, -2, -1)
+	}
+
+
+def test_infinite_exact_assessment_is_a_visible_restriction() -> None:
+	case = AssessedCase.from_entries(
+		"rawlsian_exact",
+		{"cooperative_outcome.societal_trust_change": Assessment.exact(5)},
+	)
+	analysis = _analysis("rawlsian", case)
+	assert analysis.classifier is not None
+	assert analysis.validator is not None
+	resolution = resolve_background_domain(analysis, case)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.strategy is BackgroundStrategy.MIXED_RESTRICTED
+	assert resolution.restricted_leaves == frozenset({"cooperative_outcome.societal_trust_change"})
+	assert resolution.domain is not None
+	assert resolution.supplied is not None
+	report = established_reasons(
+		analysis.classifier,
+		resolution.supplied,
+		resolution.domain,
+		"JUST",
+		mode=ReasonMode.GREEDY,
+		validator=analysis.validator,
+		ledger=resolution._ledger,
+		restricted_leaves=resolution.restricted_leaves,
+	)
+	assert report.complete is False
+	assert report.necessary_leaves is None
+	assert report.reasons
+	assert report.reasons[0].minimality.value == "minimality_unknown"
+
+
+def test_infinite_absent_assessment_is_unsupported() -> None:
+	case = AssessedCase.from_entries("rawlsian_empty", {})
+	analysis = _analysis("rawlsian", case)
+	resolution = resolve_background_domain(analysis, case)
+	assert resolution.status is BackgroundStatus.UNSUPPORTED
+	assert resolution.remedy is not None
+
+
+def test_mismatched_case_is_rejected_by_the_input_binding() -> None:
+	first = AssessedCase.from_entries(
+		"first",
+		{"universalized_result.self_collapse": Assessment.exact(True)},
+	)
+	second = AssessedCase.from_entries(
+		"second",
+		{"universalized_result.self_collapse": Assessment.exact(False)},
+	)
+	analysis = _analysis("kantian", first)
+	resolution = resolve_background_domain(analysis, second)
+	assert resolution.status is BackgroundStatus.INCOMPATIBLE
+
+
+class _MutableSource:
+	engine_id = "rawlsian"
+	strategy = DomainStrategy.EXPLICIT_FINITE
+	note = "mutable test source"
+	order_sensitive: FrozenSet[str] = frozenset()
+	leaves = ("cooperative_outcome.societal_trust_change",)
+
+	def __init__(self, values: tuple[int, ...]) -> None:
+		self.values = values
+
+	def values_for(self, leaf: str) -> Iterator[int]:
+		return iter(self.values)
+
+	def size_for(self, leaf: str) -> int:
+		return len(self.values)
+
+
+def test_mutated_declaration_fails_the_input_binding() -> None:
+	source = _MutableSource((-1, 0, 1))
+	case = AssessedCase.from_entries(
+		"rawlsian_mutable",
+		{"cooperative_outcome.societal_trust_change": Assessment.exact(1)},
+	)
+	analysis = build_engine_analysis(
+		_registration("rawlsian"),
+		"rawlsian_mutable",
+		case,
+		declaration=source,
+		bind_explanations=True,
+	)
+	assert analysis.status.value == "supported"
+	source.values = (-2, -1, 0, 1, 2)
+	resolution = resolve_background_domain(analysis, case, declaration=source)
+	assert resolution.status is BackgroundStatus.INCOMPATIBLE

@@ -30,6 +30,24 @@ from .classifier import (
 	function_classifier,
 )
 from .domain import Constraint, DeclaredDomain
+from .reasons import (
+	AssessmentNotSufficient,
+	CaseHasNoVerdict,
+	FoilReason,
+	FoilReport,
+	InvalidReasonInput,
+	PermissiveResult,
+	PermissiveValue,
+	Reason,
+	ReasonSet,
+	TargetMismatch,
+	UnreachableFoil,
+	compatible_completions,
+	established_reasons,
+	foil_reasons,
+	permissive_single_leaf,
+	point_reasons,
+)
 from .relevance import Relevance, RelevanceReport, relevance
 from .space import Scan, scan
 from .types import (
@@ -37,8 +55,16 @@ from .types import (
 	Determination,
 	DomainStrategy,
 	EvaluationStatus,
+	FoilExclusionStatus,
+	FoilReachabilityStatus,
+	MinimalityStatus,
+	PermissiveValueStatus,
+	ReasonEstablishment,
+	ReasonMode,
+	ReasonScope,
 	RelevanceStatus,
 	ScanStatus,
+	SuccessSemantics,
 	SufficiencyKind,
 )
 from .validation import (
@@ -66,8 +92,16 @@ __all__ = [
 	"Determination",
 	"DomainStrategy",
 	"EvaluationStatus",
+	"FoilExclusionStatus",
+	"FoilReachabilityStatus",
+	"MinimalityStatus",
+	"PermissiveValueStatus",
+	"ReasonEstablishment",
+	"ReasonMode",
+	"ReasonScope",
 	"RelevanceStatus",
 	"ScanStatus",
+	"SuccessSemantics",
 	"SufficiencyKind",
 	# Budgets
 	"BudgetExhausted",
@@ -107,4 +141,21 @@ __all__ = [
 	"Relevance",
 	"RelevanceReport",
 	"relevance",
+	# Reasons
+	"AssessmentNotSufficient",
+	"CaseHasNoVerdict",
+	"FoilReason",
+	"FoilReport",
+	"InvalidReasonInput",
+	"PermissiveResult",
+	"PermissiveValue",
+	"Reason",
+	"ReasonSet",
+	"TargetMismatch",
+	"UnreachableFoil",
+	"compatible_completions",
+	"established_reasons",
+	"foil_reasons",
+	"permissive_single_leaf",
+	"point_reasons",
 ]

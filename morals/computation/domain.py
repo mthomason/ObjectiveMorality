@@ -240,6 +240,25 @@ class Constraint:
 		return cls({leaf: (value,) for leaf, value in assignment.items()})
 
 	@classmethod
+	def _from_frozen(cls, allowed: Mapping[str, Tuple[object, ...]]) -> "Constraint":
+		"""Build from already-validated, deeply frozen values (trusted internal path).
+
+		The explanation engine constructs candidate constraints only from values
+		already frozen and validated with the background and supplied constraint.
+		This path snapshots the outer mapping and reuses the frozen values; it does
+		not deep-freeze or revalidate them. It is private and must never receive
+		caller-owned or unfrozen values.
+		"""
+		if not isinstance(allowed, Mapping):
+			raise TypeError("allowed must be a mapping from leaf to a tuple of values")
+		instance = object.__new__(cls)
+		instance._finalize(allowed)
+		for leaf, values in instance.allowed.items():
+			if len(values) == 0:
+				raise ValueError(f"{leaf}: the allowed value-set must not be empty")
+		return instance
+
+	@classmethod
 	def build(
 		cls,
 		allowed: Mapping[str, Tuple[object, ...]],

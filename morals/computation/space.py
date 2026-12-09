@@ -262,16 +262,43 @@ def scan(
 	validate_classifier(classifier)
 	validate_domain(domain, classifier, actual_validator, actual_ledger)
 	validate_constraint(constraint, domain, classifier, actual_validator, actual_ledger)
+	return _scan_core(
+		classifier,
+		constraint,
+		domain,
+		actual_ledger,
+		charge_product=True,
+	)
 
+
+def _scan_core(
+	classifier: Classifier,
+	constraint: Constraint,
+	domain: DeclaredDomain,
+	ledger: BudgetLedger,
+	*,
+	charge_product: bool,
+) -> Scan:
+	"""Enumerate a candidate already validated by the central authority.
+
+	This is the trusted internal path shared by ``scan`` and the explanation
+	engine. The caller must have validated the classifier, domain, and any
+	constraint values before invoking it. When ``charge_product`` is false, the
+	operation has already paid the analysis-background completion guard; the
+	candidate is a sub-cube of that space.
+	"""
 	leaves = classifier.leaves
 	per_leaf: list[Tuple[object, ...]] = []
 	for leaf in leaves:
 		allowed = constraint.allowed.get(leaf)
 		if allowed is None:
 			allowed = domain.values[leaf]
+		if len(allowed) == 0:
+			raise ValueError(f"{leaf}: the prevalidated constraint has no values")
 		per_leaf.append(allowed)
-	total = _product_size(per_leaf, actual_ledger)
-	actual_ledger.charge(BudgetPool.COMPLETIONS, total)
+	total = _product_size(per_leaf, ledger)
+	if charge_product:
+		ledger.charge(BudgetPool.COMPLETIONS, total)
 
 	witnessed: set[str] = set()
 	witnesses: dict[str, Mapping[str, object]] = {}
@@ -283,9 +310,9 @@ def scan(
 
 	for combo in itertools.product(*per_leaf):
 		try:
-			actual_ledger.charge(BudgetPool.EVALUATIONS)
+			ledger.charge(BudgetPool.EVALUATIONS)
 		except BudgetExhausted as error:
-			if error.hard:
+			if error.hard or error.terminated:
 				raise
 			status = ScanStatus.EXHAUSTED
 			exhausted_reason = "max_evaluations"
@@ -319,7 +346,7 @@ def scan(
 		witnesses=witnesses,
 		upper_bound=upper_bound,
 		claim_strength=claim_strength,
-		budget_usage=actual_ledger.usage(),
+		budget_usage=ledger.usage(),
 		exhausted_reason=exhausted_reason,
 	)
 

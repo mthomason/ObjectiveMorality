@@ -58,6 +58,7 @@ is a regression.
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Hashable
 from dataclasses import dataclass, field
 from enum import Enum
@@ -230,6 +231,22 @@ class EngineClassifier:
 		return Verdict.verdict(result.name)
 
 
+@dataclass(frozen=True)
+class AnalysisInputBinding:
+	"""A private fingerprint of the inputs one EngineAnalysis was built from.
+
+	Explanation resolution compares a freshly computed binding with this record so
+	case, declaration, contract, and action inputs cannot be silently mixed. The
+	declaration fingerprint is computed from frozen values with the shared ledger,
+	not supplied by the caller.
+	"""
+
+	action: str
+	contract_fingerprint: str
+	case_fingerprint: str
+	declaration_fingerprint: Optional[str] = None
+
+
 @dataclass(frozen=True, eq=False)
 class EngineAnalysis:
 	"""The resolved finite analysis for one engine, or the reason it is unavailable.
@@ -257,6 +274,7 @@ class EngineAnalysis:
 	status: EngineAnalysisStatus
 	budget_usage: BudgetUsage
 	_ledger: BudgetLedger = field(repr=False, compare=False)
+	_input_binding: Optional[AnalysisInputBinding] = field(default=None, repr=False, compare=False)
 	domain: Optional[DeclaredDomain] = None
 	constraint: Optional[Constraint] = None
 	classifier: Optional[EngineClassifier] = None
@@ -276,6 +294,10 @@ class EngineAnalysis:
 			raise TypeError("budget_usage must be a BudgetUsage")
 		if not isinstance(self._ledger, BudgetLedger):
 			raise TypeError("the analysis must retain its BudgetLedger")
+		if self._input_binding is not None and not isinstance(
+			self._input_binding, AnalysisInputBinding
+		):
+			raise TypeError("_input_binding must be an AnalysisInputBinding or None")
 		if self.status is EngineAnalysisStatus.SUPPORTED:
 			if not isinstance(self.domain, DeclaredDomain):
 				raise TypeError("a supported analysis needs a DeclaredDomain")
@@ -949,6 +971,84 @@ def _premise_validator(contract: EngineContract) -> PremiseValueValidator:
 	return PremiseValueValidator(definitions)
 
 
+def _fingerprint(parts: object) -> str:
+	return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
+
+
+def _case_binding_fingerprint(case: AssessedCase) -> str:
+	entries: list[object] = []
+	for key in sorted(case.entries):
+		assessment = case.entries[key]
+		if assessment.kind is AssessmentKind.EXACT:
+			payload: object = ("exact", value_key(assessment.value), assessment.source.value)
+		elif assessment.kind is AssessmentKind.CONSTRAINED:
+			assert assessment.constraint is not None
+			payload = ("constrained", assessment.constraint.signature(), assessment.source.value)
+		else:
+			payload = ("inapplicable", assessment.reason, assessment.source.value)
+		entries.append((key, payload))
+	definitions = tuple(
+		(key, case.definitions[key].compatibility_signature()) for key in sorted(case.definitions)
+	)
+	return _fingerprint((tuple(entries), definitions))
+
+
+def _contract_binding_fingerprint(contract: EngineContract) -> str:
+	bindings = tuple(
+		(
+			binding.field_name,
+			binding.definition.key,
+			binding.definition.compatibility_signature(),
+			binding.definition.semantic_signature(),
+			binding.interpretation,
+		)
+		for binding in contract.bindings
+	)
+	return _fingerprint(
+		(
+			contract.engine_id,
+			contract.version,
+			bindings,
+			contract.verdict_type.__name__,
+			None if contract.premise_type is None else contract.premise_type.__name__,
+		)
+	)
+
+
+def _declaration_binding_fingerprint(
+	declaration: Optional[FiniteDomainSource],
+	contract: EngineContract,
+	ledger: BudgetLedger,
+) -> Optional[str]:
+	if declaration is None:
+		return None
+	definitions = {binding.definition.key: binding.definition for binding in contract.bindings}
+	parts: list[object] = [
+		declaration.engine_id,
+		declaration.strategy.value,
+		declaration.note,
+		tuple(sorted(declaration.order_sensitive)),
+		declaration.leaves,
+	]
+	for leaf in declaration.leaves:
+		definition = definitions.get(leaf)
+		if definition is None:
+			raise InvalidAnalysisInput(f"{leaf}: the declaration names an unknown premise")
+		source = _declaration_source(declaration, leaf)
+		values: list[Hashable] = []
+		for candidate in _consume_source(source, ledger, leaf):
+			frozen = _freeze_candidate(
+				candidate,
+				leaf,
+				definition,
+				ledger,
+				validate_definition=True,
+			)
+			values.append(value_key(frozen))
+		parts.append((leaf, tuple(values)))
+	return _fingerprint(tuple(parts))
+
+
 def build_engine_analysis(
 	registration: EngineRegistration,
 	action: str,
@@ -956,6 +1056,7 @@ def build_engine_analysis(
 	*,
 	declaration: Optional[FiniteDomainSource] = None,
 	ledger: Optional[BudgetLedger] = None,
+	bind_explanations: bool = False,
 ) -> EngineAnalysis:
 	"""Resolve one engine's finite analysis from an assessed case.
 
@@ -963,7 +1064,10 @@ def build_engine_analysis(
 	matching the shipped runner's use of the case label as the action. The same
 	``ledger`` is retained by the result; ``EngineAnalysis.run_scan()`` with no
 	arguments continues on it, so construction, validation, and evaluation are
-	cumulative by default.
+	cumulative by default. ``bind_explanations=True`` additionally records a private
+	input fingerprint for the M4 explanation layer; the declaration fingerprint is
+	computed from frozen values with the shared ledger, so it is not a caller-supplied
+	claim. Ordinary determination callers should leave it false.
 
 	Invalid declarations, contract conflicts, and values outside the 0.7 value
 	contract raise :class:`InvalidAnalysisInput` (or the specific philosophy
@@ -986,6 +1090,8 @@ def build_engine_analysis(
 		raise TypeError("declaration must implement FiniteDomainSource")
 	if ledger is not None and not isinstance(ledger, BudgetLedger):
 		raise TypeError("ledger must be a BudgetLedger or None")
+	if not isinstance(bind_explanations, bool):
+		raise TypeError("bind_explanations must be a boolean")
 	actual_ledger = ledger if ledger is not None else BudgetLedger()
 	actual_ledger.ensure_active()
 	contract = registration.contract
@@ -1084,12 +1190,23 @@ def build_engine_analysis(
 		engine=registration.engine_factory(),
 		action=action,
 	)
+	input_binding: Optional[AnalysisInputBinding] = None
+	if bind_explanations:
+		input_binding = AnalysisInputBinding(
+			action=action,
+			contract_fingerprint=_contract_binding_fingerprint(contract),
+			case_fingerprint=_case_binding_fingerprint(case),
+			declaration_fingerprint=_declaration_binding_fingerprint(
+				declaration, contract, actual_ledger
+			),
+		)
 	return EngineAnalysis(
 		contract=contract,
 		action=action,
 		status=EngineAnalysisStatus.SUPPORTED,
 		budget_usage=actual_ledger.usage(),
 		_ledger=actual_ledger,
+		_input_binding=input_binding,
 		domain=domain,
 		constraint=constraint,
 		classifier=classifier,
@@ -1098,6 +1215,7 @@ def build_engine_analysis(
 
 
 __all__ = [
+	"AnalysisInputBinding",
 	"EngineAnalysis",
 	"EngineAnalysisNotSupported",
 	"EngineAnalysisStatus",

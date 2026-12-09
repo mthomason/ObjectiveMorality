@@ -84,6 +84,74 @@ class DomainStrategy(str, Enum):
 	EXPERIMENTAL_PRESET = "experimental_preset"
 
 
+class MinimalityStatus(str, Enum):
+	"""Whether a sufficient reason is inclusion-minimal.
+
+	``PROVEN_MINIMAL`` requires every immediate weakening to be known not
+	sufficient; an undecided weakening yields ``MINIMALITY_UNKNOWN``. Inclusion
+	minimality is distinct from minimum cardinality.
+	"""
+
+	PROVEN_MINIMAL = "proven_minimal"
+	MINIMALITY_UNKNOWN = "minimality_unknown"
+	NOT_MINIMAL = "not_minimal"
+
+
+class ReasonScope(str, Enum):
+	"""Whether a reason explains a complete case or a supplied assessment."""
+
+	CASE = "case"
+	ASSESSMENT = "assessment"
+
+
+class ReasonEstablishment(str, Enum):
+	"""Whether a reason uses established constraints or hypothetical values."""
+
+	ESTABLISHED_CONSTRAINT = "established_constraint"
+	COMPATIBLE_COMPLETION = "compatible_completion"
+
+
+class SuccessSemantics(str, Enum):
+	"""Which sufficiency question a reason set answers."""
+
+	UNCONDITIONAL = "unconditional"
+	CONDITIONAL_ON_SUCCESS = "conditional_on_success"
+
+
+class ReasonMode(str, Enum):
+	"""Whether one reason or a bounded minimal family was requested."""
+
+	GREEDY = "greedy"
+	EXHAUSTIVE = "exhaustive"
+
+
+class FoilExclusionStatus(str, Enum):
+	"""How strongly a cube excludes a declared foil."""
+
+	FOIL_EXCLUDED_UNCONDITIONALLY = "foil_excluded_unconditionally"
+	FOIL_EXCLUDED_CONDITIONALLY = "foil_excluded_conditionally"
+	FOIL_EXCLUDED_VACUOUSLY = "foil_excluded_vacuously"
+	FOIL_POSSIBLE = "foil_possible"
+	UNKNOWN = "unknown"
+
+
+class FoilReachabilityStatus(str, Enum):
+	"""Whether a declared foil is reachable in the examined domain."""
+
+	REACHABLE = "reachable"
+	UNREACHABLE_PROVEN = "unreachable_proven"
+	UNKNOWN = "unknown"
+
+
+class PermissiveValueStatus(str, Enum):
+	"""How one leaf value contributes to permissive single-leaf sets."""
+
+	SINGLE_VERDICT = "single_verdict"
+	FAILURE_ONLY = "failure_only"
+	MULTIPLE_VERDICTS = "multiple_verdicts"
+	UNKNOWN = "unknown"
+
+
 class RelevanceStatus(str, Enum):
 	"""Whether a leaf can change the successful verdict in the current context.
 
@@ -112,7 +180,15 @@ __all__ = [
 	"Determination",
 	"DomainStrategy",
 	"EvaluationStatus",
+	"FoilExclusionStatus",
+	"FoilReachabilityStatus",
+	"MinimalityStatus",
+	"PermissiveValueStatus",
+	"ReasonEstablishment",
+	"ReasonMode",
+	"ReasonScope",
 	"RelevanceStatus",
 	"ScanStatus",
+	"SuccessSemantics",
 	"SufficiencyKind",
 ]
