@@ -18,7 +18,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Typed `MoralContext` and nested dataclasses | Explicit, validated premises instead of loose dictionaries |
 | Eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
-| One-shot CLI | `morals` runs `demo`, `run`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
+| One-shot CLI | `morals` runs `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
 | Case authoring | `morals new` writes a valid, editable template or exports a bundled case, with overwrite protection |
 | Comparative analysis | `morals compare` reports premise differences, side-by-side verdicts, verdict and core-value changes, consistency notes, and reproduction data |
 | Sensitivity analysis | `morals sweep` varies one scalar premise across a range or discrete values and reports verdict transitions, stable runs, and the tested-values-only scope |
@@ -52,8 +52,8 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 ## Next
 
 The 0.6.0 release implements the premise, assessment, selection, adapter,
-and replay layer. The next work is split deliberately: 0.7 research, 0.8 philosophical improvement,
-and later integration.
+and replay layer. The 0.7 development line implements the sufficiency product surface. The
+remaining work is split deliberately: 0.8 philosophical improvement and later integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 

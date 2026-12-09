@@ -20,7 +20,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 类型化的 `MoralContext` 与嵌套数据类 | 明确、经过校验的前提，而不是松散的字典 |
 | 八种引擎 | Kantian、Utilitarian、Aristotelian、Contractualist、Rossian、Nietzschean、Ethics of Care、Rawlsian |
 | JSON 往返 | 保存一个案例，重新加载，并复现比较 |
-| 一次性 CLI | `morals` 运行 `demo`、`run`、`validate`、`new`、`compare`、`sweep`、`batch`、`schema`、`replay`、`engines` 和 `cases`；无参数时打印帮助 |
+| 一次性 CLI | `morals` 运行 `demo`、`run`、`analyze`、`validate`、`new`、`compare`、`sweep`、`batch`、`schema`、`replay`、`engines` 和 `cases`；无参数时打印帮助 |
 | 案例编写 | `morals new` 写出有效、可编辑的模板或导出捆绑案例，并提供覆盖保护 |
 | 比较分析 | `morals compare` 报告前提差异、并排判断、判断与核心值变化、一致性说明和复现数据 |
 | 敏感性分析 | `morals sweep` 在一个范围或离散值上改变一个标量前提，报告判断转变、稳定段以及仅限测试值的范围 |
@@ -53,7 +53,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 
 ## 后续
 
-0.6.0 版本已实现前提、评估、选择、适配器与重放层。后续工作分为 0.7 研究、0.8 哲学改进和更晚的集成。
+0.6.0 版本已实现前提、评估、选择、适配器与重放层。0.7 开发线已实现充分性产品界面。其余工作分为 0.8 哲学改进和更晚的集成。
 
 ### 0.7 — 充分性、相关性与自适应获取
 

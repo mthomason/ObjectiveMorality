@@ -20,7 +20,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | `MoralContext` tipado y dataclasses anidadas | Premisas explícitas y validadas en lugar de diccionarios sueltos |
 | Ocho motores | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | Ida y vuelta a JSON | Guarda un caso, recárgalo y reproduce la comparación |
-| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
+| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
 | Autoría de casos | `morals new` escribe una plantilla válida y editable o exporta un caso incluido, con protección contra sobrescritura |
 | Análisis comparativo | `morals compare` informa diferencias de premisas, veredictos lado a lado, cambios de veredicto y valor central, notas de consistencia y datos de reproducción |
 | Análisis de sensibilidad | `morals sweep` varía una premisa escalar en un rango o valores discretos e informa transiciones de veredicto, rachas estables y el alcance limitado a los valores probados |
@@ -53,7 +53,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 
 ## Próximos pasos
 
-La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. El trabajo siguiente se divide en investigación 0.7, mejora filosófica 0.8 e integración posterior.
+La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. La línea de desarrollo 0.7 implementa la superficie de producto de suficiencia. El trabajo restante se divide en mejora filosófica 0.8 e integración posterior.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
