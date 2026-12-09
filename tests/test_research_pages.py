@@ -24,6 +24,7 @@ PRIOR_ART_PAGES = (
 )
 
 TRADITION_PAGES = (
+	"research/traditions/buddhist.md",
 	"research/traditions/kantian.md",
 	"research/traditions/utilitarian.md",
 	"research/traditions/aristotelian.md",

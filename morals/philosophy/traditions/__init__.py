@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The eight ethical traditions. Each module is one tradition's engine."""
+"""The canonical ethical traditions. Each module is one tradition's engine."""
 
 from .aristotelian import AristotelianEngine
+from .buddhist import BuddhistEngine
 from .contractualist import ContractualistEngine
 from .ethics_of_care import EthicsOfCareEngine, EthicsOfCareEngineBasic
 from .kantian import KantianEngine
@@ -15,6 +16,7 @@ from .utilitarian import UtilitarianEngine
 
 __all__ = [
 	"AristotelianEngine",
+	"BuddhistEngine",
 	"ContractualistEngine",
 	"EthicsOfCareEngine",
 	"EthicsOfCareEngineBasic",

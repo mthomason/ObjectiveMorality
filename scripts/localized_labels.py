@@ -36,6 +36,7 @@ LABELS: Final[dict[str, LocaleLabels]] = {
 		"open": "（",
 		"close": "）",
 		"models": {
+			"Buddhist": "佛教",
 			"Kantian": "康德式",
 			"Utilitarian": "功利主义",
 			"Aristotelian": "亚里士多德式",
@@ -47,6 +48,7 @@ LABELS: Final[dict[str, LocaleLabels]] = {
 		},
 		"types": {
 			"AristotelianMoralValue": "亚里士多德式",
+			"BuddhistMoralValue": "佛教",
 			"CareMoralValue": "关怀伦理",
 			"ContractualistMoralValue": "契约主义",
 			"KantianMoralValue": "康德式",
@@ -72,6 +74,9 @@ LABELS: Final[dict[str, LocaleLabels]] = {
 			"Master Bad": "主人之恶",
 			"Slave Good": "奴隶之善",
 			"Slave Bad": "奴隶之恶",
+			"Skillful": "善巧",
+			"Mixed": "混合",
+			"Unskillful": "不善巧",
 		},
 		"cores": {
 			"GOOD": "善",
@@ -83,6 +88,7 @@ LABELS: Final[dict[str, LocaleLabels]] = {
 		"open": " (",
 		"close": ")",
 		"models": {
+			"Buddhist": "budista",
 			"Kantian": "kantiano",
 			"Utilitarian": "utilitarista",
 			"Aristotelian": "aristotélico",
@@ -94,6 +100,7 @@ LABELS: Final[dict[str, LocaleLabels]] = {
 		},
 		"types": {
 			"AristotelianMoralValue": "aristotélico",
+			"BuddhistMoralValue": "budista",
 			"CareMoralValue": "ética del cuidado",
 			"ContractualistMoralValue": "contractualista",
 			"KantianMoralValue": "kantiano",
@@ -119,6 +126,9 @@ LABELS: Final[dict[str, LocaleLabels]] = {
 			"Master Bad": "amo malo",
 			"Slave Good": "esclavo bueno",
 			"Slave Bad": "esclavo malo",
+			"Skillful": "hábil",
+			"Mixed": "mixto",
+			"Unskillful": "no hábil",
 		},
 		"cores": {
 			"GOOD": "bueno",
@@ -164,6 +174,15 @@ MEANINGS: Final[dict[str, dict[str, str]]] = {
 		"Produces net positive utility/consequences": "产生正向净效用/后果",
 		"Produces net negative utility/consequences": "产生负向净效用/后果",
 		"Neutral impact on overall utility": "对总体效用的影响中性",
+		"A non-harmful intention with no unskillful root, no foreseeable net harm, and no precept breach; kusala in this reading": (
+			"无害的意图，无不善根，无可预见的净伤害，且不违犯戒律；在此解读中为善（kusala）"
+		),
+		"Some skillful and some unskillful features: a good intention combined with harm or a precept breach, a mixed aim, or a self-serving aim with a brahmavihāra": (
+			"兼具善与不善的特征：善意伴随伤害或犯戒、混合的意图，或带有梵住的自我服务意图"
+		),
+		"Rooted in greed, hatred, or delusion, or aiming at harm; akusala in this reading regardless of the act's outward result": (
+			"根植于贪、嗔或痴，或意图伤害；在此解读中，无论外在结果如何，皆为不善（akusala）"
+		),
 	},
 	"es-419": {
 		"Excellence of character (right action + right desire)": (
@@ -219,6 +238,18 @@ MEANINGS: Final[dict[str, dict[str, str]]] = {
 		"Produces net positive utility/consequences": "Produce utilidad/consecuencias netas positivas",
 		"Produces net negative utility/consequences": "Produce utilidad/consecuencias netas negativas",
 		"Neutral impact on overall utility": "Impacto neutral en la utilidad general",
+		"A non-harmful intention with no unskillful root, no foreseeable net harm, and no precept breach; kusala in this reading": (
+			"Una intención no dañina, sin raíz no hábil, sin daño neto previsible y sin violar "
+			"un precepto; kusala en esta lectura"
+		),
+		"Some skillful and some unskillful features: a good intention combined with harm or a precept breach, a mixed aim, or a self-serving aim with a brahmavihāra": (
+			"Rasgos hábiles e inhábiles: una buena intención junto con daño o violación de un "
+			"precepto, un propósito mixto, o un propósito egoísta con un brahmavihāra"
+		),
+		"Rooted in greed, hatred, or delusion, or aiming at harm; akusala in this reading regardless of the act's outward result": (
+			"Enraizado en la codicia, el odio o la ilusión, o dirigido al daño; akusala en "
+			"esta lectura, independientemente del resultado externo"
+		),
 	},
 }
 

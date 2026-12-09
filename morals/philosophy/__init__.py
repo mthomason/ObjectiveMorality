@@ -85,6 +85,13 @@ from .engine import (
 	EngineVerdictError,
 	MoralEngine,
 )
+from .expanded_registry import (
+	EXPANDED_DISPLAY_NAMES,
+	EXPANDED_ENGINE_IDS,
+	EXPANDED_ENGINE_REGISTRY,
+	expanded_engine_registrations,
+	expanded_runner,
+)
 from .premises import (
 	Agent,
 	AgentType,
@@ -118,6 +125,7 @@ from .registry import (
 from .runner import MoralEngineRunner, ProfileResult
 from .traditions import (
 	AristotelianEngine,
+	BuddhistEngine,
 	ContractualistEngine,
 	EthicsOfCareEngine,
 	EthicsOfCareEngineBasic,
@@ -126,6 +134,19 @@ from .traditions import (
 	RawlsianEngine,
 	RossianEngine,
 	UtilitarianEngine,
+)
+from .traditions.buddhist import (
+	BUDDHIST_BRAHMAVIHARA,
+	BUDDHIST_CONTRACT,
+	BUDDHIST_INTENTION,
+	BUDDHIST_LIKELY_HARM,
+	BUDDHIST_MENTAL_ROOT,
+	BUDDHIST_PRECEPT_RELATION,
+	BuddhistBrahmavihara,
+	BuddhistIntention,
+	BuddhistMentalRoot,
+	BuddhistMoralValue,
+	BuddhistPreceptRelation,
 )
 from .values import (
 	AristotelianMoralValue,
@@ -159,6 +180,7 @@ __all__ = [
 	"Virtue",
 	# Verdicts
 	"AristotelianMoralValue",
+	"BuddhistMoralValue",
 	"CareMoralValue",
 	"ContractualistMoralValue",
 	"KantianMoralValue",
@@ -177,6 +199,16 @@ __all__ = [
 	"AssessmentKind",
 	"AssessmentSource",
 	"BUILTIN_ENGINE_CONTRACTS",
+	"BUDDHIST_BRAHMAVIHARA",
+	"BUDDHIST_CONTRACT",
+	"BUDDHIST_INTENTION",
+	"BUDDHIST_LIKELY_HARM",
+	"BUDDHIST_MENTAL_ROOT",
+	"BUDDHIST_PRECEPT_RELATION",
+	"BuddhistBrahmavihara",
+	"BuddhistIntention",
+	"BuddhistMentalRoot",
+	"BuddhistPreceptRelation",
 	"CompleteContextCase",
 	"ConsistencyCheck",
 	"ConsistencyNote",
@@ -234,6 +266,9 @@ __all__ = [
 	"PremiseContractConflict",
 	"PremiseDefinition",
 	"PremiseValueType",
+	"EXPANDED_DISPLAY_NAMES",
+	"EXPANDED_ENGINE_IDS",
+	"EXPANDED_ENGINE_REGISTRY",
 	"ProfileContract",
 	"ProfilePremise",
 	"RAWLSIAN_CONTRACT",
@@ -248,6 +283,8 @@ __all__ = [
 	"custom_registration",
 	"default_engine_registrations",
 	"definition_mapping",
+	"expanded_engine_registrations",
+	"expanded_runner",
 	"premise_definition",
 	"resolve_selection",
 	"run_consistency_checks",
@@ -256,6 +293,7 @@ __all__ = [
 	"AristotelianEngine",
 	"ContractualistEngine",
 	"EngineResult",
+	"BuddhistEngine",
 	"EthicsOfCareEngine",
 	"EthicsOfCareEngineBasic",
 	"KantianEngine",

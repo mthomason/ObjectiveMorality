@@ -33,10 +33,11 @@ For every tradition we separate:
 A formally correct implementation of the wrong reading is still wrong. Software correctness
 and philosophical adequacy are different checks, and this section reports both.
 
-## The eight engines
+## The engines
 
 | Engine | The question it asks | The hard problems for a computational reading |
 | --- | --- | --- |
+| [Buddhist](/research/traditions/buddhist/) | Does the action arise from a skillful intention and avoid foreseeable harm? | Which school; intention vs consequence; precepts vs the path |
 | [Kantian](/research/traditions/kantian/) | Could everyone act this way without contradiction? | Which universalisation test; what counts as a contradiction; the formula of humanity |
 | [Utilitarian](/research/traditions/utilitarian/) | Does the action produce net good consequences? | Measuring utility; whose good counts; the demandingness objection |
 | [Aristotelian](/research/traditions/aristotelian/) | Does the action express a stable, flourishing character? | Virtue as a mean; `Virtue`/`Vice` enums as a proxy for character |
