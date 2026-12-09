@@ -627,8 +627,9 @@ morals --version          # 0.6.0
 `--preset research` 提供已标记的研究切片，`--prior/--costs` 提供显式的期望成本模型（仅限一个
 引擎）。`--budget NAME=VALUE` 为该调用覆盖某个资源池。不支持、有条件、不完整、未知或反例结果
 都是有效结果并以 0 退出。软性预算停止写出诚实的部分文档并以 0 退出；硬性停止写出保留的部分
-文档并以 1 退出。除非每个所选引擎都被无条件确定（包括合格的完整符号证明），
-`--require-determined` 以 1 退出。文档总会写出。参见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})。
+文档并以 1 退出。除非每个所选引擎都被无条件确定（包括有限分析受支持，或仅因适用域无界而
+不支持时的合格完整符号证明），`--require-determined` 以 1 退出。精确评估位于所声明有限域之外，
+或评估与声明交集为空时，符号证明不合格。文档总会写出。参见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})。
 
 ```sh
 morals run --case trolley_switch

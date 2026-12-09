@@ -89,7 +89,8 @@ Un resultado no admitido, condicional, incompleto, desconocido o de contraejempl
 y sale con 0. Una parada suave del presupuesto escribe un informe parcial honesto y sale con 0; una
 parada dura escribe el informe parcial conservado y sale con 1. `--require-determined` sale con 1 a
 menos que cada motor seleccionado esté determinado incondicionalmente por un escaneo finito o una
-prueba simbólica completa que califique; el documento se escribe igualmente. El formato JSON es el
+prueba simbólica completa que califique; una evaluación exacta fuera del dominio declarado o una
+intersección vacía entre evaluación y declaración no califican. El documento se escribe igualmente. El formato JSON es el
 documento de suficiencia versionado (`"document": "sufficiency"`, `"schema_version": "1"`). El texto y
 Markdown presentan la misma evidencia con secciones separadas y advertencias de alcance.
 

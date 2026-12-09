@@ -132,8 +132,9 @@ reasons, and requires one engine. `--budget NAME=VALUE` overrides a resource poo
 An unsupported, conditional, incomplete, unknown, or counterexample result is a valid analysis and
 exits 0. A soft budget stop writes an honest partial report and exits 0; a hard stop writes the
 preserved partial report and exits 1. `--require-determined` exits 1 unless every selected engine
-is unconditionally determined by a finite scan or a qualifying complete symbolic proof; the
-document is still written. The JSON format is the versioned sufficiency document
+is unconditionally determined by a finite scan or a qualifying complete symbolic proof; a proof does
+not qualify when an exact assessment is outside the declared finite domain or the assessment and
+declaration intersect emptily. The document is still written. The JSON format is the versioned sufficiency document
 (`"document": "sufficiency"`, `"schema_version": "1"`). Text and Markdown render the same evidence
 with separate sections and scope caveats.
 

@@ -249,7 +249,11 @@ applicable assessment and requested finite declaration with no narrowing claim
 constraint. A conditional scan, a failure, an unsupported engine, a
 counterexample, an incomplete proof, a proof over a narrower claim, or a
 complete proof that names a different target than the finite evidence does not
-satisfy it.
+satisfy it. An exact assessment outside the declared finite domain or an empty
+assessment/declaration intersection also does not satisfy it, even when a
+symbolic proof is complete. A finite analysis that is unsupported only because
+the applicable domain is unbounded may be certified by a qualifying symbolic
+proof.
 
 The document is still written when strict determination is unmet. This flag is
 about per-engine unconditional determination; it is not the same as the

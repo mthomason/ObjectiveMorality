@@ -70,7 +70,10 @@ proof remains a separate sufficient-reason path.
 
 The two scopes are not silently substituted. A finite declaration, an assessment restriction,
 and a symbolic claim keep their own domains. A proof over a narrower claim constraint cannot
-certify a broader assessment.
+certify a broader assessment. An exact assessment outside the declared finite domain, or an empty
+assessment/declaration intersection, also cannot be certified by a separate symbolic proof: the
+requested finite scope is incompatible, not merely unbounded. A finite analysis unsupported only
+because the applicable domain is unbounded may be certified by a qualifying complete proof.
 
 ## Conditional versus unconditional
 

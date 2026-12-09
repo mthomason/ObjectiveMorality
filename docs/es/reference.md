@@ -659,8 +659,11 @@ recursos para esa llamada. Un resultado no admitido, condicional, incompleto, de
 contraejemplo es válido y sale con 0. Una parada suave del presupuesto escribe un documento parcial
 honesto y sale con 0; una parada dura escribe el documento parcial conservado y sale con 1.
 `--require-determined` sale con 1 a menos que cada motor seleccionado esté determinado
-incondicionalmente, incluida una prueba simbólica completa que califique. El documento siempre se
-escribe. Consulta [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}).
+incondicionalmente, incluida una prueba simbólica completa que califique cuando el análisis finito
+está admitido o no se admite solo porque el dominio aplicable es ilimitado. Una evaluación exacta
+fuera del dominio finito declarado o una intersección vacía entre evaluación y declaración no
+califican. El documento siempre se escribe. Consulta
+[Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}).
 
 ```sh
 morals run --case trolley_switch

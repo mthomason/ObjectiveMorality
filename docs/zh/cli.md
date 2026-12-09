@@ -83,7 +83,8 @@ morals analyze partial.json --engine kantian --budget evaluations=0
 
 不支持、有条件、不完整、未知或反例结果都是有效分析并以 0 退出。软性预算停止写出诚实的部分报告
 并以 0 退出；硬性停止写出保留的部分报告并以 1 退出。除非每个所选引擎都被有限扫描或合格的完整
-符号证明无条件确定，`--require-determined` 以 1 退出；文档仍会写出。JSON 格式是带版本的充分性
+符号证明无条件确定，`--require-determined` 以 1 退出；精确评估位于所声明有限域之外，或评估与
+声明交集为空时，符号证明不合格。文档仍会写出。JSON 格式是带版本的充分性
 文档（`"document": "sufficiency"`、`"schema_version": "1"`）。文本和 Markdown 用独立章节与范围
 说明呈现相同证据。
 
