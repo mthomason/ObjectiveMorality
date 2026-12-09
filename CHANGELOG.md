@@ -30,6 +30,15 @@ document shape changed.
 - `RELEASING.md` records the 0.6.0 publication verification, the Trusted Publisher environment
   restriction, the versioned-documentation procedure, and the Pages cutover and rollback steps.
 
+### Fixed
+
+- The documentation version selector now sits in the footer instead of the header. It no longer
+  inherits the site-wide content-disclosure card styling, which added header height and shifted the
+  page downward while the menu was open. The footer selector reads as a footer link and opens
+  upward.
+- The versioned header uses its stacked layout between 901 and 1199 pixels instead of squeezing the
+  brand and overflowing in longer translations.
+
 ## 0.6.0 — 2026-12-08
 
 ### Release summary

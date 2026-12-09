@@ -120,7 +120,7 @@ module ObjectiveMorality
       <<~HTML
         <nav class="version-nav" aria-label="#{aria}">
           <details class="version-menu">
-            <summary><span class="version-current">#{current}</span><span class="chevron" aria-hidden="true">&#9662;</span></summary>
+            <summary><span class="version-label">#{aria}</span><span class="version-current">#{current}</span><span class="chevron" aria-hidden="true">&#9662;</span></summary>
             <div class="version-links">
               #{items.join("\n            ")}
             </div>
@@ -147,16 +147,26 @@ module ObjectiveMorality
 
     STYLE = <<~CSS
       <style>
-      .version-nav{display:inline-block;margin-left:.5rem}
-      .version-menu{position:relative}
-      .version-menu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .55rem;border:1px solid currentColor;border-radius:999px;font-size:.8rem;line-height:1;white-space:nowrap}
+      /* Keep version selection out of the header. The site-wide details styling
+         is for content disclosures, so reset it for this footer menu; the menu
+         opens upward and reads as a footer link rather than another button. */
+      .version-nav{display:block;flex-basis:100%;margin:0}
+      .version-menu{position:relative;margin:0;padding:0;border:0;border-radius:0;background:transparent}
+      .version-menu[open]>summary{margin-bottom:0}
+      .version-menu summary{list-style:none;cursor:pointer;display:inline-flex;flex-wrap:wrap;align-items:center;gap:.15rem .35rem;max-width:100%;padding:0;border:0;background:transparent;color:var(--ink-muted);font:inherit;font-size:.875rem;line-height:1.5}
+      .version-menu summary:hover{color:var(--brand-strong);text-decoration:underline}
       .version-menu summary::-webkit-details-marker{display:none}
-      .version-links{position:absolute;right:0;z-index:30;margin-top:.35rem;min-width:10rem;padding:.35rem;border:1px solid;border-radius:.4rem;background:Canvas;color:CanvasText;box-shadow:0 6px 20px rgba(0,0,0,.15)}
-      .version-links a,.version-links span{display:block;padding:.35rem .5rem;border-radius:.3rem}
-      .version-links a:hover{background:rgba(127,127,127,.15)}
-      .version-links span[aria-current]{font-weight:600;opacity:.7}
+      .version-label{color:var(--ink-muted)}
+      .version-links{position:absolute;left:0;bottom:calc(100% + 6px);z-index:30;min-width:12rem;padding:.35rem;border:1px solid var(--border);border-radius:.5rem;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-md)}
+      .version-links a,.version-links span{display:block;padding:.4rem .55rem;border-radius:.3rem;color:var(--ink-muted);font-size:.875rem;text-decoration:none}
+      .version-links a:hover{background:var(--brand-surface);color:var(--brand-strong)}
+      .version-links span[aria-current]{color:var(--brand-strong);font-weight:700;background:var(--brand-surface)}
       .version-notice{margin:0 0 1.25rem;padding:.6rem .8rem;border-left:3px solid currentColor;border-radius:.25rem;background:rgba(127,127,127,.08);font-size:.9rem}
       .version-notice p{margin:0}
+      @media (min-width: 901px) and (max-width: 1199px) {
+        .site-header .wrapper{flex-wrap:wrap;gap:8px 12px;padding:10px 16px}
+        .site-nav{order:3;width:100%;margin-left:-.7rem;overflow-x:auto}
+      }
       </style>
     CSS
 
@@ -196,7 +206,7 @@ Jekyll::Hooks.register :pages, :post_render do |page|
   next unless page.output.is_a?(String)
   next unless page.output_ext == ".html"
   next unless menu.is_a?(Array) && !menu.empty?
-  next unless page.output.include?('<nav class="lang-nav"')
+  next unless page.output.include?('<p class="footer-meta">')
   next if page.output.include?('class="version-menu"')
 
   output = page.output
@@ -213,7 +223,7 @@ Jekyll::Hooks.register :pages, :post_render do |page|
   output = output.sub(/<main\b[^>]*>/) do |tag|
     tag + ObjectiveMorality::VersionChrome.notice_html(site, page.url)
   end
-  output = output.sub('<nav class="lang-nav"') do |tag|
+  output = output.sub('<p class="footer-meta">') do |tag|
     ObjectiveMorality::VersionChrome.menu_html(site, page.url) + tag
   end
   output = output.sub("</head>", ObjectiveMorality::VersionChrome::STYLE + "</head>")
