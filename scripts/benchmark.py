@@ -94,7 +94,8 @@ from morals import (
 	validate_case,
 )
 from morals.adapters.declared_domains import FiniteDomainSource, research_preset
-from morals.adapters.engine_adapter import build_engine_analysis
+from morals.adapters.engine_adapter import EngineAnalysisStatus, build_engine_analysis
+from morals.adapters.profile import build_profile_analysis
 from morals.adapters.sufficiency import SufficiencyAnalysis, analyze_sufficiency
 from morals.adapters.sufficiency_document import build_sufficiency_document
 from morals.cli.reporting import (
@@ -610,6 +611,37 @@ def _engine_operation_workload(
 	return run
 
 
+def _all8_scan_relevance_workload() -> WorkloadResult:
+	"""Measure all-eight construction, scans, and relevance on one ledger.
+
+	The public ``analyze_sufficiency`` orchestration always includes its
+	acquisition step, so this required workload calls the same profile
+	construction, scan, and relevance operations directly to measure them
+	without acquisition. The separate ``analysis:e2e_all8_preset_with_minimax``
+	workload measures the full public orchestration, including the preflight and
+	any honest acquisition skip or stop.
+	"""
+	ledger = BudgetLedger()
+	registrations = tuple(_registration_for(engine_id) for engine_id in SUFFICIENCY_ENGINE_IDS)
+	profile = build_profile_analysis(
+		registrations,
+		"benchmark sufficiency action",
+		_sufficiency_case({}),
+		declarations=_preset_declarations(SUFFICIENCY_ENGINE_IDS),
+		ledger=ledger,
+	)
+	for analysis in profile.analyses:
+		if analysis.status is not EngineAnalysisStatus.SUPPORTED:
+			continue
+		analysis.run_scan()
+		if ledger.terminated:
+			break
+		analysis.run_relevance()
+		if ledger.terminated:
+			break
+	return _workload_from_ledger(ledger)
+
+
 def _analysis_workload(
 	engine_ids: Sequence[str],
 	case_factory: Callable[[], AssessedCase],
@@ -876,12 +908,11 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 			),
 			MeasuredWorkload(
 				name="analysis:e2e_all8_preset_scan_relevance",
-				run=_analysis_workload(
-					SUFFICIENCY_ENGINE_IDS,
-					lambda: _sufficiency_case({}),
-					declarations=lambda: _preset_declarations(SUFFICIENCY_ENGINE_IDS),
+				run=_all8_scan_relevance_workload,
+				detail=(
+					"required: one shared ledger for all-eight construction, scans, and "
+					"relevance; the public acquisition step is excluded"
 				),
-				detail="one shared ledger: all-eight preset scans, relevance, and profile",
 				repetition_divisor=7,
 			),
 			MeasuredWorkload(
@@ -892,8 +923,9 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 					declarations=lambda: _preset_declarations(SUFFICIENCY_ENGINE_IDS),
 				),
 				detail=(
-					"diagnostic: minimax may preflight-skip or hard-stop under the frozen "
-					"defaults; not a required completion promise"
+					"diagnostic: the full public analyze includes minimax; it may "
+					"preflight-skip or hard-stop under the frozen defaults and is not a "
+					"completion promise"
 				),
 				repetition_divisor=7,
 			),

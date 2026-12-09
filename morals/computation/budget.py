@@ -24,10 +24,11 @@ ledger.
 
 **Measured defaults.** The default caps are the benchmark-derived 0.7 defaults.
 They are twice the largest cumulative ``BudgetUsage`` observed across the
-required end-to-end shared-ledger workloads, rounded up to one significant
-figure, with a floor of ten for the small pools. The required workloads
-themselves complete under these caps; the all-eight preset workload with
-minimax acquisition is diagnostic and may honestly preflight-skip or hard-stop.
+required shared-ledger analysis workloads, including profile composition,
+rounded up to one significant figure, with a floor of ten for the small pools.
+The required workloads themselves complete under these caps; the full all-eight
+public analysis with minimax acquisition is diagnostic and may honestly
+preflight-skip or hard-stop.
 The measured maxima and per-interpreter baselines are recorded in
 ``research/benchmarks/``. These remain operation counts, not time or memory
 guarantees.
@@ -93,8 +94,8 @@ class ResourceBudget:
 
 	The defaults are the benchmark-derived 0.7 caps, documented here and in the
 	package README. Each is twice the maximum cumulative usage measured across the
-	required end-to-end shared-ledger workloads, rounded up to one significant
-	figure, with a floor of ten for the small pools.
+	required shared-ledger analysis workloads, including profile composition,
+	rounded up to one significant figure, with a floor of ten for the small pools.
 	"""
 
 	max_completions: Optional[int] = 4_000_000
@@ -154,8 +155,8 @@ class ResourceBudget:
 		"""Return the benchmark-derived default caps.
 
 		The historical method name is retained for compatibility. The caps are no
-		longer provisional: they were measured in M8 from the required end-to-end
-		shared-ledger workloads and frozen with documented headroom.
+		longer provisional: they were measured in M8 from the required shared-ledger
+		analysis workloads and frozen with documented headroom.
 		"""
 		return cls()
 

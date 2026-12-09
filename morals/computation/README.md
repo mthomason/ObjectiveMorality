@@ -715,14 +715,14 @@ before the work they pay for.
 | `forks` | hard | 10 |
 | `profile_evaluations` | soft | 100,000 |
 
-These defaults were measured in M8 from the required end-to-end shared-ledger
-workloads. Each cap is twice the maximum cumulative `BudgetUsage` observed for its
-pool across those workloads, rounded up to one significant figure, with a floor of
-ten for the small pools. The measured maxima, the formula, and the machine-labelled
-CPython 3.13.9 and 3.15.2 baselines are recorded in `research/benchmarks/README.md`.
-The required workloads complete under the defaults. The all-eight preset workload
-with minimax acquisition is diagnostic: it may honestly preflight-skip or hard-stop,
-and is not a completion promise.
+These defaults were measured in M8 from the required shared-ledger analysis
+workloads, including profile composition. Each cap is twice the maximum cumulative
+`BudgetUsage` observed for its pool across those workloads, rounded up to one
+significant figure, with a floor of ten for the small pools. The measured maxima, the
+formula, and the machine-labelled CPython 3.13.9 and 3.15.2 baselines are recorded in
+`research/benchmarks/README.md`. The required workloads complete under the defaults.
+The full all-eight public analysis with minimax acquisition is diagnostic: it may
+honestly preflight-skip or hard-stop, and is not a completion promise.
 
 A hard cap raises `BudgetExhausted`; a soft cap raises the same exception with
 `hard=False`, and the caller returns an honest partial result. A cap of N permits

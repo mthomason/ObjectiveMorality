@@ -299,10 +299,12 @@ the 0.6 timings, the harness measures:
 - all-eight and symbolic-profile sufficiency document serialization; a cold-import subprocess;
 - correlated-prior construction plus exact snapshot at the 4096-entry cap versus the factorized
   counterpart; and
-- end-to-end `analyze_sufficiency` calls on one shared ledger: selected
-  Rawlsian+Contractualist, the heaviest single engine (the Rossian preset, 729,600 declared
-  completions), all-eight preset scan+relevance+profile, and the all-eight diagnostic with
-  minimax.
+- shared-ledger analysis calls: selected Rawlsian+Contractualist, the heaviest single engine (the
+  Rossian preset, 729,600 declared completions), all-eight construction+scans+relevance without
+  the public acquisition step, and the full public all-eight analysis with minimax as a
+  diagnostic. The public `analyze_sufficiency` call always includes acquisition, so the required
+  scan+relevance workload invokes the same profile construction, scan, and relevance operations
+  directly; the separate profile workload supplies the profile-composition bound.
 
 The `budgets` section records each workload's deterministic cumulative `BudgetUsage` and
 completion count from one fresh default-budget ledger. It repeats each required operation once;
@@ -311,11 +313,14 @@ it asserts no duration, memory, allocation, or ratio. The existing timing names 
 
 ### Measured maxima and frozen defaults
 
-The required end-to-end shared-ledger workloads are the selected Rawlsian+Contractualist call
-(with reasons and permissive sets), the heaviest single engine (the Rossian preset), and the
-all-eight preset scan+relevance+profile call. The all-eight preset with minimax is diagnostic: its
-acquisitions may preflight-skip or hard-stop, and it is not a completion promise. The deterministic
-maxima were:
+The required shared-ledger workloads are the selected Rawlsian+Contractualist call (with reasons
+and permissive sets), the heaviest single engine (the Rossian preset), the all-eight
+construction+scans+relevance call without the public acquisition step, and the all-eight profile
+determination workload. The full all-eight public analysis with minimax is diagnostic: its
+acquisitions may preflight-skip or hard-stop, and it is not a completion promise. The required
+all-eight scan/relevance call uses 1,921,428 completions and 1,767,918 evaluations; the all-eight
+profile workload uses 1,983,531 and 1,830,037 and supplies those two table maxima. The
+deterministic maxima across the required workloads were:
 
 | Pool | Maximum cumulative usage | Twice | Frozen default |
 | --- | ---: | ---: | ---: |
