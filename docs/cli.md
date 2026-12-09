@@ -90,7 +90,9 @@ An assessment document is the partial form. It declares its family explicitly:
 
 A premise entry is exact (`{"value": ...}`), constrained (`{"constraint": ...}`), or inapplicable (`{"inapplicable": "reason"}`). Absence means unknown. An exact zero is a value, not an unknown; it does not by itself imply a neutral verdict. Each entry may carry `"source": "supplied"` or `"source": "converted"`.
 
-An engine whose required premises are not all exact is **undetermined** for that run. Undetermined is a valid outcome, not an error or a neutral verdict: `run` exits 0, the document has no `value` or `core` for that engine, and the readiness block lists the missing, constrained, or inapplicable premises. The evaluator does not claim the supplied premises are logically insufficient; sufficiency is later research.
+An engine whose required premises are not all exact is **undetermined** for that run. Undetermined is a valid outcome, not an error or a neutral verdict: `run` exits 0, the document has no `value` or `core` for that engine, and the readiness block lists the missing, constrained, or inapplicable premises. The evaluator does not
+claim the supplied premises are logically insufficient; the separate `morals analyze` report
+examines finite and symbolic sufficiency when you need that question.
 
 A caller that needs a strict gate can add `--require-determined`. The result document is still written, but the command exits 1 if any selected engine is undetermined. Without the flag, a valid partial evaluation exits 0.
 

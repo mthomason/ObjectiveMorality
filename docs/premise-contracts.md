@@ -179,8 +179,9 @@ Expect:
 
 ## Current limits
 
-- The CLI and selected adapters expose these APIs, but there is no sufficiency computation,
-  relevance analysis, explanation, or adaptive premise acquisition yet.
+- The CLI and selected adapters expose these APIs. The separate `morals analyze` path in the 0.7
+  development line provides finite and symbolic sufficiency, relevance, reasons, and acquisition
+  over explicit domains and models; it is not part of the 0.6 readiness result.
 - Readiness means the selected engine's required premises are exact; it is not a claim of logical
   sufficiency.
 - The assessment and profile-result documents are additive families. The complete-case input and

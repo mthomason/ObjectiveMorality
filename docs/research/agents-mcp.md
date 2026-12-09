@@ -77,10 +77,14 @@ complete-case `run_engines` adapter uses the same evaluation core.
 **0.6 completion update (2026-12-07).** Native assessment execution is implemented:
 `run_case` consumes an `AssessedCase`, records determined and undetermined decisions, and exposes
 the unresolved premise keys. The selected comparison, sweep, and batch adapters and the version-2
-audit record are available. The 0.7 development line also provides `analyze_sufficiency`,
-`morals analyze`, relevance, reasons, permissive sets, acquisition, symbolic proofs, and
-selected-profile determination over an explicit finite domain or audited symbolic fragment. Those
-are analysis reports, not a replacement for readiness or a consensus verdict.
+audit record are available.
+
+**0.7 development update (2026-12-09).** The sufficiency report is now a public additive API and
+CLI path. The historical statement above that sufficiency is only research code describes the
+pre-0.7 state. `analyze_sufficiency` and `morals analyze` provide finite and audited-symbolic
+sufficiency, relevance, reasons, permissive sets, acquisition, symbolic proofs, and selected-profile
+determination over an explicit finite domain and explicit models. Those are analysis reports, not a
+replacement for readiness or a consensus verdict.
 
 ## What it lacks
 
