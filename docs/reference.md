@@ -549,6 +549,7 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | --- | --- |
 | `morals demo` | Run the original nine demonstration cases (text). |
 | `morals run INPUT` | Evaluate a complete case or assessment document. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
+| `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic proofs, profile determination, and budget use. Supports explicit domains, research presets, explicit prior/cost models, budget overrides, and `--require-determined`. |
 | `morals validate INPUT` | Validate a complete case or assessment and report readiness. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and verdicts. |
@@ -567,6 +568,10 @@ morals run --case trolley_switch
 morals run case.json --format json
 morals run partial.json --engine rawlsian --format json
 morals run partial.json --engine rawlsian --require-determined
+morals analyze partial.json --engine rawlsian --reason
+morals analyze partial.json --engine rawlsian --preset research --reason
+morals analyze partial.json --engine rawlsian --domain domain.json --budget completions=500000
+morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
 morals validate --case trolley_switch --engine rawlsian
 morals requirements --engine aristotelian --engine ethics_of_care
 cat partial.json | morals run - --engine rawlsian --format json
@@ -579,6 +584,8 @@ morals batch --bundled --engine rawlsian --format json
 ```
 
 `--engine` is repeatable and accepts stable IDs or exact display names; `compare`, `sweep`, and `batch` accept it as well. A complete case without `--engine` keeps the complete result document. A selected profile or an assessment document uses the profile-result document. An undetermined decision is a valid outcome and exits 0; `run --require-determined` still writes the result but exits 1 when any selected engine is undetermined. A selected `compare`, `sweep`, or `batch` uses a version-2 document that records the selected profile; without `--engine` the existing version-1 shapes are unchanged. Malformed input, an unsupported document family or version, and an unknown engine exit 1.
+
+`analyze` is the sufficiency report, not a ninth verdict. It accepts a complete case or assessment; `--reason` computes reason families, `--foil VERDICT` adds foil-excluding cubes (one engine only), `--domain FILE` supplies a versioned explicit finite domain, `--preset research` supplies the labelled research slices, and `--prior/--costs` supply an explicit expected-cost model (one engine only). `--budget NAME=VALUE` overrides a resource pool for that call. An unsupported, conditional, incomplete, unknown, or counterexample result is valid and exits 0. A soft budget stop writes an honest partial document and exits 0; a hard stop writes the preserved partial document and exits 1. `--require-determined` exits 1 unless every selected engine is unconditionally determined, including a qualifying complete symbolic proof. The document is always written. See [Analyze a case]({{ '/guides/analyze/' | relative_url }}).
 
 Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run`, `validate`, `replay`, `engines`, `requirements`, and `cases` accept `-f/--format`. `run`, `replay`, `engines`, `requirements`, and `cases` support `text`, `json`, and `markdown`; `validate` supports `text` and `json`. Complete `run` reports keep their existing text, JSON, and Markdown shapes. Profile-result reports identify each determined or undetermined engine, its unresolved premises, and the consistency scope. An output file that resolves to the command's own input file is refused.
 
@@ -626,6 +633,61 @@ document with a `premises` field but no family identity is an error. The schema 
 `build_assessment_schema`, and `validate_assessment_document` applies the schema plus runtime
 domain/constraint checks.
 
+### Analysis input documents (versioned)
+
+`analyze` uses three optional versioned input documents. Values are converted through the selected
+engine's real premise definitions; no domain, prior, or cost model is inferred.
+
+A finite domain declaration has `format: "objective-morality-domain"`, `version: "1"`, a `values`
+mapping from premise key to a list of JSON values, an optional `note`, and an optional
+`order_sensitive` list. A declared leaf bound by no selected engine is an error. A research preset
+is selected only with `--preset research` and is labelled `EXPERIMENTAL_PRESET`.
+
+```json
+{
+  "format": "objective-morality-domain",
+  "version": "1",
+  "values": {
+    "cooperative_outcome.societal_trust_change": [-3, -2, -1, 0, 1, 2, 3]
+  },
+  "note": "reviewed explicit finite declaration"
+}
+```
+
+A prior has `format: "objective-morality-prior"`, `version: "1"`, and `kind: "uniform"`,
+`"factorized"`, or `"correlated"`. Exact weights are integers or
+`{"numerator": ..., "denominator": ...}` objects with a positive denominator and nonnegative
+numerator. A factorized prior records every classifier leaf and every admissible value; a
+correlated prior records a complete assignment table within the support cap.
+
+```json
+{"format": "objective-morality-prior", "version": "1", "kind": "uniform"}
+```
+
+```json
+{
+  "format": "objective-morality-prior",
+  "version": "1",
+  "kind": "factorized",
+  "per_leaf": {
+    "universalized_result.self_collapse": [
+      {"value": false, "weight": 1},
+      {"value": true, "weight": 1}
+    ]
+  }
+}
+```
+
+A cost document has `format: "objective-morality-costs"`, `version: "1"`, and `kind: "unit"` or
+`"per_leaf"`. Per-leaf costs use the same exact-number form.
+
+```json
+{"format": "objective-morality-costs", "version": "1", "kind": "unit"}
+```
+
+`--budget` accepts the nine pool names (`completions`, `evaluations`, `validations`, `states`,
+`scans`, `candidates`, `reasons`, `forks`, `profile_evaluations`) with nonnegative integer values.
+
 ### Document families at a glance
 
 | Input or output | Identity | Version |
@@ -637,6 +699,8 @@ domain/constraint checks.
 | Comparison | No discriminator beyond the shape; `schema_version` | `1` default, `2` selected |
 | Sweep | No discriminator beyond the shape; `schema_version` | `1` default, `2` selected |
 | Batch | No discriminator beyond the shape; `schema_version` | `1` default, `2` selected |
+| Sufficiency analysis | `document: "sufficiency"`; `schema_version` | `1` |
+| Analysis domain/prior/cost input | `format` and `version` on the document | `1` |
 | Audit record | No `schema_version` for version 1; `"2"` for selected profile | `1` / `2` |
 
 An explicit selected profile is signalled by `profile` in the version-2 adapter documents and by
@@ -681,6 +745,66 @@ The document preserves the action separately from the case label, the effective 
 Each definition's `value_type` and `domain_constraint` are **machine signatures**, not display strings. A scalar is a one-element list such as `["integer"]`. A nested type is a structured list, for example an enum records its enum name and member names, and a list or mapping records its element or value signature. The signature exists so a consumer or replay check can compare definition identity exactly. Its embedded module names identify the implementing type for that comparison; they are not a promise that the module path is importable from outside the package. Consumers should compare the complete structure, accept the documented shapes, and reject an unknown form rather than assuming that a newer scalar string is equivalent. The human-readable `"type"` and `"domain"` fields in `definition.to_dict()` are separate presentation fields.
 
 `validate_assessment_for(document, engine_ids, contracts=...)` validates an assessment document and reports per-engine readiness. Readiness is not logical sufficiency.
+
+### Sufficiency document contract (versioned)
+
+`analyze_sufficiency` and `morals analyze -f json` use `build_sufficiency_document(analysis)`. The
+family is `"document": "sufficiency"` with `schema_version` `"1"`. The builder only traverses
+retained records; it does not evaluate, search, prove, or charge a budget.
+
+```json
+{
+  "document": "sufficiency",
+  "schema_version": "1",
+  "action": "assess the action",
+  "case": {"name": "partial", "assessment": {}, "definitions": []},
+  "selection": {"engine_ids": ["kantian"], "engines": [{"id": "kantian", "name": "Kantian", "contract_version": "1", "implementation_id": "...", "canonical": true, "revision_covered": true}]},
+  "domain": {"strategies": ["contract_domain"], "declarations": {}},
+  "engine": {"version": "0.6.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"},
+  "analysis": {"revision": "...", "revision_scope": "analysis_sources_and_symbolic_manifest", "revision_authentication": false, "symbolic_manifest_version": "0.7-m6-1"},
+  "engines": [],
+  "profile": null,
+  "budget": {"caps": {}, "usage": {}, "terminated": false, "termination_kind": null, "termination_reason": null},
+  "not_examined_engine_ids": [],
+  "notes": []
+}
+```
+
+Each engine record contains `id`, `name`, `contract_version`, `implementation_id`, `canonical`,
+`revision_covered`, `status`, `reason`, `leaf`, `remedy`, `domain`, `constraint`, `determination`,
+`claim_strength`, `claim_strength_scope`, `possible_verdicts`, `failures`, `scan`, `relevance`,
+`sufficient_reasons`, `foil_excluding`, `foil_note`, `permissive`, `acquisition`,
+`acquisition_status`, `acquisition_preflight`, `acquisition_note`, `expected_cost`,
+`expected_cost_preflight`, `expected_cost_model`, `expected_cost_note`, `symbolic`,
+`reason_target`, `reason_note`, `symbolic_note`, `permissive_note`, `budget_usage`, and `notes`.
+
+- `claim_strength` is the finite scan's claim strength, or `null` with
+  `claim_strength_scope: "none"`. Each symbolic proof carries its own claim strength.
+- `possible_verdicts.witnessed` is a lower bound. `upper_bound` is `null` under an exhausted scan,
+  never a guess. Failures are separate and are never verdicts.
+- An unsupported or inconsistent finite analysis keeps `scan: null`, `determination: null` or
+  `"inconsistent"`, and a specific reason/remedy. A symbolic proof can appear separately and never
+  upgrades the finite claim.
+- `sufficient_reasons` preserves each reason family's scope, establishment, target, sufficiency,
+  minimality, hypothetical leaves, failures, and scans. Established and compatible-completion
+  families are separate.
+- `acquisition` is minimax only when analysed. `acquisition_status` is `"analysed"`,
+  `"not_attempted"`, `"unavailable"`, or `"not_applicable"`. `not_attempted` carries
+  `acquisition_preflight` with required/remaining state counts and a conservative-bound note.
+  `expected_cost` appears only under the named prior and cost model; exact rational fields use
+  `{"numerator": ..., "denominator": ...}` objects, and `rounded_float_fields` names the rounded
+  views.
+- `symbolic` reuses the `ThresholdProof` record, including status, eligibility, fragment, effective
+  domain, claim strength, witnesses, and `possible_verdicts` only when complete.
+- `profile` is present only for a multi-engine selection whose profile determination was attempted.
+  It uses canonical `successful_witnesses`; `derived` fields are labelled as derived, and the
+  report is not a consensus or aggregate verdict.
+- `budget` records the exact caps, cumulative usage, termination flag, soft/hard kind, and
+  originating pool. Budget counts are operations, not time or memory guarantees.
+
+The top-level `notes` list records the finite/symbolic scope, unsupported/incomplete/failure
+meaning, established/hypothetical distinction, profile scope, budget meaning, and deferred work.
+The full field list and status vocabulary are tested in `tests/test_sufficiency_document.py`.
 
 ### Comparison contract (versioned)
 
@@ -835,9 +959,9 @@ The CLI validator (`validate_case`) is deliberately stricter than the Python API
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success: help, version, demo, a completed run, comparison, or sweep (any verdict), a fully evaluated batch, a valid case, a written case file, schema, a matching replay, engines, cases |
-| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision, a sweep that cannot be built, or a batch with at least one failed or undetermined case |
-| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
+| 0 | Success: help, version, demo, a completed run, comparison, or sweep (any verdict), a fully evaluated batch, a valid case, a written case file, schema, a matching replay, engines, cases, a valid analysis (including unsupported, conditional, incomplete, unknown, or counterexample results), or a soft budget stop |
+| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, malformed analysis input document, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision, a sweep that cannot be built, a batch with at least one failed or undetermined case, a hard analysis budget stop, or an unmet `analyze --require-determined` |
+| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an invalid sweep domain, an evaluation cap exceeded, unknown flag, conflicting analysis inputs, domain plus preset, prior/cost mismatch or multi-engine use, an empty engine token, multi-engine foil, or an invalid budget override |
 
 An unfavorable moral verdict is not a failure. `run --case mass_surveillance` exits 0 even when the engines return bad verdicts. With `--format json`, a runtime error is written to standard error as `{"error": "..."}`, with an added `"errors"` list when the case failed validation.
 
@@ -888,6 +1012,17 @@ assessment, profile, and selected-document surface adds `PremiseDefinition`, `En
 `assessment_document_from_case`, `build_profile_result_document`, `AuditProfile`, and
 `AuditEngineIdentity`. The folders under
 `morals/` are internal and may be reorganized between releases.
+
+The 0.7 development surface adds `analyze_sufficiency`, `build_sufficiency_document`,
+`SufficiencyAnalysis`, `EngineSufficiency`, `EngineFiniteAnalysis`, `EngineSelection`,
+`analysis_revision`, `SUFFICIENCY_DOCUMENT_KIND`, `SUFFICIENCY_SCHEMA_VERSION`, the analysis
+record and status types (`Scan`, `Relevance`, `Reason`, `ReasonSet`, `FoilReport`,
+`PermissiveResult`, `AcquisitionResult`, `ExpectedCostResult`, `ThresholdProof`, `ProfileReport`,
+and their supporting records), the budget types (`BudgetLedger`, `BudgetUsage`, `BudgetPool`,
+`ResourceBudget`, `BudgetExhausted`), and the explicit prior/cost models. These names are
+resolved lazily on first access so `import morals` does not load the computation or analysis
+adapters. The curated surface excludes internal mechanisms such as `prove_threshold`, `SymInt`,
+`Classifier`, `Verdict`, `build_engine_analysis`, and `profile_determination`.
 
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
 and `pyproject.toml`; bump both together at release time. `morals/py.typed` marks the
