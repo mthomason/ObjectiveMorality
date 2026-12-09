@@ -523,14 +523,33 @@ class EngineSufficiency:
 	def engine_id(self) -> str:
 		return self.finite_analysis.engine_id
 
+	def _finite_scope_can_be_certified_symbolically(self) -> bool:
+		"""Whether missing finite evidence is only a missing finite bound.
+
+		A complete symbolic proof may certify a verdict when the finite analysis
+		is unsupported because the applicable domain is unbounded. It may not
+		certify a verdict when the requested finite domain is inconsistent with
+		the assessment: an exact value outside the declaration, an empty
+		intersection, or any other unavailable finite scope. The unsupported
+		reason names an enumerated finite domain only in the unbounded case.
+		"""
+		if self.finite_analysis.status is EngineAnalysisStatus.SUPPORTED:
+			return True
+		if self.finite_analysis.status is not EngineAnalysisStatus.UNSUPPORTED:
+			return False
+		reason = self.finite_analysis.reason
+		return reason is not None and "has no enumerated finite domain in M2" in reason
+
 	def unconditionally_determined(self) -> bool:
 		"""Return whether this engine is unconditionally determined.
 
 		A finite exhaustive scan with one verdict and no failures satisfies the
 		question. So does a complete ``PROVEN`` symbolic proof that carries no
-		narrowing claim constraint: the proof's effective domain then covers the
-		applicable assessment and requested finite declaration. A proof over a
-		narrower claim constraint cannot certify a broader assessment.
+		narrowing claim constraint when the finite analysis is supported or is
+		unsupported only because the applicable domain is unbounded. A proof over
+		a narrower claim constraint, an inconsistent finite scope, or an exact
+		assessment outside the declared finite domain cannot certify the requested
+		scope.
 
 		When finite evidence names a sole witnessed verdict, a complete proof for
 		a different target is treated as conflicting evidence and does not
@@ -551,6 +570,8 @@ class EngineSufficiency:
 			return True
 		if scan is not None and len(scan.witnessed) == 1:
 			finite_target = next(iter(scan.witnessed))
+		if not self._finite_scope_can_be_certified_symbolically():
+			return False
 		for proof in self.symbolic:
 			if not proof.proved or not proof.complete or proof.constraint is not None:
 				continue

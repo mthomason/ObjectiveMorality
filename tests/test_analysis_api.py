@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from morals import AssessedCase, Assessment, IntegerRange, MoralEngineRunner, TimeHorizon
-from morals.adapters.declared_domains import research_preset
+from morals.adapters.declared_domains import FiniteDomainDeclaration, research_preset
 from morals.adapters.engine_adapter import prove_engine_threshold
 from morals.adapters.sufficiency import (
 	AcquisitionSectionStatus,
@@ -606,6 +606,68 @@ def test_strict_determination_accepts_a_symbolic_only_proof() -> None:
 	)
 	record = result.engines[0]
 	assert record.finite_analysis.status.value == "unsupported"
+	assert record.finite_analysis.reason is not None
+	assert "has no enumerated finite domain in M2" in record.finite_analysis.reason
+	assert record.unconditionally_determined() is True
+	assert result.strictly_determined is True
+
+
+def test_strict_determination_rejects_a_symbolic_proof_outside_the_declared_domain() -> None:
+	declaration = FiniteDomainDeclaration(
+		{_RAWLSIAN_TRUST: (0, 1, 2)},
+		note="declared values do not include the exact assessment",
+	)
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case("rawlsian", {_RAWLSIAN_TRUST: Assessment.exact(-1)}),
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "unsupported"
+	assert record.finite_analysis.reason is not None
+	assert "outside the declared finite domain" in record.finite_analysis.reason
+	assert any(proof.status.value == "proven" for proof in record.symbolic)
+	assert record.unconditionally_determined() is False
+	assert result.strictly_determined is False
+
+
+def test_strict_determination_rejects_a_symbolic_proof_with_an_empty_intersection() -> None:
+	declaration = FiniteDomainDeclaration(
+		{_RAWLSIAN_TRUST: (0, 1, 2)},
+		note="declared values do not intersect the constrained assessment",
+	)
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case(
+			"rawlsian",
+			{_RAWLSIAN_TRUST: Assessment.constrained(IntegerRange(maximum=-1))},
+		),
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "inconsistent"
+	assert record.finite_analysis.reason is not None
+	assert "admits no value" in record.finite_analysis.reason
+	assert any(proof.status.value == "proven" for proof in record.symbolic)
+	assert record.unconditionally_determined() is False
+	assert result.strictly_determined is False
+
+
+def test_strict_determination_accepts_a_symbolic_proof_with_a_compatible_declaration() -> None:
+	declaration = FiniteDomainDeclaration(
+		{_RAWLSIAN_TRUST: (-1, 0, 1)},
+		note="declared values include the exact assessment",
+	)
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case("rawlsian", {_RAWLSIAN_TRUST: Assessment.exact(-1)}),
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "supported"
 	assert record.unconditionally_determined() is True
 	assert result.strictly_determined is True
 

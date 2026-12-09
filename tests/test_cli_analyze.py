@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 _SELF_COLLAPSE = "universalized_result.self_collapse"
 _CONTRADICTION = "universalized_result.contradiction_in_will"
+_RAWLSIAN_TRUST = "cooperative_outcome.societal_trust_change"
 
 
 def _run(
@@ -669,6 +670,106 @@ def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:
 	document = json.loads(unmet.stdout)
 	assert document["document"] == "sufficiency"
 	assert document["engines"][0]["determination"] == "not_determined"
+
+
+def test_require_determined_rejects_a_symbolic_proof_outside_the_declared_domain(
+	tmp_path: Path,
+) -> None:
+	assessment = _write(
+		tmp_path,
+		"exact_rawlsian.json",
+		_assessment({_RAWLSIAN_TRUST: _exact(-1)}, label="exact rawlsian"),
+	)
+	domain = _write(
+		tmp_path,
+		"outside_domain.json",
+		_domain_document({_RAWLSIAN_TRUST: [0, 1, 2]}, note="incompatible exact value"),
+	)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"rawlsian",
+			"--domain",
+			str(domain),
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 1
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["status"] == "unsupported"
+	assert "outside the declared finite domain" in engine["reason"]
+	assert any(proof["status"] == "proven" for proof in engine["symbolic"])
+
+
+def test_require_determined_rejects_a_symbolic_proof_with_an_empty_intersection(
+	tmp_path: Path,
+) -> None:
+	assessment = _write(
+		tmp_path,
+		"constrained_rawlsian.json",
+		_assessment(
+			{_RAWLSIAN_TRUST: {"constraint": {"kind": "integer_range", "maximum": -1}}},
+			label="constrained rawlsian",
+		),
+	)
+	domain = _write(
+		tmp_path,
+		"empty_domain.json",
+		_domain_document({_RAWLSIAN_TRUST: [0, 1, 2]}, note="empty intersection"),
+	)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"rawlsian",
+			"--domain",
+			str(domain),
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 1
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["status"] == "inconsistent"
+	assert "admits no value" in engine["reason"]
+	assert any(proof["status"] == "proven" for proof in engine["symbolic"])
+
+
+def test_require_determined_accepts_a_symbolic_proof_with_a_compatible_declaration(
+	tmp_path: Path,
+) -> None:
+	assessment = _write(
+		tmp_path,
+		"compatible_rawlsian.json",
+		_assessment({_RAWLSIAN_TRUST: _exact(-1)}, label="compatible rawlsian"),
+	)
+	domain = _write(
+		tmp_path,
+		"compatible_domain.json",
+		_domain_document({_RAWLSIAN_TRUST: [-1, 0, 1]}, note="compatible values"),
+	)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"rawlsian",
+			"--domain",
+			str(domain),
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["status"] == "supported"
 
 
 def test_unsupported_analysis_is_documented_in_text(tmp_path: Path) -> None:
