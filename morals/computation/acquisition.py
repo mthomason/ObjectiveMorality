@@ -118,7 +118,10 @@ class FactorizedPrior:
 		for leaf, weights in per_leaf.items():
 			by_key: Dict[Hashable, float] = {}
 			for value, weight in weights.items():
-				by_key[value_key(value)] = weight
+				key = value_key(value)
+				if key in by_key:
+					raise InvalidAcquisitionInput(f"{leaf}: duplicate prior value {value!r}")
+				by_key[key] = weight
 			converted[leaf] = by_key
 		return cls(converted)
 
