@@ -962,6 +962,37 @@ def test_independent_weighted_oracle_with_zero_and_extreme_mass() -> None:
 	assert production.prior_domain_mass_exact > 0
 
 
+def test_greedy_keeps_conditional_policy_when_unconditional_is_impossible() -> None:
+	def partial(values: Mapping[str, object]) -> str:
+		if not values["a"]:
+			return "W"
+		if not values["b"]:
+			raise OverflowError("failure")
+		return "V"
+
+	classifier = function_classifier("partial", ("a", "b"), partial)
+	domain = _booleans(("a", "b"))
+	oracle_unconditional, oracle_conditional = _oracle_expected_uniform(
+		classifier, domain, Constraint({})
+	)
+	assert oracle_unconditional is None
+	assert oracle_conditional == 1
+	for greedy in (False, True):
+		result = expected_cost_acquisition(
+			classifier, domain, UniformPrior(), UnitCostModel(), greedy=greedy
+		)
+		assert result.status is AcquisitionStatus.DETERMINED_CONDITIONAL
+		assert result.conditional_expected_cost_exact == oracle_conditional
+		assert result.conditional_expected_cost == 1.0
+		assert result.unconditional_expected_cost is None
+		assert result.conditional_first_question == "a"
+		assert result.conditional_first_questions == ("a",)
+		assert result.unconditional_first_question is None
+		assert result.unconditional_first_questions == ()
+		assert result.first_question == "a"
+		assert result.first_questions == ("a",)
+
+
 def test_greedy_extreme_costs_use_exact_ratios_without_float_division() -> None:
 	classifier = function_classifier(
 		"and", ("a", "b"), lambda values: "1" if values["a"] and values["b"] else "0"

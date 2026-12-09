@@ -1260,23 +1260,32 @@ class _ExpectedEngine(_BaseEngine):
 						key=lambda leaf: self._candidate_key(constraint, leaf),
 						reverse=True,
 					)
-					chosen: Optional[str] = None
+					chosen_conditional: Optional[str] = None
+					chosen_unconditional: Optional[str] = None
 					for leaf in ordered:
 						candidate_conditional, candidate_unconditional = candidates[leaf]
-						if candidate_conditional is None or candidate_unconditional is None:
-							continue
-						chosen = leaf
-						break
-					if chosen is None:
-						value = _ExpectedValue(None, None, (), ())
-					else:
-						conditional, unconditional = candidates[chosen]
-						value = _ExpectedValue(
-							conditional,
-							unconditional,
-							(chosen,),
-							(chosen,),
-						)
+						if chosen_conditional is None and candidate_conditional is not None:
+							chosen_conditional = leaf
+						if chosen_unconditional is None and candidate_unconditional is not None:
+							chosen_unconditional = leaf
+						if chosen_conditional is not None and chosen_unconditional is not None:
+							break
+					conditional = (
+						candidates[chosen_conditional][0]
+						if chosen_conditional is not None
+						else None
+					)
+					unconditional = (
+						candidates[chosen_unconditional][1]
+						if chosen_unconditional is not None
+						else None
+					)
+					value = _ExpectedValue(
+						conditional,
+						unconditional,
+						(chosen_conditional,) if chosen_conditional is not None else (),
+						((chosen_unconditional,) if chosen_unconditional is not None else ()),
+					)
 				else:
 					best_conditional: Optional[Fraction] = None
 					best_unconditional: Optional[Fraction] = None
