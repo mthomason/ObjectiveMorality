@@ -249,16 +249,20 @@ The result reports failure probability separately. It also distinguishes:
 
 `greedy=True` selects the largest information-gain-per-cost question and is labelled a
 heuristic, not an optimum. The accepted truth-table-25 fixture has optimal expected cost 2.25
-and greedy 2.75 under the uniform prior and unit costs. Exact mode reports every tied optimal
-first question in classifier order.
+and greedy 2.75 under the uniform prior and unit costs. Exact mode reports every tied optimal first question in classifier order.
+Shared `first_question`/`first_questions` describe the unconditional policy when one exists,
+otherwise the conditional policy; `conditional_first_question(s)` and
+`unconditional_first_question(s)` identify each policy separately. A terminal conditional policy
+has no conditional first question even if an unconditional policy still needs one.
 
 ### Numerical contract
 
 Exact expected-cost optimization uses `fractions.Fraction`. Every finite `int`, `float`, or
 `Fraction` model value is converted to its exact binary rational value; products, sums, and
-comparisons are exact. Positive rescaling of all costs (and positive rescaling of all prior
-weights) therefore cannot change the exact optimal first-question set, and genuinely unequal
-near-ties remain unequal. `ExpectedCostResult` exposes the exact expected costs, masses, and
+comparisons are exact. Exact proportional rescaling of the supplied rational costs (and of all prior
+weights) therefore cannot change the exact optimal policy, and genuinely unequal near-ties
+remain unequal. Independently rounded float inputs do not necessarily preserve exact
+proportionality; the contract applies to the rational values actually supplied. `ExpectedCostResult` exposes the exact expected costs, masses, and
 probabilities in `*_exact` fields. The ordinary float fields are rounded views; they are `None`
 when the exact value is non-representable or when positive support would round to zero. The
 greedy heuristic’s entropy calculation uses floating-point logarithms and is explicitly not an
@@ -290,9 +294,11 @@ calls; `states` charges each unique constraint before its outcome is built. `sta
 result counts completed cached states, while `states_attempted` (and `budget_usage.states`)
 includes a charged state whose outcome was interrupted. Evaluation exhaustion returns
 `UNKNOWN` with no claimed depth/cost and with undefined probabilities/booleans set to `None`;
-completion/state hard failures propagate. `prior_total_mass`/`prior_support_size` describe the
-examined constraint; `prior_domain_mass`/`prior_domain_support_size` describe the validated full
-model. The caches are operation-local and keyed by the canonical `Constraint`; no prior or
+completion/state hard failures propagate. `prior_total_mass`/`prior_support_size` describe the examined constraint;
+`prior_domain_mass`/`prior_domain_support_size` describe the validated full model.
+`prior_callback_queries` counts actual custom-prior callbacks during snapshot construction;
+`model_queries` counts subsequent exact snapshot lookups at fixed assignments, so the two need
+not match under a constrained acquisition. The caches are operation-local and keyed by the canonical `Constraint`; no prior or
 evidence cache is shared between operations. The limits count operations, not wall-clock or
 memory bytes. Transition processing is proportional to the number of unresolved leaves per
 state; outcome storage is `O(states · (verdicts + failures + assignment width))`, and exact

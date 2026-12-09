@@ -353,6 +353,25 @@ def test_zero_mass_failure_is_not_an_unconditional_claim() -> None:
 	assert result.conditional_expected_cost == 0.0
 
 
+def test_terminal_conditional_policy_recommends_no_question() -> None:
+	single = function_classifier(
+		"one_success",
+		("a",),
+		lambda values: "GOOD" if values["a"] else (_ for _ in ()).throw(OverflowError("fail")),
+	)
+	domain = _domain(a=(False, True))
+	for greedy in (False, True):
+		result = expected_cost_acquisition(
+			single, domain, UniformPrior(), UnitCostModel(), greedy=greedy
+		)
+		assert result.conditional_expected_cost_exact == 0
+		assert result.conditional_first_question is None
+		assert result.conditional_first_questions == ()
+		assert result.unconditional_expected_cost_exact is None
+		assert result.first_question is None
+		assert result.first_questions == ()
+
+
 def test_zero_probability_contrary_verdict_is_still_admissible() -> None:
 	def contrary(values: Mapping[str, object]) -> str:
 		return "A" if values["a"] else "B"
@@ -367,6 +386,12 @@ def test_zero_probability_contrary_verdict_is_still_admissible() -> None:
 	assert result.outcome.verdict_counts == {"A": 1, "B": 1}
 	assert result.unconditional_expected_cost == 1.0
 	assert result.conditional_expected_cost == 0.0
+	assert result.unconditional_first_question == "a"
+	assert result.unconditional_first_questions == ("a",)
+	assert result.conditional_first_question is None
+	assert result.conditional_first_questions == ()
+	assert result.first_question == "a"
+	assert result.first_questions == ("a",)
 
 
 def test_zero_prior_mass_on_constraint_has_no_fictitious_expectation() -> None:
@@ -935,6 +960,139 @@ def test_independent_weighted_oracle_with_zero_and_extreme_mass() -> None:
 	assert production.prior_domain_support_size == 3
 	assert production.failure_probability_exact == 0
 	assert production.prior_domain_mass_exact > 0
+
+
+def test_greedy_extreme_costs_use_exact_ratios_without_float_division() -> None:
+	classifier = function_classifier(
+		"and", ("a", "b"), lambda values: "1" if values["a"] and values["b"] else "0"
+	)
+	domain = _booleans(("a", "b"))
+	tiny = expected_cost_acquisition(
+		classifier,
+		domain,
+		UniformPrior(),
+		PerLeafCostModel({"a": Fraction(1, 10**400), "b": Fraction(1, 10**400)}),
+		greedy=True,
+	)
+	assert tiny.first_question in ("a", "b")
+	assert tiny.conditional_expected_cost_exact is not None
+	assert tiny.conditional_expected_cost_exact > 0
+	assert tiny.conditional_expected_cost is None
+
+	huge = expected_cost_acquisition(
+		classifier,
+		domain,
+		UniformPrior(),
+		PerLeafCostModel({"a": Fraction(10**400), "b": Fraction(10**400)}),
+		greedy=True,
+	)
+	assert huge.first_question in ("a", "b")
+	assert huge.conditional_expected_cost_exact is not None
+	assert huge.conditional_expected_cost is None
+
+	zero = expected_cost_acquisition(
+		classifier,
+		domain,
+		UniformPrior(),
+		PerLeafCostModel({"a": Fraction(0), "b": Fraction(0)}),
+		greedy=True,
+	)
+	assert zero.first_question in ("a", "b")
+	assert zero.conditional_expected_cost_exact == 0
+
+
+def test_exact_rounded_and_mass_consistency_are_validated() -> None:
+	classifier = function_classifier(
+		"and", ("a", "b"), lambda values: "1" if values["a"] and values["b"] else "0"
+	)
+	domain = _booleans(("a", "b"))
+	expected = expected_cost_acquisition(classifier, domain, UniformPrior(), UnitCostModel())
+	assert expected.conditional_expected_cost is not None
+	assert expected.failure_probability_exact == 0
+	with pytest.raises(ValueError):
+		replace(expected, conditional_expected_cost=0.0)
+	with pytest.raises(ValueError):
+		replace(expected, prior_total_mass=None)
+	with pytest.raises(ValueError):
+		replace(
+			expected,
+			prior_total_mass_exact=cast(Fraction, expected.prior_total_mass_exact) + Fraction(1),
+		)
+	with pytest.raises(ValueError):
+		replace(expected, failure_probability_exact=Fraction(1, 2))
+	interrupted = expected_cost_acquisition(
+		classifier,
+		domain,
+		UniformPrior(),
+		UnitCostModel(),
+		budget=ResourceBudget(max_evaluations=0),
+	)
+	with pytest.raises(ValueError):
+		replace(interrupted, conditional_expected_cost=0.0)
+
+
+def test_operation_local_attempts_and_custom_prior_callback_accounting() -> None:
+	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
+	domain = _booleans(("a", "b", "c"))
+	ledger = BudgetLedger(ResourceBudget(max_states=1000))
+	ledger.charge(BudgetPool.STATES, 10)
+	result = minimax_acquisition(classifier, domain, ledger=ledger)
+	assert result.states_attempted <= result.state_bound
+	assert result.budget_usage.states >= 10 + result.states_attempted
+
+	class CountingPrior:
+		def __init__(self) -> None:
+			self.calls = 0
+
+		def weight(self, assignment: Mapping[str, object]) -> float:
+			self.calls += 1
+			return 1.0
+
+	prior = CountingPrior()
+	priced = expected_cost_acquisition(
+		classifier,
+		domain,
+		prior,
+		UnitCostModel(),
+		Constraint({"a": (False,)}),
+	)
+	assert prior.calls == 8
+	assert priced.prior_callback_queries == 8
+	assert priced.model_queries == 4
+
+
+def test_model_and_classifier_callbacks_receive_read_only_assignments() -> None:
+	class MutatingPrior:
+		def __init__(self) -> None:
+			self.mutations = 0
+
+		def weight(self, assignment: Mapping[str, object]) -> float:
+			try:
+				assignment["a"] = True  # type: ignore[index]
+			except TypeError:
+				self.mutations += 1
+			return 1.0
+
+	prior = MutatingPrior()
+	classifier = function_classifier("constant", ("a",), lambda values: "V")
+	domain = _domain(a=(False, True))
+	result = expected_cost_acquisition(classifier, domain, prior, UnitCostModel())
+	assert result.conditional_expected_cost_exact == 0
+	assert prior.mutations == 2
+
+	mutation_attempts = 0
+
+	def mutating_classifier(values: Mapping[str, object]) -> str:
+		nonlocal mutation_attempts
+		try:
+			values["a"] = True  # type: ignore[index]
+		except TypeError:
+			mutation_attempts += 1
+		return "V"
+
+	classifier2 = function_classifier("mutating", ("a",), mutating_classifier)
+	minimax_acquisition(classifier2, domain)
+	assert mutation_attempts == 2
 
 
 def test_state_count_is_deterministic_and_mappings_are_read_only() -> None:

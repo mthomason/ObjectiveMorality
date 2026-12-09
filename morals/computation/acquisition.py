@@ -93,6 +93,8 @@ def _finite_float(value: Optional[Fraction]) -> Optional[float]:
 		return None
 	if not math.isfinite(number):
 		return None
+	if value != 0 and number == 0.0:
+		return None
 	return number
 
 
@@ -477,6 +479,10 @@ class ExpectedCostResult:
 	unconditional_expected_cost_exact: Optional[Fraction]
 	first_question: Optional[str]
 	first_questions: Tuple[str, ...]
+	conditional_first_question: Optional[str]
+	conditional_first_questions: Tuple[str, ...]
+	unconditional_first_question: Optional[str]
+	unconditional_first_questions: Tuple[str, ...]
 	first_question_information_gain: Optional[float]
 	failure_probability: Optional[float]
 	success_probability: Optional[float]
@@ -488,6 +494,7 @@ class ExpectedCostResult:
 	prior_support_size: Optional[int]
 	prior_domain_mass: Optional[float]
 	prior_domain_support_size: int
+	prior_callback_queries: int
 	prior_total_mass_exact: Optional[Fraction]
 	prior_success_mass_exact: Optional[Fraction]
 	prior_failure_mass_exact: Optional[Fraction]
@@ -519,6 +526,17 @@ class ExpectedCostResult:
 			self.budget_usage,
 		)
 		object.__setattr__(self, "first_questions", tuple(self.first_questions))
+		for prefix in ("conditional", "unconditional"):
+			questions = tuple(getattr(self, f"{prefix}_first_questions"))
+			if len(set(questions)) != len(questions):
+				raise ValueError(f"{prefix}_first_questions must be unique")
+			for question in questions:
+				if not isinstance(question, str) or not question:
+					raise ValueError(f"{prefix}_first_questions must contain non-empty strings")
+			object.__setattr__(self, f"{prefix}_first_questions", questions)
+			first = getattr(self, f"{prefix}_first_question")
+			if first is not None and first not in questions:
+				raise ValueError(f"{prefix}_first_question must be one of its questions")
 		for name, number_value in (
 			("conditional_expected_cost", self.conditional_expected_cost),
 			("unconditional_expected_cost", self.unconditional_expected_cost),
@@ -597,6 +615,7 @@ class ExpectedCostResult:
 		for name in (
 			"prior_support_size",
 			"prior_domain_support_size",
+			"prior_callback_queries",
 			"model_queries",
 			"cost_queries",
 		):
@@ -605,9 +624,32 @@ class ExpectedCostResult:
 				isinstance(value, bool) or not isinstance(value, int) or value < 0
 			):
 				raise ValueError(f"{name} must be a non-negative integer or None")
+
+		def rounded_matches(exact: Optional[Fraction], rounded: Optional[float]) -> bool:
+			return rounded == _finite_float(exact)
+
+		for exact_name, rounded_name in (
+			("conditional_expected_cost_exact", "conditional_expected_cost"),
+			("unconditional_expected_cost_exact", "unconditional_expected_cost"),
+			("failure_probability_exact", "failure_probability"),
+			("success_probability_exact", "success_probability"),
+			("prior_total_mass_exact", "prior_total_mass"),
+		):
+			if not rounded_matches(getattr(self, exact_name), getattr(self, rounded_name)):
+				raise ValueError(f"{rounded_name} must be the rounded view of {exact_name}")
+		if not rounded_matches(self.prior_domain_mass_exact, self.prior_domain_mass):
+			raise ValueError(
+				"prior_domain_mass must be the rounded view of prior_domain_mass_exact"
+			)
 		if self.exhausted:
 			if (
-				self.outcome is not None
+				self.conditional_expected_cost is not None
+				or self.unconditional_expected_cost is not None
+				or self.first_question_information_gain is not None
+				or self.first_questions
+				or self.conditional_first_questions
+				or self.unconditional_first_questions
+				or self.outcome is not None
 				or self.conditional_expected_cost_exact is not None
 				or self.unconditional_expected_cost_exact is not None
 				or self.failure_probability_exact is not None
@@ -618,6 +660,35 @@ class ExpectedCostResult:
 				or self.prior_support_size is not None
 			):
 				raise ValueError("an exhausted result cannot claim evaluated model quantities")
+		if not self.exhausted:
+			if self.prior_total_mass_exact is None or self.prior_support_size is None:
+				raise ValueError("an examined result needs exact root mass and support")
+			if self.prior_success_mass_exact is None or self.prior_failure_mass_exact is None:
+				raise ValueError("an examined result needs exact success and failure mass")
+			if (
+				self.prior_total_mass_exact
+				!= self.prior_success_mass_exact + self.prior_failure_mass_exact
+			):
+				raise ValueError("root total mass must equal success plus failure mass")
+			if self.prior_total_mass_exact > self.prior_domain_mass_exact:
+				raise ValueError("examined mass cannot exceed full model mass")
+			if self.prior_support_size > self.prior_domain_support_size:
+				raise ValueError("examined support cannot exceed full model support")
+			if self.prior_total_mass_exact > 0:
+				if self.failure_probability_exact != (
+					self.prior_failure_mass_exact / self.prior_total_mass_exact
+				):
+					raise ValueError("failure probability does not match exact masses")
+				if self.success_probability_exact != (
+					self.prior_success_mass_exact / self.prior_total_mass_exact
+				):
+					raise ValueError("success probability does not match exact masses")
+			else:
+				if (
+					self.failure_probability_exact is not None
+					or self.success_probability_exact is not None
+				):
+					raise ValueError("zero model mass has undefined probabilities")
 		if self.status is AcquisitionStatus.UNKNOWN and not self.exhausted:
 			raise ValueError("an unknown expected-cost result is exhausted")
 		if self.status is AcquisitionStatus.DETERMINED:
@@ -674,6 +745,7 @@ class _State:
 class _PriorInfo:
 	total_mass: Fraction
 	support_size: int
+	callback_queries: int
 	description: str
 
 
@@ -769,6 +841,7 @@ class _BaseEngine:
 		self.ledger = ledger
 		self.prior = prior
 		self._states: Dict[Constraint, _State] = {}
+		self.states_attempted = 0
 		self._state_bound = self._compute_state_bound()
 		self._completions = _product_size(
 			[self._allowed(leaf, self.constraint) for leaf in classifier.leaves], ledger
@@ -804,7 +877,7 @@ class _BaseEngine:
 
 	def _evaluate_assignment(self, assignment: Mapping[str, object]) -> Verdict:
 		self.ledger.charge(BudgetPool.EVALUATIONS)
-		return self.classifier.evaluate(assignment)
+		return self.classifier.evaluate(MappingProxyType(dict(assignment)))
 
 	def _weight(self, assignment: Mapping[str, object]) -> Fraction:
 		if self.prior is None:
@@ -817,6 +890,7 @@ class _BaseEngine:
 		if cached is not None:
 			return cached
 		self.ledger.charge(BudgetPool.STATES)
+		self.states_attempted += 1
 		unresolved = self.unresolved(constraint)
 		if not unresolved:
 			assignment = {
@@ -880,7 +954,7 @@ class _BaseEngine:
 	def result_common(self) -> Tuple[int, int, int, BudgetUsage]:
 		return (
 			len(self._states),
-			self.ledger.used(BudgetPool.STATES),
+			self.states_attempted,
 			self._state_bound,
 			self.ledger.usage(),
 		)
@@ -990,7 +1064,8 @@ class _MinimaxEngine(_BaseEngine):
 class _ExpectedValue:
 	conditional: Optional[Fraction]
 	unconditional: Optional[Fraction]
-	first_questions: Tuple[str, ...]
+	conditional_questions: Tuple[str, ...]
+	unconditional_questions: Tuple[str, ...]
 
 
 def _snapshot_costs(
@@ -1133,16 +1208,16 @@ class _ExpectedEngine(_BaseEngine):
 				unconditional = total
 		return (conditional, unconditional)
 
-	def _candidate_key(self, constraint: Constraint, leaf: str) -> Tuple[float, str]:
+	def _candidate_key(self, constraint: Constraint, leaf: str) -> Tuple[int, Fraction, str]:
 		gain = self.information_gain(constraint, leaf)
-		if gain is None:
-			gain = 0.0
+		if gain is None or gain <= 0:
+			return (0, Fraction(0), leaf)
+		gain_fraction = Fraction.from_float(gain)
 		cost = self._cost(leaf)
 		if cost == 0:
-			ratio = math.inf if gain > 0 else 0.0
-		else:
-			ratio = gain / float(cost)
-		return (ratio, leaf)
+			# A positive information gain at zero cost has infinite ratio.
+			return (2, Fraction(0), leaf)
+		return (1, gain_fraction / cost, leaf)
 
 	def value(self, constraint: Constraint) -> _ExpectedValue:
 		cached = self._memo.get(constraint)
@@ -1153,9 +1228,9 @@ class _ExpectedEngine(_BaseEngine):
 		if state.total_weight <= 0:
 			# No model mass here means no expected cost, even if a policy would
 			# exist over the admissible completions.
-			value = _ExpectedValue(None, None, ())
+			value = _ExpectedValue(None, None, (), ())
 		elif outcome.successful == 0:
-			value = _ExpectedValue(None, None, ())
+			value = _ExpectedValue(None, None, (), ())
 		else:
 			conditional_base = (
 				Fraction(0) if state.success_weight > 0 and len(state.verdict_weight) == 1 else None
@@ -1166,90 +1241,131 @@ class _ExpectedEngine(_BaseEngine):
 				else None
 			)
 			if conditional_base is not None and unconditional_base is not None:
-				value = _ExpectedValue(conditional_base, unconditional_base, ())
+				value = _ExpectedValue(conditional_base, unconditional_base, (), ())
+			elif not self.unresolved(constraint):
+				value = _ExpectedValue(conditional_base, unconditional_base, (), ())
+			elif conditional_base is not None:
+				# The conditional policy is already terminal. Only unconditional
+				# acquisition may need a question; never report a conditional one.
+				value = self._value_with_missing_unconditional(constraint, conditional_base)
+			elif unconditional_base is not None:
+				value = self._value_with_missing_conditional(constraint, unconditional_base)
 			else:
-				unresolved = self.unresolved(constraint)
-				if not unresolved:
-					value = _ExpectedValue(conditional_base, unconditional_base, ())
-				else:
-					candidates: Dict[str, Tuple[Optional[Fraction], Optional[Fraction]]] = {
-						leaf: self._leaf_value(constraint, leaf) for leaf in unresolved
-					}
-					if self.greedy:
-						ordered = sorted(
-							unresolved,
-							key=lambda leaf: self._candidate_key(constraint, leaf),
-							reverse=True,
-						)
-						chosen: Optional[str] = None
-						for leaf in ordered:
-							candidate_conditional, candidate_unconditional = candidates[leaf]
-							if conditional_base is None:
-								candidate_conditional = candidate_conditional
-							else:
-								candidate_conditional = conditional_base
-							if unconditional_base is None:
-								candidate_unconditional = candidate_unconditional
-							else:
-								candidate_unconditional = unconditional_base
-							if (
-								candidate_conditional is not None
-								or candidate_unconditional is not None
-							):
-								chosen = leaf
-								break
-						if chosen is None:
-							value = _ExpectedValue(conditional_base, unconditional_base, ())
-						else:
-							candidate_conditional, candidate_unconditional = candidates[chosen]
-							conditional = (
-								conditional_base
-								if conditional_base is not None
-								else candidate_conditional
-							)
-							unconditional = (
-								unconditional_base
-								if unconditional_base is not None
-								else candidate_unconditional
-							)
-							value = _ExpectedValue(conditional, unconditional, (chosen,))
+				candidates: Dict[str, Tuple[Optional[Fraction], Optional[Fraction]]] = {
+					leaf: self._leaf_value(constraint, leaf) for leaf in self.unresolved(constraint)
+				}
+				if self.greedy:
+					ordered = sorted(
+						self.unresolved(constraint),
+						key=lambda leaf: self._candidate_key(constraint, leaf),
+						reverse=True,
+					)
+					chosen: Optional[str] = None
+					for leaf in ordered:
+						candidate_conditional, candidate_unconditional = candidates[leaf]
+						if candidate_conditional is None or candidate_unconditional is None:
+							continue
+						chosen = leaf
+						break
+					if chosen is None:
+						value = _ExpectedValue(None, None, (), ())
 					else:
-						best_conditional = conditional_base
-						best_unconditional = unconditional_base
-						conditional_questions: list[str] = []
-						unconditional_questions: list[str] = []
-						for leaf in unresolved:
-							candidate_conditional, candidate_unconditional = candidates[leaf]
-							conditional = (
-								conditional_base
-								if conditional_base is not None
-								else candidate_conditional
-							)
-							unconditional = (
-								unconditional_base
-								if unconditional_base is not None
-								else candidate_unconditional
-							)
-							if conditional is not None:
-								if best_conditional is None or conditional < best_conditional:
-									best_conditional = conditional
-									conditional_questions = [leaf]
-								elif conditional == best_conditional:
-									conditional_questions.append(leaf)
-							if unconditional is not None:
-								if best_unconditional is None or unconditional < best_unconditional:
-									best_unconditional = unconditional
-									unconditional_questions = [leaf]
-								elif unconditional == best_unconditional:
-									unconditional_questions.append(leaf)
-						questions = (
-							tuple(unconditional_questions)
-							if best_unconditional is not None
-							else tuple(conditional_questions)
+						conditional, unconditional = candidates[chosen]
+						value = _ExpectedValue(
+							conditional,
+							unconditional,
+							(chosen,),
+							(chosen,),
 						)
-						value = _ExpectedValue(best_conditional, best_unconditional, questions)
+				else:
+					best_conditional: Optional[Fraction] = None
+					best_unconditional: Optional[Fraction] = None
+					conditional_questions: list[str] = []
+					unconditional_questions: list[str] = []
+					for leaf in self.unresolved(constraint):
+						conditional, unconditional = candidates[leaf]
+						if conditional is not None:
+							if best_conditional is None or conditional < best_conditional:
+								best_conditional = conditional
+								conditional_questions = [leaf]
+							elif conditional == best_conditional:
+								conditional_questions.append(leaf)
+						if unconditional is not None:
+							if best_unconditional is None or unconditional < best_unconditional:
+								best_unconditional = unconditional
+								unconditional_questions = [leaf]
+							elif unconditional == best_unconditional:
+								unconditional_questions.append(leaf)
+					value = _ExpectedValue(
+						best_conditional,
+						best_unconditional,
+						tuple(conditional_questions),
+						tuple(unconditional_questions),
+					)
 		self._memo[constraint] = value
 		return value
+
+	def _value_with_missing_unconditional(
+		self, constraint: Constraint, conditional_base: Fraction
+	) -> _ExpectedValue:
+		"""Find an unconditional policy when the conditional policy is terminal."""
+		candidates = {
+			leaf: self._leaf_value(constraint, leaf) for leaf in self.unresolved(constraint)
+		}
+		if self.greedy:
+			ordered = sorted(
+				self.unresolved(constraint),
+				key=lambda leaf: self._candidate_key(constraint, leaf),
+				reverse=True,
+			)
+			for leaf in ordered:
+				_, unconditional = candidates[leaf]
+				if unconditional is not None:
+					return _ExpectedValue(conditional_base, unconditional, (), (leaf,))
+			return _ExpectedValue(conditional_base, None, (), ())
+		best: Optional[Fraction] = None
+		questions: list[str] = []
+		for leaf in self.unresolved(constraint):
+			_, unconditional = candidates[leaf]
+			if unconditional is None:
+				continue
+			if best is None or unconditional < best:
+				best = unconditional
+				questions = [leaf]
+			elif unconditional == best:
+				questions.append(leaf)
+		return _ExpectedValue(conditional_base, best, (), tuple(questions))
+
+	def _value_with_missing_conditional(
+		self, constraint: Constraint, unconditional_base: Fraction
+	) -> _ExpectedValue:
+		"""Find a conditional policy when the unconditional policy is terminal."""
+		candidates = {
+			leaf: self._leaf_value(constraint, leaf) for leaf in self.unresolved(constraint)
+		}
+		if self.greedy:
+			ordered = sorted(
+				self.unresolved(constraint),
+				key=lambda leaf: self._candidate_key(constraint, leaf),
+				reverse=True,
+			)
+			for leaf in ordered:
+				conditional, _ = candidates[leaf]
+				if conditional is not None:
+					return _ExpectedValue(conditional, unconditional_base, (leaf,), ())
+			return _ExpectedValue(None, unconditional_base, (), ())
+		best: Optional[Fraction] = None
+		questions: list[str] = []
+		for leaf in self.unresolved(constraint):
+			conditional, _ = candidates[leaf]
+			if conditional is None:
+				continue
+			if best is None or conditional < best:
+				best = conditional
+				questions = [leaf]
+			elif conditional == best:
+				questions.append(leaf)
+		return _ExpectedValue(best, unconditional_base, tuple(questions), ())
 
 
 def _ledger_for(
@@ -1295,7 +1411,7 @@ def minimax_acquisition(
 		if error.hard or error.pool is not BudgetPool.EVALUATIONS:
 			raise
 		states = len(engine._states)
-		states_attempted = actual_ledger.used(BudgetPool.STATES)
+		states_attempted = engine.states_attempted
 		state_bound = engine._state_bound
 		return AcquisitionResult(
 			status=AcquisitionStatus.UNKNOWN,
@@ -1341,7 +1457,7 @@ def _snapshot_prior(
 		count = _completion_count(domain, classifier)
 		return (
 			_UniformExactPrior(),
-			_PriorInfo(Fraction(count), count, "uniform prior supplied explicitly"),
+			_PriorInfo(Fraction(count), count, 0, "uniform prior supplied explicitly"),
 		)
 	if isinstance(prior, FactorizedPrior):
 		exact_leaf: Dict[str, Mapping[Hashable, Fraction]] = {}
@@ -1380,7 +1496,7 @@ def _snapshot_prior(
 			raise InvalidAcquisitionInput("factorized prior total mass must be positive")
 		return (
 			_FactorizedExactPrior(MappingProxyType(exact_leaf)),
-			_PriorInfo(total, support, "factorized prior supplied explicitly"),
+			_PriorInfo(total, support, 0, "factorized prior supplied explicitly"),
 		)
 	if isinstance(prior, CorrelatedPrior):
 		if set(prior.leaves) != set(classifier.leaves):
@@ -1415,7 +1531,7 @@ def _snapshot_prior(
 			raise InvalidAcquisitionInput("correlated prior total mass must be positive")
 		return (
 			_CorrelatedExactPrior(MappingProxyType(exact_table), prior.leaves),
-			_PriorInfo(total, support, "correlated prior supplied explicitly"),
+			_PriorInfo(total, support, 0, "correlated prior supplied explicitly"),
 		)
 	product = _completion_count(domain, classifier)
 	if product > MAX_CUSTOM_PRIOR_SUPPORT:
@@ -1426,11 +1542,13 @@ def _snapshot_prior(
 	table: Dict[Hashable, Fraction] = {}
 	total = Fraction(0)
 	support = 0
+	callback_queries = 0
 	for values in itertools.product(*(domain.values[leaf] for leaf in classifier.leaves)):
 		assignment = dict(zip(classifier.leaves, values))
 		ledger.charge(BudgetPool.VALIDATIONS)
+		callback_queries += 1
 		try:
-			custom_weight = prior.weight(assignment)
+			custom_weight = prior.weight(MappingProxyType(dict(assignment)))
 		except BudgetExhausted:
 			raise
 		except Exception as error:
@@ -1445,7 +1563,7 @@ def _snapshot_prior(
 		raise InvalidAcquisitionInput("prior total mass must be positive")
 	return (
 		_SampledExactPrior(MappingProxyType(table), classifier.leaves),
-		_PriorInfo(total, support, "custom prior supplied explicitly"),
+		_PriorInfo(total, support, callback_queries, "custom prior supplied explicitly"),
 	)
 
 
@@ -1506,7 +1624,7 @@ def expected_cost_acquisition(
 		if error.hard or error.pool is not BudgetPool.EVALUATIONS:
 			raise
 		states = len(engine._states)
-		states_attempted = actual_ledger.used(BudgetPool.STATES)
+		states_attempted = engine.states_attempted
 		state_bound = engine._state_bound
 		return ExpectedCostResult(
 			status=AcquisitionStatus.UNKNOWN,
@@ -1517,6 +1635,10 @@ def expected_cost_acquisition(
 			unconditional_expected_cost_exact=None,
 			first_question=None,
 			first_questions=(),
+			conditional_first_question=None,
+			conditional_first_questions=(),
+			unconditional_first_question=None,
+			unconditional_first_questions=(),
 			first_question_information_gain=None,
 			failure_probability=None,
 			success_probability=None,
@@ -1528,6 +1650,7 @@ def expected_cost_acquisition(
 			prior_support_size=None,
 			prior_domain_mass=_small_probability(prior_info.total_mass),
 			prior_domain_support_size=prior_info.support_size,
+			prior_callback_queries=prior_info.callback_queries,
 			prior_total_mass_exact=None,
 			prior_success_mass_exact=None,
 			prior_failure_mass_exact=None,
@@ -1578,7 +1701,14 @@ def expected_cost_acquisition(
 		status = AcquisitionStatus.DETERMINED_CONDITIONAL
 	else:
 		status = AcquisitionStatus.UNDETERMINED
-	first_question = value.first_questions[0] if value.first_questions else None
+	conditional_questions = value.conditional_questions
+	unconditional_questions = value.unconditional_questions
+	conditional_first = conditional_questions[0] if conditional_questions else None
+	unconditional_first = unconditional_questions[0] if unconditional_questions else None
+	primary_questions = (
+		unconditional_questions if value.unconditional is not None else conditional_questions
+	)
+	first_question = primary_questions[0] if primary_questions else None
 	first_gain: Optional[float] = None
 	if first_question is not None:
 		gain = engine.information_gain(engine.constraint, first_question)
@@ -1592,7 +1722,11 @@ def expected_cost_acquisition(
 		conditional_expected_cost_exact=value.conditional,
 		unconditional_expected_cost_exact=value.unconditional,
 		first_question=first_question,
-		first_questions=value.first_questions,
+		first_questions=primary_questions,
+		conditional_first_question=conditional_first,
+		conditional_first_questions=conditional_questions,
+		unconditional_first_question=unconditional_first,
+		unconditional_first_questions=unconditional_questions,
 		first_question_information_gain=first_gain,
 		failure_probability=_small_probability(failure_probability_exact),
 		success_probability=_small_probability(success_probability_exact),
@@ -1604,6 +1738,7 @@ def expected_cost_acquisition(
 		prior_support_size=state.support_size,
 		prior_domain_mass=_small_probability(prior_info.total_mass),
 		prior_domain_support_size=prior_info.support_size,
+		prior_callback_queries=prior_info.callback_queries,
 		prior_total_mass_exact=total_exact,
 		prior_success_mass_exact=success_exact,
 		prior_failure_mass_exact=failure_exact,
