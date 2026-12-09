@@ -49,6 +49,25 @@ from .classifier import (
 	function_classifier,
 )
 from .domain import Constraint, DeclaredDomain
+from .proofs import (
+	Atom,
+	Eligibility,
+	FunctionSymbolicRunner,
+	IntegerRegion,
+	IntegerRegionKind,
+	InvalidProofInput,
+	ProofStatus,
+	SymbolicConstraint,
+	SymbolicFork,
+	SymbolicLiteral,
+	SymbolicRelation,
+	SymbolicRunner,
+	SymbolicWitness,
+	SymInt,
+	ThresholdProof,
+	UnsupportedSymbolicOperation,
+	prove_threshold,
+)
 from .reasons import (
 	AssessmentNotSufficient,
 	CaseHasNoVerdict,
@@ -158,6 +177,24 @@ __all__ = [
 	# Enumeration
 	"Scan",
 	"scan",
+	# Symbolic proofs
+	"Atom",
+	"Eligibility",
+	"FunctionSymbolicRunner",
+	"IntegerRegion",
+	"IntegerRegionKind",
+	"InvalidProofInput",
+	"ProofStatus",
+	"SymbolicConstraint",
+	"SymbolicFork",
+	"SymbolicLiteral",
+	"SymbolicRelation",
+	"SymbolicRunner",
+	"SymbolicWitness",
+	"SymInt",
+	"ThresholdProof",
+	"UnsupportedSymbolicOperation",
+	"prove_threshold",
 	# Acquisition
 	"MAX_CORRELATED_SUPPORT",
 	"MAX_CUSTOM_PRIOR_SUPPORT",
