@@ -11,9 +11,10 @@ permalink: /zh/guides/getting-started/
 
 本教程使用 0.6 架构：类型化前提契约、评估文档、已选画像、确定与未确定的判断，以及已选研究适配器。
 
-**版本说明。** Objective Morality 0.6.0 是最近发布的版本。本源代码树已准备为 0.7.0，但尚未
-打标签或发布。两者都要求 Python 3.11 或更高版本。较早的 0.5.0 包仍可用于历史完整案例流程。
-若包索引仍提供 0.5.0，请从 0.6.0 标签或 `main` 的代码检出使用本教程，直到索引更新。
+**版本说明。** 本文档涵盖 Objective Morality 0.7.0。0.6.0 是上一个已发布版本；当前发布状态
+请查看项目发布页面。Objective Morality 要求 Python 3.11 或更高版本。较早的 0.5.0 包仍可用于
+历史完整案例流程。若包索引仍提供 0.5.0，请从 0.6.0 标签或 `main` 的代码检出使用本教程，直到
+索引更新。
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

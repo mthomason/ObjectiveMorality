@@ -13,11 +13,12 @@ Este recorrido usa la arquitectura 0.6: contratos tipados de premisas, documento
 perfiles seleccionados, decisiones determinadas e indeterminadas, y adaptadores de investigación
 seleccionados.
 
-**Aviso de versión.** Objective Morality 0.6.0 es la última versión publicada. Este árbol de código
-está preparado como 0.7.0; todavía no está etiquetado ni publicado. Ambas versiones requieren Python
-3.11 o posterior. El paquete anterior 0.5.0 sigue disponible con su flujo histórico de caso completo.
-Si tu índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 o de `main` para este
-recorrido hasta que se actualice el índice.
+**Aviso de versión.** Esta documentación cubre Objective Morality 0.7.0. La versión 0.6.0 fue la
+anterior versión publicada; consulta la página de la versión del proyecto para conocer el estado
+actual de publicación. Objective Morality requiere Python 3.11 o posterior. El paquete anterior 0.5.0
+sigue disponible con su flujo histórico de caso completo. Si tu índice de paquetes todavía sirve
+0.5.0, usa una copia de la etiqueta 0.6.0 o de `main` para este recorrido hasta que se actualice el
+índice.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

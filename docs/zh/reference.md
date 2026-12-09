@@ -806,7 +806,7 @@ CI 在 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 pytest 和 `generate_
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-Objective Morality 0.6.0 是最近发布的版本。本源代码树已准备为 0.7.0，但尚未打标签或发布。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，保留其历史 Python 3.9 兼容性，并且不包含评估、选择与适配器接口。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出使用。
+Objective Morality 0.7.0 是本文档记录的版本。0.6.0 是上一个已发布版本；当前发布状态请查看项目发布页面。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，保留其历史 Python 3.9 兼容性，并且不包含评估、选择与适配器接口。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出使用。
 
 ```sh
 python3 -m pip install objective-morality

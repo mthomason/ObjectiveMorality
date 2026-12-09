@@ -998,7 +998,7 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.6.0 is the latest published release. This source tree is prepared as 0.7.0; it is not tagged or published yet. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces. If your package index still serves 0.5.0, use a checkout of the 0.6.0 tag until it is updated.
+Objective Morality 0.7.0 is the version documented here. The 0.6.0 release was the previous published release; check the project release page for the current publication status. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces. If your package index still serves 0.5.0, use a checkout of the 0.6.0 tag until it is updated.
 
 ```sh
 python3 -m pip install objective-morality
@@ -1079,8 +1079,8 @@ The prepared 0.7.0 release adds the separate sufficiency report without changing
 evaluation path. `analyze_sufficiency`, `morals analyze`, and the versioned sufficiency
 document report finite determination over a declared domain, relevance, established and
 hypothetical reasons, acquisition, audited symbolic proofs, selected-profile determination,
-and budget use. It is not yet tagged or published: 0.6.0 remains the latest published release until the
-maintainer tags and publishes 0.7. Correlated priors are deferred to 0.8 because their
+and budget use. The 0.6.0 release was the previous published release; check the release page for the
+current status of 0.7.0. Correlated priors are deferred to 0.8 because their
 measured construction memory exceeded the approved ceilings.
 
 ## Extension points

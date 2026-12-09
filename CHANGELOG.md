@@ -27,8 +27,6 @@ release engagement completes.
 - The package requires Python 3.11 or later and has no runtime dependencies.
 - The engine revision, philosophical rules, bundled cases, bundled verdicts, premise contract,
   public case catalog, and existing versioned document families are unchanged.
-- This section is the prepared release record. Tagging, GitHub Release creation, TestPyPI/PyPI
-  publication, and versioned-site promotion remain separate maintainer-authorized steps.
 
 ### Added
 

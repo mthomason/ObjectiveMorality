@@ -10,11 +10,11 @@ permalink: /guides/getting-started/
 This walkthrough uses the 0.6 architecture: typed premise contracts, assessment documents, selected
 profiles, determined and undetermined decisions, and selected research adapters.
 
-**Version notice.** Objective Morality 0.6.0 is the latest published release. This source tree is
-prepared as 0.7.0; it is not tagged or published yet. Both require Python 3.11 or later. The earlier
-0.5.0 package remains available with its historical complete-case workflow. If your package index
-still serves 0.5.0, use a checkout of the 0.6.0 tag or `main` for this walkthrough until the index is
-updated.
+**Version notice.** This documentation covers Objective Morality 0.7.0. The 0.6.0 release was the
+previous published release; check the project release page for the current publication status.
+Objective Morality requires Python 3.11 or later. The earlier 0.5.0 package remains available with
+its historical complete-case workflow. If your package index still serves 0.5.0, use a checkout of
+the 0.6.0 tag or `main` for this walkthrough until the index is updated.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

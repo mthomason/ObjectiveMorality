@@ -83,7 +83,7 @@ output is authoritative):
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.6.0; revision: <sha256>
+Engine version: 0.7.0; revision: <sha256>
 Analysis revision: <sha256>
 Termination: none
   Finite determination

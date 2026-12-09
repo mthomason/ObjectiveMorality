@@ -104,7 +104,8 @@ Verified after publication, without rebuilding or moving anything:
 - `release.yml` exercises `morals analyze` and the public `analyze_sufficiency` /
   `build_sufficiency_document` API from the built wheel and sdist on Python 3.11 and 3.15.
 - The versioned-documentation manifest still points its root at `v0.6.0`; it is updated only after
-  the `v0.7.0` tag exists, as described in **Archive the documentation version**.
+  the `v0.7.0` tag exists and publication has been verified, as described in **Archive the
+  documentation version**.
 - Homebrew remains out of scope for this engagement.
 
 ## Versioning policy (pre-1.0)
