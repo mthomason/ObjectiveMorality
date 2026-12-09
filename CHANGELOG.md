@@ -12,11 +12,23 @@ remains available with the same digests on each surface. The entries below **0.5
 milestones reconstructed from the repository history; they were never tagged or published at the
 time, and they now carry retrospective `milestone-*` tags that are not releases.
 
-## Unreleased
+Objective Morality 0.7.0 is prepared in this source tree for release on 2026-12-09. It is **not**
+tagged, published, or promoted yet; 0.6.0 remains the latest published release until the separate
+release engagement completes.
 
-0.7 development. The package version is not bumped in this development section, and the existing
-engine revision, philosophical rules, verdicts, premise contracts, and versioned document families
-are unchanged.
+## 0.7.0 — 2026-12-09
+
+### Release summary
+
+- 0.7.0 adds the separate sufficiency product surface: the additive public analysis API,
+  `morals analyze`, the versioned sufficiency document and input families, relevance, reasons,
+  acquisition, symbolic proofs, selected-profile determination, measured resource defaults, and
+  localized documentation.
+- The package requires Python 3.11 or later and has no runtime dependencies.
+- The engine revision, philosophical rules, bundled cases, bundled verdicts, premise contract,
+  public case catalog, and existing versioned document families are unchanged.
+- This section is the prepared release record. Tagging, GitHub Release creation, TestPyPI/PyPI
+  publication, and versioned-site promotion remain separate maintainer-authorized steps.
 
 ### Added
 

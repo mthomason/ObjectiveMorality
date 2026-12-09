@@ -3,8 +3,8 @@
 This is the maintainer-facing release procedure. It covers the versioning policy, the
 one-time account and environment configuration, the release and publication workflows,
 versioned documentation, and recovery. **Objective Morality 0.5.0 was released on 2026-12-07 and
-0.6.0 was released on 2026-12-08**; the procedure below is the reference for future releases and
-recovery.
+0.6.0 was released on 2026-12-08; 0.7.0 is prepared in the source tree for release on
+2026-12-09**; the procedure below is the reference for future releases and recovery.
 
 ## Status and scope
 
@@ -52,7 +52,7 @@ recovery.
 | PyPI / TestPyPI project | `objective-morality` 0.5.0 and 0.6.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | None authorized. 0.7 implementation is under way under the approved final design; no release is authorized and any future release follows the procedure below |
+| Next release | `0.7.0` is prepared in the release-preparation branch. It is not tagged or published; 0.6.0 remains the latest published release until the maintainer authorizes the separate release engagement |
 
 ## First-release record (completed 2026-12-07)
 
@@ -93,6 +93,19 @@ Verified after publication, without rebuilding or moving anything:
    --help`, `morals engines`, `morals run --case trolley_switch`, `morals analyze --case
    trolley_switch --engine kantian`, and the Python API.
 7. `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` are both `false` again.
+
+## 0.7.0 release preparation (prepared 2026-12-09)
+
+- The source tree declares version `0.7.0` in `pyproject.toml` and `morals/_version.py`.
+- `0.6.0` remains the latest published release. No `v0.7.0` tag, GitHub Release, TestPyPI/PyPI
+  upload, or versioned-site promotion exists at this boundary.
+- The [0.7 release acceptance checklist](docs/0.7-acceptance.md) records the prepared-release checks.
+  Maintainer hands-on acceptance is recorded only when the maintainer reports it.
+- `release.yml` exercises `morals analyze` and the public `analyze_sufficiency` /
+  `build_sufficiency_document` API from the built wheel and sdist on Python 3.11 and 3.15.
+- The versioned-documentation manifest still points its root at `v0.6.0`; it is updated only after
+  the `v0.7.0` tag exists, as described in **Archive the documentation version**.
+- Homebrew remains out of scope for this engagement.
 
 ## Versioning policy (pre-1.0)
 
@@ -274,8 +287,8 @@ confirmed the reported defects, and did not substitute for the maintainer's pers
 corrections were verified against `f5be5ca` with a fresh isolated installation. The maintainer then
 authorized tagging and publication, and 0.6.0 was tagged and published on 2026-12-08.
 
-For **0.7**, use the [0.7 release acceptance checklist](docs/0.7-acceptance.md) at the integrated
-review boundary. 0.7 ships through PyPI, TestPyPI, and GitHub Releases only. No Homebrew tap,
+For **0.7.0**, use the [0.7 release acceptance checklist](docs/0.7-acceptance.md) at the prepared
+release boundary. 0.7.0 ships through PyPI, TestPyPI, and GitHub Releases only. No Homebrew tap,
 formula, badge, or install command is part of the 0.7 release; Homebrew is reconsidered only after a
 successful release and publication, in a separate authorized engagement.
 
@@ -292,9 +305,9 @@ release.
 
 ### 1. Confirm the version and changelog
 
-1. Confirm `main` is green and the intended source revision is approved. For 0.6.0, confirm the
-   recorded maintainer hands-on acceptance and the separate agent screening in
-   **Release readiness gates** are complete.
+1. Confirm `main` is green and the intended source revision is approved. For 0.7.0, confirm the
+   prepared-release verification in the [0.7 release acceptance checklist](docs/0.7-acceptance.md)
+   and the maintainer's own hands-on acceptance before authorizing the tag.
 2. Confirm the release version's section in `CHANGELOG.md` is current. Fold the relevant
    `Unreleased` entries into that section and do not leave an `Unreleased` heading in the release
    commit. Do not invent dates. Release notes are read from the section whose heading starts with
@@ -383,7 +396,7 @@ A tag push triggers `.github/workflows/release.yml`:
    `SHA256SUMS` and the changelog release notes, and uploads the artifacts. `contents: read`
    only.
 2. **runtime-check** — installs the same wheel and sdist on Python 3.11 and 3.15 in clean
-   environments, exercises all twelve subcommands, validates a minimal assessment, runs selected
+   environments, exercises all thirteen subcommands, validates a minimal assessment, runs selected
    engines, compares/sweeps/batches selected profiles, and checks strict versus historical semantic
    audit replay.
 3. **attest** — creates SLSA build provenance for the verified artifacts. It does not run
