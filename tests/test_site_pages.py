@@ -51,6 +51,7 @@ def test_cli_guide_uses_every_example() -> None:
 	assert "generated/cli-batch-output.md" in text
 	for command in (
 		"morals run",
+		"morals analyze",
 		"morals validate",
 		"morals schema",
 		"morals cases",
@@ -60,6 +61,31 @@ def test_cli_guide_uses_every_example() -> None:
 		"morals batch",
 	):
 		assert command in text
+
+
+def test_analyze_guide_uses_the_analysis_examples() -> None:
+	text = _read("analyze.md")
+	assert "permalink: /guides/analyze/" in text
+	for include in (
+		"assets/examples/analysis_partial.py",
+		"assets/examples/analysis_reasons.py",
+		"assets/examples/analysis_acquisition.py",
+		"assets/examples/analysis_symbolic.py",
+		"assets/examples/analysis_profile.py",
+	):
+		assert include in text
+	for output in (
+		"generated/analysis-partial-output.md",
+		"generated/analysis-reasons-output.md",
+		"generated/analysis-acquisition-output.md",
+		"generated/analysis-symbolic-output.md",
+		"generated/analysis-profile-output.md",
+	):
+		assert output in text
+	for command in ("morals analyze", "--require-determined", "--domain", "--preset"):
+		assert command in text
+	assert "not a consensus" in text.lower()
+	assert "unsupported" in text.lower()
 
 
 def test_add_a_case_guide_uses_every_example() -> None:
@@ -157,6 +183,36 @@ def test_acceptance_checklist_covers_release_gates() -> None:
 		"performance review",
 	):
 		assert term in text
+
+
+def test_0_7_acceptance_checklist_covers_release_gates() -> None:
+	text = _read("0.7-acceptance.md")
+	assert "permalink: /design/0.7-acceptance/" in text
+	assert "untranslated: true" in text
+	assert "0.6.0 remains the latest published release" in text
+	for term in (
+		"python3 -m scripts.check",
+		"python3 -m scripts.generate_docs --check",
+		"python3 -m scripts.build_versioned_docs",
+		"python3 -m scripts.check_site_links",
+		"analysis_partial.py",
+		"analysis_symbolic.py",
+		"analysis_acquisition.py",
+		"analysis_profile.py",
+		"morals analyze partial_kantian.json --engine kantian --reason",
+		"--require-determined",
+		"outside_domain.json",
+		"intersect",
+		"emptily",
+		"evaluations=0",
+		"4,000,000",
+		"Correlated priors",
+		"deferred to 0.8",
+		"engine_revision()",
+		"No Homebrew",
+		"not yet recorded",
+	):
+		assert term in text, term
 
 
 def test_contributing_and_license_pages() -> None:

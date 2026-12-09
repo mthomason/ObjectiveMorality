@@ -59,13 +59,17 @@ provider can see exactly what they are relying on.
 6. [Premise sufficiency](/research/premise-sufficiency/) — which premises each engine needs,
    when a partial set determines a verdict, and why computational sufficiency is not
    philosophical sufficiency.
-7. [Agents and MCP](/research/agents-mcp/) — how an agent could use the engine without knowing
+7. [Analysis semantics](/research/analysis-semantics/) — how to read the sufficiency report:
+   verdict versus gloss, declared versus relevant, established versus compatible, finite versus
+   symbolic, conditional versus unconditional, counterexample versus incomplete, and profile
+   versus consensus.
+8. [Agents and MCP](/research/agents-mcp/) — how an agent could use the engine without knowing
    its implementation.
-8. [Methodology](/research/methodology/) — how we plan to evaluate the engine
+9. [Methodology](/research/methodology/) — how we plan to evaluate the engine
    scientifically, and why software correctness is not the same as philosophical adequacy.
-9. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
-   or missing, and what to do about it.
-10. [Next steps](/research/next-steps/) — prioritized source and tool requests, and open
+10. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
+    or missing, and what to do about it.
+11. [Next steps](/research/next-steps/) — prioritized source and tool requests, and open
     questions.
 
 ## Status and checkpoint
@@ -89,8 +93,9 @@ has been through the AI critical review, which is not academic peer review.
   `generate_docs` and tested. *Complete for this pass.*
 - **Premise sufficiency** — engine dependencies, minimal sufficient sets, the
   computational-versus-philosophical distinction, a public probe, bounded and unbounded Z3
-  cross-checks, and the 0.6 representational layer. Sufficiency analysis itself remains 0.7
-  research. *Research pass complete; implementation status updated for 0.6.*
+  cross-checks, and the 0.6 representational layer. The separate sufficiency report is implemented
+  in the 0.7 development line. *Research pass complete; implementation status updated for 0.7
+  development.*
 - **Agents and MCP** — a research sketch of the acquisition workflow and the separation of
   responsibilities. *Complete for this pass.*
 - **Methodology** — written. *Complete for this pass.*
@@ -124,8 +129,9 @@ Most tradition audits end with open questions; the highest-value ones are:
   representational cost, and in what order?
 - Which cross-tradition comparisons remain philosophically meaningful for a selected engine
   subset, now that 0.6 runs profiles with scoped checks and recorded skip reasons?
-- Which of the 0.7 sufficiency, relevance, and adaptive-acquisition questions can be answered
-  without changing the eight philosophical rules?
+- Which sufficiency, relevance, and adaptive-acquisition questions remain open after the 0.7
+  finite, explicit-model, and audited-symbolic report, without changing the eight philosophical
+  rules?
 
 ---
 

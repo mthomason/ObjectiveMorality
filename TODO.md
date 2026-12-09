@@ -34,10 +34,15 @@ checklist.
 
 ## 0.7 — sufficiency, relevance, and adaptive acquisition
 
-- [ ] Sufficiency analysis over partial premises
-- [ ] Relevance and explanation of why a premise matters
-- [ ] Adaptive premise acquisition under an explicit cost and uncertainty model
-- [ ] Keep the distinction between readiness and philosophical sufficiency explicit
+- [x] Sufficiency analysis over partial premises, with a public typed API and versioned document
+- [x] Relevance and explanation of why a premise matters
+- [x] Adaptive premise acquisition under an explicit cost and uncertainty model
+- [x] Keep the distinction between readiness and philosophical sufficiency explicit
+- [x] `morals analyze`, lazy additive root exports, examples, localization, and measured budgets
+- [x] Correlated-prior memory gate; deferred to 0.8 because both interpreter measurements exceeded
+  the approved ceiling
+- [ ] Final 0.7 release preparation, maintainer acceptance, tag, publication, and site promotion
+  remain a separate authorized engagement
 
 ## 0.8 — philosophical improvement
 
@@ -48,7 +53,7 @@ checklist.
 
 ## Documentation and typing follow-up
 
-- [ ] Version the stable and development website documentation before the next substantial
+- [x] Version the stable and development website documentation before the next substantial
   development cycle.
 - [ ] Continue reducing unnecessary `Any` usage and improve typed internal document interfaces.
 

@@ -273,30 +273,60 @@ the implemented rules and are unchanged.
 typed engine premise views, contracts, assessment documents, selected profiles, profile-result
 documents, selected comparison/sweep/batch adapters, and strict/semantic audit replay. The
 sufficiency, relevance, adaptive-acquisition, and expected-information questions on this page
-remain 0.7 research. Suggested 0.8 work is philosophical improvement of the proxies and rules;
-agent/MCP integration is later still.
+remained research at that checkpoint. Suggested 0.8 work is philosophical improvement of the
+proxies and rules; agent/MCP integration is later still.
+
+**0.7 development status.** The analysis layer is now implemented as a separate product surface:
+
+- `analyze_sufficiency` and `morals analyze` run finite scans over an explicit declared domain or
+  the audited symbolic fragments, with one cumulative resource ledger.
+- Relevance, established constraint reasons, hypothetical compatible completions, foil-excluding
+  cubes, and permissive sets are separate sections.
+- Minimax acquisition is prior-free; expected cost requires an explicit caller-supplied prior and
+  cost model.
+- The audited symbolic path covers the integer-comparison sign rules of Rawlsian and
+  Contractualist. Other engines return an explicit unsupported result rather than a verdict.
+- Selected-profile determination reports a jointly successful vector or an honest
+  non-determination/unknown result. It is not a consensus or aggregate verdict.
+- The production symbolic mechanism is the audited fragment executor, not the SMT encodings below.
+
+The repository's public release remains 0.6.0 while 0.7 development is completed. See
+[Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the vocabulary and
+[Analyze a case]({{ '/guides/analyze/' | relative_url }}) for runnable examples.
 
 See [Agents and MCP](/research/agents-mcp/) for the workflow and the separation of
 responsibilities.
 
 ## Limitations
 
-- The Python enumeration uses finite domains (`t in [-2, 2]`); the SMT encoding of the Rawlsian and
-  Contractualist rules is unbounded, and its `unsat` results are proofs over all integers. The
-  numerical engines are not yet encoded in SMT.
+- The production finite analysis is exact only over the declared finite domain actually examined.
+  The SMT encodings below are a separate research artifact and are not a runtime solver dependency.
+- The audited symbolic fragment is narrow: the integer-comparison sign rules of Rawlsian and
+  Contractualist. Other engines return an explicit unsupported symbolic result.
 - The analysis is about the implemented rules, not the traditions.
 - Static analysis finds the chains a module mentions; a dynamic path may read fewer.
-- Lists (duties, relationships) are not yet analyzed; their domains are large.
-- The definitions assume leaves vary independently; cross-field consistency is not modeled.
-- The runner supports a strict engine subset in 0.6, but sufficiency for a selected set is not
-  computed by the engine; premise selection remains a research proposal.
-- The numerical engines (Utilitarian, Rossian, Aristotelian, Nietzschean, Care) need bounded
-  domains and monotonicity arguments, which are future work.
+- Lists (duties, relationships) need a declared finite domain; an absent list leaf has no implicit
+  bound. Research presets are labelled slices, not claims over every possible list.
+- The finite scan assumes leaves vary independently over the declared product; cross-field
+  consistency is not modeled. The symbolic executor reasons about the audited integer fragment,
+  not arbitrary Python data structures.
+- Selected-profile determination intersects the selected engines' finite domains and reports joint
+  success; it is not a global explanation, all-vector enumeration, or shared-premise acquisition.
+- The numerical engines need declared finite domains or an audited symbolic fragment. General
+  symbolic reasoning about float and collection arithmetic remains future work.
+- Expected cost requires an explicit prior and cost model; there is no default probability model.
 
 ## Open questions
 
-- How should a partial-premise input represent unknown versus neutral versus inapplicable?
-- Can sufficiency be computed for the numerical engines without enumerating their lists?
-- Which additional assessment has the highest expected information gain, and at what cost?
-- How should the engine explain *why* a premise is required, not only that it is?
+Several representational questions now have implemented answers: `AssessedCase` distinguishes
+unknown, exact, constrained, and inapplicable premises; finite analysis works for the numerical
+engines over declared domains; relevance and reason families provide a computational account of
+why a premise matters; and minimax/expected-cost acquisition report a next-question analysis under
+explicit limits. The remaining questions are interpretive and broader:
+
+- When should a research preset be treated as evidence about a rule rather than a convenient slice?
+- Which additional assessment has the highest expected information gain in a real deployment, and
+  at what cost?
+- How should the engine explain philosophical necessity, as opposed to implemented-rule
+  sufficiency?
 - Does philosophical sufficiency admit a computable notion at all, or only expert judgment?

@@ -12,6 +12,7 @@ en-US:
   getting_started: Get started
   write_a_case: Write a case
   cli: CLI
+  analyze: Analyze
   reference: Reference
   roadmap: Roadmap
   research: Research
@@ -44,6 +45,7 @@ zh-CN:
   getting_started: 开始使用
   write_a_case: 编写案例
   cli: 命令行
+  analyze: 分析
   reference: 参考
   roadmap: 路线图
   research: 研究
@@ -76,6 +78,7 @@ es-419:
   getting_started: Empezar
   write_a_case: Escribe un caso
   cli: Línea de comandos
+  analyze: Analizar
   reference: Referencia
   roadmap: Hoja de ruta
   research: Investigación

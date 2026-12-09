@@ -86,6 +86,23 @@ python3 -m morals schema
 
 `morals new` writes a valid, editable starting point: the model defaults, or a copy of a bundled public case. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and whether their good/bad/neutral classification changed too. `morals sweep` varies one scalar premise across a tested domain and reports where verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts. All three accept `--engine`; without it their eight-engine output is unchanged. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the JSON output, the input schema, and the exit codes.
 
+The 0.7 development line adds the separate sufficiency report. From a checkout of `main`:
+
+```sh
+python3 -m morals analyze partial.json --engine kantian --reason
+python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
+```
+
+The Python API is `analyze_sufficiency`; the JSON document is the versioned `sufficiency` family.
+It reports finite scans, relevance, established and hypothetical reasons, acquisition, symbolic
+proofs, profile determination, and budget exhaustion without producing a consensus or aggregate
+verdict. Unsupported, incomplete, unknown, and failed results are not verdicts. Objective Morality
+0.6.0 remains the latest published release while the 0.7 release preparation is completed
+separately. Until the tag exists, the unreleased material is published under `/dev/`: see the
+[analysis guide](https://om.everydayapps.com/dev/guides/analyze/) and
+[analysis semantics](https://om.everydayapps.com/dev/research/analysis-semantics/). Reviewers can
+use the [0.7 acceptance checklist](https://om.everydayapps.com/dev/design/0.7-acceptance/).
+
 ## Make an ethics case
 
 You promised to cover a friend's library shift. A classmate asks for help studying, and you leave to help without arranging cover. Your beneficence and your fidelity pull in different directions. Save the complete program below as `study_case.py` beside `README.md`, then run it.

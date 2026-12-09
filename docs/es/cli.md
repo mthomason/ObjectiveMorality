@@ -27,8 +27,9 @@ Los comandos son:
 | Comando | Qué hace |
 | --- | --- |
 | `morals demo` | Ejecuta los nueve casos de demostración originales (texto). |
-| `morals run INPUT` | Evalúa un caso. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
-| `morals validate INPUT` | Valida las entradas sin evaluarlas. |
+| `morals run INPUT` | Evalúa un caso completo o un documento de evaluación. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
+| `morals analyze INPUT` | Informa la determinación finita, la relevancia, las razones, la adquisición, las pruebas simbólicas, la determinación del perfil y el uso del presupuesto. |
+| `morals validate INPUT` | Valida un caso completo o una evaluación e informa la preparación. |
 | `morals new [--case NAME]` | Escribe una plantilla de caso válida y editable, o exporta un caso público incluido. |
 | `morals compare INPUT INPUT` | Compara las premisas y los veredictos seleccionados de dos casos. |
 | `morals sweep INPUT` | Varía una premisa escalar en un rango o un conjunto de valores. |
@@ -59,6 +60,42 @@ morals demo
 ```
 
 El caso `suicide` forma parte de la demostración y de las pruebas de regresión, pero nunca aparece en `morals cases` y no se puede cargar con `--case`.
+
+## Analizar la suficiencia
+
+`morals analyze` informa qué determina un caso parcial sobre un dominio finito explícito o el fragmento
+simbólico auditado. Mantiene separados el escaneo finito, la relevancia, las razones establecidas, las
+completaciones hipotéticas, la adquisición, las pruebas simbólicas, la determinación del perfil y el
+agotamiento del presupuesto. No es un noveno veredicto ni una respuesta moral agregada.
+
+```sh
+morals analyze partial.json --engine kantian --reason
+morals analyze partial.json --engine rawlsian --preset research --reason
+morals analyze partial.json --engine rawlsian --domain domain.json
+morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
+morals analyze partial.json --engine rawlsian --require-determined -f json
+morals analyze partial.json --engine kantian --budget evaluations=0
+```
+
+`INPUT` es un caso completo o un documento de evaluación, un archivo JSON, o `-` para la entrada
+estándar. `--domain FILE` aporta una declaración finita explícita; `--preset research` selecciona
+explícitamente los cortes de investigación etiquetados. Son mutuamente excluyentes. `--prior` y
+`--costs` deben darse juntos y solo con exactamente un motor seleccionado; el costo esperado no tiene
+modelo predeterminado. `--reason` calcula las familias de razones; `--foil VERDICT` añade cubos que
+excluyen el contraste, implica razones y requiere un solo motor. `--budget NAME=VALUE` sobrescribe una
+reserva de recursos para la llamada.
+
+Un resultado no admitido, condicional, incompleto, desconocido o de contraejemplo es un análisis válido
+y sale con 0. Una parada suave del presupuesto escribe un informe parcial honesto y sale con 0; una
+parada dura escribe el informe parcial conservado y sale con 1. `--require-determined` sale con 1 a
+menos que cada motor seleccionado esté determinado incondicionalmente por un escaneo finito o una
+prueba simbólica completa que califique; una evaluación exacta fuera del dominio declarado o una
+intersección vacía entre evaluación y declaración no califican. El documento se escribe igualmente. El formato JSON es el
+documento de suficiencia versionado (`"document": "sufficiency"`, `"schema_version": "1"`). El texto y
+Markdown presentan la misma evidencia con secciones separadas y advertencias de alcance.
+
+El recorrido completo está en [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}) y el
+vocabulario en [Semántica del análisis]({{ '/research/analysis-semantics/' | relative_url }}) (inglés).
 
 ## Escribe un caso
 
@@ -171,7 +208,7 @@ cat case.json | morals run -
 morals run --case trolley_switch --format json --output result.json
 ```
 
-La salida va a la salida estándar por defecto. `-o/--output FILE` escribe en un archivo y se niega a sobrescribir la propia entrada del comando. Los formatos son `text` (el predeterminado), `json` y `markdown` para `run`, `replay`, `engines` y `cases`; `validate` admite `text` y `json`. El informe Markdown de `run` incluye las premisas efectivas, la versión y la revisión del código fuente del motor, la tabla de veredictos y cualquier nota de consistencia, así que se puede reproducir por sí solo.
+La salida va a la salida estándar por defecto. `-o/--output FILE` escribe en un archivo y se niega a sobrescribir la propia entrada del comando. Los formatos son `text` (el predeterminado), `json` y `markdown` para `run`, `analyze`, `replay`, `engines` y `cases`; `validate` admite `text` y `json`. El informe Markdown de `run` incluye las premisas efectivas, la versión y la revisión del código fuente del motor, la tabla de veredictos y cualquier nota de consistencia, así que se puede reproducir por sí solo. `analyze -f json` es el documento de suficiencia versionado completo; el texto y Markdown son vistas deterministas de la misma evidencia.
 
 `--case NAME` solo acepta el nombre de un caso público incluido. Nunca abre una ruta del sistema de archivos; `load_bundled_case` rechaza rutas y recorridos con `ValueError`.
 
@@ -276,13 +313,14 @@ Espera:
 
 | Código | Significado |
 | --- | --- |
-| 0 | Éxito, incluido cualquier veredicto moral, un barrido completado o un lote evaluado por completo |
-| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, caso inválido, discrepancia en la reproducción, fallo al escribir, negativa a sobrescribir sin `--force`, colisión entrada/salida, un barrido que no se puede construir, o un lote con al menos un caso fallido |
-| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida |
+| 0 | Éxito, incluido cualquier veredicto moral y cualquier decisión indeterminada; también un análisis válido con evidencia no admitida, condicional, incompleta, desconocida o de contraejemplo, y una parada suave del presupuesto de análisis |
+| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, un caso, una evaluación o un documento de dominio, prior o costos inválido, familia o versión de documento no admitida, selección de motor desconocida, discrepancia en la reproducción, fallo al escribir, negativa a sobrescribir sin `--force`, colisión entrada/salida, un lote con al menos un caso fallido o indeterminado, una parada dura del presupuesto de análisis, o un `analyze --require-determined` incumplido |
+| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un token de `--engine` vacío, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida, entradas de análisis en conflicto, `--domain` con `--preset`, desajuste de prior/costo o uso con varios motores, contraste con varios motores, o una anulación de `--budget` inválida |
 
 ## Páginas relacionadas
 
 - [Referencia del proyecto]({{ '/es/reference/' | relative_url }}#cli) — cada comando, opción y contrato.
+- [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}) — informes de suficiencia, dominios explícitos, modelos de adquisición, pruebas simbólicas y agotamiento de recursos.
 - [Escribe tu primer caso ético]({{ '/es/write-a-case/' | relative_url }}) — construye un caso en Python.
 - [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}) — la ruta de solo JSON.
 - [Integrar el motor]({{ '/es/guides/ai-guardrail/' | relative_url }}) — registros de auditoría y reproducción.

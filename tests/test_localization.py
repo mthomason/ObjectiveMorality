@@ -16,6 +16,7 @@ PAGE_PAIRS: tuple[tuple[str, str, str, str], ...] = (
 	("reference.md", "/reference/", "reference.md", "/%s/reference/"),
 	("write-a-case.md", "/write-a-case/", "write-a-case.md", "/%s/write-a-case/"),
 	("cli.md", "/guides/cli/", "cli.md", "/%s/guides/cli/"),
+	("analyze.md", "/guides/analyze/", "analyze.md", "/%s/guides/analyze/"),
 	("roadmap.md", "/roadmap/", "roadmap.md", "/%s/roadmap/"),
 	("contributing.md", "/contributing/", "contributing.md", "/%s/contributing/"),
 	("license.md", "/license/", "license.md", "/%s/license/"),
@@ -153,6 +154,7 @@ def test_ui_data_covers_every_locale_and_key() -> None:
 		"cases:",
 		"write_a_case:",
 		"cli:",
+		"analyze:",
 		"reference:",
 		"roadmap:",
 		"language:",
@@ -191,6 +193,7 @@ def test_header_and_footer_use_localized_strings() -> None:
 	assert "Español" in header
 	assert "ui.language" in header
 	assert "ui.footer_authorship" in footer
+	assert "ui.analyze" in footer
 	assert "ui.contribute" in footer
 
 

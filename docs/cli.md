@@ -26,6 +26,7 @@ The commands are:
 | --- | --- |
 | `morals demo` | Run the original nine demonstration cases (text). |
 | `morals run INPUT` | Evaluate one complete case or assessment document. `INPUT` is a JSON file, `-` for standard input, or `--case NAME`. |
+| `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic proofs, profile determination, and budget use. |
 | `morals validate INPUT` | Validate a complete case or assessment and report readiness. |
 | `morals new [--case NAME]` | Write a valid, editable case template, or export a bundled public case. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and verdicts. |
@@ -89,7 +90,9 @@ An assessment document is the partial form. It declares its family explicitly:
 
 A premise entry is exact (`{"value": ...}`), constrained (`{"constraint": ...}`), or inapplicable (`{"inapplicable": "reason"}`). Absence means unknown. An exact zero is a value, not an unknown; it does not by itself imply a neutral verdict. Each entry may carry `"source": "supplied"` or `"source": "converted"`.
 
-An engine whose required premises are not all exact is **undetermined** for that run. Undetermined is a valid outcome, not an error or a neutral verdict: `run` exits 0, the document has no `value` or `core` for that engine, and the readiness block lists the missing, constrained, or inapplicable premises. The evaluator does not claim the supplied premises are logically insufficient; sufficiency is later research.
+An engine whose required premises are not all exact is **undetermined** for that run. Undetermined is a valid outcome, not an error or a neutral verdict: `run` exits 0, the document has no `value` or `core` for that engine, and the readiness block lists the missing, constrained, or inapplicable premises. The evaluator does not
+claim the supplied premises are logically insufficient; the separate `morals analyze` report
+examines finite and symbolic sufficiency when you need that question.
 
 A caller that needs a strict gate can add `--require-determined`. The result document is still written, but the command exits 1 if any selected engine is undetermined. Without the flag, a valid partial evaluation exits 0.
 
@@ -103,6 +106,40 @@ morals validate --case trolley_switch --engine rawlsian
 ```
 
 A structurally valid partial assessment exits 0 even when selected engines are undetermined. Invalid input exits 1.
+
+## Analyze sufficiency
+
+`morals analyze` reports what a partial case determines over an explicit finite domain or the
+audited symbolic fragment. It keeps finite scans, relevance, established reasons, hypothetical
+completions, acquisition, symbolic proofs, profile determination, and budget exhaustion separate.
+It is not a ninth verdict or an aggregate moral answer.
+
+```sh
+morals analyze partial.json --engine kantian --reason
+morals analyze partial.json --engine rawlsian --preset research --reason
+morals analyze partial.json --engine rawlsian --domain domain.json
+morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
+morals analyze partial.json --engine rawlsian --require-determined -f json
+morals analyze partial.json --engine kantian --budget evaluations=0
+```
+
+`--domain FILE` supplies an explicit finite declaration; `--preset research` explicitly selects the
+labelled research slices. They are mutually exclusive. `--prior` and `--costs` are both required
+together and only with exactly one selected engine; expected cost has no default model.
+`--reason` computes the reason families; `--foil VERDICT` adds foil-excluding cubes, implies
+reasons, and requires one engine. `--budget NAME=VALUE` overrides a resource pool for the call.
+
+An unsupported, conditional, incomplete, unknown, or counterexample result is a valid analysis and
+exits 0. A soft budget stop writes an honest partial report and exits 0; a hard stop writes the
+preserved partial report and exits 1. `--require-determined` exits 1 unless every selected engine
+is unconditionally determined by a finite scan or a qualifying complete symbolic proof; a proof does
+not qualify when an exact assessment is outside the declared finite domain or the assessment and
+declaration intersect emptily. The document is still written. The JSON format is the versioned sufficiency document
+(`"document": "sufficiency"`, `"schema_version": "1"`). Text and Markdown render the same evidence
+with separate sections and scope caveats.
+
+The full walkthrough is [Analyze a case]({{ '/guides/analyze/' | relative_url }}). The vocabulary is
+in [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}).
 
 ## Discover requirements
 
@@ -244,7 +281,7 @@ morals run --case trolley_switch --format json --output result.json
 
 Output defaults to standard output. `-o/--output FILE` writes to a file and refuses to overwrite the command's own input or a packaged case. Otherwise `run`, `compare`, `sweep`, and `batch` truncate and replace an existing output file without a prompt or backup, and write directly rather than via an atomic rename. `new` is deliberately different: it creates exclusively and refuses an existing file unless `--force` is given. Choose a distinct output path when you need to keep an earlier report.
 
-Formats are `text` (the default), `json`, and `markdown` for `run`, `replay`, `engines`, and `cases`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, any consistency notes, and a rule-scope caveat, so the report is reproducible on its own. Profile-result Markdown ends with a newline, like the other report formats.
+Formats are `text` (the default), `json`, and `markdown` for `run`, `analyze`, `replay`, `engines`, and `cases`; `validate` supports `text` and `json`. A Markdown `run` report includes the effective premises, the engine version and source revision, the verdict table, any consistency notes, and a rule-scope caveat, so the report is reproducible on its own. Profile-result Markdown ends with a newline, like the other report formats. `analyze -f json` is the full versioned sufficiency document; text and Markdown are deterministic views of that evidence.
 
 `--case NAME` accepts a bundled public case name only. It never opens a filesystem path; `load_bundled_case` rejects paths and traversal with `ValueError`.
 
@@ -354,13 +391,15 @@ Expect:
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Valid evaluation, including any moral verdict and any undetermined decision |
-| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case or assessment, unsupported document family or version, unknown engine selection, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, or a `batch` with at least one failed or undetermined case |
-| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an empty `--engine` token, an invalid sweep domain, an evaluation cap exceeded, unknown flag |
+| 0 | Valid evaluation, including any moral verdict and any undetermined decision; also a valid analysis with unsupported, conditional, incomplete, unknown, or counterexample evidence, and a soft analysis budget stop |
+| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, assessment, domain, prior, or cost document, unsupported document family or version, unknown engine selection, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, a `batch` with at least one failed or undetermined case, a hard analysis budget stop, or an unmet `analyze --require-determined` |
+| 2 | Usage error: missing or conflicting input, mixed comparison inputs, an empty `--engine` token, an invalid sweep domain, an evaluation cap exceeded, unknown flag, conflicting analysis inputs, `--domain` with `--preset`, prior/cost mismatch or multi-engine use, multi-engine foil, or an invalid `--budget` override |
 
 ## Related pages
 
 - [Project reference]({{ '/reference/' | relative_url }}#cli) — every command, option, and contract.
+- [Analyze a case]({{ '/guides/analyze/' | relative_url }}) — sufficiency reports, explicit
+  domains, acquisition models, symbolic proofs, and resource exhaustion.
 - [Write your first ethics case]({{ '/write-a-case/' | relative_url }}) — build a case in Python.
 - [Add a case]({{ '/guides/add-a-case/' | relative_url }}) — the JSON-only path.
 - [Integrate the engine]({{ '/guides/ai-guardrail/' | relative_url }}) — audit records and replay.

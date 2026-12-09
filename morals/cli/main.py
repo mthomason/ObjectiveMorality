@@ -22,7 +22,7 @@ from contextlib import redirect_stdout
 from dataclasses import replace
 from io import StringIO
 from pathlib import Path
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from .._version import __version__
 from ..adapters.assessment import (
@@ -34,7 +34,17 @@ from ..adapters.assessment import (
 )
 from ..adapters.batch import BatchItem, build_batch_document
 from ..adapters.comparison import build_comparison_document
+from ..adapters.declared_domains import FiniteDomainSource
 from ..adapters.schema import build_case_schema, build_case_template, validate_case
+from ..adapters.sufficiency import TerminationKind, analyze_sufficiency
+from ..adapters.sufficiency_document import build_sufficiency_document
+from ..adapters.sufficiency_inputs import (
+	build_cost_model,
+	build_explicit_domain_declarations,
+	build_prior,
+	build_research_preset_declarations,
+	parse_budget_overrides,
+)
 from ..adapters.sweep import (
 	SWEEP_MAX_EVALUATIONS,
 	build_sweep_document,
@@ -46,6 +56,7 @@ from ..application.guardrail import replay_audit_file
 from ..data.cases import load_bundled_case
 from ..data.catalog import BUNDLED_CASES, PUBLIC_CASES
 from ..philosophy.assessment import AssessedCase
+from ..philosophy.contracts import EngineContract
 from ..philosophy.engine import DecisionStatus
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import EngineSelectionError
@@ -163,6 +174,75 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 	_add_format_option(run_parser, reporting.FORMATS)
 	_add_output_option(run_parser)
+
+	analyze_parser = subparsers.add_parser(
+		"analyze",
+		help="Run a finite sufficiency analysis with optional reasons, foil, and model.",
+		description=(
+			"Analyse a complete case or an assessment document over declared finite "
+			"premise domains. Without --domain or --preset, no finite slice is "
+			"invented: engines whose premises have no finite contract domain are "
+			"reported UNSUPPORTED. --reason computes sufficient reasons, --foil "
+			"excludes one verdict and implies reasons, and --prior with --costs adds "
+			"expected-cost evidence. An unsupported, inconsistent, conditional, or "
+			"counterexample result is documented and exits 0 unless --require-determined "
+			"is unmet or the shared budget terminates hard."
+		),
+	)
+	_add_input_options(analyze_parser)
+	analyze_parser.add_argument("--label", help="Name recorded as the action in the analysis.")
+	_add_engine_option(analyze_parser)
+	analyze_parser.add_argument(
+		"--reason",
+		action="store_true",
+		help="Compute sufficient reason sets for a sole witnessed verdict.",
+	)
+	analyze_parser.add_argument(
+		"--foil",
+		metavar="VERDICT",
+		help="Exclude one verdict and report foil reasons (requires one selected engine; implies --reason).",
+	)
+	domain_group = analyze_parser.add_mutually_exclusive_group()
+	domain_group.add_argument(
+		"--domain",
+		metavar="FILE",
+		help="Explicit finite-domain declaration JSON file.",
+	)
+	domain_group.add_argument(
+		"--preset",
+		choices=("research",),
+		help="Use the labelled experimental research presets (never implicit).",
+	)
+	analyze_parser.add_argument(
+		"--prior",
+		metavar="FILE",
+		help="Explicit prior document for expected cost (requires --costs and one engine).",
+	)
+	analyze_parser.add_argument(
+		"--costs",
+		metavar="FILE",
+		help="Explicit query-cost document for expected cost (requires --prior and one engine).",
+	)
+	analyze_parser.add_argument(
+		"--budget",
+		action="append",
+		default=[],
+		metavar="NAME=VALUE",
+		help=(
+			"Override one resource cap; repeatable. Pools: completions, evaluations, "
+			"validations, states, scans, candidates, reasons, forks, profile_evaluations."
+		),
+	)
+	analyze_parser.add_argument(
+		"--require-determined",
+		action="store_true",
+		help=(
+			"Exit 1 unless every selected engine is unconditionally determined. The "
+			"document is still written."
+		),
+	)
+	_add_format_option(analyze_parser, reporting.FORMATS)
+	_add_output_option(analyze_parser)
 
 	validate_parser = subparsers.add_parser(
 		"validate",
@@ -504,6 +584,61 @@ def _source_name(input_path: Optional[Path]) -> str:
 	return "standard input" if input_path is None else str(input_path)
 
 
+def _read_side_document(source: str, option: str) -> tuple[Any, Path]:
+	"""Read one analysis input document and return its parsed data and path."""
+	if source == "-":
+		raise UsageError(f"{option} takes a JSON file path, not standard input.")
+	input_path = Path(source)
+	if not input_path.is_file():
+		raise CommandError(f"{option} file not found: {input_path}")
+	try:
+		text = input_path.read_text(encoding="utf-8")
+	except UnicodeDecodeError as error:
+		raise CommandError(f"{input_path} is not valid UTF-8: {error}") from error
+	except OSError as error:
+		raise CommandError(f"Could not read {input_path}: {error}") from error
+	return _parse_json(text, str(input_path)), input_path
+
+
+def _selected_engine_ids(tokens: Sequence[str], runner: MoralEngineRunner) -> list[str]:
+	"""Resolve selected engine identities while preserving the caller's order.
+
+	``MoralEngineRunner`` keeps its selection in registry order, but the analysis
+	document preserves the order the caller gave. Default selection stays in
+	canonical registry order because the caller gave no tokens.
+	"""
+	if not tokens:
+		return list(runner.selected_engine_ids)
+	identity_to_engine_id: dict[str, str] = {}
+	for registration in runner.registrations:
+		contract = registration.contract
+		identity_to_engine_id[contract.engine_id] = contract.engine_id
+		identity_to_engine_id[contract.display_name] = contract.engine_id
+	selected: list[str] = []
+	for token in tokens:
+		engine_id = identity_to_engine_id.get(token)
+		if engine_id is None:
+			available = ", ".join(
+				registration.contract.engine_id for registration in runner.registrations
+			)
+			raise CommandError(f"Unknown engine {token!r}; available IDs: {available}")
+		if engine_id in selected:
+			raise CommandError(f"Engine {engine_id!r} is selected more than once.")
+		selected.append(engine_id)
+	return selected
+
+
+def _contracts_for_selected(
+	runner: MoralEngineRunner, engine_ids: Sequence[str]
+) -> dict[str, EngineContract]:
+	"""Return each selected engine's contract in selected order."""
+	by_id = {
+		registration.contract.engine_id: registration.contract
+		for registration in runner.registrations
+	}
+	return {engine_id: by_id[engine_id] for engine_id in engine_ids}
+
+
 def _result_exit_code(args: argparse.Namespace, result: Any) -> int:
 	"""Return 1 only when strict determination was requested and is unmet."""
 	if not args.require_determined:
@@ -570,6 +705,113 @@ def _command_run(args: argparse.Namespace) -> int:
 	text = reporting.render_profile_result(result, args.format)
 	_write_output(text, args.output, (input_path,))
 	return _result_exit_code(args, result)
+
+
+def _load_analyzed_case(
+	args: argparse.Namespace,
+	family: str,
+	label: str,
+	data: Any,
+	runner: MoralEngineRunner,
+) -> tuple[str, AssessedCase]:
+	"""Resolve the analysis action label and assessed case from either family."""
+	if family == "complete":
+		errors = validate_case(data)
+		if errors:
+			raise CommandError("The case is not valid.", errors)
+		context = MoralContext.from_dict(data)
+		action = args.label or label
+		return action, AssessedCase.from_context(context, label=action)
+	try:
+		case = load_assessment_document(data, runner.profile)
+	except (KeyError, TypeError, ValueError) as error:
+		raise CommandError("The assessment document is not valid.", [str(error)]) from error
+	action = args.label or case.label or label
+	if case.label != action:
+		case = replace(case, label=action)
+	return action, case
+
+
+def _command_analyze(args: argparse.Namespace) -> int:
+	default_label, data, input_path = _read_case_document(args, None)
+	tokens = _engine_tokens(args.engine)
+	runner = _runner_for(tokens)
+	engine_ids = _selected_engine_ids(tokens, runner)
+	family = _document_family(data, _source_name(input_path))
+
+	if (args.prior is None) != (args.costs is None):
+		raise UsageError("--prior and --costs must be given together.")
+	if (args.prior is not None or args.costs is not None) and len(engine_ids) != 1:
+		raise UsageError("--prior and --costs require exactly one selected engine.")
+	if args.foil is not None and len(engine_ids) != 1:
+		raise UsageError("--foil requires exactly one selected engine.")
+	try:
+		budget = parse_budget_overrides(args.budget)
+	except (TypeError, ValueError) as error:
+		raise UsageError(str(error)) from error
+
+	contracts = _contracts_for_selected(runner, engine_ids)
+	declarations: Optional[Mapping[str, FiniteDomainSource]] = None
+	domain_path: Optional[Path] = None
+	prior_path: Optional[Path] = None
+	costs_path: Optional[Path] = None
+	if args.domain is not None:
+		domain_document, domain_path = _read_side_document(args.domain, "--domain")
+		try:
+			declarations = build_explicit_domain_declarations(domain_document, contracts)
+		except (TypeError, ValueError) as error:
+			raise CommandError("The domain declaration is not valid.", [str(error)]) from error
+	elif args.preset is not None:
+		try:
+			declarations = build_research_preset_declarations(engine_ids)
+		except (TypeError, ValueError) as error:
+			raise CommandError("The research preset is not available.", [str(error)]) from error
+
+	prior = None
+	cost_model = None
+	if args.prior is not None and args.costs is not None:
+		prior_document, prior_path = _read_side_document(args.prior, "--prior")
+		cost_document, costs_path = _read_side_document(args.costs, "--costs")
+		contract = contracts[engine_ids[0]]
+		try:
+			prior = build_prior(prior_document, contract)
+		except (TypeError, ValueError) as error:
+			raise CommandError("The prior document is not valid.", [str(error)]) from error
+		try:
+			cost_model = build_cost_model(cost_document, contract)
+		except (TypeError, ValueError) as error:
+			raise CommandError("The cost document is not valid.", [str(error)]) from error
+
+	action, case = _load_analyzed_case(args, family, default_label, data, runner)
+	try:
+		analysis = analyze_sufficiency(
+			action,
+			case,
+			engine_ids=engine_ids,
+			declarations=declarations,
+			include_reasons=bool(args.reason) or args.foil is not None,
+			foil=args.foil,
+			prior=prior,
+			cost_model=cost_model,
+			budget=budget,
+		)
+	except (KeyError, TypeError, ValueError) as error:
+		raise CommandError(f"The sufficiency analysis could not be built: {error}") from error
+	except ArithmeticError as error:
+		raise CommandError(f"The sufficiency analysis could not be evaluated: {error}") from error
+
+	document = build_sufficiency_document(analysis)
+	text = reporting.render_analyze(analysis, document, args.format)
+	_write_output(
+		text,
+		args.output,
+		(input_path, domain_path, prior_path, costs_path),
+	)
+	if analysis.termination_kind is TerminationKind.HARD:
+		return 1
+	if args.require_determined and not analysis.strictly_determined:
+		return 1
+	return 0
 
 
 def _command_validate(args: argparse.Namespace) -> int:
@@ -942,6 +1184,7 @@ def _command_batch(args: argparse.Namespace) -> int:
 COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 	"demo": _command_demo,
 	"run": _command_run,
+	"analyze": _command_analyze,
 	"validate": _command_validate,
 	"schema": _command_schema,
 	"replay": _command_replay,

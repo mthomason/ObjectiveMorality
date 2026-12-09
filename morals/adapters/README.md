@@ -290,7 +290,7 @@ until the manifest is re-audited.
 
 `analysis_revision()` is a SHA-256 digest over a fixed list of computation modules,
 `engine_adapter.py`, `declared_domains.py`, `explanations.py`, `profile.py`,
-`symbolic_manifest.py`, and `analysis_revision.py` itself. It is separate from
+`sufficiency.py`, `symbolic_manifest.py`, and `analysis_revision.py` itself. It is separate from
 `engine_revision()`: the latter pins the philosophy rule source, the manifest pins
 the engine revision and fragment, and the analysis revision pins the proof
 algorithms/bridge/manifest source. A proof records both. The list excludes every
@@ -299,7 +299,47 @@ it changes `engine_revision()` and invalidates the manifest pin. The file list i
 covered by a test that derives the expected set from `computation/*.py` plus the
 explicit adapter modules. The digest identifies contents under a trusted installation;
 it is not a signature or authentication. M6 does not change the versioned result
-documents; M8 owns their analysis metadata.
+documents; M8 owns their analysis metadata. The document and input-decoding modules are
+deliberately outside the digest: output identity is the document schema version, and
+input decoding is a thin validated boundary.
+
+## `sufficiency.py` (M8)
+
+`analyze_sufficiency(action, case, engine_ids=..., ...)` is the public orchestration path. It
+builds one cumulative `BudgetLedger` unless the caller supplies a ledger, preserves the caller's
+selected order, and returns frozen `SufficiencyAnalysis` and `EngineSufficiency` records. The
+records expose a read-only projection (`EngineFiniteAnalysis`), scans, relevance, reasons, foil,
+permissive sets, minimax and explicit-model acquisition, symbolic proofs, selected-profile
+determination, and cumulative budget snapshots. The public graph retains no mutable analysis
+ledger, classifier, or `run_scan` method.
+
+Orchestration checks the originating ledger termination after every section. A soft or hard stop
+preserves evidence already returned and performs no later expensive work. A conservative
+acquisition preflight compares the acquisition state-space bound with the remaining `states` cap
+without charging or terminating the ledger. Explicit prior and cost models are validated once,
+before the minimax preflight, and the immutable snapshot is reused for expected-cost acquisition;
+a malformed built-in or custom model therefore raises instead of being hidden by a skipped
+preflight. `unconditionally_determined()` accepts a finite unconditional scan or a complete
+`PROVEN` symbolic proof with no narrowing claim constraint; a conflicting or narrower proof does
+not satisfy strict determination.
+
+## `sufficiency_document.py` (M8)
+
+`build_sufficiency_document(analysis)` serializes the retained records into the versioned
+`"document": "sufficiency"` / schema `"1"` family. It is deterministic, O(result size), and never
+scans, searches, proves, or charges the ledger. Fractions serialize as exact numerator/denominator
+objects, and rounded views are named separately. The builder validates its input records rather
+than repairing them.
+
+## `sufficiency_inputs.py` (M8)
+
+The CLI's three optional versioned input families are decoded here: finite domain declarations
+(`objective-morality-domain`), priors (`objective-morality-prior`, uniform or factorized), and costs
+(`objective-morality-costs`, unit or per-leaf). Values are converted through the selected engine's
+real premise definitions. Unknown fields, unknown leaves, empty declarations, floats or booleans
+where exact weights are required, and malformed budget overrides are input errors. Correlated prior
+documents are recognized and rejected with a deferral message; the internal computation class is
+not part of the 0.7 public root API.
 
 ## `profile.py` (M7)
 

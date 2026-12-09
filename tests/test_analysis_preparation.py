@@ -15,13 +15,19 @@ from morals.adapters.declared_domains import FiniteDomainDeclaration, research_p
 from morals.adapters.engine_adapter import EngineAnalysisStatus, build_engine_analysis
 from morals.adapters.explanations import BackgroundStatus, resolve_background_domain
 from morals.adapters.profile import build_builtin_profile_analysis
-from morals.adapters.sufficiency import TerminationKind, analyze_sufficiency
+from morals.adapters.sufficiency import (
+	AcquisitionSectionStatus,
+	TerminationKind,
+	analyze_sufficiency,
+)
 from morals.computation import (
 	BudgetLedger,
 	BudgetUsage,
 	Constraint,
 	DomainStrategy,
 	ResourceBudget,
+	UniformPrior,
+	UnitCostModel,
 	acquisition_state_bound,
 	minimax_acquisition,
 )
@@ -215,6 +221,34 @@ class _CustomCostModel:
 		return Fraction(1)
 
 
+class _CountingPrior:
+	def __init__(self) -> None:
+		self.calls = 0
+
+	def weight(self, assignment: Mapping[str, object]) -> Fraction:
+		self.calls += 1
+		return Fraction(1)
+
+
+class _CountingCostModel:
+	def __init__(self) -> None:
+		self.calls = 0
+
+	def cost(self, leaf: str) -> Fraction:
+		self.calls += 1
+		return Fraction(1)
+
+
+class _NegativePrior:
+	def weight(self, assignment: Mapping[str, object]) -> Fraction:
+		return Fraction(-1)
+
+
+class _NegativeCostModel:
+	def cost(self, leaf: str) -> Fraction:
+		return Fraction(-1)
+
+
 def test_soft_validation_exhaustion_during_background_is_a_termination() -> None:
 	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
 	declaration = FiniteDomainDeclaration(
@@ -255,6 +289,71 @@ def test_custom_model_preflight_is_skipped_without_state_charge() -> None:
 	assert record.expected_cost_preflight.required_states == 9
 	assert record.expected_cost_preflight.remaining_states == 5
 	assert result.budget_usage.states == 0
+
+
+def test_custom_model_snapshot_is_reused_once() -> None:
+	prior = _CountingPrior()
+	cost_model = _CountingCostModel()
+	result = analyze_sufficiency(
+		"action",
+		_case("kantian", {}),
+		engine_ids=("kantian",),
+		prior=prior,
+		cost_model=cost_model,
+	)
+	assert result.terminated is False
+	record = result.engines[0]
+	assert record.expected_cost is not None
+	assert prior.calls == 4
+	assert cost_model.calls == 2
+	assert record.expected_cost.prior_callback_queries == 4
+	assert record.expected_cost.cost_queries == 2
+
+
+def test_model_validation_exhaustion_preserves_an_honest_partial_record() -> None:
+	result = analyze_sufficiency(
+		"action",
+		_case("kantian", {}),
+		engine_ids=("kantian",),
+		prior=UniformPrior(),
+		cost_model=UnitCostModel(),
+		budget=ResourceBudget(max_validations=20),
+	)
+	assert result.terminated is True
+	assert result.termination_kind is TerminationKind.SOFT
+	assert result.termination_reason == "validations"
+	record = result.engines[0]
+	assert record.acquisition_status is AcquisitionSectionStatus.UNAVAILABLE
+	assert record.expected_cost is None
+	assert record.expected_cost_model is not None
+	assert record.acquisition_note is not None
+	assert "shared budget termination" in record.acquisition_note
+	assert record.expected_cost_note is not None
+	assert "shared budget termination" in record.expected_cost_note
+
+
+def test_malformed_custom_prior_is_not_hidden_by_a_skipped_preflight() -> None:
+	with pytest.raises(ValueError):
+		analyze_sufficiency(
+			"action",
+			_case("kantian", {}),
+			engine_ids=("kantian",),
+			prior=_NegativePrior(),
+			cost_model=_CustomCostModel(),
+			budget=ResourceBudget(max_states=1),
+		)
+
+
+def test_malformed_custom_cost_model_is_not_hidden_by_a_skipped_preflight() -> None:
+	with pytest.raises(ValueError):
+		analyze_sufficiency(
+			"action",
+			_case("kantian", {}),
+			engine_ids=("kantian",),
+			prior=_CustomPrior(),
+			cost_model=_NegativeCostModel(),
+			budget=ResourceBudget(max_states=1),
+		)
 
 
 def test_permissive_leaf_unbound_by_one_engine_is_noted() -> None:

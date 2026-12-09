@@ -1459,7 +1459,7 @@ def compatible_completions(
 			target=target,
 			mode=mode,
 			reasons=[],
-			complete=True,
+			complete=mode is ReasonMode.EXHAUSTIVE,
 			unknown_subsets=0,
 			start=start,
 			exhausted=False,

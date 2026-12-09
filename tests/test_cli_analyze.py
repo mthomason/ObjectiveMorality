@@ -1,0 +1,1046 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""End-to-end checks for the ``morals analyze`` command."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Optional
+
+from morals import DEFAULT_ENGINE_REGISTRY
+
+ROOT = Path(__file__).resolve().parents[1]
+
+_SELF_COLLAPSE = "universalized_result.self_collapse"
+_CONTRADICTION = "universalized_result.contradiction_in_will"
+_RAWLSIAN_TRUST = "cooperative_outcome.societal_trust_change"
+
+
+def _run(
+	arguments: list[str],
+	stdin: Optional[str] = None,
+	cwd: Optional[Path] = None,
+) -> subprocess.CompletedProcess[str]:
+	environment = dict(os.environ)
+	environment["PYTHONPATH"] = str(ROOT) + os.pathsep + environment.get("PYTHONPATH", "")
+	return subprocess.run(
+		[sys.executable, "-m", "morals", *arguments],
+		input=stdin,
+		capture_output=True,
+		text=True,
+		cwd=str(cwd) if cwd is not None else None,
+		env=environment,
+		check=False,
+	)
+
+
+def _write(directory: Path, name: str, document: Any) -> Path:
+	path = directory / name
+	path.write_text(json.dumps(document), encoding="utf-8")
+	return path
+
+
+def _assessment(
+	premises: dict[str, Any],
+	label: str = "partial",
+) -> dict[str, Any]:
+	return {
+		"format": "objective-morality-assessment",
+		"version": "1",
+		"label": label,
+		"premises": premises,
+	}
+
+
+def _exact(value: Any) -> dict[str, Any]:
+	return {"value": value}
+
+
+def _domain_document(
+	values: dict[str, Any],
+	note: str = "",
+) -> dict[str, Any]:
+	return {
+		"format": "objective-morality-domain",
+		"version": "1",
+		"values": values,
+		"note": note,
+		"order_sensitive": [],
+	}
+
+
+def _uniform_prior_document() -> dict[str, Any]:
+	return {
+		"format": "objective-morality-prior",
+		"version": "1",
+		"kind": "uniform",
+	}
+
+
+def _unit_cost_document() -> dict[str, Any]:
+	return {
+		"format": "objective-morality-costs",
+		"version": "1",
+		"kind": "unit",
+	}
+
+
+def _partial_kantian(directory: Path) -> Path:
+	return _write(
+		directory,
+		"partial.json",
+		_assessment({_SELF_COLLAPSE: _exact(True)}, label="partial kantian"),
+	)
+
+
+def _finite_kantian_domain(directory: Path) -> Path:
+	return _write(
+		directory,
+		"domain.json",
+		_domain_document(
+			{
+				_SELF_COLLAPSE: [True],
+				_CONTRADICTION: [False, True],
+			},
+			note="kantian slice",
+		),
+	)
+
+
+def test_default_engines_and_json_document_contract() -> None:
+	completed = _run(["analyze", "--case", "trolley_switch", "-f", "json"])
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	assert document["document"] == "sufficiency"
+	assert document["schema_version"] == "1"
+	assert document["action"] == "trolley_switch"
+	expected_ids = [registration.contract.engine_id for registration in DEFAULT_ENGINE_REGISTRY]
+	assert document["selection"]["engine_ids"] == expected_ids
+	assert [engine["id"] for engine in document["engines"]] == expected_ids
+	assert len(document["engines"]) == len(expected_ids)
+	assert all(engine["status"] == "supported" for engine in document["engines"])
+	assert document["profile"]["status"] == "determined"
+	assert document["budget"]["terminated"] is False
+
+
+def test_assessment_label_and_caller_engine_order_are_preserved(tmp_path: Path) -> None:
+	assessment = _write(
+		tmp_path,
+		"partial.json",
+		_assessment({_SELF_COLLAPSE: _exact(True)}, label="assessment label"),
+	)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"rawlsian",
+			"--engine",
+			"kantian",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	assert document["action"] == "assessment label"
+	assert document["case"]["name"] == "assessment label"
+	assert document["selection"]["engine_ids"] == ["rawlsian", "kantian"]
+	assert [engine["id"] for engine in document["engines"]] == ["rawlsian", "kantian"]
+	assert document["engines"][0]["status"] == "unsupported"
+	assert document["engines"][1]["status"] == "supported"
+
+	overridden = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--label",
+			"override label",
+			"-f",
+			"json",
+		]
+	)
+	assert overridden.returncode == 0, overridden.stderr
+	assert json.loads(overridden.stdout)["action"] == "override label"
+
+
+def test_combined_engine_tokens_preserve_caller_order(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian,rawlsian",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	assert document["selection"]["engine_ids"] == ["kantian", "rawlsian"]
+
+
+def test_text_output_has_every_required_section(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	completed = _run(["analyze", str(assessment), "--engine", "kantian", "--reason"])
+	assert completed.returncode == 0, completed.stderr
+	text = completed.stdout
+	required = (
+		"Finite determination",
+		"Declared reads:",
+		"Completions:",
+		"Failures:",
+		"Witnessed verdicts",
+		"Upper bound:",
+		"Claim strength:",
+		"Finite-scope caveat:",
+		"Determined verdict:",
+		"Implemented-rule gloss:",
+		"Relevance",
+		"Reasons",
+		"established_constraint",
+		"compatible_completion",
+		"Foil",
+		"Permissive",
+		"Acquisition and expected cost",
+		"Model: model-free minimax acquisition",
+		"Expected cost:",
+		"Symbolic proof",
+		"Budget",
+		"operation counts",
+		"Profile",
+		"not a consensus",
+	)
+	for phrase in required:
+		assert phrase in text, phrase
+
+
+def test_markdown_output_is_deterministic_and_labelled(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	completed = _run(
+		["analyze", str(assessment), "--engine", "kantian", "--reason", "-f", "markdown"]
+	)
+	assert completed.returncode == 0, completed.stderr
+	markdown = completed.stdout
+	assert markdown.startswith("## Moral sufficiency analysis: partial kantian\n")
+	assert "### Engine: Kantian (`kantian`)" in markdown
+	assert "#### Finite determination" in markdown
+	assert "#### Verdict" in markdown
+	assert "- Implemented-rule gloss:" in markdown
+	assert "#### Reasons" in markdown
+	assert "#### Foil" in markdown
+	assert "#### Permissive" in markdown
+	assert "#### Acquisition and expected cost" in markdown
+	assert "#### Symbolic proof" in markdown
+	assert "### Profile" in markdown
+	assert "### Budget" in markdown
+	second = _run(["analyze", str(assessment), "--engine", "kantian", "--reason", "-f", "markdown"])
+	assert second.returncode == 0
+	assert second.stdout == markdown
+
+
+def test_json_is_the_full_versioned_document(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	completed = _run(["analyze", str(assessment), "--engine", "kantian", "-f", "json"])
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	assert document["document"] == "sufficiency"
+	assert document["schema_version"] == "1"
+	assert document["case"]["assessment"]["format"] == "objective-morality-assessment"
+	assert document["engines"][0]["id"] == "kantian"
+	assert "budget_usage" in document["engines"][0]
+	assert "notes" in document
+
+
+def test_explicit_domain_is_recorded_in_the_document(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	domain = _finite_kantian_domain(tmp_path)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(domain),
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["domain"]["strategy"] == "explicit_finite"
+	assert engine["domain"]["note"] == "kantian slice"
+	assert engine["domain"]["values"] == {
+		_CONTRADICTION: [False, True],
+		_SELF_COLLAPSE: [True],
+	}
+	assert engine["determination"] == "unconditional"
+
+	text = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(domain),
+		]
+	)
+	assert text.returncode == 0, text.stderr
+	assert "Domain strategy: explicit_finite" in text.stdout
+	assert "Declared finite values:" in text.stdout
+
+
+def test_research_preset_is_labelled_experimental(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--preset",
+			"research",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["domain"]["strategy"] == "experimental_preset"
+	assert engine["domain"]["values"] is None
+	assert engine["domain"]["sizes"] == {
+		_SELF_COLLAPSE: 2,
+		_CONTRADICTION: 2,
+	}
+	assert engine["domain"]["note"].startswith("Experimental research preset")
+
+	text = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--preset",
+			"research",
+		]
+	)
+	assert text.returncode == 0, text.stderr
+	assert "Domain strategy: experimental_preset" in text.stdout
+	assert "Experimental research preset" in text.stdout
+
+
+def test_prior_and_costs_add_expected_cost_evidence(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	prior = _write(tmp_path, "prior.json", _uniform_prior_document())
+	costs = _write(tmp_path, "costs.json", _unit_cost_document())
+	arguments = [
+		"analyze",
+		str(assessment),
+		"--engine",
+		"kantian",
+		"--prior",
+		str(prior),
+		"--costs",
+		str(costs),
+	]
+	completed = _run([*arguments, "-f", "json"])
+	assert completed.returncode == 0, completed.stderr
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["expected_cost"] is not None
+	assert engine["expected_cost_model"]["prior_implementation"] == "uniform"
+	assert engine["expected_cost_model"]["cost_implementation"] == "unit"
+	assert "probability_one_under_model" in engine["expected_cost"]
+	assert "unconditional_over_admissible" in engine["expected_cost"]
+
+	text = _run(arguments)
+	assert text.returncode == 0, text.stderr
+	assert "Expected cost model: explicit supplied prior and cost model." in text.stdout
+	assert "Probability one under model:" in text.stdout
+	assert "Probability caveat:" in text.stdout
+
+
+def test_factorized_prior_document_runs_and_correlated_is_deferred(
+	tmp_path: Path,
+) -> None:
+	assessment = _partial_kantian(tmp_path)
+	costs = _write(
+		tmp_path,
+		"per_leaf_costs.json",
+		{
+			"format": "objective-morality-costs",
+			"version": "1",
+			"kind": "per_leaf",
+			"costs": {_SELF_COLLAPSE: 1, _CONTRADICTION: 2},
+		},
+	)
+	factorized = _write(
+		tmp_path,
+		"factorized.json",
+		{
+			"format": "objective-morality-prior",
+			"version": "1",
+			"kind": "factorized",
+			"per_leaf": {
+				_SELF_COLLAPSE: [{"value": True, "weight": 1}],
+				_CONTRADICTION: [
+					{"value": False, "weight": 1},
+					{"value": True, "weight": 1},
+				],
+			},
+		},
+	)
+	factorized_result = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--prior",
+			str(factorized),
+			"--costs",
+			str(costs),
+			"-f",
+			"json",
+		]
+	)
+	assert factorized_result.returncode == 0, factorized_result.stderr
+	factorized_engine = json.loads(factorized_result.stdout)["engines"][0]
+	assert factorized_engine["expected_cost"] is not None
+	assert factorized_engine["expected_cost_model"]["prior_implementation"] == "factorized"
+	assert factorized_engine["expected_cost_model"]["cost_implementation"] == "per_leaf"
+
+	correlated = _write(
+		tmp_path,
+		"correlated.json",
+		{
+			"format": "objective-morality-prior",
+			"version": "1",
+			"kind": "correlated",
+			"leaves": [_SELF_COLLAPSE, _CONTRADICTION],
+			"rows": [
+				{
+					"assignment": {_SELF_COLLAPSE: True, _CONTRADICTION: False},
+					"weight": 1,
+				},
+				{
+					"assignment": {_SELF_COLLAPSE: True, _CONTRADICTION: True},
+					"weight": 1,
+				},
+			],
+		},
+	)
+	correlated_result = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--prior",
+			str(correlated),
+			"--costs",
+			str(costs),
+			"-f",
+			"json",
+		]
+	)
+	assert correlated_result.returncode == 1
+	assert "deferred to 0.8" in correlated_result.stderr
+	assert correlated_result.stdout == ""
+
+
+def test_budget_overrides_soft_hard_and_caps(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	soft = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--budget",
+			"evaluations=0",
+			"-f",
+			"json",
+		]
+	)
+	assert soft.returncode == 0, soft.stderr
+	soft_document = json.loads(soft.stdout)
+	assert soft_document["budget"]["terminated"] is True
+	assert soft_document["budget"]["termination_kind"] == "soft"
+	assert soft_document["budget"]["termination_reason"] == "evaluations"
+	assert len(soft_document["engines"]) == 1
+	soft_scan = soft_document["engines"][0]["scan"]
+	assert soft_scan is not None
+	assert soft_scan["status"] == "exhausted"
+	assert soft_scan["evaluations"] == 0
+
+	hard = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--budget",
+			"completions=0",
+			"-f",
+			"json",
+		]
+	)
+	assert hard.returncode == 1
+	hard_document = json.loads(hard.stdout)
+	assert hard_document["budget"]["terminated"] is True
+	assert hard_document["budget"]["termination_kind"] == "hard"
+	assert hard_document["not_examined_engine_ids"] == ["kantian"]
+
+	capped = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--budget",
+			"states=1000000",
+			"-f",
+			"json",
+		]
+	)
+	assert capped.returncode == 0, capped.stderr
+	assert json.loads(capped.stdout)["budget"]["caps"]["max_states"] == 1000000
+
+
+def test_reason_and_foil_results_are_documented(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	reasons = _run(["analyze", str(assessment), "--engine", "kantian", "--reason", "-f", "json"])
+	assert reasons.returncode == 0, reasons.stderr
+	engine = json.loads(reasons.stdout)["engines"][0]
+	establishments = {reason_set["establishment"] for reason_set in engine["sufficient_reasons"]}
+	assert establishments == {"established_constraint", "compatible_completion"}
+
+	partial_foil = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--foil",
+			"PERMISSIBLE",
+			"-f",
+			"json",
+		]
+	)
+	assert partial_foil.returncode == 0, partial_foil.stderr
+	engine = json.loads(partial_foil.stdout)["engines"][0]
+	assert engine["foil_excluding"] is None
+	assert engine["foil_note"] == (
+		"Foil reasoning requires a complete point case; this assessment is partial."
+	)
+
+	text = _run(["analyze", str(assessment), "--engine", "kantian", "--foil", "PERMISSIBLE"])
+	assert text.returncode == 0, text.stderr
+	assert "Foil: unavailable for this result" in text.stdout
+
+
+def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
+	both_false = _write(
+		tmp_path,
+		"both_false.json",
+		_assessment(
+			{
+				_SELF_COLLAPSE: _exact(False),
+				_CONTRADICTION: _exact(False),
+			},
+			label="both false",
+		),
+	)
+	domain = _write(
+		tmp_path,
+		"only_permissible.json",
+		_domain_document(
+			{_SELF_COLLAPSE: [False], _CONTRADICTION: [False]},
+			note="only permissible",
+		),
+	)
+	unreachable = _run(
+		[
+			"analyze",
+			str(both_false),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(domain),
+			"--foil",
+			"IMPERMISSIBLE",
+			"-f",
+			"json",
+		]
+	)
+	assert unreachable.returncode == 0, unreachable.stderr
+	engine = json.loads(unreachable.stdout)["engines"][0]
+	assert engine["foil_excluding"] is None
+	assert "unreachable" in engine["foil_note"]
+
+	empty = _write(
+		tmp_path,
+		"empty_rawlsian.json",
+		_assessment({}, label="empty rawlsian"),
+	)
+	unsupported = _run(
+		[
+			"analyze",
+			str(empty),
+			"--engine",
+			"rawlsian",
+			"--foil",
+			"UNJUST",
+			"-f",
+			"json",
+		]
+	)
+	assert unsupported.returncode == 0, unsupported.stderr
+	engine = json.loads(unsupported.stdout)["engines"][0]
+	assert engine["status"] == "unsupported"
+	assert engine["foil_excluding"] is None
+	assert engine["foil_note"] is not None
+
+
+def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:
+	finite = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_switch",
+			"--engine",
+			"kantian",
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert finite.returncode == 0, finite.stderr
+
+	symbolic = _write(
+		tmp_path,
+		"symbolic.json",
+		_assessment(
+			{
+				"cooperative_outcome.societal_trust_change": {
+					"constraint": {"kind": "integer_range", "maximum": -1}
+				}
+			},
+			label="symbolic rawlsian",
+		),
+	)
+	symbolic_result = _run(
+		[
+			"analyze",
+			str(symbolic),
+			"--engine",
+			"rawlsian",
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert symbolic_result.returncode == 0, symbolic_result.stderr
+	symbolic_engine = json.loads(symbolic_result.stdout)["engines"][0]
+	assert symbolic_engine["status"] == "unsupported"
+	assert any(proof["status"] == "proven" for proof in symbolic_engine["symbolic"])
+
+	unmet = _run(
+		[
+			"analyze",
+			str(_write(tmp_path, "empty.json", _assessment({}, label="empty kantian"))),
+			"--engine",
+			"kantian",
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert unmet.returncode == 1
+	document = json.loads(unmet.stdout)
+	assert document["document"] == "sufficiency"
+	assert document["engines"][0]["determination"] == "not_determined"
+
+
+def test_require_determined_rejects_a_symbolic_proof_outside_the_declared_domain(
+	tmp_path: Path,
+) -> None:
+	assessment = _write(
+		tmp_path,
+		"exact_rawlsian.json",
+		_assessment({_RAWLSIAN_TRUST: _exact(-1)}, label="exact rawlsian"),
+	)
+	domain = _write(
+		tmp_path,
+		"outside_domain.json",
+		_domain_document({_RAWLSIAN_TRUST: [0, 1, 2]}, note="incompatible exact value"),
+	)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"rawlsian",
+			"--domain",
+			str(domain),
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 1
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["status"] == "unsupported"
+	assert "outside the declared finite domain" in engine["reason"]
+	assert any(proof["status"] == "proven" for proof in engine["symbolic"])
+
+
+def test_require_determined_rejects_a_symbolic_proof_with_an_empty_intersection(
+	tmp_path: Path,
+) -> None:
+	assessment = _write(
+		tmp_path,
+		"constrained_rawlsian.json",
+		_assessment(
+			{_RAWLSIAN_TRUST: {"constraint": {"kind": "integer_range", "maximum": -1}}},
+			label="constrained rawlsian",
+		),
+	)
+	domain = _write(
+		tmp_path,
+		"empty_domain.json",
+		_domain_document({_RAWLSIAN_TRUST: [0, 1, 2]}, note="empty intersection"),
+	)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"rawlsian",
+			"--domain",
+			str(domain),
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 1
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["status"] == "inconsistent"
+	assert "admits no value" in engine["reason"]
+	assert any(proof["status"] == "proven" for proof in engine["symbolic"])
+
+
+def test_require_determined_accepts_a_symbolic_proof_with_a_compatible_declaration(
+	tmp_path: Path,
+) -> None:
+	assessment = _write(
+		tmp_path,
+		"compatible_rawlsian.json",
+		_assessment({_RAWLSIAN_TRUST: _exact(-1)}, label="compatible rawlsian"),
+	)
+	domain = _write(
+		tmp_path,
+		"compatible_domain.json",
+		_domain_document({_RAWLSIAN_TRUST: [-1, 0, 1]}, note="compatible values"),
+	)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"rawlsian",
+			"--domain",
+			str(domain),
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["status"] == "supported"
+
+
+def test_unsupported_analysis_is_documented_in_text(tmp_path: Path) -> None:
+	empty = _write(
+		tmp_path,
+		"empty_rawlsian.json",
+		_assessment({}, label="empty rawlsian"),
+	)
+	completed = _run(["analyze", str(empty), "--engine", "rawlsian"])
+	assert completed.returncode == 0, completed.stderr
+	text = completed.stdout
+	assert "Status: unsupported" in text
+	assert "No finite verdict" in text
+	assert "not a verdict" in text
+	assert "Remedy:" in text
+
+
+def test_usage_errors_exit_two(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	domain = _finite_kantian_domain(tmp_path)
+	prior = _write(tmp_path, "prior.json", _uniform_prior_document())
+	costs = _write(tmp_path, "costs.json", _unit_cost_document())
+
+	both_forms = _run(["analyze", str(assessment), "--case", "trolley_switch"])
+	assert both_forms.returncode == 2
+
+	domain_and_preset = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(domain),
+			"--preset",
+			"research",
+		]
+	)
+	assert domain_and_preset.returncode == 2
+
+	prior_only = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--prior",
+			str(prior),
+		]
+	)
+	assert prior_only.returncode == 2
+
+	model_with_two = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--engine",
+			"rawlsian",
+			"--prior",
+			str(prior),
+			"--costs",
+			str(costs),
+		]
+	)
+	assert model_with_two.returncode == 2
+
+	foil_with_two = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--engine",
+			"rawlsian",
+			"--foil",
+			"PERMISSIBLE",
+		]
+	)
+	assert foil_with_two.returncode == 2
+
+	empty_engine = _run(["analyze", str(assessment), "--engine", ""])
+	assert empty_engine.returncode == 2
+
+	unknown_budget = _run(["analyze", str(assessment), "--engine", "kantian", "--budget", "nope=1"])
+	assert unknown_budget.returncode == 2
+	negative_budget = _run(
+		["analyze", str(assessment), "--engine", "kantian", "--budget", "states=-1"]
+	)
+	assert negative_budget.returncode == 2
+	duplicate_budget = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--budget",
+			"states=1",
+			"--budget",
+			"states=2",
+		]
+	)
+	assert duplicate_budget.returncode == 2
+	unknown_preset = _run(["analyze", str(assessment), "--engine", "kantian", "--preset", "other"])
+	assert unknown_preset.returncode == 2
+
+
+def test_runtime_errors_exit_one(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	unknown_engine = _run(["analyze", str(assessment), "--engine", "not_an_engine"])
+	assert unknown_engine.returncode == 1
+	assert "Unknown engine" in unknown_engine.stderr
+
+	unknown_case = _run(["analyze", "--case", "not_a_case"])
+	assert unknown_case.returncode == 1
+
+	invalid_assessment = _write(
+		tmp_path,
+		"invalid.json",
+		{"format": "objective-morality-assessment", "version": "1", "premises": []},
+	)
+	invalid = _run(["analyze", str(invalid_assessment), "--engine", "kantian"])
+	assert invalid.returncode == 1
+	assert "not valid" in invalid.stderr
+
+	bad_domain = _write(tmp_path, "bad_domain.json", {"format": "wrong"})
+	bad_domain_result = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(bad_domain),
+		]
+	)
+	assert bad_domain_result.returncode == 1
+	assert "domain document" in bad_domain_result.stderr
+
+	bad_prior = _write(tmp_path, "bad_prior.json", {"format": "wrong"})
+	bad_prior_result = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--prior",
+			str(bad_prior),
+			"--costs",
+			str(_write(tmp_path, "unit.json", _unit_cost_document())),
+		]
+	)
+	assert bad_prior_result.returncode == 1
+	assert "prior document" in bad_prior_result.stderr
+
+	bad_costs = _write(tmp_path, "bad_costs.json", {"format": "wrong"})
+	bad_cost_result = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--prior",
+			str(_write(tmp_path, "uniform.json", _uniform_prior_document())),
+			"--costs",
+			str(bad_costs),
+		]
+	)
+	assert bad_cost_result.returncode == 1
+	assert "cost document" in bad_cost_result.stderr
+
+	missing_output = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"-o",
+			str(tmp_path / "missing" / "out.txt"),
+		]
+	)
+	assert missing_output.returncode == 1
+	assert "Could not write" in missing_output.stderr
+
+
+def test_json_errors_use_the_existing_error_document(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	bad_domain = _write(tmp_path, "bad_domain.json", {"format": "wrong"})
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(bad_domain),
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 1
+	error = json.loads(completed.stderr)
+	assert error["error"] == "The domain declaration is not valid."
+	assert error["errors"]
+
+
+def test_output_cannot_overwrite_inputs_or_packaged_cases(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	domain = _finite_kantian_domain(tmp_path)
+	overwrite_input = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(domain),
+			"-o",
+			str(assessment),
+		]
+	)
+	assert overwrite_input.returncode == 1
+	assert "Refusing to overwrite the input file" in overwrite_input.stderr
+
+	overwrite_domain = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--domain",
+			str(domain),
+			"-o",
+			str(domain),
+		]
+	)
+	assert overwrite_domain.returncode == 1
+	assert "Refusing to overwrite the input file" in overwrite_domain.stderr
+
+	overwrite_packaged = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_switch",
+			"--engine",
+			"kantian",
+			"-o",
+			str(ROOT / "morals" / "data" / "cases" / "trolley_switch.json"),
+		]
+	)
+	assert overwrite_packaged.returncode == 1
+	assert "Refusing to overwrite the packaged case" in overwrite_packaged.stderr
+
+
+def test_output_file_receives_the_document(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	output = tmp_path / "analysis.json"
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"-f",
+			"json",
+			"-o",
+			str(output),
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	assert completed.stdout == ""
+	document = json.loads(output.read_text(encoding="utf-8"))
+	assert document["action"] == "partial kantian"

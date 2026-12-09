@@ -18,7 +18,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Typed `MoralContext` and nested dataclasses | Explicit, validated premises instead of loose dictionaries |
 | Eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
-| One-shot CLI | `morals` runs `demo`, `run`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
+| One-shot CLI | `morals` runs `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
 | Case authoring | `morals new` writes a valid, editable template or exports a bundled case, with overwrite protection |
 | Comparative analysis | `morals compare` reports premise differences, side-by-side verdicts, verdict and core-value changes, consistency notes, and reproduction data |
 | Sensitivity analysis | `morals sweep` varies one scalar premise across a range or discrete values and reports verdict transitions, stable runs, and the tested-values-only scope |
@@ -39,31 +39,62 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Engine selection | Stable engine IDs, per-runner instances, selected profiles, scoped consistency checks, and `--engine` on `run`, `validate`, `compare`, `sweep`, and `batch` |
 | Selected research adapters | Version-2 comparison, sweep, and batch documents with contract identities, per-side or sweep consistency scope, selected-engine distributions, and single-engine agreement applicability |
 | Audit profile and replay | Version-2 selected-profile audit records, strict versus semantic replay, implementation-availability checks, and `--allow-semantic-match` |
+| Sufficiency analysis | Typed `analyze_sufficiency` API and `morals analyze` CLI over an explicit finite domain or audited symbolic fragment; separate finite, relevance, reason, acquisition, symbolic, and profile evidence |
+| Versioned sufficiency document | `"document": "sufficiency"`, schema `"1"`, exact rational fields, explicit claim-strength scope, and honest soft/hard termination records |
+| Relevance and explanations | Established constraints versus hypothetical compatible completions; foil and permissive sets; axis-parallel relevance with witness pairs and failure scope |
+| Adaptive acquisition | Model-free minimax plus explicit-prior expected cost, with probability-one-under-model kept distinct from unconditional determination |
+| Symbolic threshold proofs | Audited Rawlsian and Contractualist fragments with replay-verified proofs, counterexamples, and unsupported/incomplete results |
+| Selected-profile determination | Common finite domain, jointly successful vectors, completion status, and explicit no-consensus scope |
+| Shared-ledger benchmarks | Measured end-to-end analysis workloads, cumulative resource defaults, cold-import/document-build measurements, and a correlated-prior release decision |
 | Comprehensive reference | Every class, field, enum, engine rule, JSON field, script, and limitation |
 | Localized documentation | English, Simplified Chinese, and Spanish page mirrors with a shared language switcher |
 
 ## Next
 
 The 0.6.0 release implements the premise, assessment, selection, adapter,
-and replay layer. The next work is split deliberately: 0.7 research, 0.8 philosophical improvement,
-and later integration.
+and replay layer. The 0.7 development line implements the sufficiency product surface. The
+remaining work is split deliberately: 0.8 philosophical improvement and later integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
-These are research questions, not a hidden claim in the 0.6 engine. Readiness means the selected
-engines' required premises are exact; it does not mean the information is logically sufficient.
-Missing information is not neutral information, and an undetermined 0.6 decision does not establish
-that the available information is insufficient in a philosophical sense.
+Implemented in the development line. Readiness in the 0.6 evaluation path still means the selected
+engines' required premises are exact; the new `analyze` path adds a separate sufficiency report.
+Read the [analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the
+vocabulary and the [guided walkthrough]({{ '/guides/analyze/' | relative_url }}) for runnable
+examples.
 
-- **Sufficiency analysis.** Report which verdicts a partial premise set determines, which leaves can
-  still change them, and the next highest-information premise to assess. See
-  [Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}).
-- **Relevance and explanation.** Explain why a premise matters to a verdict, not only that the
-  implementation reads it.
-- **Adaptive acquisition.** Choose the next assessment under an explicit cost and uncertainty model.
-  The existing minimax depth is not expected-information gain.
+- **Sufficiency analysis.** Report which verdicts a partial premise set determines over a declared
+  finite domain or audited symbolic fragment, which leaves can still change them, and which
+  evidence is incomplete or unsupported.
+- **Relevance and explanation.** Report witness pairs, proven irrelevance, established constraints,
+  hypothetical completions, foil-excluding cubes, and permissive sets without merging them.
+- **Adaptive acquisition.** Report model-free minimax depth and explicit-prior expected cost.
+  Probability one under a model is not unconditional determination over admissible completions.
+- **Selected-profile determination.** Report a jointly successful vector, or an honest
+  non-determination or unknown result, never a consensus score or aggregate verdict.
+- **Public product surface.** The typed Python API, `morals analyze`, the versioned sufficiency
+  document, runnable examples, measured resource defaults, and localized documentation.
+
+The 0.6.0 release remains the latest published release while 0.7 development is completed. The
+release engagement is separate from this documentation and implementation work.
 
 ### 0.8 — philosophical improvement
+
+#### Case and gallery follow-up
+
+The 0.7 analysis work surfaced these case and gallery issues; they are deliberately
+deferred rather than changed in the analysis release:
+
+- Gallery links point at mutable `main` case files; the gallery records no provenance, core, or
+  readiness.
+- Static gallery prose can drift from the generated case data.
+- The cook pair differs only in prose, and the trolley pair is not a controlled one-premise
+  comparison.
+- The Ethics of Care keyword heuristic and its floating-point/order truncation remain known
+  limitations.
+- The promise release is encoded as a duty conclusion; relationships and impact are independent
+  lists; epistemic and foreknowledge premises are absent.
+- Per-case citations remain deferred.
 
 #### A resolution or guidance engine
 

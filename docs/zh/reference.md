@@ -20,6 +20,8 @@ permalink: /zh/reference/
 - [数据模型](#the-data-model)
 - [枚举](#enums)
 - [八种引擎](#the-eight-engines)
+- [0.6 前提、评估与选择](#premise-contracts-and-selection)
+- [0.7 充分性分析](#sufficiency-analysis)
 - [运行器](#the-runner)
 - [JSON 格式](#json-format)
 - [CLI](#cli)
@@ -374,7 +376,7 @@ print(manager.context_exists("library_shift"))
 
 所选引擎读取的每个前提都是精确值时，判断才是**确定**的；受约束、不适用或缺失的前提产生
 **未确定**判断，并列出未解决键。未确定不是 `NEUTRAL`。`validate_assessment_for` 报告就绪，
-但就绪不等于逻辑充分；充分性属于 0.7 研究。
+但就绪不等于逻辑充分；独立的 0.7 开发报告 `analyze_sufficiency` 检查有限与符号充分性。
 
 ### 选择与一致性范围
 
@@ -405,6 +407,110 @@ print(manager.context_exists("library_shift"))
 记录。重放使用记录的画像，缺失实现、自定义实现或实现身份不匹配属于不支持，绝不以规范实现替代；
 仅契约版本漂移可作为元数据漂移。`morals replay` 默认严格，`--allow-semantic-match` 接受语义匹配
 并警告。严格或语义匹配都不是记录认证。
+
+## 0.7 充分性分析 {#sufficiency-analysis}
+
+0.7 开发线增加独立的充分性报告：`analyze_sufficiency`、`morals analyze` 与带版本的充分性文档。
+它把有限扫描、相关性、已确立理由与假设补全、获取、符号证明以及已选画像确定分开保留；它不是
+第九个判断、不是共识，也不是聚合道德判断。完整演练见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})，
+词汇见[分析语义]({{ '/research/analysis-semantics/' | relative_url }})（英文）。
+
+### 分析输入文档（带版本）
+
+`analyze` 使用三种可选的带版本文档。值会通过所选引擎的真实前提定义转换；不会推断任何域、
+先验或成本模型。
+
+- 有限域声明：`format: "objective-morality-domain"`、`version: "1"`，`values` 把前提键映射到
+  JSON 值列表，另有可选 `note` 与可选 `order_sensitive` 列表。没有被任何所选引擎绑定的声明
+  叶子是错误。研究预置只通过 `--preset research` 选择，并标记为 `EXPERIMENTAL_PRESET`。
+- 先验：`format: "objective-morality-prior"`、`version: "1"`，`kind` 为 `"uniform"` 或
+  `"factorized"`。精确权重是整数或 `{"numerator": ..., "denominator": ...}` 对象，分母为正、
+  分子非负。因子化先验记录每个分类器叶子与每个可允许值。相关先验推迟到 0.8：M8 基准测得它们
+  超过已批准的内存上限，因此相关输入文档会被明确拒绝。
+- 成本：`format: "objective-morality-costs"`、`version: "1"`，`kind` 为 `"unit"` 或
+  `"per_leaf"`。逐叶成本使用相同的精确数值形式。
+
+```json
+{
+  "format": "objective-morality-domain",
+  "version": "1",
+  "values": {
+    "cooperative_outcome.societal_trust_change": [-3, -2, -1, 0, 1, 2, 3]
+  },
+  "note": "reviewed explicit finite declaration"
+}
+```
+
+`--budget` 接受九个资源池名称，值为非负整数。默认值是 0.7 测得的资源预算：
+
+| 资源池 | 默认值 |
+| --- | ---: |
+| `completions` | 4,000,000 |
+| `evaluations` | 4,000,000 |
+| `validations` | 20,000 |
+| `states` | 200,000 |
+| `scans` | 40 |
+| `candidates` | 40 |
+| `reasons` | 10 |
+| `forks` | 10 |
+| `profile_evaluations` | 100,000 |
+
+### 充分性文档契约（带版本） {#sufficiency-document-contract}
+
+`analyze_sufficiency` 和 `morals analyze -f json` 使用 `build_sufficiency_document(analysis)`。
+家族标识为 `"document": "sufficiency"`、`schema_version` `"1"`。构建器只遍历保留记录；它不进行
+评估、搜索、证明或计费。
+
+文档顶层包含 `action`、`case`、`selection`、`domain`、`engine`、`analysis`、`engines`、
+`profile`、`budget`、`not_examined_engine_ids` 和 `notes`。每个引擎记录包含 `id`、`name`、
+`contract_version`、`implementation_id`、`canonical`、`revision_covered`、`status`、`reason`、
+`leaf`、`remedy`、`domain`、`constraint`、`determination`、`claim_strength`、
+`claim_strength_scope`、`possible_verdicts`、`failures`、`scan`、`relevance`、
+`sufficient_reasons`、`foil_excluding`、`foil_note`、`permissive`、`acquisition`、
+`acquisition_status`、`acquisition_preflight`、`acquisition_note`、`expected_cost`、
+`expected_cost_preflight`、`expected_cost_model`、`expected_cost_note`、`symbolic`、
+`reason_target`、`reason_note`、`symbolic_note`、`permissive_note`、`budget_usage` 和 `notes`。
+
+- `claim_strength` 是有限扫描的主张强度；没有时是 `null`，且 `claim_strength_scope` 为
+  `"none"`。每个符号证明携带自己的主张强度。
+- `possible_verdicts.witnessed` 是下界；穷举扫描下 `upper_bound` 为 `null`，绝不是猜测。失败是
+  独立的，绝不是判断。
+- 不支持或不一致的有限分析保留 `scan: null`、`determination: null` 或 `"inconsistent"`，并给出
+  具体的 reason/remedy。符号证明可以单独出现，但绝不提升有限主张。
+- `sufficient_reasons` 保留每个理由类别的范围、确立方式、目标、充分性、极小性、假设叶子、失败
+  与扫描；已确立理由与兼容补全理由分开。
+- `acquisition` 只在分析之后才是 minimax。`acquisition_status` 为 `"analysed"`、
+  `"not_attempted"`、`"unavailable"` 或 `"not_applicable"`。`not_attempted` 携带
+  `acquisition_preflight`，其中有所需/剩余状态计数与保守边界说明。`expected_cost` 只出现在
+  具名先验与成本模型下；精确有理字段使用 `{"numerator": ..., "denominator": ...}` 对象，
+  `rounded_float_fields` 命名舍入视图。
+- `symbolic` 复用 `ThresholdProof` 记录，包括状态、资格、片段、有效域、主张强度、见证，以及仅在
+  完整时出现的 `possible_verdicts`。
+- `profile` 只出现在尝试了画像确定的多引擎选择中。它使用规范的 `successful_witnesses`；
+  `derived` 字段标记为派生，报告不是共识或聚合判断。
+- `budget` 记录确切的 caps、累计 usage、终止标志、软/硬类型与来源池。预算计数是操作数，不是
+  时间或内存保证。
+
+顶层 `notes` 记录有限/符号范围、不支持/不完整/失败的含义、已确立/假设的区分、画像范围、预算
+含义与推迟的工作。完整字段清单和状态词汇在 `tests/test_sufficiency_document.py` 中测试。
+
+### 文档家族一览 {#document-families}
+
+| 输入或输出 | 标识 | 版本 |
+| --- | --- | --- |
+| 完整案例输入 | `MoralContext` JSON，无 `format`/`version` | 输入模式 `1` |
+| 评估输入 | `format: "objective-morality-assessment"`、`version: "1"` | `1` |
+| 完整结果 | 无 `document` 字段；`schema_version` | `1` |
+| Profile 结果 | `document: "profile-result"`；`schema_version` | `1` |
+| 比较 | 除形状外无判别字段；`schema_version` | 默认 `1`，已选 `2` |
+| 扫描 | 除形状外无判别字段；`schema_version` | 默认 `1`，已选 `2` |
+| 批量 | 除形状外无判别字段；`schema_version` | 默认 `1`，已选 `2` |
+| 充分性分析 | `document: "sufficiency"`；`schema_version` | `1` |
+| 分析域/先验/成本输入 | 文档上的 `format` 与 `version` | `1` |
+| 审计记录 | 版本 1 无 `schema_version`；已选画像为 `"2"` | `1` / `2` |
+
+显式已选画像由版本 2 适配器文档中的 `profile` 以及审计记录中的 `schema_version: "2"` 加
+`profile` 表示。消费者应拒绝不支持的版本，而不是猜测。
 
 ## 运行器 {#the-runner}
 
@@ -502,8 +608,9 @@ morals --version          # 0.6.0
 | 命令 | 作用 |
 | --- | --- |
 | `morals demo` | 运行最初的九个演示案例（文本）。 |
-| `morals run INPUT` | 评估一个案例。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
-| `morals validate INPUT` | 仅验证输入，不进行评估。 |
+| `morals run INPUT` | 评估一个完整案例或评估文档。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
+| `morals analyze INPUT` | 报告有限确定、相关性、理由、获取、符号证明、画像确定与预算使用。支持显式域、研究预置、显式先验/成本模型、预算覆盖与 `--require-determined`。 |
+| `morals validate INPUT` | 验证一个完整案例或评估并报告就绪状态。 |
 | `morals new [--case NAME]` | 写出有效、可编辑的案例模板，或导出捆绑的公开案例。 |
 | `morals compare INPUT INPUT` | 比较两个案例的前提和所选判断。 |
 | `morals sweep INPUT` | 在一个范围或一组值上改变一个标量前提。 |
@@ -515,10 +622,26 @@ morals --version          # 0.6.0
 
 `run` 和 `validate` 需要恰好一个输入源。缺少输入是用法错误（退出 2），而不是等待标准输入；请用 `-` 显式读取标准输入。
 
+`analyze` 是充分性报告，不是第九个判断。它接受完整案例或评估文档；`--reason` 计算理由类别，
+`--foil VERDICT` 添加排除反衬的子立方（仅限一个引擎），`--domain FILE` 提供带版本的显式有限域，
+`--preset research` 提供已标记的研究切片，`--prior/--costs` 提供显式的期望成本模型（仅限一个
+引擎）。`--budget NAME=VALUE` 为该调用覆盖某个资源池。不支持、有条件、不完整、未知或反例结果
+都是有效结果并以 0 退出。软性预算停止写出诚实的部分文档并以 0 退出；硬性停止写出保留的部分
+文档并以 1 退出。除非每个所选引擎都被无条件确定（包括有限分析受支持，或仅因适用域无界而
+不支持时的合格完整符号证明），`--require-determined` 以 1 退出。精确评估位于所声明有限域之外，
+或评估与声明交集为空时，符号证明不合格。文档总会写出。参见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})。
+
 ```sh
 morals run --case trolley_switch
 morals run case.json --format json
+morals run partial.json --engine rawlsian --format json
+morals run partial.json --engine rawlsian --require-determined
+morals analyze partial.json --engine rawlsian --reason
+morals analyze partial.json --engine rawlsian --preset research --reason
+morals analyze partial.json --engine rawlsian --domain domain.json --budget completions=500000
+morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
 morals validate --case trolley_switch
+morals validate --case trolley_switch --engine rawlsian
 cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 morals new --case trolley_switch -o my_case.json
@@ -658,9 +781,9 @@ CLI 验证器（`validate_case`）有意比 Python API 更严格：它拒绝未�
 
 | 代码 | 含义 |
 | --- | --- |
-| 0 | 成功：帮助、版本、演示、已完成的运行、比较或扫描（任何判断）、全部成功评估的批次、有效案例、已写出的案例文件、模式、匹配的重放、引擎、案例 |
-| 1 | 运行时错误：文件缺失或无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例无效、重放不匹配、输出写入失败、未经 `--force` 拒绝替换已有文件、拒绝覆盖随包案例、输入/输出冲突、无法构建的扫描，或批次中至少一个案例失败 |
-| 2 | 用法错误：输入缺失或冲突、比较输入混合、无效的扫描域、超出评估上限、未知标志 |
+| 0 | 成功：帮助、版本、演示、已完成的运行、比较或扫描（任何判断）、全部成功评估的批次、有效案例、已写出的案例文件、模式、匹配的重放、引擎、需求、案例、有效分析（包括不支持、有条件、不完整、未知或反例结果），或软性预算停止 |
+| 1 | 运行时错误：文件缺失或无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例或分析输入文档无效、不支持的文件家族或版本、未知引擎选择、重放不匹配、输出写入失败、未经 `--force` 拒绝替换已有文件、拒绝覆盖随包案例、输入/输出冲突、无法构建的扫描、批次中至少一个案例失败或未确定、硬性分析预算停止，或未满足 `analyze --require-determined` |
+| 2 | 用法错误：输入缺失或冲突、比较输入混合、空的 `--engine` 标记、无效的扫描域、超出评估上限、未知标志、冲突的分析输入、`--domain` 与 `--preset` 同时使用、先验/成本不匹配或用于多个引擎、多引擎反衬，或无效的 `--budget` 覆盖 |
 
 不利的道德判断不是失败。即使引擎返回不利判断，`run --case mass_surveillance` 仍以 0 退出。使用 `--format json` 时，运行时错误以 `{"error": "..."}` 写入标准错误；当案例验证失败时会附带 `"errors"` 列表。
 
@@ -691,7 +814,20 @@ python3 -m pip install -e ".[dev]"   # 贡献者，从克隆副本安装
 morals --help     # console script, same as python3 -m morals
 ```
 
-公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `build_case_template` / `validate_case`、`build_result_document` / `verdict_summary`、`build_comparison_document` / `compare_premises` / `PremiseDiff`、`build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`、`build_batch_document`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` 常量。`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
+公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `build_case_template` / `validate_case`、`build_result_document` / `verdict_summary`、`build_comparison_document` / `compare_premises` / `PremiseDiff`、`build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`、`build_batch_document`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` 常量。
+
+0.7 开发接口新增 `analyze_sufficiency`、`build_sufficiency_document`、`SufficiencyAnalysis`、
+`EngineSufficiency`、`EngineFiniteAnalysis`、`EngineSelection`、`analysis_revision`、
+`SUFFICIENCY_DOCUMENT_KIND`、`SUFFICIENCY_SCHEMA_VERSION`，分析记录与状态类型（`Scan`、
+`Relevance`、`Reason`、`ReasonSet`、`FoilReport`、`PermissiveResult`、`AcquisitionResult`、
+`ExpectedCostResult`、`ThresholdProof`、`ProfileReport` 及其支持记录），预算类型
+（`BudgetLedger`、`BudgetUsage`、`BudgetPool`、`ResourceBudget`、`BudgetExhausted`），以及显式
+先验/成本模型。这些名称在首次访问时惰性解析，因此 `import morals` 不会加载 computation 或分析
+适配器。精选接口排除 `prove_threshold`、`SymInt`、`Classifier`、`Verdict`、
+`build_engine_analysis` 和 `profile_determination` 等内部机制。`CorrelatedPrior` 属于内部实现，
+并推迟到 0.8。
+
+`morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
 
 `morals.__version__` 是包版本。它声明在 `morals/_version.py` 和 `pyproject.toml` 中；发布时请同时更新两者。`morals/py.typed` 标记该包为类型化包。`CHANGELOG.md` 记录开发里程碑，`RELEASING.md` 记录版本策略和维护者发布流程。发布工作流（`.github/workflows/release.yml`）构建并验证产物并创建 GitHub Release；发布到包索引是单独手动触发的 `.github/workflows/publish.yml`，它发布已有的 Release 而不重新构建。
 

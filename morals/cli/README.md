@@ -1,15 +1,16 @@
 # Command line
 
-`main.py` is the one-shot CLI: `demo`, `run`, `validate`, `new`, `compare`, `sweep`,
-`batch`, `schema`, `replay`, `engines`, and `cases`. It parses arguments, resolves
+`main.py` is the one-shot CLI: `demo`, `run`, `analyze`, `validate`, `new`, `compare`,
+`sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`. It parses arguments, resolves
 inputs, and dispatches to small command functions; the evaluation, validation, document
 construction, and JSON work live in the other layers.
 
-`demo.py` is the original nine-case demonstration, run by either:
+Bare `python3 -m morals` and bare `morals` print help. `demo.py` is the original nine-case
+demonstration, run explicitly:
 
 ```sh
-python3 -m morals
-morals
+python3 -m morals demo
+morals demo
 ```
 
 `render.py` turns a result dictionary into the human-readable demo output. It contains

@@ -4,7 +4,7 @@
 
 [![Licencia MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/objective-morality.svg)](https://pypi.org/project/objective-morality/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](../pyproject.toml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](../pyproject.toml)
 [![Sin dependencias en tiempo de ejecución](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](../pyproject.toml)
 [![Compilación de la documentación](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
 [![Pruebas](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
@@ -67,7 +67,7 @@ Los comandos de evaluación, selección, requisitos y adaptadores seleccionados 
 <a id="two-minutes"></a>
 ## Pruébalo en dos minutos
 
-Con el paquete instalado, ejecuta la demostración con Python 3.9 o posterior:
+Con el paquete instalado, ejecuta la demostración con Python 3.11 o posterior:
 
 ```sh
 python3 -m morals demo
@@ -88,6 +88,15 @@ python3 -m morals schema
 ```
 
 `morals new` escribe un punto de partida válido y editable: los valores predeterminados del modelo, o una copia de un caso público incluido. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si su clasificación bueno/malo/neutral también cambió. `morals sweep` varía una premisa escalar dentro de un dominio probado e informa dónde cambian los veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas y recuentos de acuerdo. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, la salida JSON, el esquema de entrada y los códigos de salida.
+
+La línea de desarrollo 0.7 añade el informe de suficiencia separado. Desde una copia de `main`:
+
+```sh
+python3 -m morals analyze partial.json --engine kantian --reason
+python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
+```
+
+La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. Objective Morality 0.6.0 sigue siendo la última versión publicada mientras la preparación de la versión 0.7 se completa por separado. Consulta la [guía de análisis](https://om.everydayapps.com/dev/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/dev/research/analysis-semantics/).
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético

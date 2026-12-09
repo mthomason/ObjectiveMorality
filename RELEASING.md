@@ -90,7 +90,8 @@ Verified after publication, without rebuilding or moving anything:
    `refs/tags/v0.6.0`, and source digest `b47e33d`. `gh release verify` succeeds for the
    immutable-release attestation.
 6. Fresh isolated installations from both indexes report version 0.6.0 and run `morals
-   --help`, `morals engines`, `morals run --case trolley_switch`, and the Python API.
+   --help`, `morals engines`, `morals run --case trolley_switch`, `morals analyze --case
+   trolley_switch --engine kantian`, and the Python API.
 7. `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` are both `false` again.
 
 ## Versioning policy (pre-1.0)
@@ -272,6 +273,11 @@ session. A separate independent agent screening against `77f2cd8` returned a con
 confirmed the reported defects, and did not substitute for the maintainer's personal testing. The
 corrections were verified against `f5be5ca` with a fresh isolated installation. The maintainer then
 authorized tagging and publication, and 0.6.0 was tagged and published on 2026-12-08.
+
+For **0.7**, use the [0.7 release acceptance checklist](docs/0.7-acceptance.md) at the integrated
+review boundary. 0.7 ships through PyPI, TestPyPI, and GitHub Releases only. No Homebrew tap,
+formula, badge, or install command is part of the 0.7 release; Homebrew is reconsidered only after a
+successful release and publication, in a separate authorized engagement.
 
 The dedicated performance review was completed on 2026-12-07. It profiled cold construction, warm
 execution, consistency bookkeeping, validation, typed-view construction, result construction,
@@ -492,7 +498,7 @@ The version selector is injected by `docs/_plugins/version_chrome.rb`. It preser
 current page and language when that page exists in the destination version, and otherwise
 falls back to the destination version's localized home page. Its interface strings, the
 archived and unreleased notices, and the latest-documentation link come from
-`docs/_data/ui.yml` in English, Simplified Chinese, and Spanish; the latest link keeps the
+`docs/_data/version_ui.yml` in English, Simplified Chinese, and Spanish; the latest link keeps the
 reader's language.
 
 **Builder-owned output.** Staging and work directories are protected by sibling ownership

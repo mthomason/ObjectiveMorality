@@ -1,0 +1,97 @@
+{
+	"case": {
+		"name": "trolley_switch",
+		"premises": {
+			"action_description": "Pulled a lever to divert a runaway trolley onto a side track, resulting in one death but saving five people.",
+			"agent": {
+				"agent_type": "STRANGER",
+				"vices": [],
+				"virtues": [
+					"COURAGE",
+					"JUSTICE"
+				]
+			},
+			"consequences": {
+				"individual_impact": {
+					"AGENT": -2,
+					"SAVED_PEOPLE": 5,
+					"STRANGER": -1
+				},
+				"net_flourishing": 4,
+				"net_utility": 4,
+				"power_expression": 3,
+				"time_horizon": "LONG"
+			},
+			"cooperative_outcome": {
+				"societal_trust_change": 0,
+				"stable": true
+			},
+			"duty_assessment": {
+				"duties_upheld": [
+					"BENEFICENCE",
+					"JUSTICE"
+				],
+				"duties_violated": [
+					"NON_MALEFICENCE"
+				]
+			},
+			"trust_impact": {
+				"breach": false,
+				"impact_type": [],
+				"relationships_affected": []
+			},
+			"universalized_result": {
+				"contradiction_in_will": false,
+				"self_collapse": false
+			}
+		}
+	},
+	"consistency": [],
+	"engine": {
+		"revision": "3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
+		"version": "0.6.0"
+	},
+	"schema_version": "1",
+	"verdicts": {
+		"Aristotelian": {
+			"core": "GOOD",
+			"quality": "Excellence of character (right action + right desire)",
+			"value": "Virtuous"
+		},
+		"Contractualist": {
+			"core": "GOOD",
+			"quality": "Reasonable persons could not reject this principle",
+			"value": "Permissible"
+		},
+		"Ethics of Care": {
+			"core": "NEUTRAL",
+			"quality": "Neutral impact on relationships",
+			"value": "Neutral"
+		},
+		"Kantian": {
+			"core": "GOOD",
+			"quality": "Passes the categorical imperative test (universalizable without contradiction)",
+			"value": "Permissible"
+		},
+		"Nietzschean": {
+			"core": "GOOD",
+			"quality": "Slave virtue (meek, humble, pious)",
+			"value": "Slave Good"
+		},
+		"Rawlsian": {
+			"core": "GOOD",
+			"quality": "Promotes fair social arrangements (just)",
+			"value": "Just"
+		},
+		"Rossian": {
+			"core": "GOOD",
+			"quality": "All-things-considered duty fulfilled: The balance of prima facie duties favors this action",
+			"value": "Permissible"
+		},
+		"Utilitarian": {
+			"core": "GOOD",
+			"quality": "Produces net positive utility/consequences",
+			"value": "Permissible"
+		}
+	}
+}

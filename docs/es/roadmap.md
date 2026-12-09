@@ -20,7 +20,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | `MoralContext` tipado y dataclasses anidadas | Premisas explícitas y validadas en lugar de diccionarios sueltos |
 | Ocho motores | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
 | Ida y vuelta a JSON | Guarda un caso, recárgalo y reproduce la comparación |
-| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
+| CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
 | Autoría de casos | `morals new` escribe una plantilla válida y editable o exporta un caso incluido, con protección contra sobrescritura |
 | Análisis comparativo | `morals compare` informa diferencias de premisas, veredictos lado a lado, cambios de veredicto y valor central, notas de consistencia y datos de reproducción |
 | Análisis de sensibilidad | `morals sweep` varía una premisa escalar en un rango o valores discretos e informa transiciones de veredicto, rachas estables y el alcance limitado a los valores probados |
@@ -41,22 +41,65 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Selección de motores | IDs estables, instancias por ejecutor, perfiles seleccionados, comprobaciones de consistencia con alcance y `--engine` en `run`, `validate`, `compare`, `sweep`, `batch` |
 | Adaptadores de investigación seleccionados | Documentos versión 2 de comparación, barrido y lote con identidades de contrato, alcance de consistencia, distribuciones seleccionadas y aplicabilidad de concordancia de un solo motor |
 | Perfil y repetición de auditoría | Registros versión 2 con perfil seleccionado, repetición estricta/semántica, comprobación de disponibilidad y `--allow-semantic-match` |
+| Análisis de suficiencia | La API tipada `analyze_sufficiency` y la CLI `morals analyze` sobre un dominio finito explícito o un fragmento simbólico auditado; evidencia finita, de relevancia, de razones, de adquisición, simbólica y de perfil separada |
+| Documento de suficiencia versionado | `"document": "sufficiency"`, esquema `"1"`, campos racionales exactos, alcance explícito de la fuerza de la afirmación y registros honestos de terminación suave/dura |
+| Relevancia y explicaciones | Restricciones establecidas frente a completaciones compatibles hipotéticas; conjuntos de contraste y permisivos; relevancia paralela a los ejes con pares de testigos y alcance de fallo |
+| Adquisición adaptativa | Minimax sin modelo más costo esperado con prior explícito, manteniendo la probabilidad uno bajo el modelo distinta de la determinación incondicional |
+| Pruebas simbólicas de umbral | Fragmentos rawlsianos y contractualistas auditados con pruebas verificadas por repetición, contraejemplos y resultados no admitidos/incompletos |
+| Determinación del perfil seleccionado | Dominio finito común, vectores conjuntamente exitosos, estado de completación y alcance explícito de no consenso |
+| Benchmarks de libro mayor compartido | Cargas de trabajo de análisis de extremo a extremo medidas, valores predeterminados de recursos acumulativos, mediciones de importación en frío/construcción de documentos y decisión de publicación sobre priors correlacionados |
 | Referencia completa | Cada clase, campo, enumeración, regla de motor, campo JSON, script y limitación |
 | Documentación localizada | Réplicas de página en inglés, chino simplificado y español con un conmutador de idioma compartido |
 
 ## Próximos pasos
 
-La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. El trabajo siguiente se divide en investigación 0.7, mejora filosófica 0.8 e integración posterior.
+La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. La línea de desarrollo 0.7 implementa la superficie de producto de suficiencia. El trabajo restante se divide en mejora filosófica 0.8 e integración posterior.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
-Son preguntas de investigación, no una afirmación oculta en el motor 0.6. Estar preparado solo significa que las premisas requeridas por los motores seleccionados son exactas, no que la información sea lógicamente suficiente. La información ausente no es información neutra, y una decisión indeterminada de 0.6 no demuestra que la información disponible sea filosóficamente insuficiente.
+Implementado en la línea de desarrollo. Estar preparado en la ruta de evaluación 0.6 sigue
+significando que las premisas requeridas por los motores seleccionados son exactas; la nueva ruta
+`analyze` añade un informe de suficiencia separado. Lee la
+[semántica del análisis]({{ '/research/analysis-semantics/' | relative_url }}) (inglés) para el
+vocabulario y el [recorrido guiado]({{ '/es/guides/analyze/' | relative_url }}) para ejemplos
+ejecutables.
 
-- **Análisis de suficiencia.** Informar qué veredictos determina un conjunto parcial, qué hojas aún pueden cambiarlos y la siguiente premisa más informativa. Véase [Suficiencia de premisas]({{ '/research/premise-sufficiency/' | relative_url }}).
-- **Relevancia y explicación.** Explicar por qué importa una premisa, no solo que la implementación la lee.
-- **Adquisición adaptativa.** Elegir la siguiente evaluación con un modelo explícito de coste e incertidumbre. La profundidad minimax existente no es ganancia esperada de información.
+- **Análisis de suficiencia.** Informar qué veredictos determina un conjunto parcial de premisas
+  sobre un dominio finito declarado o un fragmento simbólico auditado, qué hojas aún pueden cambiarlos
+  y qué evidencia está incompleta o no admitida.
+- **Relevancia y explicación.** Informar pares de testigos, irrelevancia demostrada, restricciones
+  establecidas, completaciones hipotéticas, cubos que excluyen el contraste y conjuntos permisivos
+  sin fusionarlos.
+- **Adquisición adaptativa.** Informar la profundidad minimax sin modelo y el costo esperado con
+  prior explícito. La probabilidad uno bajo un modelo no es determinación incondicional sobre
+  completaciones admisibles.
+- **Determinación del perfil seleccionado.** Informar un vector conjuntamente exitoso, o un resultado
+  honesto de no determinación o desconocido, nunca una puntuación de consenso ni un veredicto
+  agregado.
+- **Superficie de producto pública.** La API tipada de Python, `morals analyze`, el documento de
+  suficiencia versionado, ejemplos ejecutables, valores de recursos medidos y documentación
+  localizada.
+
+La versión 0.6.0 sigue siendo la última versión publicada mientras se completa el desarrollo de 0.7.
+El trabajo de publicación es independiente de este trabajo de documentación e implementación.
 
 ### 0.8 — mejora filosófica
+
+#### Seguimiento de casos y galería
+
+El trabajo de análisis de 0.7 reveló estos problemas de casos y galería; se aplazan deliberadamente
+en lugar de cambiarlos en la publicación de análisis:
+
+- Los enlaces de la galería apuntan a archivos de caso mutables en `main`; la galería no registra
+  procedencia, valor central ni preparación.
+- La prosa estática de la galería puede desviarse de los datos de caso generados.
+- El par cook solo difiere en la prosa, y el par del tranvía no es una comparación controlada de una
+  sola premisa.
+- La heurística de palabras clave de Ethics of Care y su truncamiento en punto flotante/orden siguen
+  siendo limitaciones conocidas.
+- La liberación de la promesa se codifica como una conclusión de deber; las relaciones y el impacto
+  son listas independientes; faltan premisas epistémicas y de presciencia.
+- Las citas por caso siguen aplazadas.
 
 #### Un motor de resolución o de orientación
 

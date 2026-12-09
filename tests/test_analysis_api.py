@@ -6,13 +6,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import fields, is_dataclass
+from dataclasses import fields, is_dataclass, replace
 from typing import Any
 
 import pytest
 
 from morals import AssessedCase, Assessment, IntegerRange, MoralEngineRunner, TimeHorizon
-from morals.adapters.declared_domains import research_preset
+from morals.adapters.declared_domains import FiniteDomainDeclaration, research_preset
+from morals.adapters.engine_adapter import prove_engine_threshold
 from morals.adapters.sufficiency import (
 	AcquisitionSectionStatus,
 	TerminationKind,
@@ -22,11 +23,16 @@ from morals.computation import (
 	BudgetExhausted,
 	BudgetLedger,
 	BudgetPool,
+	BudgetUsage,
+	ClaimStrength,
 	FactorizedPrior,
+	IntegerRegion,
 	InvalidAcquisitionInput,
 	ReasonEstablishment,
 	ResourceBudget,
+	Scan,
 	ScanStatus,
+	SymbolicConstraint,
 	TargetMismatch,
 	UniformPrior,
 	UnitCostModel,
@@ -577,6 +583,173 @@ def test_public_result_graph_has_no_ledger_or_scan_handle() -> None:
 	assert result.engine_ids == ("kantian",)
 	assert result.selection[0].engine_id == "kantian"
 	assert record.finite_analysis.engine_id == "kantian"
+
+
+def test_strict_determination_accepts_a_finite_unconditional_scan() -> None:
+	result = analyze_sufficiency(
+		"action",
+		_case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)}),
+		engine_ids=("kantian",),
+	)
+	assert result.strictly_determined is True
+	assert result.undetermined_engine_ids == ()
+
+
+def test_strict_determination_accepts_a_symbolic_only_proof() -> None:
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case(
+			"rawlsian",
+			{_RAWLSIAN_TRUST: Assessment.constrained(IntegerRange(maximum=-1))},
+		),
+		engine_ids=("rawlsian",),
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "unsupported"
+	assert record.finite_analysis.reason is not None
+	assert "has no enumerated finite domain in M2" in record.finite_analysis.reason
+	assert record.unconditionally_determined() is True
+	assert result.strictly_determined is True
+
+
+def test_strict_determination_rejects_a_symbolic_proof_outside_the_declared_domain() -> None:
+	declaration = FiniteDomainDeclaration(
+		{_RAWLSIAN_TRUST: (0, 1, 2)},
+		note="declared values do not include the exact assessment",
+	)
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case("rawlsian", {_RAWLSIAN_TRUST: Assessment.exact(-1)}),
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "unsupported"
+	assert record.finite_analysis.reason is not None
+	assert "outside the declared finite domain" in record.finite_analysis.reason
+	assert any(proof.status.value == "proven" for proof in record.symbolic)
+	assert record.unconditionally_determined() is False
+	assert result.strictly_determined is False
+
+
+def test_strict_determination_rejects_a_symbolic_proof_with_an_empty_intersection() -> None:
+	declaration = FiniteDomainDeclaration(
+		{_RAWLSIAN_TRUST: (0, 1, 2)},
+		note="declared values do not intersect the constrained assessment",
+	)
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case(
+			"rawlsian",
+			{_RAWLSIAN_TRUST: Assessment.constrained(IntegerRange(maximum=-1))},
+		),
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "inconsistent"
+	assert record.finite_analysis.reason is not None
+	assert "admits no value" in record.finite_analysis.reason
+	assert any(proof.status.value == "proven" for proof in record.symbolic)
+	assert record.unconditionally_determined() is False
+	assert result.strictly_determined is False
+
+
+def test_strict_determination_accepts_a_symbolic_proof_with_a_compatible_declaration() -> None:
+	declaration = FiniteDomainDeclaration(
+		{_RAWLSIAN_TRUST: (-1, 0, 1)},
+		note="declared values include the exact assessment",
+	)
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case("rawlsian", {_RAWLSIAN_TRUST: Assessment.exact(-1)}),
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "supported"
+	assert record.unconditionally_determined() is True
+	assert result.strictly_determined is True
+
+
+def test_strict_determination_rejects_an_unsupported_engine_without_a_proof() -> None:
+	result = analyze_sufficiency(
+		"action",
+		_case("rawlsian", {}),
+		engine_ids=("rawlsian",),
+	)
+	assert result.engines[0].unconditionally_determined() is False
+	assert result.strictly_determined is False
+	assert result.undetermined_engine_ids == ("rawlsian",)
+
+
+def test_strict_determination_rejects_a_narrower_symbolic_claim() -> None:
+	base = analyze_sufficiency(
+		"symbolic action",
+		_case(
+			"rawlsian",
+			{_RAWLSIAN_TRUST: Assessment.constrained(IntegerRange(maximum=-1))},
+		),
+		engine_ids=("rawlsian",),
+	)
+	narrow = prove_engine_threshold(
+		"rawlsian",
+		"symbolic action",
+		"UNJUST",
+		assessment=SymbolicConstraint(regions={_RAWLSIAN_TRUST: IntegerRegion.at_most(-1)}),
+		constraint=SymbolicConstraint(regions={_RAWLSIAN_TRUST: IntegerRegion.singleton(-1)}),
+	)
+	record = replace(base.engines[0], symbolic=(narrow,))
+	assert narrow.proved and narrow.constraint is not None
+	assert record.unconditionally_determined() is False
+
+
+def test_strict_determination_rejects_a_conditional_finite_scan() -> None:
+	base = analyze_sufficiency(
+		"action",
+		_case("kantian", {}),
+		engine_ids=("kantian",),
+	)
+	conditional = Scan(
+		status=ScanStatus.EXHAUSTIVE,
+		total_completions=2,
+		evaluations=2,
+		successful=1,
+		failures={"error": 1},
+		witnessed=frozenset({"IMPERMISSIBLE"}),
+		witnesses={
+			"IMPERMISSIBLE": {
+				_SELF_COLLAPSE: False,
+				_CONTRADICTION: True,
+			}
+		},
+		upper_bound=frozenset({"IMPERMISSIBLE"}),
+		claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+		budget_usage=BudgetUsage(),
+	)
+	record = replace(base.engines[0], scan=conditional, symbolic=())
+	assert record.scan is not None
+	assert record.scan.determination.value == "conditional_on_success"
+	assert record.unconditionally_determined() is False
+
+
+def test_conflicting_finite_and_symbolic_targets_do_not_satisfy_strictness() -> None:
+	base = analyze_sufficiency(
+		"action",
+		_case("rawlsian", {_RAWLSIAN_TRUST: Assessment.exact(0)}),
+		engine_ids=("rawlsian",),
+	)
+	record = base.engines[0]
+	assert record.scan is not None
+	assert record.scan.witnessed == frozenset({"JUST"})
+	conflicting = prove_engine_threshold(
+		"rawlsian",
+		"action",
+		"UNJUST",
+		assessment=SymbolicConstraint(regions={_RAWLSIAN_TRUST: IntegerRegion.at_most(-1)}),
+	)
+	record = replace(record, symbolic=(conflicting,))
+	assert record.unconditionally_determined() is False
 
 
 def test_acquisition_sections_are_typed_and_not_implicit() -> None:

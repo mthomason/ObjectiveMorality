@@ -20,11 +20,13 @@ production design or an MCP implementation.
    and Contractualist).
 2. **Identify available premises.** The system reports which of those engines' premise leaves the
    caller has already supplied.
-3. **Determine what is already settled.** Using the sufficiency rules, it reports which verdicts
-   the current partial premises already determine, and which remain open.
+3. **Determine what is already settled.** The 0.7 development line provides the finite and symbolic
+   sufficiency report; it reports which verdicts the current partial premises determine over the
+   declared domain or audited fragment, and which remain open.
 4. **Request only what is needed.** It asks for an additional premise only where a leaf can still
-   change a verdict. Choosing the *best* next question is an expected-information problem that
-   needs probabilities; the current research only gives a minimax depth.
+   change a verdict. `analyze_sufficiency` reports model-free minimax depth and, when the caller
+   supplies an explicit prior and cost model, expected cost and information gain. No model is
+   implicit.
 5. **Continue until determined or exhausted.** Evaluation stops when every selected verdict is
    determined, or when the available evidence is exhausted; the latter is reported as unresolved,
    not guessed.
@@ -75,17 +77,24 @@ complete-case `run_engines` adapter uses the same evaluation core.
 **0.6 completion update (2026-12-07).** Native assessment execution is implemented:
 `run_case` consumes an `AssessedCase`, records determined and undetermined decisions, and exposes
 the unresolved premise keys. The selected comparison, sweep, and batch adapters and the version-2
-audit record are available. No sufficiency, relevance, adaptive-acquisition, or MCP server is
-implemented.
+audit record are available.
+
+**0.7 development update (2026-12-09).** The sufficiency report is now a public additive API and
+CLI path. The historical statement above that sufficiency is only research code describes the
+pre-0.7 state. `analyze_sufficiency` and `morals analyze` provide finite and audited-symbolic
+sufficiency, relevance, reasons, permissive sets, acquisition, symbolic proofs, and selected-profile
+determination over an explicit finite domain and explicit models. Those are analysis reports, not a
+replacement for readiness or a consensus verdict.
 
 ## What it lacks
 
-- **A sufficiency report.** The engine does not say "this verdict is determined by these premises"
-  in a philosophical sense, nor which additional premise would be most informative. It reports
-  readiness, not logical sufficiency.
-- **Relevance and adaptive acquisition.** These remain 0.7 research.
 - **An MCP server or tool definition.** The Python and CLI surfaces are available; the protocol
   below is a research sketch, not a shipped API.
+- **Global profile explanation and all-vector enumeration.** Selected-profile determination reports
+  a jointly successful vector or an honest non-determination; it does not explain every vector or
+  aggregate the engines.
+- **Shared-premise acquisition and general symbolic execution.** These remain deferred work; the
+  current acquisition is single-engine, and the symbolic path covers only audited fragments.
 
 ## A minimal research protocol
 
@@ -100,7 +109,9 @@ The following is a sketch, not an API:
 
 The first item is implemented by `compose_engine_contracts` and the engine contracts. The
 `evaluate` item is implemented by `run_case` with determined/undetermined decisions and unresolved
-keys. The sufficiency and next-question items remain 0.7 research.
+keys. The sufficiency and next-question items are implemented by `analyze_sufficiency` and
+`morals analyze` for the explicit domain, model, and audited-fragment cases those surfaces cover.
+An MCP wrapper remains a research sketch rather than a shipped API.
 
 A future MCP tool could expose `requirements`, `sufficiency`, and `evaluate` as three tools, with
 a schema that marks each premise as assessed, defaulted, or unknown. That is a production change
