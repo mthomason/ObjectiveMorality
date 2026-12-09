@@ -380,6 +380,35 @@ def test_unknown_partial_evidence_cannot_claim_completed_domain_evidence() -> No
 		replace(valid, evidence_source=ProfileEvidenceSource.COMPLETED_COMMON_DOMAIN)
 
 
+def test_unique_fallback_stops_once_conditional_determination_is_decisive() -> None:
+	domain = _domain(x=tuple(range(10)))
+	components = (
+		_component(
+			"a",
+			("x",),
+			lambda assignment: "A" if assignment["x"] in (0, 2) else Verdict.failure("a"),
+		),
+		_component(
+			"b",
+			("x",),
+			lambda assignment: "B" if assignment["x"] in (1, 2) else Verdict.failure("b"),
+		),
+	)
+	report = profile_determination(
+		components,
+		domain,
+		_constraint(),
+		budget=ResourceBudget(max_completions=30, max_evaluations=30),
+	)
+	assert report.status is ProfileStatus.DETERMINED_CONDITIONAL
+	assert report.evidence_source is ProfileEvidenceSource.COMPONENT_COMPOSITION
+	assert report.exhausted is False
+	assert report.budget_usage.completions == 30
+	assert report.budget_usage.evaluations == 28
+	assert report.successful_witnesses[0].assignment["x"] == 2
+	_assert_evidence_replays(components, report)
+
+
 def test_affordable_common_fallback_proves_no_joint_success() -> None:
 	domain = _domain(x=tuple(range(10)), y=tuple(range(10)))
 	constraint = _constraint()
@@ -594,6 +623,31 @@ def test_unavailable_components_distinguish_unsupported_and_inconsistent() -> No
 	assert inconsistent_report.inconsistent_components == {"b": "empty assessment intersection"}
 	assert inconsistent_report.unsupported_components == {}
 	assert inconsistent_report.component_results[1].status is ProfileComponentStatus.INCONSISTENT
+
+
+def test_initial_validation_exhaustion_omits_unvalidated_common_records() -> None:
+	nested = tuple(range(1000))
+	domain = _domain(x=(nested, nested))
+	component = _component("a", ("x",), lambda assignment: "A")
+	report = profile_determination(
+		(component,),
+		domain,
+		_constraint(),
+		budget=ResourceBudget(
+			max_completions=10,
+			max_evaluations=10,
+			max_validations=1,
+		),
+	)
+	assert report.status is ProfileStatus.UNKNOWN
+	assert report.exhausted is True
+	assert report.exhausted_reason == "validations"
+	assert report.common_domain is None
+	assert report.common_constraint is None
+	assert report.component_results[0].engine_id == "a"
+	assert report.component_results[0].leaves == ("x",)
+	assert report.component_results[0].status is ProfileComponentStatus.NOT_EXAMINED
+	assert "omitted" in report.note
 
 
 def test_validation_exhaustion_returns_unknown_without_partial_projection_errors() -> None:

@@ -1340,6 +1340,7 @@ def _fallback_vectors(
 	domain: DeclaredDomain,
 	effective: Mapping[str, Tuple[object, ...]],
 	ledger: BudgetLedger,
+	all_unique: bool,
 ) -> Tuple[
 	Dict[Tuple[Tuple[str, str], ...], Mapping[str, object]],
 	FrozenSet[str],
@@ -1351,7 +1352,10 @@ def _fallback_vectors(
 	"""Enumerate the common effective domain, bounded by the completions guard.
 
 	Returns (vectors, failing components, saw failure, complete, exhaustion,
-	skipped). A skipped enumeration was not affordable; no work was done.
+	skipped). A skipped enumeration was not affordable; no work was done. Once
+	two distinct vectors establish non-determination, or one vector is decisive
+	because every component has a unique successful verdict, enumeration stops
+	without spending the remaining budget.
 	"""
 	per_leaf = [effective[leaf] for leaf in domain.leaves]
 	total = _product_size(per_leaf, ledger)
@@ -1398,6 +1402,11 @@ def _fallback_vectors(
 			vectors[vector] = assignment
 			if len(vectors) >= 2:
 				# Two vectors are decisive; stop without claiming a full vector set.
+				complete = False
+				break
+			if all_unique:
+				# With unique component verdicts, one joint-success witness already
+				# determines the conditional profile. Stop before unnecessary work.
 				complete = False
 				break
 	return vectors, frozenset(failing), saw_failure, complete, exhaustion, False
@@ -1527,11 +1536,12 @@ def profile_determination(
 			budget_usage=operation_ledger.usage(),
 			note=(
 				f"Common-record validation stopped at {error.pool.value}; no "
-				"determination is claimed. Basic selected-profile determination does "
-				"not implement global explanations or shared acquisition."
+				"determination is claimed. The unvalidated common domain and "
+				"constraint are omitted so report construction cannot traverse "
+				"them beyond the exhausted budget. Basic selected-profile "
+				"determination does not implement global explanations or shared "
+				"acquisition."
 			),
-			common_domain=common_domain,
-			common_constraint=common_constraint,
 			component_results=results,
 			unsupported_components=unsupported,
 			inconsistent_components=inconsistent,
@@ -1837,6 +1847,7 @@ def profile_determination(
 			common_domain,
 			effective,
 			operation_ledger,
+			all_unique,
 		)
 	)
 	combined = _merge_vectors(vectors, fallback)
@@ -1900,6 +1911,18 @@ def profile_determination(
 			exhausted=True,
 			exhausted_reason=fallback_error.pool.value,
 			note="The common-domain fallback stopped before a conclusion.",
+		)
+	if all_unique and len(combined) == 1 and not fallback_complete:
+		return build_report(
+			ProfileStatus.DETERMINED_CONDITIONAL,
+			vectors=combined,
+			vectors_complete=True,
+			evidence_source=ProfileEvidenceSource.COMPONENT_COMPOSITION,
+			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+			note=(
+				"A verified joint-success witness fixes the unique component "
+				"verdicts; the fallback stopped once the determination was decisive."
+			),
 		)
 	if len(combined) >= 2:
 		return build_report(
