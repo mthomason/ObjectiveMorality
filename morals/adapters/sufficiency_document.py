@@ -696,6 +696,19 @@ def _engine_metadata(analysis: SufficiencyAnalysis) -> dict[str, Any]:
 	}
 
 
+def _strict_determination_document(analysis: SufficiencyAnalysis) -> dict[str, Any]:
+	"""Serialize the authoritative per-engine strict-determination result."""
+	return {
+		"satisfied": analysis.strictly_determined,
+		"undetermined_engine_ids": list(analysis.undetermined_engine_ids),
+		"scope": "per_engine_unconditional_determination",
+		"note": (
+			"Strict determination is per engine and is not selected-profile "
+			"determination, a consensus, or an aggregate verdict."
+		),
+	}
+
+
 def _analysis_metadata(analysis: SufficiencyAnalysis) -> dict[str, Any]:
 	return {
 		"revision": analysis.analysis_revision,
@@ -938,6 +951,7 @@ def build_sufficiency_document(analysis: SufficiencyAnalysis) -> dict[str, Any]:
 		"analysis": _analysis_metadata(analysis),
 		"engines": engines,
 		"profile": profile,
+		"strict_determination": _strict_determination_document(analysis),
 		"budget": {
 			"caps": _budget_caps_document(analysis.budget),
 			"usage": _budget_usage_document(analysis.budget_usage),

@@ -51,6 +51,29 @@ def test_document_kind_and_schema_are_frozen_strings() -> None:
 	assert document["schema_version"] == SUFFICIENCY_SCHEMA_VERSION
 
 
+def test_strict_determination_record_matches_the_authoritative_api() -> None:
+	analysis = _partial_result()
+	document = build_sufficiency_document(analysis)
+	assert document["strict_determination"] == {
+		"satisfied": analysis.strictly_determined,
+		"undetermined_engine_ids": list(analysis.undetermined_engine_ids),
+		"scope": "per_engine_unconditional_determination",
+		"note": (
+			"Strict determination is per engine and is not selected-profile "
+			"determination, a consensus, or an aggregate verdict."
+		),
+	}
+
+	undetermined = analyze_sufficiency(
+		"undetermined action",
+		_case("kantian", {}),
+		engine_ids=("kantian",),
+	)
+	undetermined_document = build_sufficiency_document(undetermined)
+	assert undetermined_document["strict_determination"]["satisfied"] is False
+	assert undetermined_document["strict_determination"]["undetermined_engine_ids"] == ["kantian"]
+
+
 def test_document_is_deterministic_and_has_no_non_finite_numbers() -> None:
 	analysis = _partial_result()
 	first = build_sufficiency_document(analysis)
@@ -59,6 +82,15 @@ def test_document_is_deterministic_and_has_no_non_finite_numbers() -> None:
 	text = json.dumps(first, allow_nan=False, sort_keys=True)
 	assert "NaN" not in text
 	assert "Infinity" not in text
+
+
+def test_document_notes_gloss_supported_status_and_strict_scope() -> None:
+	document = build_sufficiency_document(_partial_result())
+	assert any("status 'supported'" in note for note in document["notes"])
+	assert any(
+		"not evidence that a moral verdict is supported" in note for note in document["notes"]
+	)
+	assert document["strict_determination"]["scope"] == ("per_engine_unconditional_determination")
 
 
 def test_every_engine_record_carries_the_required_keys() -> None:

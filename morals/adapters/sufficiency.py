@@ -723,6 +723,8 @@ ACQUISITION_NOT_ATTEMPTED = "Acquisition has not been attempted for this engine.
 
 
 _FIXED_NOTES = (
+	"Finite analysis status 'supported' means a finite domain was constructed; it is not "
+	"evidence that a moral verdict is supported.",
 	"Finite determinations are exact only over the declared finite domain actually examined.",
 	"Witnessed possible verdicts are a lower bound; an exhausted scan reports no upper bound.",
 	"Conditional-on-success determination is not unconditional determination.",
@@ -1915,17 +1917,19 @@ def analyze_sufficiency(
 		raise ValueError("foil requires exactly one selected engine")
 	if (prior is not None or cost_model is not None) and len(registrations) != 1:
 		raise ValueError("a prior and cost model require exactly one selected engine")
+	verdict_contract = registrations[0].contract
+	verdict_members = ", ".join(verdict_contract.verdict_type.__members__)
 	if target is not None:
-		if target not in registrations[0].contract.verdict_type.__members__:
+		if target not in verdict_contract.verdict_type.__members__:
 			raise ValueError(
 				f"target {target!r} is not a member of "
-				f"{registrations[0].contract.verdict_type.__name__}"
+				f"{verdict_contract.verdict_type.__name__}; expected one of: {verdict_members}"
 			)
 	if foil is not None:
-		if foil not in registrations[0].contract.verdict_type.__members__:
+		if foil not in verdict_contract.verdict_type.__members__:
 			raise ValueError(
 				f"foil {foil!r} is not a member of "
-				f"{registrations[0].contract.verdict_type.__name__}"
+				f"{verdict_contract.verdict_type.__name__}; expected one of: {verdict_members}"
 			)
 	if success_semantics is not None and not (include_reasons or foil is not None or target):
 		raise ValueError(
