@@ -243,7 +243,16 @@ silently defaulted. `CorrelatedPrior` records a full explicit support table and 
 `MAX_CORRELATED_SUPPORT = 4096` completions; an over-cap or sparse correlated model is rejected,
 never silently factorized. `CorrelatedPrior.from_assignments` enforces the cap incrementally,
 and a custom prior whose full-domain validation would exceed `MAX_CUSTOM_PRIOR_SUPPORT`
-is refused before enumeration. Per-leaf costs must be finite, nonnegative, and present for every
+is refused before enumeration.
+
+**0.7 correlated-prior gate.** The M8 benchmark measured correlated-prior
+construction plus its operation-local exact snapshot at the 4096-entry cap and
+compared it with the factorized prior over the same 4096 completions. Both
+committed interpreters exceeded the approved 4 MiB peak and 2 MiB incremental
+over factorized ceilings by a wide margin, so correlated priors are deferred to
+0.8. The explicit class remains available for callers that supply it, and the
+factorized prior is the supported compact model. The exact measurements are in
+`research/benchmarks/README.md`; the support cap is unchanged. Per-leaf costs must be finite, nonnegative, and present for every
 classifier leaf; zero costs are allowed. The recurrence always fixes a leaf, so termination
 does not depend on positive costs.
 
@@ -690,22 +699,31 @@ that its exact claim is only for the declared common domain.
 Every sub-operation shares the ledger, so caps are cumulative. Charges are made
 before the work they pay for.
 
-| Pool | Kind | Cap in M1 |
+| Pool | Kind | 0.7 measured default |
 | --- | --- | --- |
-| `completions` | hard | 1,000,000 |
-| `evaluations` | soft | 10,000,000 |
-| `validations` | soft | 1,000,000 |
+| `completions` | hard | 4,000,000 |
+| `evaluations` | soft | 4,000,000 |
+| `validations` | soft | 20,000 |
 | `states` | hard | 200,000 |
-| `scans` | soft | 20,000 |
-| `candidates` | soft | 200,000 |
-| `reasons` | soft | 10,000 |
-| `forks` | hard | 10,000 |
-| `profile_evaluations` | soft | 10,000,000 |
+| `scans` | soft | 40 |
+| `candidates` | soft | 40 |
+| `reasons` | soft | 10 |
+| `forks` | hard | 10 |
+| `profile_evaluations` | soft | 100,000 |
 
-These defaults are **provisional**. Final defaults are a benchmark-derived decision
-in M8. A hard cap raises `BudgetExhausted`; a soft cap raises the same exception
-with `hard=False`, and the caller returns an honest partial result. A cap of N
-permits exactly N units; the next charge raises. No work occurs after exhaustion.
+These defaults were measured in M8 from the required end-to-end shared-ledger
+workloads. Each cap is twice the maximum cumulative `BudgetUsage` observed for its
+pool across those workloads, rounded up to one significant figure, with a floor of
+ten for the small pools. The measured maxima, the formula, and the machine-labelled
+CPython 3.13.9 and 3.15.2 baselines are recorded in `research/benchmarks/README.md`.
+The required workloads complete under the defaults. The all-eight preset workload
+with minimax acquisition is diagnostic: it may honestly preflight-skip or hard-stop,
+and is not a completion promise.
+
+A hard cap raises `BudgetExhausted`; a soft cap raises the same exception with
+`hard=False`, and the caller returns an honest partial result. A cap of N permits
+exactly N units; the next charge raises. No work occurs after exhaustion. These are
+operation counts, not wall-clock or memory-byte guarantees.
 
 `validations` counts nested value **nodes**, not top-level values: freezing and
 keying charge one unit for each scalar, enum, container, mapping key, and mapping

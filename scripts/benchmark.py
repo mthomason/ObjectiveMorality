@@ -18,6 +18,14 @@ forward-looking microbenchmark of the planned assessment representation; they
 are labeled synthetic and are not part of the engine. The contract and
 assessment workloads measure the real 0.6 milestone 1 implementation.
 
+The 0.7 sufficiency workloads measure preset-domain scans, relevance, greedy
+reasons, permissive sets, minimax and expected-cost acquisition,
+selected profiles, symbolic threshold proofs, document serialization, cold
+import, the correlated-prior memory gate, and end-to-end analyses on one shared
+ledger. The ``budgets`` section records each workload's deterministic cumulative
+``BudgetUsage`` and completion count from one fresh default-budget ledger. These
+are operation counts and measurements, never CI assertions.
+
 Run from a checkout::
 
 	python3 -m scripts.benchmark
@@ -30,6 +38,7 @@ the same machine, not to promise equal timings elsewhere.
 
 import argparse
 import gc
+import itertools
 import json
 import os
 import platform
@@ -41,7 +50,7 @@ import tracemalloc
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Callable, Mapping, Optional, Sequence, Tuple
 
 from morals import (
 	AssessedCase,
@@ -60,6 +69,7 @@ from morals import (
 	MoralEngine,
 	MoralEngineRunner,
 	PremiseDefinition,
+	RelationshipImpact,
 	RelationshipType,
 	Virtue,
 	__version__,
@@ -83,12 +93,34 @@ from morals import (
 	validate_assessment_for,
 	validate_case,
 )
+from morals.adapters.declared_domains import FiniteDomainSource, research_preset
+from morals.adapters.engine_adapter import build_engine_analysis
+from morals.adapters.sufficiency import SufficiencyAnalysis, analyze_sufficiency
+from morals.adapters.sufficiency_document import build_sufficiency_document
 from morals.cli.reporting import (
 	render_engines,
 	render_profile_result,
 	render_requirements,
 )
+from morals.computation import (
+	BudgetLedger,
+	BudgetUsage,
+	CorrelatedPrior,
+	CostModel,
+	DeclaredDomain,
+	FactorizedPrior,
+	Prior,
+	UniformPrior,
+	UnitCostModel,
+	function_classifier,
+)
+
+# The exact prior snapshot is operation-local and has no public constructor. The
+# benchmark measures that same code path; this development script is not part of
+# the package's compatibility surface.
+from morals.computation.acquisition import _snapshot_prior
 from morals.data.catalog import PUBLIC_CASES
+from morals.philosophy.registry import EngineRegistration, default_engine_registrations
 from morals.philosophy.traditions import (
 	AristotelianEngine,
 	ContractualistEngine,
@@ -101,7 +133,76 @@ from morals.philosophy.traditions import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-BENCHMARK_SCHEMA_VERSION = "1"
+BENCHMARK_SCHEMA_VERSION = "2"
+
+SUFFICIENCY_ENGINE_IDS = (
+	"kantian",
+	"contractualist",
+	"rawlsian",
+	"utilitarian",
+	"aristotelian",
+	"rossian",
+	"nietzschean",
+	"ethics_of_care",
+)
+
+_SELF_COLLAPSE = "universalized_result.self_collapse"
+_RAWLSIAN_TRUST = "cooperative_outcome.societal_trust_change"
+_BREACH = "trust_impact.breach"
+
+# Workload names are stable because a --compare baseline is matched by name.
+SCAN_WORKLOAD_NAMES = (
+	"scan:rawlsian",
+	"scan:contractualist",
+	"scan:utilitarian",
+	"scan:rossian",
+	"scan:care",
+)
+RELEVANCE_WORKLOAD_NAMES = (
+	"relevance:rossian",
+	"relevance:care",
+)
+REASON_WORKLOAD_NAMES = (
+	"reasons:rawlsian",
+	"reasons:contractualist",
+	"reasons:care",
+)
+PERMISSIVE_WORKLOAD_NAMES = (
+	"permissive:rawlsian_trust",
+	"permissive:kantian_self_collapse",
+)
+MINIMAX_WORKLOAD_NAMES = (
+	"minimax:kantian",
+	"minimax:utilitarian",
+)
+EXPECTED_COST_WORKLOAD_NAME = "expected_cost:utilitarian"
+PROFILE_WORKLOAD_NAMES = (
+	"profile:rawlsian_contractualist",
+	"profile:all8_presets",
+)
+SYMBOLIC_WORKLOAD_NAMES = (
+	"symbolic:rawlsian_threshold",
+	"symbolic:contractualist_breach",
+)
+END_TO_END_WORKLOAD_NAMES = (
+	"analysis:e2e_selected_rawlsian_contractualist",
+	"analysis:e2e_heaviest_single_engine",
+	"analysis:e2e_all8_preset_scan_relevance",
+	"analysis:e2e_all8_preset_with_minimax",
+)
+DOCUMENT_WORKLOAD_NAMES = (
+	"document:sufficiency_all8",
+	"document:sufficiency_symbolic_profile",
+)
+COLD_IMPORT_WORKLOAD_NAME = "import:cold_morals_analysis"
+PRIOR_MEMORY_WORKLOAD_NAMES = (
+	"memory:correlated_prior_4096_construction_and_snapshot",
+	"memory:factorized_prior_4096_construction_and_snapshot",
+)
+PRIOR_BUDGET_WORKLOAD_NAMES = (
+	"prior:correlated_4096_construction_and_snapshot",
+	"prior:factorized_4096_construction_and_snapshot",
+)
 
 # Cases chosen to exercise collection-heavy and branch-sensitive rules.
 REPRESENTATIVE_CASES = (
@@ -170,6 +271,45 @@ class SyntheticAssessment:
 
 	kind: str
 	value: int
+
+
+@dataclass(frozen=True)
+class WorkloadResult:
+	"""The deterministic outcome of one analysis workload on one fresh ledger."""
+
+	usage: BudgetUsage
+	terminated: bool = False
+	termination_reason: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class BudgetMeasurement:
+	"""One workload's cumulative budget usage; measurements are never asserted."""
+
+	name: str
+	usage: BudgetUsage
+	terminated: bool
+	termination_reason: Optional[str]
+
+
+@dataclass(frozen=True)
+class MeasuredWorkload:
+	"""A named analysis workload and its timing repetition policy."""
+
+	name: str
+	run: Callable[[], WorkloadResult]
+	detail: str = ""
+	repetition_divisor: int = 1
+
+
+@dataclass(frozen=True)
+class PriorSnapshotResult:
+	"""A retained prior, exact snapshot, and the validation charges they cost."""
+
+	prior: object
+	snapshot: object
+	usage: BudgetUsage
+	terminated: bool
 
 
 def _git(*args: str) -> Optional[str]:
@@ -403,7 +543,494 @@ def _partial_case() -> AssessedCase:
 	)
 
 
-def _timings(repetitions: int) -> list[Timing]:
+def _sufficiency_case(entries: Mapping[str, Assessment]) -> AssessedCase:
+	"""Return a fresh assessed case for one sufficiency workload."""
+	return AssessedCase.from_entries("benchmark_sufficiency", entries)
+
+
+def _preset_declarations(engine_ids: Sequence[str]) -> dict[str, FiniteDomainSource]:
+	"""Return fresh labelled research presets for the selected engines."""
+	return {engine_id: research_preset(engine_id) for engine_id in engine_ids}
+
+
+def _registration_for(engine_id: str) -> EngineRegistration:
+	"""Return the canonical default registration for one engine ID."""
+	for registration in default_engine_registrations():
+		if registration.contract.engine_id == engine_id:
+			return registration
+	raise KeyError(engine_id)
+
+
+def _workload_from_analysis(result: SufficiencyAnalysis) -> WorkloadResult:
+	"""Project one retained analysis onto its deterministic budget record."""
+	return WorkloadResult(
+		usage=result.budget_usage,
+		terminated=result.terminated,
+		termination_reason=result.termination_reason,
+	)
+
+
+def _workload_from_ledger(ledger: BudgetLedger) -> WorkloadResult:
+	"""Project one cumulative ledger onto its deterministic budget record."""
+	termination = ledger.termination
+	return WorkloadResult(
+		usage=ledger.usage(),
+		terminated=ledger.terminated,
+		termination_reason=None if termination is None else termination.pool.value,
+	)
+
+
+def _engine_operation_workload(
+	engine_id: str,
+	*,
+	include_relevance: bool,
+) -> Callable[[], WorkloadResult]:
+	"""Return a fresh preset-domain scan, optionally followed by relevance.
+
+	The analysis is constructed on the same ledger as the scan and relevance
+	operation, so the recorded usage includes construction, validation, scan, and
+	relevance charges. Acquisition is deliberately not part of this section: the
+	end-to-end workloads measure the full orchestration.
+	"""
+
+	def run() -> WorkloadResult:
+		ledger = BudgetLedger()
+		analysis = build_engine_analysis(
+			_registration_for(engine_id),
+			"benchmark_scan",
+			_sufficiency_case({}),
+			declaration=research_preset(engine_id),
+			ledger=ledger,
+		)
+		analysis.run_scan()
+		if include_relevance:
+			analysis.run_relevance()
+		return _workload_from_ledger(ledger)
+
+	return run
+
+
+def _analysis_workload(
+	engine_ids: Sequence[str],
+	case_factory: Callable[[], AssessedCase],
+	*,
+	declarations: Optional[Callable[[], Mapping[str, FiniteDomainSource]]] = None,
+	include_reasons: bool = False,
+	permissive_leaves: Sequence[str] = (),
+	prior: Optional[Prior] = None,
+	cost_model: Optional[CostModel] = None,
+) -> Callable[[], WorkloadResult]:
+	"""Return one fresh ``analyze_sufficiency`` operation on the default budget."""
+
+	def run() -> WorkloadResult:
+		declaration_map = declarations() if declarations is not None else None
+		result = analyze_sufficiency(
+			"benchmark sufficiency action",
+			case_factory(),
+			engine_ids,
+			declarations=declaration_map,
+			include_reasons=include_reasons,
+			permissive_leaves=permissive_leaves,
+			prior=prior,
+			cost_model=cost_model,
+		)
+		return _workload_from_analysis(result)
+
+	return run
+
+
+def _preset_product(engine_id: str) -> int:
+	"""Return the declared completion count of one research preset."""
+	preset = research_preset(engine_id)
+	product = 1
+	for leaf in preset.leaves:
+		size = preset.size_for(leaf)
+		if size is None:
+			raise ValueError(f"{engine_id}: preset leaf {leaf!r} has no declared size")
+		product *= size
+	return product
+
+
+def _heaviest_engine_id() -> str:
+	"""Return the engine with the largest research-preset completion product."""
+	return max(
+		SUFFICIENCY_ENGINE_IDS, key=lambda engine_id: (_preset_product(engine_id), engine_id)
+	)
+
+
+def _rawlsian_reason_case() -> AssessedCase:
+	return _sufficiency_case({_RAWLSIAN_TRUST: Assessment.exact(-1)})
+
+
+def _contractualist_reason_case() -> AssessedCase:
+	return _sufficiency_case(
+		{
+			_BREACH: Assessment.exact(True),
+			_RAWLSIAN_TRUST: Assessment.exact(-1),
+		}
+	)
+
+
+def _care_reason_case() -> AssessedCase:
+	return _sufficiency_case(
+		{
+			"action_description": Assessment.exact("an action that shows care"),
+			"trust_impact.impact_type": Assessment.exact((RelationshipImpact.NURTURES,)),
+			"trust_impact.relationships_affected": Assessment.exact(
+				(RelationshipType.FRIEND_FRIEND,)
+			),
+			"consequences.individual_impact": Assessment.exact({ImpactSubject.CHILD: 1}),
+			"consequences.net_flourishing": Assessment.exact(1),
+		}
+	)
+
+
+def _rawlsian_symbolic_case() -> AssessedCase:
+	return _sufficiency_case({_RAWLSIAN_TRUST: Assessment.constrained(IntegerRange(maximum=-1))})
+
+
+def _contractualist_symbolic_case() -> AssessedCase:
+	return _sufficiency_case({_BREACH: Assessment.exact(True)})
+
+
+def _symbolic_profile_case() -> AssessedCase:
+	return _sufficiency_case(
+		{
+			_RAWLSIAN_TRUST: Assessment.constrained(IntegerRange(maximum=-1)),
+			_BREACH: Assessment.exact(True),
+		}
+	)
+
+
+def _selected_pair_case() -> AssessedCase:
+	return _sufficiency_case(
+		{
+			_BREACH: Assessment.exact(True),
+			_RAWLSIAN_TRUST: Assessment.exact(-1),
+		}
+	)
+
+
+def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
+	"""Return every required sufficiency workload, in display order."""
+	workloads: list[MeasuredWorkload] = []
+
+	for engine_id in ("rawlsian", "contractualist", "utilitarian", "rossian", "ethics_of_care"):
+		workloads.append(
+			MeasuredWorkload(
+				name=f"scan:{_short_engine_name(engine_id)}",
+				run=_engine_operation_workload(engine_id, include_relevance=False),
+				detail="construction, validation, and exhaustive preset-domain scan",
+				repetition_divisor=7 if engine_id == "rossian" else 2,
+			)
+		)
+	for engine_id in ("rossian", "ethics_of_care"):
+		workloads.append(
+			MeasuredWorkload(
+				name=f"relevance:{_short_engine_name(engine_id)}",
+				run=_engine_operation_workload(engine_id, include_relevance=True),
+				detail="preset-domain scan plus three-valued relevance",
+				repetition_divisor=7 if engine_id == "rossian" else 2,
+			)
+		)
+
+	workloads.extend(
+		[
+			MeasuredWorkload(
+				name="reasons:rawlsian",
+				run=_analysis_workload(
+					("rawlsian",),
+					_rawlsian_reason_case,
+					declarations=lambda: _preset_declarations(("rawlsian",)),
+					include_reasons=True,
+				),
+				detail="greedy point reasons over the Rawlsian preset",
+			),
+			MeasuredWorkload(
+				name="reasons:contractualist",
+				run=_analysis_workload(
+					("contractualist",),
+					_contractualist_reason_case,
+					declarations=lambda: _preset_declarations(("contractualist",)),
+					include_reasons=True,
+				),
+				detail="greedy point reasons over the Contractualist preset",
+			),
+			MeasuredWorkload(
+				name="reasons:care",
+				run=_analysis_workload(
+					("ethics_of_care",),
+					_care_reason_case,
+					declarations=lambda: _preset_declarations(("ethics_of_care",)),
+					include_reasons=True,
+				),
+				detail="greedy established-constraint reasons over the Care preset",
+			),
+			MeasuredWorkload(
+				name="permissive:rawlsian_trust",
+				run=_analysis_workload(
+					("rawlsian",),
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(("rawlsian",)),
+					permissive_leaves=(_RAWLSIAN_TRUST,),
+				),
+				detail="permissive set for the Rawlsian trust leaf",
+			),
+			MeasuredWorkload(
+				name="permissive:kantian_self_collapse",
+				run=_analysis_workload(
+					("kantian",),
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(("kantian",)),
+					permissive_leaves=(_SELF_COLLAPSE,),
+				),
+				detail="permissive set for the Kantian self-collapse leaf",
+			),
+			MeasuredWorkload(
+				name="minimax:kantian",
+				run=_analysis_workload(
+					("kantian",),
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(("kantian",)),
+				),
+				detail="model-free minimax acquisition over the Kantian preset",
+			),
+			MeasuredWorkload(
+				name="minimax:utilitarian",
+				run=_analysis_workload(
+					("utilitarian",),
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(("utilitarian",)),
+				),
+				detail="model-free minimax acquisition over the Utilitarian preset",
+			),
+			MeasuredWorkload(
+				name=EXPECTED_COST_WORKLOAD_NAME,
+				run=_analysis_workload(
+					("utilitarian",),
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(("utilitarian",)),
+					prior=UniformPrior(),
+					cost_model=UnitCostModel(),
+				),
+				detail="explicit UniformPrior and UnitCostModel, one engine",
+			),
+			MeasuredWorkload(
+				name="profile:rawlsian_contractualist",
+				run=_analysis_workload(
+					("rawlsian", "contractualist"),
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(("rawlsian", "contractualist")),
+				),
+				detail="two-engine common-domain profile determination",
+			),
+			MeasuredWorkload(
+				name="profile:all8_presets",
+				run=_analysis_workload(
+					SUFFICIENCY_ENGINE_IDS,
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(SUFFICIENCY_ENGINE_IDS),
+				),
+				detail="all-eight preset profile determination",
+				repetition_divisor=7,
+			),
+			MeasuredWorkload(
+				name="symbolic:rawlsian_threshold",
+				run=_analysis_workload(
+					("rawlsian",),
+					_rawlsian_symbolic_case,
+				),
+				detail="symbolic threshold t <= -1 with no finite declaration",
+			),
+			MeasuredWorkload(
+				name="symbolic:contractualist_breach",
+				run=_analysis_workload(
+					("contractualist",),
+					_contractualist_symbolic_case,
+				),
+				detail="symbolic breach proof with no finite declaration",
+			),
+			MeasuredWorkload(
+				name="analysis:e2e_selected_rawlsian_contractualist",
+				run=_analysis_workload(
+					("rawlsian", "contractualist"),
+					_selected_pair_case,
+					declarations=lambda: _preset_declarations(("rawlsian", "contractualist")),
+					include_reasons=True,
+					permissive_leaves=(_RAWLSIAN_TRUST,),
+				),
+				detail="one shared ledger: two engines, reasons, permissive sets, profile",
+			),
+			MeasuredWorkload(
+				name="analysis:e2e_heaviest_single_engine",
+				run=_analysis_workload(
+					(_heaviest_engine_id(),),
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations((_heaviest_engine_id(),)),
+				),
+				detail=(
+					"one shared ledger: "
+					f"{_heaviest_engine_id()} preset, the largest completion product"
+				),
+				repetition_divisor=7,
+			),
+			MeasuredWorkload(
+				name="analysis:e2e_all8_preset_scan_relevance",
+				run=_analysis_workload(
+					SUFFICIENCY_ENGINE_IDS,
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(SUFFICIENCY_ENGINE_IDS),
+				),
+				detail="one shared ledger: all-eight preset scans, relevance, and profile",
+				repetition_divisor=7,
+			),
+			MeasuredWorkload(
+				name="analysis:e2e_all8_preset_with_minimax",
+				run=_analysis_workload(
+					SUFFICIENCY_ENGINE_IDS,
+					lambda: _sufficiency_case({}),
+					declarations=lambda: _preset_declarations(SUFFICIENCY_ENGINE_IDS),
+				),
+				detail=(
+					"diagnostic: minimax may preflight-skip or hard-stop under the frozen "
+					"defaults; not a required completion promise"
+				),
+				repetition_divisor=7,
+			),
+		]
+	)
+	return tuple(workloads)
+
+
+def _short_engine_name(engine_id: str) -> str:
+	"""Return the workload-name spelling for one engine ID."""
+	if engine_id == "ethics_of_care":
+		return "care"
+	return engine_id
+
+
+def _document_build_analyses() -> Tuple[SufficiencyAnalysis, SufficiencyAnalysis]:
+	"""Build the two representative analyses the document workloads serialize."""
+	all_eight = analyze_sufficiency(
+		"benchmark sufficiency action",
+		_sufficiency_case({}),
+		SUFFICIENCY_ENGINE_IDS,
+		declarations=_preset_declarations(SUFFICIENCY_ENGINE_IDS),
+	)
+	symbolic_profile = analyze_sufficiency(
+		"benchmark symbolic profile action",
+		_symbolic_profile_case(),
+		("rawlsian", "contractualist"),
+	)
+	return all_eight, symbolic_profile
+
+
+def _cold_import() -> None:
+	"""Import the public package and the analysis surface in a fresh subprocess."""
+	environment = dict(os.environ)
+	environment["PYTHONPATH"] = str(ROOT)
+	subprocess.run(
+		[
+			sys.executable,
+			"-c",
+			"import morals; import morals.adapters.sufficiency; "
+			"import morals.adapters.sufficiency_document",
+		],
+		cwd=ROOT,
+		env=environment,
+		capture_output=True,
+		check=True,
+	)
+
+
+_CORRELATED_LEAF_COUNT = 12
+_CORRELATED_LEAVES = tuple(
+	f"benchmark.correlated_leaf_{index}" for index in range(_CORRELATED_LEAF_COUNT)
+)
+_CORRELATED_DOMAIN = DeclaredDomain({leaf: (False, True) for leaf in _CORRELATED_LEAVES})
+_CORRELATED_CLASSIFIER = function_classifier(
+	"benchmark_correlated_prior",
+	_CORRELATED_LEAVES,
+	lambda assignment: "YES",
+)
+_CORRELATED_ASSIGNMENTS = tuple(
+	dict(zip(_CORRELATED_LEAVES, values))
+	for values in itertools.product((False, True), repeat=_CORRELATED_LEAF_COUNT)
+)
+
+
+def _correlated_prior_workload() -> PriorSnapshotResult:
+	"""Construct a 4096-entry correlated prior and its exact snapshot."""
+	ledger = BudgetLedger()
+	prior = CorrelatedPrior.from_assignments(
+		((assignment, 1) for assignment in _CORRELATED_ASSIGNMENTS),
+		_CORRELATED_LEAVES,
+	)
+	snapshot, _info = _snapshot_prior(prior, _CORRELATED_CLASSIFIER, _CORRELATED_DOMAIN, ledger)
+	return PriorSnapshotResult(
+		prior=prior,
+		snapshot=snapshot,
+		usage=ledger.usage(),
+		terminated=ledger.terminated,
+	)
+
+
+def _factorized_prior_workload() -> PriorSnapshotResult:
+	"""Construct the factorized counterpart over the same 4096 completions."""
+	ledger = BudgetLedger()
+	prior = FactorizedPrior.from_values({leaf: {False: 1, True: 1} for leaf in _CORRELATED_LEAVES})
+	snapshot, _info = _snapshot_prior(prior, _CORRELATED_CLASSIFIER, _CORRELATED_DOMAIN, ledger)
+	return PriorSnapshotResult(
+		prior=prior,
+		snapshot=snapshot,
+		usage=ledger.usage(),
+		terminated=ledger.terminated,
+	)
+
+
+def _prior_budget_workload(
+	name: str,
+	workload: Callable[[], PriorSnapshotResult],
+) -> MeasuredWorkload:
+	"""Wrap one prior-snapshot workload as a budget-only measurement."""
+
+	def run() -> WorkloadResult:
+		result = workload()
+		return WorkloadResult(
+			usage=result.usage,
+			terminated=result.terminated,
+			termination_reason=None,
+		)
+
+	return MeasuredWorkload(name=name, run=run, detail="exact prior construction and snapshot")
+
+
+def _prior_budget_workloads() -> tuple[MeasuredWorkload, ...]:
+	return (
+		_prior_budget_workload(PRIOR_BUDGET_WORKLOAD_NAMES[0], _correlated_prior_workload),
+		_prior_budget_workload(PRIOR_BUDGET_WORKLOAD_NAMES[1], _factorized_prior_workload),
+	)
+
+
+def _budget_workloads() -> tuple[MeasuredWorkload, ...]:
+	"""Return every workload with a deterministic ledger measurement."""
+	return _analysis_workloads() + _prior_budget_workloads()
+
+
+def _baseline_medians(baseline: Optional[dict[str, Any]]) -> dict[str, float]:
+	"""Return timing medians by name, including from a schema-1 baseline."""
+	medians: dict[str, float] = {}
+	if baseline is None:
+		return medians
+	for timing in baseline.get("timings", []):
+		medians[timing["name"]] = timing["median_ns"]
+	return medians
+
+
+def _timings(
+	repetitions: int,
+	document_analyses: Tuple[SufficiencyAnalysis, SufficiencyAnalysis],
+) -> list[Timing]:
 	contexts = _contexts()
 	primary = contexts["trolley_switch"]
 	primary_dict = primary.to_dict()
@@ -808,10 +1435,56 @@ def _timings(repetitions: int) -> list[Timing]:
 			),
 		]
 	)
+
+	# 0.7 sufficiency workloads. Each call builds fresh inputs and a fresh default
+	# ledger; the budget section repeats each one once for deterministic counts.
+	for workload in _analysis_workloads():
+		workload_repetitions = max(1, repetitions // workload.repetition_divisor)
+		timings.append(
+			measure(
+				workload.name,
+				workload.run,
+				workload_repetitions,
+				1,
+				detail=workload.detail,
+			)
+		)
+
+	timings.append(
+		measure(
+			COLD_IMPORT_WORKLOAD_NAME,
+			_cold_import,
+			max(1, repetitions // 2),
+			1,
+			detail="fresh interpreter importing the public package and analysis surface",
+		)
+	)
+
+	all_eight_analysis, symbolic_profile_analysis = document_analyses
+	timings.extend(
+		[
+			measure(
+				DOCUMENT_WORKLOAD_NAMES[0],
+				lambda: build_sufficiency_document(all_eight_analysis),
+				repetitions,
+				20,
+				detail="serialize the all-eight sufficiency document",
+			),
+			measure(
+				DOCUMENT_WORKLOAD_NAMES[1],
+				lambda: build_sufficiency_document(symbolic_profile_analysis),
+				repetitions,
+				50,
+				detail="serialize the symbolic profile sufficiency document",
+			),
+		]
+	)
 	return timings
 
 
-def _memory() -> list[Memory]:
+def _memory(
+	document_analyses: Tuple[SufficiencyAnalysis, SufficiencyAnalysis],
+) -> list[Memory]:
 	context = load_bundled_case("trolley_switch")
 	complete_case = AssessedCase.from_context(context)
 	complete_document = assessment_document_from_case(complete_case)
@@ -820,6 +1493,7 @@ def _memory() -> list[Memory]:
 		select=["kantian", "ethics_of_care", "rawlsian"]
 	).run_case("partial", _partial_case())
 	reused = MoralEngineRunner()
+	all_eight_analysis, symbolic_profile_analysis = document_analyses
 	return [
 		measure_memory(
 			"profile:one_full_run",
@@ -869,22 +1543,49 @@ def _memory() -> list[Memory]:
 			_synthetic_eight_conversions,
 			synthetic=True,
 		),
+		measure_memory(
+			DOCUMENT_WORKLOAD_NAMES[0],
+			lambda: build_sufficiency_document(all_eight_analysis),
+		),
+		measure_memory(
+			DOCUMENT_WORKLOAD_NAMES[1],
+			lambda: build_sufficiency_document(symbolic_profile_analysis),
+		),
+		measure_memory(
+			PRIOR_MEMORY_WORKLOAD_NAMES[0],
+			_correlated_prior_workload,
+		),
+		measure_memory(
+			PRIOR_MEMORY_WORKLOAD_NAMES[1],
+			_factorized_prior_workload,
+		),
 	]
 
 
-def _future_workloads() -> list[dict[str, str]]:
-	"""Name the architectural workloads this baseline cannot measure yet."""
-	return [
-		{
-			"name": "sufficiency_analysis",
-			"status": "not_available",
-			"reason": "0.7 research. The 0.6 readiness report is not a sufficiency computation.",
-		},
-	]
+def _budgets() -> list[BudgetMeasurement]:
+	"""Run each workload once on a fresh default ledger and record its usage.
+
+	The counts are deterministic operation counts, not elapsed time or memory
+	bytes. No workload is compared with a threshold; the section documents the
+	measured cumulative demand that the frozen ``ResourceBudget`` defaults cover.
+	"""
+	measurements: list[BudgetMeasurement] = []
+	for workload in _budget_workloads():
+		result = workload.run()
+		measurements.append(
+			BudgetMeasurement(
+				name=workload.name,
+				usage=result.usage,
+				terminated=result.terminated,
+				termination_reason=result.termination_reason,
+			)
+		)
+	return measurements
 
 
 def build_document(repetitions: int) -> dict[str, Any]:
 	"""Build the complete machine-readable benchmark document."""
+	document_analyses = _document_build_analyses()
 	return {
 		"schema_version": BENCHMARK_SCHEMA_VERSION,
 		"kind": "benchmark-baseline",
@@ -893,10 +1594,14 @@ def build_document(repetitions: int) -> dict[str, Any]:
 			"repetitions": repetitions,
 			"timing": "median per-iteration wall-clock",
 			"memory": "net retained traced bytes, peak traced bytes, net allocated blocks",
+			"budget": (
+				"one fresh default-budget ledger per workload; deterministic operation "
+				"counts, not a time or memory assertion"
+			),
 		},
-		"timings": [asdict(timing) for timing in _timings(repetitions)],
-		"memory": [asdict(memory) for memory in _memory()],
-		"future_workloads": _future_workloads(),
+		"timings": [asdict(timing) for timing in _timings(repetitions, document_analyses)],
+		"memory": [asdict(memory) for memory in _memory(document_analyses)],
+		"budgets": [asdict(budget) for budget in _budgets()],
 	}
 
 
@@ -910,10 +1615,9 @@ def _print_environment(document: dict[str, Any]) -> None:
 
 
 def _print_timings(document: dict[str, Any], baseline: Optional[dict[str, Any]]) -> None:
-	baseline_medians: dict[str, float] = {}
-	if baseline is not None:
-		for timing in baseline.get("timings", []):
-			baseline_medians[timing["name"]] = timing["median_ns"]
+	# Timings are matched by workload name. A schema-1 baseline is accepted
+	# unchanged because the existing names are stable across the schema bump.
+	baseline_medians = _baseline_medians(baseline)
 
 	print("Timings (median per operation)")
 	print("-" * 78)
@@ -958,11 +1662,32 @@ def _print_memory(document: dict[str, Any]) -> None:
 	print()
 
 
-def _print_future_workloads(document: dict[str, Any]) -> None:
-	print("Future architectural workloads (not measured in this baseline)")
+def _print_budgets(document: dict[str, Any]) -> None:
+	print("Budgets (deterministic cumulative usage; not a CI gate)")
 	print("-" * 78)
-	for workload in document["future_workloads"]:
-		print(f"{workload['name']}: {workload['reason']}")
+	header = (
+		f"{'workload':52s} {'completions':>12s} {'evaluations':>12s} "
+		f"{'validations':>11s} {'states':>9s} {'scans':>7s} {'candidates':>10s} "
+		f"{'reasons':>8s} {'forks':>6s} {'profile':>9s}"
+	)
+	print(header)
+	for budget in document["budgets"]:
+		usage = budget["usage"]
+		line = (
+			f"{budget['name']:52s} "
+			f"{usage['completions']:12d} "
+			f"{usage['evaluations']:12d} "
+			f"{usage['validations']:11d} "
+			f"{usage['states']:9d} "
+			f"{usage['scans']:7d} "
+			f"{usage['candidates']:10d} "
+			f"{usage['reasons']:8d} "
+			f"{usage['forks']:6d} "
+			f"{usage['profile_evaluations']:9d}"
+		)
+		if budget["terminated"]:
+			line += f"  (terminated: {budget['termination_reason']})"
+		print(line)
 	print()
 
 
@@ -1008,7 +1733,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 	_print_environment(document)
 	_print_timings(document, baseline)
 	_print_memory(document)
-	_print_future_workloads(document)
+	_print_budgets(document)
 	if args.json:
 		_write_json(document, Path(args.json))
 		print(f"Wrote {args.json}")

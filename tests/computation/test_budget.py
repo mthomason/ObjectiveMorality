@@ -165,17 +165,18 @@ def test_usage_snapshot_is_frozen_and_complete() -> None:
 	assert BudgetUsage.from_counts({BudgetPool.FORKS: 5}).forks == 5
 
 
-def test_provisional_defaults_are_finite_and_documented() -> None:
+def test_measured_defaults_are_finite_and_documented() -> None:
 	budget = ResourceBudget.provisional()
-	assert budget.max_completions == 1_000_000
-	assert budget.max_evaluations == 10_000_000
-	assert budget.max_validations == 1_000_000
+	assert budget == ResourceBudget()
+	assert budget.max_completions == 4_000_000
+	assert budget.max_evaluations == 4_000_000
+	assert budget.max_validations == 20_000
 	assert budget.max_states == 200_000
-	assert budget.max_scans == 20_000
-	assert budget.max_candidates == 200_000
-	assert budget.max_reasons == 10_000
-	assert budget.max_forks == 10_000
-	assert budget.max_profile_evaluations == 10_000_000
+	assert budget.max_scans == 40
+	assert budget.max_candidates == 40
+	assert budget.max_reasons == 10
+	assert budget.max_forks == 10
+	assert budget.max_profile_evaluations == 100_000
 
 
 def test_ensure_active_is_a_no_op_until_termination() -> None:

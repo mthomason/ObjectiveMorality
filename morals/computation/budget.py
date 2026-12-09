@@ -22,8 +22,15 @@ operations in each pool. It is not an absolute guarantee on memory bytes or
 wall-clock: those are measured separately by the benchmark harness, not by this
 ledger.
 
-The default caps are provisional. The final defaults are a benchmark-derived
-decision in milestone M8.
+**Measured defaults.** The default caps are the benchmark-derived 0.7 defaults.
+They are twice the largest cumulative ``BudgetUsage`` observed across the
+required end-to-end shared-ledger workloads, rounded up to one significant
+figure, with a floor of ten for the small pools. The required workloads
+themselves complete under these caps; the all-eight preset workload with
+minimax acquisition is diagnostic and may honestly preflight-skip or hard-stop.
+The measured maxima and per-interpreter baselines are recorded in
+``research/benchmarks/``. These remain operation counts, not time or memory
+guarantees.
 """
 
 from __future__ import annotations
@@ -84,19 +91,21 @@ class BudgetExhausted(RuntimeError):
 class ResourceBudget:
 	"""An immutable set of caps for one analysis operation.
 
-	The defaults are provisional engineering caps, documented here and in the
-	package README. They are replaced by benchmark-derived defaults in M8.
+	The defaults are the benchmark-derived 0.7 caps, documented here and in the
+	package README. Each is twice the maximum cumulative usage measured across the
+	required end-to-end shared-ledger workloads, rounded up to one significant
+	figure, with a floor of ten for the small pools.
 	"""
 
-	max_completions: Optional[int] = 1_000_000
-	max_evaluations: Optional[int] = 10_000_000
-	max_validations: Optional[int] = 1_000_000
+	max_completions: Optional[int] = 4_000_000
+	max_evaluations: Optional[int] = 4_000_000
+	max_validations: Optional[int] = 20_000
 	max_states: Optional[int] = 200_000
-	max_scans: Optional[int] = 20_000
-	max_candidates: Optional[int] = 200_000
-	max_reasons: Optional[int] = 10_000
-	max_forks: Optional[int] = 10_000
-	max_profile_evaluations: Optional[int] = 10_000_000
+	max_scans: Optional[int] = 40
+	max_candidates: Optional[int] = 40
+	max_reasons: Optional[int] = 10
+	max_forks: Optional[int] = 10
+	max_profile_evaluations: Optional[int] = 100_000
 
 	def __post_init__(self) -> None:
 		for name in (
@@ -142,7 +151,12 @@ class ResourceBudget:
 
 	@classmethod
 	def provisional(cls) -> "ResourceBudget":
-		"""Return the provisional default caps used until M8 measures them."""
+		"""Return the benchmark-derived default caps.
+
+		The historical method name is retained for compatibility. The caps are no
+		longer provisional: they were measured in M8 from the required end-to-end
+		shared-ledger workloads and frozen with documented headroom.
+		"""
 		return cls()
 
 
