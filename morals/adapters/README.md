@@ -215,11 +215,84 @@ a restricted leaf is visibly `MIXED_RESTRICTED`: reasons retaining/fixing the re
 exact over their cube, but removal and minimality/necessity for that leaf are unknown; permissive
 sets refuse; a foil reachability scan on a restricted background is `UNKNOWN`, never global
 unreachability. An infinite background cannot be finitely weakened: M4 retains the finite
-assessment restriction, requires an explicit finite declaration, or leaves it to M6. A finite
+assessment restriction, requires an explicit finite declaration, or leaves it to the separate
+M6 symbolic proof path (`prove_engine_threshold`). A finite
 assessment `ValueSet` is `C`, not `D`; removing it requires restoring the infinite contract domain
 or a declaration. M4 keeps the background and determination records separate; the resolver is
 the only place that reconstructs `D` from the contract/declaration, and no ordinary scan uses
 it.
+
+### Symbolic proof bridge (M6)
+
+`EngineSymbolicRunner` is the only adapter path that builds a typed premise view with
+symbolic integer leaves and calls the real `evaluate_case`. It is not
+`EngineClassifier`: symbolic fork and unsupported control flow must propagate to the
+computation executor rather than becoming a recorded `Verdict` failure. The runner
+does not route symbolic values through `build_engine_analysis`, `freeze_value`,
+`PremiseValueValidator`, `DeclaredDomain`, `Constraint`, `premise_from_context`, or
+the execution-plan reader; all of those reject a non-`int` symbolic value.
+
+`build_symbolic_runner(registration, action)` accepts only the exact canonical
+registration returned by `default_engine_registrations()`, uses the canonical engine
+class, creates a fresh instance, verifies the class and `evaluate_case` override, and
+requires the canonical contract. A custom factory, subclass, alternative class, or
+custom registration claiming the canonical metadata is refused. Source revision
+identity assumes a trusted installation and stable source during execution; it does
+not authenticate arbitrary runtime callables. The generic computation
+`prove_threshold`/`SymbolicRunner` remains a trusted conformance interface, and a
+caller-created `Eligibility` is not independent audit evidence.
+
+`resolve_symbolic_eligibility(engine_id)` converts an eligible manifest into the
+computation `Eligibility`, validates the manifest leaf partition, symbolic integer
+definitions, and finite domains against the real contract, and records the current
+`analysis_revision()`. `prove_engine_threshold(engine_id, action, target, ...)` is the
+high-level internal M6 entry point: it resolves the canonical registration itself and
+returns `ThresholdProof.unsupported_result(...)` for an unaudited engine, revision
+mismatch, or manifest mismatch. It never accepts a caller-supplied engine factory for
+an audited claim. M8 owns the public document, CLI, and case-to-`SymbolicConstraint`
+conversion; M6 accepts the explicit constraint/assessment records.
+
+## `symbolic_manifest.py`
+
+`SYMBOLIC_MANIFESTS` contains two hand-verified entries, Contractualist and
+Rawlsian, in registry order. Each names the exact literal `engine_revision()` it was
+audited against, the fragment id/version and manifest version, the symbolic and
+finite leaves, the finite domains, the audited modules/functions, empty helper
+dependencies, the allowed/forbidden operation classes, the positive audit method,
+and the accepted `symbolic.json` evidence. The finite leaf domain for the
+Contractualist `trust_impact.breach` is `(False, True)`.
+
+`resolve_manifest(engine_id, current_engine_revision=...)` returns an explicit
+`ELIGIBLE`, `UNSUPPORTED_ENGINE`, `REVISION_MISMATCH`, or `MANIFEST_MISMATCH`
+resolution. A manifest-version, digest, or contract disagreement is a refusal, never
+eligibility. The computed manifest digest identifies the manifest contents; it is not
+a signature and does not authenticate or approve modified contents. The test suite
+re-derives the fragment from the current source with a conservative positive AST
+allowlist. That audit admits only direct premise field reads, a direct `<` comparison
+with an exact integer constant (including the reversed form), an audited boolean test
+of a finite leaf, the Contractualist short-circuit `or`, and returns of declared
+verdict members. It rejects every other statement, helper call, arithmetic,
+conversion, truthiness of a symbolic integer, equality, identity/type check,
+collection or attribute operation, loop, temporary, and unrecognized AST form. A
+future helper requires a recursive taint/data-flow audit of every call path and an
+explicit `helper_dependencies` entry; M6 admits none. The real engines resolve
+against the manifest; an engine change changes the engine revision and refuses
+until the manifest is re-audited.
+
+## `analysis_revision.py`
+
+`analysis_revision()` is a SHA-256 digest over a fixed list of computation modules,
+`engine_adapter.py`, `declared_domains.py`, `explanations.py`,
+`symbolic_manifest.py`, and `analysis_revision.py` itself. It is separate from
+`engine_revision()`: the latter pins the philosophy rule source, the manifest pins
+the engine revision and fragment, and the analysis revision pins the proof
+algorithms/bridge/manifest source. A proof records both. The list excludes every
+philosophy module, so a philosophy change does not alter the analysis digest directly;
+it changes `engine_revision()` and invalidates the manifest pin. The file list is
+covered by a test that derives the expected set from `computation/*.py` plus the
+explicit adapter modules. The digest identifies contents under a trusted installation;
+it is not a signature or authentication. M6 does not change the versioned result
+documents; M8 owns their analysis metadata.
 
 ## `serialization.py`
 

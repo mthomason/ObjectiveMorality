@@ -6,9 +6,9 @@ a **classifier** (a deterministic function over a finite set of leaves) and a
 **declared domain**, and it reports what an enumeration establishes.
 
 This package is introduced by milestone M1; M3 adds relevance, M4 explanations,
-and M5 acquisition. Engine integration lives in the adapter layer. Symbolic
-proofs, profile determination, the document, and the CLI belong to later
-milestones and are not here yet.
+M5 acquisition, and M6 narrow symbolic threshold proofs. Engine integration lives
+in the adapter layer. Profile determination, the versioned document, the CLI, and
+benchmark defaults belong to later milestones and are not here yet.
 
 ## Reading order
 
@@ -24,6 +24,8 @@ milestones and are not here yet.
    permissive single-leaf sets.
 10. `acquisition.py` — model-free minimax acquisition, explicit priors and costs,
     expected cost, and greedy information gain.
+11. `proofs.py` — fail-closed symbolic integers, exact integer regions, path-partition
+    proofs, finite contexts, and replay-verified witnesses.
 
 ## Independence
 
@@ -393,6 +395,151 @@ categories, the declared values themselves, and the classifier's own cost are al
 retained or paid. The `ResourceBudget` caps **operation counts**, not absolute
 memory bytes or wall-clock, which are measured separately by the benchmark harness.
 
+## Narrow symbolic proofs (M6)
+
+`proofs.py` proves a threshold statement about an implemented rule over all integers,
+while enumerating the rule's finite leaves over their declared finite domains. It is
+not a general Python abstract interpreter, not a solver, and not a claim about
+philosophical truth. The generic `SymbolicRunner` is a trusted conformance interface:
+synthetic runners may exercise it, but a caller-created `Eligibility` is not
+independent evidence that an arbitrary Python callable was audited. The built-in
+adapter is responsible for binding eligibility to the canonical implemented engine.
+
+### Effective domain and fragment
+
+A proof has an **effective domain**: the full domain (all integers for symbolic
+leaves, the declared finite domains for finite leaves) intersected with an optional
+assessment and an optional claim constraint. An empty effective domain is
+`INCONSISTENT`; it never produces a vacuous proof.
+
+The admitted comparisons are `<`, `<=`, `>`, and `>=` with an exact integer constant
+on either side. Strict boundaries normalise exactly: `< c` uses upper bound `c - 1`,
+`<= c` uses `c`, `> c` uses lower bound `c + 1`, and `>= c` uses `c`. Arbitrary
+precision integers are used throughout; no float is involved. Equality and
+disequality are deliberately excluded in M6, as are symbolic-vs-symbolic
+comparisons, arithmetic, conversions, truthiness of the symbolic integer,
+formatting, hashing, indexing, iteration, collections, and attributes. `SymInt` is
+not an `int` subclass. Every excluded operation raises
+`UnsupportedSymbolicOperation`; the executor turns an unexpected operation or engine
+exception into an honest `UNSUPPORTED` result, never a failure verdict.
+
+Identity and type checks (`is`, `is not`, `type`, `isinstance`, …) cannot be
+intercepted by a value type. The engine adapter's manifest and positive source audit
+must exclude them; runtime conformance alone is not enough. The manifest is the
+positive gate, not an inference from "the executor did not raise".
+
+### Exact regions and finite contexts
+
+`IntegerRegion` has three canonical forms: an inclusive interval, an explicit finite
+set, and empty. Intersection stays in this normal form: interval/interval is an
+interval, interval/finite filters the finite set, and finite/finite is set
+intersection. Sparse assessments such as `{-10**400, 10**400}` therefore do not
+enumerate the gap. The path predicate for one leaf is a conjunction of ordering
+literals, so per-leaf exact satisfiability is sufficient; the symbolic leaves are
+independent in this fragment.
+
+Finite leaves are enumerated by streaming the admissible finite context product.
+The product is charged once to the hard `completions` pool before any evaluation;
+the executor retains no product table.
+
+### Path partition and replay
+
+The executor runs the real rule. Every unforced comparison truth produces a fork;
+the executor explores both branches and prunes a branch whose effective region is
+empty. Repeated identical comparisons reuse the forced truth; contradictory
+comparisons prune the branch. When exploration completes, the satisfiable terminal
+paths partition the effective domain for every finite context. This is the coverage
+lemma behind `MATHEMATICAL`.
+
+A non-target path is only reported after its full concrete assignment—each symbolic
+leaf's deterministic region witness plus the finite context—is replayed through the
+same runner and reproduces the recorded outcome. A target proof also replays one
+target witness, so a proof is never vacuous. A replay mismatch produces
+`UNSUPPORTED`, not a false proof or false counterexample. A verified counterexample
+is preserved if later exploration is interrupted; it is then `CONSERVATIVE` because
+coverage is no longer complete.
+
+### Results
+
+`ProofStatus` distinguishes `PROVEN`, `COUNTEREXAMPLE`, `FAILURE`, `INCONSISTENT`,
+`UNSUPPORTED`, and `INCOMPLETE`. `observed_verdicts` lists the successful verdicts
+seen on satisfiable paths; `possible_verdicts` is available only when `complete` is
+true, so an incomplete report never describes its observations as an exhaustive
+possible-verdict set. `failure_kinds` keeps failures separate.
+
+`claim_strength` is `MATHEMATICAL` for a complete, replay-verified proof or complete
+verified refutation, `CONSERVATIVE` for a replay-verified refutation preserved after
+an interruption, and `None` otherwise. A result records the engine revision, the
+separate analysis revision, the manifest identity and fragment, the effective
+symbolic/finite domain, the constraints, the path/context counts, and the evidence.
+
+`ThresholdProof` rejects contradictory records: a proven result needs a nonempty
+effective domain, exactly the target verdict, no failure counts or refutation, a
+complete context set, and a target-verdict witness; every witness must cover exactly
+the eligible leaves and satisfy the effective domain; a failure result needs an
+actual failure witness; complete refutations are `MATHEMATICAL` and preserved
+incomplete refutations are `CONSERVATIVE`; complete records cannot carry exhaustion
+or unsupported metadata; unsupported/incomplete records cannot be complete and their
+`possible_verdicts` is `None`.
+
+The recorded effective domain is checked semantically against
+`eligible background ∩ assessment ∩ claim constraint`: symbolic regions are compared
+by the integer set they denote (not their spelling), supplied finite values must lie
+inside the eligible finite background, and effective finite values are compared as
+canonical sets. `finite_contexts` must equal the product of the nonempty effective
+finite-domain sizes; an empty effective domain can report no finite-context product,
+and a record without an effective domain can carry no exploration evidence. The
+check is linear in the retained finite-domain/constraint values plus the leaf count.
+It does not rerun the executor, enumerate contexts, materialise a product, freeze new
+domains, charge the ledger, or create an interrupted report to make a record pass.
+These checks establish structural consistency among program-produced fields. They do
+not authenticate caller-created evidence or independently re-prove it; the generic
+`SymbolicRunner` remains a trusted conformance interface.
+
+### Budgets and complexity
+
+`forks` counts authorized, charged forks whose two branches were scheduled;
+`attempted_forks` counts fork events, including one refused by the cap. A complete
+result has `attempted_forks == forks`; an interrupted result can report one more
+attempt than charge. `completions` is charged once with the admissible
+finite-context product. `evaluations` is charged before every runner call,
+including a fork-producing run and every witness replay. `validations` is charged
+before examining finite values, before each finite-region narrowing/intersection
+scan, and before selecting a deterministic witness from a finite region. The
+initial effective-domain intersection is covered by the per-value validation
+charges on the eligibility finite domains and supplied finite regions; the proof
+does not silently process them uncharged. Exhaustion originating in the proof is
+converted to `INCOMPLETE` (or preserves a verified refutation); a ledger already
+terminated at entry raises.
+
+`contexts_started` counts finite contexts whose DFS began; `contexts_completed`
+counts those whose DFS emptied normally. An interruption inside the first context
+therefore reports one started and zero completed contexts. A complete result starts
+and completes exactly the admissible finite-context product.
+
+The executor keeps forced state and regions per instance, not in a module global, so
+two executors nest and interleave safely. The iterative DFS keeps O(1) per-frame
+bookkeeping with undo frames; it does not retain all paths. Sparse finite-region
+undo frames do retain prior finite sets, however: live retained finite-region
+storage is the sum over leaves of the number of narrowings times the set size, not
+one shared set. `finite_region_peak` reports the peak of active and undo-frame
+regions. A target candidate is stored as a concrete O(leaves) assignment and path
+condition immediately, not as a retained set of narrowed regions; the final target
+replay uses that assignment. Constructing a target or refutation assignment is
+bounded secondary bookkeeping and is not separately charged; a finite-region
+witness selection is charged before the scan, and the replay is an evaluation
+charge. The actual time includes rule re-execution from the start of each path
+prefix, exact large-integer comparison cost, finite-region scans, witness
+materialisation, and the number of distinct verdict/failure records. The
+prototype's `O(paths · forks)` expression is a loose upper bound for a path-copying
+implementation; this executor uses incremental region state and aggregate-only
+retention. The budgets remain operation-count guards, not byte or wall-clock
+guarantees.
+
+The fragment, statuses, and replay requirements are also documented in the module
+docstring. The initial adapter manifest admits only the Rawlsian and Contractualist
+integer-comparison fragments; other engines require a new audit.
+
 ## Budgets
 
 `ResourceBudget` is immutable; `BudgetLedger` is the mutable per-operation account.
@@ -462,7 +609,8 @@ These are binding on later milestones and are deliberately not implemented in M1
 
 - `NO_JOINT_SUCCESS` requires a proof, not merely an unsuccessful bounded witness
   search.
-- Symbolic sufficiency requires at least one satisfiable path.
+- Symbolic sufficiency requires at least one satisfiable path; M6 implements this
+  requirement, and an empty effective domain is `INCONSISTENT`.
 - An exact assessment of an otherwise infinite-domain premise is a singleton and
   does not require a separate finite-domain declaration.
 - Streaming domain construction — a budgeted iterator that never materializes the
