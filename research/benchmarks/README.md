@@ -381,8 +381,8 @@ compact model. The evidence is retained in the two schema-2 baselines below.
 | `2026-12-07-python315-adapter-audit.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 6 baseline |
 | `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `7288579`; performance review |
 | `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `7288579`; performance review |
-| `2026-12-09-python313-sufficiency-budgets.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `4be7c25`; schema 2 sufficiency and budget baseline |
-| `2026-12-09-python315-sufficiency-budgets.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `4be7c25`; schema 2 sufficiency and budget baseline |
+| `2026-12-09-python313-sufficiency-budgets.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `3dfb8ff`; schema 2 sufficiency and budget baseline |
+| `2026-12-09-python315-sufficiency-budgets.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `3dfb8ff`; schema 2 sufficiency and budget baseline |
 
 The two 2026-12-09 baselines were collected with both interpreter processes sharing the machine,
 so their timing medians are indicative rather than isolated; the deterministic budget counts are
