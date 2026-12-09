@@ -605,6 +605,9 @@ def test_budget_boundaries_and_cumulative_ledger() -> None:
 	)
 	assert no_completions.status is ProofStatus.INCOMPLETE
 	assert no_completions.exhausted
+	assert no_completions.finite_contexts == 1
+	assert no_completions.contexts_started == 0
+	assert no_completions.contexts_completed == 0
 
 	ledger = BudgetLedger(ResourceBudget(max_evaluations=10))
 	ledger.charge(BudgetPool.EVALUATIONS)
