@@ -34,7 +34,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Empaquetado | `pip install -e .`, un script de consola `morals` y un extra `dev` |
 | Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.11–3.15, con verificación experimental de 3.16 |
 | Ingeniería de publicación | Un registro de cambios, una política de versiones anterior a 1.0, un flujo de compilación y verificación, y un procedimiento de publicación para el mantenedor |
-| Paquete publicado | Objective Morality 0.6.0 es la versión actual; la [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable 0.5.0 sigue disponible con procedencia verificada y los mismos digests en TestPyPI y PyPI |
+| Paquete publicado | Objective Morality 0.6.0 es la última versión publicada; 0.7.0 está preparada en el árbol de código pero no está etiquetada ni publicada. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable 0.5.0 sigue disponible con procedencia verificada y los mismos digests en TestPyPI y PyPI |
 | Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y repetición estricta/semántica |
 | Contratos de premisas y vistas tipadas | 18 definiciones versionadas, ocho contratos, vistas tipadas y composición de perfiles |
 | Evaluaciones y resultados de perfil | Premisas exactas, restringidas, inaplicables y ausentes; decisiones determinadas/indeterminadas; preparación separada de suficiencia |
@@ -53,7 +53,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 
 ## Próximos pasos
 
-La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. La línea de desarrollo 0.7 implementa la superficie de producto de suficiencia. El trabajo restante se divide en mejora filosófica 0.8 e integración posterior.
+La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. La preparación de 0.7.0 implementa la superficie de producto de suficiencia. El trabajo restante se divide en mejora filosófica 0.8 e integración posterior.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
@@ -80,7 +80,7 @@ ejecutables.
   suficiencia versionado, ejemplos ejecutables, valores de recursos medidos y documentación
   localizada.
 
-La versión 0.6.0 sigue siendo la última versión publicada mientras se completa el desarrollo de 0.7.
+La versión 0.6.0 sigue siendo la última versión publicada hasta que se autoricen la etiqueta y la publicación de 0.7.0.
 El trabajo de publicación es independiente de este trabajo de documentación e implementación.
 
 ### 0.8 — mejora filosófica

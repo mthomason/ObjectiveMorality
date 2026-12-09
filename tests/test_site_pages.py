@@ -149,7 +149,7 @@ def test_roadmap_has_status_sections() -> None:
 def test_getting_started_guide_is_complete_and_executable() -> None:
 	text = _read("getting-started.md")
 	assert "permalink: /guides/getting-started/" in text
-	assert "0.6.0 is the current release" in text
+	assert "0.6.0 is the latest published release" in text
 	assert "0.5.0" in text
 	assert "objective-morality-assessment" in text
 	assert "universalized_result.self_collapse" in text
@@ -211,6 +211,8 @@ def test_0_7_acceptance_checklist_covers_release_gates() -> None:
 		"engine_revision()",
 		"No Homebrew",
 		"not yet recorded",
+		"Prepared-release verification record",
+		"0.7.0` is printed",
 	):
 		assert term in text, term
 

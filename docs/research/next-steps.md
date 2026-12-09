@@ -188,7 +188,7 @@ directed relationship relation (care), and degrees of duty (Ross).
 - **Requirements manifest and partial-premise input.** Implemented in 0.6: premise definitions,
   engine contracts, typed views, assessment documents, selected profiles, and determined or
   undetermined decisions now distinguish supplied, constrained, inapplicable, and absent premises.
-- **Sufficiency layer (0.7).** Implemented in the 0.7 development line as `analyze_sufficiency`
+- **Sufficiency layer (0.7).** Implemented in the 0.7.0 release preparation as `analyze_sufficiency`
   and `morals analyze`, over explicit finite domains, explicit prior/cost models, and audited
   symbolic fragments. The 0.6 readiness report remains distinct from a sufficiency claim.
 

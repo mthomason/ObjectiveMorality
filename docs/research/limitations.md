@@ -256,7 +256,7 @@ requires and whether a partial set already determines a verdict.
 1. **Engine requirements manifest and partial-premise representation** — implemented in 0.6 as
    premise definitions, engine contracts, typed views, assessment documents, selected profiles, and
    determined/undetermined decisions.
-2. **Sufficiency layer (0.7)** — implemented in the 0.7 development line as
+2. **Sufficiency layer (0.7)** — implemented in the 0.7.0 release preparation as
    `analyze_sufficiency` and `morals analyze`: it reports which verdicts a partial premise set
    determines over an explicit domain or audited symbolic fragment, which leaves can still change
    them, and the next question under minimax or an explicit model.
@@ -279,7 +279,7 @@ requires and whether a partial set already determines a verdict.
 | Reproducible scenario generation | none | Independent |
 
 The first recommendation is now implemented in the 0.6.0 release. The sufficiency, relevance, and
-acquisition layer is implemented in the 0.7 development line, within the finite-domain, explicit
+acquisition layer is implemented in the 0.7.0 release preparation, within the finite-domain, explicit
 model, and audited symbolic scopes those surfaces document. The earlier research findings and their
 provenance are preserved; this status note does not retroactively change them. See
 [Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}) and

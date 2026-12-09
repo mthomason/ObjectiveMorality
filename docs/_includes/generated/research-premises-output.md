@@ -1,5 +1,5 @@
 ```text
-Engine version: 0.6.0
+Engine version: 0.7.0
 Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba
 
 Declared premise dependencies (from engine contracts):

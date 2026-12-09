@@ -383,7 +383,7 @@ false ni neutral. Una entrada puede ser `Assessment.exact(value)`,
 Un motor está **determinado** solo si todas las premisas que lee son exactas. Una premisa restringida,
 inaplicable o ausente produce una decisión **indeterminada** con las claves sin resolver.
 Indeterminado no es `NEUTRAL`. `validate_assessment_for` informa preparación, pero estar preparado no
-es suficiencia lógica; el informe separado de la línea de desarrollo 0.7 en `analyze_sufficiency`
+es suficiencia lógica; el informe separado de la preparación de 0.7.0 en `analyze_sufficiency`
 examina la suficiencia finita y simbólica.
 
 ### Selección y alcance de consistencia
@@ -422,7 +422,7 @@ con advertencia. Ninguna coincidencia autentica el registro.
 
 ## 0.7: análisis de suficiencia {#sufficiency-analysis}
 
-La línea de desarrollo 0.7 añade el informe de suficiencia separado: la API `analyze_sufficiency`,
+La preparación de 0.7.0 añade el informe de suficiencia separado: la API `analyze_sufficiency`,
 `morals analyze` y el documento de suficiencia versionado. Mantiene separados el escaneo finito, la
 relevancia, las razones establecidas y las completaciones hipotéticas, la adquisición, las pruebas
 simbólicas y la determinación del perfil seleccionado; no es un noveno veredicto, un consenso ni un
@@ -628,7 +628,7 @@ El comando `morals` es una interfaz de una sola ejecución para el mismo motor. 
 
 ```sh
 morals --help
-morals --version          # 0.6.0
+morals --version          # 0.7.0
 ```
 
 Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostración; usa `morals demo` para eso.
@@ -694,7 +694,7 @@ Cada comando que produce salida acepta `-o/--output FILE`; por defecto es la sal
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -723,7 +723,7 @@ Las premisas se repiten para que el documento sea autocontenido y reproducible. 
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -765,7 +765,7 @@ La comparación informa diferencias observadas. Nunca nombra una sola premisa co
               "core_transitions": 1, "value_only_transitions": 0,
               "stable_engines": 7, "stability_scope": "tested_values_only"},
   "consistency": [],
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -799,7 +799,7 @@ Los ejemplos abrevian los arreglos largos con `...`; un documento real enumera c
      "plurality_cores": ["GOOD"], "plurality_tied": false}
   ],
   "consistency": [],
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -840,7 +840,7 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-Objective Morality 0.6.0 es la versión actual. Requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9 y son anteriores a las superficies de evaluación, selección y adaptadores. Si tu índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 hasta que se actualice.
+Objective Morality 0.6.0 es la última versión publicada. Este árbol de código está preparado como 0.7.0; todavía no está etiquetado ni publicado. Ambas versiones requieren Python 3.11 o posterior y no tienen dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9 y son anteriores a las superficies de evaluación, selección y adaptadores. Si tu índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 hasta que se actualice.
 
 ```sh
 python3 -m pip install objective-morality
@@ -850,7 +850,7 @@ morals --help     # console script, same as python3 -m morals
 
 La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`, `build_case_schema` / `build_case_template` / `validate_case`, `build_result_document` / `verdict_summary`, `build_comparison_document` / `compare_premises` / `PremiseDiff`, `build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, y las constantes `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION`.
 
-La superficie de desarrollo 0.7 añade `analyze_sufficiency`, `build_sufficiency_document`,
+La superficie preparada de 0.7.0 añade `analyze_sufficiency`, `build_sufficiency_document`,
 `SufficiencyAnalysis`, `EngineSufficiency`, `EngineFiniteAnalysis`, `EngineSelection`,
 `analysis_revision`, `SUFFICIENCY_DOCUMENT_KIND`, `SUFFICIENCY_SCHEMA_VERSION`, los tipos de registro
 y estado del análisis (`Scan`, `Relevance`, `Reason`, `ReasonSet`, `FoilReport`, `PermissiveResult`,

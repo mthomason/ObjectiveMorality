@@ -94,7 +94,7 @@ has been through the AI critical review, which is not academic peer review.
 - **Premise sufficiency** — engine dependencies, minimal sufficient sets, the
   computational-versus-philosophical distinction, a public probe, bounded and unbounded Z3
   cross-checks, and the 0.6 representational layer. The separate sufficiency report is implemented
-  in the 0.7 development line. *Research pass complete; implementation status updated for 0.7
+  in the 0.7.0 release preparation. *Research pass complete; implementation status updated for 0.7
   development.*
 - **Agents and MCP** — a research sketch of the acquisition workflow and the separation of
   responsibilities. *Complete for this pass.*

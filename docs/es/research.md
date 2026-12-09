@@ -80,7 +80,7 @@ inaplicables y ausentes, así que una entrada parcial ya no depende de valores p
 **Estar listo no es suficiencia.** Estar listo solo significa que las premisas que lee el motor
 seleccionado son exactas; no significa que la información baste filosóficamente para un veredicto
 defendible. La información ausente no es información neutra, y un resultado «indeterminado» de 0.6
-no demuestra que la información disponible sea lógicamente insuficiente. La línea de desarrollo 0.7
+no demuestra que la información disponible sea lógicamente insuficiente. La preparación de 0.7.0
 ya ofrece el informe de suficiencia separado, la relevancia y el análisis de adquisición con modelos
 explícitos; no sustituyen la preparación de 0.6 y no producen un consenso ni un veredicto agregado.
 
