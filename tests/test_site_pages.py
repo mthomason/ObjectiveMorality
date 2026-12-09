@@ -149,8 +149,9 @@ def test_roadmap_has_status_sections() -> None:
 def test_getting_started_guide_is_complete_and_executable() -> None:
 	text = _read("getting-started.md")
 	assert "permalink: /guides/getting-started/" in text
-	assert "The 0.6.0 release was the" in text
-	assert "previous published release" in text
+	assert "The 0.6.0 release is the previous published release" in text
+	assert "current published" in text
+	assert "release (2026-12-09)" in text
 	assert "0.5.0" in text
 	assert "objective-morality-assessment" in text
 	assert "universalized_result.self_collapse" in text
@@ -190,8 +191,8 @@ def test_0_7_acceptance_checklist_covers_release_gates() -> None:
 	text = _read("0.7-acceptance.md")
 	assert "permalink: /design/0.7-acceptance/" in text
 	assert "untranslated: true" in text
-	assert "The 0.6.0 release was the" in text
-	assert "previous published release" in text
+	assert "0.6.0 is the previous published release" in text
+	assert "tagged and published on 2026-12-09" in text
 	for term in (
 		"python3 -m scripts.check",
 		"python3 -m scripts.generate_docs --check",
@@ -216,8 +217,9 @@ def test_0_7_acceptance_checklist_covers_release_gates() -> None:
 		"deferred to 0.8",
 		"engine_revision()",
 		"No Homebrew",
-		"not yet recorded",
-		"Prepared-release verification record",
+		"Publication verification record",
+		"48385128612",
+		"dbe66d5795d1d9c4028784ab0cc78c30ea3093cf52ea784d5eb5c640741d4d1c",
 		"0.7.0` is printed",
 	):
 		assert term in text, term

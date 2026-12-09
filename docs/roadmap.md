@@ -32,7 +32,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
 | Tests and CI | pytest, generated-doc checks, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.7.0 is the version documented here; 0.6.0 was the previous published release. Check the release page for current publication status. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
+| Release status | Objective Morality 0.7.0 is the current published release, published on 2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Premise contracts and typed views | 18 versioned premise definitions, eight engine contracts, typed engine premise views, and profile composition |
 | Assessments and profile results | Assessment documents with exact, constrained, inapplicable, and absent premises; determined and undetermined decisions; readiness distinct from sufficiency |
@@ -52,12 +52,13 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 ## Next
 
 The 0.6.0 release implements the premise, assessment, selection, adapter,
-and replay layer. The 0.7.0 release preparation implements the sufficiency product surface. The
-remaining work is split deliberately: 0.8 philosophical improvement and later integration.
+and replay layer. The 0.7.0 release, published on 2026-12-09, implements the sufficiency product
+surface. The remaining work is split deliberately: 0.8 philosophical improvement and later
+integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
-Implemented in the 0.7.0 release preparation. Readiness in the 0.6 evaluation path still means the selected
+Released in 0.7.0. Readiness in the 0.6 evaluation path still means the selected
 engines' required premises are exact; the new `analyze` path adds a separate sufficiency report.
 Read the [analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the
 vocabulary and the [guided walkthrough]({{ '/guides/analyze/' | relative_url }}) for runnable
@@ -75,8 +76,8 @@ examples.
 - **Public product surface.** The typed Python API, `morals analyze`, the versioned sufficiency
   document, runnable examples, measured resource defaults, and localized documentation.
 
-The 0.6.0 release was the previous published release; check the release page for the current status of
-0.7.0. The release engagement is separate from this documentation and implementation work.
+0.7.0 is the current published release. 0.8 work has not begun; it is separate from the 0.7.0
+documentation and implementation work.
 
 ### 0.8 — philosophical improvement
 

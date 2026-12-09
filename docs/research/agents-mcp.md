@@ -20,7 +20,7 @@ production design or an MCP implementation.
    and Contractualist).
 2. **Identify available premises.** The system reports which of those engines' premise leaves the
    caller has already supplied.
-3. **Determine what is already settled.** The 0.7.0 release preparation provides the finite and symbolic
+3. **Determine what is already settled.** The 0.7.0 release provides the finite and symbolic
    sufficiency report; it reports which verdicts the current partial premises determine over the
    declared domain or audited fragment, and which remain open.
 4. **Request only what is needed.** It asks for an additional premise only where a leaf can still
@@ -79,7 +79,7 @@ complete-case `run_engines` adapter uses the same evaluation core.
 the unresolved premise keys. The selected comparison, sweep, and batch adapters and the version-2
 audit record are available.
 
-**0.7.0 release-preparation update (2026-12-09).** The sufficiency report is now a public additive API and
+**0.7.0 release update (2026-12-09).** The sufficiency report is now a public additive API and
 CLI path. The historical statement above that sufficiency is only research code describes the
 pre-0.7 state. `analyze_sufficiency` and `morals analyze` provide finite and audited-symbolic
 sufficiency, relevance, reasons, permissive sets, acquisition, symbolic proofs, and selected-profile

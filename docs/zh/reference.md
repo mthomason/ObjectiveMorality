@@ -376,7 +376,7 @@ print(manager.context_exists("library_shift"))
 
 所选引擎读取的每个前提都是精确值时，判断才是**确定**的；受约束、不适用或缺失的前提产生
 **未确定**判断，并列出未解决键。未确定不是 `NEUTRAL`。`validate_assessment_for` 报告就绪，
-但就绪不等于逻辑充分；独立的 0.7.0 准备版本报告 `analyze_sufficiency` 检查有限与符号充分性。
+但就绪不等于逻辑充分；独立的 0.7.0 充分性报告 `analyze_sufficiency` 检查有限与符号充分性。
 
 ### 选择与一致性范围
 
@@ -410,7 +410,7 @@ print(manager.context_exists("library_shift"))
 
 ## 0.7 充分性分析 {#sufficiency-analysis}
 
-已准备的 0.7.0 发布增加独立的充分性报告：`analyze_sufficiency`、`morals analyze` 与带版本的充分性文档。
+0.7.0 发布增加独立的充分性报告：`analyze_sufficiency`、`morals analyze` 与带版本的充分性文档。
 它把有限扫描、相关性、已确立理由与假设补全、获取、符号证明以及已选画像确定分开保留；它不是
 第九个判断、不是共识，也不是聚合道德判断。完整演练见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})，
 词汇见[分析语义]({{ '/research/analysis-semantics/' | relative_url }})（英文）。
@@ -809,7 +809,7 @@ CI 在 Python 3.11、3.12、3.13、3.14 和 3.15 上运行 pytest 和 `generate_
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-Objective Morality 0.7.0 是本文档记录的版本。0.6.0 是上一个已发布版本；当前发布状态请查看项目发布页面。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，保留其历史 Python 3.9 兼容性，并且不包含评估、选择与适配器接口。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出使用。
+Objective Morality 0.7.0 是当前已发布版本（2026-12-09）。0.6.0 是上一个已发布版本。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，保留其历史 Python 3.9 兼容性，并且不包含评估、选择与适配器接口。
 
 ```sh
 python3 -m pip install objective-morality
@@ -819,7 +819,7 @@ morals --help     # console script, same as python3 -m morals
 
 公共 API 是 `morals` 包根：`from morals import ...`。它导出 `MoralContext` 及其嵌套类型、引擎与 `MoralEngineRunner`、判断类型、`MoralContextManager`、护栏策略与重放函数、`context_from_json` / `context_to_json`、`load_bundled_case` / `bundled_case_names`、`build_case_schema` / `build_case_template` / `validate_case`、`build_result_document` / `verdict_summary`、`build_comparison_document` / `compare_premises` / `PremiseDiff`、`build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`、`build_batch_document`，以及 `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION` 常量。
 
-已准备的 0.7.0 接口新增 `analyze_sufficiency`、`build_sufficiency_document`、`SufficiencyAnalysis`、
+0.7.0 发布新增 `analyze_sufficiency`、`build_sufficiency_document`、`SufficiencyAnalysis`、
 `EngineSufficiency`、`EngineFiniteAnalysis`、`EngineSelection`、`analysis_revision`、
 `SUFFICIENCY_DOCUMENT_KIND`、`SUFFICIENCY_SCHEMA_VERSION`，分析记录与状态类型（`Scan`、
 `Relevance`、`Reason`、`ReasonSet`、`FoilReport`、`PermissiveResult`、`AcquisitionResult`、

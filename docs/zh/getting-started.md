@@ -9,12 +9,12 @@ permalink: /zh/guides/getting-started/
 
 # 从当前版本开始
 
-本教程使用 0.6 架构：类型化前提契约、评估文档、已选画像、确定与未确定的判断，以及已选研究适配器。
+本教程使用 0.7 架构：类型化前提契约、评估文档、已选画像、确定与未确定的判断、已选研究适配器，以及独立的充分性报告。
 
-**版本说明。** 本文档涵盖 Objective Morality 0.7.0。0.6.0 是上一个已发布版本；当前发布状态
-请查看项目发布页面。Objective Morality 要求 Python 3.11 或更高版本。较早的 0.5.0 包仍可用于
-历史完整案例流程。若包索引仍提供 0.5.0，请从 0.6.0 标签或 `main` 的代码检出使用本教程，直到
-索引更新。
+**版本说明。** 本文档涵盖 Objective Morality 0.7.0，即当前已发布版本（2026-12-09）。0.6.0 是
+上一个已发布版本。Objective Morality 要求 Python 3.11 或更高版本。较早的 0.5.0 包仍可用于历史
+完整案例流程。下面的示例使用代码检出，以便针对源代码树运行；`python3 -m pip install
+objective-morality` 会从 PyPI 安装相同的 0.7.0 包。
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -128,7 +128,7 @@ morals run kantian.json --engine kantian --engine rawlsian
 就绪表示所选引擎读取的每个前提都是精确值，**不**表示现有信息在逻辑上足以支持一个可辩护的
 判断。缺失的信息不是中性信息；0.6 的未确定判断也不证明所提供前提在哲学意义上不充分。
 
-准备好的 0.7.0 发布提供独立的充分性报告：类型化的 `analyze_sufficiency` API、`morals analyze` 与
+0.7.0 发布提供独立的充分性报告：类型化的 `analyze_sufficiency` API、`morals analyze` 与
 带版本的充分性文档。它把有限扫描、相关性、已确立理由与假设补全、获取、符号证明与已选画像
 确定分开保留。演练见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})，词汇见
 [分析语义]({{ '/research/analysis-semantics/' | relative_url }})（英文）。

@@ -3,16 +3,17 @@
 
 """Build the versioned documentation site from tagged Git revisions.
 
-The site at https://om.everydayapps.com is assembled from four independent
+The site at https://om.everydayapps.com is assembled from five independent
 Jekyll builds, each derived from a Git ref and written under a URL prefix:
 
-    root (latest stable)  v0.6.0   baseurl ""     -> /
-    development          main     baseurl /dev   -> /dev/
-    archived 0.6          v0.6.0   baseurl /0.6   -> /0.6/
-    archived 0.5          v0.5.0   baseurl /0.5   -> /0.5/
+    root (latest stable)  v0.7.0  baseurl ""     -> /
+    development           main    baseurl /dev   -> /dev/
+    archived 0.7          v0.7.0  baseurl /0.7   -> /0.7/
+    archived 0.6          v0.6.0  baseurl /0.6   -> /0.6/
+    archived 0.5          v0.5.0  baseurl /0.5   -> /0.5/
 
 Jekyll writes each build to its own directory; the orchestrator then copies
-the four outputs into one staging tree. Because every internal link already
+the five outputs into one staging tree. Because every internal link already
 flows through ``relative_url``/``absolute_url``, setting ``baseurl`` per
 build makes navigation, assets, canonical URLs, and language switching
 version-aware without editing the source pages or their permalinks.
@@ -87,10 +88,10 @@ class Version:
 VERSIONS: Final[tuple[Version, ...]] = (
 	Version(
 		key="latest",
-		label="0.6",
+		label="0.7",
 		path="",
-		ref="v0.6.0",
-		release="0.6.0",
+		ref="v0.7.0",
+		release="0.7.0",
 	),
 	Version(
 		key="dev",
@@ -103,13 +104,22 @@ VERSIONS: Final[tuple[Version, ...]] = (
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(
+		key="v0.7",
+		label="0.7",
+		path="/0.7",
+		ref="v0.7.0",
+		release="0.7.0",
+		archived=True,
+		canonical_root=True,
+		exclude_extra=("404.html", "CNAME", "robots.txt"),
+	),
+	Version(
 		key="v0.6",
 		label="0.6",
 		path="/0.6",
 		ref="v0.6.0",
 		release="0.6.0",
 		archived=True,
-		canonical_root=True,
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(
@@ -153,12 +163,774 @@ def canonical_policy_problems(versions: Sequence[Version]) -> list[str]:
 	return problems
 
 
+def _overlay_text(*lines: str) -> str:
+	"""Join source lines exactly for a publication overlay."""
+	return "\n".join(lines)
+
+
 # Narrow, reproducible publication-status corrections applied while a frozen
-# tag is materialized. They change only statements about whether 0.6.0 had
-# been published; they never alter historical functionality or findings. The
-# same two pages are corrected directly on main, so the development build
-# needs no overlay.
+# tag is materialized. They change only statements about whether 0.6.0 or
+# 0.7.0 had been published; they never alter historical functionality or
+# findings. The same pages are corrected directly on main, so the development
+# build needs no overlay.
 PUBLICATION_OVERLAYS: Final[dict[str, tuple[tuple[str, str, str], ...]]] = {
+	"v0.7.0": (
+		(
+			"0.7-acceptance.md",
+			'description: "Exact commands and expected outcomes for the prepared 0.7.0 '
+			'sufficiency release."',
+			'description: "Exact commands, results, and publication evidence for the released '
+			'0.7.0 sufficiency release."',
+		),
+		(
+			"0.7-acceptance.md",
+			_overlay_text(
+				"This is the release acceptance checklist for Objective Morality 0.7.0. It records the checks a",
+				"reviewer runs against the prepared source tree and the release artifacts. The 0.6.0 release was the",
+				"previous published release; check the project release page for the current publication status. This",
+				"checklist records the prepared-release boundary; tagging, publication, and versioned-site promotion",
+				"remain separate maintainer-authorized decisions.",
+			),
+			_overlay_text(
+				"This is the release acceptance record for Objective Morality 0.7.0. It began as the checklist a",
+				"reviewer runs against the release-preparation source tree and the built artifacts; 0.7.0 was then",
+				"tagged and published on 2026-12-09. 0.6.0 is the previous published release. The commands below",
+				"remain reproducible, and the publication record at the end records the actual release evidence.",
+				"Tagging, publication, and versioned-site promotion were maintainer-authorized; the site promotion",
+				"is part of the post-release maintenance change.",
+			),
+		),
+		(
+			"0.7-acceptance.md",
+			_overlay_text(
+				"guide, its Chinese and Spanish mirrors, and the untranslated analysis-semantics page render with the",
+				"correct language and reciprocal language links. The analysis pages exist under `/dev/` until 0.7 is",
+				"tagged; root analysis URLs are not advertised as stable before then.",
+			),
+			_overlay_text(
+				"guide, its Chinese and Spanish mirrors, and the untranslated analysis-semantics page render with the",
+				"correct language and reciprocal language links. After the 0.7.0 promotion, the analysis pages are",
+				"stable at the root: `/guides/analyze/` and `/research/analysis-semantics/`.",
+			),
+		),
+		(
+			"0.7-acceptance.md",
+			_overlay_text(
+				"## 10. Prepared-release boundary",
+				"",
+				"At the prepared-release boundary, confirm:",
+				"",
+				"- [ ] No philosophical rule, premise contract, bundled case, or bundled verdict changed.",
+				"- [ ] `engine_revision()` is unchanged from 0.6.0.",
+				"- [ ] The package version is `0.7.0` in `pyproject.toml` and `morals/_version.py`; 0.6.0 was the",
+				"  latest published release at this boundary.",
+				"- [ ] No tag, GitHub Release, TestPyPI/PyPI upload, or versioned-site promotion had occurred at this",
+				"  boundary.",
+				"- [ ] No Homebrew tap, formula, badge, or install command was created.",
+				"- [ ] The review records actual maintainer testing only when the maintainer reports it.",
+				"- [ ] Tagging, GitHub Release creation, TestPyPI/PyPI publication, and versioned-site promotion",
+				"  remain separate maintainer-authorized steps.",
+				"",
+				"Sign-off: commit __________  interpreter __________  date __________",
+				"",
+				"Recorded maintainer acceptance result: not yet recorded. Do not describe this prepared-release",
+				"checklist as a completed acceptance session. See the agent-run verification record below.",
+			),
+			_overlay_text(
+				"## 10. Release boundary and result",
+				"",
+				"At the published-release boundary:",
+				"",
+				"- [x] No philosophical rule, premise contract, bundled case, or bundled verdict changed.",
+				"- [x] `engine_revision()` remains unchanged from 0.6.0.",
+				"- [x] The package version is `0.7.0` in `pyproject.toml` and `morals/_version.py`.",
+				"- [x] `v0.7.0` is an annotated tag on `main` at",
+				"  `97f436295af17e1793eecd7fae08a4f61c447721`.",
+				"- [x] The immutable GitHub Release was published on 2026-12-09; TestPyPI and PyPI serve the same",
+				"  verified artifacts, and both publication enable variables are `false` again.",
+				"- [x] No Homebrew tap, formula, badge, or install command was created.",
+				"- [x] The maintainer reported verifying the merged `main` branch locally on 2026-12-09 with all",
+				"  1,400 tests passing, generated documentation current, and release validation successful.",
+				"- [x] The post-release maintenance change promotes the versioned-documentation root to 0.7.0 and",
+				"  adds the `/0.7/` archive.",
+				"",
+				"Sign-off: release `v0.7.0`; maintainer verification reported 2026-12-09.",
+				"",
+				"Maintainer result: the maintainer authorized and completed the tag, GitHub Release, TestPyPI",
+				"rehearsal, and PyPI publication. See the publication record below for the independently collected",
+				"release and index evidence.",
+			),
+		),
+		(
+			"0.7-acceptance.md",
+			_overlay_text(
+				"## Prepared-release verification record (agent-run, 2026-12-09)",
+				"",
+				"This is agent-run release-preparation verification against the prepared source tree. It is **not**",
+				"the maintainer's hands-on acceptance, which remains pending until the maintainer reports it.",
+			),
+			_overlay_text(
+				"## Pre-tag verification record (agent-run, 2026-12-09)",
+				"",
+				"This record was collected against the release-preparation source tree before the tag existed. It is",
+				"**not** maintainer testing; the maintainer later reported the local verification recorded in section",
+				"10. The post-release publication record below records the evidence collected after publication.",
+			),
+		),
+		(
+			"0.7-acceptance.md",
+			_overlay_text(
+				"Recorded maintainer acceptance result: not yet recorded. Do not describe this agent verification as",
+				"the maintainer's acceptance session.",
+			),
+			_overlay_text(
+				"The maintainer's later report is recorded in section 10; this pre-tag agent verification is not a",
+				"substitute for it.",
+				"",
+				"## Publication verification record (agent-run, 2026-12-09)",
+				"",
+				"The following checks were run after publication. They did not rebuild, move, or recreate the tag or",
+				"the distributions.",
+				"",
+				"- Tag and release: `v0.7.0` is an annotated tag whose peeled commit is",
+				"  `97f436295af17e1793eecd7fae08a4f61c447721` on `main`. The GitHub Release is published, immutable,",
+				"  and carries the wheel, sdist, and `SHA256SUMS`; it was published at `2026-12-09T19:25:32Z`.",
+				"- Release workflow: run `48385128612` completed successfully, including build and verification,",
+				"  runtime checks on Python 3.11 and 3.15, attestation, and GitHub Release creation.",
+				"- Publication workflows: TestPyPI run `48386347819` and PyPI run `48386451444` completed",
+				"  successfully. Each verified the release assets before uploading and skipped the other index.",
+				"- Digests: both indexes and the GitHub Release assets match `SHA256SUMS`:",
+				"",
+				"  | Artifact | SHA-256 | Size |",
+				"  | --- | --- | ---: |",
+				"  | `objective_morality-0.7.0-py3-none-any.whl` | "
+				"`dbe66d5795d1d9c4028784ab0cc78c30ea3093cf52ea784d5eb5c640741d4d1c` | 308,726 bytes |",
+				"  | `objective_morality-0.7.0.tar.gz` | "
+				"`f253e367c60c0bcbdd4b08d63d7d9b55902a136d17648b77b1e35d8e52cc6009` | 404,164 bytes |",
+				"",
+				"  Published upload times: TestPyPI `2026-12-09T19:33:21Z` (wheel) and `2026-12-09T19:33:22Z`",
+				"  (sdist); PyPI `2026-12-09T19:34:24Z` (wheel) and `2026-12-09T19:34:26Z` (sdist). The",
+				"  `SHA256SUMS` asset has SHA-256",
+				"  `163a248a60e748dfe9d48a4e3a73109d8325a6e8671597cbd7ac82098c95162b`.",
+				"- Provenance: `gh release verify v0.7.0` and `gh release verify-asset v0.7.0` succeeded for both",
+				"  artifacts. `gh attestation verify` succeeded with signer workflow",
+				"  `mthomason/ObjectiveMorality/.github/workflows/release.yml`, source ref `refs/tags/v0.7.0`, and",
+				"  source digest `97f4362`; the verified subjects are the two digests above.",
+				"- Fresh installs: agent-run fresh isolated installations from PyPI on CPython 3.13.9 and TestPyPI on",
+				"  CPython 3.15.2 reported 0.7.0, ran `morals run --case trolley_switch`, ran `morals analyze` in text",
+				"  and JSON for a partial Kantian assessment, and called `analyze_sufficiency` and",
+				"  `build_sufficiency_document` from the installed package. Both installations returned",
+				"  `strictly_determined: true` and produced byte-identical output.",
+				"- Publication switches: `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` are `false`.",
+				"- Documentation promotion: the maintenance change sets `/` to `v0.7.0`, adds `/0.7/` as the",
+				"  root-canonical duplicate, and changes `/0.6/` to self-canonical. `/dev/` remains unreleased,",
+				"  noindex, analytics-free, and excluded from the sitemap.",
+				"- Post-release maintenance verification: `python3 -m scripts.check` passed 1,402 tests and the",
+				"  generated-docs check; the five-version site build passed localization, canonical, sitemap, and",
+				"  internal-link checks for 325 pages.",
+				"",
+				"The pre-tag local build recorded above used wheel",
+				"`e450f6fcde83fd32b7d4036552286b4c4f5624531ca807d3966487bdcb534271` and sdist",
+				"`85e98f5edfce746dfe6a1e131b427c9ea5b7081556097a8bb154b6ed7fe87b82`. The tagged release rebuilt",
+				"fresh artifacts, so the published digests in this section are the authoritative ones; the",
+				"distributions are not claimed to be byte-for-byte reproducible.",
+			),
+		),
+		(
+			"reference.md",
+			_overlay_text(
+				"are exact. It is not a claim of logical sufficiency; the separate 0.7.0 prepared-release report in",
+				"`analyze_sufficiency` examines finite and symbolic sufficiency.",
+			),
+			_overlay_text(
+				"are exact. It is not a claim of logical sufficiency; the separate 0.7.0 sufficiency report in",
+				"`analyze_sufficiency` examines finite and symbolic sufficiency.",
+			),
+		),
+		(
+			"reference.md",
+			"The prepared 0.7.0 surface adds `analyze_sufficiency`, `build_sufficiency_document`,",
+			"The 0.7.0 release adds `analyze_sufficiency`, `build_sufficiency_document`,",
+		),
+		(
+			"reference.md",
+			"Objective Morality 0.7.0 is the version documented here. The 0.6.0 release was the previous "
+			"published release; check the project release page for the current publication status. Both require "
+			"Python 3.11 or later and have no runtime dependencies. The 0.5.0 artifacts remain available on "
+			"[PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility "
+			"and predate the assessment, selection, and adapter surfaces. If your package index still serves "
+			"0.5.0, use a checkout of the 0.6.0 tag until it is updated.",
+			_overlay_text(
+				"Objective Morality 0.7.0 is the current published release (2026-12-09). 0.6.0 is the previous",
+				"published release. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0",
+				"artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their",
+				"historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces.",
+			),
+		),
+		(
+			"reference.md",
+			_overlay_text(
+				"The prepared 0.7.0 release adds the separate sufficiency report without changing the 0.6",
+				"evaluation path. `analyze_sufficiency`, `morals analyze`, and the versioned sufficiency",
+				"document report finite determination over a declared domain, relevance, established and",
+				"hypothetical reasons, acquisition, audited symbolic proofs, selected-profile determination,",
+				"and budget use. The 0.6.0 release was the previous published release; check the release page for the",
+				"current status of 0.7.0. Correlated priors are deferred to 0.8 because their",
+				"measured construction memory exceeded the approved ceilings.",
+			),
+			_overlay_text(
+				"The 0.7.0 release adds the separate sufficiency report without changing the 0.6",
+				"evaluation path. `analyze_sufficiency`, `morals analyze`, and the versioned sufficiency",
+				"document report finite determination over a declared domain, relevance, established and",
+				"hypothetical reasons, acquisition, audited symbolic proofs, selected-profile determination,",
+				"and budget use. 0.7.0 was published on 2026-12-09; 0.6.0 is the previous published release.",
+				"Correlated priors are deferred to 0.8 because their measured construction memory exceeded the",
+				"approved ceilings.",
+			),
+		),
+		(
+			"reference.md",
+			"- **Start the 0.6 workflow:** [Start with the 0.6 release]({{ '/guides/getting-started/' | "
+			"relative_url }}) walks through assessments, selection, adapters, and audit replay.",
+			"- **Start the current workflow:** [Start with the current release]({{ '/guides/getting-started/' | "
+			"relative_url }}) walks through assessments, selection, adapters, audit replay, and the sufficiency "
+			"report.",
+		),
+		(
+			"reference.md",
+			"- **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | "
+			"relative_url }}) gives exact commands and expected outcomes for the post-performance-review session; "
+			"the [0.7.0 release acceptance checklist]({{ '/design/0.7-acceptance/' | relative_url }}) covers the "
+			"prepared-release boundary.",
+			"- **Review acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | "
+			"relative_url }}) gives exact commands and expected outcomes for the post-performance-review session; "
+			"the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) "
+			"covers the completed release and verified publication.",
+		),
+		(
+			"roadmap.md",
+			"| Release status | Objective Morality 0.7.0 is the version documented here; 0.6.0 was the previous "
+			"published release. Check the release page for current publication status. The immutable 0.5.0 "
+			"[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains "
+			"available with verified provenance and identical TestPyPI/PyPI digests |",
+			"| Release status | Objective Morality 0.7.0 is the current published release, published on "
+			"2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release]"
+			"(https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with "
+			"verified provenance and identical TestPyPI/PyPI digests |",
+		),
+		(
+			"roadmap.md",
+			_overlay_text(
+				"The 0.6.0 release implements the premise, assessment, selection, adapter,",
+				"and replay layer. The 0.7.0 release preparation implements the sufficiency product surface. The",
+				"remaining work is split deliberately: 0.8 philosophical improvement and later integration.",
+			),
+			_overlay_text(
+				"The 0.6.0 release implements the premise, assessment, selection, adapter,",
+				"and replay layer. The 0.7.0 release, published on 2026-12-09, implements the sufficiency product",
+				"surface. The remaining work is split deliberately: 0.8 philosophical improvement and later",
+				"integration.",
+			),
+		),
+		(
+			"roadmap.md",
+			"Implemented in the 0.7.0 release preparation. Readiness in the 0.6 evaluation path still means the "
+			"selected",
+			"Released in 0.7.0. Readiness in the 0.6 evaluation path still means the selected",
+		),
+		(
+			"roadmap.md",
+			_overlay_text(
+				"The 0.6.0 release was the previous published release; check the release page for the current status of",
+				"0.7.0. The release engagement is separate from this documentation and implementation work.",
+			),
+			_overlay_text(
+				"0.7.0 is the current published release. 0.8 work has not begun; it is separate from the 0.7.0",
+				"documentation and implementation work.",
+			),
+		),
+		(
+			"getting-started.md",
+			_overlay_text(
+				"This walkthrough uses the 0.6 architecture: typed premise contracts, assessment documents, selected",
+				"profiles, determined and undetermined decisions, and selected research adapters.",
+			),
+			_overlay_text(
+				"This walkthrough uses the 0.7 architecture: typed premise contracts, assessment documents, selected",
+				"profiles, determined and undetermined decisions, selected research adapters, and the separate",
+				"sufficiency report.",
+			),
+		),
+		(
+			"getting-started.md",
+			_overlay_text(
+				"**Version notice.** This documentation covers Objective Morality 0.7.0. The 0.6.0 release was the",
+				"previous published release; check the project release page for the current publication status.",
+				"Objective Morality requires Python 3.11 or later. The earlier 0.5.0 package remains available with",
+				"its historical complete-case workflow. If your package index still serves 0.5.0, use a checkout of",
+				"the 0.6.0 tag or `main` for this walkthrough until the index is updated.",
+			),
+			_overlay_text(
+				"**Version notice.** This documentation covers Objective Morality 0.7.0, the current published",
+				"release (2026-12-09). The 0.6.0 release is the previous published release. Objective Morality",
+				"requires Python 3.11 or later. The earlier 0.5.0 package remains available with its historical",
+				"complete-case workflow. The examples below use a clone so you can run them against the source tree;",
+				"`python3 -m pip install objective-morality` installs the same 0.7.0 package from PyPI.",
+			),
+		),
+		(
+			"getting-started.md",
+			"The prepared 0.7.0 release provides the separate sufficiency report: the typed",
+			"The 0.7.0 release provides the separate sufficiency report: the typed",
+		),
+		(
+			"index.md",
+			"Install the package with `python3 -m pip install objective-morality`. Objective Morality requires "
+			"Python 3.11 or later and has no runtime dependencies. The 0.5.0 artifacts remain available with their "
+			"historical Python 3.9 compatibility. If your package index still serves 0.5.0, use a checkout of the "
+			"0.6.0 tag until it is updated.",
+			"Install the package with `python3 -m pip install objective-morality`. Objective Morality 0.7.0 is "
+			"the current published release (2026-12-09), requires Python 3.11 or later, and has no runtime "
+			"dependencies. The 0.6.0 and 0.5.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 "
+			"compatibility.",
+		),
+		(
+			"index.md",
+			_overlay_text(
+				"    <strong>Try the 0.6 workflow</strong>",
+				"    <span>Inspect requirements, write a minimal assessment, select traditions, and see determined "
+				"and undetermined decisions.</span>",
+			),
+			_overlay_text(
+				"    <strong>Try the current workflow</strong>",
+				"    <span>Inspect requirements, write a minimal assessment, select traditions, and see determined "
+				"and undetermined decisions, including the sufficiency report.</span>",
+			),
+		),
+		(
+			"premise-contracts.md",
+			_overlay_text(
+				"are implemented. The separate sufficiency report, relevance, and adaptive premise acquisition are",
+				"implemented in the 0.7.0 release preparation over explicit finite domains, explicit models, and audited",
+				"symbolic fragments. The APIs here are additive and do not change any verdict.",
+			),
+			_overlay_text(
+				"are implemented. The separate sufficiency report, relevance, and adaptive premise acquisition were",
+				"released in 0.7.0 over explicit finite domains, explicit models, and audited symbolic fragments. The",
+				"APIs here are additive and do not change any verdict.",
+			),
+		),
+		(
+			"premise-contracts.md",
+			_overlay_text(
+				"- The CLI and selected adapters expose these APIs. The separate `morals analyze` path in the prepared",
+				"  0.7.0 release provides finite and symbolic sufficiency, relevance, reasons, and acquisition",
+				"  over explicit domains and models; it is not part of the 0.6 readiness result.",
+			),
+			_overlay_text(
+				"- The CLI and selected adapters expose these APIs. The separate `morals analyze` path in the 0.7.0",
+				"  release provides finite and symbolic sufficiency, relevance, reasons, and acquisition over",
+				"  explicit domains and models; it is not part of the 0.6 readiness result.",
+			),
+		),
+		(
+			"research/premise-sufficiency.md",
+			"**0.7.0 release-preparation status.** The analysis layer is now implemented as a separate product "
+			"surface:",
+			"**0.7.0 release status.** The analysis layer is implemented as a separate product surface:",
+		),
+		(
+			"research/premise-sufficiency.md",
+			_overlay_text(
+				"The repository's public release remains 0.6.0 while the 0.7.0 release is prepared. See",
+				"[Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the vocabulary and",
+				"[Analyze a case]({{ '/guides/analyze/' | relative_url }}) for runnable examples.",
+			),
+			_overlay_text(
+				"The 0.7.0 release was published on 2026-12-09 and is the current public release. See",
+				"[Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the vocabulary and",
+				"[Analyze a case]({{ '/guides/analyze/' | relative_url }}) for runnable examples.",
+			),
+		),
+		(
+			"research/index.md",
+			'5. [Reproduce the experiments]({{ "/research/reproduce/" | relative_url }}) — run the public probes '
+			"against 0.6.0.",
+			'5. [Reproduce the experiments]({{ "/research/reproduce/" | relative_url }}) — run the public probes '
+			"against 0.7.0.",
+		),
+		(
+			"research/index.md",
+			_overlay_text(
+				"  cross-checks, and the 0.6 representational layer. The separate sufficiency report is implemented",
+				"  in the 0.7.0 release preparation. *Research pass complete; implementation status updated for 0.7",
+				"  development.*",
+			),
+			_overlay_text(
+				"  cross-checks, and the 0.6 representational layer. The separate sufficiency report was released in",
+				"  0.7.0. *Research pass complete; implementation status updated for the 0.7 release.*",
+			),
+		),
+		(
+			"research/reproduce.md",
+			'description: "Run the research probes against Objective Morality 0.6.0 and reproduce the recorded '
+			"observations without the maintainer's private research library.\"",
+			'description: "Run the research probes against Objective Morality 0.7.0 and reproduce the recorded '
+			"observations without the maintainer's private research library.\"",
+		),
+		(
+			"research/reproduce.md",
+			_overlay_text(
+				"- Objective Morality 0.6.0: `python3 -m pip install objective-morality==0.6.0`, or a checkout",
+				"  where `pip install -e .` has been run.",
+			),
+			_overlay_text(
+				"- Objective Morality 0.7.0 (current): `python3 -m pip install objective-morality==0.7.0`, or a",
+				"  checkout where `pip install -e .` has been run. The 0.6.0 release remains on PyPI if you need the",
+				"  exact historical transcript version.",
+			),
+		),
+		(
+			"research/reproduce.md",
+			_overlay_text(
+				"Each script prints the package version and the engine source revision first. The 0.6.0 transcripts",
+				"below were generated from the 0.6.0 source. The earlier 0.5.0 release printed `0.5.0` and revision",
+				"`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`; the historical observations",
+				'remain in [Engine experiments]({{ "/research/experiments/" | relative_url }}). The revision differs '
+				"because the 0.6",
+				"architecture adds modules to the hashed source, while the engine rules and verdicts are unchanged.",
+				"Compare against the revision printed by the source you actually installed, not against a hard-coded",
+				"release hash.",
+			),
+			_overlay_text(
+				"Each script prints the package version and the engine source revision first. The 0.6.0 transcripts",
+				"below were generated from the 0.6.0 source. The 0.7.0 release keeps the same engine source revision,",
+				"so running the probes against 0.7.0 should produce the same observations with `0.7.0` printed instead",
+				"of `0.6.0`. The earlier 0.5.0 release printed `0.5.0` and revision",
+				"`46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`; the historical observations",
+				'remain in [Engine experiments]({{ "/research/experiments/" | relative_url }}). The revision differs '
+				"because the 0.6",
+				"architecture adds modules to the hashed source, while the engine rules and verdicts are unchanged.",
+				"Compare against the revision printed by the source you actually installed, not against a hard-coded",
+				"release hash.",
+			),
+		),
+		(
+			"design/premise-architecture.md",
+			_overlay_text(
+				"0.6.0 was released and published on 2026-12-08. This document remains the durable design record,",
+				"and its earlier sections",
+				"describe the 0.5 starting point rather than the current runtime.",
+			),
+			_overlay_text(
+				"0.6.0 was released and published on 2026-12-08; 0.7.0 was released and published on 2026-12-09.",
+				"This document remains the durable design record, and its earlier sections",
+				"describe the 0.5 starting point rather than the current runtime.",
+			),
+		),
+		(
+			"design/premise-architecture.md",
+			"**0.7 implementation note.** The 0.7.0 release preparation implemented the analysis layer this design",
+			"**0.7 implementation note.** The 0.7.0 release implements the analysis layer this design",
+		),
+		(
+			"research/agents-mcp.md",
+			"3. **Determine what is already settled.** The 0.7.0 release preparation provides the finite and "
+			"symbolic",
+			"3. **Determine what is already settled.** The 0.7.0 release provides the finite and symbolic",
+		),
+		(
+			"research/agents-mcp.md",
+			"**0.7.0 release-preparation update (2026-12-09).** The sufficiency report is now a public additive "
+			"API and",
+			"**0.7.0 release update (2026-12-09).** The sufficiency report is now a public additive API and",
+		),
+		(
+			"research/limitations.md",
+			"2. **Sufficiency layer (0.7)** — implemented in the 0.7.0 release preparation as",
+			"2. **Sufficiency layer (0.7)** — released in 0.7.0 as",
+		),
+		(
+			"research/limitations.md",
+			_overlay_text(
+				"The first recommendation is now implemented in the 0.6.0 release. The sufficiency, relevance, and",
+				"acquisition layer is implemented in the 0.7.0 release preparation, within the finite-domain, explicit",
+				"model, and audited symbolic scopes those surfaces document. The earlier research findings and their",
+			),
+			_overlay_text(
+				"The first recommendation is now implemented in the 0.6.0 release. The sufficiency, relevance, and",
+				"acquisition layer was released in 0.7.0, within the finite-domain, explicit model, and audited",
+				"symbolic scopes those surfaces document. The earlier research findings and their",
+			),
+		),
+		(
+			"research/next-steps.md",
+			"- **Sufficiency layer (0.7).** Implemented in the 0.7.0 release preparation as `analyze_sufficiency`",
+			"- **Sufficiency layer (0.7).** Released in 0.7.0 as `analyze_sufficiency`",
+		),
+		(
+			"zh/getting-started.md",
+			"本教程使用 0.6 架构：类型化前提契约、评估文档、已选画像、确定与未确定的判断，以及已选研究适配器。",
+			"本教程使用 0.7 架构：类型化前提契约、评估文档、已选画像、确定与未确定的判断、已选研究适配器，"
+			"以及独立的充分性报告。",
+		),
+		(
+			"zh/getting-started.md",
+			_overlay_text(
+				"**版本说明。** 本文档涵盖 Objective Morality 0.7.0。0.6.0 是上一个已发布版本；当前发布状态",
+				"请查看项目发布页面。Objective Morality 要求 Python 3.11 或更高版本。较早的 0.5.0 包仍可用于",
+				"历史完整案例流程。若包索引仍提供 0.5.0，请从 0.6.0 标签或 `main` 的代码检出使用本教程，直到",
+				"索引更新。",
+			),
+			_overlay_text(
+				"**版本说明。** 本文档涵盖 Objective Morality 0.7.0，即当前已发布版本（2026-12-09）。0.6.0 是",
+				"上一个已发布版本。Objective Morality 要求 Python 3.11 或更高版本。较早的 0.5.0 包仍可用于历史",
+				"完整案例流程。下面的示例使用代码检出，以便针对源代码树运行；`python3 -m pip install",
+				"objective-morality` 会从 PyPI 安装相同的 0.7.0 包。",
+			),
+		),
+		(
+			"zh/getting-started.md",
+			"准备好的 0.7.0 发布提供独立的充分性报告：类型化的 `analyze_sufficiency` API、`morals analyze` 与",
+			"0.7.0 发布提供独立的充分性报告：类型化的 `analyze_sufficiency` API、`morals analyze` 与",
+		),
+		(
+			"zh/index.md",
+			"用 `python3 -m pip install objective-morality` 安装。Objective Morality 0.6.0 要求 Python 3.11 "
+			"或更高版本，且没有运行时依赖。0.5.0 工件仍可用，并保留其历史 Python 3.9 兼容性。若包索引仍提供 "
+			"0.5.0，请在更新前从 0.6.0 标签的代码检出使用。",
+			"用 `python3 -m pip install objective-morality` 安装。Objective Morality 0.7.0 是当前已发布版本"
+			"（2026-12-09），要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；"
+			"0.5.0 保留其历史 Python 3.9 兼容性。",
+		),
+		(
+			"zh/index.md",
+			_overlay_text(
+				"    <strong>试用 0.6 流程</strong>",
+				"    <span>查看引擎要求，编写最小评估，选择传统，并观察确定与未确定的判断。</span>",
+			),
+			_overlay_text(
+				"    <strong>试用当前流程</strong>",
+				"    <span>查看引擎要求，编写最小评估，选择传统，观察确定与未确定的判断，并了解充分性报告。</span>",
+			),
+		),
+		(
+			"zh/reference.md",
+			"但就绪不等于逻辑充分；独立的 0.7.0 准备版本报告 `analyze_sufficiency` 检查有限与符号充分性。",
+			"但就绪不等于逻辑充分；独立的 0.7.0 充分性报告 `analyze_sufficiency` 检查有限与符号充分性。",
+		),
+		(
+			"zh/reference.md",
+			"已准备的 0.7.0 发布增加独立的充分性报告：`analyze_sufficiency`、`morals analyze` 与带版本的"
+			"充分性文档。",
+			"0.7.0 发布增加独立的充分性报告：`analyze_sufficiency`、`morals analyze` 与带版本的充分性文档。",
+		),
+		(
+			"zh/reference.md",
+			"Objective Morality 0.7.0 是本文档记录的版本。0.6.0 是上一个已发布版本；当前发布状态请查看项目"
+			"发布页面。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 "
+			"[PyPI](https://pypi.org/project/objective-morality/) 上获得，保留其历史 Python 3.9 兼容性，并且"
+			"不包含评估、选择与适配器接口。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出使用。",
+			"Objective Morality 0.7.0 是当前已发布版本（2026-12-09）。0.6.0 是上一个已发布版本。两者都要求 "
+			"Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 "
+			"[PyPI](https://pypi.org/project/objective-morality/) 上获得，保留其历史 Python 3.9 兼容性，并且"
+			"不包含评估、选择与适配器接口。",
+		),
+		(
+			"zh/reference.md",
+			"已准备的 0.7.0 接口新增 `analyze_sufficiency`、`build_sufficiency_document`、`SufficiencyAnalysis`、",
+			"0.7.0 发布新增 `analyze_sufficiency`、`build_sufficiency_document`、`SufficiencyAnalysis`、",
+		),
+		(
+			"zh/research.md",
+			'5. [复现实验]({{ "/research/reproduce/" | relative_url }}) — 用 0.6.0 版本亲自运行公开的实验探针。',
+			'5. [复现实验]({{ "/research/reproduce/" | relative_url }}) — 用 0.7.0 版本亲自运行公开的实验探针。',
+		),
+		(
+			"zh/research.md",
+			"0.7.0 发布准备现已提供独立的充分性报告、相关性与显式模型的获取分析；它们不属于 0.6 就绪，也不产生",
+			"0.7.0 发布现已提供独立的充分性报告、相关性与显式模型的获取分析；它们不属于 0.6 就绪，也不产生",
+		),
+		(
+			"zh/roadmap.md",
+			"| 发布状态 | Objective Morality 0.7.0 是本文档记录的版本；0.6.0 是上一个已发布版本。当前发布状态"
+			"请查看发布页面。不可变的 0.5.0 [GitHub Release]"
+			"(https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) 仍可用，并保留经过验证的来源"
+			"以及 TestPyPI 与 PyPI 上相同的摘要 |",
+			"| 发布状态 | Objective Morality 0.7.0 是当前已发布版本，于 2026-12-09 发布。0.6.0 是上一个已发布"
+			"版本。不可变的 0.5.0 [GitHub Release]"
+			"(https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) 仍可用，并保留经过验证的来源"
+			"以及 TestPyPI 与 PyPI 上相同的摘要 |",
+		),
+		(
+			"zh/roadmap.md",
+			"0.6.0 版本已实现前提、评估、选择、适配器与重放层。0.7.0 发布准备已实现充分性产品界面。其余工作分为 "
+			"0.8 哲学改进和更晚的集成。",
+			"0.6.0 版本已实现前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。"
+			"其余工作分为 0.8 哲学改进和更晚的集成。",
+		),
+		(
+			"zh/roadmap.md",
+			"已在开发线中实现。0.6 评估路径中的就绪仍然表示所选引擎要求的前提是精确值；新的 `analyze`",
+			"已在 0.7.0 中发布。0.6 评估路径中的就绪仍然表示所选引擎要求的前提是精确值；新的 `analyze`",
+		),
+		(
+			"zh/roadmap.md",
+			"0.6.0 是上一个已发布版本；0.7.0 的当前状态请查看发布页面。发布工作与本文档及实现工作相互独立。",
+			"0.7.0 是当前已发布版本。0.8 工作尚未开始，它与 0.7.0 的文档及实现工作相互独立。",
+		),
+		(
+			"es/getting-started.md",
+			_overlay_text(
+				"Este recorrido usa la arquitectura 0.6: contratos tipados de premisas, documentos de evaluación,",
+				"perfiles seleccionados, decisiones determinadas e indeterminadas, y adaptadores de investigación",
+				"seleccionados.",
+			),
+			_overlay_text(
+				"Este recorrido usa la arquitectura 0.7: contratos tipados de premisas, documentos de evaluación,",
+				"perfiles seleccionados, decisiones determinadas e indeterminadas, adaptadores de investigación",
+				"seleccionados y el informe de suficiencia separado.",
+			),
+		),
+		(
+			"es/getting-started.md",
+			_overlay_text(
+				"**Aviso de versión.** Esta documentación cubre Objective Morality 0.7.0. La versión 0.6.0 fue la",
+				"anterior versión publicada; consulta la página de la versión del proyecto para conocer el estado",
+				"actual de publicación. Objective Morality requiere Python 3.11 o posterior. El paquete anterior 0.5.0",
+				"sigue disponible con su flujo histórico de caso completo. Si tu índice de paquetes todavía sirve",
+				"0.5.0, usa una copia de la etiqueta 0.6.0 o de `main` para este recorrido hasta que se actualice el",
+				"índice.",
+			),
+			_overlay_text(
+				"**Aviso de versión.** Esta documentación cubre Objective Morality 0.7.0, la versión publicada actual",
+				"(2026-12-09). La versión 0.6.0 es la anterior versión publicada. Objective Morality requiere Python",
+				"3.11 o posterior. El paquete anterior 0.5.0 sigue disponible con su flujo histórico de caso completo.",
+				"Los ejemplos siguientes usan un clon para ejecutarse contra el árbol de código;",
+				"`python3 -m pip install objective-morality` instala el mismo paquete 0.7.0 desde PyPI.",
+			),
+		),
+		(
+			"es/getting-started.md",
+			"La preparación de 0.7.0 ya ofrece el informe de suficiencia separado: la API tipada",
+			"La versión 0.7.0 ofrece el informe de suficiencia separado: la API tipada",
+		),
+		(
+			"es/index.md",
+			"Instala el paquete con `python3 -m pip install objective-morality`. Objective Morality 0.6.0 requiere "
+			"Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen "
+			"disponibles con su compatibilidad histórica con Python 3.9. Si tu índice de paquetes todavía sirve "
+			"0.5.0, usa una copia de la etiqueta 0.6.0 hasta que se actualice.",
+			"Instala el paquete con `python3 -m pip install objective-morality`. Objective Morality 0.7.0 es la "
+			"versión publicada actual (2026-12-09), requiere Python 3.11 o posterior y no tiene dependencias en "
+			"tiempo de ejecución. Los artefactos 0.6.0 y 0.5.0 siguen disponibles; 0.5.0 conserva su compatibilidad "
+			"histórica con Python 3.9.",
+		),
+		(
+			"es/index.md",
+			_overlay_text(
+				"    <strong>Prueba el flujo 0.6</strong>",
+				"    <span>Inspecciona requisitos, escribe una evaluación mínima, selecciona tradiciones y observa "
+				"decisiones determinadas e indeterminadas.</span>",
+			),
+			_overlay_text(
+				"    <strong>Prueba el flujo actual</strong>",
+				"    <span>Inspecciona requisitos, escribe una evaluación mínima, selecciona tradiciones, observa "
+				"decisiones determinadas e indeterminadas y consulta el informe de suficiencia.</span>",
+			),
+		),
+		(
+			"es/reference.md",
+			_overlay_text(
+				"Indeterminado no es `NEUTRAL`. `validate_assessment_for` informa preparación, pero estar preparado no",
+				"es suficiencia lógica; el informe separado de la preparación de 0.7.0 en `analyze_sufficiency`",
+				"examina la suficiencia finita y simbólica.",
+			),
+			_overlay_text(
+				"Indeterminado no es `NEUTRAL`. `validate_assessment_for` informa preparación, pero estar preparado no",
+				"es suficiencia lógica; el informe separado de suficiencia de 0.7.0 en `analyze_sufficiency`",
+				"examina la suficiencia finita y simbólica.",
+			),
+		),
+		(
+			"es/reference.md",
+			"La preparación de 0.7.0 añade el informe de suficiencia separado: la API `analyze_sufficiency`,",
+			"La versión 0.7.0 añade el informe de suficiencia separado: la API `analyze_sufficiency`,",
+		),
+		(
+			"es/reference.md",
+			"Objective Morality 0.7.0 es la versión documentada aquí. La versión 0.6.0 fue la anterior versión "
+			"publicada; consulta la página de la versión del proyecto para conocer el estado actual de publicación. "
+			"Ambas versiones requieren Python 3.11 o posterior y no tienen dependencias en tiempo de ejecución. Los "
+			"artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su "
+			"compatibilidad histórica con Python 3.9 y son anteriores a las superficies de evaluación, selección y "
+			"adaptadores. Si tu índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 hasta "
+			"que se actualice.",
+			"Objective Morality 0.7.0 es la versión publicada actual (2026-12-09). La versión 0.6.0 es la anterior "
+			"versión publicada. Ambas requieren Python 3.11 o posterior y no tienen dependencias en tiempo de "
+			"ejecución. Los artefactos 0.5.0 siguen disponibles en "
+			"[PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9 y "
+			"son anteriores a las superficies de evaluación, selección y adaptadores.",
+		),
+		(
+			"es/reference.md",
+			"La superficie preparada de 0.7.0 añade `analyze_sufficiency`, `build_sufficiency_document`,",
+			"La versión 0.7.0 añade `analyze_sufficiency`, `build_sufficiency_document`,",
+		),
+		(
+			"es/research.md",
+			'5. [Reproducir los experimentos]({{ "/research/reproduce/" | relative_url }}) — ejecuta las pruebas '
+			"públicas con la versión 0.6.0.",
+			'5. [Reproducir los experimentos]({{ "/research/reproduce/" | relative_url }}) — ejecuta las pruebas '
+			"públicas con la versión 0.7.0.",
+		),
+		(
+			"es/research.md",
+			_overlay_text(
+				"no demuestra que la información disponible sea lógicamente insuficiente. La preparación de 0.7.0",
+				"ya ofrece el informe de suficiencia separado, la relevancia y el análisis de adquisición con modelos",
+				"explícitos; no sustituyen la preparación de 0.6 y no producen un consenso ni un veredicto agregado.",
+			),
+			_overlay_text(
+				"no demuestra que la información disponible sea lógicamente insuficiente. La versión 0.7.0 ya ofrece",
+				"el informe de suficiencia separado, la relevancia y el análisis de adquisición con modelos explícitos;",
+				"no sustituyen la preparación de 0.6 y no producen un consenso ni un veredicto agregado.",
+			),
+		),
+		(
+			"es/roadmap.md",
+			"| Estado de publicación | Objective Morality 0.7.0 es la versión documentada aquí; 0.6.0 fue la "
+			"anterior versión publicada. Consulta la página de la versión para conocer el estado actual de "
+			"publicación. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) "
+			"inmutable 0.5.0 sigue disponible con procedencia verificada y los mismos digests en TestPyPI y PyPI |",
+			"| Estado de publicación | Objective Morality 0.7.0 es la versión publicada actual, publicada el "
+			"2026-12-09. 0.6.0 es la anterior versión publicada. La [GitHub Release]"
+			"(https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable 0.5.0 sigue disponible "
+			"con procedencia verificada y los mismos digests en TestPyPI y PyPI |",
+		),
+		(
+			"es/roadmap.md",
+			"La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. La "
+			"preparación de 0.7.0 implementa la superficie de producto de suficiencia. El trabajo restante se divide "
+			"en mejora filosófica 0.8 e integración posterior.",
+			"La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. La "
+			"versión 0.7.0, publicada el 2026-12-09, implementa la superficie de producto de suficiencia. El trabajo "
+			"restante se divide en mejora filosófica 0.8 e integración posterior.",
+		),
+		(
+			"es/roadmap.md",
+			"Implementado en la línea de desarrollo. Estar preparado en la ruta de evaluación 0.6 sigue",
+			"Publicado en 0.7.0. Estar preparado en la ruta de evaluación 0.6 sigue",
+		),
+		(
+			"es/roadmap.md",
+			"La versión 0.6.0 fue la anterior versión publicada; consulta la página de la versión para conocer el "
+			"estado actual de 0.7.0. El trabajo de publicación es independiente de este trabajo de documentación e "
+			"implementación.",
+			"0.7.0 es la versión publicada actual. El trabajo de 0.8 aún no ha comenzado; es independiente del "
+			"trabajo de documentación e implementación de 0.7.0.",
+		),
+	),
 	"v0.6.0": (
 		(
 			"0.6-acceptance.md",

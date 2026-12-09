@@ -383,7 +383,7 @@ false ni neutral. Una entrada puede ser `Assessment.exact(value)`,
 Un motor está **determinado** solo si todas las premisas que lee son exactas. Una premisa restringida,
 inaplicable o ausente produce una decisión **indeterminada** con las claves sin resolver.
 Indeterminado no es `NEUTRAL`. `validate_assessment_for` informa preparación, pero estar preparado no
-es suficiencia lógica; el informe separado de la preparación de 0.7.0 en `analyze_sufficiency`
+es suficiencia lógica; el informe separado de suficiencia de 0.7.0 en `analyze_sufficiency`
 examina la suficiencia finita y simbólica.
 
 ### Selección y alcance de consistencia
@@ -422,7 +422,7 @@ con advertencia. Ninguna coincidencia autentica el registro.
 
 ## 0.7: análisis de suficiencia {#sufficiency-analysis}
 
-La preparación de 0.7.0 añade el informe de suficiencia separado: la API `analyze_sufficiency`,
+La versión 0.7.0 añade el informe de suficiencia separado: la API `analyze_sufficiency`,
 `morals analyze` y el documento de suficiencia versionado. Mantiene separados el escaneo finito, la
 relevancia, las razones establecidas y las completaciones hipotéticas, la adquisición, las pruebas
 simbólicas y la determinación del perfil seleccionado; no es un noveno veredicto, un consenso ni un
@@ -848,7 +848,7 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-Objective Morality 0.7.0 es la versión documentada aquí. La versión 0.6.0 fue la anterior versión publicada; consulta la página de la versión del proyecto para conocer el estado actual de publicación. Ambas versiones requieren Python 3.11 o posterior y no tienen dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9 y son anteriores a las superficies de evaluación, selección y adaptadores. Si tu índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 hasta que se actualice.
+Objective Morality 0.7.0 es la versión publicada actual (2026-12-09). La versión 0.6.0 es la anterior versión publicada. Ambas requieren Python 3.11 o posterior y no tienen dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9 y son anteriores a las superficies de evaluación, selección y adaptadores.
 
 ```sh
 python3 -m pip install objective-morality
@@ -858,7 +858,7 @@ morals --help     # console script, same as python3 -m morals
 
 La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`, `build_case_schema` / `build_case_template` / `validate_case`, `build_result_document` / `verdict_summary`, `build_comparison_document` / `compare_premises` / `PremiseDiff`, `build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, y las constantes `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION`.
 
-La superficie preparada de 0.7.0 añade `analyze_sufficiency`, `build_sufficiency_document`,
+La versión 0.7.0 añade `analyze_sufficiency`, `build_sufficiency_document`,
 `SufficiencyAnalysis`, `EngineSufficiency`, `EngineFiniteAnalysis`, `EngineSelection`,
 `analysis_revision`, `SUFFICIENCY_DOCUMENT_KIND`, `SUFFICIENCY_SCHEMA_VERSION`, los tipos de registro
 y estado del análisis (`Scan`, `Relevance`, `Reason`, `ReasonSet`, `FoilReport`, `PermissiveResult`,

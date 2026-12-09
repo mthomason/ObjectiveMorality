@@ -7,14 +7,15 @@ permalink: /guides/getting-started/
 
 # Start with the current release
 
-This walkthrough uses the 0.6 architecture: typed premise contracts, assessment documents, selected
-profiles, determined and undetermined decisions, and selected research adapters.
+This walkthrough uses the 0.7 architecture: typed premise contracts, assessment documents, selected
+profiles, determined and undetermined decisions, selected research adapters, and the separate
+sufficiency report.
 
-**Version notice.** This documentation covers Objective Morality 0.7.0. The 0.6.0 release was the
-previous published release; check the project release page for the current publication status.
-Objective Morality requires Python 3.11 or later. The earlier 0.5.0 package remains available with
-its historical complete-case workflow. If your package index still serves 0.5.0, use a checkout of
-the 0.6.0 tag or `main` for this walkthrough until the index is updated.
+**Version notice.** This documentation covers Objective Morality 0.7.0, the current published
+release (2026-12-09). The 0.6.0 release is the previous published release. Objective Morality
+requires Python 3.11 or later. The earlier 0.5.0 package remains available with its historical
+complete-case workflow. The examples below use a clone so you can run them against the source tree;
+`python3 -m pip install objective-morality` installs the same 0.7.0 package from PyPI.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -144,7 +145,7 @@ the available information is logically sufficient for a defensible verdict. Miss
 not neutral information; an undetermined 0.6 decision does not establish that the supplied premises
 are insufficient in any philosophical sense.
 
-The prepared 0.7.0 release provides the separate sufficiency report: the typed
+The 0.7.0 release provides the separate sufficiency report: the typed
 `analyze_sufficiency` API, `morals analyze`, and the versioned sufficiency document. It keeps
 finite scans, relevance, established and hypothetical reasons, acquisition, symbolic proofs, and
 selected-profile determination separate. See [Analyze a case]({{ '/guides/analyze/' | relative_url }})

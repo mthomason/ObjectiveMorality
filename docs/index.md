@@ -11,7 +11,7 @@ Imagine being asked to explain a consequential answer your company's AI gave som
 
 Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine.
 
-Install the package with `python3 -m pip install objective-morality`. Objective Morality requires Python 3.11 or later and has no runtime dependencies. The 0.5.0 artifacts remain available with their historical Python 3.9 compatibility. If your package index still serves 0.5.0, use a checkout of the 0.6.0 tag until it is updated.
+Install the package with `python3 -m pip install objective-morality`. Objective Morality 0.7.0 is the current published release (2026-12-09), requires Python 3.11 or later, and has no runtime dependencies. The 0.6.0 and 0.5.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
@@ -24,8 +24,8 @@ Install the package with `python3 -m pip install objective-morality`. Objective 
 
 <div class="next-steps">
   <a href="{{ '/guides/getting-started/' | relative_url }}">
-    <strong>Try the 0.6 workflow</strong>
-    <span>Inspect requirements, write a minimal assessment, select traditions, and see determined and undetermined decisions.</span>
+    <strong>Try the current workflow</strong>
+    <span>Inspect requirements, write a minimal assessment, select traditions, and see determined and undetermined decisions, including the sufficiency report.</span>
   </a>
   <a href="{{ '/write-a-case/' | relative_url }}">
     <strong>Make an ethics case</strong>
