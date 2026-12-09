@@ -54,11 +54,11 @@ release engagement completes.
 ### Changed
 
 - Documentation is versioned. The site root serves the latest stable release, `/dev/` serves
-  unreleased development documentation, and `/0.5/` and `/0.6/` preserve their releases. A version
+  unreleased development documentation, and each published release keeps an archive. A version
   selector keeps the current page and language when it exists in the destination version and falls
   back to that version's localized home otherwise.
-- `/dev/` is `noindex,follow` and excluded from the sitemap. The `/0.6/` archive, identical to the
-  latest stable root, uses root-pointing canonical URLs; `/0.5/` keeps self-canonical URLs.
+- `/dev/` is `noindex,follow` and excluded from the sitemap. The archive matching the latest stable
+  release uses root-pointing canonical URLs; older archives keep self-canonical URLs.
 - Historical milestones are recorded as annotated `milestone-0.1.0` through `milestone-0.4.0`
   tags. They are not releases and publish no packages.
 - `RELEASING.md` records the 0.6.0 publication verification, the Trusted Publisher environment
