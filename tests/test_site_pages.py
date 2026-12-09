@@ -51,6 +51,7 @@ def test_cli_guide_uses_every_example() -> None:
 	assert "generated/cli-batch-output.md" in text
 	for command in (
 		"morals run",
+		"morals analyze",
 		"morals validate",
 		"morals schema",
 		"morals cases",
@@ -60,6 +61,31 @@ def test_cli_guide_uses_every_example() -> None:
 		"morals batch",
 	):
 		assert command in text
+
+
+def test_analyze_guide_uses_the_analysis_examples() -> None:
+	text = _read("analyze.md")
+	assert "permalink: /guides/analyze/" in text
+	for include in (
+		"assets/examples/analysis_partial.py",
+		"assets/examples/analysis_reasons.py",
+		"assets/examples/analysis_acquisition.py",
+		"assets/examples/analysis_symbolic.py",
+		"assets/examples/analysis_profile.py",
+	):
+		assert include in text
+	for output in (
+		"generated/analysis-partial-output.md",
+		"generated/analysis-reasons-output.md",
+		"generated/analysis-acquisition-output.md",
+		"generated/analysis-symbolic-output.md",
+		"generated/analysis-profile-output.md",
+	):
+		assert output in text
+	for command in ("morals analyze", "--require-determined", "--domain", "--preset"):
+		assert command in text
+	assert "not a consensus" in text.lower()
+	assert "unsupported" in text.lower()
 
 
 def test_add_a_case_guide_uses_every_example() -> None:
