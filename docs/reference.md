@@ -675,10 +675,17 @@ explicit message.
     "universalized_result.self_collapse": [
       {"value": false, "weight": 1},
       {"value": true, "weight": 1}
+    ],
+    "universalized_result.contradiction_in_will": [
+      {"value": false, "weight": 1},
+      {"value": true, "weight": 1}
     ]
   }
 }
 ```
+
+This example is complete for the Kantian contract. A different selected engine needs that
+engine's own leaves.
 
 A cost document has `format: "objective-morality-costs"`, `version: "1"`, and `kind: "unit"` or
 `"per_leaf"`. Per-leaf costs use the same exact-number form.
