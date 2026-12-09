@@ -45,6 +45,7 @@ def main() -> None:
 		"cooperative_outcome.societal_trust_change"
 	]
 	print("Rawlsian effective upper bound:", region.maximum)
+	print("Symbolic-only strict determination:", proved.strictly_determined)
 
 	refuted_case = AssessedCase.from_entries(
 		"rawlsian_wide",

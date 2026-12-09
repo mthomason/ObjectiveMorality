@@ -174,6 +174,7 @@ EXPECTED = {
 	),
 	"analysis_symbolic.py": (
 		"Rawlsian proof status: proven",
+		"Symbolic-only strict determination: True",
 		"Rawlsian counterexample status: counterexample",
 		"Utilitarian symbolic status: unsupported",
 		"Scope: unsupported and incomplete symbolic results are not verdicts.",
