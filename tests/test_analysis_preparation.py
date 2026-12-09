@@ -15,13 +15,19 @@ from morals.adapters.declared_domains import FiniteDomainDeclaration, research_p
 from morals.adapters.engine_adapter import EngineAnalysisStatus, build_engine_analysis
 from morals.adapters.explanations import BackgroundStatus, resolve_background_domain
 from morals.adapters.profile import build_builtin_profile_analysis
-from morals.adapters.sufficiency import TerminationKind, analyze_sufficiency
+from morals.adapters.sufficiency import (
+	AcquisitionSectionStatus,
+	TerminationKind,
+	analyze_sufficiency,
+)
 from morals.computation import (
 	BudgetLedger,
 	BudgetUsage,
 	Constraint,
 	DomainStrategy,
 	ResourceBudget,
+	UniformPrior,
+	UnitCostModel,
 	acquisition_state_bound,
 	minimax_acquisition,
 )
@@ -302,6 +308,28 @@ def test_custom_model_snapshot_is_reused_once() -> None:
 	assert cost_model.calls == 2
 	assert record.expected_cost.prior_callback_queries == 4
 	assert record.expected_cost.cost_queries == 2
+
+
+def test_model_validation_exhaustion_preserves_an_honest_partial_record() -> None:
+	result = analyze_sufficiency(
+		"action",
+		_case("kantian", {}),
+		engine_ids=("kantian",),
+		prior=UniformPrior(),
+		cost_model=UnitCostModel(),
+		budget=ResourceBudget(max_validations=20),
+	)
+	assert result.terminated is True
+	assert result.termination_kind is TerminationKind.SOFT
+	assert result.termination_reason == "validations"
+	record = result.engines[0]
+	assert record.acquisition_status is AcquisitionSectionStatus.UNAVAILABLE
+	assert record.expected_cost is None
+	assert record.expected_cost_model is not None
+	assert record.acquisition_note is not None
+	assert "shared budget termination" in record.acquisition_note
+	assert record.expected_cost_note is not None
+	assert "shared budget termination" in record.expected_cost_note
 
 
 def test_malformed_custom_prior_is_not_hidden_by_a_skipped_preflight() -> None:
