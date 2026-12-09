@@ -47,6 +47,20 @@ morals analyze partial.json --engine rawlsian --require-determined -f json
 - **已选画像确定** —— 公共有限域、成功向量（一个或多个）、证据来源、共同成功的见证、失败组成部分与完整性。它不是共识，也不是聚合判断。
 - **预算** —— 累计操作计数、任何终止池，以及停止是软性还是硬性。操作计数不是时间或内存保证。
 
+## 运行命令行报告
+
+下面的程序在临时目录中驱动真实的命令行。它读取人类可读的文本报告、带版本的 JSON 文档、仅符号的严格确定，以及软性预算耗尽。在符号案例中有限状态保持为 `unsupported`；证明是单独的证据。
+
+```python
+{% include generated/examples/cli_analyze.py.txt %}
+```
+
+```sh
+python3 cli_analyze.py
+```
+
+{% include generated/cli-analyze-output.md %}
+
 ## 从 Python 读取部分评估
 
 下面的程序分析一个部分康德评估，并打印有限扫描与相关性证据。有限主张只在所声明的域内精确。

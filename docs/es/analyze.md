@@ -47,6 +47,20 @@ Los informes de texto y Markdown usan las mismas secciones:
 - **Determinación del perfil seleccionado** — el dominio finito común, el vector o los vectores exitosos, la fuente de evidencia, los testigos conjuntamente exitosos, los componentes de fallo y la completitud. No es un consenso ni un veredicto agregado.
 - **Presupuesto** — recuentos acumulativos de operaciones, cualquier reserva de terminación y si la parada fue suave o dura. Los recuentos de operaciones no son garantías de tiempo ni de memoria.
 
+## Ejecutar el informe de línea de comandos
+
+Este programa ejecuta la CLI real desde un directorio temporal. Lee el informe de texto legible, el documento JSON versionado, una determinación estricta solo simbólica y un agotamiento suave del presupuesto. En el caso simbólico el estado finito sigue siendo `unsupported`; la prueba es evidencia separada.
+
+```python
+{% include generated/examples/cli_analyze.py.txt %}
+```
+
+```sh
+python3 cli_analyze.py
+```
+
+{% include generated/cli-analyze-output.md %}
+
 ## Leer una evaluación parcial desde Python
 
 Este programa analiza una evaluación kantiana parcial e imprime la exploración finita y la evidencia de relevancia. La afirmación finita es exacta solo para el dominio declarado.

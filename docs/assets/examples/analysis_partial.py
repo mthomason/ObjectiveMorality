@@ -34,9 +34,7 @@ def main() -> None:
 	print("Witnessed verdicts:", ", ".join(sorted(record.scan.witnessed)))
 	print(
 		"Contradiction-in-will relevance:",
-		record.relevance.per_leaf[
-			"universalized_result.contradiction_in_will"
-		].status.value,
+		record.relevance.per_leaf["universalized_result.contradiction_in_will"].status.value,
 	)
 	print("No evaluation failures:", not record.scan.failures)
 	print("Scope: finite claims are exact only over the declared domain.")

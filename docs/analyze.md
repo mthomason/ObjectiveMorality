@@ -18,8 +18,10 @@ acquisition results, profile determination, and budget exhaustion separate. It
 does not average the eight verdicts, rank the traditions, or produce one moral
 answer. Unsupported, incomplete, unknown, and failed results are not verdicts.
 
-For the vocabulary, read [Analysis semantics](/research/analysis-semantics/).
-For a first complete case, start with [Get started](/guides/getting-started/).
+For the vocabulary, read
+[Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}).
+For a first complete case, start with
+[Get started]({{ '/guides/getting-started/' | relative_url }}).
 
 ## Quick start
 
@@ -75,6 +77,46 @@ The text and Markdown reports use the same sections:
 - **Budget** — cumulative operation counts, any termination pool, and whether
   the stop was soft or hard. Operation counts are not time or memory
   guarantees.
+
+A short fragment of the actual text output (illustrative; the generated example
+output is authoritative):
+
+```text
+Moral sufficiency analysis: partial_kantian
+Engine version: 0.6.0; revision: 3ac8c3b7...
+Analysis revision: 27295067...
+Termination: none
+  Finite determination
+    Status: supported
+    Determination: unconditional
+    Completions: 2
+    Witnessed verdicts (lower bound): IMPERMISSIBLE
+    Claim strength: exhaustive_declared_domain
+  Verdict
+    Determined verdict: IMPERMISSIBLE (BAD) — Fails the categorical imperative test
+    Implemented-rule gloss: Verdicts apply the implemented computational rules ...
+  Reasons
+    Reason set 1: establishment=established_constraint; target=IMPERMISSIBLE
+  Budget
+    Budget usage: candidates=4, completions=14, evaluations=14, ...
+```
+
+## Run the command-line report
+
+This program drives the real CLI from a temporary directory. It reads the
+human-readable text report, the versioned JSON document, a symbolic-only
+strict determination, and a soft budget exhaustion. The finite status stays
+`unsupported` in the symbolic case; the proof is separate evidence.
+
+```python
+{% include_relative assets/examples/cli_analyze.py %}
+```
+
+```sh
+python3 cli_analyze.py
+```
+
+{% include generated/cli-analyze-output.md %}
 
 ## Read a partial assessment from Python
 

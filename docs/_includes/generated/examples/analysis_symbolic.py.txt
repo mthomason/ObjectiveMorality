@@ -41,9 +41,7 @@ def main() -> None:
 	print("Rawlsian claim strength:", proved_proof.claim_strength.value)
 	print("Rawlsian target:", proved_proof.target)
 	assert proved_proof.effective_domain is not None
-	region = proved_proof.effective_domain.regions[
-		"cooperative_outcome.societal_trust_change"
-	]
+	region = proved_proof.effective_domain.regions["cooperative_outcome.societal_trust_change"]
 	print("Rawlsian effective upper bound:", region.maximum)
 	print("Symbolic-only strict determination:", proved.strictly_determined)
 
