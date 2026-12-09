@@ -56,6 +56,7 @@ from .values import (
 	StructuralValidator,
 	UnsupportedValue,
 	ValueValidator,
+	_key_of_frozen,
 	freeze_assignment,
 	value_key,
 )
@@ -523,6 +524,57 @@ def _effective_allowed(
 	return {leaf: constraint.allowed.get(leaf, domain.values[leaf]) for leaf in domain.leaves}
 
 
+def _validate_common_records(
+	domain: DeclaredDomain,
+	constraint: Constraint,
+	ledger: BudgetLedger,
+) -> None:
+	"""Structurally validate every common domain and constraint value.
+
+	Per-component projection validation is deferred or skipped for unavailable
+	components; this check ensures malformed common records cannot hide behind one.
+	It checks canonical duplicate identity and constraint membership without
+	applying a component-specific type validator.
+	"""
+	domain_keys: Dict[str, Set[object]] = {}
+	for leaf in domain.leaves:
+		seen: Dict[object, object] = {}
+		keys: Set[object] = set()
+		for value in domain.values[leaf]:
+			try:
+				key = _key_of_frozen(value, ledger=ledger)
+			except UnsupportedValue as error:
+				raise InvalidProfileInput(str(error)) from None
+			if key in seen:
+				raise InvalidProfileInput(f"{leaf}: duplicate domain value {seen[key]!r}")
+			seen[key] = value
+			keys.add(key)
+		domain_keys[leaf] = keys
+	for leaf in constraint.leaves:
+		allowed = constraint.allowed[leaf]
+		seen_allowed: Dict[object, object] = {}
+		domain_leaf_keys = domain_keys.get(leaf)
+		if domain_leaf_keys is None:
+			domain_leaf_keys = set()
+			for value in domain.values[leaf]:
+				try:
+					domain_leaf_keys.add(_key_of_frozen(value, ledger=ledger))
+				except UnsupportedValue as error:
+					raise InvalidProfileInput(str(error)) from None
+		for value in allowed:
+			try:
+				key = _key_of_frozen(value, ledger=ledger)
+			except UnsupportedValue as error:
+				raise InvalidProfileInput(str(error)) from None
+			if key in seen_allowed:
+				raise InvalidProfileInput(f"{leaf}: duplicate allowed value {seen_allowed[key]!r}")
+			seen_allowed[key] = value
+			if key not in domain_leaf_keys:
+				raise InvalidProfileInput(
+					f"{leaf}: allowed value {value!r} is outside the common domain"
+				)
+
+
 def _charge_evaluation_pair(ledger: BudgetLedger) -> Optional[BudgetExhausted]:
 	"""Charge both evaluation pools before one classifier call.
 
@@ -752,17 +804,17 @@ def _seed_vectors(
 	for seed_component in components:
 		scan = scans[seed_component.engine_id]
 		for _verdict, witness in scan.witnesses.items():
-			assignment = _seed_assignment(seed_component, witness, domain, constraint)
-			assignment_key = tuple(value_key(assignment[leaf]) for leaf in domain.leaves)
-			if assignment_key in seen_assignments:
-				continue
-			seen_assignments.add(assignment_key)
 			try:
 				ledger.charge(BudgetPool.CANDIDATES)
 			except BudgetExhausted as charge_error:
 				if charge_error.hard or charge_error.terminated:
 					raise
 				return vectors, True, charge_error
+			assignment = _seed_assignment(seed_component, witness, domain, constraint)
+			assignment_key = tuple(value_key(assignment[leaf]) for leaf in domain.leaves)
+			if assignment_key in seen_assignments:
+				continue
+			seen_assignments.add(assignment_key)
 			vector_entries: List[Tuple[str, str]] = []
 			for component in components:
 				error = _charge_evaluation_pair(ledger)
@@ -845,6 +897,18 @@ def _witness_vectors(
 			if len(vectors) >= 2 or all_unique:
 				return vectors, False, None
 	return vectors, False, None
+
+
+def _merge_vectors(
+	*vector_maps: Mapping[Tuple[Tuple[str, str], ...], Mapping[str, object]],
+) -> Dict[Tuple[Tuple[str, str], ...], Mapping[str, object]]:
+	"""Merge verified vector evidence without losing earlier witnesses."""
+	merged: Dict[Tuple[Tuple[str, str], ...], Mapping[str, object]] = {}
+	for vector_map in vector_maps:
+		for vector, witness in vector_map.items():
+			if vector not in merged:
+				merged[vector] = witness
+	return merged
 
 
 def _fallback_vectors(
@@ -1022,6 +1086,35 @@ def profile_determination(
 		raise InvalidProfileInput("common_constraint must be a Constraint")
 	if set(common_constraint.leaves) - set(common_domain.leaves):
 		raise InvalidProfileInput("the common constraint names a leaf outside the common domain")
+	try:
+		_validate_common_records(common_domain, common_constraint, operation_ledger)
+	except BudgetExhausted as error:
+		if error.hard or error.terminated:
+			raise
+		results = _component_results(
+			component_tuple,
+			{},
+			{},
+			unsupported,
+			inconsistent,
+		)
+		return ProfileReport(
+			status=ProfileStatus.UNKNOWN,
+			engines=component_ids,
+			budget_usage=operation_ledger.usage(),
+			note=(
+				f"Common-record validation stopped at {error.pool.value}; no "
+				"determination is claimed. Basic selected-profile determination does "
+				"not implement global explanations or shared acquisition."
+			),
+			common_domain=common_domain,
+			common_constraint=common_constraint,
+			component_results=results,
+			unsupported_components=unsupported,
+			inconsistent_components=inconsistent,
+			exhausted=True,
+			exhausted_reason=error.pool.value,
+		)
 	if inconsistent:
 		return _inconsistent_report(
 			component_tuple,
@@ -1305,90 +1398,130 @@ def profile_determination(
 			operation_ledger,
 		)
 	)
+	combined = _merge_vectors(vectors, fallback)
+	single_witness = next(iter(combined.values())) if len(combined) == 1 else None
 	if skipped:
+		if len(combined) >= 2:
+			return build_report(
+				ProfileStatus.NOT_DETERMINED,
+				vectors=combined,
+				claim_strength=ClaimStrength.CONSERVATIVE,
+				note=(
+					"Two verified joint assignments give distinct vectors; the "
+					"unaffordable fallback left the vector set incomplete."
+				),
+			)
+		if len(combined) == 1 and all_unique:
+			vector, witness = next(iter(combined.items()))
+			return build_report(
+				ProfileStatus.DETERMINED_CONDITIONAL,
+				successful_vector=vector,
+				joint_success_witness=witness,
+				vectors=combined,
+				vectors_complete=True,
+				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+				note="A verified joint-success witness fixes the unique component verdicts.",
+			)
 		return build_report(
 			ProfileStatus.UNKNOWN,
-			vectors=vectors,
-			joint_success_witness=(next(iter(vectors.values())) if len(vectors) == 1 else None),
+			vectors=combined,
+			joint_success_witness=single_witness,
 			note=(
 				"The optional common-domain fallback was not affordable under the "
 				"remaining completions budget; no exhaustive negative claim is made."
 			),
 		)
-	if len(fallback) >= 2:
+	if fallback_error is not None:
+		if len(combined) >= 2:
+			return build_report(
+				ProfileStatus.NOT_DETERMINED,
+				vectors=combined,
+				claim_strength=ClaimStrength.CONSERVATIVE,
+				exhausted=True,
+				exhausted_reason=fallback_error.pool.value,
+				note=(
+					"Two verified joint assignments give distinct vectors before the "
+					"fallback stopped."
+				),
+			)
+		if len(combined) == 1 and all_unique:
+			vector, witness = next(iter(combined.items()))
+			return build_report(
+				ProfileStatus.DETERMINED_CONDITIONAL,
+				successful_vector=vector,
+				joint_success_witness=witness,
+				vectors=combined,
+				vectors_complete=True,
+				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+				note="A verified joint-success witness fixes the unique component verdicts.",
+			)
+		return build_report(
+			ProfileStatus.UNKNOWN,
+			vectors=combined,
+			joint_success_witness=single_witness,
+			exhausted=True,
+			exhausted_reason=fallback_error.pool.value,
+			note="The common-domain fallback stopped before a conclusion.",
+		)
+	if len(combined) >= 2:
 		return build_report(
 			ProfileStatus.NOT_DETERMINED,
-			vectors=fallback,
-			claim_strength=ClaimStrength.CONSERVATIVE,
-			exhausted=fallback_error is not None,
-			exhausted_reason=(fallback_error.pool.value if fallback_error is not None else None),
+			vectors=combined,
+			vectors_complete=fallback_complete,
+			claim_strength=(
+				ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN
+				if fallback_complete
+				else ClaimStrength.CONSERVATIVE
+			),
 			note=(
 				"Two jointly successful common assignments give distinct vectors; "
 				"the fallback stopped once non-determination was established."
 			),
 		)
-	if fallback_error is not None:
-		if len(fallback) == 1 and all_unique:
-			vector, witness = next(iter(fallback.items()))
-			return build_report(
-				ProfileStatus.DETERMINED_CONDITIONAL,
-				successful_vector=vector,
-				joint_success_witness=witness,
-				vectors=fallback,
-				vectors_complete=True,
-				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
-				note="A joint-success witness fixes the unique component verdicts.",
-			)
-		return build_report(
-			ProfileStatus.UNKNOWN,
-			vectors=fallback,
-			joint_success_witness=(next(iter(fallback.values())) if len(fallback) == 1 else None),
-			exhausted=True,
-			exhausted_reason=fallback_error.pool.value,
-			note="The common-domain fallback stopped before a conclusion.",
-		)
 	if fallback_complete:
-		if not fallback:
+		if not combined:
 			return build_report(
 				ProfileStatus.NO_JOINT_SUCCESS,
 				vectors_complete=True,
 				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
 				note="The completed common-domain enumeration found no joint success.",
 			)
-		if len(fallback) > 1:
+		if len(combined) == 1:
+			vector, witness = next(iter(combined.items()))
+			if saw_failure or failure_components:
+				return build_report(
+					ProfileStatus.DETERMINED_CONDITIONAL,
+					successful_vector=vector,
+					joint_success_witness=witness,
+					vectors=combined,
+					vectors_complete=True,
+					claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
+					note=(
+						"Every jointly successful completion has the same vector; "
+						"some completions fail."
+					),
+				)
 			return build_report(
-				ProfileStatus.NOT_DETERMINED,
-				vectors=fallback,
-				vectors_complete=True,
-				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
-				note="The completed common-domain enumeration found distinct joint vectors.",
-			)
-		vector, witness = next(iter(fallback.items()))
-		if saw_failure:
-			return build_report(
-				ProfileStatus.DETERMINED_CONDITIONAL,
+				ProfileStatus.DETERMINED,
 				successful_vector=vector,
-				joint_success_witness=witness,
-				vectors=fallback,
+				vectors=combined,
 				vectors_complete=True,
 				claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
-				note="Every jointly successful completion has the same vector; some completions fail.",
+				note="Every common completion succeeds with the same vector.",
 			)
+		# A complete fallback that found multiple vectors would normally have
+		# stopped after the second; retain the defensive complete-status branch.
 		return build_report(
-			ProfileStatus.DETERMINED,
-			successful_vector=vector,
-			vectors=fallback,
+			ProfileStatus.NOT_DETERMINED,
+			vectors=combined,
 			vectors_complete=True,
 			claim_strength=ClaimStrength.EXHAUSTIVE_DECLARED_DOMAIN,
-			note="Every common completion succeeds with the same vector.",
+			note="The completed common-domain enumeration found distinct joint vectors.",
 		)
-	remaining_vectors = fallback or vectors
 	return build_report(
 		ProfileStatus.UNKNOWN,
-		vectors=remaining_vectors,
-		joint_success_witness=(
-			next(iter(remaining_vectors.values())) if len(remaining_vectors) == 1 else None
-		),
+		vectors=combined,
+		joint_success_witness=single_witness,
 		note=(
 			"The optional common-domain fallback stopped without a conclusion; a "
 			"bounded search is not an exhaustive negative result."

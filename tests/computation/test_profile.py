@@ -276,6 +276,35 @@ def test_unknown_preserves_a_verified_joint_witness_before_an_unaffordable_fallb
 	assert report.vectors_complete is False
 
 
+def test_interrupted_fallback_preserves_a_verified_vector_and_witness() -> None:
+	domain = _domain(x=tuple(range(10)), y=tuple(range(10)))
+	components = (
+		_component(
+			"a",
+			("x",),
+			lambda assignment: "A0" if assignment["x"] == 0 else "A1",
+		),
+		_component(
+			"b",
+			("x", "y"),
+			lambda assignment: "B0" if assignment["x"] == 1 else Verdict.failure("b"),
+		),
+	)
+	report = profile_determination(
+		components,
+		domain,
+		_constraint(),
+		budget=ResourceBudget(max_completions=300, max_evaluations=118),
+	)
+	assert report.status is ProfileStatus.UNKNOWN
+	assert report.distinct_successful_vectors == ((("a", "A1"), ("b", "B0")),)
+	assert report.joint_success_witness is not None
+	assert report.joint_success_witness["x"] == 1
+	assert report.vectors_complete is False
+	assert report.exhausted is True
+	assert report.exhausted_reason == "evaluations"
+
+
 def test_affordable_common_fallback_proves_no_joint_success() -> None:
 	domain = _domain(x=tuple(range(10)), y=tuple(range(10)))
 	constraint = _constraint()
@@ -341,6 +370,35 @@ def test_duplicate_common_constraint_values_are_refused() -> None:
 	component = _component("a", ("x",), lambda assignment: "A")
 	with pytest.raises(InvalidProfileInput, match="duplicate allowed value"):
 		profile_determination((component,), domain, _constraint(x=(1, 1)))
+
+
+def test_unavailable_only_leaves_still_validate_common_records() -> None:
+	supported = _component("a", ("x",), lambda assignment: "A")
+	unavailable = ProfileComponent(
+		"b",
+		("y",),
+		classifier=None,
+		unavailable_status=ProfileComponentStatus.UNSUPPORTED,
+		unavailable_reason="no finite domain",
+	)
+	with pytest.raises(InvalidProfileInput, match="duplicate domain value"):
+		profile_determination(
+			(supported, unavailable),
+			_domain(x=(0, 1), y=(1, 1)),
+			_constraint(),
+		)
+	with pytest.raises(InvalidProfileInput, match="duplicate allowed value"):
+		profile_determination(
+			(supported, unavailable),
+			_domain(x=(0, 1), y=(1, 2)),
+			_constraint(y=(1, 1)),
+		)
+	with pytest.raises(InvalidProfileInput, match="outside the common domain"):
+		profile_determination(
+			(supported, unavailable),
+			_domain(x=(0, 1), y=(1, 2)),
+			_constraint(y=(3,)),
+		)
 
 
 def test_unavailable_component_requires_a_reason() -> None:
@@ -579,7 +637,35 @@ def test_candidates_cap_stops_witness_search_without_overclaiming() -> None:
 	assert report.exhausted is True
 	assert report.exhausted_reason == "candidates"
 	assert report.successful_vector is None
-	assert len(report.distinct_successful_vectors) <= 1
+	assert report.distinct_successful_vectors == ((("a", "A0"), ("b", "B0")),)
+	assert report.joint_success_witness is not None
+	assert report.joint_success_witness["x"] == 0
+	assert report.vectors_complete is False
+
+
+def test_zero_candidate_cap_stops_before_seed_construction() -> None:
+	domain = _domain(x=(0, 1))
+	components = (
+		_component(
+			"a",
+			("x",),
+			lambda assignment: "A0" if assignment["x"] == 0 else "A1",
+		),
+		_component("b", ("x",), lambda assignment: "B"),
+	)
+	report = profile_determination(
+		components,
+		domain,
+		_constraint(),
+		budget=ResourceBudget(max_candidates=0),
+	)
+	assert report.status is ProfileStatus.UNKNOWN
+	assert report.exhausted is True
+	assert report.exhausted_reason == "candidates"
+	assert report.distinct_successful_vectors == ()
+	assert report.joint_success_witness is None
+	# Component scans were paid; no seeded candidate was constructed or evaluated.
+	assert report.budget_usage.evaluations == 4
 
 
 def test_hard_completion_cap_raises_before_partial_evaluation() -> None:
@@ -639,6 +725,26 @@ def test_profile_matches_full_enumeration_on_small_domains() -> None:
 			_component("a", ("x",), a),
 			_component("b", ("x", "y"), b),
 			_component("c", ("y",), c),
+		),
+		(
+			_component("d", ("x",), lambda assignment: "D"),
+			_component("e", ("y",), lambda assignment: "E"),
+		),
+		(
+			_component("f", ("x",), lambda assignment: "F"),
+			_component(
+				"g",
+				("x",),
+				lambda assignment: "G" if assignment["x"] == 0 else Verdict.failure("g"),
+			),
+		),
+		(
+			_component(
+				"h",
+				("x",),
+				lambda assignment: "H" if assignment["x"] == 0 else Verdict.failure("h"),
+			),
+			_component("i", ("x",), lambda assignment: Verdict.failure("i")),
 		),
 	]
 	for components in cases:

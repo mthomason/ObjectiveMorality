@@ -34,7 +34,6 @@ from typing import Dict, FrozenSet, List, Optional, Tuple
 
 from ..computation import (
 	BudgetLedger,
-	BudgetPool,
 	BudgetUsage,
 	Constraint,
 	DeclaredDomain,
@@ -44,8 +43,8 @@ from ..computation import (
 	ProfileReport,
 	ResourceBudget,
 	profile_determination,
-	value_key,
 )
+from ..computation.values import _key_of_frozen
 from ..philosophy.assessment import AssessedCase
 from ..philosophy.contracts import PremiseContractConflict, PremiseDefinition
 from ..philosophy.registry import EngineRegistration, default_engine_registrations
@@ -319,10 +318,6 @@ def _validate_shared_definitions(registrations: Sequence[EngineRegistration]) ->
 				)
 
 
-def _charge_validation(ledger: BudgetLedger) -> None:
-	ledger.charge(BudgetPool.VALIDATIONS)
-
-
 def _intersect_domain_values(
 	leaf: str,
 	analyses: Sequence[EngineAnalysis],
@@ -334,7 +329,7 @@ def _intersect_domain_values(
 		raise InvalidProfileAnalysis(f"{leaf}: a supported analysis has no domain")
 	selected: List[object] = []
 	for value in first.values[leaf]:
-		_charge_validation(ledger)
+		_key_of_frozen(value, ledger=ledger)
 		selected.append(value)
 	for analysis in analyses[1:]:
 		domain = analysis.domain
@@ -342,12 +337,10 @@ def _intersect_domain_values(
 			raise InvalidProfileAnalysis(f"{leaf}: a supported analysis has no domain")
 		keys: set[object] = set()
 		for value in domain.values[leaf]:
-			_charge_validation(ledger)
-			keys.add(value_key(value))
+			keys.add(_key_of_frozen(value, ledger=ledger))
 		intersected: List[object] = []
 		for value in selected:
-			_charge_validation(ledger)
-			if value_key(value) in keys:
+			if _key_of_frozen(value, ledger=ledger) in keys:
 				intersected.append(value)
 		selected = intersected
 	return tuple(selected)
@@ -384,20 +377,20 @@ def _intersect_effective_values(
 		values = _effective_values(analysis, leaf)
 		keys: set[object] = set()
 		for value in values:
-			_charge_validation(ledger)
-			keys.add(value_key(value))
+			keys.add(_key_of_frozen(value, ledger=ledger))
 		if effective is None:
 			effective_keys = keys
 		else:
-			effective_keys = {value_key(value) for value in effective} & keys
-		effective = tuple(value for value in values if value_key(value) in effective_keys)
+			effective_keys = {_key_of_frozen(value, ledger=ledger) for value in effective} & keys
+		effective = tuple(
+			value for value in values if _key_of_frozen(value, ledger=ledger) in effective_keys
+		)
 	if effective is None:
 		return None
-	effective_value_keys = {value_key(candidate) for candidate in effective}
+	effective_value_keys = {_key_of_frozen(candidate, ledger=ledger) for candidate in effective}
 	allowed: List[object] = []
 	for value in common_values:
-		_charge_validation(ledger)
-		if value_key(value) in effective_value_keys:
+		if _key_of_frozen(value, ledger=ledger) in effective_value_keys:
 			allowed.append(value)
 	if len(allowed) == len(common_values):
 		return None
