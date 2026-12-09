@@ -24,6 +24,7 @@ from morals.adapters.explanations import (
 )
 from morals.computation import (
 	DomainStrategy,
+	MinimalityStatus,
 	ReasonMode,
 	ReasonScope,
 	established_reasons,
@@ -221,3 +222,59 @@ def test_mutated_declaration_fails_the_input_binding() -> None:
 	source.values = (-2, -1, 0, 1, 2)
 	resolution = resolve_background_domain(analysis, case, declaration=source)
 	assert resolution.status is BackgroundStatus.INCOMPATIBLE
+
+
+def test_care_assessment_reasons_are_labelled_established_and_hypothetical() -> None:
+	from morals.computation import ReasonEstablishment, compatible_completions
+
+	case = AssessedCase.from_entries(
+		"care_assess",
+		{
+			"action_description": Assessment.constrained(
+				ValueSet(("an action that shows care", "a caring action that shows care"))
+			),
+			"trust_impact.impact_type": Assessment.exact(()),
+			"trust_impact.relationships_affected": Assessment.exact(()),
+			"consequences.individual_impact": Assessment.exact({}),
+			"consequences.net_flourishing": Assessment.exact(1),
+		},
+	)
+	analysis = _analysis("ethics_of_care", case)
+	assert analysis.classifier is not None
+	assert analysis.validator is not None
+	resolution = resolve_background_domain(analysis, case)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.supplied is not None
+	assert resolution.domain is not None
+	assert "action_description" in resolution.restricted_leaves
+	established = established_reasons(
+		analysis.classifier,
+		resolution.supplied,
+		resolution.domain,
+		"CARING",
+		mode=ReasonMode.GREEDY,
+		validator=analysis.validator,
+		ledger=resolution._ledger,
+		restricted_leaves=resolution.restricted_leaves,
+	)
+	assert established.reasons
+	assert established.reasons[0].establishment is ReasonEstablishment.ESTABLISHED_CONSTRAINT
+	assert established.reasons[0].constraint.allowed["action_description"] == (
+		"an action that shows care",
+		"a caring action that shows care",
+	)
+	assert established.reasons[0].minimality is MinimalityStatus.MINIMALITY_UNKNOWN
+	compatible = compatible_completions(
+		analysis.classifier,
+		resolution.supplied,
+		resolution.domain,
+		"CARING",
+		mode=ReasonMode.GREEDY,
+		validator=analysis.validator,
+		ledger=resolution._ledger,
+		restricted_leaves=resolution.restricted_leaves,
+	)
+	assert compatible.reasons
+	assert compatible.reasons[0].establishment is ReasonEstablishment.COMPATIBLE_COMPLETION
+	assert compatible.reasons[0].hypothetical_leaves == ("action_description",)
+	assert len(compatible.reasons[0].constraint.allowed["action_description"]) == 1
