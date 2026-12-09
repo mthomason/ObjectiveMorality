@@ -136,7 +136,8 @@ is unconditionally determined by a finite scan or a qualifying complete symbolic
 not qualify when an exact assessment is outside the declared finite domain or the assessment and
 declaration intersect emptily. The document is still written. The JSON format is the versioned sufficiency document
 (`"document": "sufficiency"`, `"schema_version": "1"`). Text and Markdown render the same evidence
-with separate sections and scope caveats.
+with separate sections and scope caveats. Both start with an evidence-derived conclusion, and the
+JSON document records strict determination under `strict_determination`.
 
 The full walkthrough is [Analyze a case]({{ '/guides/analyze/' | relative_url }}). The vocabulary is
 in [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}).
@@ -392,7 +393,7 @@ Expect:
 | Code | Meaning |
 | --- | --- |
 | 0 | Valid evaluation, including any moral verdict and any undetermined decision; also a valid analysis with unsupported, conditional, incomplete, unknown, or counterexample evidence, and a soft analysis budget stop |
-| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, assessment, domain, prior, or cost document, unsupported document family or version, unknown engine selection, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, a `batch` with at least one failed or undetermined case, a hard analysis budget stop, or an unmet `analyze --require-determined` |
+| 1 | Runtime error: unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse or evaluate, invalid case, assessment, domain, prior, or cost document, unsupported document family or version, unknown engine selection, replay mismatch, write failure, refusing to overwrite a file without `--force`, input/output collision, a sweep that cannot be built, a `batch` with at least one failed or undetermined case, a hard analysis budget stop, or an unmet `analyze --require-determined` |
 | 2 | Usage error: missing or conflicting input, mixed comparison inputs, an empty `--engine` token, an invalid sweep domain, an evaluation cap exceeded, unknown flag, conflicting analysis inputs, `--domain` with `--preset`, prior/cost mismatch or multi-engine use, multi-engine foil, or an invalid `--budget` override |
 
 ## Related pages

@@ -81,9 +81,10 @@ morals analyze partial.json --engine kantian --budget evaluations=0
 estándar. `--domain FILE` aporta una declaración finita explícita; `--preset research` selecciona
 explícitamente los cortes de investigación etiquetados. Son mutuamente excluyentes. `--prior` y
 `--costs` deben darse juntos y solo con exactamente un motor seleccionado; el costo esperado no tiene
-modelo predeterminado. `--reason` calcula las familias de razones; `--foil VERDICT` añade cubos que
-excluyen el contraste, implica razones y requiere un solo motor. `--budget NAME=VALUE` sobrescribe una
-reserva de recursos para la llamada.
+modelo predeterminado. `--reason` calcula las familias de razones; `--foil VERDICT` nombra el
+veredicto que se excluye (no un objetivo), añade cubos que excluyen el contraste, implica razones y
+requiere un solo motor; `morals engines` lista los valores de veredicto. `--budget NAME=VALUE`
+sobrescribe una reserva de recursos para la llamada.
 
 Un resultado no admitido, condicional, incompleto, desconocido o de contraejemplo es un análisis válido
 y sale con 0. Una parada suave del presupuesto escribe un informe parcial honesto y sale con 0; una
@@ -92,7 +93,9 @@ menos que cada motor seleccionado esté determinado incondicionalmente por un es
 prueba simbólica completa que califique; una evaluación exacta fuera del dominio declarado o una
 intersección vacía entre evaluación y declaración no califican. El documento se escribe igualmente. El formato JSON es el
 documento de suficiencia versionado (`"document": "sufficiency"`, `"schema_version": "1"`). El texto y
-Markdown presentan la misma evidencia con secciones separadas y advertencias de alcance.
+Markdown presentan la misma evidencia con secciones separadas y advertencias de alcance. Ambos
+comienzan con una conclusión derivada de la evidencia, y el documento JSON registra la determinación
+estricta en `strict_determination`.
 
 El recorrido completo está en [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}) y el
 vocabulario en [Semántica del análisis]({{ '/research/analysis-semantics/' | relative_url }}) (inglés).
@@ -314,7 +317,7 @@ Espera:
 | Código | Significado |
 | --- | --- |
 | 0 | Éxito, incluido cualquier veredicto moral y cualquier decisión indeterminada; también un análisis válido con evidencia no admitida, condicional, incompleta, desconocida o de contraejemplo, y una parada suave del presupuesto de análisis |
-| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, un caso, una evaluación o un documento de dominio, prior o costos inválido, familia o versión de documento no admitida, selección de motor desconocida, discrepancia en la reproducción, fallo al escribir, negativa a sobrescribir sin `--force`, colisión entrada/salida, un lote con al menos un caso fallido o indeterminado, una parada dura del presupuesto de análisis, o un `analyze --require-determined` incumplido |
+| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, un caso, una evaluación o un documento de dominio, prior o costos inválido, familia o versión de documento no admitida, selección de motor desconocida, discrepancia en la reproducción, fallo al escribir, negativa a sobrescribir sin `--force`, colisión entrada/salida, un barrido que no se puede construir, un lote con al menos un caso fallido o indeterminado, una parada dura del presupuesto de análisis, o un `analyze --require-determined` incumplido |
 | 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un token de `--engine` vacío, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida, entradas de análisis en conflicto, `--domain` con `--preset`, desajuste de prior/costo o uso con varios motores, contraste con varios motores, o una anulación de `--budget` inválida |
 
 ## Páginas relacionadas

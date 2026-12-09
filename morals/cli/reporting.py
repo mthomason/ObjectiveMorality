@@ -12,7 +12,7 @@ import inspect
 import json
 from contextlib import redirect_stdout
 from io import StringIO
-from typing import Any, Optional, Sequence
+from typing import Any, Optional, Sequence, cast
 
 from ..adapters.results import build_profile_result_document, build_result_document
 from ..adapters.sufficiency import EngineSufficiency, SufficiencyAnalysis
@@ -1314,12 +1314,245 @@ def _verdict_gloss(record: Optional[EngineSufficiency], name: str) -> str:
 	return f"{name} ({member.to_core().name}) — {member.moral_quality()}"
 
 
+def _symbolic_conclusion_proof(
+	engine_document: dict[str, Any],
+) -> Optional[dict[str, Any]]:
+	"""Return the complete, unnarrowed symbolic proof that can certify a target."""
+	for proof in reversed(engine_document["symbolic"] or []):
+		if proof["status"] != "proven" or not proof["complete"]:
+			continue
+		if proof["constraint"] is None:
+			return cast(dict[str, Any], proof)
+	return None
+
+
+def _scan_failure_count(scan: dict[str, Any]) -> int:
+	return sum(int(count) for count in scan["failures"].values())
+
+
+def _evidence_counts(scan: dict[str, Any]) -> str:
+	completions = int(scan["total_completions"])
+	failures = _scan_failure_count(scan)
+	completion_word = "completion" if completions == 1 else "completions"
+	failure_text = (
+		"no evaluation failures"
+		if failures == 0
+		else f"{failures} evaluation failure{'s' if failures != 1 else ''}"
+	)
+	return f"{completions} {completion_word}; {failure_text}"
+
+
+def _relevance_uncertainty(engine_document: dict[str, Any]) -> Optional[str]:
+	relevance = engine_document["relevance"]
+	if relevance is None:
+		return None
+	open_leaves = [
+		f"{item['leaf']} ({item['status']})"
+		for item in relevance["per_leaf"]
+		if item["status"] != "irrelevant_proven"
+	]
+	if open_leaves:
+		return "Remaining uncertainty: " + ", ".join(open_leaves) + "."
+	if relevance["complete"]:
+		return (
+			"Relevance: every remaining leaf is proven irrelevant over the declared finite "
+			"domain, so none can change this result there."
+		)
+	return "Remaining uncertainty: the relevance examination is incomplete."
+
+
+def _acquisition_uncertainty(engine_document: dict[str, Any]) -> Optional[str]:
+	acquisition = engine_document["acquisition"]
+	if acquisition is not None:
+		if acquisition["complete"]:
+			questions = acquisition["first_questions"]
+			if questions:
+				return (
+					"Additional information: the next model-free minimax question is "
+					f"{questions[0]}."
+				)
+			if acquisition["depth"] == 0:
+				return (
+					"Additional information: none under model-free minimax; no question is "
+					"needed over this domain."
+				)
+			return None
+		if acquisition["exhausted_reason"] is not None:
+			return (
+				"Remaining uncertainty: the acquisition search stopped at "
+				f"{acquisition['exhausted_reason']}."
+			)
+		return "Remaining uncertainty: the acquisition search is incomplete."
+	preflight = engine_document["acquisition_preflight"]
+	if preflight is not None:
+		remaining = preflight["remaining_states"]
+		return (
+			"Additional information unavailable: acquisition was not attempted because the "
+			f"conservative state bound {preflight['required_states']} exceeds the remaining "
+			f"states cap {_display_value(remaining)}."
+		)
+	return None
+
+
+def _engine_conclusion(
+	engine_document: dict[str, Any],
+	record: EngineSufficiency,
+) -> tuple[str, str, str]:
+	"""Return a deterministic conclusion, evidence line, and uncertainty line."""
+	name = engine_document["name"]
+	status = engine_document["status"]
+	determination = engine_document["determination"]
+	scan = engine_document["scan"]
+	possible = engine_document["possible_verdicts"]
+	witnessed = [] if possible is None else possible["witnessed"]
+	proof = _symbolic_conclusion_proof(engine_document)
+	uncertainty_parts = [
+		part
+		for part in (
+			_relevance_uncertainty(engine_document),
+			_acquisition_uncertainty(engine_document),
+		)
+		if part is not None
+	]
+	uncertainty = " ".join(uncertainty_parts)
+
+	if determination == "unconditional" and scan is not None and witnessed:
+		verdict = _verdict_gloss(record, witnessed[0])
+		return (
+			f"{name}: unconditionally determined {verdict} over the declared finite domain.",
+			f"Finite evidence: exhaustive scan; {_evidence_counts(scan)}.",
+			uncertainty or "Additional information: none recorded.",
+		)
+
+	if proof is not None and record.unconditionally_determined():
+		verdict = _verdict_gloss(record, proof["target"])
+		finite_evidence = (
+			f"Finite evidence remains {status}: {engine_document['reason']}."
+			if status != "supported"
+			else f"Finite evidence is {determination or 'incomplete'}, not the certifying claim."
+		)
+		return (
+			f"{name}: unconditionally determined {verdict} by a complete symbolic proof over "
+			"the audited fragment.",
+			finite_evidence + " The symbolic result does not upgrade the finite claim.",
+			(
+				"Symbolic scope: the proof covers only the audited fragment and effective domain "
+				"shown below."
+			),
+		)
+
+	if determination == "conditional_on_success" and scan is not None and witnessed:
+		verdict = _verdict_gloss(record, witnessed[0])
+		return (
+			f"{name}: conditionally determined on successful completions as {verdict}; "
+			"admissible evaluation failures remain possible.",
+			f"Finite evidence: {_evidence_counts(scan)}.",
+			uncertainty or "Additional information: none recorded.",
+		)
+
+	if determination == "not_determined":
+		witnessed_text = ", ".join(_verdict_gloss(record, name) for name in witnessed)
+		return (
+			f"{name}: not determined; no unconditional verdict is established.",
+			"Finite scan witnessed possible verdicts as a lower bound: "
+			f"{witnessed_text or 'none'}.",
+			uncertainty or "Remaining uncertainty: no later evidence was retained.",
+		)
+
+	if status == "inconsistent":
+		return (
+			f"{name}: not determined; the finite analysis is inconsistent because the "
+			"assessment admits no completion over the examined domain.",
+			f"Finite evidence: {engine_document['reason']}.",
+			uncertainty or "No verdict is established by an inconsistent finite scope.",
+		)
+
+	if status == "unsupported":
+		remedy = engine_document["remedy"]
+		evidence = f"Finite analysis unsupported: {engine_document['reason']}."
+		if remedy is not None:
+			evidence += f" Remedy: {remedy}"
+		return (
+			f"{name}: not determined; no finite analysis is available.",
+			evidence,
+			uncertainty or "No additional information can be inferred from the unavailable domain.",
+		)
+
+	if scan is None:
+		return (
+			f"{name}: not determined; the finite scan did not complete.",
+			f"Finite analysis status: {status}.",
+			uncertainty or "Remaining uncertainty: the finite scan is incomplete.",
+		)
+
+	return (
+		f"{name}: no unconditional verdict is established.",
+		f"Finite analysis status: {status}; determination: {_display_value(determination)}.",
+		uncertainty or "Remaining uncertainty: no later evidence was retained.",
+	)
+
+
+def _profile_conclusion(profile: Optional[dict[str, Any]]) -> Optional[str]:
+	if profile is None:
+		return None
+	status = profile["status"]
+	vectors = profile["successful_witnesses"]
+	if status == "determined" and vectors:
+		vector = ", ".join(f"{engine_id}={verdict}" for engine_id, verdict in vectors[0]["vector"])
+		return (
+			f"Selected profile: jointly determined vector {vector}; this is not a consensus, "
+			"average, ranking, or aggregate verdict."
+		)
+	if status == "not_determined" and vectors:
+		distinct = len(profile["derived"]["distinct_successful_vectors"])
+		return (
+			f"Selected profile: not determined; {distinct} distinct jointly successful "
+			"vectors remain. This is not a tie to be averaged."
+		)
+	return (
+		f"Selected profile: {status}; no single jointly successful vector is established. "
+		"This is not a consensus or aggregate verdict."
+	)
+
+
+def _strict_determination_line(document: dict[str, Any]) -> str:
+	strict = document["strict_determination"]
+	if strict["satisfied"]:
+		return (
+			"Strict determination: met for every selected engine. This is per-engine "
+			"unconditional determination, not selected-profile determination or a consensus."
+		)
+	ids = ", ".join(strict["undetermined_engine_ids"]) or "none reported"
+	return (
+		f"Strict determination: not met; undetermined engine(s): {ids}. This gate result is "
+		"the same result used by --require-determined."
+	)
+
+
+def _analysis_conclusion_rows(
+	document: dict[str, Any],
+	records: dict[str, EngineSufficiency],
+) -> list[tuple[str, str, str]]:
+	rows: list[tuple[str, str, str]] = []
+	for engine_document in document["engines"]:
+		record = records[engine_document["id"]]
+		headline, evidence, uncertainty = _engine_conclusion(engine_document, record)
+		rows.append((engine_document["name"], headline, f"{evidence} {uncertainty}"))
+	return rows
+
+
 def _finite_section_lines(
 	engine_document: dict[str, Any],
 	record: EngineSufficiency,
 ) -> list[str]:
 	contract = record.finite_analysis.contract
-	lines = [f"Status: {engine_document['status']}"]
+	if engine_document["status"] == "supported":
+		lines = [
+			"Status: supported (finite domain constructed; this is not a claim that a "
+			"moral verdict is supported)"
+		]
+	else:
+		lines = [f"Status: {engine_document['status']}"]
 	reads = ", ".join(binding.definition.key for binding in contract.bindings)
 	lines.append(f"Declared reads: {reads or 'none'}")
 	if engine_document["status"] != "supported":
@@ -1587,11 +1820,14 @@ def _permissive_section_lines(
 
 
 def _acquisition_section_lines(engine_document: dict[str, Any]) -> list[str]:
-	lines = [f"Acquisition status: {engine_document['acquisition_status']}"]
+	lines = [f"Acquisition section: {engine_document['acquisition_status']}"]
 	acquisition = engine_document["acquisition"]
 	if acquisition is not None:
 		lines.append("Model: model-free minimax acquisition; no prior or cost model.")
-		lines.append(f"Status: {acquisition['status']}")
+		lines.append(
+			f"Search outcome: {acquisition['status']} "
+			"(the acquisition search result, not a moral-verdict determination)"
+		)
 		if acquisition["outcome"] is not None:
 			outcome = acquisition["outcome"]
 			lines.append(f"Outcome completions: {outcome['total_completions']}")
@@ -1744,10 +1980,6 @@ def _symbolic_section_lines(
 	return lines
 
 
-def _engine_budget_lines(engine_document: dict[str, Any]) -> list[str]:
-	return [f"Budget usage: {_display_counts(engine_document['budget_usage'])}"]
-
-
 def _engine_sections(
 	engine_document: dict[str, Any],
 	record: EngineSufficiency,
@@ -1761,7 +1993,6 @@ def _engine_sections(
 		("Permissive", _permissive_section_lines(engine_document, record)),
 		("Acquisition and expected cost", _acquisition_section_lines(engine_document)),
 		("Symbolic proof", _symbolic_section_lines(engine_document, record)),
-		("Budget", _engine_budget_lines(engine_document)),
 	]
 
 
@@ -1853,11 +2084,40 @@ def render_analyze(
 	return _render_analyze_text(document, records)
 
 
+def _budget_conclusion_line(document: dict[str, Any]) -> Optional[str]:
+	budget = document["budget"]
+	if not budget["terminated"]:
+		return None
+	return (
+		"Analysis incomplete: the shared budget terminated at "
+		f"{_display_value(budget['termination_reason'])} "
+		f"({_display_value(budget['termination_kind'])}); later expensive sections were "
+		"not attempted."
+	)
+
+
 def _render_analyze_text(
 	document: dict[str, Any],
 	records: dict[str, EngineSufficiency],
 ) -> str:
 	lines = _analysis_header_lines_from_document(document)
+	lines.append("")
+	lines.append("Conclusion")
+	budget_line = _budget_conclusion_line(document)
+	if budget_line is not None:
+		lines.append(f"  {budget_line}")
+	for engine_document in document["engines"]:
+		record = records[engine_document["id"]]
+		headline, evidence, uncertainty = _engine_conclusion(engine_document, record)
+		lines.append(f"  {headline}")
+		lines.append(f"    {evidence}")
+		lines.append(f"    {uncertainty}")
+	if not document["engines"]:
+		lines.append("  No engine was examined before termination.")
+	profile_line = _profile_conclusion(document["profile"])
+	if profile_line is not None:
+		lines.append(f"  {profile_line}")
+	lines.append(f"  {_strict_determination_line(document)}")
 	for engine_document in document["engines"]:
 		record = records[engine_document["id"]]
 		lines.append("")
@@ -1892,6 +2152,31 @@ def _render_analyze_markdown(
 	header = _analysis_header_lines_from_document(document)
 	lines = [f"## {header[0]}", ""]
 	lines.extend(f"- {line}" for line in header[1:])
+	lines.append("")
+	lines.append("### Conclusion")
+	lines.append("")
+	budget_line = _budget_conclusion_line(document)
+	if budget_line is not None:
+		lines.append(f"- {budget_line}")
+	rows = _analysis_conclusion_rows(document, records)
+	if rows:
+		table_rows = [
+			(name, headline.removeprefix(f"{name}: "), uncertainty)
+			for name, headline, uncertainty in rows
+		]
+		table = _markdown_table(
+			("Engine", "Determination and result", "Evidence and remaining uncertainty"),
+			table_rows,
+		)
+		lines.extend(table.splitlines())
+	else:
+		lines.append("- No engine was examined before termination.")
+	profile_line = _profile_conclusion(document["profile"])
+	if profile_line is not None:
+		lines.append("")
+		lines.append(f"- {profile_line}")
+	lines.append("")
+	lines.append(f"**{_strict_determination_line(document)}**")
 	for engine_document in document["engines"]:
 		record = records[engine_document["id"]]
 		lines.append("")

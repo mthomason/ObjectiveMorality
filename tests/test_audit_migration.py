@@ -23,10 +23,17 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "report_audit_v0.5.0.json"
 DOCS_FIXTURE = ROOT / "docs" / "assets" / "examples" / "report_audit_v0.5.0.json"
 EXPECTED_SHA256 = "5e41712d290bf46edadb21870d465aab0d81ee2d6adbecac05651645c48b4ba5"
+FIXTURE_V060 = ROOT / "tests" / "fixtures" / "report_audit_v0.6.0.json"
+DOCS_FIXTURE_V060 = ROOT / "docs" / "assets" / "examples" / "report_audit_v0.6.0.json"
+EXPECTED_SHA256_V060 = "0704c873262e21c9ffe8b27c26e23d896ba387794f50d4ed9071fbf0cd58d472"
 
 
 def _record() -> AuditRecord:
 	return AuditRecord.from_json(str(FIXTURE))
+
+
+def _record_v060() -> AuditRecord:
+	return AuditRecord.from_json(str(FIXTURE_V060))
 
 
 def test_the_fixture_is_the_actual_v0_5_0_record() -> None:
@@ -37,6 +44,40 @@ def test_the_fixture_is_the_actual_v0_5_0_record() -> None:
 	assert document["engine"]["version"] == "0.5.0"
 	assert "schema_version" not in document
 	assert "profile" not in document
+
+
+def test_the_v0_6_fixture_is_the_actual_prepared_record() -> None:
+	content = FIXTURE_V060.read_bytes()
+	assert hashlib.sha256(content).hexdigest() == EXPECTED_SHA256_V060
+	assert DOCS_FIXTURE_V060.read_bytes() == content
+	document = json.loads(content)
+	assert document["engine"]["version"] == "0.6.0"
+	assert document["engine"]["revision"] == (
+		"3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba"
+	)
+
+
+def test_v0_6_record_strictly_fails_and_semantically_reproduces() -> None:
+	report = replay_audit(_record_v060())
+	assert report.verdicts_match
+	assert report.decision_match
+	assert report.profile_match
+	assert report.policy_version_matches
+	assert report.engine_revision_matches
+	assert report.semantic_match
+	assert report.metadata_drift
+	assert not report.strict_match
+	assert any("engine package version" in difference for difference in report.differences)
+
+
+def test_v0_6_cli_requires_the_semantic_opt_in() -> None:
+	strict = _run(["replay", str(FIXTURE_V060)])
+	assert strict.returncode == 1
+	assert "Strict match: False" in strict.stdout
+	assert "Semantic match: True" in strict.stdout
+	allowed = _run(["replay", str(FIXTURE_V060), "--allow-semantic-match"])
+	assert allowed.returncode == 0
+	assert "warning: semantic match only" in allowed.stderr
 
 
 def test_historical_record_strictly_fails_and_semantically_reproduces() -> None:

@@ -214,6 +214,11 @@ def test_text_output_has_every_required_section(tmp_path: Path) -> None:
 		"Model: model-free minimax acquisition",
 		"Expected cost:",
 		"Symbolic proof",
+		"Conclusion",
+		"unconditionally determined",
+		"Strict determination: met",
+		"Status: supported (finite domain constructed",
+		"Search outcome:",
 		"Budget",
 		"operation counts",
 		"Profile",
@@ -221,6 +226,7 @@ def test_text_output_has_every_required_section(tmp_path: Path) -> None:
 	)
 	for phrase in required:
 		assert phrase in text, phrase
+	assert "Budget usage:" not in text
 
 
 def test_markdown_output_is_deterministic_and_labelled(tmp_path: Path) -> None:
@@ -231,6 +237,10 @@ def test_markdown_output_is_deterministic_and_labelled(tmp_path: Path) -> None:
 	assert completed.returncode == 0, completed.stderr
 	markdown = completed.stdout
 	assert markdown.startswith("## Moral sufficiency analysis: partial kantian\n")
+	assert "### Conclusion" in markdown
+	assert "| Engine | Determination and result |" in markdown
+	assert "| Kantian | unconditionally determined" in markdown
+	assert "**Strict determination: met" in markdown
 	assert "### Engine: Kantian (`kantian`)" in markdown
 	assert "#### Finite determination" in markdown
 	assert "#### Verdict" in markdown
@@ -242,6 +252,7 @@ def test_markdown_output_is_deterministic_and_labelled(tmp_path: Path) -> None:
 	assert "#### Symbolic proof" in markdown
 	assert "### Profile" in markdown
 	assert "### Budget" in markdown
+	assert "#### Budget" not in markdown
 	second = _run(["analyze", str(assessment), "--engine", "kantian", "--reason", "-f", "markdown"])
 	assert second.returncode == 0
 	assert second.stdout == markdown
@@ -258,6 +269,8 @@ def test_json_is_the_full_versioned_document(tmp_path: Path) -> None:
 	assert document["engines"][0]["id"] == "kantian"
 	assert "budget_usage" in document["engines"][0]
 	assert "notes" in document
+	assert document["strict_determination"]["satisfied"] is True
+	assert document["strict_determination"]["undetermined_engine_ids"] == []
 
 
 def test_explicit_domain_is_recorded_in_the_document(tmp_path: Path) -> None:
@@ -549,6 +562,18 @@ def test_reason_and_foil_results_are_documented(tmp_path: Path) -> None:
 	assert "Foil: unavailable for this result" in text.stdout
 
 
+def test_invalid_foil_lists_the_available_verdicts(tmp_path: Path) -> None:
+	help_text = _run(["analyze", "--help"])
+	assert help_text.returncode == 0
+	assert "the foil to exclude" in help_text.stdout
+	assessment = _partial_kantian(tmp_path)
+	completed = _run(["analyze", str(assessment), "--engine", "kantian", "--foil", "NOT_A_VERDICT"])
+	assert completed.returncode == 1
+	assert "expected one of:" in completed.stderr
+	assert "PERMISSIBLE" in completed.stderr
+	assert "IMPERMISSIBLE" in completed.stderr
+
+
 def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
 	both_false = _write(
 		tmp_path,
@@ -610,6 +635,35 @@ def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
 	assert engine["status"] == "unsupported"
 	assert engine["foil_excluding"] is None
 	assert engine["foil_note"] is not None
+
+
+def test_conclusions_cover_symbolic_only_and_undetermined_cases(tmp_path: Path) -> None:
+	symbolic = _write(
+		tmp_path,
+		"symbolic_conclusion.json",
+		_assessment(
+			{_RAWLSIAN_TRUST: {"constraint": {"kind": "integer_range", "maximum": -1}}},
+			label="symbolic conclusion",
+		),
+	)
+	symbolic_text = _run(["analyze", str(symbolic), "--engine", "rawlsian"])
+	assert symbolic_text.returncode == 0, symbolic_text.stderr
+	assert "unconditionally determined" in symbolic_text.stdout
+	assert "by a complete symbolic proof" in symbolic_text.stdout
+	assert "Finite evidence remains unsupported" in symbolic_text.stdout
+	assert "Strict determination: met" in symbolic_text.stdout
+
+	empty = _write(
+		tmp_path,
+		"undetermined_conclusion.json",
+		_assessment({}, label="undetermined conclusion"),
+	)
+	undetermined_text = _run(["analyze", str(empty), "--engine", "kantian", "--reason"])
+	assert undetermined_text.returncode == 0, undetermined_text.stderr
+	assert "not determined; no unconditional verdict is established" in undetermined_text.stdout
+	assert "Remaining uncertainty:" in undetermined_text.stdout
+	assert "next model-free minimax question" in undetermined_text.stdout
+	assert "Strict determination: not met" in undetermined_text.stdout
 
 
 def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:

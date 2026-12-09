@@ -177,16 +177,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 	analyze_parser = subparsers.add_parser(
 		"analyze",
-		help="Run a finite sufficiency analysis with optional reasons, foil, and model.",
+		help=(
+			"Run a finite sufficiency analysis with optional reasons, foil, and an "
+			"explicit prior/cost model."
+		),
 		description=(
 			"Analyse a complete case or an assessment document over declared finite "
-			"premise domains. Without --domain or --preset, no finite slice is "
+			"premise domains. Without --domain or --preset, no unbounded slice is "
 			"invented: engines whose premises have no finite contract domain are "
-			"reported UNSUPPORTED. --reason computes sufficient reasons, --foil "
-			"excludes one verdict and implies reasons, and --prior with --costs adds "
-			"expected-cost evidence. An unsupported, inconsistent, conditional, or "
-			"counterexample result is documented and exits 0 unless --require-determined "
-			"is unmet or the shared budget terminates hard."
+			"reported UNSUPPORTED. --reason computes sufficient reasons. --foil names "
+			"the verdict to exclude (not a target) and implies reasons. --prior with "
+			"--costs adds expected-cost evidence from that explicit model. An "
+			"unsupported, inconsistent, conditional, or counterexample result is "
+			"documented and exits 0 unless --require-determined is unmet or the shared "
+			"budget terminates hard."
 		),
 	)
 	_add_input_options(analyze_parser)
@@ -200,7 +204,11 @@ def build_parser() -> argparse.ArgumentParser:
 	analyze_parser.add_argument(
 		"--foil",
 		metavar="VERDICT",
-		help="Exclude one verdict and report foil reasons (requires one selected engine; implies --reason).",
+		help=(
+			"Exclude this verdict and report foil reasons; names the foil to exclude, "
+			"not a target. Requires one selected engine, implies --reason, and accepts "
+			"the verdict values shown by 'morals engines'."
+		),
 	)
 	domain_group = analyze_parser.add_mutually_exclusive_group()
 	domain_group.add_argument(
@@ -619,9 +627,12 @@ def _selected_engine_ids(tokens: Sequence[str], runner: MoralEngineRunner) -> li
 		engine_id = identity_to_engine_id.get(token)
 		if engine_id is None:
 			available = ", ".join(
-				registration.contract.engine_id for registration in runner.registrations
+				f"{registration.contract.engine_id} ({registration.contract.display_name})"
+				for registration in runner.registrations
 			)
-			raise CommandError(f"Unknown engine {token!r}; available IDs: {available}")
+			raise CommandError(
+				f"Unknown engine {token!r}; available IDs (display names): {available}"
+			)
 		if engine_id in selected:
 			raise CommandError(f"Engine {engine_id!r} is selected more than once.")
 		selected.append(engine_id)

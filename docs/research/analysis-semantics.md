@@ -59,7 +59,8 @@ does not claim necessity or minimum cardinality.
 A **finite scan** enumerates every completion of the declared finite domain. An exhaustive scan
 is exact for that domain only. Its claim strength is `EXHAUSTIVE_DECLARED_DOMAIN`; an exhausted
 scan is `EMPIRICAL`, reports the verdicts it witnessed as a lower bound, and reports no upper
-bound.
+bound. A finite analysis status of `SUPPORTED` means the finite domain was constructed; it is not
+evidence that a moral verdict is supported.
 
 A **symbolic proof** runs the real engine under the audited symbolic fragment and proves a
 target over the effective domain shown in the proof. Its claim strength is `MATHEMATICAL` when
@@ -82,7 +83,8 @@ succeeds and yields one verdict, with no evaluation failures.
 
 **Conditional-on-success determination** means one verdict is determined among successful
 completions, but an admissible failure remains possible. It is never presented as
-unconditional. In expected-cost acquisition, the same distinction appears as expectation over
+unconditional. An acquisition search status of `determined` describes completion of the
+acquisition search, not a moral-verdict determination. In expected-cost acquisition, the same distinction appears as expectation over
 successful outcomes (normalized by success mass) versus an unconditional expectation. The
 failure probability is reported separately.
 
@@ -117,6 +119,15 @@ The report is not a consensus, average, ranking, weighted score, or aggregate mo
 The provider owns any policy that combines the eight verdicts. The engine also does not claim a
 global profile explanation, all-reachable-vector enumeration, shared-premise acquisition, or a
 mixed symbolic/finite joint proof.
+
+## Strict determination gate
+
+The analysis result exposes one authoritative per-engine strict-determination result. It is
+`satisfied` only when every selected engine is unconditionally determined by a finite exhaustive
+scan or by a qualifying complete symbolic proof. The text and Markdown reports state the result,
+and the sufficiency document records it under `strict_determination`; the CLI exit code uses the
+same API result rather than re-deriving the qualification rules. It is not selected-profile
+determination, a consensus, or an aggregate verdict.
 
 ## Failures and budgets
 

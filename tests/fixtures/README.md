@@ -28,3 +28,16 @@ profile JSON result shapes. Their package-version field is the only field normal
 
 Do not regenerate these fixtures from a later implementation. Add a new fixture for a new
 compatibility boundary instead.
+
+## `report_audit_v0.6.0.json`
+
+A prepared-release audit record generated from the published `v0.6.0` tag with the same
+`report_authorized` case and authorization evidence used by the release runtime smoke. It verifies
+strict-versus-semantic replay across the 0.6 to 0.7 version boundary.
+
+- Tag: `v0.6.0`
+- Tagged commit: `b47e33d`
+- SHA-256: `0704c873262e21c9ffe8b27c26e23d896ba387794f50d4ed9071fbf0cd58d472`
+- Tests: `tests/test_audit_migration.py`
+
+Do not regenerate this file from a later implementation. It is a historical compatibility record.

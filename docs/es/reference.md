@@ -443,7 +443,10 @@ modelo de costos.
 - Prior: `format: "objective-morality-prior"`, `version: "1"`, y `kind: "uniform"` o
   `"factorized"`. Los pesos exactos son enteros u objetos `{"numerator": ..., "denominator": ...}`
   con denominador positivo y numerador no negativo. Un prior factorizado registra cada hoja
-  clasificadora y cada valor admisible. Los priors correlacionados se aplazan a 0.8: el benchmark
+  clasificadora y cada valor admisible. El soporte del prior también debe estar dentro del dominio
+  efectivo de la evaluación: si una evaluación exacta fija una hoja en `true`, un factor que asigna
+  peso a `false` se rechaza por estar fuera del dominio declarado; con una evaluación vacía, ambos
+  valores booleanos son admisibles. Los priors correlacionados se aplazan a 0.8: el benchmark
   de M8 midió que superan los límites de memoria aprobados, así que un documento de entrada
   correlacionado se rechaza con un mensaje explícito.
 - Costos: `format: "objective-morality-costs"`, `version: "1"`, y `kind: "unit"` o `"per_leaf"`.
@@ -482,7 +485,8 @@ familia es `"document": "sufficiency"` con `schema_version` `"1"`. El constructo
 registros retenidos; no evalúa, busca, demuestra ni cobra presupuesto.
 
 El documento de nivel superior contiene `action`, `case`, `selection`, `domain`, `engine`,
-`analysis`, `engines`, `profile`, `budget`, `not_examined_engine_ids` y `notes`. Cada registro de
+`analysis`, `engines`, `profile`, `strict_determination`, `budget`, `not_examined_engine_ids` y
+`notes`. Cada registro de
 motor contiene `id`, `name`, `contract_version`, `implementation_id`, `canonical`,
 `revision_covered`, `status`, `reason`, `leaf`, `remedy`, `domain`, `constraint`, `determination`,
 `claim_strength`, `claim_strength_scope`, `possible_verdicts`, `failures`, `scan`, `relevance`,
@@ -512,6 +516,10 @@ motor contiene `id`, `name`, `contract_version`, `implementation_id`, `canonical
 - `profile` está presente solo para una selección de varios motores cuya determinación de perfil se
   intentó. Usa `successful_witnesses` canónicos; los campos `derived` se etiquetan como derivados, y
   el informe no es un veredicto de consenso ni agregado.
+- `strict_determination` registra el resultado autoritativo por motor que usa la puerta de la CLI:
+  `satisfied`, `undetermined_engine_ids`, un `scope` de
+  `per_engine_unconditional_determination`, y una nota de que no es determinación de perfil,
+  consenso ni veredicto agregado.
 - `budget` registra los límites exactos, el uso acumulado, el indicador de terminación, el tipo
   suave/duro y la reserva de origen. Los recuentos de presupuesto son operaciones, no garantías de
   tiempo ni de memoria.
