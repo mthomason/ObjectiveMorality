@@ -538,6 +538,10 @@ class EngineSufficiency:
 		if self.finite_analysis.status is not EngineAnalysisStatus.UNSUPPORTED:
 			return False
 		reason = self.finite_analysis.reason
+		# The current audited fragments place an unbounded symbolic leaf after
+		# their finite leaves, so a later binding cannot conceal a conflicting
+		# declaration. A future fragment that changes that order must revisit
+		# this predicate or collect every leaf conflict before certifying.
 		return reason is not None and "has no enumerated finite domain in M2" in reason
 
 	def unconditionally_determined(self) -> bool:

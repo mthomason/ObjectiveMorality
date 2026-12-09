@@ -612,6 +612,21 @@ def test_strict_determination_accepts_a_symbolic_only_proof() -> None:
 	assert result.strictly_determined is True
 
 
+def test_multi_premise_symbolic_only_strictness_survives_an_unbounded_leaf() -> None:
+	result = analyze_sufficiency(
+		"symbolic action",
+		_case("contractualist", {_BREACH: Assessment.exact(True)}),
+		engine_ids=("contractualist",),
+	)
+	record = result.engines[0]
+	assert record.finite_analysis.status.value == "unsupported"
+	assert record.finite_analysis.reason is not None
+	assert "premise is absent and the integer contract domain" in record.finite_analysis.reason
+	assert any(proof.status.value == "proven" for proof in record.symbolic)
+	assert record.unconditionally_determined() is True
+	assert result.strictly_determined is True
+
+
 def test_strict_determination_rejects_a_symbolic_proof_outside_the_declared_domain() -> None:
 	declaration = FiniteDomainDeclaration(
 		{_RAWLSIAN_TRUST: (0, 1, 2)},
