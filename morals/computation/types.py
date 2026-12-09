@@ -152,6 +152,27 @@ class PermissiveValueStatus(str, Enum):
 	UNKNOWN = "unknown"
 
 
+class AcquisitionStatus(str, Enum):
+	"""The acquisition outcome for one finite state.
+
+	``DETERMINED`` has a finite unconditional acquisition depth and no
+	admissible evaluation failure. ``DETERMINED_CONDITIONAL`` has a finite
+	depth only among successful outcomes. ``UNDETERMINED`` has no finite query
+	policy for the requested question. ``ALL_FAILURE`` has no successful
+	completion. ``INCONSISTENT`` has no completion. ``NO_MODEL_MASS`` means the
+	supplied prior places no mass on the examined constraint. ``UNKNOWN`` means
+	the examination stopped before a conclusion.
+	"""
+
+	DETERMINED = "determined"
+	DETERMINED_CONDITIONAL = "determined_conditional"
+	UNDETERMINED = "undetermined"
+	ALL_FAILURE = "all_failure"
+	INCONSISTENT = "inconsistent"
+	NO_MODEL_MASS = "no_model_mass"
+	UNKNOWN = "unknown"
+
+
 class RelevanceStatus(str, Enum):
 	"""Whether a leaf can change the successful verdict in the current context.
 
@@ -176,6 +197,7 @@ class RelevanceStatus(str, Enum):
 
 
 __all__ = [
+	"AcquisitionStatus",
 	"ClaimStrength",
 	"Determination",
 	"DomainStrategy",
