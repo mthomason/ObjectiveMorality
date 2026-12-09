@@ -129,8 +129,9 @@ Most tradition audits end with open questions; the highest-value ones are:
   representational cost, and in what order?
 - Which cross-tradition comparisons remain philosophically meaningful for a selected engine
   subset, now that 0.6 runs profiles with scoped checks and recorded skip reasons?
-- Which of the 0.7 sufficiency, relevance, and adaptive-acquisition questions can be answered
-  without changing the eight philosophical rules?
+- Which sufficiency, relevance, and adaptive-acquisition questions remain open after the 0.7
+  finite, explicit-model, and audited-symbolic report, without changing the eight philosophical
+  rules?
 
 ---
 

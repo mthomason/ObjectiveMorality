@@ -256,8 +256,10 @@ requires and whether a partial set already determines a verdict.
 1. **Engine requirements manifest and partial-premise representation** — implemented in 0.6 as
    premise definitions, engine contracts, typed views, assessment documents, selected profiles, and
    determined/undetermined decisions.
-2. **Sufficiency layer (0.7)** — report which verdicts a partial premise set determines, which
-   leaves can still change them, and the next highest-information question.
+2. **Sufficiency layer (0.7)** — implemented in the 0.7 development line as
+   `analyze_sufficiency` and `morals analyze`: it reports which verdicts a partial premise set
+   determines over an explicit domain or audited symbolic fragment, which leaves can still change
+   them, and the next question under minimax or an explicit model.
 3. **Per-case citations and proxy documentation** — as before.
 4. **Explainability reports and an MCP tool** — built on the layer above.
 5. **More traditions** — after the documentation and the sufficiency layer land.
