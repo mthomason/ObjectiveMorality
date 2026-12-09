@@ -564,6 +564,7 @@ def build_profile_analysis(
 	*,
 	declarations: Optional[Mapping[str, FiniteDomainSource]] = None,
 	ledger: Optional[BudgetLedger] = None,
+	bind_explanations: bool = False,
 ) -> ProfileAnalysis:
 	"""Resolve one common finite analysis for a selected profile.
 
@@ -573,6 +574,11 @@ def build_profile_analysis(
 	effective assessment constraints. A missing finite domain is reported as
 	``UNSUPPORTED``; an empty effective intersection is ``INCONSISTENT``. No
 	implicit finite bound is supplied for an infinite leaf.
+
+	``bind_explanations=True`` forwards the explanation input binding to every
+	component analysis. A caller that may compute reasons or foil evidence from the
+	profile's component analyses should set it; ordinary determination callers
+	should leave it false so construction does not pay for unused fingerprints.
 	"""
 	if not isinstance(registrations, Sequence) or isinstance(registrations, (str, bytes)):
 		raise TypeError("registrations must be a sequence of EngineRegistration values")
@@ -588,6 +594,8 @@ def build_profile_analysis(
 	actual_ledger = ledger if ledger is not None else BudgetLedger()
 	if not isinstance(actual_ledger, BudgetLedger):
 		raise TypeError("ledger must be a BudgetLedger or None")
+	if not isinstance(bind_explanations, bool):
+		raise TypeError("bind_explanations must be a boolean")
 	actual_ledger.ensure_active()
 	for registration in registration_tuple:
 		if not isinstance(registration, EngineRegistration):
@@ -616,6 +624,7 @@ def build_profile_analysis(
 			case,
 			declaration=declaration_map.get(engine_id),
 			ledger=actual_ledger,
+			bind_explanations=bind_explanations,
 			# The profile examines the intersection, not each preliminary domain.
 			# Resolution still charges validations and retains its full accounting.
 			require_affordable_completions=False,
@@ -750,6 +759,7 @@ def build_builtin_profile_analysis(
 	*,
 	declarations: Optional[Mapping[str, FiniteDomainSource]] = None,
 	ledger: Optional[BudgetLedger] = None,
+	bind_explanations: bool = False,
 ) -> ProfileAnalysis:
 	"""Build a profile from built-in engine IDs in the caller's selected order.
 
@@ -783,6 +793,7 @@ def build_builtin_profile_analysis(
 		case,
 		declarations=declarations,
 		ledger=ledger,
+		bind_explanations=bind_explanations,
 	)
 
 

@@ -206,6 +206,12 @@ first. The check is candidate-assembly work covered by the candidate visit.
 current constraint admits more than one value; singleton-constrained leaves are fixed and are
 never queried. A question branches only over the leaf's currently admissible values. The
 model-free function is `minimax_acquisition(classifier, domain, constraint=None, ...)`.
+`acquisition_state_bound(classifier, domain, constraint=None)` returns the same conservative
+`product(width + 1)` state-space upper bound without validating, charging, or terminating a
+ledger, so a caller can decide whether acquisition is affordable without doing acquisition work.
+`validate_prior_and_cost(prior, cost_model, classifier, domain, ...)` performs the same explicit
+model validation as expected-cost acquisition, charging validation work to the cumulative ledger
+but building no acquisition states and evaluating no completion.
 
 `AcquisitionResult` distinguishes:
 

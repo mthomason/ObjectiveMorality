@@ -393,6 +393,7 @@ def test_analysis_revision_covers_every_analysis_module() -> None:
 			"adapters/engine_adapter.py",
 			"adapters/explanations.py",
 			"adapters/profile.py",
+			"adapters/sufficiency.py",
 			"adapters/symbolic_manifest.py",
 		}
 	)
@@ -405,6 +406,33 @@ def test_analysis_revision_covers_every_analysis_module() -> None:
 	assert len(revision) == 64
 	assert all(character in "0123456789abcdef" for character in revision)
 	assert revision != engine_revision()
+
+
+def test_analysis_revision_excludes_document_and_input_decoding() -> None:
+	assert "adapters/sufficiency.py" in ANALYSIS_FILES
+	assert "adapters/sufficiency_document.py" not in ANALYSIS_FILES
+	assert "adapters/sufficiency_inputs.py" not in ANALYSIS_FILES
+
+
+def test_analysis_revision_ignores_a_file_outside_its_list(
+	tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+	module = analysis_revision_module
+	(tmp_path / "sufficiency.py").write_bytes(b"orchestration-one")
+	(tmp_path / "sufficiency_document.py").write_bytes(b"document-one")
+	monkeypatch.setattr(module, "PACKAGE_DIR", tmp_path)
+	monkeypatch.setattr(module, "ANALYSIS_FILES", ("sufficiency.py",))
+	module.analysis_revision.cache_clear()
+	try:
+		first = module.analysis_revision()
+		(tmp_path / "sufficiency_document.py").write_bytes(b"document-two")
+		module.analysis_revision.cache_clear()
+		assert module.analysis_revision() == first
+		(tmp_path / "sufficiency.py").write_bytes(b"orchestration-two")
+		module.analysis_revision.cache_clear()
+		assert module.analysis_revision() != first
+	finally:
+		module.analysis_revision.cache_clear()
 
 
 def test_analysis_revision_changes_with_source_bytes(
