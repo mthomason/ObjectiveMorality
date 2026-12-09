@@ -580,17 +580,31 @@ not an aggregation into one moral verdict.
 - `UNKNOWN` — an unsupported component, an incomplete component examination, an
   incomplete joint search, or an inconclusive search stopped by a resource cap.
 
-Failures are never verdicts. `successful_vector` and
-`distinct_successful_vectors` contain only successful verdict vectors; failure
-counts remain in the component scans. `unsupported_components` and
-`inconsistent_components` are separate maps. `ProfileReport` rejects contradictory
-combinations such as a no-joint conclusion carrying a successful witness or a
-conditional determination without a joint witness.
+Failures are never verdicts. The canonical evidence is
+`successful_witnesses`: one deeply immutable `ProfileVectorWitness` per retained
+vector, pairing the ordered verdict vector with the complete common assignment that
+realised it. The `successful_vector`, `joint_success_witness`, and
+`distinct_successful_vectors` convenience fields are derived from that evidence.
+`evidence_source` is typed as component composition, completed common-domain
+enumeration, or bounded joint search, so a completed fallback is distinguishable
+from an interrupted search. Failure counts remain in the component scans.
+`unsupported_components` and `inconsistent_components` are separate maps.
+
+`ProfileReport` validates retained-record consistency: engine order and component
+coverage, common-domain and constraint/projection agreement, canonical value
+membership, scan totals and witness support, failure/unavailable metadata,
+evidence/vector association, and status, exhaustion, completeness, and
+claim-strength invariants. This is not authentication or independent re-proving:
+it does not re-run classifiers or enumerate the common product, and it is not
+charged to a terminated operation ledger. Its cost is proportional to the retained
+leaves, values, projections, and witnesses.
 
 ### Algorithm
 
 The primary cost is the sum of the component projection products, not the product
-of the whole common domain. After the component scans:
+of the whole common domain. An exhaustively examined zero-success component stops
+the remaining component examinations immediately, because that negative result
+cannot be changed by them. After the component scans:
 
 1. A seed search evaluates one complete common assignment for each component
    verdict witness. Each seed is evaluated against **every** component, so a seed
@@ -621,12 +635,19 @@ acquisition.
 `completions` is charged once for each component scan product and, if used, once for
 the fallback product. Every classifier call in a component scan, seed search, or
 fallback charges both `evaluations` and `profile_evaluations` before the call. A
-witness candidate and seed charge `candidates`; the seed/composition search is
-capped. Component scans have a hard completions guard; the optional fallback is
-skipped when its product does not fit the remaining budget. A soft evaluation stop
-preserves already verified vectors and returns `UNKNOWN` unless the component scans
-already establish a unique-vector conclusion. A pre-terminated ledger and a hard
-completion refusal propagate before work.
+candidate is charged before a seed assignment is constructed or keyed; the
+seed/composition search is capped. Component scans have a hard completions guard;
+the optional fallback is skipped when its product does not fit the remaining
+budget. A soft evaluation stop preserves already verified vectors and returns
+`UNKNOWN` unless the component scans already establish a unique-vector conclusion.
+A pre-terminated ledger and a hard completion refusal propagate before work.
+
+The common effective values and their canonical keys are computed once and reused.
+Seed and composition helpers share a cached key per retained frozen value and use
+read-only assignments over trusted domain values; they do not repeatedly deep-freeze
+candidates. Candidate bookkeeping is bounded by the number of component verdict
+witnesses and retained joint evidence. A witness is deep-frozen once when it enters
+the canonical report evidence.
 
 Let `P_k` be the component projection products and `m` the number of selected
 classifiers. Component examination is `Σ_k P_k` evaluations, not `Π` of the union
@@ -635,7 +656,9 @@ times `m`; the compatible-witness search is bounded by their product and the
 `candidates` cap; the fallback, when affordable, is `O(Π |D_i| · m)` evaluations.
 The result retains one witness per distinct successful verdict per component, one
 witness per recorded joint vector, and the component scan records; it does not
-materialise the union product except during an affordable fallback.
+materialise the union product except during an affordable fallback. A profile of
+eight constant two-leaf components over 16 Boolean leaves has a union product of
+65,536 but pays 32 component completions/evaluations and performs no fallback.
 
 ### Symbolic boundary
 

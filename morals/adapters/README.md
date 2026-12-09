@@ -74,8 +74,8 @@ definition.
 ## `engine_adapter.py`
 
 `build_engine_analysis(registration, action, case, declaration=None,
-ledger=None)` resolves one engine's finite domain and assessment constraint and
-returns an `EngineAnalysis`:
+ledger=None, require_affordable_completions=True)` resolves one engine's finite
+domain and assessment constraint and returns an `EngineAnalysis`:
 
 - `SUPPORTED`: the domain, constraint, classifier, and premise-backed validator
   are present; `run_scan()` scans them through the real `evaluate_case` method
@@ -93,6 +93,13 @@ reports `EXHAUSTED`, `EMPIRICAL`, and no upper bound. An engine exception is a
 recorded `Verdict` failure (`overflow` or `error`); a wrong verdict type is an
 `EngineVerdictError`. A preset result is `EXHAUSTIVE_DECLARED_DOMAIN`, never a
 broader mathematical claim.
+
+`require_affordable_completions=False` is reserved for profile resolution: it
+defers only the preliminary completion-product refusal so the caller can intersect
+the selected domains and charge the actual common projections. Resolution still
+consumes sources, validates, freezes, and charges the same cumulative ledger; it
+does not use a temporary or unlimited ledger. Ordinary single-engine analysis keeps
+the default early refusal.
 
 `SUPPORTED` means the assessed case was resolved into finite records. Duplicate
 declared and assessment values are rejected during resolution, and an
@@ -314,12 +321,22 @@ constraint presence, and note.
 `ProfileAnalysisStatus` distinguishes `SUPPORTED`, `UNSUPPORTED` (an analysis has no
 finite domain), and `INCONSISTENT` (an analysis has no completion or the common
 effective domain is empty). A missing declaration is never replaced by a bounded
-sample. `ProfileAnalysis.run()` continues on the construction ledger by default and
-delegates to `morals.computation.profile_determination`.
+sample. Each selected analysis is resolved with deferred completion affordability;
+the common-domain intersection is then the affordability authority. A preliminary
+per-engine domain may therefore be larger than the completion budget when another
+component's declaration narrows the common domain. Resolution remains fully charged
+for validations, source consumption, and freezing. `ProfileAnalysis.run()` continues
+on the construction ledger by default and delegates to
+`morals.computation.profile_determination`.
 
 The resulting report is basic selected-profile determination over the common finite
-domain. It is not a global profile explanation, not all-reachable-vector enumeration,
-not optimal shared-premise acquisition, not a consensus score, and not an aggregate
+domain. Its canonical evidence is one `ProfileVectorWitness` per retained vector,
+combined with a typed `ProfileEvidenceSource`; the convenience vector/witness fields
+are derived. The computation report validates component-result order and coverage,
+projection agreement, scan and metadata consistency, retained-witness membership
+and vector association, and status/claim invariants against the retained records. It
+is not a global profile explanation, not all-reachable-vector enumeration, not
+optimal shared-premise acquisition, not a consensus score, and not an aggregate
 moral verdict. M7 does not change the ordinary profile runner, selection semantics,
 profile-result documents, contractual rules, readiness, or `engine_revision()`.
 
