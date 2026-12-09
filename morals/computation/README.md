@@ -6,9 +6,10 @@ a **classifier** (a deterministic function over a finite set of leaves) and a
 **declared domain**, and it reports what an enumeration establishes.
 
 This package is introduced by milestone M1; M3 adds relevance, M4 explanations,
-M5 acquisition, and M6 narrow symbolic threshold proofs. Engine integration lives
-in the adapter layer. Profile determination, the versioned document, the CLI, and
-benchmark defaults belong to later milestones and are not here yet.
+M5 acquisition, M6 narrow symbolic threshold proofs, and M7 basic selected-profile
+determination. Engine integration lives in the adapter layer. The versioned
+document, the CLI, and benchmark defaults belong to later milestones and are not
+here yet.
 
 ## Reading order
 
@@ -26,6 +27,8 @@ benchmark defaults belong to later milestones and are not here yet.
     expected cost, and greedy information gain.
 11. `proofs.py` — fail-closed symbolic integers, exact integer regions, path-partition
     proofs, finite contexts, and replay-verified witnesses.
+12. `profile.py` — common-domain component composition, seeded joint witnesses, and
+    bounded profile determination.
 
 ## Independence
 
@@ -540,6 +543,141 @@ The fragment, statuses, and replay requirements are also documented in the modul
 docstring. The initial adapter manifest admits only the Rawlsian and Contractualist
 integer-comparison fragments; other engines require a new audit.
 
+## Selected-profile determination (M7)
+
+`profile.py` determines the ordered verdict vector of several selected classifiers
+over one **common admissible domain**. The common domain is the product of the
+per-leaf values allowed by every selected component; a shared leaf is the same fact
+in every component. Each component is examined over its projection of that common
+domain, and its projection is derived from the same frozen values rather than a
+separate declaration. A leaf missing from the common domain, a domain that does not
+cover exactly the union in first-occurrence order, and duplicate engine identities
+or classifier objects are rejected. An empty effective common domain is
+`INCONSISTENT`.
+
+The result is not a global profile explanation, not an enumeration of every
+reachable vector, not optimal shared-premise acquisition, not a consensus score, and
+not an aggregation into one moral verdict.
+
+### Statuses and evidence
+
+`ProfileStatus` distinguishes:
+
+- `DETERMINED` — every component scan is exhaustive, has exactly one successful
+  verdict, and has no evaluation failure over its projection. The vector is the
+  product of the component verdicts, and no union-product enumeration is needed.
+- `DETERMINED_CONDITIONAL` — at least one joint-success witness exists and every
+  jointly successful completion has the same vector. Component verdict uniqueness
+  alone is not enough when failures can make component successes disjoint; the
+  witness must be verified.
+- `NOT_DETERMINED` — two verified joint-success assignments have different vectors.
+  A component with multiple possible verdicts does not establish this by itself.
+- `NO_JOINT_SUCCESS` — proved by an exhaustively examined component with no
+  successful outcome or by a completed common-domain enumeration. An unsuccessful
+  bounded witness search is `UNKNOWN`, never this status.
+- `INCONSISTENT` — the effective common domain is empty, or an adapter-supplied
+  component analysis is itself inconsistent.
+- `UNKNOWN` — an unsupported component, an incomplete component examination, an
+  incomplete joint search, or an inconclusive search stopped by a resource cap.
+
+Failures are never verdicts. The canonical evidence is
+`successful_witnesses`: one deeply immutable `ProfileVectorWitness` per retained
+vector, pairing the ordered verdict vector with the complete common assignment that
+realised it. The `successful_vector`, `joint_success_witness`, and
+`distinct_successful_vectors` convenience fields are derived from that evidence.
+`evidence_source` is typed as component composition, completed common-domain
+enumeration, or bounded joint search, so a completed fallback is distinguishable
+from an interrupted search. Failure counts remain in the component scans.
+`unsupported_components` and `inconsistent_components` are separate maps.
+
+`ProfileReport` validates retained-record consistency: engine order and component
+coverage, common-domain and constraint/projection agreement, canonical value
+membership, scan totals and witness support, failure/unavailable metadata,
+evidence/vector association, and status, exhaustion, completeness, and
+claim-strength invariants. This is not authentication or independent re-proving:
+it does not re-run classifiers or enumerate the common product, and it is not
+charged to a terminated operation ledger. Its cost is proportional to the retained
+leaves, values, projections, and witnesses.
+
+### Algorithm
+
+The primary cost is the sum of the component projection products, not the product
+of the whole common domain. An exhaustively examined zero-success component stops
+the remaining component examinations immediately, because that negative result
+cannot be changed by them. After the component scans:
+
+1. A seed search evaluates one complete common assignment for each component
+   verdict witness. Each seed is evaluated against **every** component, so a seed
+   is evidence of joint success only when all of them return verdicts. Trying each
+   component's witness as a seed avoids the one-witness-per-verdict compatibility
+   trap: a witness chosen for one component need not share values with another
+   component's first witness.
+2. A bounded compatible-witness search composes one witness per component and
+   rejects shared-leaf conflicts. A compatible composition is a real joint witness;
+   an incompatible composition is not proof of absence.
+3. If the evidence is still inconclusive, an explicitly bounded enumeration of the
+   common effective domain may run, but only when the hard `completions` budget can
+   afford its product. The fallback is never the automatic primary path. It stops
+   once two distinct vectors establish non-determination, or once one vector is
+   decisive because every component has a unique successful verdict. A complete
+   enumeration is otherwise needed for a no-joint or one-vector conclusion.
+
+`vectors_complete` is false unless the result establishes that
+`distinct_successful_vectors` is the whole distinct-vector set. A determination or
+no-joint proof establishes it; a seed or bounded fallback that stopped after two
+vectors does not. No step claims that all reachable joint vectors were enumerated.
+`CONSERVATIVE` marks exact but intentionally incomplete evidence;
+`EXHAUSTIVE_DECLARED_DOMAIN` marks an exact determination over the declared common
+domain. The report's note always disclaims global explanation and shared
+acquisition.
+
+### Resources and complexity
+
+`completions` is charged once for each component scan product and, if used, once for
+the fallback product. Every classifier call in a component scan, seed search, or
+fallback charges both `evaluations` and `profile_evaluations` before the call. A
+candidate is charged before a seed assignment is constructed or keyed; the
+seed/composition search is capped. Component scans have a hard completions guard;
+the optional fallback is skipped when its product does not fit the remaining
+budget. A soft evaluation stop preserves already verified vectors and returns
+`UNKNOWN` unless the component scans already establish a unique-vector conclusion.
+A pre-terminated ledger and a hard completion refusal propagate before work.
+
+The common effective values and their canonical keys are computed once and reused.
+Seed and composition helpers share a cached key per retained frozen value and use
+read-only assignments over trusted domain values; they do not repeatedly deep-freeze
+candidates. Candidate bookkeeping is bounded by the number of component verdict
+witnesses and retained joint evidence. A witness is deep-frozen once when it enters
+the canonical report evidence.
+
+If the initial ledger-aware common-record validation stops at a validation cap, the
+UNKNOWN report omits the unvalidated common domain and constraint. Report construction
+therefore cannot re-traverse values beyond the exhausted boundary. The report retains
+the selected component metadata, exhaustion pool/reason, and a note explaining the
+omission. Common-record consistency validation is retained for records that completed
+their budgeted validation.
+
+Let `P_k` be the component projection products and `m` the number of selected
+classifiers. Component examination is `Σ_k P_k` evaluations, not `Π` of the union
+leaves. The seed search is bounded by the number of witnessed component verdicts
+times `m`; the compatible-witness search is bounded by their product and the
+`candidates` cap; the fallback, when affordable, is `O(Π |D_i| · m)` evaluations.
+The result retains one witness per distinct successful verdict per component, one
+witness per recorded joint vector, and the component scan records; it does not
+materialise the union product except during an affordable fallback. A profile of
+eight constant two-leaf components over 16 Boolean leaves has a union product of
+65,536 but pays 32 component completions/evaluations and performs no fallback.
+
+### Symbolic boundary
+
+M7's profile composition is a finite-common-domain operation. An engine whose
+analysis needs an infinite leaf and has no finite declaration is unsupported, and
+the adapter does not substitute a bounded integer sample for its symbolic scope. An
+M6 symbolic proof is a separate sufficient-reason path; it is not silently treated
+as a finite joint-domain witness. General mixed symbolic/finite joint solving is
+not implemented. The adapter documents this boundary, and the profile report says
+that its exact claim is only for the declared common domain.
+
 ## Budgets
 
 `ResourceBudget` is immutable; `BudgetLedger` is the mutable per-operation account.
@@ -608,7 +746,7 @@ assert result.determination is Determination.NOT_DETERMINED
 These are binding on later milestones and are deliberately not implemented in M1:
 
 - `NO_JOINT_SUCCESS` requires a proof, not merely an unsuccessful bounded witness
-  search.
+  search; M7 implements this requirement.
 - Symbolic sufficiency requires at least one satisfiable path; M6 implements this
   requirement, and an empty effective domain is `INCONSISTENT`.
 - An exact assessment of an otherwise infinite-domain premise is a singleton and

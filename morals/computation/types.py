@@ -30,6 +30,27 @@ class ClaimStrength(str, Enum):
 	EMPIRICAL = "empirical"
 
 
+class ProfileStatus(str, Enum):
+	"""How a selected profile is determined over a common admissible domain.
+
+	``DETERMINED`` requires every selected component to succeed with one constant
+	vector and no evaluation failures. ``DETERMINED_CONDITIONAL`` requires at least
+	one jointly successful completion and a unique vector among joint successes.
+	``NOT_DETERMINED`` requires two jointly successful completions with different
+	vectors. ``NO_JOINT_SUCCESS`` requires proof that no jointly successful
+	completion exists. ``INCONSISTENT`` means the effective common domain is empty.
+	``UNKNOWN`` is an inconclusive or unsupported examination, never an exhaustive
+	negative result.
+	"""
+
+	DETERMINED = "determined"
+	DETERMINED_CONDITIONAL = "determined_conditional"
+	NOT_DETERMINED = "not_determined"
+	NO_JOINT_SUCCESS = "no_joint_success"
+	INCONSISTENT = "inconsistent"
+	UNKNOWN = "unknown"
+
+
 class Determination(str, Enum):
 	"""How a finite enumeration determines a verdict.
 
@@ -206,6 +227,7 @@ __all__ = [
 	"FoilReachabilityStatus",
 	"MinimalityStatus",
 	"PermissiveValueStatus",
+	"ProfileStatus",
 	"ReasonEstablishment",
 	"ReasonMode",
 	"ReasonScope",
