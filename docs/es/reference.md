@@ -856,7 +856,8 @@ apoyo), los tipos de presupuesto (`BudgetLedger`, `BudgetUsage`, `BudgetPool`, `
 `BudgetExhausted`) y los modelos explícitos de prior/costos. Estos nombres se resuelven de forma
 perezosa en el primer acceso, así que `import morals` no carga los adaptadores de computación ni de
 análisis. La superficie curada excluye mecanismos internos como `prove_threshold`, `SymInt`,
-`Classifier`, `Verdict`, `build_engine_analysis` y `profile_determination`.
+`Classifier`, `Verdict`, `build_engine_analysis` y `profile_determination`. `CorrelatedPrior` es
+código de implementación interno y se aplaza a 0.8.
 
 Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
 

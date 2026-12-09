@@ -1028,7 +1028,8 @@ and their supporting records), the budget types (`BudgetLedger`, `BudgetUsage`, 
 `ResourceBudget`, `BudgetExhausted`), and the explicit prior/cost models. These names are
 resolved lazily on first access so `import morals` does not load the computation or analysis
 adapters. The curated surface excludes internal mechanisms such as `prove_threshold`, `SymInt`,
-`Classifier`, `Verdict`, `build_engine_analysis`, and `profile_determination`.
+`Classifier`, `Verdict`, `build_engine_analysis`, and `profile_determination`. `CorrelatedPrior`
+is internal implementation code and is deferred to 0.8.
 
 `morals.__version__` is the package version. It is declared in `morals/_version.py`
 and `pyproject.toml`; bump both together at release time. `morals/py.typed` marks the

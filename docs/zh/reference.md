@@ -823,7 +823,8 @@ morals --help     # console script, same as python3 -m morals
 （`BudgetLedger`、`BudgetUsage`、`BudgetPool`、`ResourceBudget`、`BudgetExhausted`），以及显式
 先验/成本模型。这些名称在首次访问时惰性解析，因此 `import morals` 不会加载 computation 或分析
 适配器。精选接口排除 `prove_threshold`、`SymInt`、`Classifier`、`Verdict`、
-`build_engine_analysis` 和 `profile_determination` 等内部机制。
+`build_engine_analysis` 和 `profile_determination` 等内部机制。`CorrelatedPrior` 属于内部实现，
+并推迟到 0.8。
 
 `morals/` 下的文件夹属于内部结构，可能在不同版本之间重新组织。
 
