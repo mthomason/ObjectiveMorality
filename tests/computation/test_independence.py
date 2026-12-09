@@ -58,9 +58,27 @@ def test_computation_imports_only_the_standard_library() -> None:
 				)
 
 
-def test_package_root_does_not_import_computation_in_m1() -> None:
-	text = (ROOT / "morals" / "__init__.py").read_text(encoding="utf-8")
-	assert "computation" not in text
+def test_package_root_defers_the_analysis_graph() -> None:
+	code = "\n".join(
+		[
+			"import sys, morals",
+			"assert 'analyze_sufficiency' in morals.__all__",
+			"assert 'morals.computation' not in sys.modules",
+			"assert 'morals.adapters.engine_adapter' not in sys.modules",
+			"assert 'morals.adapters.sufficiency' not in sys.modules",
+			"assert 'morals.adapters.declared_domains' not in sys.modules",
+		]
+	)
+	environment = dict(os.environ)
+	environment["PYTHONPATH"] = str(ROOT) + os.pathsep + environment.get("PYTHONPATH", "")
+	completed = subprocess.run(
+		[sys.executable, "-c", code],
+		env=environment,
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	assert completed.returncode == 0, completed.stderr
 
 
 def test_importing_morals_does_not_load_computation() -> None:

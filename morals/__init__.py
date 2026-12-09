@@ -8,6 +8,9 @@ Import from the package root. The module layout under ``philosophy/``,
 ``application/``, and ``adapters/`` is internal and may change.
 """
 
+import importlib
+from typing import Any
+
 from ._version import __version__
 from .adapters.assessment import (
 	assessment_document_from_case,
@@ -190,6 +193,107 @@ from .philosophy import (
 	premise_definition,
 )
 
+# The 0.7 sufficiency-analysis surface is additive and deliberately lazy.
+# Importing the package root must stay as cheap as the 0.6 engine surface, so
+# these names resolve on first access (PEP 562) instead of importing the
+# computation and analysis adapters eagerly. Each entry records the module that
+# defines the name; the first access imports that module and caches the value in
+# this module's globals.
+_LAZY_EXPORTS: dict[str, str] = {
+	# Orchestration and versioned document
+	"analyze_sufficiency": "morals.adapters.sufficiency",
+	"build_sufficiency_document": "morals.adapters.sufficiency_document",
+	"SufficiencyAnalysis": "morals.adapters.sufficiency",
+	"EngineSufficiency": "morals.adapters.sufficiency",
+	"EngineSelection": "morals.adapters.sufficiency",
+	"SUFFICIENCY_DOCUMENT_KIND": "morals.adapters.sufficiency_document",
+	"SUFFICIENCY_SCHEMA_VERSION": "morals.adapters.sufficiency_document",
+	"analysis_revision": "morals.adapters.analysis_revision",
+	"SYMBOLIC_MANIFEST_VERSION": "morals.adapters.symbolic_manifest",
+	# Analysis records and evidence types
+	"EngineFiniteAnalysis": "morals.adapters.sufficiency",
+	"EngineAnalysisStatus": "morals.adapters.engine_adapter",
+	"FiniteDomainDeclaration": "morals.adapters.declared_domains",
+	"FiniteDomainSource": "morals.adapters.declared_domains",
+	"ResearchDomainPreset": "morals.adapters.declared_domains",
+	"research_preset": "morals.adapters.declared_domains",
+	"DeclaredDomain": "morals.computation",
+	"Constraint": "morals.computation",
+	"Scan": "morals.computation",
+	"Relevance": "morals.computation",
+	"RelevanceReport": "morals.computation",
+	"Reason": "morals.computation",
+	"ReasonSet": "morals.computation",
+	"FoilReason": "morals.computation",
+	"FoilReport": "morals.computation",
+	"PermissiveValue": "morals.computation",
+	"PermissiveResult": "morals.computation",
+	"AcquisitionOutcome": "morals.computation",
+	"AcquisitionResult": "morals.computation",
+	"ExpectedCostResult": "morals.computation",
+	"ThresholdProof": "morals.computation",
+	"Eligibility": "morals.computation",
+	"SymbolicWitness": "morals.computation",
+	"IntegerRegion": "morals.computation",
+	"SymbolicConstraint": "morals.computation",
+	"ProfileReport": "morals.computation",
+	"ProfileVectorWitness": "morals.computation",
+	"ProfileComponentResult": "morals.computation",
+	"ProfileComponentStatus": "morals.computation",
+	"ProfileEvidenceSource": "morals.computation",
+	# Enumerated statuses
+	"AcquisitionStatus": "morals.computation",
+	"AcquisitionSectionStatus": "morals.adapters.sufficiency",
+	"ClaimStrength": "morals.computation",
+	"Determination": "morals.computation",
+	"DomainStrategy": "morals.computation",
+	"FoilExclusionStatus": "morals.computation",
+	"FoilReachabilityStatus": "morals.computation",
+	"IntegerRegionKind": "morals.computation",
+	"MinimalityStatus": "morals.computation",
+	"PermissiveValueStatus": "morals.computation",
+	"ProfileStatus": "morals.computation",
+	"ProofStatus": "morals.computation",
+	"ReasonEstablishment": "morals.computation",
+	"ReasonMode": "morals.computation",
+	"ReasonScope": "morals.computation",
+	"RelevanceStatus": "morals.computation",
+	"ScanStatus": "morals.computation",
+	"SuccessSemantics": "morals.computation",
+	"SufficiencyKind": "morals.computation",
+	"TerminationKind": "morals.adapters.sufficiency",
+	# Budgets, priors, and cost models
+	"BudgetUsage": "morals.computation",
+	"BudgetLedger": "morals.computation",
+	"BudgetExhausted": "morals.computation",
+	"BudgetPool": "morals.computation",
+	"ResourceBudget": "morals.computation",
+	"UniformPrior": "morals.computation",
+	"FactorizedPrior": "morals.computation",
+	"CorrelatedPrior": "morals.computation",
+	"UnitCostModel": "morals.computation",
+	"PerLeafCostModel": "morals.computation",
+	"Prior": "morals.computation",
+	"CostModel": "morals.computation",
+}
+
+
+def __getattr__(name: str) -> Any:
+	"""Resolve a lazy analysis export on first access, then cache it."""
+	module_path = _LAZY_EXPORTS.get(name)
+	if module_path is None:
+		raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+	module = importlib.import_module(module_path)
+	value = getattr(module, name)
+	globals()[name] = value
+	return value
+
+
+def __dir__() -> list[str]:
+	"""Include lazy exports that have not been resolved yet."""
+	return sorted(set(globals()) | set(_LAZY_EXPORTS))
+
+
 __all__ = [
 	"__version__",
 	# Premises
@@ -363,4 +467,76 @@ __all__ = [
 	"decide_release",
 	"replay_audit",
 	"replay_audit_file",
+	# Sufficiency analysis, documents, and computation contracts (lazy exports)
+	"analyze_sufficiency",
+	"build_sufficiency_document",
+	"SufficiencyAnalysis",
+	"EngineSufficiency",
+	"EngineSelection",
+	"SUFFICIENCY_DOCUMENT_KIND",
+	"SUFFICIENCY_SCHEMA_VERSION",
+	"analysis_revision",
+	"SYMBOLIC_MANIFEST_VERSION",
+	"EngineFiniteAnalysis",
+	"EngineAnalysisStatus",
+	"FiniteDomainDeclaration",
+	"FiniteDomainSource",
+	"ResearchDomainPreset",
+	"research_preset",
+	"DeclaredDomain",
+	"Constraint",
+	"Scan",
+	"Relevance",
+	"RelevanceReport",
+	"Reason",
+	"ReasonSet",
+	"FoilReason",
+	"FoilReport",
+	"PermissiveValue",
+	"PermissiveResult",
+	"AcquisitionOutcome",
+	"AcquisitionResult",
+	"ExpectedCostResult",
+	"ThresholdProof",
+	"Eligibility",
+	"SymbolicWitness",
+	"IntegerRegion",
+	"SymbolicConstraint",
+	"ProfileReport",
+	"ProfileVectorWitness",
+	"ProfileComponentResult",
+	"ProfileComponentStatus",
+	"ProfileEvidenceSource",
+	"AcquisitionStatus",
+	"AcquisitionSectionStatus",
+	"ClaimStrength",
+	"Determination",
+	"DomainStrategy",
+	"FoilExclusionStatus",
+	"FoilReachabilityStatus",
+	"IntegerRegionKind",
+	"MinimalityStatus",
+	"PermissiveValueStatus",
+	"ProfileStatus",
+	"ProofStatus",
+	"ReasonEstablishment",
+	"ReasonMode",
+	"ReasonScope",
+	"RelevanceStatus",
+	"ScanStatus",
+	"SuccessSemantics",
+	"SufficiencyKind",
+	"TerminationKind",
+	"BudgetUsage",
+	"BudgetLedger",
+	"BudgetExhausted",
+	"BudgetPool",
+	"ResourceBudget",
+	"UniformPrior",
+	"FactorizedPrior",
+	"CorrelatedPrior",
+	"UnitCostModel",
+	"PerLeafCostModel",
+	"Prior",
+	"CostModel",
 ]

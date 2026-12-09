@@ -21,14 +21,20 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 		BUILTIN_ENGINE_CONTRACTS,
 		BUILTIN_PREMISE_DEFINITIONS,
 		COMPARISON_SELECTION_SCHEMA_VERSION,
+		SUFFICIENCY_DOCUMENT_KIND,
+		SUFFICIENCY_SCHEMA_VERSION,
 		SWEEP_SELECTION_SCHEMA_VERSION,
+		SYMBOLIC_MANIFEST_VERSION,
 		AssessedCase,
 		Assessment,
 		AuditEngineIdentity,
 		AuditProfile,
 		AuditRecord,
 		AuthorizationEvidence,
+		BudgetLedger,
+		ClaimStrength,
 		EngineContract,
+		EngineSufficiency,
 		IntegerRange,
 		MoralContext,
 		MoralContextManager,
@@ -38,13 +44,18 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 		PhilosophicalMoralValue,
 		PremiseDefinition,
 		ProfileContract,
+		Reason,
+		SufficiencyAnalysis,
 		ValueSet,
+		analysis_revision,
+		analyze_sufficiency,
 		assessment_document_from_case,
 		build_assessment_schema,
 		build_audit_record,
 		build_batch_document,
 		build_case_template,
 		build_comparison_document,
+		build_sufficiency_document,
 		build_sweep_document,
 		compare_premises,
 		compose_engine_contracts,
@@ -96,6 +107,18 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 	assert ASSESSMENT_SCHEMA_VERSION == "1"
 	assert len(BUILTIN_ENGINE_CONTRACTS) == 8
 	assert len(BUILTIN_PREMISE_DEFINITIONS) == 18
+	# The lazy 0.7 analysis surface resolves through the same root import.
+	assert analyze_sufficiency is not None
+	assert build_sufficiency_document is not None
+	assert SufficiencyAnalysis is not None
+	assert EngineSufficiency is not None
+	assert BudgetLedger is not None
+	assert ClaimStrength is not None
+	assert Reason is not None
+	assert SUFFICIENCY_DOCUMENT_KIND == "sufficiency"
+	assert SUFFICIENCY_SCHEMA_VERSION == "1"
+	assert isinstance(analysis_revision(), str)
+	assert isinstance(SYMBOLIC_MANIFEST_VERSION, str)
 
 
 def test_contract_and_assessment_surface_is_complete() -> None:
