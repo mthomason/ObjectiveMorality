@@ -262,7 +262,7 @@ reads is exact; constrained, inapplicable, or absent premises produce an `UNDETE
 with the unresolved keys. Undetermined is not `NEUTRAL`.
 
 Readiness, as reported by `validate_assessment_for`, means the selected engines' required premises
-are exact. It is not a claim of logical sufficiency; the separate 0.7 development report in
+are exact. It is not a claim of logical sufficiency; the separate 0.7.0 prepared-release report in
 `analyze_sufficiency` examines finite and symbolic sufficiency. Missing information is not neutral
 information, and an undetermined 0.6 decision does not establish that the supplied premises are
 philosophically insufficient.
@@ -541,7 +541,7 @@ The `morals` command is a one-shot interface to the same engine. The installed c
 
 ```sh
 morals --help
-morals --version          # 0.6.0
+morals --version          # 0.7.0
 ```
 
 With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.
@@ -598,7 +598,7 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }
@@ -747,7 +747,7 @@ A selected or partial evaluation uses `build_profile_result_document(result)`. I
   },
   "consistency": [],
   "consistency_scope": {"selected_engines": ["..."], "checks_run": [], "checks_skipped": [{"check_id": "...", "reason": "engine_not_selected", "detail": "..."}]},
-  "engine": {"version": "0.6.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.7.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -773,7 +773,7 @@ retained records; it does not evaluate, search, prove, or charge a budget.
   "case": {"name": "partial", "assessment": {}, "definitions": []},
   "selection": {"engine_ids": ["kantian"], "engines": [{"id": "kantian", "name": "Kantian", "contract_version": "1", "implementation_id": "...", "canonical": true, "revision_covered": true}]},
   "domain": {"strategies": ["contract_domain"], "declarations": {}},
-  "engine": {"version": "0.6.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"},
+  "engine": {"version": "0.7.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"},
   "analysis": {"revision": "...", "revision_scope": "analysis_sources_and_symbolic_manifest", "revision_authentication": false, "symbolic_manifest_version": "0.7-m6-1"},
   "engines": [],
   "profile": null,
@@ -840,7 +840,7 @@ The full field list and status vocabulary are tested in `tests/test_sufficiency_
   "summary": {"engines": 8, "value_changed": 2, "core_changed": 1,
               "value_changed_only": 1, "unchanged": 6},
   "consistency": {"left": [], "right": []},
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -882,7 +882,7 @@ The comparison reports observed differences. It never names a single premise as 
               "core_transitions": 1, "value_only_transitions": 0,
               "stable_engines": 7, "stability_scope": "tested_values_only"},
   "consistency": [],
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -916,7 +916,7 @@ The snippets abbreviate long arrays with `...`; a real document lists every poin
      "plurality_cores": ["GOOD"], "plurality_tied": false}
   ],
   "consistency": [],
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"}
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"}
 }
 ```
 
@@ -936,7 +936,7 @@ writes `schema_version` `"2"`:
     "engines": [{"id": "kantian", "name": "Kantian", "contract_version": "1",
                  "implementation_id": "...", "canonical": true, "revision_covered": true}]
   },
-  "engine": {"version": "0.6.0", "revision": "...",
+  "engine": {"version": "0.7.0", "revision": "...",
              "revision_scope": "builtin_engine_sources_only",
              "revision_authentication": false, "premise_contract_version": "1"}
 }
@@ -998,7 +998,7 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.6.0 is the current release. It requires Python 3.11 or later and has no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces. If your package index still serves 0.5.0, use a checkout of the 0.6.0 tag until it is updated.
+Objective Morality 0.7.0 is the version documented here. The 0.6.0 release was the previous published release; check the project release page for the current publication status. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces. If your package index still serves 0.5.0, use a checkout of the 0.6.0 tag until it is updated.
 
 ```sh
 python3 -m pip install objective-morality
@@ -1026,7 +1026,7 @@ assessment, profile, and selected-document surface adds `PremiseDefinition`, `En
 `AuditEngineIdentity`. The folders under
 `morals/` are internal and may be reorganized between releases.
 
-The 0.7 development surface adds `analyze_sufficiency`, `build_sufficiency_document`,
+The prepared 0.7.0 surface adds `analyze_sufficiency`, `build_sufficiency_document`,
 `SufficiencyAnalysis`, `EngineSufficiency`, `EngineFiniteAnalysis`, `EngineSelection`,
 `analysis_revision`, `SUFFICIENCY_DOCUMENT_KIND`, `SUFFICIENCY_SCHEMA_VERSION`, the analysis
 record and status types (`Scan`, `Relevance`, `Reason`, `ReasonSet`, `FoilReport`,
@@ -1075,12 +1075,12 @@ case contents, input format, result format, and audit records are unchanged. Sta
 and probabilistic uncertainty modeling remains future work; these reports are
 deterministic descriptions of the implemented models.
 
-The 0.7 development line adds the separate sufficiency report without changing the 0.6
+The prepared 0.7.0 release adds the separate sufficiency report without changing the 0.6
 evaluation path. `analyze_sufficiency`, `morals analyze`, and the versioned sufficiency
 document report finite determination over a declared domain, relevance, established and
 hypothetical reasons, acquisition, audited symbolic proofs, selected-profile determination,
-and budget use. The line is unreleased: 0.6.0 remains the latest published release until the
-maintainer tags and publishes 0.7. Correlated priors are deferred to 0.8 because their
+and budget use. The 0.6.0 release was the previous published release; check the release page for the
+current status of 0.7.0. Correlated priors are deferred to 0.8 because their
 measured construction memory exceeded the approved ceilings.
 
 ## Extension points
@@ -1090,7 +1090,7 @@ measured construction memory exceeded the approved ceilings.
 - **Start the 0.6 workflow:** [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
 - **Analyze a partial case:** [Analyze a case]({{ '/guides/analyze/' | relative_url }}) walks through finite domains, reasons, acquisition, symbolic proofs, profiles, budgets, and strict determination.
 - **Read the analysis vocabulary:** [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) separates verdicts from glosses, declared reads from relevant premises, and finite from symbolic claims.
-- **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session; the [0.7 release acceptance checklist]({{ '/design/0.7-acceptance/' | relative_url }}) covers the development review boundary.
+- **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session; the [0.7.0 release acceptance checklist]({{ '/design/0.7-acceptance/' | relative_url }}) covers the prepared-release boundary.
 - **Review performance:** the [0.6 performance review](https://github.com/mthomason/ObjectiveMorality/blob/main/research/benchmarks/2026-12-07-performance-review.md) records the before/after measurements, rejected alternatives, memory behavior, and remaining limitations.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.

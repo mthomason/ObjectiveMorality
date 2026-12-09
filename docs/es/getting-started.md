@@ -2,21 +2,23 @@
 layout: landing
 lang: es-419
 locale: es_419
-title: "Empezar con la versión 0.6"
-description: "Instala la versión 0.6, inspecciona los requisitos de los motores, escribe una evaluación mínima y ejecuta comparación, barrido, lote y repetición de auditoría con perfiles seleccionados."
+title: "Empezar con la versión actual"
+description: "Instala la última versión publicada, inspecciona los requisitos de los motores, escribe una evaluación mínima y ejecuta comparación, barrido, lote y repetición de auditoría con perfiles seleccionados."
 permalink: /es/guides/getting-started/
 ---
 
-# Empezar con la versión 0.6
+# Empezar con la versión actual
 
 Este recorrido usa la arquitectura 0.6: contratos tipados de premisas, documentos de evaluación,
 perfiles seleccionados, decisiones determinadas e indeterminadas, y adaptadores de investigación
 seleccionados.
 
-**Aviso de versión.** Objective Morality 0.6.0 es la versión actual y requiere Python 3.11 o
-posterior. El paquete anterior 0.5.0 sigue disponible con su flujo histórico de caso completo. Si tu
-índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 o de `main` para este
-recorrido hasta que se actualice el índice.
+**Aviso de versión.** Esta documentación cubre Objective Morality 0.7.0. La versión 0.6.0 fue la
+anterior versión publicada; consulta la página de la versión del proyecto para conocer el estado
+actual de publicación. Objective Morality requiere Python 3.11 o posterior. El paquete anterior 0.5.0
+sigue disponible con su flujo histórico de caso completo. Si tu índice de paquetes todavía sirve
+0.5.0, usa una copia de la etiqueta 0.6.0 o de `main` para este recorrido hasta que se actualice el
+índice.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -142,7 +144,7 @@ significa que la información baste lógicamente para un veredicto defendible. L
 no es información neutra, y una decisión indeterminada de 0.6 no demuestra que las premisas aportadas
 sean filosóficamente insuficientes.
 
-La línea de desarrollo 0.7 ya ofrece el informe de suficiencia separado: la API tipada
+La preparación de 0.7.0 ya ofrece el informe de suficiencia separado: la API tipada
 `analyze_sufficiency`, `morals analyze` y el documento de suficiencia versionado. Mantiene separados
 el escaneo finito, la relevancia, las razones establecidas e hipotéticas, la adquisición, las pruebas
 simbólicas y la determinación del perfil seleccionado. Consulta [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }})

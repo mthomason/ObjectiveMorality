@@ -1,19 +1,20 @@
 ---
 layout: landing
-title: "Start with the 0.6 release"
-description: "Install the 0.6 release, inspect engine requirements, write a minimal assessment, and run selected-profile comparisons, sweeps, batches, and audit replay."
+title: "Start with the current release"
+description: "Install the latest published release, inspect engine requirements, write a minimal assessment, and run selected-profile comparisons, sweeps, batches, and audit replay."
 permalink: /guides/getting-started/
 ---
 
-# Start with the 0.6 release
+# Start with the current release
 
 This walkthrough uses the 0.6 architecture: typed premise contracts, assessment documents, selected
 profiles, determined and undetermined decisions, and selected research adapters.
 
-**Version notice.** Objective Morality 0.6.0 is the current release and requires Python 3.11 or
-later. The earlier 0.5.0 package remains available with its historical complete-case workflow. If
-your package index still serves 0.5.0, use a checkout of the 0.6.0 tag or `main` for this
-walkthrough until the index is updated.
+**Version notice.** This documentation covers Objective Morality 0.7.0. The 0.6.0 release was the
+previous published release; check the project release page for the current publication status.
+Objective Morality requires Python 3.11 or later. The earlier 0.5.0 package remains available with
+its historical complete-case workflow. If your package index still serves 0.5.0, use a checkout of
+the 0.6.0 tag or `main` for this walkthrough until the index is updated.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -143,7 +144,7 @@ the available information is logically sufficient for a defensible verdict. Miss
 not neutral information; an undetermined 0.6 decision does not establish that the supplied premises
 are insufficient in any philosophical sense.
 
-The 0.7 development line now provides the separate sufficiency report: the typed
+The prepared 0.7.0 release provides the separate sufficiency report: the typed
 `analyze_sufficiency` API, `morals analyze`, and the versioned sufficiency document. It keeps
 finite scans, relevance, established and hypothetical reasons, acquisition, symbolic proofs, and
 selected-profile determination separate. See [Analyze a case]({{ '/guides/analyze/' | relative_url }})

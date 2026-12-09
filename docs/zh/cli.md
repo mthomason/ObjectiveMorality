@@ -229,7 +229,7 @@ JSON 结果是一个带版本的文档：
 {
   "schema_version": "1",
   "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.6.0", "revision": "sha256 of the engine sources"},
+  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"},
   "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
   "consistency": []
 }

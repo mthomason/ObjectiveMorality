@@ -41,8 +41,10 @@ checklist.
 - [x] `morals analyze`, lazy additive root exports, examples, localization, and measured budgets
 - [x] Correlated-prior memory gate; deferred to 0.8 because both interpreter measurements exceeded
   the approved ceiling
-- [ ] Final 0.7 release preparation, maintainer acceptance, tag, publication, and site promotion
-  remain a separate authorized engagement
+- [x] 0.7.0 release preparation: version/changelog, release-runtime `analyze` and API smoke,
+  distribution inspection, and fresh-install verification
+- [ ] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
+  promotion remain a separate authorized engagement
 
 ## 0.8 — philosophical improvement
 

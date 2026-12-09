@@ -12,11 +12,21 @@ remains available with the same digests on each surface. The entries below **0.5
 milestones reconstructed from the repository history; they were never tagged or published at the
 time, and they now carry retrospective `milestone-*` tags that are not releases.
 
-## Unreleased
+Objective Morality 0.7.0 is prepared in this source tree for release on 2026-12-09. It is **not**
+tagged, published, or promoted yet; 0.6.0 remains the latest published release until the separate
+release engagement completes.
 
-0.7 development. The package version is not bumped in this development section, and the existing
-engine revision, philosophical rules, verdicts, premise contracts, and versioned document families
-are unchanged.
+## 0.7.0 — 2026-12-09
+
+### Release summary
+
+- 0.7.0 adds the separate sufficiency product surface: the additive public analysis API,
+  `morals analyze`, the versioned sufficiency document and input families, relevance, reasons,
+  acquisition, symbolic proofs, selected-profile determination, measured resource defaults, and
+  localized documentation.
+- The package requires Python 3.11 or later and has no runtime dependencies.
+- The engine revision, philosophical rules, bundled cases, bundled verdicts, premise contract,
+  public case catalog, and existing versioned document families are unchanged.
 
 ### Added
 
@@ -44,11 +54,11 @@ are unchanged.
 ### Changed
 
 - Documentation is versioned. The site root serves the latest stable release, `/dev/` serves
-  unreleased development documentation, and `/0.5/` and `/0.6/` preserve their releases. A version
+  unreleased development documentation, and each published release keeps an archive. A version
   selector keeps the current page and language when it exists in the destination version and falls
   back to that version's localized home otherwise.
-- `/dev/` is `noindex,follow` and excluded from the sitemap. The `/0.6/` archive, identical to the
-  latest stable root, uses root-pointing canonical URLs; `/0.5/` keeps self-canonical URLs.
+- `/dev/` is `noindex,follow` and excluded from the sitemap. The archive matching the latest stable
+  release uses root-pointing canonical URLs; older archives keep self-canonical URLs.
 - Historical milestones are recorded as annotated `milestone-0.1.0` through `milestone-0.4.0`
   tags. They are not releases and publish no packages.
 - `RELEASING.md` records the 0.6.0 publication verification, the Trusted Publisher environment

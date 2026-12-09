@@ -276,7 +276,7 @@ sufficiency, relevance, adaptive-acquisition, and expected-information questions
 remained research at that checkpoint. Suggested 0.8 work is philosophical improvement of the
 proxies and rules; agent/MCP integration is later still.
 
-**0.7 development status.** The analysis layer is now implemented as a separate product surface:
+**0.7.0 release-preparation status.** The analysis layer is now implemented as a separate product surface:
 
 - `analyze_sufficiency` and `morals analyze` run finite scans over an explicit declared domain or
   the audited symbolic fragments, with one cumulative resource ledger.
@@ -290,7 +290,7 @@ proxies and rules; agent/MCP integration is later still.
   non-determination/unknown result. It is not a consensus or aggregate verdict.
 - The production symbolic mechanism is the audited fragment executor, not the SMT encodings below.
 
-The repository's public release remains 0.6.0 while 0.7 development is completed. See
+The repository's public release remains 0.6.0 while the 0.7.0 release is prepared. See
 [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the vocabulary and
 [Analyze a case]({{ '/guides/analyze/' | relative_url }}) for runnable examples.
 

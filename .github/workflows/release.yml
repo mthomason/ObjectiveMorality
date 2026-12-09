@@ -173,7 +173,7 @@ jobs:
             "$venv_dir/bin/morals" --version
             "$venv_dir/bin/python" -m morals --version
             "$venv_dir/bin/morals" --help > /dev/null
-            for command in demo run validate schema replay engines requirements cases new compare sweep batch; do
+            for command in demo run analyze validate schema replay engines requirements cases new compare sweep batch; do
               "$venv_dir/bin/morals" "$command" --help > /dev/null
             done
             "$venv_dir/bin/morals" validate --case trolley_switch > /dev/null
@@ -183,6 +183,8 @@ jobs:
             "$venv_dir/bin/morals" cases > /dev/null
             "$venv_dir/bin/morals" new -o "$work_dir/new_case.json"
             "$venv_dir/bin/morals" run --case trolley_switch > /dev/null
+            "$venv_dir/bin/morals" analyze --case trolley_switch --engine kantian --reason -f json > /dev/null
+            "$venv_dir/bin/morals" analyze --case trolley_switch --engine kantian --require-determined > /dev/null
             printf '%s' '{"format":"objective-morality-assessment","version":"1","label":"rawlsian_trust","premises":{"cooperative_outcome.societal_trust_change":{"value":1}}}' > "$work_dir/rawlsian.json"
             printf '%s' '{"format":"objective-morality-assessment","version":"1","label":"kantian_promise","premises":{"universalized_result.self_collapse":{"value":false},"universalized_result.contradiction_in_will":{"value":false}}}' > "$work_dir/kantian.json"
             "$venv_dir/bin/morals" validate "$work_dir/rawlsian.json" --engine rawlsian > /dev/null
@@ -203,6 +205,7 @@ jobs:
             fi
             "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" --allow-semantic-match > /dev/null 2>&1
             "$venv_dir/bin/python" -c "import morals; from morals import MoralEngineRunner, load_bundled_case; results = MoralEngineRunner().run_engines('trolley_switch', load_bundled_case('trolley_switch')); assert 'Kantian' in results; print(morals.__version__)"
+            "$venv_dir/bin/python" -c "from morals import AssessedCase, Assessment, analyze_sufficiency, build_sufficiency_document; case = AssessedCase.from_entries('kantian', {'universalized_result.self_collapse': Assessment.exact(True)}); result = analyze_sufficiency('release smoke', case, engine_ids=('kantian',)); document = build_sufficiency_document(result); assert document['document'] == 'sufficiency' and document['schema_version'] == '1'; print(result.strictly_determined)"
             ( cd "$work_dir" && "$venv_dir/bin/morals" demo > /dev/null )
             rm -rf "$venv_dir" "$work_dir"
           done

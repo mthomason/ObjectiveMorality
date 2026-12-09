@@ -16,7 +16,7 @@ independent agent screening, correction verification, and maintainer hands-on te
 and its earlier sections
 describe the 0.5 starting point rather than the current runtime.
 
-**0.7 implementation note.** The 0.7 development line implemented the analysis layer this design
+**0.7 implementation note.** The 0.7.0 release preparation implemented the analysis layer this design
 anticipated: the finite computation core, the engine adapter, relevance, explanations, acquisition,
 narrow symbolic proofs, selected-profile determination, the typed sufficiency API and document,
 `morals analyze`, measured resource defaults, examples, and localized documentation. The analysis
