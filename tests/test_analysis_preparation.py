@@ -215,6 +215,24 @@ class _CustomCostModel:
 		return Fraction(1)
 
 
+class _CountingPrior:
+	def __init__(self) -> None:
+		self.calls = 0
+
+	def weight(self, assignment: Mapping[str, object]) -> Fraction:
+		self.calls += 1
+		return Fraction(1)
+
+
+class _CountingCostModel:
+	def __init__(self) -> None:
+		self.calls = 0
+
+	def cost(self, leaf: str) -> Fraction:
+		self.calls += 1
+		return Fraction(1)
+
+
 def test_soft_validation_exhaustion_during_background_is_a_termination() -> None:
 	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
 	declaration = FiniteDomainDeclaration(
@@ -255,6 +273,25 @@ def test_custom_model_preflight_is_skipped_without_state_charge() -> None:
 	assert record.expected_cost_preflight.required_states == 9
 	assert record.expected_cost_preflight.remaining_states == 5
 	assert result.budget_usage.states == 0
+
+
+def test_custom_model_snapshot_is_reused_once() -> None:
+	prior = _CountingPrior()
+	cost_model = _CountingCostModel()
+	result = analyze_sufficiency(
+		"action",
+		_case("kantian", {}),
+		engine_ids=("kantian",),
+		prior=prior,
+		cost_model=cost_model,
+	)
+	assert result.terminated is False
+	record = result.engines[0]
+	assert record.expected_cost is not None
+	assert prior.calls == 4
+	assert cost_model.calls == 2
+	assert record.expected_cost.prior_callback_queries == 4
+	assert record.expected_cost.cost_queries == 2
 
 
 def test_permissive_leaf_unbound_by_one_engine_is_noted() -> None:

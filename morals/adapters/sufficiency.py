@@ -41,15 +41,13 @@ records and never evaluates or charges.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
-from fractions import Fraction
 from types import MappingProxyType
 from typing import FrozenSet, Optional, Tuple
 
 from ..computation import (
-	MAX_CORRELATED_SUPPORT,
 	AcquisitionResult,
 	AssessmentNotSufficient,
 	BudgetExhausted,
@@ -57,7 +55,6 @@ from ..computation import (
 	BudgetPool,
 	BudgetUsage,
 	CaseHasNoVerdict,
-	Classifier,
 	Constraint,
 	CorrelatedPrior,
 	CostModel,
@@ -69,7 +66,6 @@ from ..computation import (
 	FactorizedPrior,
 	FoilReport,
 	IntegerRegion,
-	InvalidAcquisitionInput,
 	PerLeafCostModel,
 	PermissiveResult,
 	Prior,
@@ -87,7 +83,6 @@ from ..computation import (
 	UnitCostModel,
 	UnreachableFoil,
 	acquisition_state_bound,
-	assignment_key,
 	compatible_completions,
 	established_reasons,
 	expected_cost_acquisition,
@@ -97,8 +92,8 @@ from ..computation import (
 	permissive_single_leaf,
 	point_reasons,
 	validate_prior_and_cost,
-	value_key,
 )
+from ..computation.acquisition import _ModelSnapshot
 from ..philosophy.assessment import AssessedCase, AssessmentKind
 from ..philosophy.contracts import (
 	EngineContract,
@@ -528,6 +523,42 @@ class EngineSufficiency:
 	def engine_id(self) -> str:
 		return self.finite_analysis.engine_id
 
+	def unconditionally_determined(self) -> bool:
+		"""Return whether this engine is unconditionally determined.
+
+		A finite exhaustive scan with one verdict and no failures satisfies the
+		question. So does a complete ``PROVEN`` symbolic proof that carries no
+		narrowing claim constraint: the proof's effective domain then covers the
+		applicable assessment and requested finite declaration. A proof over a
+		narrower claim constraint cannot certify a broader assessment.
+
+		When finite evidence names a sole witnessed verdict, a complete proof for
+		a different target is treated as conflicting evidence and does not
+		satisfy strict determination.
+		"""
+		scan = self.scan
+		finite_target: Optional[str] = None
+		if scan is not None and scan.determination is Determination.UNCONDITIONAL:
+			finite_target = next(iter(scan.witnessed))
+			for proof in self.symbolic:
+				if (
+					proof.proved
+					and proof.complete
+					and proof.constraint is None
+					and proof.target != finite_target
+				):
+					return False
+			return True
+		if scan is not None and len(scan.witnessed) == 1:
+			finite_target = next(iter(scan.witnessed))
+		for proof in self.symbolic:
+			if not proof.proved or not proof.complete or proof.constraint is not None:
+				continue
+			if finite_target is not None and proof.target != finite_target:
+				return False
+			return True
+		return False
+
 
 @dataclass(frozen=True)
 class SufficiencyAnalysis:
@@ -646,6 +677,21 @@ class SufficiencyAnalysis:
 			if record.engine_id == engine_id:
 				return record
 		raise KeyError(engine_id)
+
+	@property
+	def undetermined_engine_ids(self) -> Tuple[str, ...]:
+		"""Return selected engines whose strict determination is unmet."""
+		records = {record.engine_id: record for record in self.engines}
+		return tuple(
+			engine_id
+			for engine_id in self.engine_ids
+			if engine_id not in records or not records[engine_id].unconditionally_determined()
+		)
+
+	@property
+	def strictly_determined(self) -> bool:
+		"""Return whether every selected engine is unconditionally determined."""
+		return not self.undetermined_engine_ids
 
 
 ACQUISITION_NOT_ATTEMPTED = "Acquisition has not been attempted for this engine."
@@ -1476,89 +1522,6 @@ def _model_identity(prior: Prior, cost_model: CostModel) -> ModelIdentity:
 	)
 
 
-def _finite_nonnegative(value: object) -> bool:
-	return isinstance(value, Fraction) and value >= 0
-
-
-def _validate_prior_for_preflight(
-	prior: Prior,
-	cost_model: CostModel,
-	classifier: Classifier,
-	domain: DeclaredDomain,
-) -> bool:
-	"""Validate a built-in explicit model without charging; return preflight safety.
-
-	Custom prior or cost implementations are not inspected here because doing so
-	would execute caller code over the whole domain before the affordability
-	decision. For those, the caller returns ``False`` and acquisition validates
-	them in the normal path.
-	"""
-	if not isinstance(
-		prior,
-		(UniformPrior, FactorizedPrior, CorrelatedPrior),
-	):
-		return False
-	if not isinstance(cost_model, (UnitCostModel, PerLeafCostModel)):
-		return False
-	leaves = tuple(classifier.leaves)
-	if isinstance(prior, FactorizedPrior):
-		if set(prior.per_leaf) != set(leaves):
-			raise InvalidAcquisitionInput(
-				"factorized prior must name exactly every classifier leaf"
-			)
-		for leaf in leaves:
-			weights = prior.per_leaf[leaf]
-			domain_keys = {value_key(value) for value in domain.values[leaf]}
-			if set(weights) != domain_keys:
-				raise InvalidAcquisitionInput(
-					f"{leaf}: factorized prior must record exactly every admissible value"
-				)
-			if sum(weights.values(), 0) <= 0:
-				raise InvalidAcquisitionInput(f"{leaf}: prior weights sum to zero")
-	elif isinstance(prior, CorrelatedPrior):
-		if set(prior.leaves) != set(leaves):
-			raise InvalidAcquisitionInput(
-				"correlated prior leaves must match the classifier leaves"
-			)
-		product = 1
-		for leaf in leaves:
-			product *= len(domain.values[leaf])
-		if product > MAX_CORRELATED_SUPPORT:
-			raise InvalidAcquisitionInput(
-				f"correlated prior domain has {product} completions, above the support cap "
-				f"{MAX_CORRELATED_SUPPORT}"
-			)
-		expected = set()
-		values = [domain.values[leaf] for leaf in prior.leaves]
-		for combination in _product(values):
-			expected.add(assignment_key(dict(zip(prior.leaves, combination)), prior.leaves))
-		if set(prior.table) != expected:
-			raise InvalidAcquisitionInput(
-				"correlated prior must record a weight for every admissible completion"
-			)
-		if sum(prior.table.values(), 0) <= 0:
-			raise InvalidAcquisitionInput("correlated prior total mass must be positive")
-	if isinstance(cost_model, PerLeafCostModel):
-		if set(cost_model.costs) != set(leaves):
-			raise InvalidAcquisitionInput(
-				"per-leaf cost model must name exactly every classifier leaf"
-			)
-		for leaf, cost in cost_model.costs.items():
-			if not _finite_nonnegative(cost):
-				raise InvalidAcquisitionInput(f"{leaf}: cost must be finite and non-negative")
-	return True
-
-
-def _product(groups: Sequence[Sequence[object]]) -> Iterator[Tuple[object, ...]]:
-	"""Yield the Cartesian product without importing a general solver."""
-	if not groups:
-		yield ()
-		return
-	for value in groups[0]:
-		for rest in _product(groups[1:]):
-			yield (value,) + rest
-
-
 def _preflight(
 	bound: int,
 	ledger: BudgetLedger,
@@ -1618,47 +1581,41 @@ def _acquisition_for_engine(
 		)
 	bound = acquisition_state_bound(classifier, domain, constraint)
 	expected_preflight_safe = False
+	expected_snapshot: Optional[_ModelSnapshot] = None
 	expected_identity: Optional[ModelIdentity] = None
 	if include_expected_cost and prior is not None and cost_model is not None:
-		# Validate an explicit model before any acquisition work, so a minimax
-		# stop cannot hide a malformed prior or cost model.
-		built_in_model = isinstance(
-			prior, (UniformPrior, FactorizedPrior, CorrelatedPrior)
-		) and isinstance(cost_model, (UnitCostModel, PerLeafCostModel))
+		# Validate every explicit model once before any acquisition work, so a
+		# minimax stop cannot hide a malformed prior or cost model and built-in
+		# and custom models follow the same accounting and snapshot policy.
 		expected_identity = _model_identity(prior, cost_model)
-		if built_in_model:
-			expected_preflight_safe = _validate_prior_for_preflight(
-				prior, cost_model, classifier, domain
+		try:
+			expected_snapshot = validate_prior_and_cost(
+				prior,
+				cost_model,
+				classifier,
+				domain,
+				ledger=ledger,
 			)
-		else:
-			try:
-				validate_prior_and_cost(
-					prior,
-					cost_model,
-					classifier,
-					domain,
-					ledger=ledger,
-				)
-			except BudgetExhausted:
-				if ledger.termination is None:
-					raise
-				return (
-					replace(
-						record,
-						acquisition_status=AcquisitionSectionStatus.UNAVAILABLE,
-						acquisition_note=(
-							"Model validation stopped at the shared budget termination "
-							"before acquisition."
-						),
-						expected_cost_model=expected_identity,
-						expected_cost_note=(
-							"Model validation stopped at the shared budget termination."
-						),
-						budget_usage=ledger.usage(),
+		except BudgetExhausted:
+			if ledger.termination is None:
+				raise
+			return (
+				replace(
+					record,
+					acquisition_status=AcquisitionSectionStatus.UNAVAILABLE,
+					acquisition_note=(
+						"Model validation stopped at the shared budget termination "
+						"before acquisition."
 					),
-					True,
-				)
-			expected_preflight_safe = True
+					expected_cost_model=expected_identity,
+					expected_cost_note=(
+						"Model validation stopped at the shared budget termination."
+					),
+					budget_usage=ledger.usage(),
+				),
+				True,
+			)
+		expected_preflight_safe = True
 	preflight = _preflight(bound, ledger, "Minimax acquisition")
 	if preflight is not None:
 		record = replace(
@@ -1736,6 +1693,7 @@ def _acquisition_for_engine(
 			constraint,
 			ledger=ledger,
 			validator=validator,
+			snapshot=expected_snapshot,
 		)
 	except BudgetExhausted:
 		if ledger.termination is None:

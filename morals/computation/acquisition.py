@@ -749,6 +749,18 @@ class _PriorInfo:
 	description: str
 
 
+@dataclass(frozen=True)
+class _ModelSnapshot:
+	"""One validated immutable prior/cost snapshot for acquisition reuse."""
+
+	prior: Prior
+	cost_model: CostModel
+	exact_prior: _ExactPrior
+	prior_info: _PriorInfo
+	costs: Mapping[str, Fraction]
+	cost_queries: int
+
+
 def _freeze_counts(counts: Mapping[str, int], name: str) -> Mapping[str, int]:
 	if not isinstance(counts, Mapping):
 		raise TypeError(f"{name} must be a mapping")
@@ -1638,22 +1650,33 @@ def validate_prior_and_cost(
 	*,
 	ledger: Optional[BudgetLedger] = None,
 	budget: Optional[ResourceBudget] = None,
-) -> None:
+) -> _ModelSnapshot:
 	"""Validate an explicit prior and cost model without acquisition search.
 
-	This performs the same input validation ``expected_cost_acquisition`` does
-	before its recurrence, including charging validation work to the supplied
+	This performs the same one-time input validation ``expected_cost_acquisition``
+	does before its recurrence, including charging validation work to the supplied
 	cumulative ledger. It builds no acquisition states and evaluates no
-	completion. A caller can therefore report an affordability preflight after
-	validation without hiding a malformed prior or cost model.
+	completion. The returned immutable snapshot can be passed to
+	``expected_cost_acquisition`` so a custom prior or cost model is not queried
+	again. A caller can therefore report an affordability preflight after
+	validation without hiding a malformed model or changing single-snapshot
+	semantics.
 	"""
 	if not isinstance(prior, Prior):
 		raise TypeError("prior must implement the Prior protocol")
 	if not isinstance(cost_model, CostModel):
 		raise TypeError("cost_model must implement the CostModel protocol")
 	operation_ledger, _ = _ledger_for(ledger, budget)
-	_snapshot_prior(prior, classifier, domain, operation_ledger)
-	_snapshot_costs(cost_model, classifier)
+	exact_prior, prior_info = _snapshot_prior(prior, classifier, domain, operation_ledger)
+	costs, cost_queries = _snapshot_costs(cost_model, classifier)
+	return _ModelSnapshot(
+		prior=prior,
+		cost_model=cost_model,
+		exact_prior=exact_prior,
+		prior_info=prior_info,
+		costs=MappingProxyType(dict(costs)),
+		cost_queries=cost_queries,
+	)
 
 
 def expected_cost_acquisition(
@@ -1667,6 +1690,7 @@ def expected_cost_acquisition(
 	ledger: Optional[BudgetLedger] = None,
 	budget: Optional[ResourceBudget] = None,
 	validator: Optional[ValueValidator] = None,
+	snapshot: Optional[_ModelSnapshot] = None,
 ) -> ExpectedCostResult:
 	"""Return exact or greedy expected acquisition cost under an explicit model.
 
@@ -1675,6 +1699,11 @@ def expected_cost_acquisition(
 	floats are rounded views; ``*_exact`` fields carry the mathematical values.
 	``greedy=True`` is a labelled information-gain-per-cost heuristic, not an
 	optimality claim; its entropy calculation uses floating-point logarithms.
+
+	``snapshot`` is the optional immutable result of ``validate_prior_and_cost``.
+	When supplied it must have been built from the same prior and cost-model
+	objects; the acquisition reuses its exact snapshot instead of querying the
+	caller's model again. Without it, one fresh snapshot is built here.
 	"""
 	if not isinstance(greedy, bool):
 		raise TypeError("greedy must be a boolean")
@@ -1685,8 +1714,18 @@ def expected_cost_acquisition(
 	actual_ledger, _ = _ledger_for(ledger, budget)
 	actual_validator = _validator_or_default(validator)
 	actual_constraint = _constraint_or_empty(constraint)
-	exact_prior, prior_info = _snapshot_prior(prior, classifier, domain, actual_ledger)
-	costs, cost_queries = _snapshot_costs(cost_model, classifier)
+	if snapshot is None:
+		exact_prior, prior_info = _snapshot_prior(prior, classifier, domain, actual_ledger)
+		costs, cost_queries = _snapshot_costs(cost_model, classifier)
+	else:
+		if not isinstance(snapshot, _ModelSnapshot):
+			raise TypeError("snapshot must be a validated model snapshot or None")
+		if snapshot.prior is not prior or snapshot.cost_model is not cost_model:
+			raise ValueError("snapshot was built from different prior or cost-model objects")
+		exact_prior = snapshot.exact_prior
+		prior_info = snapshot.prior_info
+		costs = snapshot.costs
+		cost_queries = snapshot.cost_queries
 	engine = _ExpectedEngine(
 		classifier,
 		domain,
