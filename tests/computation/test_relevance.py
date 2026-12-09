@@ -8,7 +8,7 @@ from __future__ import annotations
 import itertools
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Dict, Tuple
+from typing import Dict, Tuple, cast
 
 import pytest
 
@@ -40,13 +40,16 @@ from morals.computation import (
 	Classifier,
 	Constraint,
 	DeclaredDomain,
+	Determination,
 	Relevance,
 	RelevanceReport,
 	RelevanceStatus,
 	ResourceBudget,
+	ScanStatus,
 	constant_classifier,
 	function_classifier,
 	relevance,
+	scan,
 	value_key,
 )
 
@@ -280,6 +283,44 @@ def test_all_failure_domain_is_verdict_irrelevant_with_failure_scope() -> None:
 	assert report.failure_scope is not None
 
 
+def test_disconnected_success_domain_defeats_individual_irrelevance() -> None:
+	"""Every leaf is verdict-irrelevant, yet the classifier is not determined.
+
+	The successful completions (False, False) -> GOOD and (True, True) -> BAD are
+	isolated. Every axis-parallel line contains a failure, so neither leaf has a
+	witness pair of distinct successful verdicts, even though two successful
+	verdicts exist across the disconnected successful domain.
+	"""
+
+	def disconnected(values: Mapping[str, object]) -> str:
+		if not values["a"] and not values["b"]:
+			return "GOOD"
+		if values["a"] and values["b"]:
+			return "BAD"
+		raise OverflowError("the successful domain is disconnected")
+
+	classifier = function_classifier("disconnected", ("a", "b"), disconnected)
+	domain = _domain(a=(False, True), b=(False, True))
+	report = relevance(classifier, Constraint({}), domain)
+	assert report.complete is True
+	assert report.statuses() == {
+		"a": "irrelevant_proven",
+		"b": "irrelevant_proven",
+	}
+	assert report.evaluations == 8
+	assert report.failures == {"overflow": 4}
+	assert report.failure_scope is not None
+	assert "disconnected" in report.failure_scope
+
+	scan_result = scan(classifier, Constraint({}), domain)
+	assert scan_result.status is ScanStatus.EXHAUSTIVE
+	assert scan_result.successful == 2
+	assert scan_result.failures == {"overflow": 2}
+	assert scan_result.witnessed == frozenset({"GOOD", "BAD"})
+	assert scan_result.determination is Determination.NOT_DETERMINED
+	assert scan_result.determined_conditional is False
+
+
 def test_budget_exhaustion_before_any_witness_marks_unknown() -> None:
 	classifier = function_classifier(
 		"a_only", ("a", "b"), lambda values: "V" if values["a"] else "W"
@@ -374,6 +415,111 @@ def test_cumulative_prior_evaluations_are_respected() -> None:
 	assert report.budget_usage.evaluations == 6
 
 
+def test_relevance_charges_the_admissible_product_once() -> None:
+	classifier = constant_classifier(("a", "b", "c"), "V")
+	domain = _domain(a=(False, True), b=(0, 1), c=("x", "y", "z"))
+	ledger = BudgetLedger(ResourceBudget(max_completions=12))
+	report = relevance(classifier, Constraint({}), domain, ledger=ledger)
+	assert report.complete is True
+	assert report.evaluations == 36  # 3 targets x the 12-completion product
+	assert ledger.used(BudgetPool.COMPLETIONS) == 12
+	assert ledger.used(BudgetPool.EVALUATIONS) == 36
+	assert report.budget_usage.completions == 12
+
+
+def test_relevance_product_is_the_constrained_admissible_space() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(False, True), b=(False, True))
+	ledger = BudgetLedger(ResourceBudget(max_completions=2))
+	report = relevance(classifier, Constraint({"a": (True,)}), domain, ledger=ledger)
+	assert report.unresolved_leaves == ("b",)
+	assert report.evaluations == 2
+	assert ledger.used(BudgetPool.COMPLETIONS) == 2
+
+
+def test_relevance_completions_cap_is_hard_and_before_evaluation() -> None:
+	calls: list[Mapping[str, object]] = []
+
+	def counting(values: Mapping[str, object]) -> str:
+		calls.append(values)
+		return "V"
+
+	classifier = function_classifier("counting", ("a", "b"), counting)
+	domain = _domain(a=(False, True), b=(False, True))
+	with pytest.raises(BudgetExhausted) as info:
+		relevance(classifier, Constraint({}), domain, budget=ResourceBudget(max_completions=3))
+	assert info.value.hard is True
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert calls == []
+
+
+def test_relevance_product_guard_is_bounded_before_enumeration() -> None:
+	calls: list[Mapping[str, object]] = []
+
+	def counting(values: Mapping[str, object]) -> str:
+		calls.append(values)
+		return "V"
+
+	classifier = function_classifier("counting", ("a", "b"), counting)
+	domain = _domain(a=tuple(range(500)), b=tuple(range(500)))
+	with pytest.raises(BudgetExhausted) as info:
+		relevance(
+			classifier,
+			Constraint({}),
+			domain,
+			budget=ResourceBudget(max_completions=100_000),
+		)
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert calls == []
+
+
+def test_relevance_completion_boundary_includes_prior_usage() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(False, True), b=(False, True))
+	ledger = BudgetLedger(ResourceBudget(max_completions=5))
+	ledger.charge(BudgetPool.COMPLETIONS, 1)
+	report = relevance(classifier, Constraint({}), domain, ledger=ledger)
+	assert report.complete is True
+	assert ledger.used(BudgetPool.COMPLETIONS) == 5
+
+	exhausted = BudgetLedger(ResourceBudget(max_completions=5))
+	exhausted.charge(BudgetPool.COMPLETIONS, 2)
+	with pytest.raises(BudgetExhausted) as info:
+		relevance(classifier, Constraint({}), domain, ledger=exhausted)
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert info.value.hard is True
+
+
+def test_zero_unresolved_leaves_charges_the_point_product() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(True,), b=(False,))
+	ledger = BudgetLedger(ResourceBudget(max_completions=1))
+	report = relevance(classifier, Constraint({}), domain, ledger=ledger)
+	assert report.unresolved_leaves == ()
+	assert report.evaluations == 0
+	assert report.complete is True
+	assert ledger.used(BudgetPool.COMPLETIONS) == 1
+
+	exhausted = BudgetLedger(ResourceBudget(max_completions=1))
+	exhausted.charge(BudgetPool.COMPLETIONS, 1)
+	with pytest.raises(BudgetExhausted) as info:
+		relevance(classifier, Constraint({}), domain, ledger=exhausted)
+	assert info.value.pool is BudgetPool.COMPLETIONS
+	assert info.value.hard is True
+
+
+def test_a_witness_stops_evaluations_not_the_completion_guard() -> None:
+	classifier = function_classifier(
+		"a_only", ("a", "b"), lambda values: "V" if values["a"] else "W"
+	)
+	domain = _domain(a=(False, True), b=(False, True))
+	ledger = BudgetLedger(ResourceBudget(max_completions=4))
+	report = relevance(classifier, Constraint({}), domain, ledger=ledger)
+	assert report.statuses() == {"a": "relevant", "b": "irrelevant_proven"}
+	assert report.evaluations == 6
+	assert ledger.used(BudgetPool.COMPLETIONS) == 4
+
+
 def test_terminated_ledger_performs_no_relevance_work() -> None:
 	classifier = function_classifier(
 		"a_only", ("a", "b"), lambda values: "V" if values["a"] else "W"
@@ -457,6 +603,91 @@ def test_relevance_witness_is_deeply_frozen() -> None:
 	assert record.witness is not None
 	assert record.witness[0]["b"] == (1,)
 	assert record.witness[1]["b"] == (1,)
+
+
+def test_relevance_verdicts_are_a_snapshot_tuple() -> None:
+	first = MappingProxyType({"a": True})
+	second = MappingProxyType({"a": False})
+	with pytest.raises(ValueError):
+		Relevance(
+			leaf="a",
+			status=RelevanceStatus.RELEVANT,
+			witness=(first, second),
+			verdicts=cast(Tuple[str, str], ["X", "Y"]),
+		)
+	record = Relevance(
+		leaf="a",
+		status=RelevanceStatus.RELEVANT,
+		witness=(first, second),
+		verdicts=("X", "Y"),
+	)
+	assert isinstance(record.verdicts, tuple)
+	assert record.verdicts == ("X", "Y")
+
+
+def test_relevance_report_requires_witness_coverage_of_declared_leaves() -> None:
+	covered = Relevance(
+		leaf="a",
+		status=RelevanceStatus.RELEVANT,
+		witness=(
+			MappingProxyType({"a": True, "b": False}),
+			MappingProxyType({"a": False, "b": False}),
+		),
+		verdicts=("X", "Y"),
+	)
+	valid = RelevanceReport(
+		per_leaf={"a": covered},
+		complete=True,
+		evaluations=2,
+		exhausted=False,
+		budget_usage=BudgetUsage(),
+		failures={},
+		leaves=("a", "b"),
+		unresolved_leaves=("a",),
+		fixed_leaves=("b",),
+	)
+	assert valid.statuses() == {"a": "relevant"}
+
+	missing = Relevance(
+		leaf="a",
+		status=RelevanceStatus.RELEVANT,
+		witness=(MappingProxyType({"a": True}), MappingProxyType({"a": False})),
+		verdicts=("X", "Y"),
+	)
+	with pytest.raises(ValueError):
+		RelevanceReport(
+			per_leaf={"a": missing},
+			complete=True,
+			evaluations=2,
+			exhausted=False,
+			budget_usage=BudgetUsage(),
+			failures={},
+			leaves=("a", "b"),
+			unresolved_leaves=("a",),
+			fixed_leaves=("b",),
+		)
+
+	extra = Relevance(
+		leaf="a",
+		status=RelevanceStatus.RELEVANT,
+		witness=(
+			MappingProxyType({"a": True, "b": False, "c": True}),
+			MappingProxyType({"a": False, "b": False, "c": True}),
+		),
+		verdicts=("X", "Y"),
+	)
+	with pytest.raises(ValueError):
+		RelevanceReport(
+			per_leaf={"a": extra},
+			complete=True,
+			evaluations=2,
+			exhausted=False,
+			budget_usage=BudgetUsage(),
+			failures={},
+			leaves=("a", "b"),
+			unresolved_leaves=("a",),
+			fixed_leaves=("b",),
+		)
 
 
 def test_relevance_report_invariants() -> None:
@@ -546,9 +777,11 @@ def test_real_engine_relevance_uses_the_construction_ledger() -> None:
 	)
 	assert analysis.status is EngineAnalysisStatus.SUPPORTED
 	construction_validations = analysis.budget_usage.validations
+	assert analysis.budget_usage.completions == 0
 	report = analysis.run_relevance()
 	assert report.evaluations == 4
 	assert report.budget_usage.evaluations == 4
+	assert report.budget_usage.completions == 4
 	assert report.budget_usage.validations > construction_validations
 	assert analysis.current_budget_usage == report.budget_usage
 

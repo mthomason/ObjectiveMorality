@@ -35,12 +35,20 @@ affect evaluation success or unconditional determination. ``RelevanceReport``
 exposes the failure counts and a ``failure_scope`` note when failures occurred.
 
 **Accounting.** Validation, domain/constraint checks, and every evaluation share
-the supplied ``BudgetLedger``. One ``evaluations`` unit is charged before each
-classifier call. A soft ``evaluations`` exhaustion preserves completed leaf
+the supplied ``BudgetLedger``. The admissible completion product is charged
+**once**, as a hard ``completions`` guard, before any target is examined. Each
+target's examination spans that whole product (every context times every target
+value), so the operation's completion space is the product itself, not one
+product per target. ``evaluations`` separately charges the actual classifier
+calls, one unit before each call, at most ``v · D`` and fewer when a witness
+stops a target. This matches ``scan()``, which streams its product but charges
+it before enumeration, so relevance cannot examine a completion space that a
+scan would refuse under the same budget. A point space with no unresolved leaves
+charges the one completion it contains, as a point scan does. A soft
+``evaluations`` exhaustion preserves completed leaf
 results, marks the interrupted and remaining leaves ``UNKNOWN``, and performs no
-further evaluations. A hard resource failure or an already-terminated operation
-propagates. Relevance does not charge ``completions``: it does not materialise
-the product.
+further evaluations. A hard resource failure (including a completion product over
+the cap) or an already-terminated operation propagates.
 
 **Memory.** Let ``L`` be the number of classifier leaves, ``v`` unresolved
 leaves, and ``K`` the failure kinds. The algorithm retains the input
@@ -62,6 +70,7 @@ from typing import Dict, Mapping, Optional, Tuple
 from .budget import BudgetExhausted, BudgetLedger, BudgetPool, BudgetUsage, ResourceBudget
 from .classifier import Classifier
 from .domain import Constraint, DeclaredDomain
+from .space import _product_size
 from .types import RelevanceStatus
 from .validation import validate_classifier, validate_constraint, validate_domain
 from .values import StructuralValidator, ValueValidator, freeze_assignment, value_key
@@ -73,8 +82,10 @@ class Relevance:
 
 	A ``RELEVANT`` record carries the two admissible assignments and the two
 	successful verdicts they produce. The assignments agree on every other leaf
-	and differ at this leaf. ``failure_count`` records failed evaluations observed
-	during this leaf's examination. For ``UNKNOWN``, ``detail`` names the stop.
+	and differ at this leaf. The assignments are deep-frozen and the verdict pair
+	is stored as a plain tuple, so later mutation of caller-owned objects cannot
+	change the record. ``failure_count`` records failed evaluations observed during
+	this leaf's examination. For ``UNKNOWN``, ``detail`` names the stop.
 	"""
 
 	leaf: str
@@ -100,11 +111,14 @@ class Relevance:
 				raise ValueError("a relevant leaf needs a witness pair")
 			if len(self.witness) != 2:
 				raise ValueError("a witness is exactly two assignments")
-			if self.verdicts is None or len(self.verdicts) != 2:
-				raise ValueError("a relevant leaf needs two witness verdicts")
-			if any(not isinstance(verdict, str) or not verdict for verdict in self.verdicts):
+			if self.verdicts is None or not isinstance(self.verdicts, tuple):
+				raise ValueError("a relevant leaf needs two witness verdicts as a tuple")
+			if len(self.verdicts) != 2:
+				raise ValueError("a witness is exactly two verdicts")
+			verdicts = (self.verdicts[0], self.verdicts[1])
+			if any(not isinstance(verdict, str) or not verdict for verdict in verdicts):
 				raise ValueError("witness verdicts must be non-empty strings")
-			if self.verdicts[0] == self.verdicts[1]:
+			if verdicts[0] == verdicts[1]:
 				raise ValueError("witness verdicts must differ")
 			first, second = self.witness
 			if not isinstance(first, Mapping) or not isinstance(second, Mapping):
@@ -123,6 +137,7 @@ class Relevance:
 				if value_key(first_frozen[leaf]) != value_key(second_frozen[leaf]):
 					raise ValueError("witness assignments must agree on every other leaf")
 			object.__setattr__(self, "witness", (first_frozen, second_frozen))
+			object.__setattr__(self, "verdicts", verdicts)
 		else:
 			if self.witness is not None:
 				raise ValueError("only a relevant leaf carries a witness")
@@ -194,6 +209,13 @@ class RelevanceReport:
 			results[leaf] = result
 		if set(results) != set(unresolved):
 			raise ValueError("per_leaf must contain exactly one result per unresolved leaf")
+		for result in results.values():
+			if result.status is not RelevanceStatus.RELEVANT:
+				continue
+			assert result.witness is not None
+			for assignment in result.witness:
+				if set(assignment) != set(leaves):
+					raise ValueError("a relevance witness must cover exactly the declared leaves")
 		unknown = any(result.status is RelevanceStatus.UNKNOWN for result in results.values())
 		if unknown and self.complete:
 			raise ValueError("a complete relevance report cannot contain an unknown leaf")
@@ -234,7 +256,9 @@ class RelevanceReport:
 		return (
 			"relevance covers successful verdicts only; failed evaluations occurred, "
 			"so IRRELEVANT_PROVEN does not establish irrelevance for evaluation "
-			"success or unconditional determination"
+			"success or unconditional determination, and leaf-level irrelevance does "
+			"not by itself establish a unique successful verdict when the successful "
+			"domain is disconnected"
 		)
 
 	def statuses(self) -> Dict[str, str]:
@@ -269,11 +293,13 @@ def relevance(
 
 	Pass a shared ``ledger`` to keep validation, construction, and evaluation
 	cumulative across one analysis operation, or a fresh ``budget`` for a standalone
-	operation. With neither, a provisional ledger is created. A soft evaluation
+	operation. With neither, a provisional ledger is created. The admissible
+	product is charged once as a hard ``completions`` guard before any target is
+	examined; each classifier call then charges ``evaluations``. A soft evaluation
 	exhaustion returns an honest partial report: completed leaf results are kept,
 	the interrupted target and all later unresolved leaves are ``UNKNOWN``, and no
-	further evaluation occurs. Hard exhaustion and an already-terminated ledger
-	propagate.
+	further evaluation occurs. A product over the completions cap, other hard
+	exhaustion, and an already-terminated ledger propagate.
 
 	The statuses concern successful verdicts. Failure counts and
 	``RelevanceReport.failure_scope`` record the separate success/unconditional
@@ -292,6 +318,8 @@ def relevance(
 	allowed: Dict[str, Tuple[object, ...]] = {
 		leaf: constraint.allowed.get(leaf, domain.values[leaf]) for leaf in leaves
 	}
+	admissible_product = _product_size([allowed[leaf] for leaf in leaves], actual_ledger)
+	actual_ledger.charge(BudgetPool.COMPLETIONS, admissible_product)
 	unresolved = tuple(leaf for leaf in leaves if len(allowed[leaf]) > 1)
 	fixed = tuple(leaf for leaf in leaves if len(allowed[leaf]) == 1)
 	fixed_values: Dict[str, object] = {leaf: allowed[leaf][0] for leaf in fixed}

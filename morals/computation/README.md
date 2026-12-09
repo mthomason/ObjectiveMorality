@@ -79,6 +79,29 @@ kinds and provides `failure_scope`; `IRRELEVANT_PROVEN` concerns successful
 verdicts only and does not establish irrelevance for evaluation success or
 unconditional determination.
 
+### Individual irrelevance is not joint determination
+
+An `IRRELEVANT_PROVEN` status is **axis-parallel**: it says that no line parallel
+to that leaf's axis contains two distinct successful verdicts. If no evaluation
+fails, proving every unresolved leaf irrelevant does imply one constant verdict
+over the whole product, because any two completions can be connected by changing
+one leaf at a time. Evaluation failures break that argument because the
+successful completions can be disconnected:
+
+| `a` | `b` | outcome |
+| --- | --- | --- |
+| false | false | `GOOD` |
+| true | true | `BAD` |
+| false | true | failure |
+| true | false | failure |
+
+Every axis line mixes a success with a failure, so both leaves are
+`IRRELEVANT_PROVEN`; nevertheless the successful domain contains two verdicts and
+nothing is determined. This is why failures are not verdicts and why
+`failure_scope` qualifies the result. M5 acquisition and M7 profile reasoning
+must not eliminate premises, or infer joint determination, from leaf-level
+verdict-irrelevance when evaluation failures are possible.
+
 The algorithm streams contexts and does not materialise the Cartesian product. For
 `v` unresolved leaves with allowed product `D`, worst-case time is
 `O(v · D · (L + C))` for `L` declaration leaves and classifier cost `C`; a witness
@@ -94,12 +117,18 @@ The earlier research's "O(1) extra memory" treats the input, the output witness
 records, and the classifier's verdict storage as excluded; the precise bound above
 includes them.
 
-Only `evaluations` is charged per classifier call; validation is charged by the
-shared authority. Relevance does not materialise or charge a product, so it does
-not use `completions`. A soft evaluation exhaustion preserves completed leaf
-results, marks the interrupted and remaining leaves `UNKNOWN`, sets
-`complete=False`, and performs no further evaluation. A hard failure or an
-already-terminated ledger propagates.
+The admissible product `D` is charged **once**, as a hard `completions` guard,
+before any target is examined. Each target's examination spans that whole product
+(every context times every target value), so the operation's completion space is
+`D`, not `v · D`; `evaluations` separately charges the actual classifier calls, at
+most `v · D` and fewer when a witness stops a target. This matches `scan()`, which
+streams its product but charges it before enumeration, so relevance cannot examine
+a space that a scan would refuse under the same completions budget. A point space
+with no unresolved leaves charges the one completion it contains, as a point scan
+does. A soft evaluation exhaustion preserves completed leaf results, marks the
+interrupted and remaining leaves `UNKNOWN`, sets `complete=False`, and performs no
+further evaluation. A product over the completions cap, another hard failure, or
+an already-terminated ledger propagates.
 
 ## Value contract
 

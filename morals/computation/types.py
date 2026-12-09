@@ -95,7 +95,11 @@ class RelevanceStatus(str, Enum):
 
 	These statuses concern successful verdicts only. A failure is not a verdict;
 	an ``IRRELEVANT_PROVEN`` leaf may still affect evaluation success or
-	unconditional determination.
+	unconditional determination. Leaf-level irrelevance is axis-parallel: when
+	evaluation failures make the successful completions disconnected, every leaf
+	can be proven irrelevant while the classifier still has more than one
+	successful verdict. Individual irrelevance therefore does not imply joint
+	determination.
 	"""
 
 	RELEVANT = "relevant"

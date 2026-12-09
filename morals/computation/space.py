@@ -331,6 +331,9 @@ def _product_size(per_leaf: list[Tuple[object, ...]], ledger: BudgetLedger) -> i
 	has at least one value. If the running product would exceed the completions
 	cap, the function stops early and returns a sentinel greater than the cap, so
 	the later ``charge`` fails without computing an astronomically large integer.
+
+	``scan`` and ``relevance`` share this bounded computation; both charge the
+	returned product once, as a hard ``completions`` guard, before examining it.
 	"""
 	max_completions = ledger.budget.max_completions
 	total = 1

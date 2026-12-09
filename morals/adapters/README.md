@@ -161,11 +161,19 @@ The analysis layer is deliberately not imported by `import morals` or the
 **Real-engine relevance.** `EngineAnalysis.run_relevance()` passes the resolved
 domain, assessment constraint, classifier, and premise-backed validator to
 `morals.computation.relevance`; it does not re-derive the assessment. Like
-`run_scan()`, it continues on the construction ledger by default. The generic layer
-reports fixed and unresolved leaves separately, proves verdict-irrelevance only
-over the declared finite product, and never turns a failure or a budget stop into
-relevance. M3 relevance is under the current assessment; it does not remove
-assessment constraints or generate reasons.
+`run_scan()`, it continues on the construction ledger by default, charges the
+admissible product once as a hard `completions` guard, and charges each engine
+evaluation separately. Relevance therefore cannot traverse a completion space that
+a scan of the same analysis would refuse. The generic layer reports fixed and
+unresolved leaves separately, proves verdict-irrelevance only over the declared
+finite product, and never turns a failure or a budget stop into relevance. M3
+relevance is under the current assessment; it does not remove assessment
+constraints or generate reasons.
+
+Leaf-level verdict-irrelevance is axis-parallel and does not imply joint
+determination when evaluation failures can disconnect the successful domain. M5
+acquisition and M7 profile reasoning must not eliminate premises, or infer joint
+determination, from an `IRRELEVANT_PROVEN` status while failures are possible.
 
 ### Determination domain versus background domain (M4 input)
 

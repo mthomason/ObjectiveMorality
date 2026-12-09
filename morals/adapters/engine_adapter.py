@@ -34,9 +34,10 @@ advanced before the ledger permits it: one ``validations`` unit is charged befor
 ``values_for`` and before every iterator pull. A known cardinality costs exactly
 that many pull charges; an unknown cardinality also pays for the final
 ``StopIteration`` observation. Affordability guards use the ledger's remaining
-budget and ``refuse`` without recording a charge; the scan later charges the
-actual enumeration product. A declaration candidate is frozen and validated
-before filtering, and duplicate values are rejected. Exact-in-declaration
+budget and ``refuse`` without recording a charge; the scan, or a relevance
+operation, later charges the actual admissible product (relevance charges it once
+per operation, not once per target). A declaration candidate is frozen and
+validated before filtering, and duplicate values are rejected. Exact-in-declaration
 membership validates the whole declaration, so a malformed suffix cannot hide
 behind the exact singleton. No research preset is materialised before the budget
 allows it.
@@ -374,7 +375,8 @@ class EngineAnalysis:
 		"""Return conditional relevance over this analysis's unresolved leaves.
 
 		Cumulative accounting is the default, exactly as for ``run_scan``: with
-		neither argument this continues on the construction ledger. A new ledger or
+		neither argument this continues on the construction ledger and charges the
+		admissible product once as a hard ``completions`` guard. A new ledger or
 		budget is an explicit separate operation.
 		"""
 		if self.status is not EngineAnalysisStatus.SUPPORTED:
