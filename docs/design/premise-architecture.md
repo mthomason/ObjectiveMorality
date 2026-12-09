@@ -12,11 +12,11 @@ untranslated: true
 incorporating the maintainer's approval corrections. The design and implementation milestones are
 complete, including the documentation and acceptance material. The dedicated performance review,
 independent agent screening, correction verification, and maintainer hands-on testing are complete.
-0.6.0 was released and published on 2026-12-08. This document remains the durable design record,
-and its earlier sections
+0.6.0 was released and published on 2026-12-08; 0.7.0 was released and published on 2026-12-09.
+This document remains the durable design record, and its earlier sections
 describe the 0.5 starting point rather than the current runtime.
 
-**0.7 implementation note.** The 0.7.0 release preparation implemented the analysis layer this design
+**0.7 implementation note.** The 0.7.0 release implements the analysis layer this design
 anticipated: the finite computation core, the engine adapter, relevance, explanations, acquisition,
 narrow symbolic proofs, selected-profile determination, the typed sufficiency API and document,
 `morals analyze`, measured resource defaults, examples, and localized documentation. The analysis

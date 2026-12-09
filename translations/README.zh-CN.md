@@ -54,7 +54,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.7.0 是本源代码树中的版本。0.6.0 是它之前最近发布的版本；当前发布状态请查看项目发布页面。两者都要求 Python 3.11 或更高版本，且没有运行时依赖。0.5.0 工件仍可在 [PyPI](https://pypi.org/project/objective-morality/) 上获得，并保留其历史 Python 3.9 兼容性。若包索引仍提供 0.5.0，请在更新前从 0.6.0 标签的代码检出安装。
+Objective Morality 0.7.0 是当前已发布版本，于 2026-12-09 发布到 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0)、[TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.7.0/)。它要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 ```sh
 python3 -m pip install objective-morality
@@ -73,7 +73,7 @@ python3 -m pip install objective-morality
 python3 -m morals demo
 ```
 
-该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。包捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。评估、选择、requirements 与已选适配器命令属于 0.6.0；请使用[0.6 入门指南](https://om.everydayapps.com/zh/guides/getting-started/)。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
+该演示运行九个选定的案例，打印前提、各框架的判断、它们更宽泛的善/恶/中性分组，以及引擎之间选定张力的报告。包捆绑了 15 个案例；另外六个用于测试和精选画廊。完整演示是可选的；下面更短的路径只制作一个案例。评估、选择、requirements、已选适配器与充分性命令属于 0.7.0；请使用[入门指南](https://om.everydayapps.com/zh/guides/getting-started/)。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
 
 同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
 
@@ -89,14 +89,14 @@ python3 -m morals schema
 
 `morals new` 写出一个有效、可编辑的起点：模型默认值，或捆绑公开案例的副本。`morals compare` 评估两个案例，报告哪些前提不同、哪些判断发生了变化，以及它们的善/恶/中性分类是否也改变了。`morals sweep` 在一个测试域内改变一个标量前提，报告判断在哪些值发生变化、在哪些值保持稳定；`morals batch` 评估多个案例，报告描述性的分布与一致计数。不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖案例编写、比较、敏感性分析、批量评估、JSON 输出、输入模式和退出码。
 
-已准备的 0.7.0 源代码增加独立的充分性报告。从 `main` 的代码检出运行：
+0.7.0 发布增加独立的充分性报告。安装已发布的包后：
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。Objective Morality 0.6.0 是 0.7.0 之前最近发布的版本；当前状态请查看发布页面。参见[分析指南](https://om.everydayapps.com/dev/guides/analyze/)和[分析语义](https://om.everydayapps.com/dev/research/analysis-semantics/)。
+Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。[分析指南](https://om.everydayapps.com/zh/guides/analyze/)与[分析语义](https://om.everydayapps.com/research/analysis-semantics/)属于稳定文档；另见[0.7.0 验收与发布记录](https://om.everydayapps.com/design/0.7-acceptance/)。开发文档仍位于 `/dev/`。
 
 <a id="make-a-case"></a>
 ## 编写一个伦理案例
@@ -234,7 +234,7 @@ morals replay report_audit.json
 - [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
 - [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
 - [PyPI 包](https://pypi.org/project/objective-morality/)——安装已发布的包并查看其元数据。
-- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——最近发布的 0.6.0 版本与已准备的 0.7.0 发布记录。
+- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.7.0 发布记录及更早版本。
 - [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
 
 <a id="authorship"></a>

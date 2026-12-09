@@ -262,7 +262,7 @@ reads is exact; constrained, inapplicable, or absent premises produce an `UNDETE
 with the unresolved keys. Undetermined is not `NEUTRAL`.
 
 Readiness, as reported by `validate_assessment_for`, means the selected engines' required premises
-are exact. It is not a claim of logical sufficiency; the separate 0.7.0 prepared-release report in
+are exact. It is not a claim of logical sufficiency; the separate 0.7.0 sufficiency report in
 `analyze_sufficiency` examines finite and symbolic sufficiency. Missing information is not neutral
 information, and an undetermined 0.6 decision does not establish that the supplied premises are
 philosophically insufficient.
@@ -1004,7 +1004,10 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.7.0 is the version documented here. The 0.6.0 release was the previous published release; check the project release page for the current publication status. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0 artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces. If your package index still serves 0.5.0, use a checkout of the 0.6.0 tag until it is updated.
+Objective Morality 0.7.0 is the current published release (2026-12-09). 0.6.0 is the previous
+published release. Both require Python 3.11 or later and have no runtime dependencies. The 0.5.0
+artifacts remain available on [PyPI](https://pypi.org/project/objective-morality/) with their
+historical Python 3.9 compatibility and predate the assessment, selection, and adapter surfaces.
 
 ```sh
 python3 -m pip install objective-morality
@@ -1032,7 +1035,7 @@ assessment, profile, and selected-document surface adds `PremiseDefinition`, `En
 `AuditEngineIdentity`. The folders under
 `morals/` are internal and may be reorganized between releases.
 
-The prepared 0.7.0 surface adds `analyze_sufficiency`, `build_sufficiency_document`,
+The 0.7.0 release adds `analyze_sufficiency`, `build_sufficiency_document`,
 `SufficiencyAnalysis`, `EngineSufficiency`, `EngineFiniteAnalysis`, `EngineSelection`,
 `analysis_revision`, `SUFFICIENCY_DOCUMENT_KIND`, `SUFFICIENCY_SCHEMA_VERSION`, the analysis
 record and status types (`Scan`, `Relevance`, `Reason`, `ReasonSet`, `FoilReport`,
@@ -1081,22 +1084,22 @@ case contents, input format, result format, and audit records are unchanged. Sta
 and probabilistic uncertainty modeling remains future work; these reports are
 deterministic descriptions of the implemented models.
 
-The prepared 0.7.0 release adds the separate sufficiency report without changing the 0.6
+The 0.7.0 release adds the separate sufficiency report without changing the 0.6
 evaluation path. `analyze_sufficiency`, `morals analyze`, and the versioned sufficiency
 document report finite determination over a declared domain, relevance, established and
 hypothetical reasons, acquisition, audited symbolic proofs, selected-profile determination,
-and budget use. The 0.6.0 release was the previous published release; check the release page for the
-current status of 0.7.0. Correlated priors are deferred to 0.8 because their
-measured construction memory exceeded the approved ceilings.
+and budget use. 0.7.0 was published on 2026-12-09; 0.6.0 is the previous published release.
+Correlated priors are deferred to 0.8 because their measured construction memory exceeded the
+approved ceilings.
 
 ## Extension points
 
 - **Read the 0.6 design record:** [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}) records the approved architecture, implementation notes, and remaining release gates.
 - **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
-- **Start the 0.6 workflow:** [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
+- **Start the current workflow:** [Start with the current release]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, audit replay, and the sufficiency report.
 - **Analyze a partial case:** [Analyze a case]({{ '/guides/analyze/' | relative_url }}) walks through finite domains, reasons, acquisition, symbolic proofs, profiles, budgets, and strict determination.
 - **Read the analysis vocabulary:** [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) separates verdicts from glosses, declared reads from relevant premises, and finite from symbolic claims.
-- **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session; the [0.7.0 release acceptance checklist]({{ '/design/0.7-acceptance/' | relative_url }}) covers the prepared-release boundary.
+- **Review acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session; the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) covers the completed release and verified publication.
 - **Review performance:** the [0.6 performance review](https://github.com/mthomason/ObjectiveMorality/blob/main/research/benchmarks/2026-12-07-performance-review.md) records the before/after measurements, rejected alternatives, memory behavior, and remaining limitations.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.

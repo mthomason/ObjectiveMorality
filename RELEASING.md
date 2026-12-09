@@ -2,17 +2,27 @@
 
 This is the maintainer-facing release procedure. It covers the versioning policy, the
 one-time account and environment configuration, the release and publication workflows,
-versioned documentation, and recovery. **Objective Morality 0.5.0 was released on 2026-12-07 and
-0.6.0 was released on 2026-12-08; 0.7.0 is prepared in the source tree for release on
-2026-12-09**; the procedure below is the reference for future releases and recovery.
+versioned documentation, and recovery. **Objective Morality 0.5.0 was released on 2026-12-07,
+0.6.0 on 2026-12-08, and 0.7.0 on 2026-12-09**; the procedure below is the reference for future
+releases and recovery.
 
 ## Status and scope
 
-- **0.6.0** is published as an immutable
+- **0.7.0** is published as an immutable
+  [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), on
+  [TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/), and on
+  [PyPI](https://pypi.org/project/objective-morality/0.7.0/). The GitHub Release, both
+  indexes, and the original artifacts carry the same SHA-256 digests:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `objective_morality-0.7.0-py3-none-any.whl` | `dbe66d5795d1d9c4028784ab0cc78c30ea3093cf52ea784d5eb5c640741d4d1c` |
+  | `objective_morality-0.7.0.tar.gz` | `f253e367c60c0bcbdd4b08d63d7d9b55902a136d17648b77b1e35d8e52cc6009` |
+
+- **0.6.0** remains published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.6.0), on
   [TestPyPI](https://test.pypi.org/project/objective-morality/0.6.0/), and on
-  [PyPI](https://pypi.org/project/objective-morality/0.6.0/). The GitHub Release, both
-  indexes, and the original artifacts carry the same SHA-256 digests:
+  [PyPI](https://pypi.org/project/objective-morality/0.6.0/), with the same SHA-256 digests:
 
   | Artifact | SHA-256 |
   | --- | --- |
@@ -36,7 +46,7 @@ versioned documentation, and recovery. **Objective Morality 0.5.0 was released o
   `TESTPYPI_PUBLISH_ENABLED` are `false` until a maintainer enables them for an authorized
   publication, then returns them to `false`.
 
-## Current repository state (verified 2026-12-08)
+## Current repository state (verified 2026-12-09)
 
 | Item | Current state |
 | --- | --- |
@@ -44,15 +54,15 @@ versioned documentation, and recovery. **Objective Morality 0.5.0 was released o
 | Default `GITHUB_TOKEN` permissions | Read-only |
 | Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
 | Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false`, `PAGES_DEPLOY_ENABLED=true` (enabled at the completed Pages cutover) |
-| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**; the cutover deployment succeeded in run `48164625640` |
-| Tags | `v0.5.0` and `v0.6.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
-| GitHub Releases | `v0.5.0` and `v0.6.0`, published and immutable |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false` (returned to false 2026-12-09T19:35:20Z), `TESTPYPI_PUBLISH_ENABLED=false` (returned to false 2026-12-09T19:35:29Z), `PAGES_DEPLOY_ENABLED=true` (enabled at the completed Pages cutover) |
+| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**; the cutover deployment succeeded in run `48164625640`. The post-release maintenance branch promotes the root to v0.7.0 and adds `/0.7/`; deployment occurs when that change merges |
+| Tags | `v0.5.0`, `v0.6.0`, and `v0.7.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
+| GitHub Releases | `v0.5.0`, `v0.6.0`, and `v0.7.0`, published and immutable |
 | Immutable releases | `enabled: true` |
-| PyPI / TestPyPI project | `objective-morality` 0.5.0 and 0.6.0 published on both |
+| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, and 0.7.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | `0.7.0` is prepared in the release-preparation branch. It is not tagged or published; 0.6.0 remains the latest published release until the maintainer authorizes the separate release engagement |
+| Next release | No release is prepared. 0.7.0 is the current stable release; 0.8 philosophical work has not begun. Homebrew remains deferred until after the 0.8 philosophical review and implementation changes |
 
 ## First-release record (completed 2026-12-07)
 
@@ -94,19 +104,51 @@ Verified after publication, without rebuilding or moving anything:
    trolley_switch --engine kantian`, and the Python API.
 7. `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` are both `false` again.
 
-## 0.7.0 release preparation (prepared 2026-12-09)
+## 0.7.0 publication record (completed 2026-12-09)
 
-- The source tree declares version `0.7.0` in `pyproject.toml` and `morals/_version.py`.
-- `0.6.0` remains the latest published release. No `v0.7.0` tag, GitHub Release, TestPyPI/PyPI
-  upload, or versioned-site promotion exists at this boundary.
-- The [0.7 release acceptance checklist](docs/0.7-acceptance.md) records the prepared-release checks.
-  Maintainer hands-on acceptance is recorded only when the maintainer reports it.
-- `release.yml` exercises `morals analyze` and the public `analyze_sufficiency` /
-  `build_sufficiency_document` API from the built wheel and sdist on Python 3.11 and 3.15.
-- The versioned-documentation manifest still points its root at `v0.6.0`; it is updated only after
-  the `v0.7.0` tag exists and publication has been verified, as described in **Archive the
-  documentation version**.
-- Homebrew remains out of scope for this engagement.
+Verified after publication without rebuilding, moving, or recreating anything:
+
+1. `v0.7.0` is an annotated tag whose peeled commit is
+   `97f436295af17e1793eecd7fae08a4f61c447721` on `main`.
+2. The GitHub Release is published (`isDraft: false`), immutable (`isImmutable: true`), and carries
+   the wheel, the sdist, and `SHA256SUMS`. It was published at `2026-12-09T19:25:32Z`.
+3. The `release.yml` jobs (`build`, `runtime-check` on Python 3.11 and 3.15, `attest`, and
+   `github-release`) completed successfully in run
+   [`48385128612`](https://github.com/mthomason/ObjectiveMorality/actions/runs/48385128612).
+4. The TestPyPI rehearsal succeeded in publish run `48386347819`; the production PyPI publication
+   succeeded in publish run `48386451444`. Both runs verified the release assets before uploading,
+   and the other index's job was skipped by the selector.
+5. TestPyPI serves 0.7.0 with upload times `2026-12-09T19:33:21Z` (wheel) and
+   `2026-12-09T19:33:22Z` (sdist). PyPI serves 0.7.0 with upload times `2026-12-09T19:34:24Z`
+   (wheel) and `2026-12-09T19:34:26Z` (sdist). Both indexes, the GitHub Release assets, and
+   `SHA256SUMS` carry the same digests:
+
+   | Artifact | SHA-256 | Size |
+   | --- | --- | ---: |
+   | `objective_morality-0.7.0-py3-none-any.whl` | `dbe66d5795d1d9c4028784ab0cc78c30ea3093cf52ea784d5eb5c640741d4d1c` | 308,726 bytes |
+   | `objective_morality-0.7.0.tar.gz` | `f253e367c60c0bcbdd4b08d63d7d9b55902a136d17648b77b1e35d8e52cc6009` | 404,164 bytes |
+
+   The `SHA256SUMS` asset has SHA-256
+   `163a248a60e748dfe9d48a4e3a73109d8325a6e8671597cbd7ac82098c95162b`.
+
+6. `gh release verify v0.7.0` and `gh release verify-asset v0.7.0` succeeded for both artifacts.
+   `gh attestation verify` succeeded for both artifacts with the signer workflow
+   `mthomason/ObjectiveMorality/.github/workflows/release.yml`, source ref `refs/tags/v0.7.0`, and
+   source digest `97f4362`. The verified attestation subjects are the two digests above.
+7. Fresh isolated installations (agent-run) from PyPI on CPython 3.13.9 and from TestPyPI on
+   CPython 3.15.2 reported version 0.7.0, ran `morals run --case trolley_switch`, produced identical
+   `morals analyze` text and JSON output for a partial Kantian assessment, and returned
+   `strictly_determined: true` from the installed public API. The two installations' outputs were
+   byte-identical.
+8. `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` are both `false` again.
+9. The maintainer reported verifying the merged `main` branch locally on 2026-12-09: all 1,400 tests
+   passed, generated documentation was current, and release validation succeeded. That report is the
+   maintainer's verification; the fresh-install and attestation checks above are agent-run.
+10. The post-release maintenance branch promotes the versioned-documentation root to `v0.7.0`, adds
+    the `/0.7/` archive as the root-canonical duplicate, and changes `/0.6/` to self-canonical.
+    Deployment occurs when that maintenance change merges.
+11. Homebrew remains deferred until after the 0.8 philosophical review and implementation changes.
+    The 0.7.0 release ships through PyPI, TestPyPI, and GitHub Releases only.
 
 ## Versioning policy (pre-1.0)
 
@@ -288,10 +330,13 @@ confirmed the reported defects, and did not substitute for the maintainer's pers
 corrections were verified against `f5be5ca` with a fresh isolated installation. The maintainer then
 authorized tagging and publication, and 0.6.0 was tagged and published on 2026-12-08.
 
-For **0.7.0**, use the [0.7 release acceptance checklist](docs/0.7-acceptance.md) at the prepared
-release boundary. 0.7.0 ships through PyPI, TestPyPI, and GitHub Releases only. No Homebrew tap,
-formula, badge, or install command is part of the 0.7 release; Homebrew is reconsidered only after a
-successful release and publication, in a separate authorized engagement.
+For **0.7.0**, the [0.7 release acceptance checklist](docs/0.7-acceptance.md) records the completed
+release and publication verification. The maintainer reported verifying the merged `main` branch
+locally on 2026-12-09 with all 1,400 tests, current generated documentation, and successful release
+validation, then authorized and completed tagging and publication. 0.7.0 ships through PyPI,
+TestPyPI, and GitHub Releases only. No Homebrew tap, formula, badge, or install command is part of
+the 0.7 release; Homebrew remains deferred until after the 0.8 philosophical review and
+implementation changes.
 
 The dedicated performance review was completed on 2026-12-07. It profiled cold construction, warm
 execution, consistency bookkeeping, validation, typed-view construction, result construction,
@@ -306,9 +351,10 @@ release.
 
 ### 1. Confirm the version and changelog
 
-1. Confirm `main` is green and the intended source revision is approved. For 0.7.0, confirm the
-   prepared-release verification in the [0.7 release acceptance checklist](docs/0.7-acceptance.md)
-   and the maintainer's own hands-on acceptance before authorizing the tag.
+1. Confirm `main` is green and the intended source revision is approved. For 0.7.0, the
+   [release acceptance record](docs/0.7-acceptance.md) documents the completed checks and
+   publication evidence. For a future release, confirm the prepared-release verification and the
+   maintainer's own acceptance before authorizing the tag.
 2. Confirm the release version's section in `CHANGELOG.md` is current. Fold the relevant
    `Unreleased` entries into that section and do not leave an `Unreleased` heading in the release
    commit. Do not invent dates. Release notes are read from the section whose heading starts with
@@ -493,7 +539,8 @@ exists, add it to the manifest:
 
 Do not commit a generated `_site` tree. The root and the newest numbered archive are
 identical builds of the same tag; the orchestrator points that archive's canonical URLs at
-the root (so it is not indexed twice) while keeping it independently addressable.
+the root (so it is not indexed twice) while keeping it independently addressable. After the
+0.7.0 promotion, `/0.7/` is that duplicate and `/0.6/` has reverted to self-canonical URLs.
 
 ## Versioned documentation
 
@@ -503,9 +550,10 @@ with `git archive`, overlays version-independent chrome, writes a per-version co
 
 | URL | Ref | baseurl | Indexing |
 | --- | --- | --- | --- |
-| `/` | latest release tag | `""` | indexable, canonical self |
+| `/` | `v0.7.0` | `""` | indexable, canonical self |
 | `/dev/` | `main` working tree | `/dev` | `noindex,follow`, no analytics, excluded from the sitemap |
-| `/0.6/` | `v0.6.0` | `/0.6` | canonical points at the root duplicate |
+| `/0.7/` | `v0.7.0` | `/0.7` | canonical points at the root duplicate, excluded from the sitemap |
+| `/0.6/` | `v0.6.0` | `/0.6` | indexable, canonical self |
 | `/0.5/` | `v0.5.0` | `/0.5` | indexable, canonical self |
 
 The version selector is injected by `docs/_plugins/version_chrome.rb`. It preserves the
@@ -547,8 +595,8 @@ source (`main` / `docs`) is no longer used.
   branch or tag cannot deploy.
 
 For a later deployment, use **Actions → Deploy documentation → Run workflow** on `main`, then
-check the root, `/dev/`, `/0.5/`, and `/0.6/` in both themes, canonical and hreflang tags, the
-version selector in all three languages, and a representative deep link in each language.
+check the root, `/dev/`, `/0.7/`, `/0.6/`, and `/0.5/` in both themes, canonical and hreflang tags,
+the version selector in all three languages, and a representative deep link in each language.
 
 ### Rollback
 

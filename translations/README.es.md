@@ -54,7 +54,7 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.7.0 es la versión de este árbol de código. La versión 0.6.0 fue la última versión publicada antes; consulta la página de la versión del proyecto para conocer el estado actual de publicación. Ambas versiones requieren Python 3.11 o posterior y no tienen dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles en [PyPI](https://pypi.org/project/objective-morality/) con su compatibilidad histórica con Python 3.9. Si tu índice de paquetes todavía sirve 0.5.0, instala la versión 0.6.0 desde una copia de su etiqueta hasta que se actualice el índice.
+Objective Morality 0.7.0 es la versión publicada actual, publicada el 2026-12-09 en la [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), [TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) y [PyPI](https://pypi.org/project/objective-morality/0.7.0/). Requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.6.0 y 0.5.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
 
 ```sh
 python3 -m pip install objective-morality
@@ -62,7 +62,7 @@ python3 -m pip install objective-morality
 
 Esto instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos incluidos. `python3 -m morals` se comporta de forma idéntica.
 
-Los comandos de evaluación, selección, requisitos y adaptadores seleccionados forman parte de 0.6.0; usa la [guía de inicio 0.6](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de 0.7.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
 <a id="two-minutes"></a>
 ## Pruébalo en dos minutos
@@ -89,14 +89,14 @@ python3 -m morals schema
 
 `morals new` escribe un punto de partida válido y editable: los valores predeterminados del modelo, o una copia de un caso público incluido. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si su clasificación bueno/malo/neutral también cambió. `morals sweep` varía una premisa escalar dentro de un dominio probado e informa dónde cambian los veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas y recuentos de acuerdo. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, la salida JSON, el esquema de entrada y los códigos de salida.
 
-El código fuente preparado como 0.7.0 añade el informe de suficiencia separado. Desde una copia de `main`:
+La versión 0.7.0 añade el informe de suficiencia separado. Con el paquete publicado:
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. Objective Morality 0.6.0 fue la última versión publicada antes de 0.7.0; consulta la página de la versión para conocer el estado actual. Consulta la [guía de análisis](https://om.everydayapps.com/dev/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/dev/research/analysis-semantics/).
+La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. La [guía de análisis](https://om.everydayapps.com/es/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/research/analysis-semantics/) forman parte de la documentación estable; consulta también el [registro de aceptación y publicación de 0.7.0](https://om.everydayapps.com/design/0.7-acceptance/). La documentación de desarrollo sigue en `/dev/`.
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético
@@ -233,7 +233,7 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
 - [Paquete en PyPI](https://pypi.org/project/objective-morality/) — instala el paquete publicado e inspecciona sus metadatos.
-- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — la última versión publicada 0.6.0 y el registro preparado de 0.7.0.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de la versión 0.7.0 y versiones anteriores.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>

@@ -12,10 +12,10 @@ This page documents the 0.6 premise-contract foundation. The eight engines imple
 `evaluate_case` rules; `evaluate` remains a complete-context compatibility path over the same rules.
 Engine selection, partial assessments, selected research adapters, and the profile-result document
 are implemented. The separate sufficiency report, relevance, and adaptive premise acquisition are
-implemented in the 0.7.0 release preparation over explicit finite domains, explicit models, and audited
-symbolic fragments. The APIs here are additive and do not change any verdict.
+released in 0.7.0 over explicit finite domains, explicit models, and audited symbolic fragments. The
+APIs here are additive and do not change any verdict.
 
-For the introductory workflow, start with [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}).
+For the introductory workflow, start with [Start with the current release]({{ '/guides/getting-started/' | relative_url }}).
 
 The design rationale is in [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}).
 
@@ -179,9 +179,9 @@ Expect:
 
 ## Current limits
 
-- The CLI and selected adapters expose these APIs. The separate `morals analyze` path in the prepared
-  0.7.0 release provides finite and symbolic sufficiency, relevance, reasons, and acquisition
-  over explicit domains and models; it is not part of the 0.6 readiness result.
+- The CLI and selected adapters expose these APIs. The separate `morals analyze` path in the 0.7.0
+  release provides finite and symbolic sufficiency, relevance, reasons, and acquisition over
+  explicit domains and models; it is not part of the 0.6 readiness result.
 - Readiness means the selected engine's required premises are exact; it is not a claim of logical
   sufficiency.
 - The assessment and profile-result documents are additive families. The complete-case input and

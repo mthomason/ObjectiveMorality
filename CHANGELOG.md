@@ -4,19 +4,30 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** Objective Morality 0.6.0 was published on 2026-12-08 as an immutable
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.6.0), to
-[TestPyPI](https://test.pypi.org/project/objective-morality/0.6.0/), and to
-[PyPI](https://pypi.org/project/objective-morality/0.6.0/). 0.5.0 was published on 2026-12-07 and
-remains available with the same digests on each surface. The entries below **0.5.0** are development
-milestones reconstructed from the repository history; they were never tagged or published at the
-time, and they now carry retrospective `milestone-*` tags that are not releases.
+**Publication status.** Objective Morality 0.7.0 was published on 2026-12-09 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), to
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/), and to
+[PyPI](https://pypi.org/project/objective-morality/0.7.0/). The published wheel has SHA-256
+`dbe66d5795d1d9c4028784ab0cc78c30ea3093cf52ea784d5eb5c640741d4d1c`; the sdist has SHA-256
+`f253e367c60c0bcbdd4b08d63d7d9b55902a136d17648b77b1e35d8e52cc6009`. 0.6.0 was published on
+2026-12-08, and 0.5.0 on 2026-12-07; both remain available with the same digests on each surface.
+The entries below **0.5.0** are development milestones reconstructed from the repository history;
+they were never tagged or published at the time, and they now carry retrospective `milestone-*`
+tags that are not releases.
 
-Objective Morality 0.7.0 is prepared in this source tree for release on 2026-12-09. It is **not**
-tagged, published, or promoted yet; 0.6.0 remains the latest published release until the separate
-release engagement completes.
+## Unreleased
+
+### Documentation
+
+- The post-release maintenance change records the verified 0.7.0 publication evidence, updates the
+  release-status documentation in English, Simplified Chinese, and Spanish, and promotes the
+  versioned documentation root to 0.7.0 with a new `/0.7/` archive. It does not change the package,
+  philosophical rules, mathematical algorithms, public interfaces, or version number.
 
 ## 0.7.0 — 2026-12-09
+
+**Published 2026-12-09.** The GitHub Release, TestPyPI, and PyPI serve the same verified artifacts;
+publication did not change the source, engine revision, or documented behavior.
 
 ### Release summary
 

@@ -13,7 +13,7 @@ Imagina que te piden explicar una respuesta de gran consecuencia que la IA de tu
 
 Objective Morality (Moralidad objetiva) es un motor de ética en Python al que un proveedor de IA puede consultar antes de que su asistente responda. Dada una acción propuesta y premisas explícitas, devuelve los juicios de ocho modelos de razonamiento ético. Un proveedor podría incorporar esa comprobación en su producto y conservar un registro de las premisas, los juicios y la forma en que manejó el desacuerdo. Eso da a la persona responsable del producto algo concreto que explicar y a las demás algo que pueden examinar.
 
-Instala el paquete con `python3 -m pip install objective-morality`. Objective Morality 0.6.0 requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.5.0 siguen disponibles con su compatibilidad histórica con Python 3.9. Si tu índice de paquetes todavía sirve 0.5.0, usa una copia de la etiqueta 0.6.0 hasta que se actualice.
+Instala el paquete con `python3 -m pip install objective-morality`. Objective Morality 0.7.0 es la versión publicada actual (2026-12-09), requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.6.0 y 0.5.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="Licencia MIT"></a>
@@ -26,8 +26,8 @@ Instala el paquete con `python3 -m pip install objective-morality`. Objective Mo
 
 <div class="next-steps">
   <a href="{{ '/es/guides/getting-started/' | relative_url }}">
-    <strong>Prueba el flujo 0.6</strong>
-    <span>Inspecciona requisitos, escribe una evaluación mínima, selecciona tradiciones y observa decisiones determinadas e indeterminadas.</span>
+    <strong>Prueba el flujo actual</strong>
+    <span>Inspecciona requisitos, escribe una evaluación mínima, selecciona tradiciones, observa decisiones determinadas e indeterminadas y consulta el informe de suficiencia.</span>
   </a>
   <a href="{{ '/es/write-a-case/' | relative_url }}">
     <strong>Escribe un caso ético</strong>

@@ -1,7 +1,7 @@
 ---
 layout: landing
 title: Reproduce the experiments
-description: "Run the research probes against Objective Morality 0.6.0 and reproduce the recorded observations without the maintainer's private research library."
+description: "Run the research probes against Objective Morality 0.7.0 and reproduce the recorded observations without the maintainer's private research library."
 permalink: /research/reproduce/
 untranslated: true
 ---
@@ -19,8 +19,9 @@ verdicts. The canonical regression gate remains `tests/fixtures/bundled_verdicts
 ## Requirements
 
 - Python 3.11 or newer. No extra dependencies.
-- Objective Morality 0.6.0: `python3 -m pip install objective-morality==0.6.0`, or a checkout
-  where `pip install -e .` has been run.
+- Objective Morality 0.7.0 (current): `python3 -m pip install objective-morality==0.7.0`, or a
+  checkout where `pip install -e .` has been run. The 0.6.0 release remains on PyPI if you need the
+  exact historical transcript version.
 
 The probes use only the public package root; the private research library is not needed. The
 Nietzschean probe reads the bundled cases that ship in the package. Every other input is built
@@ -37,7 +38,9 @@ python3 docs/assets/examples/research_engines.py
 ```
 
 Each script prints the package version and the engine source revision first. The 0.6.0 transcripts
-below were generated from the 0.6.0 source. The earlier 0.5.0 release printed `0.5.0` and revision
+below were generated from the 0.6.0 source. The 0.7.0 release keeps the same engine source revision,
+so running the probes against 0.7.0 should produce the same observations with `0.7.0` printed instead
+of `0.6.0`. The earlier 0.5.0 release printed `0.5.0` and revision
 `46bc6bff8bb6427532c223bdb99e1ba927d00a34fc0250a2f48e75ef973e3292`; the historical observations
 remain in [Engine experiments](/research/experiments/). The revision differs because the 0.6
 architecture adds modules to the hashed source, while the engine rules and verdicts are unchanged.
