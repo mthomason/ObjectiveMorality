@@ -197,10 +197,33 @@ class MoralEngineRunner:
 		self,
 		engines: Optional[Mapping[str, MoralEngine[Any, Any]]] = None,
 		select: Optional[Sequence[str]] = None,
+		registrations: Optional[Sequence[EngineRegistration]] = None,
 	) -> None:
 		self.consistency_log = []
 		instances: dict[str, MoralEngine[Any, Any]] = {}
-		if engines is None:
+		if registrations is not None:
+			if engines is not None:
+				raise ValueError("Provide either engines or registrations, not both")
+			registration_list = list(registrations)
+			if not registration_list:
+				raise ValueError("A runner needs at least one registration")
+			for registration in registration_list:
+				if not isinstance(registration, EngineRegistration):
+					raise TypeError("registrations must contain EngineRegistration values")
+				engine = registration.engine_factory()
+				if not isinstance(engine, MoralEngine):
+					raise TypeError(
+						f"Registration for {registration.contract.display_name!r} did not "
+						"produce a MoralEngine"
+					)
+				if registration.canonical and engine.contract is not registration.contract:
+					raise ValueError(
+						f"Canonical registration for {registration.contract.display_name!r} "
+						"does not match the engine's declared contract"
+					)
+				instances[registration.contract.display_name] = engine
+			registrations = registration_list
+		elif engines is None:
 			registrations = list(DEFAULT_ENGINE_REGISTRY)
 			for registration in registrations:
 				instances[registration.contract.display_name] = registration.engine_factory()
