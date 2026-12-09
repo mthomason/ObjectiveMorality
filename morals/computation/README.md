@@ -252,7 +252,9 @@ committed interpreters exceeded the approved 4 MiB peak and 2 MiB incremental
 over factorized ceilings by a wide margin, so correlated priors are deferred to
 0.8. The explicit class remains available for callers that supply it, and the
 factorized prior is the supported compact model. The exact measurements are in
-`research/benchmarks/README.md`; the support cap is unchanged. Per-leaf costs must be finite, nonnegative, and present for every
+`research/benchmarks/README.md`; the support cap is unchanged.
+
+Per-leaf costs must be finite, nonnegative, and present for every
 classifier leaf; zero costs are allowed. The recurrence always fixes a leaf, so termination
 does not depend on positive costs.
 

@@ -59,9 +59,15 @@ net snapshot difference "total allocations."
 - **Performance review (0.6 pre-release):** complete and selected profile execution plans, cold and
   warm runner construction, full and partial assessed cases, context mutation, selected adapters,
   audit replay, and a 500-definition create/discard cache-lifetime workload.
+- **Sufficiency and measured budgets (0.7):** preset-domain scans, relevance, greedy reasons,
+  permissive sets, minimax and explicit-model expected cost, selected profiles, symbolic
+  thresholds, document serialization, cold import, the correlated-prior memory gate, and
+  end-to-end shared-ledger analyses. The `budgets` section records each workload's deterministic
+  cumulative `BudgetUsage` and completion count. These are measurements, not CI gates.
 
-The baseline also names the architectural workload it cannot measure yet: assessment document
-parsing and the profile result document, which arrive in milestone 4.
+The 0.6 baseline named the architectural workload it could not measure yet. The 0.7 schema-2
+baseline measures those document workloads and removes the former `future_workloads`
+placeholder entirely.
 
 ## Representative cases
 
