@@ -412,3 +412,65 @@ def test_conditional_standard_reports_a_conditional_reason() -> None:
 	assert report.reasons
 	assert any(reason.sufficiency is SufficiencyKind.CONDITIONAL_ONLY for reason in report.reasons)
 	assert report.necessary_leaves is not None
+
+
+def test_permissive_maps_match_a_power_set_oracle() -> None:
+	import itertools
+
+	classifier = function_classifier(
+		"mixed",
+		("x",),
+		lambda values: (
+			"GOOD"
+			if values["x"] in (1, 2)
+			else "BAD"
+			if values["x"] == 4
+			else (_ for _ in ()).throw(OverflowError("boom"))
+		),
+	)
+	domain = _domain(x=(1, 2, 3, 4))
+	result = permissive_single_leaf(classifier, "x", domain)
+	values = domain.values["x"]
+	for verdict in ("GOOD", "BAD"):
+		unconditional_sets: list[set[object]] = []
+		conditional_sets: list[set[object]] = []
+		for size in range(1, len(values) + 1):
+			for subset in itertools.combinations(values, size):
+				probe = scan(
+					classifier,
+					Constraint({"x": tuple(subset)}),
+					domain,
+				)
+				if probe.sufficiency(verdict, conditional=False) is SufficiencyKind.UNCONDITIONAL:
+					unconditional_sets.append(set(subset))
+				if probe.sufficiency(verdict, conditional=True) in (
+					SufficiencyKind.UNCONDITIONAL,
+					SufficiencyKind.CONDITIONAL_ONLY,
+				):
+					conditional_sets.append(set(subset))
+
+		def maximal(sets: list[set[object]]) -> set[object]:
+			return max(sets, key=len) if sets else set()
+
+		assert result.maximal_unconditional is not None
+		assert result.maximal_conditional is not None
+		assert set(result.maximal_unconditional[verdict]) == maximal(unconditional_sets)
+		assert set(result.maximal_conditional[verdict]) == maximal(conditional_sets)
+
+
+def test_incomplete_permissive_examination_claims_no_maximality() -> None:
+	classifier = function_classifier(
+		"mixed",
+		("x",),
+		lambda values: "GOOD" if values["x"] in (1, 2) else "BAD",
+	)
+	domain = _domain(x=(1, 2, 3))
+	result = permissive_single_leaf(
+		classifier,
+		"x",
+		domain,
+		budget=ResourceBudget(max_evaluations=1),
+	)
+	assert result.complete is False
+	assert result.maximal_unconditional is None
+	assert result.maximal_conditional is None
