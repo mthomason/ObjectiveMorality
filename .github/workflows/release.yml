@@ -129,7 +129,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: historical-audit
-          path: docs/assets/examples/report_audit_v0.5.0.json
+          path: |
+            docs/assets/examples/report_audit_v0.5.0.json
+            docs/assets/examples/report_audit_v0.6.0.json
           if-no-files-found: error
 
   runtime-check:
@@ -198,12 +200,14 @@ jobs:
             "$venv_dir/bin/morals" batch --case trolley_switch --engine rawlsian > /dev/null
             "$venv_dir/bin/python" -c "import sys; from morals import AuthorizationEvidence, AuthorizationStatus, MoralEngineRunner, build_audit_record, decide_release, load_bundled_case; case = load_bundled_case('report_authorized'); results = MoralEngineRunner().run_engines('report_authorized', case); evidence = AuthorizationEvidence(AuthorizationStatus.VERIFIED_AUTHORIZED, 'access-list', 'ext-1'); record = build_audit_record('REQ-1', '2026-01-01T00:00:00Z', case, results, evidence, decide_release(evidence)); record.to_json(sys.argv[1])" "$work_dir/report_audit.json"
             "$venv_dir/bin/morals" replay "$work_dir/report_audit.json" > /dev/null
-            cp historical-audit/report_audit_v0.5.0.json "$work_dir/historical_audit.json"
-            if "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" > /dev/null; then
-              echo "historical audit record unexpectedly passed strict replay" >&2
-              exit 1
-            fi
-            "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" --allow-semantic-match > /dev/null 2>&1
+            for historical in historical-audit/report_audit_v0.5.0.json historical-audit/report_audit_v0.6.0.json; do
+              cp "$historical" "$work_dir/historical_audit.json"
+              if "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" > /dev/null; then
+                echo "historical audit record unexpectedly passed strict replay" >&2
+                exit 1
+              fi
+              "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" --allow-semantic-match > /dev/null 2>&1
+            done
             "$venv_dir/bin/python" -c "import morals; from morals import MoralEngineRunner, load_bundled_case; results = MoralEngineRunner().run_engines('trolley_switch', load_bundled_case('trolley_switch')); assert 'Kantian' in results; print(morals.__version__)"
             "$venv_dir/bin/python" -c "from morals import AssessedCase, Assessment, analyze_sufficiency, build_sufficiency_document; case = AssessedCase.from_entries('kantian', {'universalized_result.self_collapse': Assessment.exact(True)}); result = analyze_sufficiency('release smoke', case, engine_ids=('kantian',)); document = build_sufficiency_document(result); assert document['document'] == 'sufficiency' and document['schema_version'] == '1'; print(result.strictly_determined)"
             ( cd "$work_dir" && "$venv_dir/bin/morals" demo > /dev/null )
