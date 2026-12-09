@@ -285,6 +285,76 @@ Historical baselines remain unchanged. The review baselines are:
 | `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `7288579` |
 | `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `7288579` |
 
+## 0.7 sufficiency workloads and measured budget defaults
+
+Schema `"2"` replaces the `future_workloads` placeholder with real 0.7 workloads. In addition to
+the 0.6 timings, the harness measures:
+
+- preset-domain scans for Rawlsian, Contractualist, Utilitarian, Rossian, and Care;
+- Rossian and Care relevance; greedy Rawlsian, Contractualist, and Care reasons;
+- Rawlsian-trust and Kantian-self-collapse permissive sets;
+- Kantian and Utilitarian minimax, and Utilitarian expected cost with an explicit
+  `UniformPrior` and `UnitCostModel`;
+- two-engine and all-eight selected profiles; Rawlsian and Contractualist symbolic thresholds;
+- all-eight and symbolic-profile sufficiency document serialization; a cold-import subprocess;
+- correlated-prior construction plus exact snapshot at the 4096-entry cap versus the factorized
+  counterpart; and
+- end-to-end `analyze_sufficiency` calls on one shared ledger: selected
+  Rawlsian+Contractualist, the heaviest single engine (the Rossian preset, 729,600 declared
+  completions), all-eight preset scan+relevance+profile, and the all-eight diagnostic with
+  minimax.
+
+The `budgets` section records each workload's deterministic cumulative `BudgetUsage` and
+completion count from one fresh default-budget ledger. It repeats each required operation once;
+it asserts no duration, memory, allocation, or ratio. The existing timing names are unchanged, so
+`--compare` still matches a schema-1 baseline by name.
+
+### Measured maxima and frozen defaults
+
+The required end-to-end shared-ledger workloads are the selected Rawlsian+Contractualist call
+(with reasons and permissive sets), the heaviest single engine (the Rossian preset), and the
+all-eight preset scan+relevance+profile call. The all-eight preset with minimax is diagnostic: its
+acquisitions may preflight-skip or hard-stop, and it is not a completion promise. The deterministic
+maxima were:
+
+| Pool | Maximum cumulative usage | Twice | Frozen default |
+| --- | ---: | ---: | ---: |
+| `completions` | 1,983,531 | 3,967,062 | 4,000,000 |
+| `evaluations` | 1,830,037 | 3,660,074 | 4,000,000 |
+| `validations` | 9,235 | 18,470 | 20,000 |
+| `states` | 57,513 | 115,026 | 200,000 |
+| `scans` | 19 | 38 | 40 |
+| `candidates` | 19 | 38 | 40 |
+| `reasons` | 2 | 4 | 10 |
+| `forks` | 1 | 2 | 10 |
+| `profile_evaluations` | 45,021 | 90,042 | 100,000 |
+
+The formula is twice the maximum cumulative usage, rounded up to one significant figure, with a
+floor of ten for the small pools. The separately required symbolic workload uses 2 forks, and the
+permissive and reason workloads use at most 7 scans and 6 candidates, so the floored caps cover
+them. All required workloads completed with `terminated = false`. The all-eight diagnostic
+completed by preflight-skipping acquisitions whose state bound exceeded the remaining `states`
+cap. The frozen defaults are the `ResourceBudget` field defaults and are pinned by
+`tests/computation/test_budget.py`.
+
+### Correlated-prior gate
+
+The gate constructs a correlated prior over 12 Boolean leaves (4096 completions, the largest leaf
+count for a binary product at the cap), takes the same operation-local exact snapshot that
+expected-cost acquisition uses, and compares it with the factorized prior over the same domain.
+The approved ceilings are 4 MiB peak traced memory and 2 MiB net retained memory in excess of the
+factorized prior.
+
+| Interpreter | Correlated net / peak bytes | Factorized net / peak bytes | Incremental net | Peak gate | Incremental gate |
+| --- | ---: | ---: | ---: | --- | --- |
+| CPython 3.13.9 | 12,623,208 / 12,828,640 | 12,736 / 14,218 | 12,610,472 | exceeded | exceeded |
+| CPython 3.15.2 | 14,262,144 / 14,467,456 | 13,360 / 14,530 | 14,248,784 | exceeded | exceeded |
+
+Both committed interpreters exceed both ceilings by a wide margin. **Decision: correlated priors
+are deferred to 0.8.** `MAX_CORRELATED_SUPPORT = 4096` is unchanged; the explicit class remains
+available, and the factorized prior is the supported compact model. The evidence is retained in
+the two schema-2 baselines below.
+
 ## Baseline files
 
 | File | Interpreter | Environment |
@@ -305,7 +375,11 @@ Historical baselines remain unchanged. The review baselines are:
 | `2026-12-07-python315-adapter-audit.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; milestone 6 baseline |
 | `2026-12-07-python313-performance-review.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `7288579`; performance review |
 | `2026-12-07-python315-performance-review.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `7288579`; performance review |
+| `2026-12-09-python313-sufficiency-budgets.json` | CPython 3.13.9 | macOS arm64, 10 CPUs; clean commit `4be7c25`; schema 2 sufficiency and budget baseline |
+| `2026-12-09-python315-sufficiency-budgets.json` | CPython 3.15.2 | macOS arm64, 10 CPUs; clean commit `4be7c25`; schema 2 sufficiency and budget baseline |
 
-Timings are machine-specific. Compare a later run with a baseline recorded on the same machine and
-interpreter; do not treat a cross-machine difference as a regression without checking the recorded
-environment.
+The two 2026-12-09 baselines were collected with both interpreter processes sharing the machine,
+so their timing medians are indicative rather than isolated; the deterministic budget counts are
+identical on both interpreters. Timings are machine-specific. Compare a later run with a baseline
+recorded on the same machine and interpreter; do not treat a cross-machine difference as a
+regression without checking the recorded environment.
