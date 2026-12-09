@@ -73,12 +73,17 @@ from ..computation import (
 	Constraint,
 	DeclaredDomain,
 	DomainStrategy,
+	Eligibility,
 	RelevanceReport,
 	ResourceBudget,
 	Scan,
+	SymbolicConstraint,
+	ThresholdProof,
+	UnsupportedSymbolicOperation,
 	UnsupportedValue,
 	Verdict,
 	freeze_value,
+	prove_threshold,
 	relevance,
 	scan,
 	value_key,
@@ -98,8 +103,10 @@ from ..philosophy.contracts import (
 	ValueSet,
 )
 from ..philosophy.engine import EngineVerdictError, MoralEngine
-from ..philosophy.registry import EngineRegistration
+from ..philosophy.registry import EngineRegistration, default_engine_registrations
+from .analysis_revision import analysis_revision
 from .declared_domains import FiniteDomainSource
+from .symbolic_manifest import ManifestStatus, SymbolicManifest, resolve_manifest
 
 
 class InvalidAnalysisInput(ValueError):
@@ -108,6 +115,10 @@ class InvalidAnalysisInput(ValueError):
 
 class EngineAnalysisNotSupported(ValueError):
 	"""A scan was requested for an analysis that is not supported."""
+
+
+class InvalidSymbolicInput(ValueError):
+	"""A symbolic proof input or registration is malformed or not audited."""
 
 
 class EngineAnalysisStatus(str, Enum):
@@ -1260,13 +1271,341 @@ def build_engine_analysis(
 	)
 
 
+@dataclass(frozen=True, eq=False)
+class EngineSymbolicRunner:
+	"""The audited adapter bridge for one engine's symbolic proof.
+
+	This record is built by :func:`build_symbolic_runner` from the canonical
+	registration. It constructs the same typed premise view the shipped adapter
+	uses and calls the real ``evaluate_case``. Symbolic fork and unsupported
+	control flow propagate to the computation executor; an unexpected engine
+	exception is converted there to an unsupported result, never a failure verdict.
+
+	Constructing this record directly does not authenticate the engine. Audited
+	claims must go through :func:`prove_engine_threshold`, which resolves the
+	canonical registration internally, or through :func:`build_symbolic_runner`,
+	which enforces the canonical registration and engine class identity.
+	"""
+
+	contract: EngineContract
+	engine: MoralEngine[Any, Any]
+	action: str
+
+	def __post_init__(self) -> None:
+		if not isinstance(self.contract, EngineContract):
+			raise TypeError("contract must be an EngineContract")
+		if not isinstance(self.engine, MoralEngine):
+			raise TypeError("engine must be a MoralEngine")
+		if not isinstance(self.action, str):
+			raise TypeError("action must be a string")
+		if self.contract.premise_type is None:
+			raise ValueError("the engine contract must declare a typed premise view")
+		if self.engine.contract is not self.contract:
+			raise ValueError("the engine's declared contract must match the audited contract")
+
+	@property
+	def engine_id(self) -> str:
+		return self.contract.engine_id
+
+	@property
+	def leaves(self) -> Tuple[str, ...]:
+		return tuple(binding.definition.key for binding in self.contract.bindings)
+
+	def evaluate(self, assignment: Mapping[str, object]) -> Verdict:
+		fields: dict[str, object] = {}
+		for binding in self.contract.bindings:
+			fields[binding.field_name] = assignment[binding.definition.key]
+		premise_type = self.contract.premise_type
+		if premise_type is None:  # Defensive; __post_init__ checks.
+			raise UnsupportedSymbolicOperation("the contract does not declare a premise view")
+		view = premise_type(**fields)
+		result = self.engine.evaluate_case(self.action, view)
+		if not isinstance(result, self.contract.verdict_type):
+			actual = "None" if result is None else type(result).__name__
+			raise UnsupportedSymbolicOperation(
+				f"Engine {self.contract.display_name!r} returned {actual}; expected a "
+				f"{self.contract.verdict_type.__name__} verdict"
+			)
+		return Verdict.verdict(result.name)
+
+
+@dataclass(frozen=True)
+class SymbolicEligibilityResolution:
+	"""The adapter's conversion from a manifest to computation eligibility."""
+
+	status: ManifestStatus
+	engine_id: str
+	current_engine_revision: str
+	audited_engine_revision: Optional[str]
+	eligibility: Optional[Eligibility]
+	manifest: Optional[SymbolicManifest]
+	reason: Optional[str]
+	remedy: Optional[str]
+
+	def __post_init__(self) -> None:
+		if not isinstance(self.status, ManifestStatus):
+			raise TypeError("status must be a ManifestStatus")
+		if not isinstance(self.engine_id, str) or not self.engine_id:
+			raise ValueError("engine_id must be a non-empty string")
+		if self.eligibility is not None and not isinstance(self.eligibility, Eligibility):
+			raise TypeError("eligibility must be an Eligibility or None")
+		if self.manifest is not None and not isinstance(self.manifest, SymbolicManifest):
+			raise TypeError("manifest must be a SymbolicManifest or None")
+		if self.status is ManifestStatus.ELIGIBLE:
+			if self.eligibility is None or self.manifest is None:
+				raise ValueError("an eligible resolution needs eligibility and a manifest")
+			if self.reason is not None or self.remedy is not None:
+				raise ValueError("an eligible resolution carries no refusal")
+		else:
+			if self.eligibility is not None:
+				raise ValueError("a refusal cannot carry eligibility")
+			if not isinstance(self.reason, str) or not self.reason:
+				raise ValueError("a refusal needs a reason")
+			if not isinstance(self.remedy, str) or not self.remedy:
+				raise ValueError("a refusal needs a remedy")
+
+	@property
+	def eligible(self) -> bool:
+		return self.status is ManifestStatus.ELIGIBLE
+
+
+def _canonical_registration(engine_id: str) -> EngineRegistration:
+	"""Return the trusted canonical registration for an engine id."""
+	for registration in default_engine_registrations():
+		if registration.contract.engine_id == engine_id:
+			return registration
+	raise InvalidSymbolicInput(f"no canonical engine registration for {engine_id!r}")
+
+
+def _contract_finite_values(definition: PremiseDefinition) -> Optional[Tuple[object, ...]]:
+	"""Return the definition's finite contract values, or None."""
+	value_type = definition.value_type
+	constraint = definition.domain_constraint
+	if isinstance(constraint, ValueSet) and isinstance(
+		value_type, (BooleanType, EnumType, IntegerType, TextType)
+	):
+		return tuple(constraint.values)
+	if isinstance(value_type, BooleanType):
+		return (False, True)
+	if isinstance(value_type, EnumType):
+		return tuple(value_type.enum_type)
+	return None
+
+
+def _manifest_contract_problem(
+	manifest: SymbolicManifest, contract: EngineContract
+) -> Optional[str]:
+	"""Return a description of a manifest/contract disagreement, or None."""
+	if manifest.engine_id != contract.engine_id:
+		return (
+			f"manifest engine {manifest.engine_id!r} does not match contract {contract.engine_id!r}"
+		)
+	definitions = {binding.definition.key: binding.definition for binding in contract.bindings}
+	keys = set(definitions)
+	symbolic = set(manifest.symbolic_leaves)
+	finite = set(manifest.finite_leaves)
+	if symbolic | finite != keys:
+		return "manifest symbolic and finite leaves do not partition the contract bindings"
+	if symbolic & finite:
+		return "manifest leaves cannot be both symbolic and finite"
+	for leaf in manifest.symbolic_leaves:
+		definition = definitions[leaf]
+		if not isinstance(definition.value_type, IntegerType):
+			return f"{leaf}: a symbolic leaf must have an IntegerType contract definition"
+		if _contract_finite_values(definition) is not None:
+			return f"{leaf}: a symbolic leaf must not have a finite contract domain"
+	for leaf in manifest.finite_leaves:
+		definition = definitions[leaf]
+		contract_values = _contract_finite_values(definition)
+		if contract_values is None:
+			return f"{leaf}: a finite leaf has no enumerated contract domain"
+		declared = manifest.finite_domains[leaf]
+		if tuple(value_key(value) for value in declared) != tuple(
+			value_key(value) for value in contract_values
+		):
+			return f"{leaf}: manifest finite domain disagrees with the contract domain"
+	return None
+
+
+def build_symbolic_runner(
+	registration: EngineRegistration,
+	action: str,
+) -> EngineSymbolicRunner:
+	"""Build the audited runner from the trusted canonical registration.
+
+	Only the exact canonical registration object is accepted. A custom factory,
+	an alternative class, a subclass overriding ``evaluate_case``, or a custom
+	registration claiming the canonical metadata is refused.
+
+	The engine-revision pin identifies source files. It assumes a trusted
+	installation whose package source does not change during the process; it is
+	not authentication of arbitrary runtime callables.
+	"""
+	if not isinstance(registration, EngineRegistration):
+		raise InvalidSymbolicInput("registration must be an EngineRegistration")
+	if not isinstance(action, str):
+		raise InvalidSymbolicInput("action must be a string")
+	canonical = _canonical_registration(registration.contract.engine_id)
+	if registration is not canonical:
+		raise InvalidSymbolicInput(
+			"only the canonical registered implementation is audited for symbolic proofs"
+		)
+	engine_type = canonical.engine_factory
+	if not isinstance(engine_type, type) or not issubclass(engine_type, MoralEngine):
+		raise InvalidSymbolicInput("the canonical registration must use an engine class")
+	engine = engine_type()
+	if type(engine) is not engine_type:
+		raise InvalidSymbolicInput("the canonical factory produced an alternative class")
+	if engine.contract is not canonical.contract:
+		raise InvalidSymbolicInput("the engine instance does not use the canonical contract")
+	if type(engine).evaluate_case is not engine_type.evaluate_case:
+		raise InvalidSymbolicInput("the engine instance overrides evaluate_case")
+	return EngineSymbolicRunner(
+		contract=canonical.contract,
+		engine=engine,
+		action=action,
+	)
+
+
+def resolve_symbolic_eligibility(engine_id: str) -> SymbolicEligibilityResolution:
+	"""Resolve the audited fragment for an engine, or explain the refusal."""
+	if not isinstance(engine_id, str) or not engine_id:
+		raise InvalidSymbolicInput("engine_id must be a non-empty string")
+	resolution = resolve_manifest(engine_id)
+	if not resolution.eligible or resolution.manifest is None:
+		return SymbolicEligibilityResolution(
+			status=resolution.status,
+			engine_id=engine_id,
+			current_engine_revision=resolution.current_engine_revision,
+			audited_engine_revision=resolution.audited_engine_revision,
+			eligibility=None,
+			manifest=resolution.manifest,
+			reason=resolution.reason,
+			remedy=resolution.remedy,
+		)
+	manifest = resolution.manifest
+	try:
+		registration = _canonical_registration(engine_id)
+	except InvalidSymbolicInput as error:
+		return SymbolicEligibilityResolution(
+			status=ManifestStatus.MANIFEST_MISMATCH,
+			engine_id=engine_id,
+			current_engine_revision=resolution.current_engine_revision,
+			audited_engine_revision=resolution.audited_engine_revision,
+			eligibility=None,
+			manifest=manifest,
+			reason=str(error),
+			remedy="restore the canonical engine registration or re-audit the fragment",
+		)
+	problem = _manifest_contract_problem(manifest, registration.contract)
+	if problem is not None:
+		return SymbolicEligibilityResolution(
+			status=ManifestStatus.MANIFEST_MISMATCH,
+			engine_id=engine_id,
+			current_engine_revision=resolution.current_engine_revision,
+			audited_engine_revision=resolution.audited_engine_revision,
+			eligibility=None,
+			manifest=manifest,
+			reason=problem,
+			remedy="re-audit the manifest against the current contract",
+		)
+	eligibility = Eligibility(
+		engine_id=manifest.engine_id,
+		engine_revision=manifest.engine_revision,
+		analysis_revision=analysis_revision(),
+		fragment_id=manifest.fragment_id,
+		fragment_version=manifest.fragment_version,
+		manifest_version=manifest.manifest_version,
+		manifest_digest=manifest.manifest_digest,
+		symbolic_leaves=manifest.symbolic_leaves,
+		finite_leaves=manifest.finite_leaves,
+		finite_domains=manifest.finite_domains,
+	)
+	return SymbolicEligibilityResolution(
+		status=ManifestStatus.ELIGIBLE,
+		engine_id=engine_id,
+		current_engine_revision=resolution.current_engine_revision,
+		audited_engine_revision=resolution.audited_engine_revision,
+		eligibility=eligibility,
+		manifest=manifest,
+		reason=None,
+		remedy=None,
+	)
+
+
+def _symbolic_budget(
+	ledger: Optional[BudgetLedger],
+	budget: Optional[ResourceBudget],
+) -> BudgetLedger:
+	if ledger is not None and budget is not None:
+		raise InvalidSymbolicInput("pass a ledger or a budget, not both")
+	if ledger is not None:
+		if not isinstance(ledger, BudgetLedger):
+			raise InvalidSymbolicInput("ledger must be a BudgetLedger or None")
+		return ledger
+	if budget is not None and not isinstance(budget, ResourceBudget):
+		raise InvalidSymbolicInput("budget must be a ResourceBudget or None")
+	return BudgetLedger(budget)
+
+
+def prove_engine_threshold(
+	engine_id: str,
+	action: str,
+	target: str,
+	*,
+	assessment: Optional[SymbolicConstraint] = None,
+	constraint: Optional[SymbolicConstraint] = None,
+	ledger: Optional[BudgetLedger] = None,
+	budget: Optional[ResourceBudget] = None,
+) -> ThresholdProof:
+	"""Prove a threshold claim with the audited built-in engine, or refuse honestly."""
+	if not isinstance(engine_id, str) or not engine_id:
+		raise InvalidSymbolicInput("engine_id must be a non-empty string")
+	if not isinstance(action, str):
+		raise InvalidSymbolicInput("action must be a string")
+	if not isinstance(target, str) or not target:
+		raise InvalidSymbolicInput("target must be a non-empty string")
+	operation_ledger = _symbolic_budget(ledger, budget)
+	operation_ledger.ensure_active()
+	resolution = resolve_symbolic_eligibility(engine_id)
+	if not resolution.eligible or resolution.eligibility is None:
+		return ThresholdProof.unsupported_result(
+			engine_id=engine_id,
+			action=action,
+			target=target,
+			reason=resolution.reason or "the engine has no audited symbolic fragment",
+			remedy=resolution.remedy or "use a finite analysis or audit the fragment",
+			budget_usage=operation_ledger.usage(),
+		)
+	registration = _canonical_registration(engine_id)
+	if target not in registration.contract.verdict_type.__members__:
+		raise InvalidSymbolicInput(
+			f"target {target!r} is not a member of {registration.contract.verdict_type.__name__}"
+		)
+	runner = build_symbolic_runner(registration, action)
+	return prove_threshold(
+		runner,
+		resolution.eligibility,
+		target,
+		assessment=assessment,
+		constraint=constraint,
+		ledger=operation_ledger,
+	)
+
+
 __all__ = [
 	"AnalysisInputBinding",
 	"EngineAnalysis",
 	"EngineAnalysisNotSupported",
 	"EngineAnalysisStatus",
 	"EngineClassifier",
+	"EngineSymbolicRunner",
 	"InvalidAnalysisInput",
+	"InvalidSymbolicInput",
 	"PremiseValueValidator",
+	"SymbolicEligibilityResolution",
 	"build_engine_analysis",
+	"build_symbolic_runner",
+	"prove_engine_threshold",
+	"resolve_symbolic_eligibility",
 ]
