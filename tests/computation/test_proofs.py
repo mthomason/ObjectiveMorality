@@ -731,6 +731,8 @@ def test_finite_region_target_candidate_accounting() -> None:
 		return "OTHER"
 
 	proof = prove_threshold(_runner(("t",), rule), eligibility, "TARGET", assessment=assessment)
+	# Base 100 + true branch 10 + false branch 90. A retained target region
+	# would add the 10 narrowed values after the true branch exits.
 	assert proof.status is ProofStatus.COUNTEREXAMPLE
 	assert proof.complete
 	assert proof.finite_region_peak == 190
@@ -752,6 +754,7 @@ def test_proven_finite_region_target_candidate_accounting() -> None:
 
 	proof = prove_threshold(_runner(("t",), rule), eligibility, "TARGET", assessment=assessment)
 	assert proof.status is ProofStatus.PROVEN
+	# The target candidate is concrete; its 10-value region is not retained.
 	assert proof.finite_region_peak == 190
 	assert proof.budget_usage.validations == 311
 	assert proof.target_witness is not None
@@ -1118,6 +1121,8 @@ def test_counterexample_record_rejects_contradictory_replacement() -> None:
 		replace(preserved, complete=True)
 	with pytest.raises(InvalidProofInput):
 		replace(preserved, exhausted=False, exhausted_reason=None)
+	with pytest.raises(InvalidProofInput):
+		replace(preserved, remedy="unrelated remedy")
 	assert preserved.possible_verdicts is None
 
 

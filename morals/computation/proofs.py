@@ -964,6 +964,8 @@ class ThresholdProof:
 	def _validate_status(self) -> None:
 		status = self.status
 		self._validate_scope()
+		if self.remedy is not None and status is not ProofStatus.UNSUPPORTED:
+			raise InvalidProofInput("only an unsupported result may carry a remedy")
 		if self.attempted_forks < self.forks:
 			raise InvalidProofInput("attempted_forks cannot be smaller than authorized forks")
 		if self.attempted_forks - self.forks > 1:
