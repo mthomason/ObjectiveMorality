@@ -218,6 +218,21 @@ def test_compatible_completion_is_hypothetical() -> None:
 	assert len(reason.constraint.allowed["t"]) == 1
 
 
+def test_greedy_compatible_family_with_no_supplied_leaf_is_incomplete() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(False, True), b=(False, True))
+	result = compatible_completions(
+		classifier,
+		Constraint({}),
+		domain,
+		"V",
+		mode=ReasonMode.GREEDY,
+	)
+	assert result.mode is ReasonMode.GREEDY
+	assert result.complete is False
+	assert result.reasons == ()
+
+
 def test_permissive_conditional_maximum_includes_failure_only_values() -> None:
 	classifier = function_classifier(
 		"mixed",
