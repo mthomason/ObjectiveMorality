@@ -168,6 +168,20 @@ def test_view_field_types_match_the_premise_definitions() -> None:
 			)
 
 
+# The 0.8 care correction deliberately stops reading the action description and
+# net flourishing: care is particular, so presentation text and a positive total
+# are not evidence that a particular cared-for was served. The shared care
+# contract still binds both premises. A shared contract revision should remove or
+# replace them; until then these tests document the exemption rather than give
+# the engine a fake read or a fake verdict toggle.
+CARE_BINDINGS_WITHOUT_A_VERDICT_ROLE: frozenset[tuple[str, str]] = frozenset(
+	{
+		("ethics_of_care", "action_description"),
+		("ethics_of_care", "net_flourishing"),
+	}
+)
+
+
 def test_static_read_set_equals_the_declared_bindings() -> None:
 	for contract in builtin_engine_contracts():
 		engine_type = ENGINE_TYPES[contract.engine_id]
@@ -181,7 +195,12 @@ def test_static_read_set_equals_the_declared_bindings() -> None:
 			):
 				reads.add(node.attr)
 		binding_fields = {binding.field_name for binding in contract.bindings}
-		assert reads == binding_fields, contract.engine_id
+		exempt_fields = {
+			field_name
+			for engine_id, field_name in CARE_BINDINGS_WITHOUT_A_VERDICT_ROLE
+			if engine_id == contract.engine_id
+		}
+		assert reads == binding_fields - exempt_fields, contract.engine_id
 
 
 class _RecordingView:
@@ -433,24 +452,23 @@ TOGGLES: tuple[tuple[str, str, dict[str, Any], Any, Any, Any], ...] = (
 	),
 	(
 		"ethics_of_care",
-		"action_description",
-		{"net_flourishing": 1},
-		"walk",
-		CareMoralValue.CARING,
-		CareMoralValue.NEUTRAL,
-	),
-	(
-		"ethics_of_care",
 		"impact_type",
-		{"net_flourishing": 1},
-		(RelationshipImpact.EXPLOITS,),
-		CareMoralValue.CARING,
+		{
+			"relationships_affected": (RelationshipType.PARENT_CHILD,),
+			"individual_impact": {},
+		},
+		(RelationshipImpact.WEAKENS,),
+		CareMoralValue.NEUTRAL,
 		CareMoralValue.UNCARING,
 	),
 	(
 		"ethics_of_care",
 		"relationships_affected",
-		{"action_description": "walk", "impact_type": (RelationshipImpact.NURTURES,)},
+		{
+			"action_description": "walk",
+			"impact_type": (RelationshipImpact.NURTURES,),
+			"individual_impact": {ImpactSubject.CHILD: 3},
+		},
 		(RelationshipType.PARENT_CHILD,),
 		CareMoralValue.NEUTRAL,
 		CareMoralValue.CARING,
@@ -458,16 +476,11 @@ TOGGLES: tuple[tuple[str, str, dict[str, Any], Any, Any, Any], ...] = (
 	(
 		"ethics_of_care",
 		"individual_impact",
-		{"action_description": "walk"},
+		{
+			"action_description": "walk",
+			"relationships_affected": (RelationshipType.PARENT_CHILD,),
+		},
 		{ImpactSubject.CHILD: 1},
-		CareMoralValue.NEUTRAL,
-		CareMoralValue.CARING,
-	),
-	(
-		"ethics_of_care",
-		"net_flourishing",
-		{},
-		1,
 		CareMoralValue.NEUTRAL,
 		CareMoralValue.CARING,
 	),
@@ -502,9 +515,10 @@ def test_each_binding_can_change_the_verdict(
 	)
 
 
-def test_every_binding_has_a_verdict_toggle_except_nietzschean_stability() -> None:
+def test_every_binding_has_a_verdict_toggle_or_documented_exemption() -> None:
 	covered = {(engine_id, field_name) for engine_id, field_name, *_ in TOGGLES}
 	covered.add(("nietzschean", "stable"))
+	covered |= CARE_BINDINGS_WITHOUT_A_VERDICT_ROLE
 	for contract in builtin_engine_contracts():
 		for binding in contract.bindings:
 			assert (contract.engine_id, binding.field_name) in covered
@@ -834,6 +848,7 @@ def test_care_collection_order_and_multiplicity_are_preserved() -> None:
 			action_description="walk",
 			impact_type=(RelationshipImpact.NURTURES,),
 			relationships_affected=(RelationshipType.PARENT_CHILD,),
+			individual_impact={ImpactSubject.CHILD: 2},
 		),
 	)
 	two = engine.evaluate_case(
@@ -846,6 +861,7 @@ def test_care_collection_order_and_multiplicity_are_preserved() -> None:
 				RelationshipType.PARENT_CHILD,
 				RelationshipType.PARENT_CHILD,
 			),
+			individual_impact={ImpactSubject.CHILD: 2},
 		),
 	)
 	assert one is CareMoralValue.CARING

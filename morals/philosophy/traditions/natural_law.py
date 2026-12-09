@@ -37,21 +37,21 @@ the order of the act itself.
 """
 
 from dataclasses import dataclass
-from enum import Enum, auto
+from enum import auto
 
-from morals import (
+from ..base import MoralEnumBase
+from ..contracts import (
 	BooleanType,
 	EngineContract,
 	EnumType,
-	MoralEngine,
-	MoralValue,
-	PhilosophicalMoralValue,
 	PremiseBinding,
 	PremiseDefinition,
 )
+from ..engine import MoralEngine
+from ..values import MoralValue, PhilosophicalMoralValue
 
 
-class ActObject(Enum):
+class ActObject(MoralEnumBase):
 	"""The object of an act, under the description it has in deliberation."""
 
 	BASIC_GOOD_ORIENTED = auto()
@@ -59,7 +59,7 @@ class ActObject(Enum):
 	PRIVATION_OF_BASIC_GOOD = auto()
 
 
-class IntendedEnd(Enum):
+class IntendedEnd(MoralEnumBase):
 	"""The further end the agent intends, as distinct from the object chosen."""
 
 	BASIC_GOOD = auto()
@@ -67,7 +67,7 @@ class IntendedEnd(Enum):
 	PRIVATION_OF_BASIC_GOOD = auto()
 
 
-class HarmRelation(Enum):
+class HarmRelation(MoralEnumBase):
 	"""How a foreseen harm stands to the agent's intended end."""
 
 	NONE = auto()
@@ -75,7 +75,7 @@ class HarmRelation(Enum):
 	SIDE_EFFECT = auto()
 
 
-class GoodAtStake(Enum):
+class GoodAtStake(MoralEnumBase):
 	"""The good an act serves or threatens.
 
 	The basic goods are the implemented subset of Aquinas's open-ended list

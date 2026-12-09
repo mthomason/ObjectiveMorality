@@ -118,8 +118,18 @@ def _context_enums() -> list[type[Enum]]:
 
 
 def _value_enums() -> list[type[PhilosophicalMoralValue]]:
+	"""Return the package's canonical verdict types.
+
+	Tests and documented examples may define their own PhilosophicalMoralValue
+	subclasses. Those are legitimate runtime types but are not part of the
+	package's generated inventory, so filter them out by module.
+	"""
 	return sorted(
-		PhilosophicalMoralValue.__subclasses__(),
+		(
+			cls
+			for cls in PhilosophicalMoralValue.__subclasses__()
+			if cls.__module__.startswith("morals.")
+		),
 		key=lambda cls: cls.__name__,
 	)
 

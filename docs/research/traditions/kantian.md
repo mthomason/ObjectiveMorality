@@ -1,143 +1,276 @@
 ---
 layout: landing
 title: "Kantian ethics"
-description: "An audit of the Kantian engine: what it encodes, how it relates to Kant's texts, where it simplifies or assumes, and its open questions."
+description: "The corrected 0.8 reading of the categorical imperative: maxim tests, the Formula of Universal Law and the Formula of Humanity, perfect and imperfect duty, moral worth, sources, and limitations."
 permalink: /research/traditions/kantian/
 untranslated: true
 ---
 
 # Kantian ethics
 
-The Kantian engine does not implement the categorical imperative; it reads a verdict a case has
-already reached and maps it to one of two labels.
+**Status.** This page describes the corrected 0.8 engine. The default registry still binds the
+v1 two-boolean contract, so the shipped engine's behavior and the pinned verdict fixture are
+unchanged until the coordinator integrates `CORRECTED_KANTIAN_CONTRACT`. The corrected
+implementation is `CorrectedKantianEngine` in
+`morals/philosophy/traditions/kantian.py`; it is tested by
+`tests/test_tradition_kantian.py`.
 
-**Evidence and library gap.** Inspected: `books/Kant-Groundwork.txt` and
-`books/Kant-Critique-of-Practical-Reason.txt`, Gutenberg texts of the Thomas Kingsmill
-Abbott translations (eBooks #5682, #5683), and `references/kant-moral.html` (SEP) as
-secondary. **No PDF or printed edition of either Kant work is in the library**; the files
-carry no Academy pagination, so line citations rest on an unverified transcription. Also absent:
-the *Metaphysics of Morals*, *Religion*, the *Lectures on Ethics*, a German text, and the
-commentaries SEP cites. Those rest on SEP alone; this audit is not comprehensive.
-**Established** for the files; quotations **preliminary** as textual evidence.
-
-> **Library update (2026-12-07).** Two PDFs are now held: Pluhar's translation of the
-> *Critique of Practical Reason* (Hackett, 2002), whose marginal Akademie page numbers were
-> verified (AA V p. 20), and Bennett's 2017 revision of the *Groundwork*, which is not a
-> scholarly edition and has no Academy pagination. Public-domain Akademie-Ausgabe volumes IV
-> and V were also acquired as page scans; the *Groundwork* runs from AA IV 385 to 463 and the
-> second *Critique* from AA V 1 to 163. None was used in this audit, whose line citations still
-> refer to the Abbott Gutenberg texts. See the [bibliography](/research/bibliography/).
+**Evidence note.** Inspected for this page: the public-domain Akademie-Ausgabe page scans of the
+*Groundwork* (AA IV 1911) and the second *Critique* (AA V 1913), the Abbott translations in
+Project Gutenberg eBooks #5682 and #5683, the Stanford Encyclopedia entry on Kant's moral
+philosophy (Johnson and Cureton, substantive revision 2025), Hope's "Perfect and Imperfect Duty"
+(2022/23), Saunders, Slater, and Sticker on Kant and overdemandingness (2024), and the abstract
+of Kahn's reply to Duindam (2023). O'Neill, Rawls, Wood, and Korsgaard are **not held or directly
+inspected**; their positions are reported through the SEP entry and Hope's citations. The
+acquisition requests are in the private research dossier. **Established** means read directly in
+the cited source; **preliminary** means an interpretation or inference.
 
 ## 1. Literature-supported claims
 
-Kant's Formula of Universal Law (FUL) directs the agent to act only on a maxim that could
-become a universal law: "Act as if the maxim of thy action were to become by thy will a
-universal law of nature" (`Kant-Groundwork.txt`, 1414–1415). The unit is the **maxim**, not
-the outward act. In the four examples Kant separates maxims that cannot be conceived as
-universal law from maxims that can be conceived but cannot be willed; these violate perfect
-and imperfect duty (1509–1523; examples at 1434–1507). A
-lying promise fails the first test (1450–1471); refusing to develop talents or help others
-fails the second (1473–1507).
+Kant states the categorical imperative as a test of the agent's **maxim**, the subjective
+principle on which the agent acts, not of the outward act:
 
-Kant also states the Formula of Humanity — treat humanity "in every case as an end withal,
-never as means only" (1712–1714) — and the autonomy formula, the will as universal legislator
-(1806–1809), grounded in "Autonomy then is the basis of the dignity of human and of every
-rational nature" (1997–1998). He calls the formulas "at bottom only so many formulae of the
-very same law" (2000–2002); the *Critique of Practical Reason* similarly grounds morality in
-autonomy (1307–1311). Groundwork I locates moral worth in acting **from duty**, not mere
-conformity (463–497); only a good will is good "without qualification" (285).
-**Established** as readings of the inspected Abbott text.
+> Act only on that maxim whereby thou canst at the same time will that it should become a
+> universal law. (G 4:421, Abbott trans.)
+
+He gives the Formula of Universal Law a nature formulation — act as if the maxim were to become a
+universal law of nature (G 4:421) — and distinguishes two ways a maxim can fail. Some maxims
+cannot even be **conceived** as universal law without contradiction; others can be conceived but
+cannot be **willed** as universal law. The first conflicts with strict or perfect duty, the second
+with wider or imperfect duty (G 4:424). His lying-promise example fails the first test; refusing
+to develop one's talents or to help others fails the second (G 4:421–423).
+
+Kant then states the Formula of Humanity:
+
+> So act as to treat humanity, whether in thine own person or in that of any other, in every
+> case as an end withal, never as means only. (G 4:429, Abbott trans.)
+
+Using someone as a means is not forbidden; treating them as a **mere** means is. The formula has a
+negative office, limiting what may be done in pursuit of other ends, and a positive office:
+humanity's ends — one's own perfection and the happiness of others — are to be promoted (G
+4:429–430; SEP §6). Kant says the formulations are "at bottom only so many formulae of the very
+same law" and that each involves the other two (G 4:436), but he does not say in what sense they
+are equivalent.
+
+Groundwork I locates **moral worth** in acting from duty. An action that merely conforms to duty
+from inclination is permitted but lacks moral worth; the second *Critique* calls this the
+difference between **legality** and **morality** (G 4:397–400; KpV 5:71–72). The second
+*Critique* also uses the law of nature only as the **type** of the moral law when judgment applies
+the law to a proposed action (KpV 5:69–71). **Established** as readings of the inspected texts.
 
 ## 2. Recognized scholarly interpretations
 
-O'Neill and Rawls read FUL as a decision procedure (SEP, 793–808). The conception/will
-distinction is standard (SEP, 810–830), but reconstruction of Kant's examples is contested;
-interpreters "differ over exactly how to reconstruct the derivation" (SEP, 847–851). Whether
-the formulas are equivalent in meaning, interderivable, or only convergent in generated
-duties is disputed, and some doubt FUL captures the Humanity Formula's content (SEP,
-1179–1249). **Established** that the disputes exist; **preliminary** which reading is correct.
+O'Neill and Rawls read the Formula of Universal Law as a decision procedure: formulate the maxim,
+universalize it as a law of nature, test whether it can be conceived, then test whether it can be
+rationally willed (SEP §5). The conception/will distinction is standard, but how to reconstruct
+Kant's examples is contested; interpreters "differ over exactly how to reconstruct the
+derivation" (SEP §5). Hope defends the practical account associated with O'Neill and Korsgaard:
+a contradiction in conception is located in what is willed, a contradiction in will in the willing
+itself; perfect duties require practices that can include everyone, while imperfect duties impose
+extra demands on judgment about whom to help and how (Hope, pp. 6–8). **Established** that these
+readings exist; **preliminary** which reconstruction is correct.
+
+Whether the formulas are equivalent in meaning, interderivable, or only convergent in generated
+duties is disputed. The most straightforward reading is that applying either formula generates the
+same duties (Allison, reported in SEP §9); Wood and others doubt that the Universal Law formula
+captures the Humanity Formula's content (SEP §9). The latitude of imperfect duties is also
+disputed: Hill reads it as a permission to choose when and how much to help; Timmermann and others
+read it more rigorously, with exceptions only for weightier duties (Saunders et al. §2).
+**Established** that the disputes exist; **preliminary** which is right.
+
+Moral worth is contested too. Kant's text says only action from duty has moral worth; defenders
+such as Herman, Wood, and Baron argue that this is compatible with feelings and inclinations
+cooperating, and disagree about how far Kant's claims go (SEP §2). **Established** that the debate
+exists; **preliminary** how coarse a motive premise can be.
 
 ## 3. Our computational interpretation
 
-`KantianEngine.evaluate` (`morals/philosophy/traditions/kantian.py`, 13–22) returns
-`IMPERMISSIBLE` if `context.universalized_result.self_collapse` or
-`.contradiction_in_will` is true, else `PERMISSIBLE`; it never reads `action`.
-`UniversalizedResult` (`morals/philosophy/premises.py`, 197–222) is two booleans, both
-defaulting to `False`, supplied by the case. `KantianMoralValue`
-(`morals/philosophy/values.py`, 246–271) has two members; `to_core()` maps `PERMISSIBLE` to
-`MoralValue.GOOD` and `IMPERMISSIBLE` to `MoralValue.BAD` (254–262); `moral_quality()` says
-the action passes or fails "the categorical imperative test" (264–268).
+The corrected engine implements a **dual-formulation, practical reading**. It treats the Formula
+of Universal Law and the Formula of Humanity as two independently assessable tests that converge
+in practice: a maxim that fails either fails duty. It does **not** claim that the formulas are
+analytically identical, and it does not derive one from the other. When both formulations find a
+failure, the first failure in the rule's order determines whether the duty is perfect or
+imperfect. This is a modeling choice, not a claim about Kant's own derivation.
 
-It is a two-tier OR over a precomputed judgment. The case author decides
-whether universalisation collapses in conception or in will; the engine applies the verdict
-table. It represents no maxim, agent, circumstance, goal, or world, and nothing checks that
-the supplied result matches the action. **Established** (code). The docstring's
-claim to test universalisation describes a computation the code does not perform.
+The case states the maxim in its action narrative and supplies the test facts as premises. The
+premises say what is true of the maxim, not what the verdict is:
+
+| Premise key | Type | What it means | Role |
+| --- | --- | --- | --- |
+| `kantian.maxim_fails_conception` | boolean | Universalizing the action's maxim destroys the practice or condition the maxim depends on. | Formula of Universal Law, perfect duty |
+| `kantian.maxim_fails_will` | boolean | The maxim can be conceived as universal law, but a rational agent cannot will it. | Formula of Universal Law, imperfect duty |
+| `kantian.omission_fails_conception` | boolean | Universalizing the maxim of omitting the action is self-undermining. | Makes the action obligatory |
+| `kantian.humanity_used_merely_as_means` | boolean | The action bypasses or overrides someone's rational agency, so they cannot share in its end. | Formula of Humanity, perfect duty |
+| `kantian.humanity_end_adopted` | boolean | The agent's maxim adopts the objective ends of humanity, sometimes and to some extent. | Formula of Humanity, imperfect duty |
+| `kantian.motive` | enum | `DUTY`, `INCLINATION`, or `SELF_INTEREST`. | Moral worth |
+
+The rule reads the premises in this order:
+
+1. If `maxim_fails_conception` or `humanity_used_merely_as_means`, the action is
+   `IMPERMISSIBLE_PERFECT_DUTY`.
+2. Else if `omission_fails_conception`, the action is obligatory. `DUTY` gives
+   `OBLIGATORY_FROM_DUTY`; the other motives give `OBLIGATORY_WITHOUT_MORAL_WORTH`.
+3. Else if `maxim_fails_will` or not `humanity_end_adopted`, the action is
+   `IMPERMISSIBLE_IMPERFECT_DUTY`.
+4. Else the action is permitted. `DUTY` gives `PERMISSIBLE_FROM_DUTY`; the other motives give
+   `PERMISSIBLE_FROM_INCLINATION`.
+
+The verdicts keep permissibility, obligation, and moral worth apart:
+
+| Verdict | Meaning | Comparison projection |
+| --- | --- | --- |
+| `IMPERMISSIBLE_PERFECT_DUTY` | Forbidden by a perfect duty. | `BAD` |
+| `IMPERMISSIBLE_IMPERFECT_DUTY` | The maxim or policy fails an imperfect duty; the end must be adopted. | `BAD` |
+| `OBLIGATORY_FROM_DUTY` | Required by a perfect duty and done from duty. | `GOOD` |
+| `OBLIGATORY_WITHOUT_MORAL_WORTH` | Required by a perfect duty, but legally rather than morally motivated. | `GOOD` |
+| `PERMISSIBLE_FROM_DUTY` | Permitted and done from duty. | `GOOD` |
+| `PERMISSIBLE_FROM_INCLINATION` | Permitted, but legally rather than morally motivated. | `NEUTRAL` |
+
+The projection is a comparison device, not a claim that Kant's vocabulary is exhausted by
+`GOOD`/`BAD`/`NEUTRAL`. Mapping a merely permitted action from inclination to `NEUTRAL` corrects
+the v1 engine's `PERMISSIBLE → GOOD`, which made a legally permitted act indistinguishable from a
+morally worthy one.
+
+### Worked example: the lying promise (perfect duty)
+
+Maxim: "When I need money, I will promise to repay a loan although I know I cannot."
+
+- `maxim_fails_conception` is true: universal deception would destroy the practice of promising on
+  which the lying promise depends (G 4:421–422).
+- `humanity_used_merely_as_means` is true: the lender is used merely as a means, since the lender
+  cannot share in the end of the deception (G 4:429–430).
+- `motive` is `SELF_INTEREST`.
+
+Verdict: `IMPERMISSIBLE_PERFECT_DUTY`. The engine does not need to decide which formulation is
+prior; either is sufficient, and both point the same way.
+
+### Worked example: refusing all aid (imperfect duty)
+
+Maxim: "I will never help others in distress."
+
+- `maxim_fails_conception` is false: a world of non-helpers is conceivable (G 4:423).
+- `maxim_fails_will` is true: a rational agent cannot will a world in which no one aids anyone,
+  since it may itself need aid (G 4:423).
+- `humanity_end_adopted` is false: the maxim does not adopt the happiness of others as an end (G
+  4:430).
+
+Verdict: `IMPERMISSIBLE_IMPERFECT_DUTY`. The contrast with the lying promise is the
+perfect/imperfect distinction: the maxim can be conceived but cannot be willed, and the
+Formula of Humanity finds a neglected positive end rather than a mere-means violation.
+
+### Worked example: keeping a promise (obligation and moral worth)
+
+Action: I keep a promise I made.
+
+- `maxim_fails_conception` is false for keeping the promise.
+- `omission_fails_conception` is true: universalizing the maxim of breaking the promise is
+  self-undermining, so keeping it is a perfect duty of commission.
+- `motive` is `DUTY`.
+
+Verdict: `OBLIGATORY_FROM_DUTY`. If the same action is done only from self-interest,
+`OBLIGATORY_WITHOUT_MORAL_WORTH` records that it is still required but lacks moral worth. A
+supererogatory donation that adopts the end of others' happiness, with no perfect duty requiring
+it, is `PERMISSIBLE_FROM_DUTY` or `PERMISSIBLE_FROM_INCLINATION` depending on the motive.
 
 ## 4. Engineering assumptions
 
-- **Booleans replace the argument.** Identifying the maxim, constructing the universalised
-  world, and finding the contradiction happen outside the engine; the design is premise-driven
-  (`docs/research/experiments.md`, Finding 1). **Established.**
-- **Perfect and imperfect duty collapse.** The OR treats a contradiction in will like one in
-  conception. Kant's imperfect duties admit exceptions and require adopting an end; the engine
-  can only say "impermissible." **Established** (code and text); the cost is **preliminary.**
-- **Absence is permissive.** Both default to `False`, so an empty `MoralContext()` yields
-  `PERMISSIBLE` (Finding 1). **Established.**
-- **The corpus cannot exercise the distinction.** In all fifteen files under
-  `morals/data/cases/`, the two booleans have the same value; no test separates them. On
-  shipped cases it is effectively a one-boolean classifier. **Established** (files).
-- **The runner's Kantian–Contractualist check is heuristic.** `morals/philosophy/runner.py`
-  (67–74) logs divergence when core verdicts differ and trust impact is small; the engines
-  read different premises, so divergence is not itself inconsistency. **Established** (code);
-  **preliminary** (the reading).
+- **Premise-driven tests.** The engine does not compute universalization, construct a possible
+  world, or parse the maxim. The case author supplies the test facts. This follows the existing
+  premise architecture and keeps the rule readable; the philosophical cost is recorded below.
+- **Policy-level positive end.** `humanity_end_adopted` is a fact about the agent's maxim or
+  policy, not about whether this particular action advances anyone's ends. This preserves the
+  latitude of imperfect duties: a particular omission can be permitted while a policy of never
+  helping is not.
+- **Priority order.** A perfect duty takes priority over an imperfect one; a prohibition takes
+  priority over a requirement when a case supplies both. The order is explicit in the rule and
+  tested.
+- **No action-text reading.** The action narrative states the maxim; the rule reads only the
+  declared premises. Presentation changes therefore do not change the verdict.
+- **Self-contained corrected contract.** The corrected premise definitions, typed view, contract,
+  and verdict enum live in the engine file. The coordinator must reconcile them with the shared
+  contract layer; until then the v1 class remains canonical.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
-- **`self_collapse` is not a Kantian term**, and its meaning is undocumented. Reading it as
-  "contradiction in conception" is inferred from its pairing with `contradiction_in_will`.
-  **Preliminary.**
-- **Permission is treated as goodness.** `PERMISSIBLE → GOOD` makes a merely permitted act
-  indistinguishable from a morally good one; in Kant, acting in accordance with duty from
-  inclination is permissible but lacks moral worth (Groundwork, 463–497). `experiments.md`
-  Finding 7 records the mapping; that it distorts Kant is **preliminary.**
-- **Only FUL is represented.** The humanity and autonomy formulas, and any motive or incentive
-  field, are absent; the engine cannot represent divergence among the formulas.
-  **Established** (absence); **preliminary** (that this yields a wrong verdict rather than
-  a coarser one).
-- **Moral worth is unrepresentable.** No category distinguishes acting from duty from mere
-  conformity, and there is no `OBLIGATORY` verdict. **Established.**
+- **No formal maxim.** The engine does not represent circumstances, act, goal, or a
+  well-formedness check. The automated Kantian ethics prior art represents a maxim as a
+  `(C, A, G)` triple and machine-checks a universalization relation; this engine does not. The
+  premise descriptions state what the test facts are about, but a reviewer cannot replay the
+  universalization from the code.
+- **No consistency check across premises.** If a case says the maxim fails conception and also
+  that omitting the action fails conception, the engine returns the prohibition; it does not
+  diagnose the conflict. The same is true when a perfect duty of commission coexists with an
+  imperfect-duty failure.
+- **The positive humanity end is coarse.** The engine has no threshold for "sometimes and to some
+  extent," no distinction between duties to self and duties to others, and no representation of
+  the agent's life as a whole. The premise is a judgment supplied by the case author.
+- **No separate autonomy or kingdom-of-ends test.** The engine implements the Universal Law and
+  Humanity formulations. The autonomy formula and the kingdom-of-ends formula are discussed in
+  the sources but not separately assessed.
+- **Coarse motive.** `DUTY`, `INCLINATION`, and `SELF_INTEREST` are mutually exclusive. Mixed
+  motives, and the dispute over whether feelings may cooperate with duty, are not represented.
+- **The v1 engine is still canonical.** The default registry, the v1 contract, and the pinned
+  verdict fixture are untouched in this first pass. The corrected engine is tested directly but
+  is not yet the shipped `kantian` engine.
 
 ## 6. Known limitations and counterexamples
 
-- **The lying promise** is Kant's perfect-duty case: the maxim destroys the practice of
-  promising (Groundwork, 1450–1471; SEP, 853–889). The engine says `IMPERMISSIBLE` only
-  because the case sets a boolean; the argument is not in the code. **Established.**
-- **Imperfect duties** — develop talents, help others — fail the contradiction-in-will test
-  and yield duties that admit exceptions (Groundwork, 1473–1507; SEP, 810–830). The engine
-  reports a flat `IMPERMISSIBLE`, so it cannot say "not on this occasion, but adopt the end."
-  **Established** (code); the mismatch is **preliminary.**
-- **A universalisable but disrespectful act** would pass this engine and fail the humanity
-  formula, if one exists; because formula equivalence is disputed (SEP, 1179–1249), there is
-  no fallback. **Preliminary.**
-
-The Isabelle/HOL *Automated Kantian Ethics* formalisation, audited on the
-[prior-art page](/research/prior-art/automated-kantian-ethics/), has the maxim triple,
-willing predicate, effectiveness condition, and universalisation relation this engine lacks;
-the gap is a category difference, not a bug.
+- **The bundled cases do not carry the corrected premises.** In the v1 corpus the two
+  universalization booleans have the same value, so the shipped engine is effectively a
+  one-boolean classifier. Adding the corrected premises to the bundled cases is an integration
+  task; the pinned fixture must change when the corrected engine is bound.
+- **The trolley cases need argument, not labels.** `trolley_fat_man` is naturally read as using
+  the pushed person merely as a means, which gives `IMPERMISSIBLE_PERFECT_DUTY`.
+  `trolley_switch` is contested: on one reading the redirected person is a side effect, on
+  another the agent uses the one as a means to save five. The engine can represent either reading
+  through `humanity_used_merely_as_means`, but it cannot settle the philosophical dispute. The
+  case author must state and defend the premise.
+- **Imperfect-duty latitude.** `IMPERMISSIBLE_IMPERFECT_DUTY` names a failure of the maxim or
+  policy. It does not say that every particular omission is forbidden; helping sometimes and to
+  some extent satisfies the duty. A single-action verdict therefore compresses a policy-level
+  judgment.
+- **A universalizable but disrespectful act.** A maxim can pass the contradiction tests and still
+  treat someone merely as a means. The dual test forbids it; a Formula-of-Universal-Law-only
+  engine would miss it.
+- **A respectful but non-universalizable act.** The converse case is caught by the Universal Law
+  test even if the Humanity test is silent, which is why the engine keeps both.
+- **Genuine duty conflicts.** The rule's priority order is not a theory of conflict resolution.
+  Kant's claim that strict duties do not conflict is itself contested; the engine's order is a
+  modeling decision, not a proof.
 
 ## 7. Open questions
 
-1. Which universalisation test should the engine implement, and is computing it feasible
-   without a maxim representation?
-2. Should verdicts distinguish perfect from imperfect duty, or add `OBLIGATORY` and a
-   category for moral worth?
-3. Should the humanity and autonomy formulas be separate tests, or is FUL sufficient given
-   the disputed equivalence?
-4. Should cases be validated for consistency between `universalized_result`, the action, and
-   other premises?
-5. Are the bundled Kantian verdicts — `trolley_switch` permissible, `trolley_fat_man`
-   impermissible (`tests/test_engines.py`, 34–43) — defensible readings, or case-author
-   decisions the engine repeats?
+1. Should the engine represent a well-formed maxim `(circumstance, act, goal)` and compute the
+   universalization test, as the Isabelle/HOL prior art does, instead of accepting test premises?
+2. Should the verdict distinguish a policy-level imperfect-duty failure from an action-level
+   permission to omit on this occasion?
+3. Should duties to self and duties to others be separate dimensions, or is the current
+   premise description enough?
+4. Should the autonomy and kingdom-of-ends formulas be separate tests, or does the dual test
+   capture the practical content?
+5. How should mixed motives and the moral-worth dispute be represented without turning the engine
+   into a psychology inventory?
+6. How should genuine duty conflicts be detected and reported?
+7. Which corrected premises, if any, should be added to the bundled cases, and which verdicts
+   should change when the coordinator binds the new contract?
 
-All are **preliminary**.
+All open questions are **preliminary**.
+
+## Sources
+
+| Author | Title | Edition / translation | Passage inspected | Status |
+| --- | --- | --- | --- | --- |
+| Kant | *Grundlegung zur Metaphysik der Sitten* | Akademie-Ausgabe IV (Berlin: Reimer, 1911) | AA IV 399–400, 421, 424, 429–430, 436 | page scans inspected |
+| Kant | *Kritik der praktischen Vernunft* | Akademie-Ausgabe V (Berlin: Reimer, 1913) | AA V 20–21, 69–72 | page scans inspected |
+| Kant | *Groundwork of the Metaphysics of Morals* | Trans. T. K. Abbott, Project Gutenberg #5682 | Bk. I–II, lines 534–551 and 1400–1419 of the text file | text inspected |
+| Kant | *The Critique of Practical Reason* | Trans. T. K. Abbott, Project Gutenberg #5683 | Bk. I, ch. 1 and 3; the Typic | text inspected |
+| Johnson and Cureton | "Kant's Moral Philosophy" | *Stanford Encyclopedia of Philosophy*, rev. 2025 | §§2, 5, 6, 9 | HTML inspected |
+| Hope | "Perfect and Imperfect Duty: Unpacking the Complex Distinction" | *Kantian Review* 28(1), 2022/23, 63–80; CC BY-NC-ND | pp. 4, 6–8 | derived text inspected |
+| Saunders, Slater, and Sticker | "Kant and Overdemandingness I" | *Philosophy Compass* 19(6), 2024, e12998; CC BY | §2 on latitude and priority | derived text inspected |
+| Kahn | "On a Recent Attempt to Derive Positive Duties from Kant's Formula of Universal Law" | *Kantian Journal* 42(1), 2023, 128–148; CC BY | abstract only | abstract inspected |
+| Singh | *Automated Kantian Ethics* | Harvard senior thesis, 2022 | maxim triple and universalization relation, as previously audited | prior-art page inspected |
+| O'Neill; Rawls; Wood; Korsgaard | various | not held | reported through SEP and Hope | **not inspected** |
+
+The page's quotations use the Abbott translation because it is the inspected English text; the
+Akademie pagination is checked against the page scans. The translations differ in wording, not in
+the passages' sense.

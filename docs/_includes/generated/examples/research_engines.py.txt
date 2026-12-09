@@ -1,14 +1,16 @@
 {% raw %}# SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Reproduce the Care truncation, Rawlsian proxy, and Nietzschean observations.
+"""Reproduce the corrected Care model, the Rawlsian proxy, and Nietzschean observations.
 
 Run from a checkout, or with the package installed::
 
     python3 research_engines.py
 
-The printed transcript backs Findings 2, 5, and 6 of
-``docs/research/experiments.md``.
+The printed transcript backs the care-ethics, Rawlsian-proxy, shared-trust, and
+Nietzschean findings in ``docs/research/experiments.md``. The legacy
+``RawlsianEngine`` remains the trust-proxy reference in this example; the
+corrected institutional engine is ``RawlsianJusticeAsFairnessEngine``.
 """
 
 from morals import (
@@ -19,6 +21,7 @@ from morals import (
 	CooperativeOutcome,
 	DutyAssessment,
 	EthicsOfCareEngine,
+	ImpactSubject,
 	MoralContext,
 	MoralEngineRunner,
 	NietzscheanEngine,
@@ -37,11 +40,19 @@ CONTRACT = ContractualistEngine()
 NIETZSCHE = NietzscheanEngine()
 
 
-def care_context(relationship: RelationshipType, impact: RelationshipImpact) -> MoralContext:
-	"""Build a context that reaches the relationship-score path."""
+def care_context(
+	relationship: RelationshipType,
+	impact: RelationshipImpact,
+	individual_impact: dict[ImpactSubject, int],
+) -> MoralContext:
+	"""Build a context with a directed relation and a particular impact."""
 	return MoralContext(
 		action_description="the agent does the thing",
-		consequences=Consequences(net_flourishing=0, net_utility=0),
+		consequences=Consequences(
+			net_flourishing=0,
+			net_utility=0,
+			individual_impact=individual_impact,
+		),
 		cooperative_outcome=CooperativeOutcome(stable=True, societal_trust_change=0),
 		trust_impact=TrustImpact(
 			breach=False,
@@ -66,18 +77,34 @@ def main() -> None:
 	"""Print the three observation tables."""
 	print_identity()
 	print()
-	print("Ethics of Care relational score (int(score), then > 1 / < -1):")
-	for relationship, impact in (
-		(RelationshipType.PARENT_CHILD, RelationshipImpact.NURTURES),
-		(RelationshipType.FRIEND_FRIEND, RelationshipImpact.NURTURES),
-		(RelationshipType.SIBLING_SIBLING, RelationshipImpact.STRENGTHENS),
-		(RelationshipType.SPOUSE_SPOUSE, RelationshipImpact.BUILDS_TRUST),
+	print("Ethics of Care: particular impact on the cared-for:")
+	for label, relationship, impact, individual_impact in (
+		(
+			"child served",
+			RelationshipType.PARENT_CHILD,
+			RelationshipImpact.NURTURES,
+			{ImpactSubject.CHILD: 2},
+		),
+		(
+			"child harmed",
+			RelationshipType.PARENT_CHILD,
+			RelationshipImpact.WEAKENS,
+			{ImpactSubject.CHILD: -2},
+		),
+		(
+			"no particular service",
+			RelationshipType.FRIEND_FRIEND,
+			RelationshipImpact.NURTURES,
+			{},
+		),
 	):
 		print(
-			"  {:16} + {:14} -> {}".format(
-				relationship.name,
-				impact.name,
-				CARE.evaluate("probe", care_context(relationship, impact)).name,
+			"  {:22} -> {}".format(
+				label,
+				CARE.evaluate(
+					"probe",
+					care_context(relationship, impact, individual_impact),
+				).name,
 			)
 		)
 	print()

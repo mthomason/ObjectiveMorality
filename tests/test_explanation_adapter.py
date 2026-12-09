@@ -402,7 +402,7 @@ def test_care_multivalued_foil_matches_the_research_fixture() -> None:
 			action: Assessment.exact("a routine administrative filing"),
 			impact: Assessment.exact((RelationshipImpact.NURTURES,)),
 			relationships: Assessment.exact((RelationshipType.PARENT_CHILD,)),
-			individual: Assessment.exact({}),
+			individual: Assessment.exact({ImpactSubject.CHILD: 1}),
 			flourishing: Assessment.exact(0),
 		},
 	)
@@ -431,8 +431,8 @@ def test_care_multivalued_foil_matches_the_research_fixture() -> None:
 	assert len(report.reasons) == 1
 	reason = report.reasons[0]
 	assert reason.constraint.allowed == {
-		impact: ((RelationshipImpact.NURTURES,),),
 		relationships: ((RelationshipType.PARENT_CHILD,),),
+		individual: ({ImpactSubject.CHILD: 1},),
 	}
 	assert reason.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_UNCONDITIONALLY
 	# For a three-valued verdict this is a "not NEUTRAL" cube. Target
@@ -513,60 +513,10 @@ def test_utilitarian_truncation_reasons_match_the_research_fixture() -> None:
 		assert reason.minimality is MinimalityStatus.PROVEN_MINIMAL
 
 
-def test_care_assessment_reasons_are_labelled_established_and_hypothetical() -> None:
-	from morals.computation import ReasonEstablishment, compatible_completions
-
-	case = AssessedCase.from_entries(
-		"care_assess",
-		{
-			"action_description": Assessment.constrained(
-				ValueSet(("an action that shows care", "a caring action that shows care"))
-			),
-			"trust_impact.impact_type": Assessment.exact(()),
-			"trust_impact.relationships_affected": Assessment.exact(()),
-			"consequences.individual_impact": Assessment.exact({}),
-			"consequences.net_flourishing": Assessment.exact(1),
-		},
-	)
-	analysis = _analysis("ethics_of_care", case)
-	assert analysis.classifier is not None
-	assert analysis.validator is not None
-	resolution = resolve_background_domain(analysis, case)
-	assert resolution.status is BackgroundStatus.SUPPORTED
-	assert resolution.supplied is not None
-	assert resolution.domain is not None
-	assert "action_description" in resolution.restricted_leaves
-	established = established_reasons(
-		analysis.classifier,
-		resolution.supplied,
-		resolution.domain,
-		"CARING",
-		mode=ReasonMode.GREEDY,
-		validator=analysis.validator,
-		ledger=resolution._ledger,
-		restricted_leaves=resolution.restricted_leaves,
-	)
-	assert established.reasons
-	assert established.reasons[0].establishment is ReasonEstablishment.ESTABLISHED_CONSTRAINT
-	assert established.reasons[0].constraint.allowed["action_description"] == (
-		"an action that shows care",
-		"a caring action that shows care",
-	)
-	assert established.reasons[0].minimality is MinimalityStatus.MINIMALITY_UNKNOWN
-	compatible = compatible_completions(
-		analysis.classifier,
-		resolution.supplied,
-		resolution.domain,
-		"CARING",
-		mode=ReasonMode.GREEDY,
-		validator=analysis.validator,
-		ledger=resolution._ledger,
-		restricted_leaves=resolution.restricted_leaves,
-	)
-	assert compatible.reasons
-	assert compatible.reasons[0].establishment is ReasonEstablishment.COMPATIBLE_COMPLETION
-	assert compatible.reasons[0].hypothetical_leaves == ("action_description",)
-	assert len(compatible.reasons[0].constraint.allowed["action_description"]) == 1
+# The corrected care rule ignores action prose. The old
+# action-description-constraint reason test described the keyword heuristic and
+# was removed. The relational premises and their verdict effects are covered in
+# tests/test_tradition_ethics_of_care.py.
 
 
 class _AlternatingSource:

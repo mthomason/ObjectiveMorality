@@ -246,7 +246,7 @@ class ManifestResolution:
 
 _CONTRACTUALIST_MANIFEST = SymbolicManifest(
 	engine_id="contractualist",
-	engine_revision="3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
+	engine_revision="c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712",
 	fragment_id="contractualist.integer_comparison_sign",
 	fragment_version="1",
 	manifest_version=SYMBOLIC_MANIFEST_VERSION,
@@ -285,7 +285,7 @@ _CONTRACTUALIST_MANIFEST = SymbolicManifest(
 
 _RAWLSIAN_MANIFEST = SymbolicManifest(
 	engine_id="rawlsian",
-	engine_revision="3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
+	engine_revision="c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712",
 	fragment_id="rawlsian.integer_comparison_sign",
 	fragment_version="1",
 	manifest_version=SYMBOLIC_MANIFEST_VERSION,

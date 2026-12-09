@@ -207,24 +207,13 @@ def test_care_ordering_counterexample_matches_direct() -> None:
 	)
 	assert analysis.status is EngineAnalysisStatus.SUPPORTED
 	assert analysis.domain is not None
-	assert _CARE_RELATIONSHIPS in analysis.domain.order_sensitive
+	# The domain still records list order because the assessment preserves it;
+	# the corrected relational rule is order-invariant, as the scan below shows.
 	_assert_matches_direct(analysis, registration.engine_factory())
 	result = analysis.run_scan()
 	assert result.evaluations == 2
-	assert result.witnessed == frozenset({"CARING", "NEUTRAL"})
-	assert result.determination is Determination.NOT_DETERMINED
-	# The big-first order truncates the float sum to 1 and returns NEUTRAL; the
-	# big-last order crosses to 2 and returns CARING.
-	neutral_order = cast(
-		tuple[RelationshipType, ...],
-		result.witnesses["NEUTRAL"][_CARE_RELATIONSHIPS],
-	)
-	caring_order = cast(
-		tuple[RelationshipType, ...],
-		result.witnesses["CARING"][_CARE_RELATIONSHIPS],
-	)
-	assert neutral_order[0] is big
-	assert caring_order[-1] is big
+	assert result.witnessed == frozenset({"NEUTRAL"})
+	assert result.determination is Determination.UNCONDITIONAL
 
 
 def test_care_mapping_iteration_order_does_not_change_the_verdict() -> None:
@@ -253,8 +242,8 @@ def test_care_mapping_iteration_order_does_not_change_the_verdict() -> None:
 	second_analysis = build_engine_analysis(registration, "care_mapping_second", second)
 	assert first_analysis.supported
 	assert second_analysis.supported
-	assert first_analysis.run_scan().witnessed == frozenset({"CARING"})
-	assert second_analysis.run_scan().witnessed == frozenset({"CARING"})
+	assert first_analysis.run_scan().witnessed == frozenset({"NEUTRAL"})
+	assert second_analysis.run_scan().witnessed == frozenset({"NEUTRAL"})
 
 
 def test_utilitarian_mixed_overflow_is_a_recorded_failure() -> None:

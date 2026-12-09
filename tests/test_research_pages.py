@@ -25,7 +25,12 @@ PRIOR_ART_PAGES = (
 
 TRADITION_PAGES = (
 	"research/traditions/buddhist.md",
+	"research/traditions/confucian.md",
 	"research/traditions/kantian.md",
+	"research/traditions/mohist.md",
+	"research/traditions/natural-law.md",
+	"research/traditions/stoic.md",
+	"research/traditions/ubuntu.md",
 	"research/traditions/utilitarian.md",
 	"research/traditions/aristotelian.md",
 	"research/traditions/contractualist.md",

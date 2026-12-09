@@ -38,14 +38,19 @@ and philosophical adequacy are different checks, and this section reports both.
 | Engine | The question it asks | The hard problems for a computational reading |
 | --- | --- | --- |
 | [Buddhist](/research/traditions/buddhist/) | Does the action arise from a skillful intention and avoid foreseeable harm? | Which school; intention vs consequence; precepts vs the path |
+| [Confucian](/research/traditions/confucian/) | Does the action express humane concern in fitting ritual and role form? | Graded love; ritual vs humaneness; Mencius vs Xunzi |
 | [Kantian](/research/traditions/kantian/) | Could everyone act this way without contradiction? | Which universalisation test; what counts as a contradiction; the formula of humanity |
+| [Mohist](/research/traditions/mohist/) | Does the action express inclusive care and promote benefit for all? | Impartial care vs graded love; the three standards; aggressive war |
+| [Natural Law](/research/traditions/natural-law/) | Is the act's object, intention, and circumstances ordered to basic human goods? | Basic-good catalog; double effect; proportionalism |
 | [Utilitarian](/research/traditions/utilitarian/) | Does the action produce net good consequences? | Measuring utility; whose good counts; the demandingness objection |
 | [Aristotelian](/research/traditions/aristotelian/) | Does the action express a stable, flourishing character? | Virtue as a mean; `Virtue`/`Vice` enums as a proxy for character |
 | [Contractualist](/research/traditions/contractualist/) | Could reasonable people reject a rule permitting this? | Scanlonian contractualism vs. contractarianism; what "reasonable" encodes |
 | [Rossian](/research/traditions/rossian/) | How do the prima facie duties balance? | Prima facie vs. all-things-considered; whether numeric aggregation is Rossian at all |
 | [Nietzschean](/research/traditions/nietzschean/) | Does it express strength and life-affirmation, or resentment? | Critique vs. constructive normative procedure; whether a verdict type is even Nietzschean |
 | [Ethics of Care](/research/traditions/ethics-of-care/) | Does it attend to concrete needs and sustain relationships? | Relational care vs. heuristic relationship weighting; floating-point ordering |
-| [Rawlsian](/research/traditions/rawlsian/) | Would it be just from behind a veil of ignorance? | Institutional justice vs. individual conduct; the difference principle |
+| [Rawlsian](/research/traditions/rawlsian/) | Does the basic structure satisfy the two principles of justice? | Institutional justice vs. individual conduct; the difference principle |
+| [Stoic](/research/traditions/stoic/) | Does the action use an indifferent rightly, with reservation and concern for others? | Virtue vs. preferred indifferents; control; oikeiosis |
+| [Ubuntu](/research/traditions/ubuntu/) | Does the action promote shared identity grounded in good-will? | Which Ubuntu; recognition; communal vs. individual flourishing |
 
 ## Status
 

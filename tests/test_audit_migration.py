@@ -63,11 +63,12 @@ def test_v0_6_record_strictly_fails_and_semantically_reproduces() -> None:
 	assert report.decision_match
 	assert report.profile_match
 	assert report.policy_version_matches
-	assert report.engine_revision_matches
+	assert not report.engine_revision_matches
 	assert report.semantic_match
 	assert report.metadata_drift
 	assert not report.strict_match
 	assert any("engine package version" in difference for difference in report.differences)
+	assert any("source revision" in difference for difference in report.differences)
 
 
 def test_v0_6_cli_requires_the_semantic_opt_in() -> None:

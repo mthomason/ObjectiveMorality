@@ -886,13 +886,7 @@ def test_care_ordering_counterexample_is_relevant() -> None:
 		"consequences.individual_impact",
 		"consequences.net_flourishing",
 	)
-	assert report.statuses() == {"trust_impact.relationships_affected": "relevant"}
-	record = report.per_leaf["trust_impact.relationships_affected"]
-	assert record.verdicts is not None
-	assert set(record.verdicts) == {"NEUTRAL", "CARING"}
-	assert record.witness is not None
-	assert record.witness[0]["trust_impact.relationships_affected"] == orders[0]
-	assert record.witness[1]["trust_impact.relationships_affected"] == orders[1]
+	assert report.statuses() == {"trust_impact.relationships_affected": "irrelevant_proven"}
 
 
 def test_rossian_and_care_research_workloads() -> None:
@@ -938,7 +932,19 @@ def test_rossian_and_care_research_workloads() -> None:
 		report = analysis.run_relevance()
 		assert report.complete is True
 		assert set(report.statuses()) == expected
-		assert set(report.statuses().values()) == {"relevant"}
+		if engine_id == "ethics_of_care":
+			# The corrected relational rule ignores the action prose and the
+			# old flourishing substitute; the particular impacts and the
+			# relationship set carry the judgment.
+			assert report.statuses() == {
+				"action_description": "irrelevant_proven",
+				"trust_impact.impact_type": "relevant",
+				"trust_impact.relationships_affected": "relevant",
+				"consequences.individual_impact": "relevant",
+				"consequences.net_flourishing": "irrelevant_proven",
+			}
+		else:
+			assert set(report.statuses().values()) == {"relevant"}
 		assert report.budget_usage.evaluations <= 1_000_000
 		assert report.failures == {}
 

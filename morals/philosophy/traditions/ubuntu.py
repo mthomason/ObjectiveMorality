@@ -33,21 +33,21 @@ diversity of African ethics.
 """
 
 from dataclasses import dataclass
-from enum import Enum, auto
+from enum import auto
 
-from morals import (
+from ..base import MoralEnumBase
+from ..contracts import (
 	BooleanType,
 	EngineContract,
 	EnumType,
-	MoralEngine,
-	MoralValue,
-	PhilosophicalMoralValue,
 	PremiseBinding,
 	PremiseDefinition,
 )
+from ..engine import MoralEngine
+from ..values import MoralValue, PhilosophicalMoralValue
 
 
-class RelationshipEffect(Enum):
+class RelationshipEffect(MoralEnumBase):
 	"""How an action changes one component of a communal relationship."""
 
 	STRENGTHENS = auto()
@@ -55,7 +55,7 @@ class RelationshipEffect(Enum):
 	WEAKENS = auto()
 
 
-class FlourishingEffect(Enum):
+class FlourishingEffect(MoralEnumBase):
 	"""How an action changes affected members' basic flourishing."""
 
 	SUPPORTS = auto()

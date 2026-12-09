@@ -1,180 +1,254 @@
 ---
 layout: landing
 title: "Ethics of Care"
-description: "An audit of the Ethics of Care engine: relational care versus relationship weights, the truncation artifact, the keyword shortcut, and its open questions."
+description: "A corrected relational reading: directed care relations, particular needs, responsiveness, power, and the limits of the available premises."
 permalink: /research/traditions/ethics-of-care/
 untranslated: true
 ---
 
 # Ethics of Care
 
-This audit separates what care ethics says, what scholars dispute, what the engine computes,
-and what is engineering convenience. **Established** findings follow from the inspected source;
-**preliminary** findings are interpretive judgments that have been through the workstream's AI
-review, not academic peer review.
+The engine now implements a thin relational core shared by Noddings, Gilligan, Held, and
+Tronto: a caring action responds to the need of a **particular cared-for person** in a
+**particular relationship**, under a **power structure**, and is not established by a
+care-related word or a good total. **Established** findings follow from an inspected text;
+**preliminary** findings are interpretive or engineering judgments that have not had
+academic peer review.
 
-> **Library status.** Noddings 2012, "The caring relation in teaching" (*Oxford Review of
-> Education* 38, no. 6: 771–781), is now the primary source; the SEP entry "Feminist Ethics" is
-> secondary. **Held and Tronto are still absent** (only secondary citations), so the
-> institutional and political dimensions of care are not grounded in primary texts. This audit is
-> stronger on the relational core than before, but not comprehensive.
->
-> **Library update (2026-12-07).** The four book-length sources — Gilligan, *In a Different
-> Voice*; Noddings, *Caring*; Held, *The Ethics of Care*; and Tronto, *Moral Boundaries* — remain
-> purchase-only and were not acquired. Legitimate open substitutes were acquired: Gilligan's
-> 1977 article in the 2024 *Harvard Educational Review* reprint (personal-use copy, reprint
-> pp. 65–66 / original pp. 491–492); a three-page Held extract, "Caring and the Social
-> Contract," in Cologni's *CARE: From Periphery to Centre* (2020), pp. 35–37; Tronto 2017 on
-> boundaries and institutions (CC BY) and Tronto 2024 in conversation (CC BY); and Noddings's
-> 2019 interviews (CC BY-NC-ND). These articles, extracts, and interviews do not replace the
-> books, and the audit's gap is unchanged. See the [bibliography](/research/bibliography/).
+> **Library status.** The relational core is grounded in inspected texts: Noddings 2012
+> (full article), Noddings 2019 (three interviews), Gilligan's 1977 article in the 2024
+> reprint and the 2018 retrospective interview, a Held extract in Cologni 2020, a 2017
+> article co-authored by Tronto, and a 2024 Tronto interview. The canonical books — Gilligan, *In a Different Voice*;
+> Noddings, *Caring*; Held, *The Ethics of Care*; Tronto, *Moral Boundaries* — are still
+> absent. The public page states what the available texts support and what only the books
+> could settle. Acquisition requests are recorded in the private dossier.
 
 ## 1. Literature-supported claims
 
-From Noddings 2012 (verified page references):
-
 - **Relation is basic.** "In care ethics, relation is ontologically basic, and the caring
-  relation is ethically (morally) basic" (p. 771); the article's substantive discussion begins
-  "with neither the
-  individual nor the collective, but with the relation" (p. 772).
-- **Two roles.** A caring encounter has a carer and a cared-for (p. 772); the carer is "first of
-  all attentive" and undergoes "motivational displacement" toward the cared-for's needs (p. 772).
+  relation is ethically (morally) basic" (Noddings 2012, p. 771); the discussion begins
+  "with neither the individual nor the collective, but with the relation" (p. 772).
+- **Two roles, attention, and motivational displacement.** A caring encounter has a carer
+  and a cared-for (Noddings 2012, p. 772). The carer is "first of all attentive"; the
+  carer's "motive energy will begin to flow toward the needs and objectives of the
+  cared-for" (p. 772).
 - **The response is constitutive.** "The response of the cared-for completes the caring
-  relation. Without it, there is no caring relation" (p. 773).
-- **Expressed versus assumed needs.** Care ethics "emphasises the difference between assumed
-  needs and expressed needs" (p. 773); a "virtue carer" acts on assumed needs, a "relational
-  carer" listens (p. 773).
-- **Not reducible to empathy.** "Caring cannot be reduced to empathy" (p. 775); it is cognitive,
-  affective, and relational, and "implies competence" (p. 776).
-- **Diachronic and institutional.** The article discusses continuity of persons and place, and a
-  school climate in which caring relations flourish (pp. 776–779).
-
-**Established** as readings of the inspected text. The SEP's formulation (relational ontology,
-concrete particularity, partiality) is consistent but secondary.
+  relation. Without it, there is no caring relation" (Noddings 2012, p. 773).
+- **Expressed versus assumed needs.** Care ethics "emphasises the difference between
+  assumed needs and expressed needs"; a "virtue carer" acts on assumed needs, a "relational
+  carer" listens (Noddings 2012, p. 773). Noddings later contrasts "caring for" with
+  "caring about": without direct contact we do not know what others need, and well-meant
+  help can be harmful (Noddings 2019, p. 114).
+- **Care giving is not caring.** "Caring is a moral way of life in the world, while care
+  giving can be done with or without caring" (Noddings 2019, p. 115). The one-caring and
+  the one-cared-for both contribute to the relation, and their positions can change
+  (pp. 115-116, 121).
+- **Caring is not mere empathy and implies competence.** "Caring cannot be reduced to
+  empathy" (Noddings 2012, p. 775); "caring also implies competence" (p. 776).
+- **Contextual judgment and responsibility.** Gilligan identifies a moral orientation
+  whose dilemmas hold judgment "insistently contextual" (1977, original p. 482; 2024
+  reprint p. 56), and a "language of selfishness and responsibility" in which care is the
+  fulfillment of responsibility and hurt is its central wrong (original p. 491; reprint
+  p. 65). The mature judgment condemns "exploitation and hurt" (original p. 491). In
+  retrospect she describes the moral dilemma as "a dilemma of relationship" (2018, p. 26).
+- **Care is social, not only dyadic.** Held asks us to model society on the mothering
+  person/child relation rather than on contract, and treats the care of dependent persons
+  as a basic moral and political matter (Held extract, pp. 35-36). Nguyen, Zavoretti, and
+  Tronto describe care as an ongoing social process "immersed in diverse relations of
+  power" (2017, p. 202), with vulnerability and dependency "inherent" to the relation
+  (p. 202). The 2024 conversation names attentiveness, responsibility, competence,
+  responsiveness, and solidarity as care's elements, and adds "caring with" as the
+  recursive, institutional phase (accepted manuscript pp. 9, 13, 15). "Privileged
+  irresponsibility" is a form of bad care (2024, p. 15).
+- **Secondary overview.** The SEP entry presents care ethics as a relational,
+  responsibility-oriented perspective that endorses partiality and interdependence, and it
+  records the critiques that unidirectional caring can exploit carers and that care must
+  attend to institutions and distant others (SEP, "Feminist Ethics," care-ethics section).
 
 ## 2. Recognized scholarly interpretations
 
-**Preliminary:** standard interpretations, not settled doctrine.
+**Preliminary:** these are standard readings, not one settled doctrine.
 
-- **Against virtue ethics.** Virtue ethics evaluates the agent's character and flourishing;
-  care ethics locates the moral unit in the relation and responsiveness.
-- **Against impartialism.** Kantian and utilitarian theories abstract from relationships and
-  count each person equally; care ethics endorses partiality, which Noddings treats as morally
-  valuable.
-- **Not a warm feeling.** The SEP treats care as responsibility and practice.
+- **Against virtue ethics.** Care ethics does not evaluate only the agent's character:
+  "You have to look at the relationship because both contribute to it" (Noddings 2019,
+  p. 121).
+- **Against impartialism.** Noddings endorses partiality and the priority of close
+  relations; Held and Tronto extend care to institutions and distant others, so partiality
+  is not the whole theory.
+- **Dyadic versus political care.** Noddings's core is the encounter between carer and
+  cared-for; Tronto insists that care is also a political practice and a distribution of
+  labor, not only a dyad.
+- **Rivals the engine does not adjudicate.** (a) Noddings's maternal, partial, dyadic
+  care; (b) Held's care as a basic moral value embedded in social relations; (c) Tronto's
+  political care with explicit power and institutional analysis; (d) Gilligan's voice and
+  contextual responsibility. The engine takes the overlapping core — relation,
+  responsiveness, particularity, power — and leaves their disagreements open.
 
 ## 3. Our computational interpretation
 
-It reads trust impact, consequences, action keywords
-(`morals/philosophy/traditions/ethics_of_care.py:34-157`). Three gates run in order:
+The engine assesses each affected relationship separately. It does not sum impacts, assign
+relationship weights, truncate a score, or read keywords. For each relationship type it
+uses an explicit table that names the **cared-for subject** and, where the relation is
+asymmetrical, the **power holder**. It then reads only that cared-for subject's recorded
+impact.
 
-| Order | Test | Code | Verdict |
-| --- | --- | --- | --- |
-| 1 | Any `EXPLOITS`, or a caregiver relationship with `WEAKENS`/`BREACHES_TRUST` | `:59-83` | `UNCARING` |
-| 2 | Positive impact on a listed vulnerable subject, or `net_flourishing > 0`, plus a care keyword or that vulnerable impact | `:85-118` | `CARING` |
-| 3 | Weighted relationship score truncated and compared to `> 1` / `< -1` | `:120-157` | `CARING` / `UNCARING` / `NEUTRAL` |
+| Order | Test | Outcome |
+| --- | --- | --- |
+| 1 | An asymmetrical relation where the power holder or agent benefits and the cared-for is not served | `EXPLOITED` |
+| 2 | The cared-for's recorded impact is negative | `HARMED` |
+| 3 | The cared-for's recorded impact is positive | `RESPONSIVE` |
+| 4 | No particular impact, but `impact_type` reports `EXPLOITS`, `WEAKENS`, or `BREACHES_TRUST` | `HARMED` |
+| 5 | Otherwise | `UNRESPONSIVE` |
 
-The legacy `EthicsOfCareEngineBasic` is unregistered but exported (`:17-30`;
-`morals/__init__.py:78-79`).
-**Established:** this is heuristic relationship weighting. **Preliminary:** it is not relational
-care in the tradition's sense. It never represents who acted toward whom, what the need was, or
-whether the action responded.
+Any `EXPLOITED` or `HARMED` relation yields `UNCARING`; otherwise any `RESPONSIVE`
+relation yields `CARING`; otherwise `NEUTRAL`. The projection is non-compensatory: a
+benefit in one relation does not cancel harm in another.
+
+What this models:
+
+- **A directed care relation.** The relationship type selects the cared-for. A benefit to
+  the parent in `PARENT_CHILD` is not a benefit to the child; a benefit to the child in
+  `CHILD_PARENT` is not a benefit to the parent.
+- **The cared-for's need, as a proxy.** A positive `individual_impact` on the cared-for is
+  treated as evidence that the action was responsive; a negative value as harm. The engine
+  cannot observe the need itself, the carer's attention, or the cared-for's response.
+- **Motivational displacement, as a proxy.** A positive relation label is never enough for
+  `CARING`. If the powerful party benefits while the cared-for is not served, the action is
+  exploitation. Benefit must flow to the cared-for.
+- **Particularity and context.** Each relation is assessed with its own subject impact.
+  `net_flourishing` is not used, and no total is computed.
+- **Power.** Asymmetrical types carry a power holder. Symmetrical types do not, so
+  self-benefit alone is not treated as exploitation in a friendship or marriage.
+
+The old keyword list, cardinal weight table, `int()` truncation, fixed vulnerable-subject
+list, and dead `_assess_partiality` helper are gone. `EthicsOfCareEngineBasic` remains
+exported by the package, but it is unregistered and is not the corrected model.
 
 ## 4. Engineering assumptions
 
-**Established (code):**
+**Premise table.**
 
-- **Weights.** `PARENT_CHILD` 3; `SPOUSE_SPOUSE`/`CAREGIVER_RECEIVER` 2.5;
-  `CHILD_PARENT`/`SIBLING_SIBLING`/`FAMILY_MEMBER`/`TEACHER_STUDENT` 2; `FRIEND_FRIEND` 1.5;
-  `NEIGHBOR_NEIGHBOR`/`COMMUNITY_MEMBER` 1; `HUMAN_HUMAN` 0.5; `STRANGER_STRANGER` 0.3;
-  `CITIZEN_STATE` 0.2; unlisted types 0.5 (`:125-142`), including `ROMANTIC_PARTNERS` and
-  `PROFESSIONAL_CLIENT`.
-- **Modifiers.** `NURTURES` +1.0, `STRENGTHENS` +0.8, `BUILDS_TRUST` +0.6, `BREACHES_TRUST`
-  −1.2, `WEAKENS` −1.0, `EXPLOITS` −1.5, times the weight, summed (`:144-155`).
-- **Truncation.** `int(score)` truncates toward zero; comparison is strict `> 1` / `< -1`
-  (`:157`, `:52-55`).
-- **Keywords.** `care`, `help`, `protect`, `nurture`, `support`, `feed`, `shelter`, `heal`,
-  matched as substrings of the lowercased description (`:107-110`).
-- **Vulnerable subjects.** A fixed list including `CHILD`, `PARENT`, `STUDENT`, `EMPLOYEE`,
-  `DISSIDENT` (`:88-97`); friends, spouses, strangers, and caregivers are absent.
+| Premise | Type | Use in the corrected rule |
+| --- | --- | --- |
+| `action_description` | text | Not read. Presentation text cannot change the verdict. |
+| `trust_impact.impact_type` | list of enum values | Fallback evidence of relational harm when no particular impact is recorded. Positive labels are never sufficient for `CARING`. |
+| `trust_impact.relationships_affected` | list of enum values | Each entry selects the cared-for and power holder. Order and repeats do not affect the verdict. |
+| `consequences.individual_impact` | subject-to-integer mapping | The proxy for responsiveness and harm. Only the cared-for subject counts for a given relation. |
+| `consequences.net_flourishing` | integer | Not read. A positive total is not particular care. |
+
+**Direction and power table.** The full table is in
+`morals/philosophy/traditions/ethics_of_care.py`; these are the load-bearing choices:
+
+| Relationship | Cared-for | Power holder |
+| --- | --- | --- |
+| `PARENT_CHILD` | child | parent |
+| `CHILD_PARENT` | parent | none (dependency can reverse) |
+| `CAREGIVER_RECEIVER` | recipient | caregiver |
+| `TEACHER_STUDENT` | student | teacher |
+| `CITIZEN_STATE` | citizens | government |
+| `PROFESSIONAL_CLIENT` | recipient | agent |
+| `EMPLOYER_EMPLOYEE` | employee | employer |
+| `BUSINESS_CUSTOMER` | recipient | agent |
+| symmetric types (`SPOUSE_SPOUSE`, `FRIEND_FRIEND`, ...) | the counterpart subject | none |
+
+The table is an interpretation, not a dictionary fact. For example, the state is treated as
+the powerful party even though `CITIZEN_STATE` names citizens first, and the professional
+is treated as the agent who holds professional power. A child caring for a parent is not
+assigned a power holder because dependency can run either way. Coarse subject mappings
+(`NEIGHBOR_NEIGHBOR` to community, `WORK_COLLEAGUE` to employee) are documented rather than
+hidden.
+
+**Other assumptions.**
+
+- The case author selects the relationship type whose direction matches the action. The
+  premises contain no separate actor or carer field.
+- Absence of a recorded impact counts as "not served". It may be missing data.
+- The engine uses exact integers and set-style membership, so relationship order cannot
+  change the verdict. Duplicates are harmless.
+- One enum must represent an action that may be caring in one relation and harmful in
+  another. The engine projects harm-dominance onto that single verdict.
+
+**Worked example.** A parent-child relation with `CHILD: 2` is `CARING`: the cared-for was
+served. The same relation with `PARENT: 3` and no child impact is `UNCARING`: the powerful
+party benefited while the cared-for was not served. The same relation with `NURTURES` and
+no particular impact is `NEUTRAL`: a positive relation label is not evidence that the child
+was served.
+
+**Bundled behavior change.** `tell_a_lie` changes from `Caring` to `Uncaring`. The old rule
+matched "protect" and a positive total; the corrected rule sees the friend served but the
+citizen-state relation breached and the agent benefiting without a recorded benefit to
+citizens. Under the declared harm-dominant projection, the breach is not outweighed. This
+is an intended change and requires a shared fixture update.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
-**Preliminary:** choices the code needs but the literature does not supply.
+**Preliminary:** choices the available premises force but the literature does not supply.
 
-- That relationship types are cardinally comparable, impacts additive and compensable,
-  truncation meaningful, and care a lexical property of English text unaffected by negation or
-  context.
-- That vulnerability is a fixed category rather than a feature of the situation — the opposite
-  of concrete particularity.
-- That the sign of `net_flourishing` shows the action was responsive to a need.
-- That partiality matters: the docstring promises it, and `_assess_partiality` exists
-  (`:159-190`), but is never called (`docs/reference.md:334`).
-- That one impact applies to every listed relationship. Because the lists are independent, one
-  `WEAKENS` scores against every relationship, and any caregiver relationship triggers the
-  exploitation gate (`:73-81`, `:141-155`). **Established** as code behavior.
-
-**Preliminary, but central:** Noddings gives **no** formal, quantitative, or cardinal model of
-care; her unit is the relation, the expressed need, and the cared-for's response, not a scalar.
-The article criticizes quantitative educational evaluation (p. 777), but it does **not** state a
-general prohibition on every cardinal representation, so "care ethics forbids numbers" would
-overstate the text. The honest conclusion: the weight table has no licence in the inspected
-literature, and a scalar looks unfaithful to the relation described; the demonstrated defects
-(truncation, keyword matching) are software faults independent of that question.
-
-A faithful computational model of the relation Noddings describes would need at least: two roles
-(carer and cared-for) and the relation between them; receptive attention to **expressed** needs,
-distinguished from assumed needs; motivational displacement, so the objective is oriented to the
-cared-for's expressed need; a response, including a refusal or a maintenance response; the
-cared-for's reception as constitutive, not an optional satisfaction score; temporal continuity
-and power asymmetry; and a non-reductive treatment of empathy and competence. The current engine
-models relationship type, impact type, and vulnerable subjects; it does not model expressed
-needs, the cared-for's response, or the constitutive completion of the relation.
+- **Impact as responsiveness.** A positive impact is treated as a response to a need, but
+  an accidental benefit is not care. Motivation, attention, and the cared-for's expressed
+  need are not recorded.
+- **Absence as neglect.** "No recorded impact" is read as "not served"; it may be an
+  omission in the case data.
+- **Direction by type.** The engine assumes the relationship type encodes who cares for
+  whom. A case where the action reverses the type's direction cannot be represented.
+- **Fixed subject mappings.** The table chooses one subject per relationship type. It
+  cannot represent a relationship affecting several people at once.
+- **Evaluative fallback labels.** `EXPLOITS`, `WEAKENS`, and `BREACHES_TRUST` already
+  sound like verdicts. The engine uses them only when no particular impact is recorded,
+  but in such cases the verdict still depends on an evaluative premise.
+- **One verdict.** Care ethics resists a single decision procedure; the enum is a
+  comparison projection, not the tradition's full judgment.
+- **No expert validation.** The reading has not been reviewed by a care ethicist.
 
 ## 6. Known limitations and counterexamples
 
-The truncation artifact is reproduced in [Engine experiments](/research/experiments/), Finding 2
-(Finding 2). With no keyword and no vulnerable positive:
-
-| Premises | Score | `int` | Verdict |
-| --- | --- | --- | --- |
-| `PARENT_CHILD` + `NURTURES` | 3.0 | 3 | `CARING` |
-| `FRIEND_FRIEND` + `NURTURES` | 1.5 | 1 | `NEUTRAL` |
-| `SIBLING_SIBLING` + `STRENGTHENS` | 1.6 | 1 | `NEUTRAL` |
-| `SPOUSE_SPOUSE` + `BUILDS_TRUST` | 1.5 | 1 | `NEUTRAL` |
-
-**Established:** nurturing a friendship, sibling bond, or marriage is neutral. Truncation hides
-harm: `FRIEND_FRIEND` + `WEAKENS` is −1.5, `int` gives −1, and `< -1` is false, so weakening a
-friendship is `NEUTRAL`. Order can flip a boundary (Methodology, Numerical stability).
-
-**Established:** the `EXPLOITS` subtraction at `:154-155` is unreachable; any `EXPLOITS` already
-returns `UNCARING` at `:43-44`. Without an `EXPLOITS` impact, and without care keywords, the
-rule can fall through to the score. With
-positive `net_flourishing`, a substring match is enough: the pinned test returns `CARING` for
-`"I helped carry the boxes."` and `NEUTRAL` for `"I carried the boxes."`
-(`tests/test_description.py:19-21`). `"feedback"` contains `feed`, `"scared"` contains `care`,
-and `"I did not help"` contains `help`; with positive flourishing each can return `CARING`.
-**Established** by direct code inspection; not exercised in the public probe.
-
-**Established:** exploitation is an absolute first gate; a relationship both nurtured and
-exploited is `UNCARING`. **Preliminary:** the gate is direction-blind, since `TrustImpact`
-records no actor and does not link a relationship to an impact.
+- **Accidental benefit.** Meeting a need by accident returns `CARING`.
+- **Exploitation with benefit.** If a case records the cared-for as served, a contrary
+  `EXPLOITS` label does not override it. The engine trusts the particular impact; a case
+  where exploitation and benefit coexist is not represented.
+- **The carer's cost.** In `CHILD_PARENT` with `PARENT: 3` and the child agent at `-2`, the
+  cared-for is served and the engine returns `CARING`. Unidirectional care can exploit the
+  carer; this engine does not weigh that cost. The SEP records the critique.
+- **Symmetric self-benefit.** In a friendship, an agent who benefits while the friend is
+  unserved is `NEUTRAL`, because no power holder is defined. That may understate
+  exploitation between equals.
+- **Coarse mappings.** Neighbor, colleague, community, and customer relations use group or
+  role proxies. `HUMAN_HUMAN` uses `HUMANITY`.
+- **Institutions and distribution.** The engine sees institutional relationship types but
+  not the social distribution of care, care chains, or who bears the labor. Those are
+  central to Tronto and remain outside the rule.
+- **Diachrony.** The engine has no history, continuity, or repair over time.
+- **Audit artifacts fixed.** The old floating-point/order truncation is gone; the old
+  `test_relationship_order_changes_the_ethics_of_care_verdict` test must be replaced
+  because it pins the defect. `tests/test_run_case.py` and two explanation-adapter tests
+  also need shared updates to add a particular cared-for impact.
 
 ## 7. Open questions
 
-- Can relational care be represented without cardinal weights? If not, what justifies them?
-- Should the engine evaluate responsiveness rather than outcome? A need met by accident is not
-  care.
-- How should direction, dependency, and power be represented, so a receiver's action is not
-  scored as a caregiver's exploitation?
-- Is care ethics a decision procedure, or does a single verdict distort it? Held's and Tronto's
-  social and political dimensions remain unread here (Held and Tronto are absent from the
-  library); would care ethicists accept these verdicts? That needs expert review, not a benchmark.
+- Should the shared contract add explicit carer, cared-for, expressed-need, response, and
+  dependency/power premises? The current five leaves are proxies, and two are now unused.
+- How should the cared-for's response, or a refusal, be represented?
+- How should the carer's own need and the risk of exploitative self-sacrifice be weighed?
+- Should the verdict be multidimensional (per relation) rather than one enum?
+- How should institutional and global care chains enter a rule that still begins from a
+  particular relation?
+- Would Noddings, Held, or Tronto accept this projection? That requires the books and
+  expert review, not more code.
 
-**What a more faithful model would require (preliminary):** a directed, contextual relation
-(who cares for whom, under what dependency and history); an explicit need and the action's
-response; attention and responsiveness as primary; a non-compensatory structure, or an argued
-case for compensation; partiality represented rather than promised in a dead helper; the social
-distribution of care; exact arithmetic or documented ordinal comparisons instead of `int()`
-truncation; and an explanatory, contestable verdict. Until then, `CARING` means "a keyword fired
-or a weight crossed a threshold," not "this action cared for someone."
+## Sources inspected
+
+| Author | Title and edition | Passage inspected | What was actually inspected |
+| --- | --- | --- | --- |
+| Nel Noddings | "The caring relation in teaching," *Oxford Review of Education* 38(6) (2012): 771-781 | pp. 771-779 | Full article text |
+| Nel Noddings | "How to Develop True Care: Three Interviews with Nel Noddings," *Encounters* 20 (2019): 102-123 | pp. 114-116, 121 | Full interview text |
+| Carol Gilligan | "In a Different Voice: Women's Conceptions of Self and Morality," *Harvard Educational Review* 47(4) (1977), 2024 reprint | Original pp. 481-482, 491; reprint pp. 56, 65 | Reprint text (personal-use copy) |
+| Carol Gilligan | "Revisiting 'In a Different Voice'," *LEARNing Landscapes* 11(2) (2018): 25-30 | pp. 25-26 | Full interview text |
+| Virginia Held | "Caring and the Social Contract," extract in E. Cologni, *CARE: From Periphery to Centre* (2020) | pp. 35-36 | Extract text |
+| Minh T. N. Nguyen, Roberta Zavoretti, and Joan Tronto | "Beyond the Global Care Chain: Boundaries, Institutions and Ethics of Care," *Ethics and Social Welfare* 11(3) (2017): 199-212 | pp. 202, 205 | Full article text |
+| Joan Tronto (interview) | "Care ethics in theory and practice: Joan C. Tronto in conversation with Iris Parra Jounou," *Contemporary Political Theory* (2024) | Accepted manuscript pp. 9, 13, 15 | Full accepted-manuscript text |
+| SEP | "Feminist Ethics," care-ethics section | Care-ethics overview and critiques | HTML entry |
+
+**Not inspected (canonical books, requested):** Gilligan, *In a Different Voice* (1982);
+Noddings, *Caring* (1984/2013); Held, *The Ethics of Care* (2006); Tronto, *Moral
+Boundaries* (1993) and *Caring Democracy* (2013). The page does not claim passages from
+them.

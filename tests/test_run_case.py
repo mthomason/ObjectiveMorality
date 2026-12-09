@@ -19,6 +19,7 @@ from morals import (
 	EngineDecision,
 	EngineSelectionError,
 	EngineVerdictError,
+	ImpactSubject,
 	IntegerRange,
 	IntegerType,
 	KantianMoralValue,
@@ -261,6 +262,7 @@ def test_changed_context_collections_are_observed_between_runs() -> None:
 
 	context.trust_impact.relationships_affected.append(RelationshipType.PARENT_CHILD)
 	context.trust_impact.impact_type.append(RelationshipImpact.NURTURES)
+	context.consequences.individual_impact[ImpactSubject.CHILD] = 2
 	second = runner.run_engines("changed", context)
 	assert second["Ethics of Care"]["value_obj"] is CareMoralValue.CARING
 

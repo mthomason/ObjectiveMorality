@@ -1,12 +1,11 @@
 ```text
 Engine version: 0.7.0
-Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba
+Engine revision: c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712
 
-Ethics of Care relational score (int(score), then > 1 / < -1):
-  PARENT_CHILD     + NURTURES       -> CARING
-  FRIEND_FRIEND    + NURTURES       -> NEUTRAL
-  SIBLING_SIBLING  + STRENGTHENS    -> NEUTRAL
-  SPOUSE_SPOUSE    + BUILDS_TRUST   -> NEUTRAL
+Ethics of Care: particular impact on the cared-for:
+  child served           -> CARING
+  child harmed           -> UNCARING
+  no particular service  -> NEUTRAL
 
 Rawlsian and Contractualist share the trust premise:
   trust 0,  no breach  Rawlsian=JUST   Contractualist=PERMISSIBLE

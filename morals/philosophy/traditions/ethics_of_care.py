@@ -2,9 +2,24 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The ethics-of-care engines."""
+"""The ethics-of-care engines.
 
-from typing import Any
+The corrected engine follows Noddings's relational core. A caring action is a
+response to the need of a particular cared-for person in a particular
+relationship, not an action that merely uses care-related words or produces a
+good total. The engine therefore reads the direction and power structure of each
+affected relationship and the particular impact recorded for the cared-for. It
+does not read the action description, use relationship weights, or substitute
+net flourishing for particular care.
+
+``EthicsOfCareEngineBasic`` is kept because it is part of the published package
+API. It is unregistered; the corrected model is ``EthicsOfCareEngine``.
+"""
+
+from dataclasses import dataclass
+from enum import Enum, auto
+from types import MappingProxyType
+from typing import Any, Mapping, Optional
 
 from ..contracts import ETHICS_OF_CARE_CONTRACT
 from ..engine import MoralEngine
@@ -34,162 +49,173 @@ class EthicsOfCareEngineBasic(MoralEngine[Any, CareMoralValue]):
 			return CareMoralValue.NEUTRAL
 
 
-class EthicsOfCareEngine(MoralEngine[CarePremises, CareMoralValue]):
-	"""Classify an action from exploitation, concrete needs, and relationship impact.
+class RelationOutcome(Enum):
+	"""What the premises show about one particular care relation."""
 
-	The rule checks exploitation, then positive response to vulnerable parties or
-	care language, then a weighted relationship score. It does not model the full
-	scope of care ethics or every power relation in the context.
+	EXPLOITED = auto()
+	HARMED = auto()
+	RESPONSIVE = auto()
+	UNRESPONSIVE = auto()
+
+
+@dataclass(frozen=True, slots=True)
+class CareRelation:
+	"""One relationship type's cared-for subject and power structure.
+
+	``cared_for`` is the party whose need the action should answer. When the
+	relationship is asymmetrical, ``power_holder`` is the party with the greater
+	power; when it is symmetrical, there is no fixed power holder. The explicit
+	table below is the engine's interpretation of each relationship type, not a
+	claim that a type name by itself supplies a direction.
+	"""
+
+	relationship: RelationshipType
+	cared_for: ImpactSubject
+	power_holder: Optional[ImpactSubject]
+
+
+# The direction of care and the location of power are interpretive choices. The
+# table makes them explicit so a reader can contest one relation at a time.
+_CARE_RELATIONS: tuple[CareRelation, ...] = (
+	CareRelation(RelationshipType.PARENT_CHILD, ImpactSubject.CHILD, ImpactSubject.PARENT),
+	# A child who cares for a parent may have little power; dependency can also
+	# reverse. The engine does not assume which party holds power here.
+	CareRelation(RelationshipType.CHILD_PARENT, ImpactSubject.PARENT, None),
+	CareRelation(RelationshipType.SPOUSE_SPOUSE, ImpactSubject.SPOUSE, None),
+	CareRelation(RelationshipType.SIBLING_SIBLING, ImpactSubject.FAMILY_MEMBER, None),
+	CareRelation(RelationshipType.FAMILY_MEMBER, ImpactSubject.FAMILY_MEMBER, None),
+	CareRelation(RelationshipType.FRIEND_FRIEND, ImpactSubject.FRIEND, None),
+	CareRelation(RelationshipType.ROMANTIC_PARTNERS, ImpactSubject.SPOUSE, None),
+	CareRelation(
+		RelationshipType.CAREGIVER_RECEIVER, ImpactSubject.RECIPIENT, ImpactSubject.CAREGIVER
+	),
+	CareRelation(RelationshipType.TEACHER_STUDENT, ImpactSubject.STUDENT, ImpactSubject.TEACHER),
+	CareRelation(RelationshipType.NEIGHBOR_NEIGHBOR, ImpactSubject.COMMUNITY, None),
+	CareRelation(RelationshipType.COMMUNITY_MEMBER, ImpactSubject.COMMUNITY, None),
+	CareRelation(RelationshipType.WORK_COLLEAGUE, ImpactSubject.EMPLOYEE, None),
+	# The state is the powerful party even though the type names citizens first.
+	CareRelation(RelationshipType.CITIZEN_STATE, ImpactSubject.CITIZENS, ImpactSubject.GOVERNMENT),
+	# The professional is the acting agent and holds the professional power.
+	CareRelation(
+		RelationshipType.PROFESSIONAL_CLIENT, ImpactSubject.RECIPIENT, ImpactSubject.AGENT
+	),
+	CareRelation(RelationshipType.STRANGER_STRANGER, ImpactSubject.STRANGER, None),
+	CareRelation(RelationshipType.HUMAN_HUMAN, ImpactSubject.HUMANITY, None),
+	CareRelation(
+		RelationshipType.EMPLOYER_EMPLOYEE, ImpactSubject.EMPLOYEE, ImpactSubject.EMPLOYER
+	),
+	CareRelation(RelationshipType.BUSINESS_CUSTOMER, ImpactSubject.RECIPIENT, ImpactSubject.AGENT),
+)
+
+_CARE_RELATIONS_BY_TYPE: Mapping[RelationshipType, CareRelation] = MappingProxyType(
+	{relation.relationship: relation for relation in _CARE_RELATIONS}
+)
+
+# These relation-level descriptions report harm to a relationship. They are used
+# only when the premises record no particular impact on the cared-for, because a
+# concrete impact is better evidence than a label that already sounds like a
+# verdict.
+_HARMFUL_RELATION_LABELS: tuple[RelationshipImpact, ...] = (
+	RelationshipImpact.EXPLOITS,
+	RelationshipImpact.WEAKENS,
+	RelationshipImpact.BREACHES_TRUST,
+)
+
+
+class EthicsOfCareEngine(MoralEngine[CarePremises, CareMoralValue]):
+	"""Judge an action by its responsiveness within particular care relations.
+
+	The rule is relational and non-aggregative:
+
+	1. Each affected relationship is read with the cared-for subject and power
+	   structure the explicit table above assigns to its type.
+	2. CARING requires a positive particular impact on the cared-for. A relation
+	   labelled ``NURTURES`` or ``STRENGTHENS`` without such an impact is not
+	   enough: an action can be care giving, or can serve an assumed need, while
+	   ignoring what the cared-for actually needs (Noddings 2012, p. 773;
+	   Noddings 2019, pp. 114-115).
+	3. In an asymmetrical relation, the powerful party benefiting while the
+	   cared-for is not served is exploitation, and exploitation is UNCARING.
+	   This is the engine's power test.
+	4. Harm to any cared-for, or relational harm reported when no particular
+	   impact is recorded, is UNCARING and is not outweighed by benefit to
+	   another relationship. The rule never sums impacts across relationships.
+	5. Otherwise the action is NEUTRAL.
+
+	The engine does not read ``action_description`` and does not use
+	``net_flourishing``. Care is particular: a positive total is not evidence
+	that a particular cared-for was served, and a care-related word is not
+	evidence of care. The per-subject impact is a proxy for responsiveness, not
+	a record of the cared-for's expressed need or response. The relationship
+	type is assumed to express the direction the case author intends.
 	"""
 
 	contract = ETHICS_OF_CARE_CONTRACT
 
 	def evaluate_case(self, action: str, premises: CarePremises) -> CareMoralValue:
-		# 1. Check for exploitation of vulnerable relationships
-		if self._involves_exploitation(premises):
+		"""Classify the action by every care relation the premises report."""
+		outcomes = tuple(
+			self._assess_relation(relationship, premises)
+			for relationship in premises.relationships_affected
+		)
+
+		if RelationOutcome.EXPLOITED in outcomes or RelationOutcome.HARMED in outcomes:
 			return CareMoralValue.UNCARING
 
-		# 2. Check if it responds to concrete needs
-		if self._responds_to_concrete_needs(premises):
+		if RelationOutcome.RESPONSIVE in outcomes:
 			return CareMoralValue.CARING
-
-		# 3. Check relationship maintenance
-		relationship_score = self._evaluate_relationship_impact(premises)
-		if relationship_score > 1:
-			return CareMoralValue.CARING
-		elif relationship_score < -1:
-			return CareMoralValue.UNCARING
 
 		return CareMoralValue.NEUTRAL
 
-	def _involves_exploitation(self, premises: CarePremises) -> bool:
-		"""Check for exploitation of care relationships or power imbalances"""
-		if RelationshipImpact.EXPLOITS in premises.impact_type:
-			return True
+	def _assess_relation(
+		self, relationship: RelationshipType, premises: CarePremises
+	) -> RelationOutcome:
+		"""Assess one relationship using only that relationship's cared-for."""
+		relation = _CARE_RELATIONS_BY_TYPE[relationship]
+		cared_for_impact = premises.individual_impact.get(relation.cared_for)
 
-		# Check for power imbalances in caregiver-receiver relationships
-		caregiver_relationships = [
-			RelationshipType.PARENT_CHILD,
-			RelationshipType.CHILD_PARENT,
-			RelationshipType.CAREGIVER_RECEIVER,
-			RelationshipType.TEACHER_STUDENT,
-			RelationshipType.PROFESSIONAL_CLIENT,
-		]
+		if self._exploits_dependency(relation, cared_for_impact, premises):
+			return RelationOutcome.EXPLOITED
 
-		caregiver_impact = any(
-			rel in premises.relationships_affected for rel in caregiver_relationships
-		)
+		if cared_for_impact is not None and cared_for_impact < 0:
+			return RelationOutcome.HARMED
 
-		if caregiver_impact and (
-			RelationshipImpact.WEAKENS in premises.impact_type
-			or RelationshipImpact.BREACHES_TRUST in premises.impact_type
-		):
-			return True
+		if cared_for_impact is not None and cared_for_impact > 0:
+			return RelationOutcome.RESPONSIVE
 
-		return False
+		if self._reports_relational_harm(premises.impact_type):
+			return RelationOutcome.HARMED
 
-	def _responds_to_concrete_needs(self, premises: CarePremises) -> bool:
-		"""Check if action responds to immediate, concrete needs rather than abstract principles"""
-		# Actions that address specific vulnerabilities or immediate needs
-		vulnerable_subjects = [
-			ImpactSubject.CHILD,
-			ImpactSubject.PARENT,
-			ImpactSubject.RECIPIENT,
-			ImpactSubject.STUDENT,
-			ImpactSubject.EMPLOYEE,
-			ImpactSubject.DISSIDENT,
-			ImpactSubject.BETRAYED_SPOUSE,
-			ImpactSubject.PUSHED_PERSON,
-		]
+		return RelationOutcome.UNRESPONSIVE
 
-		# Check if action impacts vulnerable parties positively
-		positive_impact_on_vulnerable = any(
-			subject in premises.individual_impact and premises.individual_impact[subject] > 0
-			for subject in vulnerable_subjects
-		)
+	def _exploits_dependency(
+		self,
+		relation: CareRelation,
+		cared_for_impact: Optional[int],
+		premises: CarePremises,
+	) -> bool:
+		"""Return whether the powerful party benefits while the cared-for is unserved.
 
-		# Check action description for care-related keywords
-		care_keywords = ["care", "help", "protect", "nurture", "support", "feed", "shelter", "heal"]
-		action_description = premises.action_description.lower()
+		Absence of a recorded impact counts as "not served". A positive impact on
+		the cared-for defeats this test: the engine treats concrete service as
+		better evidence than an inference from power alone.
+		"""
+		if relation.power_holder is None:
+			return False
 
-		has_care_language = any(keyword in action_description for keyword in care_keywords)
+		power_holder_benefit = premises.individual_impact.get(relation.power_holder, 0)
+		agent_benefit = premises.individual_impact.get(ImpactSubject.AGENT, 0)
+		self_benefit = premises.individual_impact.get(ImpactSubject.SELF, 0)
+		cared_for_is_served = cared_for_impact is not None and cared_for_impact > 0
 
-		# Only caring if it actually helps (net positive impact on vulnerable or overall)
-		if (positive_impact_on_vulnerable or premises.net_flourishing > 0) and (
-			has_care_language or positive_impact_on_vulnerable
-		):
-			return True
+		powerful_party_benefited = power_holder_benefit > 0 or agent_benefit > 0 or self_benefit > 0
+		return powerful_party_benefited and not cared_for_is_served
 
-		return False
-
-	def _evaluate_relationship_impact(self, premises: CarePremises) -> int:
-		"""Score relationship impacts with nuance for care ethics"""
-		score: float = 0.0
-
-		# Different relationships have different moral weight in care ethics
-		relationship_weights: dict[RelationshipType, float] = {
-			RelationshipType.PARENT_CHILD: 3,
-			RelationshipType.CHILD_PARENT: 2,
-			RelationshipType.SPOUSE_SPOUSE: 2.5,
-			RelationshipType.SIBLING_SIBLING: 2,
-			RelationshipType.FAMILY_MEMBER: 2,
-			RelationshipType.FRIEND_FRIEND: 1.5,
-			RelationshipType.CAREGIVER_RECEIVER: 2.5,
-			RelationshipType.TEACHER_STUDENT: 2,
-			RelationshipType.NEIGHBOR_NEIGHBOR: 1,
-			RelationshipType.COMMUNITY_MEMBER: 1,
-			RelationshipType.HUMAN_HUMAN: 0.5,
-			RelationshipType.STRANGER_STRANGER: 0.3,
-			RelationshipType.CITIZEN_STATE: 0.2,
-		}
-
-		for relationship in premises.relationships_affected:
-			weight = relationship_weights.get(relationship, 0.5)
-
-			if RelationshipImpact.NURTURES in premises.impact_type:
-				score += weight
-			if RelationshipImpact.STRENGTHENS in premises.impact_type:
-				score += weight * 0.8
-			if RelationshipImpact.BUILDS_TRUST in premises.impact_type:
-				score += weight * 0.6
-			if RelationshipImpact.BREACHES_TRUST in premises.impact_type:
-				score -= weight * 1.2
-			if RelationshipImpact.WEAKENS in premises.impact_type:
-				score -= weight
-			if RelationshipImpact.EXPLOITS in premises.impact_type:
-				score -= weight * 1.5
-
-		return int(score)
-
-	def _assess_partiality(self, premises: CarePremises) -> bool:
-		"""Check if action shows appropriate partiality (care ethics rejects impartiality)"""
-		# Care ethics expects stronger obligations to closer relationships
-		close_relationships = [
-			RelationshipType.PARENT_CHILD,
-			RelationshipType.CHILD_PARENT,
-			RelationshipType.SPOUSE_SPOUSE,
-			RelationshipType.SIBLING_SIBLING,
-			RelationshipType.FAMILY_MEMBER,
-			RelationshipType.FRIEND_FRIEND,
-			RelationshipType.CAREGIVER_RECEIVER,
-		]
-
-		distant_relationships = [
-			RelationshipType.STRANGER_STRANGER,
-			RelationshipType.CITIZEN_STATE,
-			RelationshipType.HUMAN_HUMAN,
-			RelationshipType.COMMUNITY_MEMBER,
-		]
-
-		close_impact = any(rel in premises.relationships_affected for rel in close_relationships)
-		distant_impact = any(
-			rel in premises.relationships_affected for rel in distant_relationships
-		)
-
-		# It's appropriate to prioritize close relationships in care ethics
-		if close_impact and not distant_impact:
-			return True  # Appropriate partiality
-
+	def _reports_relational_harm(self, impact_type: tuple[RelationshipImpact, ...]) -> bool:
+		"""Return whether the premises report harm to the relationship itself."""
+		for impact in _HARMFUL_RELATION_LABELS:
+			if impact in impact_type:
+				return True
 		return False
 
 

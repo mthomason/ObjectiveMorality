@@ -164,30 +164,26 @@ def _care_context(relationships: list[RelationshipType]) -> MoralContext:
 	)
 
 
-def test_relationship_order_changes_the_ethics_of_care_verdict() -> None:
-	"""Pin a known numerical limitation of the care engine.
+def test_relationship_order_does_not_change_the_ethics_of_care_verdict() -> None:
+	"""The corrected care rule is order-invariant.
 
-	Both contexts hold the same six relationships (five ``CITIZEN_STATE`` and one
-	``COMMUNITY_MEMBER``) with the same impact. Because the engine adds the
-	floating-point weights in list order and then truncates the total, one order
-	yields 2 and the other yields 1. That is an artifact of the implementation,
-	not an intended philosophical property; the algorithm is unchanged. The
-	comparison must treat the reorder as a real premise change, and the endpoints
-	must see different verdicts.
+	The same six relationships and the same impacts in a different order must
+	produce the same verdict. The comparison still reports the reorder as a
+	real premise change, but it must not report a verdict change.
 	"""
 	five_citizens = [RelationshipType.CITIZEN_STATE] * 5
 	last = _care_context(five_citizens + [RelationshipType.COMMUNITY_MEMBER])
 	first = _care_context([RelationshipType.COMMUNITY_MEMBER] + five_citizens)
 
 	engine = EthicsOfCareEngine()
-	assert engine.evaluate("last", last).name == "CARING"
+	assert engine.evaluate("last", last).name == "NEUTRAL"
 	assert engine.evaluate("first", first).name == "NEUTRAL"
 
 	document = build_comparison_document("last", last, "first", first)
 	care = next(entry for entry in document["verdicts"] if entry["engine"] == "Ethics of Care")
-	assert care["left"]["value"] == "Caring"
+	assert care["left"]["value"] == "Neutral"
 	assert care["right"]["value"] == "Neutral"
-	assert care["core_changed"] is True
+	assert care["core_changed"] is False
 	assert document["premise_diff"] == [
 		{
 			"path": "trust_impact.relationships_affected",

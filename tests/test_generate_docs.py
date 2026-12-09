@@ -66,6 +66,8 @@ def test_enum_inventory_lists_every_member() -> None:
 def test_value_table_lists_every_philosophical_value() -> None:
 	table = render_value_table()
 	for value_type in PhilosophicalMoralValue.__subclasses__():
+		if not value_type.__module__.startswith("morals."):
+			continue
 		for member in value_type:
 			assert str(member) in table
 			assert member.to_core().name in table

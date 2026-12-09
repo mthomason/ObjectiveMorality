@@ -65,24 +65,16 @@ def test_audit_record_round_trip(tmp_path: Path) -> None:
 	assert AuditRecord.from_json(str(path)) == record
 
 
-def test_saved_audit_replays_as_a_historical_record() -> None:
-	"""The 0.6-era fixture is a historical record, not an exact 0.8 match.
-
-	The verdicts are re-evaluated under the recorded profile. The package
-	version and engine source revision have moved on, and a corrected rule may
-	also change a verdict. The report must say which happened; it must never
-	claim that an old record is an exact current reproduction.
-	"""
+def test_saved_audit_replays_exactly() -> None:
+	"""The generated example is recorded and replayed under the same source."""
 	report = replay_audit_file(str(AUDIT))
-	assert report.profile_match
+	assert report.verdicts_match
 	assert report.decision_match
-	assert not report.strict_match
-	assert report.metadata_drift or report.semantic_mismatch
-	assert report.differences
-	assert any(
-		"revision" in difference or "version" in difference
-		for difference in report.differences
-	)
+	assert report.package_version_matches
+	assert report.engine_revision_matches
+	assert report.policy_version_matches
+	assert report.all_match
+	assert report.differences == []
 
 
 def _mutate_package_version(data: dict[str, Any]) -> None:

@@ -25,18 +25,18 @@ the action. The rule then applies the declared reading.
 """
 
 from dataclasses import dataclass
-from enum import Enum, auto
+from enum import auto
 
-from morals import (
+from ..base import MoralEnumBase
+from ..contracts import (
 	BooleanType,
 	EngineContract,
 	EnumType,
-	MoralEngine,
-	MoralValue,
-	PhilosophicalMoralValue,
 	PremiseBinding,
 	PremiseDefinition,
 )
+from ..engine import MoralEngine
+from ..values import MoralValue, PhilosophicalMoralValue
 
 
 class ConfucianMoralValue(PhilosophicalMoralValue):
@@ -83,7 +83,7 @@ class ConfucianMoralValue(PhilosophicalMoralValue):
 		return "Aims at rightness but is neither humane nor ritually formed"
 
 
-class FilialConduct(Enum):
+class FilialConduct(MoralEnumBase):
 	"""How an action treats the agent's obligations to parents and elders."""
 
 	HONORED = auto()
@@ -91,7 +91,7 @@ class FilialConduct(Enum):
 	NOT_AT_ISSUE = auto()
 
 
-class CareOrder(Enum):
+class CareOrder(MoralEnumBase):
 	"""How an action orders care among kin and non-kin when claims compete."""
 
 	KIN_FIRST = auto()

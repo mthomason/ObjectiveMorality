@@ -1,6 +1,6 @@
 ```text
 Engine version: 0.7.0
-Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba
+Engine revision: c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712
 
 net_utility[effective_utility]:verdict
   flourishing -6, SHORT : -2[-2]:IMPERMISSIBLE  -1[-1]:IMPERMISSIBLE  0[0]:IMPERMISSIBLE  1[1]:PERMISSIBLE  2[2]:PERMISSIBLE

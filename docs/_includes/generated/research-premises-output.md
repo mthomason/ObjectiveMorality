@@ -1,6 +1,6 @@
 ```text
 Engine version: 0.7.0
-Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba
+Engine revision: c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712
 
 Declared premise dependencies (from engine contracts):
   Kantian          ['universalized_result.self_collapse', 'universalized_result.contradiction_in_will']

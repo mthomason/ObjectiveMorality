@@ -63,7 +63,7 @@ MN 8's exposition of self-effacement repeatedly says, "Others will kill living c
 but here we will not kill living creatures"; it extends the pattern to stealing, lying,
 backbiting, harsh speech, covetousness, and ill will (MN 8:12.2–12.12). It concludes that
 "all unskillful qualities lead downwards, while all skillful qualities lead upwards"
-(MN 8:442). **Established.**
+(MN 8:15.1). **Established.**
 
 The Dhammapada opens with the mind's priority: if one speaks or acts with an evil thought,
 pain follows; if with a pure thought, happiness follows (Dhp 1–2). Hatred is not appeased
@@ -186,9 +186,9 @@ is `UNSKILLFUL`.
   The SEP's Channa example shows why actual harm does not automatically make a good
   intention bad: Channa gave the Buddha contaminated food with a generous intention and
   gained goodness because he did not know (SEP §3).
-- **The brahmavihāra premise records a dominant attitude.** The engine treats any non-`NONE`
-  value as a skillful factor and does not rank the four. The specific value changes the
-  explanation, not the verdict.
+- **The brahmavihāra premise records a dominant attitude.** A non-`NONE` value turns a
+  self-serving aim from `UNSKILLFUL` to `MIXED`; otherwise it is a skillful factor that
+  changes the explanation rather than the verdict. The engine does not rank the four.
 - **The core mapping is a comparison convenience.** `MIXED` maps to `NEUTRAL` because the
   shared scale has no mixed value; that mapping is not a claim that mixed actions are
   indifferent.
@@ -283,7 +283,7 @@ is `UNSKILLFUL`.
 | Pāli canonical tradition | MN 61 Ambalaṭṭhikarāhulovāda | Pali root (bilara-data) + Bhikkhu Sujato (CC0) | MN 61:3.4, 7.9–7.11, 9.2–9.4, 10.1–10.6, 17.6–17.7 | Full bilingual text; forward check, deliberate lying, repeated checking. |
 | Pāli canonical tradition | MN 19 Dvedhāvitakka | Pali root + Sujato (CC0) | MN 19:2.3–2.6, 3.3–3.4, 8.3–8.4 | Full bilingual text; three unskillful and three skillful kinds of thought. |
 | Pāli canonical tradition | MN 41 Sāleyyaka | Pali root + Sujato (CC0) | MN 41:8.2–10.4, 12.2, 14.2–14.4 | Ten courses of action; intention in theft and lying; positive counterparts. |
-| Pāli canonical tradition | MN 8 Sallekha | Pali root + Sujato (CC0) | MN 8:12.2–12.12, 442 | Self-effacement list; unskillful qualities lead downwards. |
+| Pāli canonical tradition | MN 8 Sallekha | Pali root + Sujato (CC0) | MN 8:12.2–12.12, 15.1 | Self-effacement list; unskillful qualities lead downwards. |
 | Pāli canonical tradition | DN 31 Siṅgāla | Pali root + Sujato (CC0) | DN 31:3.6, 5.2, 14.5–14.8 | Four corrupt deeds; four grounds of bad conduct; harmfulness. |
 | Pāli canonical tradition | AN 3.65 Kesamutti | Pali root + Sujato (CC0) | AN 3.65:4.3, 7.1, 11.1, 15.1, 17–24 | Kālāma criteria; greed, hate, delusion; skillful/unskillful confirmation. |
 | Pāli canonical tradition | AN 6.63 Nibbedhika | Sujato (CC0), SuttaCentral API | AN 6.63:33.3–33.5 | "It is intention that I call deeds." |
@@ -291,8 +291,8 @@ is `UNSKILLFUL`.
 | Pāli canonical tradition | SN 45.8 Maggaṅga | Sujato (CC0), SuttaCentral API | SN 45.8:5.2–7.2 | Right speech, right action, right livelihood. |
 | Pāli canonical tradition | Dhammapada | Pali root (bilara-data); Müller, SBE 10 (1881) | Dhp 1–2, 5, 129–130, 183 | Pali for 1–2 and 5; Müller's English for all listed verses. |
 | Charles Goodman and Aaron Schultz | "Ethics in Indian Buddhism" | SEP, rev. 1 February 2024 | §§1–3 | Five precepts, ten courses, brahmavihāras, Rāhula passage, consequentialist and virtue readings, intention, Mahāyāna/Vajrayāna distinctions. |
-| Khangembam Romesh | "Moral Elements in the Ethical Code of Buddhism" | *Filozofia Publiczna i Edukacja Demokratyczna* 3(2), 2014, pp. 18–35, DOI 10.14746/fped.2014.3.2.14 | pp. 18–35 | Five precepts, *ahiṃsā*, karma and intention; secondary. |
-| Gregg D. Caruso | "Buddhism, Free Will, and Punishment: Taking Buddhist Ethics Seriously" | *Zygon* 55(2), 2020, pp. 474–496, DOI 10.1111/zygo.12599 | pp. 486–488 | The Buddhist punishment problem; intentional harm and *ahiṃsā*; secondary. |
+| Khangembam Romesh | "Moral Elements in the Ethical Code of Buddhism" | *Filozofia Publiczna i Edukacja Demokratyczna* 3(2), 2014, pp. 18–35, DOI 10.14746/fped.2014.3.2.14 | Relevant passages on the five precepts, *ahiṃsā*, and karma | Secondary; not read cover to cover. |
+| Gregg D. Caruso | "Buddhism, Free Will, and Punishment: Taking Buddhist Ethics Seriously" | *Zygon* 55(2), 2020, pp. 474–496, DOI 10.1111/zygo.12599 | Relevant passages on the Buddhist punishment problem | Secondary; not read cover to cover. |
 
 **Not inspected for this page:** the complete Pāli canon, the Abhidhamma, the Visuddhimagga,
 the monastic *pātimokkha*, Keown's *The Nature of Buddhist Ethics* (read only through the

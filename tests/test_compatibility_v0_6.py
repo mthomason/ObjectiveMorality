@@ -73,6 +73,7 @@ def _without_version(document: dict[str, Any]) -> dict[str, Any]:
 	normalized = dict(document)
 	engine = dict(normalized["engine"])
 	engine.pop("version", None)
+	engine.pop("revision", None)
 	normalized["engine"] = engine
 	return normalized
 

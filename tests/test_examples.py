@@ -87,7 +87,7 @@ EXPECTED = {
 		"Kantian core counts: 2 good, 1 bad",
 	),
 	"research_rossian.py": (
-		"Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
+		"Engine revision: c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712",
 		"MEDIUM/stranger: upheld-add 0, violated-add 0",
 		"SHORT/friend: upheld-add 0, violated-add 0",
 		"LONG/family + harm/trust modifiers: upheld-add 0, violated-add 0",
@@ -102,8 +102,9 @@ EXPECTED = {
 		"net_utility -1 -> PERMISSIBLE",
 	),
 	"research_engines.py": (
-		"PARENT_CHILD     + NURTURES       -> CARING",
-		"FRIEND_FRIEND    + NURTURES       -> NEUTRAL",
+		"child served           -> CARING",
+		"child harmed           -> UNCARING",
+		"no particular service  -> NEUTRAL",
 		"SLAVE_BAD: 8",
 		"SLAVE_GOOD: 6",
 	),
