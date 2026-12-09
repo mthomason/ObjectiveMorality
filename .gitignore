@@ -25,3 +25,7 @@ docs/superpowers/
 # Local editor and browser artifacts
 .obsidian/
 .playwright-mcp/
+
+# Local Claude instructions
+CLAUDE.local.md
+
