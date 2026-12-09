@@ -7,13 +7,16 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Mapping
-from typing import Optional, Tuple
+from collections.abc import Iterator, Mapping
+from dataclasses import replace
+from fractions import Fraction
+from typing import Optional, Tuple, cast
 
 import pytest
 
 from morals.computation import (
 	MAX_CORRELATED_SUPPORT,
+	MAX_CUSTOM_PRIOR_SUPPORT,
 	AcquisitionOutcome,
 	AcquisitionStatus,
 	BudgetExhausted,
@@ -363,7 +366,7 @@ def test_zero_probability_contrary_verdict_is_still_admissible() -> None:
 	assert result.outcome is not None
 	assert result.outcome.verdict_counts == {"A": 1, "B": 1}
 	assert result.unconditional_expected_cost == 1.0
-	assert result.conditional_expected_cost == 1.0
+	assert result.conditional_expected_cost == 0.0
 
 
 def test_zero_prior_mass_on_constraint_has_no_fictitious_expectation() -> None:
@@ -379,6 +382,9 @@ def test_zero_prior_mass_on_constraint_has_no_fictitious_expectation() -> None:
 	assert result.conditional_expected_cost is None
 	assert result.unconditional_expected_cost is None
 	assert result.prior_total_mass == 0.0
+	assert result.failure_probability is None
+	assert result.success_probability is None
+	assert result.probability_one_under_model is None
 
 
 def test_nonuniform_prior_and_zero_cost_leaf() -> None:
@@ -427,6 +433,7 @@ def test_information_gain_reports_entropy_reduction() -> None:
 	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
 	domain = _booleans(("a", "b", "c"))
 	gain = information_gain(classifier, domain, UniformPrior(), Constraint({}), "a")
+	assert gain is not None
 	assert gain > 0.0
 	assert math.isfinite(gain)
 
@@ -513,6 +520,8 @@ def test_completion_state_and_evaluation_budgets_are_exact() -> None:
 	assert partial.exhausted is True
 	assert partial.exhausted_reason == "evaluations"
 	assert partial.states > 0
+	assert partial.states_attempted == partial.budget_usage.states
+	assert partial.states_attempted >= partial.states
 	partial_minimax = minimax_acquisition(
 		classifier, domain, budget=ResourceBudget(max_evaluations=2)
 	)
@@ -520,6 +529,8 @@ def test_completion_state_and_evaluation_budgets_are_exact() -> None:
 	assert partial_minimax.exhausted is True
 	assert partial_minimax.exhausted_reason == "evaluations"
 	assert partial_minimax.states > 0
+	assert partial_minimax.states_attempted == partial_minimax.budget_usage.states
+	assert partial_minimax.states_attempted >= partial_minimax.states
 
 
 def test_prior_cumulative_usage_and_ownership() -> None:
@@ -746,6 +757,186 @@ def test_independent_direct_table_oracle_matches_minimax_and_expected() -> None:
 	assert priced_circuit.conditional_expected_cost == pytest.approx(expected_conditional or 0.0)
 
 
+def _oracle_expected_weighted(
+	classifier: Classifier,
+	domain: DeclaredDomain,
+	constraint: Constraint,
+	weight_by_assignment: dict[tuple[tuple[str, object], ...], Fraction],
+	costs: dict[str, Fraction],
+) -> tuple[Optional[Fraction], Optional[Fraction], tuple[str, ...], tuple[str, ...]]:
+	leaves = classifier.leaves
+	rows: list[tuple[dict[str, object], Verdict, Fraction]] = []
+	for values in itertools.product(
+		*(constraint.allowed.get(leaf, domain.values[leaf]) for leaf in leaves)
+	):
+		assignment = dict(zip(leaves, values))
+		key = tuple((leaf, assignment[leaf]) for leaf in leaves)
+		rows.append((assignment, classifier.evaluate(assignment), weight_by_assignment[key]))
+	memo: dict[
+		str, tuple[Optional[Fraction], Optional[Fraction], tuple[str, ...], tuple[str, ...]]
+	] = {}
+
+	def solve(
+		cube: Constraint,
+	) -> tuple[Optional[Fraction], Optional[Fraction], tuple[str, ...], tuple[str, ...]]:
+		key = repr(sorted(cube.allowed.items()))
+		if key in memo:
+			return memo[key]
+		matched = [
+			(assignment, result, weight)
+			for assignment, result, weight in rows
+			if all(assignment[leaf] in values for leaf, values in cube.allowed.items())
+		]
+		all_successes = [(weight, result.value) for _, result, weight in matched if result.ok]
+		positive_successes = [
+			(weight, result.value) for _, result, weight in matched if result.ok and weight > 0
+		]
+		success_mass = sum((weight for weight, _ in positive_successes), Fraction(0))
+		failures = [result for _, result, _ in matched if not result.ok]
+		result_tuple: tuple[
+			Optional[Fraction], Optional[Fraction], tuple[str, ...], tuple[str, ...]
+		]
+		if not all_successes:
+			result_tuple = (None, None, (), ())
+		else:
+			all_verdicts = {value for _, value in all_successes}
+			conditional: Optional[Fraction]
+			if success_mass <= 0:
+				conditional = None
+			elif len({value for _, value in positive_successes}) == 1:
+				conditional = Fraction(0)
+			else:
+				conditional = None
+			unconditional: Optional[Fraction]
+			if failures:
+				unconditional = None
+			elif len(all_verdicts) == 1:
+				unconditional = Fraction(0)
+			else:
+				unconditional = None
+			conditional_questions: list[str] = []
+			unconditional_questions: list[str] = []
+			if (conditional is None and not failures) or (unconditional is None and not failures):
+				pass
+			for leaf in leaves:
+				values = cube.allowed.get(leaf, domain.values[leaf])
+				if len(values) <= 1:
+					continue
+				children = []
+				for value in values:
+					child = Constraint({**cube.allowed, leaf: (value,)})
+					children.append((child, solve(child)))
+				cost = costs[leaf]
+				if success_mass > 0:
+					candidate = cost
+					valid = True
+					for child, (_, child_conditional, _, _) in children:
+						child_positive = [
+							weight
+							for assignment, result, weight in rows
+							if result.ok
+							and weight > 0
+							and all(
+								assignment[child_leaf] in child_values
+								for child_leaf, child_values in child.allowed.items()
+							)
+						]
+						child_mass = sum(child_positive, Fraction(0))
+						if child_mass <= 0:
+							continue
+						if child_conditional is None:
+							valid = False
+							break
+						candidate += (child_mass / success_mass) * child_conditional
+					if valid:
+						if conditional is None or candidate < conditional:
+							conditional = candidate
+							conditional_questions = [leaf]
+						elif conditional == candidate:
+							conditional_questions.append(leaf)
+				if not failures:
+					candidate = cost
+					valid = True
+					total_mass = sum((weight for _, _, weight in matched), Fraction(0))
+					for child, (child_unconditional, _, _, _) in children:
+						if child_unconditional is None:
+							valid = False
+							break
+						if total_mass > 0:
+							child_total = sum(
+								weight
+								for assignment, _, weight in rows
+								if all(
+									assignment[child_leaf] in child_values
+									for child_leaf, child_values in child.allowed.items()
+								)
+							)
+							candidate += (child_total / total_mass) * child_unconditional
+					if valid:
+						if unconditional is None or candidate < unconditional:
+							unconditional = candidate
+							unconditional_questions = [leaf]
+						elif unconditional == candidate:
+							unconditional_questions.append(leaf)
+			result_tuple = (
+				unconditional,
+				conditional,
+				tuple(unconditional_questions),
+				tuple(conditional_questions),
+			)
+		memo[key] = result_tuple
+		return result_tuple
+
+	return solve(constraint)
+
+
+def test_independent_weighted_oracle_with_zero_and_extreme_mass() -> None:
+	leaves = ("a", "b")
+	classifier = function_classifier(
+		"xor", leaves, lambda values: "1" if values["a"] != values["b"] else "0"
+	)
+	domain = _booleans(leaves)
+	weights: dict[tuple[tuple[str, object], ...], Fraction] = {}
+	for values in itertools.product((False, True), repeat=2):
+		assignment = dict(zip(leaves, values))
+		key = tuple((leaf, assignment[leaf]) for leaf in leaves)
+		if values == (False, False):
+			weights[key] = Fraction(0)
+		elif values == (True, True):
+			weights[key] = Fraction(1, 10**400)
+		else:
+			weights[key] = Fraction(1)
+
+	class SparsePrior:
+		def weight(self, assignment: Mapping[str, object]) -> Fraction:
+			key = tuple((leaf, assignment[leaf]) for leaf in leaves)
+			return weights[key]
+
+	prior = SparsePrior()
+	costs = {"a": Fraction(1), "b": Fraction(2)}
+	oracle_unconditional, oracle_conditional, oracle_uq, oracle_cq = _oracle_expected_weighted(
+		classifier,
+		domain,
+		Constraint({}),
+		weights,
+		costs,
+	)
+	production = expected_cost_acquisition(
+		classifier,
+		domain,
+		prior,
+		PerLeafCostModel({"a": 1.0, "b": 2.0}),
+	)
+	assert production.unconditional_expected_cost_exact == oracle_unconditional
+	assert production.conditional_expected_cost_exact == oracle_conditional
+	assert production.first_questions == (
+		oracle_uq if oracle_unconditional is not None else oracle_cq
+	)
+	assert production.prior_domain_support_size == 3
+	assert production.failure_probability_exact == 0
+	assert production.prior_domain_mass_exact > 0
+
+
 def test_state_count_is_deterministic_and_mappings_are_read_only() -> None:
 	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
 	domain = _booleans(("a", "b", "c"))
@@ -757,3 +948,233 @@ def test_state_count_is_deterministic_and_mappings_are_read_only() -> None:
 	assert first.outcome.verdict_counts is not None
 	with pytest.raises(TypeError):
 		first.outcome.verdict_counts["x"] = 1  # type: ignore[index]
+
+
+def test_cost_scale_invariance_near_ties_and_extreme_finite_costs() -> None:
+	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
+	domain = _booleans(("a", "b", "c"))
+	base = expected_cost_acquisition(classifier, domain, UniformPrior(), UnitCostModel())
+	scaled = expected_cost_acquisition(
+		classifier,
+		domain,
+		UniformPrior(),
+		PerLeafCostModel({"a": 1e-13, "b": 1e-13, "c": 1e-13}),
+	)
+	assert scaled.first_questions == base.first_questions
+	assert base.conditional_expected_cost_exact is not None
+	assert scaled.conditional_expected_cost_exact is not None
+	assert scaled.conditional_expected_cost_exact == base.conditional_expected_cost_exact * (
+		Fraction.from_float(1e-13)
+	)
+	reordered = function_classifier("circuit_reordered", ("c", "a", "b"), _circuit)
+	reordered_result = expected_cost_acquisition(
+		reordered,
+		domain,
+		UniformPrior(),
+		PerLeafCostModel({"a": 1e-13, "b": 1e-13, "c": 1e-13}),
+	)
+	assert reordered_result.first_questions == ("a",)
+	assert reordered_result.conditional_expected_cost_exact == (
+		scaled.conditional_expected_cost_exact
+	)
+
+	def conjunction(values: Mapping[str, object]) -> str:
+		return "1" if values["a"] and values["b"] else "0"
+
+	pair = function_classifier("and", ("a", "b"), conjunction)
+	pair_domain = _booleans(("a", "b"))
+	equal = expected_cost_acquisition(pair, pair_domain, UniformPrior(), UnitCostModel())
+	assert equal.first_questions == ("a", "b")
+	near_tie = expected_cost_acquisition(
+		pair,
+		pair_domain,
+		UniformPrior(),
+		PerLeafCostModel({"a": 1.0, "b": 1.0 + 1e-13}),
+	)
+	assert near_tie.first_questions == ("a",)
+
+	extreme = expected_cost_acquisition(
+		classifier,
+		domain,
+		UniformPrior(),
+		PerLeafCostModel({"a": 1.2e308, "b": 1.2e308, "c": 1.2e308}),
+	)
+	assert extreme.conditional_expected_cost_exact is not None
+	assert extreme.conditional_expected_cost_exact > 0
+	assert extreme.conditional_expected_cost is None
+
+
+def test_positive_support_survives_floating_underflow() -> None:
+	def partial(values: Mapping[str, object]) -> str:
+		if not values["a"] and not values["b"]:
+			raise OverflowError("underflowed branch")
+		return "V" if values["a"] else "W"
+
+	classifier = function_classifier("underflow", ("a", "b"), partial)
+	domain = _booleans(("a", "b"))
+	prior = FactorizedPrior.from_values(
+		{"a": {False: 1e-200, True: 1.0}, "b": {False: 1e-200, True: 1.0}}
+	)
+	result = expected_cost_acquisition(classifier, domain, prior, UnitCostModel())
+	assert result.prior_domain_support_size == 4
+	assert result.prior_domain_mass_exact > 0
+	assert result.failure_probability_exact is not None
+	assert result.failure_probability_exact > 0
+	assert result.failure_probability is None
+	assert result.probability_one_under_model is False
+	assert result.unconditional_over_admissible is False
+
+
+def test_prior_rescaling_preserves_policy_and_support() -> None:
+	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
+	domain = _booleans(("a", "b", "c"))
+	base = FactorizedPrior.from_values(
+		{
+			"a": {False: 1.0, True: 2.0},
+			"b": {False: 1.0, True: 1.0},
+			"c": {False: 1.0, True: 1.0},
+		}
+	)
+	scaled = FactorizedPrior.from_values(
+		{
+			"a": {False: 1e-100, True: 2e-100},
+			"b": {False: 1e-100, True: 1e-100},
+			"c": {False: 1e-100, True: 1e-100},
+		}
+	)
+	base_result = expected_cost_acquisition(classifier, domain, base, UnitCostModel())
+	scaled_result = expected_cost_acquisition(classifier, domain, scaled, UnitCostModel())
+	assert scaled_result.first_questions == base_result.first_questions
+	assert scaled_result.conditional_expected_cost_exact == (
+		base_result.conditional_expected_cost_exact
+	)
+	assert scaled_result.unconditional_expected_cost_exact == (
+		base_result.unconditional_expected_cost_exact
+	)
+	assert scaled_result.prior_domain_support_size == base_result.prior_domain_support_size
+
+
+def test_custom_prior_and_cost_models_are_snapshotted() -> None:
+	class ChangingPrior:
+		def __init__(self) -> None:
+			self.calls = 0
+
+		def weight(self, assignment: Mapping[str, object]) -> float:
+			self.calls += 1
+			return 1.0 if self.calls <= 8 else 100.0
+
+	class ChangingCost:
+		def __init__(self) -> None:
+			self.calls = 0
+
+		def cost(self, leaf: str) -> float:
+			self.calls += 1
+			return 1.0 if self.calls <= 3 else 100.0
+
+	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
+	domain = _booleans(("a", "b", "c"))
+	prior = ChangingPrior()
+	costs = ChangingCost()
+	result = expected_cost_acquisition(classifier, domain, prior, costs)
+	assert result.conditional_expected_cost == pytest.approx(1.75)
+	assert prior.calls == 8
+	assert costs.calls == 3
+	assert result.model_queries == 8
+	assert result.cost_queries == 3
+
+
+def test_custom_prior_cap_and_correlated_incremental_cap() -> None:
+	class CountingPrior:
+		def __init__(self) -> None:
+			self.calls = 0
+
+		def weight(self, assignment: Mapping[str, object]) -> float:
+			self.calls += 1
+			return 1.0
+
+	leaves = tuple(f"x{index}" for index in range(13))
+	domain = DeclaredDomain({leaf: (False, True) for leaf in leaves})
+	classifier = function_classifier("constant", leaves, lambda values: "V")
+	prior = CountingPrior()
+	with pytest.raises(InvalidAcquisitionInput):
+		expected_cost_acquisition(classifier, domain, prior, UnitCostModel())
+	assert prior.calls == 0
+	assert MAX_CUSTOM_PRIOR_SUPPORT == 4096
+
+	consumed = 0
+
+	def entries() -> Iterator[Tuple[Mapping[str, object], float]]:
+		nonlocal consumed
+		for values in itertools.product((False, True), repeat=13):
+			consumed += 1
+			yield dict(zip(leaves, values)), 1.0
+
+	with pytest.raises(InvalidAcquisitionInput):
+		CorrelatedPrior.from_assignments(entries(), leaves)
+	assert consumed <= MAX_CORRELATED_SUPPORT + 1
+
+
+def test_information_gain_zero_undefined_and_fixed_leaf() -> None:
+	def fails(values: Mapping[str, object]) -> str:
+		raise OverflowError("always")
+
+	failing = function_classifier("failing", ("a",), fails)
+	domain = _domain(a=(0, 1))
+	assert information_gain(failing, domain, UniformPrior(), Constraint({}), "a") is None
+
+	constant = function_classifier("constant", ("a",), lambda values: "V")
+	fixed_domain = _domain(a=(True,))
+	ledger = BudgetLedger()
+	gain = information_gain(
+		constant, fixed_domain, UniformPrior(), Constraint({}), "a", ledger=ledger
+	)
+	assert gain == 0.0
+	assert ledger.used(BudgetPool.STATES) == 1
+	assert ledger.used(BudgetPool.EVALUATIONS) == 1
+
+
+def test_interrupted_results_report_attempted_and_undefined_quantities() -> None:
+	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
+	domain = _booleans(("a", "b", "c"))
+	result = expected_cost_acquisition(
+		classifier,
+		domain,
+		UniformPrior(),
+		UnitCostModel(),
+		budget=ResourceBudget(max_evaluations=2),
+	)
+	assert result.status is AcquisitionStatus.UNKNOWN
+	assert result.states < result.states_attempted
+	assert result.states_attempted == result.budget_usage.states
+	assert result.failure_probability is None
+	assert result.success_probability is None
+	assert result.probability_one_under_model is None
+	assert result.unconditional_over_admissible is None
+	assert result.prior_total_mass_exact is None
+	assert result.prior_domain_mass_exact == 8
+
+
+def test_result_records_freeze_sequences_and_reject_contradictions() -> None:
+	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
+	domain = _booleans(("a", "b", "c"))
+	result = minimax_acquisition(classifier, domain)
+	replaced = replace(result, first_questions=cast(Tuple[str, ...], list(result.first_questions)))
+	assert isinstance(replaced.first_questions, tuple)
+	with pytest.raises(ValueError):
+		replace(result, status=AcquisitionStatus.ALL_FAILURE, depth=3)
+	with pytest.raises(ValueError):
+		replace(result, depth=None)
+	with pytest.raises(ValueError):
+		replace(result, complete=True, exhausted=True, exhausted_reason="states")
+	expected = expected_cost_acquisition(classifier, domain, UniformPrior(), UnitCostModel())
+	expected_replaced = replace(
+		expected,
+		first_questions=cast(Tuple[str, ...], list(expected.first_questions)),
+	)
+	assert isinstance(expected_replaced.first_questions, tuple)
+	with pytest.raises(ValueError):
+		replace(expected, conditional_expected_cost=math.inf)
+	with pytest.raises(ValueError):
+		replace(expected, first_question_information_gain=math.inf)
+	with pytest.raises(ValueError):
+		replace(expected, status=AcquisitionStatus.UNDETERMINED)

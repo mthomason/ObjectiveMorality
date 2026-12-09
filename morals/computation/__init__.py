@@ -16,6 +16,7 @@ Reading order: ``types.py``, ``budget.py``, ``values.py``, ``validation.py``,
 
 from .acquisition import (
 	MAX_CORRELATED_SUPPORT,
+	MAX_CUSTOM_PRIOR_SUPPORT,
 	AcquisitionOutcome,
 	AcquisitionResult,
 	CorrelatedPrior,
@@ -159,6 +160,7 @@ __all__ = [
 	"scan",
 	# Acquisition
 	"MAX_CORRELATED_SUPPORT",
+	"MAX_CUSTOM_PRIOR_SUPPORT",
 	"AcquisitionOutcome",
 	"AcquisitionResult",
 	"CorrelatedPrior",

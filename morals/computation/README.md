@@ -228,11 +228,13 @@ implicit uniform prior, unit cost, or hidden moral probability. `UniformPrior` a
 values, finite nonnegative weights, positive total mass, and conditional denominators.
 `FactorizedPrior` is a product of per-leaf weights and must record every classifier
 leaf and every admissible value explicitly; a missing factor is rejected rather than
-silently defaulted. `CorrelatedPrior` records a full explicit
-support table and is capped at `MAX_CORRELATED_SUPPORT = 4096` completions; an over-cap or
-sparse correlated model is rejected, never silently factorized. Per-leaf costs must be finite,
-nonnegative, and present for every classifier leaf; zero costs are allowed. The recurrence
-always fixes a leaf, so termination does not depend on positive costs.
+silently defaulted. `CorrelatedPrior` records a full explicit support table and is capped at
+`MAX_CORRELATED_SUPPORT = 4096` completions; an over-cap or sparse correlated model is rejected,
+never silently factorized. `CorrelatedPrior.from_assignments` enforces the cap incrementally,
+and a custom prior whose full-domain validation would exceed `MAX_CUSTOM_PRIOR_SUPPORT`
+is refused before enumeration. Per-leaf costs must be finite, nonnegative, and present for every
+classifier leaf; zero costs are allowed. The recurrence always fixes a leaf, so termination
+does not depend on positive costs.
 
 Expected cost is conditional on successful outcomes and normalized by successful prior mass.
 The result reports failure probability separately. It also distinguishes:
@@ -250,6 +252,29 @@ heuristic, not an optimum. The accepted truth-table-25 fixture has optimal expec
 and greedy 2.75 under the uniform prior and unit costs. Exact mode reports every tied optimal
 first question in classifier order.
 
+### Numerical contract
+
+Exact expected-cost optimization uses `fractions.Fraction`. Every finite `int`, `float`, or
+`Fraction` model value is converted to its exact binary rational value; products, sums, and
+comparisons are exact. Positive rescaling of all costs (and positive rescaling of all prior
+weights) therefore cannot change the exact optimal first-question set, and genuinely unequal
+near-ties remain unequal. `ExpectedCostResult` exposes the exact expected costs, masses, and
+probabilities in `*_exact` fields. The ordinary float fields are rounded views; they are `None`
+when the exact value is non-representable or when positive support would round to zero. The
+greedy heuristic’s entropy calculation uses floating-point logarithms and is explicitly not an
+optimality claim; `information_gain` likewise reports a floating-point entropy estimate over
+exact support and masses, not an exact-real entropy proof. `information_gain` returns `None` when there is no positive successful mass
+and `0.0` for a defined zero gain, including an already-fixed leaf. It deliberately requires
+only a prior: it reports raw entropy reduction, not cost-sensitive acquisition. Expected-cost
+records distinguish exact rational quantities from rounded float views and expose undefined
+model quantities as `None` rather than as measured zeros.
+
+Prior and cost values are retrieved once into operation-local exact snapshots before state
+evaluation. Custom priors are bounded by `MAX_CUSTOM_PRIOR_SUPPORT`; concrete factorized and
+correlated priors are validated structurally. This prevents custom-model changes during state
+evaluation from diverging from the validated values. `model_queries` counts full-assignment
+snapshot lookups; `cost_queries` counts the one-time per-leaf cost retrievals.
+
 ### Acquisition state and resource bound
 
 A state is a `Constraint` fixing a subset of leaves. For a leaf whose initial admissible set has
@@ -261,14 +286,17 @@ Boolean leaves this is `3^3 = 27`; the circuit fixture reaches all 27.
 A fully fixed state evaluates one assignment. A wider state's outcome is assembled from its
 children, so each full assignment is evaluated once rather than once per containing state. One
 hard `completions` guard covers the analysis product; `evaluations` charges actual classifier
-calls; `states` charges each unique constraint before its outcome is built. Evaluation
-exhaustion returns `UNKNOWN` with no claimed depth or cost; completion/state hard failures
-propagate. `model_queries` and `cost_queries` report caller-model lookups.
-Caller-supplied priors and cost models are assumed deterministic for one operation; the
-acquisition layer does not snapshot an arbitrary custom prior. `prior_total_mass`/`prior_support_size` describe the examined constraint;
-`prior_domain_mass`/`prior_domain_support_size` describe the validated full model. The caches are
-operation-local and keyed by the canonical `Constraint`; no prior or evidence cache is shared
-between operations. The limits count operations, not wall-clock or memory bytes.
+calls; `states` charges each unique constraint before its outcome is built. `states` in the
+result counts completed cached states, while `states_attempted` (and `budget_usage.states`)
+includes a charged state whose outcome was interrupted. Evaluation exhaustion returns
+`UNKNOWN` with no claimed depth/cost and with undefined probabilities/booleans set to `None`;
+completion/state hard failures propagate. `prior_total_mass`/`prior_support_size` describe the
+examined constraint; `prior_domain_mass`/`prior_domain_support_size` describe the validated full
+model. The caches are operation-local and keyed by the canonical `Constraint`; no prior or
+evidence cache is shared between operations. The limits count operations, not wall-clock or
+memory bytes. Transition processing is proportional to the number of unresolved leaves per
+state; outcome storage is `O(states · (verdicts + failures + assignment width))`, and exact
+probability arithmetic uses arbitrary-precision rationals rather than fixed-width floats.
 
 ## Value contract
 
