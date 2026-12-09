@@ -20,6 +20,7 @@ from types import MappingProxyType
 from typing import Dict, FrozenSet, Mapping, Optional, Tuple
 
 from ..computation import (
+	BudgetExhausted,
 	BudgetLedger,
 	BudgetPool,
 	BudgetUsage,
@@ -532,6 +533,8 @@ def resolve_background_domain(
 			ledger=actual_ledger,
 		)
 		supplied = Constraint.build(constraint_values, ledger=actual_ledger)
+	except BudgetExhausted:
+		raise
 	except Exception as error:
 		raise InvalidDomainDeclaration(str(error)) from error
 	if not _determination_projection_matches(analysis, case, domain, supplied):

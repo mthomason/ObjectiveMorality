@@ -28,10 +28,12 @@ from .acquisition import (
 	Prior,
 	UniformPrior,
 	UnitCostModel,
+	acquisition_state_bound,
 	assignment_key,
 	expected_cost_acquisition,
 	information_gain,
 	minimax_acquisition,
+	validate_prior_and_cost,
 )
 from .budget import (
 	HARD_POOLS,
@@ -230,10 +232,12 @@ __all__ = [
 	"Prior",
 	"UniformPrior",
 	"UnitCostModel",
+	"acquisition_state_bound",
 	"assignment_key",
 	"expected_cost_acquisition",
 	"information_gain",
 	"minimax_acquisition",
+	"validate_prior_and_cost",
 	# Relevance
 	"Relevance",
 	"RelevanceReport",

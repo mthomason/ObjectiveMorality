@@ -1399,6 +1399,53 @@ def _constraint_or_empty(constraint: Optional[Constraint]) -> Constraint:
 	return constraint
 
 
+def acquisition_state_bound(
+	classifier: Classifier,
+	domain: DeclaredDomain,
+	constraint: Optional[Constraint] = None,
+) -> int:
+	"""Return the acquisition state-space upper bound, without doing any work.
+
+	The bound is the same conservative count the acquisition engines use:
+	``product(width + 1)`` over every leaf whose currently admissible width is
+	larger than one. A leaf contributes one state when it is fixed. The helper is
+	read-only: it neither validates through a ledger nor charges, refuses, or
+	terminates one. Callers compare the result with the ledger's remaining
+	``states`` budget before deciding whether to attempt acquisition.
+
+	This is an upper bound, not the number of states an actual search visits and
+	not a proof that acquisition is impossible. A malformed classifier, domain,
+	or constraint is rejected with ``TypeError`` or ``ValueError``.
+	"""
+	if not isinstance(classifier, Classifier):
+		raise TypeError("classifier must implement the Classifier protocol")
+	if not isinstance(domain, DeclaredDomain):
+		raise TypeError("domain must be a DeclaredDomain")
+	actual_constraint = _constraint_or_empty(constraint)
+	classifier_leaves = tuple(classifier.leaves)
+	if not classifier_leaves:
+		raise ValueError("classifier must declare at least one leaf")
+	if len(set(classifier_leaves)) != len(classifier_leaves):
+		raise ValueError("classifier leaves must be unique")
+	for leaf in classifier_leaves:
+		if not isinstance(leaf, str) or not leaf:
+			raise ValueError("classifier leaves must be non-empty strings")
+		if leaf not in domain.values:
+			raise ValueError(f"{leaf}: the domain does not declare this leaf")
+	for leaf in actual_constraint.leaves:
+		if leaf not in classifier_leaves:
+			raise ValueError(f"{leaf}: the constraint names a leaf outside the classifier")
+	bound = 1
+	for leaf in classifier_leaves:
+		allowed = actual_constraint.allowed.get(leaf, domain.values[leaf])
+		width = len(allowed)
+		if width == 0:
+			raise ValueError(f"{leaf}: the constraint admits no value")
+		if width > 1:
+			bound *= width + 1
+	return bound
+
+
 def minimax_acquisition(
 	classifier: Classifier,
 	domain: DeclaredDomain,
@@ -1581,6 +1628,32 @@ def _completion_count(domain: DeclaredDomain, classifier: Classifier) -> int:
 	for leaf in classifier.leaves:
 		total *= len(domain.values[leaf])
 	return total
+
+
+def validate_prior_and_cost(
+	prior: Prior,
+	cost_model: CostModel,
+	classifier: Classifier,
+	domain: DeclaredDomain,
+	*,
+	ledger: Optional[BudgetLedger] = None,
+	budget: Optional[ResourceBudget] = None,
+) -> None:
+	"""Validate an explicit prior and cost model without acquisition search.
+
+	This performs the same input validation ``expected_cost_acquisition`` does
+	before its recurrence, including charging validation work to the supplied
+	cumulative ledger. It builds no acquisition states and evaluates no
+	completion. A caller can therefore report an affordability preflight after
+	validation without hiding a malformed prior or cost model.
+	"""
+	if not isinstance(prior, Prior):
+		raise TypeError("prior must implement the Prior protocol")
+	if not isinstance(cost_model, CostModel):
+		raise TypeError("cost_model must implement the CostModel protocol")
+	operation_ledger, _ = _ledger_for(ledger, budget)
+	_snapshot_prior(prior, classifier, domain, operation_ledger)
+	_snapshot_costs(cost_model, classifier)
 
 
 def expected_cost_acquisition(
@@ -1822,8 +1895,10 @@ __all__ = [
 	"Prior",
 	"UniformPrior",
 	"UnitCostModel",
+	"acquisition_state_bound",
 	"assignment_key",
 	"expected_cost_acquisition",
 	"information_gain",
 	"minimax_acquisition",
+	"validate_prior_and_cost",
 ]
