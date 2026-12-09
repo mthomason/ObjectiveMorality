@@ -24,6 +24,13 @@ tags that are not releases.
   versioned documentation root to 0.7.0 with a new `/0.7/` archive. It does not change the package,
   philosophical rules, mathematical algorithms, public interfaces, or version number.
 
+### Fixed
+
+- The documentation deployment names its Pages artifact for the workflow run and attempt, and waits
+  for the current attempt's artifact to become visible before deploying. This prevents transient
+  "No artifacts named github-pages" failures and duplicate-artifact failures when a failed job is
+  rerun. Historical workflow runs and artifacts remain the audit record.
+
 ## 0.7.0 — 2026-12-09
 
 **Published 2026-12-09.** The GitHub Release, TestPyPI, and PyPI serve the same verified artifacts;

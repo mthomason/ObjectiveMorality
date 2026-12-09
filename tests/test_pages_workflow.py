@@ -48,10 +48,11 @@ def test_the_deploy_job_is_inert_until_the_cutover_variable_is_set() -> None:
 	assert job["if"] == ("vars.PAGES_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'")
 
 
-def test_the_deploy_job_has_only_the_pages_permissions() -> None:
+def test_the_deploy_job_has_pages_write_and_artifact_read_permissions() -> None:
 	job = _workflow()["jobs"]["deploy"]
 	assert job["permissions"] == {
 		"contents": "read",
+		"actions": "read",
 		"pages": "write",
 		"id-token": "write",
 	}
@@ -73,3 +74,47 @@ def test_the_build_step_runs_the_versioned_checks() -> None:
 	uses = [str(step.get("uses", "")) for step in job["steps"]]
 	assert any(reference.startswith("actions/upload-pages-artifact@") for reference in uses)
 	assert any(reference.startswith("actions/deploy-pages@") for reference in uses)
+
+
+def _steps() -> list[dict[str, Any]]:
+	return cast(list[dict[str, Any]], _workflow()["jobs"]["deploy"]["steps"])
+
+
+def _step(name: str) -> dict[str, Any]:
+	return next(step for step in _steps() if step.get("name") == name)
+
+
+def test_pages_artifact_name_is_run_and_attempt_scoped() -> None:
+	artifact_name = "github-pages-${{ github.run_id }}-${{ github.run_attempt }}"
+	upload = _step("Upload the assembled site")
+	deploy = _step("Deploy to GitHub Pages")
+	assert upload["with"]["name"] == artifact_name
+	assert deploy["with"]["artifact_name"] == artifact_name
+
+
+def test_the_artifact_wait_is_bounded_and_precedes_deploy() -> None:
+	names = [str(step.get("name", "")) for step in _steps()]
+	assert names.index("Wait for the Pages artifact") < names.index("Deploy to GitHub Pages")
+	wait = _step("Wait for the Pages artifact")
+	assert wait["env"]["GH_TOKEN"] == "${{ github.token }}"
+	assert wait["env"]["ARTIFACT_NAME"] == (
+		"github-pages-${{ github.run_id }}-${{ github.run_attempt }}"
+	)
+	script = str(wait["run"])
+	assert wait["shell"] == "bash"
+	assert "deadline=$((SECONDS + 120))" in script
+	assert "actions/runs/${RUN_ID}/artifacts?name=${ARTIFACT_NAME}" in script
+	assert ".total_count" in script
+	assert '"${consecutive_visible}" -ge 2' in script
+	assert "sleep 3" in script
+	assert 'if [ "${SECONDS}" -ge "${deadline}" ]' in script
+	assert "exit 1" in script
+	assert "continue-on-error" not in wait
+
+
+def test_pages_actions_use_the_supported_major_versions() -> None:
+	text = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert "actions/upload-pages-artifact@" in text
+	assert "# v5.0.0" in text
+	assert "actions/deploy-pages@" in text
+	assert "# v5.0.1" in text

@@ -10,6 +10,11 @@ name: Deploy documentation
 #
 # Refs are built from Git tags and main. The deployment is serialized: a
 # running deployment is never cancelled by a newer push.
+#
+# The Pages artifact is named for the workflow run and attempt. deploy-pages
+# reads the artifact list once, so a bounded wait handles the brief window
+# after upload during which the artifact is not yet listed. The per-attempt
+# name also keeps a rerun from leaving two same-named artifacts in one run.
 
 on:
   push:
@@ -38,6 +43,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -72,11 +78,55 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
+      # Rerunning this job re-runs the upload. A run-and-attempt-specific name
+      # prevents a later attempt from making deploy-pages see two candidates.
       - name: Upload the assembled site
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: build/pages
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # deploy-pages lists the run's artifacts once. The artifact service can
+      # lag briefly after upload returns, so wait for two consecutive listings
+      # of the current attempt's artifact before deploying. The wait is
+      # bounded: a timeout or duplicate is a clear failure, not an endless
+      # retry, and the failed job can be rerun under a new attempt name.
+      - name: Wait for the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 120))
+          consecutive_visible=0
+          while true; do
+            artifact_count=$(gh api \
+              "repos/${REPOSITORY}/actions/runs/${RUN_ID}/artifacts?name=${ARTIFACT_NAME}" \
+              --jq '.total_count')
+            if [ "${artifact_count}" -eq 1 ]; then
+              consecutive_visible=$((consecutive_visible + 1))
+              if [ "${consecutive_visible}" -ge 2 ]; then
+                echo "Artifact ${ARTIFACT_NAME} is visible and stable."
+                exit 0
+              fi
+            elif [ "${artifact_count}" -gt 1 ]; then
+              echo "Expected one artifact named ${ARTIFACT_NAME}, found ${artifact_count}." >&2
+              exit 1
+            else
+              consecutive_visible=0
+            fi
+            if [ "${SECONDS}" -ge "${deadline}" ]; then
+              echo "Timed out after 120 seconds waiting for artifact ${ARTIFACT_NAME}." >&2
+              exit 1
+            fi
+            sleep 3
+          done
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
