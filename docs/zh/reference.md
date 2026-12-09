@@ -462,7 +462,7 @@ print(manager.context_exists("library_shift"))
 评估、搜索、证明或计费。
 
 文档顶层包含 `action`、`case`、`selection`、`domain`、`engine`、`analysis`、`engines`、
-`profile`、`budget`、`not_examined_engine_ids` 和 `notes`。每个引擎记录包含 `id`、`name`、
+`profile`、`strict_determination`、`budget`、`not_examined_engine_ids` 和 `notes`。每个引擎记录包含 `id`、`name`、
 `contract_version`、`implementation_id`、`canonical`、`revision_covered`、`status`、`reason`、
 `leaf`、`remedy`、`domain`、`constraint`、`determination`、`claim_strength`、
 `claim_strength_scope`、`possible_verdicts`、`failures`、`scan`、`relevance`、
@@ -488,6 +488,9 @@ print(manager.context_exists("library_shift"))
   完整时出现的 `possible_verdicts`。
 - `profile` 只出现在尝试了画像确定的多引擎选择中。它使用规范的 `successful_witnesses`；
   `derived` 字段标记为派生，报告不是共识或聚合判断。
+- `strict_determination` 记录 CLI 门禁使用的权威逐引擎结果：`satisfied`、
+  `undetermined_engine_ids`、范围为 `per_engine_unconditional_determination` 的 `scope`，以及
+  说明它不是画像确定、共识或聚合判断的 `note`。
 - `budget` 记录确切的 caps、累计 usage、终止标志、软/硬类型与来源池。预算计数是操作数，不是
   时间或内存保证。
 

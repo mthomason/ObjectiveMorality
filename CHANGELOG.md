@@ -50,6 +50,17 @@ release engagement completes.
 - Runnable analysis and CLI examples, an analyze guide in English/Chinese/Spanish, an
   English-only analysis-semantics page, the 0.7 acceptance checklist, and updated
   reference/roadmap/research/developer docs.
+- Human-readable analysis reports now open with an evidence-derived conclusion that states
+  established verdicts, determination status, remaining uncertainty, the next known question, and
+  the strict-determination result before the detailed mathematical evidence. Markdown adds a
+  summary table.
+- The sufficiency JSON document records `strict_determination` from the authoritative per-engine
+  API result.
+- Permissive sets are documented as a Python API capability with a runnable example; the CLI does
+  not add a permissive option. Factorized-prior compatibility with the effective assessment domain
+  is documented.
+- CLI analyze help and foil errors list the available verdict values, and engine-selection errors
+  include display names.
 
 ### Changed
 
@@ -72,6 +83,10 @@ release engagement completes.
   upward.
 - The versioned header uses its stacked layout between 901 and 1199 pixels instead of squeezing the
   brand and overflowing in longer translations.
+- Human-readable analysis reports no longer repeat the final cumulative ledger under every engine;
+  the top-level budget section and the machine-readable per-engine budget snapshots remain.
+- The finite status line, acquisition block, and documentation now distinguish finite-domain
+  construction and acquisition-search completion from a moral-verdict determination.
 
 ## 0.6.0 — 2026-12-08
 

@@ -685,7 +685,9 @@ explicit message.
 ```
 
 This example is complete for the Kantian contract. A different selected engine needs that
-engine's own leaves.
+engine's own leaves. A prior's support must also lie inside the effective assessment domain: if an
+exact assessment fixes a leaf to `true`, a factor that assigns weight to `false` is rejected as
+outside the declared domain. With an empty assessment, both Boolean values are admissible.
 
 A cost document has `format: "objective-morality-costs"`, `version: "1"`, and `kind: "unit"` or
 `"per_leaf"`. Per-leaf costs use the same exact-number form.
@@ -777,6 +779,7 @@ retained records; it does not evaluate, search, prove, or charge a budget.
   "analysis": {"revision": "...", "revision_scope": "analysis_sources_and_symbolic_manifest", "revision_authentication": false, "symbolic_manifest_version": "0.7-m6-1"},
   "engines": [],
   "profile": null,
+  "strict_determination": {"satisfied": false, "undetermined_engine_ids": ["kantian"], "scope": "per_engine_unconditional_determination", "note": "..."},
   "budget": {"caps": {}, "usage": {}, "terminated": false, "termination_kind": null, "termination_reason": null},
   "not_examined_engine_ids": [],
   "notes": []
@@ -812,6 +815,9 @@ Each engine record contains `id`, `name`, `contract_version`, `implementation_id
 - `profile` is present only for a multi-engine selection whose profile determination was attempted.
   It uses canonical `successful_witnesses`; `derived` fields are labelled as derived, and the
   report is not a consensus or aggregate verdict.
+- `strict_determination` records the authoritative per-engine result used by the CLI gate:
+  `satisfied`, `undetermined_engine_ids`, a `scope` of `per_engine_unconditional_determination`,
+  and a note that it is not profile determination, a consensus, or an aggregate verdict.
 - `budget` records the exact caps, cumulative usage, termination flag, soft/hard kind, and
   originating pool. Budget counts are operations, not time or memory guarantees.
 

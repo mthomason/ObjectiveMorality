@@ -185,6 +185,13 @@ EXPECTED = {
 		"Distinct vectors: 2",
 		"A profile is not a consensus, average, ranking, or aggregate verdict.",
 	),
+	"analysis_permissive.py": (
+		"Leaf: universalized_result.self_collapse",
+		"Complete: True",
+		"Unconditional verdicts: ['IMPERMISSIBLE']",
+		"Maximal unconditional verdicts: ['IMPERMISSIBLE']",
+		"permissive sets are Python-API-only",
+	),
 	"cli_analyze.py": (
 		"Text exit code: 0",
 		"Text header: Moral sufficiency analysis: partial_kantian",

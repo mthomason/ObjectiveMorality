@@ -30,19 +30,23 @@ morals analyze partial.json --engine rawlsian --require-determined -f json
 
 `INPUT` es un caso completo o un documento de evaluación, un archivo JSON, o `-` para la entrada estándar. `--case NAME` selecciona un caso público incluido. `--engine` se puede repetir o separar con comas y usa por defecto los ocho canónicos.
 
-La salida predeterminada es texto determinista. `-f json` escribe el documento de suficiencia versionado completo; `-f markdown` escribe la misma evidencia como tablas y secciones Markdown. `-o FILE` escribe en un archivo y protege la entrada y los casos empaquetados contra sobrescritura.
+La salida predeterminada es texto determinista. `-f json` escribe el documento de suficiencia versionado completo; `-f markdown` escribe una tabla resumen de conclusiones y la misma evidencia en secciones Markdown. `-o FILE` escribe en un archivo y protege la entrada y los casos empaquetados contra sobrescritura.
 
 ## Leer el informe
 
-Los informes de texto y Markdown usan las mismas secciones:
+Los informes de texto y Markdown comienzan con la misma conclusión derivada de la evidencia y
+luego usan estas secciones:
 
+- **Conclusión** — veredictos establecidos, estado de determinación, incertidumbre restante, la
+  siguiente pregunta conocida y el resultado de determinación estricta, antes de la evidencia
+  detallada.
 - **Determinación finita** — el dominio finito declarado, el estado de la exploración, las completaciones, los fallos de evaluación, los veredictos atestiguados, la cota superior y la fuerza de la afirmación. Una afirmación finita es exacta solo sobre el dominio mostrado.
 - **Veredicto y glosa de la regla implementada** — el veredicto del motor, su mapeo central `GOOD`/`BAD`/`NEUTRAL` y el texto fijo existente de `moral_quality()`. La glosa describe la regla implementada, no una prueba filosófica.
 - **Relevancia** — hojas fijas y sin resolver, `RELEVANT`, `IRRELEVANT_PROVEN` o `UNKNOWN`, y el par de testigos o el alcance del fallo. La relevancia es paralela a los ejes.
 - **Razones** — restricciones establecidas y completaciones compatibles en familias separadas. Una completación compatible es hipotética; no es algo que establezca la evaluación.
 - **Contraste** — alcanzabilidad del contraste, cubos que excluyen el contraste, razones vacías y la advertencia sobre valores múltiples. El razonamiento por contraste requiere un caso completo de valores puntuales.
-- **Conjuntos permisivos** — solo el dominio finito declarado; la maximalidad se afirma únicamente cuando el examen está completo.
-- **Adquisición** — profundidad y preguntas minimax sin modelo. El costo esperado y la ganancia de información aparecen solo bajo el prior y el modelo de costos nombrados. La probabilidad uno bajo el modelo se mantiene distinta de la determinación incondicional sobre completaciones admisibles.
+- **Conjuntos permisivos** — solo el dominio finito declarado; la maximalidad se afirma únicamente cuando el examen está completo. En 0.7.0 se solicitan desde la API de Python; la CLI no tiene una opción de conjuntos permisivos.
+- **Adquisición** — profundidad y preguntas minimax sin modelo, presentadas como resultado de búsqueda y no como determinación moral. El costo esperado y la ganancia de información aparecen solo bajo el prior y el modelo de costos nombrados. La probabilidad uno bajo el modelo se mantiene distinta de la determinación incondicional sobre completaciones admisibles.
 - **Prueba simbólica** — fragmento, dominio efectivo, estado, fuerza de la afirmación, completitud y un objetivo o contraejemplo verificado por repetición. `UNSUPPORTED`, `INCOMPLETE` y `UNKNOWN` no son veredictos.
 - **Determinación del perfil seleccionado** — el dominio finito común, el vector o los vectores exitosos, la fuente de evidencia, los testigos conjuntamente exitosos, los componentes de fallo y la completitud. No es un consenso ni un veredicto agregado.
 - **Presupuesto** — recuentos acumulativos de operaciones, cualquier reserva de terminación y si la parada fue suave o dura. Los recuentos de operaciones no son garantías de tiempo ni de memoria.
@@ -88,6 +92,20 @@ python3 analysis_reasons.py
 ```
 
 {% include generated/analysis-reasons-output.md %}
+
+## Conjuntos permisivos desde Python
+
+El cálculo de conjuntos permisivos es una capacidad de la API de Python en 0.7.0; la CLI no expone una opción `--permissive`. El resultado registra qué valores de una hoja pueden eliminarse manteniendo el veredicto objetivo sobre el dominio finito declarado. La maximalidad solo se afirma cuando el examen se completó.
+
+```python
+{% include generated/examples/analysis_permissive.py.txt %}
+```
+
+```sh
+python3 analysis_permissive.py
+```
+
+{% include generated/analysis-permissive-output.md %}
 
 ## Adquisición con un modelo explícito
 
@@ -165,7 +183,7 @@ Un agotamiento suave devuelve un informe parcial honesto y sale con 0. Un agotam
 
 `--require-determined` sale con 1 a menos que todos los motores seleccionados estén determinados incondicionalmente. Una exploración finita exhaustiva que produce un solo veredicto y ningún fallo lo satisface. También lo satisface una prueba simbólica completa que establece un objetivo sobre la evaluación aplicable y la declaración finita solicitada, sin una restricción más estrecha sobre la afirmación. Una exploración condicional, un fallo, un motor no admitido, un contraejemplo, una prueba incompleta, una prueba sobre una afirmación más estrecha, o una prueba completa que nombra un objetivo distinto del de la evidencia finita no lo satisfacen. Una evaluación exacta fuera del dominio finito declarado o una intersección vacía entre evaluación y declaración tampoco lo satisfacen, aunque la prueba simbólica esté completa. Un análisis finito no admitido solo porque el dominio aplicable es ilimitado puede certificarse con una prueba simbólica completa que califique.
 
-El documento se escribe igualmente cuando no se cumple la determinación estricta. Esta opción se refiere a la determinación incondicional por motor; no es lo mismo que el indicador existente de preparación del perfil seleccionado y no es una afirmación de consenso.
+El documento se escribe igualmente cuando no se cumple la determinación estricta. La conclusión de texto y Markdown indica si se cumple, y el documento JSON la registra en `strict_determination`. Esta opción se refiere a la determinación incondicional por motor; no es lo mismo que el indicador existente de preparación del perfil seleccionado y no es una afirmación de consenso.
 
 ## Códigos de salida y errores
 

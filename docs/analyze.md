@@ -39,17 +39,22 @@ standard input. `--case NAME` selects a bundled public case. `--engine` is
 repeatable or comma-separated and defaults to the canonical eight.
 
 The default output is deterministic text. `-f json` writes the full versioned
-sufficiency document; `-f markdown` writes the same evidence as Markdown tables
-and sections. `-o FILE` writes to a file and protects the input and packaged
+sufficiency document; `-f markdown` writes a conclusion summary table and the
+same evidence as Markdown sections. `-o FILE` writes to a file and protects the input and packaged
 cases from overwrite.
 
 ## Read the report
 
-The text and Markdown reports use the same sections:
+The text and Markdown reports begin with the same evidence-derived conclusion and then use these
+sections:
 
+- **Conclusion** — established verdicts, determination status, remaining uncertainty, the next
+  known question, and the strict-determination result, before the detailed evidence.
 - **Finite determination** — the declared finite domain, scan status,
   completions, evaluation failures, witnessed verdicts, upper bound, and claim
-  strength. A finite claim is exact only over the domain shown.
+  strength. `supported` means the finite domain was constructed; it is not a
+  claim that a moral verdict is supported. A finite claim is exact only over
+  the domain shown.
 - **Verdict and implemented-rule gloss** — the engine verdict, its
   `GOOD`/`BAD`/`NEUTRAL` core mapping, and the existing fixed
   `moral_quality()` text. The gloss describes the implemented rule, not a
@@ -63,8 +68,10 @@ The text and Markdown reports use the same sections:
 - **Foil** — foil reachability, foil-excluding cubes, vacuous reasons, and the
   multi-valued caveat. Foil reasoning requires a complete point case.
 - **Permissive sets** — finite declared domain only; maximality is claimed only
-  when the examination is complete.
-- **Acquisition** — model-free minimax depth and questions. Expected cost and
+  when the examination is complete. Requested through the Python API in 0.7.0;
+  the CLI has no permissive option.
+- **Acquisition** — model-free minimax depth and questions, reported as a
+  search outcome rather than a moral-verdict determination. Expected cost and
   information gain appear only under the named prior and cost model.
   Probability one under the model is kept distinct from unconditional
   determination over admissible completions.
@@ -86,19 +93,32 @@ Moral sufficiency analysis: partial_kantian
 Engine version: 0.7.0; revision: <sha256>
 Analysis revision: <sha256>
 Termination: none
+
+Conclusion
+  Kantian: unconditionally determined IMPERMISSIBLE (BAD) over the declared finite domain.
+    Finite evidence: exhaustive scan; 2 completions; no evaluation failures.
+    Relevance: every remaining leaf is proven irrelevant ... Additional information: none ...
+  Strict determination: met for every selected engine. This is per-engine determination ...
+
+Engine: Kantian (kantian)
+
   Finite determination
-    Status: supported
+    Status: supported (finite domain constructed; this is not a claim that a moral verdict is supported)
     Determination: unconditional
     Completions: 2
     Witnessed verdicts (lower bound): IMPERMISSIBLE
     Claim strength: exhaustive_declared_domain
+
   Verdict
     Determined verdict: IMPERMISSIBLE (BAD) — Fails the categorical imperative test
-    Implemented-rule gloss: Verdicts apply the implemented computational rules ...
-  Reasons
-    Reason set 1: establishment=established_constraint; target=IMPERMISSIBLE
-  Budget
-    Budget usage: candidates=4, completions=14, evaluations=14, ...
+
+  Acquisition and expected cost
+    Search outcome: determined (the acquisition search result, not a moral-verdict determination)
+
+Budget
+  Caps: max_completions=4000000, ...
+  Usage: candidates=4, completions=14, ...
+  Budget counts are operation counts, not time or memory guarantees.
 ```
 
 ## Run the command-line report
@@ -148,6 +168,23 @@ python3 analysis_reasons.py
 ```
 
 {% include generated/analysis-reasons-output.md %}
+
+## Permissive sets from Python
+
+Permissive-set computation is a Python API capability in 0.7.0; the CLI does not expose a
+`--permissive` option. The result records which values of one leaf can be removed while preserving
+the target verdict over the finite declared domain. Maximality is claimed only when the examination
+completed.
+
+```python
+{% include_relative assets/examples/analysis_permissive.py %}
+```
+
+```sh
+python3 analysis_permissive.py
+```
+
+{% include generated/analysis-permissive-output.md %}
 
 ## Acquisition with an explicit model
 
@@ -255,9 +292,11 @@ symbolic proof is complete. A finite analysis that is unsupported only because
 the applicable domain is unbounded may be certified by a qualifying symbolic
 proof.
 
-The document is still written when strict determination is unmet. This flag is
-about per-engine unconditional determination; it is not the same as the
-existing selected-profile readiness flag, and it is not a consensus claim.
+The document is still written when strict determination is unmet. The text and
+Markdown conclusion states whether strict determination is met, and the JSON
+document records it under `strict_determination`. This flag is about per-engine
+unconditional determination; it is not the same as the existing
+selected-profile readiness flag, and it is not a consensus claim.
 
 ## Exit codes and errors
 
