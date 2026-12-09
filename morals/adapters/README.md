@@ -282,7 +282,7 @@ until the manifest is re-audited.
 ## `analysis_revision.py`
 
 `analysis_revision()` is a SHA-256 digest over a fixed list of computation modules,
-`engine_adapter.py`, `declared_domains.py`, `explanations.py`,
+`engine_adapter.py`, `declared_domains.py`, `explanations.py`, `profile.py`,
 `symbolic_manifest.py`, and `analysis_revision.py` itself. It is separate from
 `engine_revision()`: the latter pins the philosophy rule source, the manifest pins
 the engine revision and fragment, and the analysis revision pins the proof
@@ -293,6 +293,42 @@ covered by a test that derives the expected set from `computation/*.py` plus the
 explicit adapter modules. The digest identifies contents under a trusted installation;
 it is not a signature or authentication. M6 does not change the versioned result
 documents; M8 owns their analysis metadata.
+
+## `profile.py` (M7)
+
+`build_profile_analysis(registrations, action, case, declarations=..., ledger=...)`
+builds one finite `EngineAnalysis` per selected engine, on one shared ledger, in the
+caller's selected order. `build_builtin_profile_analysis(engine_ids, ...)` resolves
+the same records for built-in IDs while preserving that order. Neither function
+selects a research preset automatically; declarations remain explicit.
+
+Shared premise keys are checked with `PremiseDefinition.is_compatible_with` before
+analysis; an incompatible shared key raises `PremiseContractConflict`. The common
+domain values are the per-leaf intersection of the selected finite domains, preserving
+the first analysis's value order. The common constraint is the intersection of the
+per-engine effective assessment restrictions, filtered to common values; an empty
+intersection is represented and later reported as `INCONSISTENT`. `ProfileLeafSource`
+and `ProfileLeafProvenance` record each contributing engine's status, domain strategy,
+constraint presence, and note.
+
+`ProfileAnalysisStatus` distinguishes `SUPPORTED`, `UNSUPPORTED` (an analysis has no
+finite domain), and `INCONSISTENT` (an analysis has no completion or the common
+effective domain is empty). A missing declaration is never replaced by a bounded
+sample. `ProfileAnalysis.run()` continues on the construction ledger by default and
+delegates to `morals.computation.profile_determination`.
+
+The resulting report is basic selected-profile determination over the common finite
+domain. It is not a global profile explanation, not all-reachable-vector enumeration,
+not optimal shared-premise acquisition, not a consensus score, and not an aggregate
+moral verdict. M7 does not change the ordinary profile runner, selection semantics,
+profile-result documents, contractual rules, readiness, or `engine_revision()`.
+
+**Symbolic boundary.** M7 profile composition requires an explicit common finite
+domain. An engine whose analysis needs an infinite leaf and has no declaration is
+reported as an unsupported component. The adapter does not substitute a bounded
+integer sample for that leaf, and a compatible M6 symbolic proof is a separate
+sufficiency path, not a finite joint-domain witness. General mixed symbolic/finite
+joint solving is deferred; unsupported combinations are reported honestly.
 
 ## `serialization.py`
 
