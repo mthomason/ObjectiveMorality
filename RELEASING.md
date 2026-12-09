@@ -598,6 +598,33 @@ For a later deployment, use **Actions → Deploy documentation → Run workflow*
 check the root, `/dev/`, `/0.7/`, `/0.6/`, and `/0.5/` in both themes, canonical and hreflang tags,
 the version selector in all three languages, and a representative deep link in each language.
 
+### Pages deployment reliability and recovery (updated 2026-12-09)
+
+The deploy job runs the build and upload in the same job, so rerunning the failed job re-runs the
+upload. The Pages artifact is named `github-pages-<run_id>-<run_attempt>`, and `deploy-pages`
+receives the matching `artifact_name`. Before deploying, the workflow waits up to 120 seconds
+(3-second polling, requiring two consecutive visible listings) for the current attempt's artifact.
+This is a bounded consistency check, not a blind delay or an unbounded retry.
+
+On 2026-12-09, automatic run `48392928718` failed twice. The first attempt saw zero artifacts
+immediately after upload; the failed-job rerun then created a second artifact with the same name,
+and deployment refused the ambiguous result. A fresh manual dispatch, run `48394121988`, succeeded.
+The attempt-scoped name prevents the duplicate; the bounded wait addresses the visibility race.
+
+Recovery:
+
+- **No artifacts named `github-pages-...`:** confirm the upload step succeeded and check GitHub
+  Actions/Pages status. If the bounded wait timed out, rerun the failed job (it re-uploads under a
+  new attempt name) or dispatch a fresh run from `main`. Do not delete artifacts or historical
+  runs.
+- **Multiple artifacts named `github-pages-...`:** this is a run created before this fix, or a
+  workflow that reused a name. Do not rerun that run; dispatch a fresh run from `main`. Current
+  runs use attempt-scoped names.
+- **Pages/API outage:** wait for GitHub status to recover, then dispatch a fresh run from `main`.
+  Do not move tags or rebuild distributions.
+- **Never delete failed workflow runs or artifacts to conceal a failure.** They remain the audit
+  record and the evidence needed to diagnose the next incident.
+
 ### Rollback
 
 Disabling the variable stops **new** deployments; it does not cancel or undo one already
@@ -619,8 +646,10 @@ tags to recover.
 `pages.yml` runs only on a push to `main` that touches docs, scripts, or the workflow, or on
 manual dispatch. It uses `concurrency: {group: pages, cancel-in-progress: false}` so
 deployments never overlap and an in-progress deployment is never cancelled. The deploy job
-has only `contents: read`, `pages: write`, and `id-token: write`, and uses the `github-pages`
-environment. It has no access to publication variables or package credentials.
+has `contents: read`, `actions: read`, `pages: write`, and `id-token: write`, and uses the
+`github-pages` environment. `actions: read` is only for the bounded artifact-visibility check; it
+does not grant write access to workflow runs or artifacts. The job has no access to publication
+variables or package credentials.
 
 ## Historical milestone tags
 

@@ -52,7 +52,7 @@ jobs:
           bundler-cache: true
           working-directory: docs
 
-      # Build the same four version trees the deploy workflow builds, including
+      # Build the same five version trees the deploy workflow builds, including
       # archived tags, and verify localization plus every internal link.
       - name: Build and check every version
         run: >-
