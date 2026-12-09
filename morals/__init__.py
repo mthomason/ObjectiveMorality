@@ -37,6 +37,11 @@ from .adapters.case_document import (
 	load_case_document,
 	parse_case_document,
 )
+from .adapters.case_conversion import (
+	case_document_from_bundled_case,
+	case_document_from_context,
+	write_case_document,
+)
 from .adapters.comparison import (
 	COMPARISON_SCHEMA_VERSION,
 	COMPARISON_SELECTION_SCHEMA_VERSION,
@@ -422,12 +427,15 @@ __all__ = [
 	"build_assessment_schema",
 	"builtin_engine_contract",
 	"builtin_engine_contracts",
+	"case_document_from_bundled_case",
+	"case_document_from_context",
 	"compose_engine_contracts",
 	"definition_mapping",
 	"definitions_from_profile",
 	"load_assessment_document",
 	"load_case_document",
 	"parse_case_document",
+	"write_case_document",
 	"premise_definition",
 	"validate_assessment_document",
 	"validate_assessment_for",
