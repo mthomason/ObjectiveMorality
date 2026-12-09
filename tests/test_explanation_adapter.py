@@ -312,6 +312,48 @@ def test_mutated_declaration_fails_the_input_binding() -> None:
 	assert resolution.status is BackgroundStatus.INCOMPATIBLE
 
 
+def test_contractualist_established_reasons_match_the_research_fixture() -> None:
+	trust = "cooperative_outcome.societal_trust_change"
+	breach = "trust_impact.breach"
+	declaration = FiniteDomainDeclaration(
+		{trust: (-3, -2, -1, 0, 1, 2, 3)},
+		note="contractualist background",
+		engine_id="contractualist",
+	)
+	case = AssessedCase.from_entries(
+		"contractualist_explanations",
+		{
+			trust: Assessment.exact(-1),
+			breach: Assessment.exact(True),
+		},
+	)
+	analysis = _analysis("contractualist", case, declaration)
+	assert analysis.classifier is not None
+	assert analysis.validator is not None
+	resolution = resolve_background_domain(analysis, case, declaration=declaration)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.domain is not None
+	assert resolution.supplied is not None
+	assert resolution.restricted_leaves == frozenset()
+	report = established_reasons(
+		analysis.classifier,
+		resolution.supplied,
+		resolution.domain,
+		"IMPERMISSIBLE",
+		mode=ReasonMode.EXHAUSTIVE,
+		validator=analysis.validator,
+		ledger=resolution._ledger,
+	)
+	assert report.complete is True
+	assert report.necessary_leaves == ()
+	assert report.minimum_cardinality == 1
+	assert {tuple(sorted(reason.constraint.allowed)) for reason in report.reasons} == {
+		(breach,),
+		(trust,),
+	}
+	assert all(reason.minimality is MinimalityStatus.PROVEN_MINIMAL for reason in report.reasons)
+
+
 def test_care_assessment_reasons_are_labelled_established_and_hypothetical() -> None:
 	from morals.computation import ReasonEstablishment, compatible_completions
 

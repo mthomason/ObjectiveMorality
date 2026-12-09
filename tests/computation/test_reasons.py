@@ -96,6 +96,54 @@ def test_a_or_b_and_c_has_two_incomparable_minimal_reasons() -> None:
 	assert result.cache_misses == result.scans
 
 
+def test_majority3_reasons_match_the_research_ground_truth() -> None:
+	def majority(values: Mapping[str, object]) -> str:
+		return "1" if sum(1 for value in values.values() if value) >= 2 else "0"
+
+	classifier = function_classifier("majority3", ("a", "b", "c"), majority)
+	domain = _domain(a=(False, True), b=(False, True), c=(False, True))
+	result = point_reasons(
+		classifier,
+		_case(a=True, b=True, c=True),
+		domain,
+		mode=ReasonMode.EXHAUSTIVE,
+	)
+	assert result.complete is True
+	assert result.necessary_leaves == ()
+	assert result.minimum_cardinality == 2
+	assert {tuple(sorted(reason.leaves)) for reason in result.reasons} == {
+		("a", "b"),
+		("a", "c"),
+		("b", "c"),
+	}
+	assert all(reason.minimality is MinimalityStatus.PROVEN_MINIMAL for reason in result.reasons)
+
+
+def test_weighted_threshold_reason_matches_the_research_ground_truth() -> None:
+	def threshold(values: Mapping[str, object]) -> str:
+		x = values["x"]
+		y = values["y"]
+		z = values["z"]
+		assert isinstance(x, int) and isinstance(y, int) and isinstance(z, int)
+		return "at_least_5" if x + y + z >= 5 else "below_5"
+
+	classifier = function_classifier("weighted_threshold_5", ("x", "y", "z"), threshold)
+	values = tuple(range(-1, 4))
+	domain = _domain(x=values, y=values, z=values)
+	case = _case(x=2, y=2, z=1)
+	greedy = point_reasons(classifier, case, domain, mode=ReasonMode.GREEDY)
+	assert len(greedy.reasons) == 1
+	assert greedy.reasons[0].constraint.allowed == {"x": (2,), "y": (2,), "z": (1,)}
+	assert greedy.reasons[0].sufficiency is SufficiencyKind.UNCONDITIONAL
+	assert greedy.reasons[0].minimality is MinimalityStatus.PROVEN_MINIMAL
+	exhaustive = point_reasons(classifier, case, domain, mode=ReasonMode.EXHAUSTIVE)
+	assert exhaustive.complete is True
+	assert exhaustive.minimum_cardinality == 3
+	assert [reason.constraint.allowed for reason in exhaustive.reasons] == [
+		{"x": (2,), "y": (2,), "z": (1,)}
+	]
+
+
 def test_greedy_reason_is_minimal_but_not_minimum_cardinality() -> None:
 	classifier = function_classifier("circuit", ("a", "b", "c"), _circuit)
 	domain = _domain(a=(False, True), b=(False, True), c=(False, True))
@@ -531,6 +579,22 @@ def test_permissive_maps_match_a_power_set_oracle() -> None:
 		assert result.maximal_conditional is not None
 		assert set(result.maximal_unconditional[verdict]) == maximal(unconditional_sets)
 		assert set(result.maximal_conditional[verdict]) == maximal(conditional_sets)
+
+
+def test_permissive_five_value_leaf_uses_five_scans_not_the_power_set() -> None:
+	def five(values: Mapping[str, object]) -> str:
+		value = values["x"]
+		assert isinstance(value, int)
+		return "GOOD" if value % 2 else "BAD"
+
+	classifier = function_classifier("five", ("x",), five)
+	domain = _domain(x=(1, 2, 3, 4, 5))
+	result = permissive_single_leaf(classifier, "x", domain)
+	assert result.complete is True
+	assert result.scans == 5
+	assert result.candidate_visits == 5
+	assert result.maximal_unconditional == {"GOOD": (1, 3, 5), "BAD": (2, 4)}
+	# The research theorem replaces 2**5 - 1 = 31 power-set scans with 5.
 
 
 def test_incomplete_permissive_examination_claims_no_maximality() -> None:
