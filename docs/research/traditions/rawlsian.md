@@ -1,162 +1,235 @@
 ---
 layout: landing
-title: "Rawlsian justice"
-description: "An audit of the Rawlsian engine: the veil of ignorance and difference principle versus a single trust proxy, institutional versus individual justice, and open questions."
+title: "Rawlsian justice as fairness"
+description: "An institutional reading of Rawls: the basic structure, equal basic liberties, fair equality of opportunity, the difference principle, and the position of the least advantaged."
 permalink: /research/traditions/rawlsian/
 untranslated: true
 ---
 
-# Rawlsian justice
+# Rawlsian justice as fairness
 
-This audits `morals/philosophy/traditions/rawlsian.py` against the 1958 paper, the 1971 excerpt,
-the 1985 paper, and the SEP. **Established** = code or verified-text fact; **preliminary** =
-interpretive assessment (AI-reviewed, not peer-reviewed).
+This page records the corrected Rawlsian implementation. The earlier version judged an
+individual action by the sign of one social-trust integer. Every inspected Rawls text takes
+the basic structure of society as the primary subject of justice, so the corrected engine
+evaluates institutions and policies rather than acts. **Established** means a code or
+verified-text fact; **preliminary** means an interpretive assessment that has not been
+peer-reviewed.
+
+## Implementation status
+
+The corrected rule is `RawlsianJusticeAsFairnessEngine` in
+`morals/philosophy/traditions/rawlsian.py`. It defines its own premise contract and verdict
+enum for the 0.8 first pass. The version 1 registry still binds the older
+`RawlsianEngine`, a trust-sign proxy retained for compatibility; that class is not the
+corrected judgment. Registering the corrected engine, migrating the shared verdict enum, and
+updating the pinned verdict fixture are integration work, not part of this first pass.
 
 ## 1. Literature-supported claims
 
-Rawls's 1958 paper says: "Throughout I consider justice only as a virtue of social institutions"
-(p. 164), and "Justice as a virtue of particular actions or of persons I do not take up at all"
-(pp. 164–165). **Established** (PDF pages).
+Rawls's 1958 article confines the inquiry to institutions: "Throughout I consider justice
+only as a virtue of social institutions, or what I shall call practices"; "Justice as a
+virtue of particular actions or of persons I do not take up at all" (pp. 164–165). It also
+judges the system of practices rather than isolated transactions: "It is the system of
+practices which is to be judged, and judged from a general point of view" (p. 167).
+**Established** (page images and OCR).
 
-The two principles (p. 165) require equal liberty and allow inequalities only if they benefit
-everyone and their offices are open. The second is mutual advantage, not the later difference
-principle: "every party must gain from the inequality" (p. 167). Parties in the general position choose
-principles without knowing "future circumstances the peculiarities of which cannot be known"
-(p. 171); this anticipates the veil, but the phrase does not occur. **Established** (text; absence
-checked).
+The 1971 excerpt of *A Theory of Justice* says that "the primary subject of justice is the
+basic structure of society" and lists "the political constitution and the principal economic
+and social arrangements" as major institutions (p. 7). It distinguishes particular actions,
+which may be called just or unjust, from the topic of social justice (p. 7). The two
+principles require equality in basic rights and duties, and permit social and economic
+inequalities only if they produce "compensating benefits for everyone, and in particular for
+the least advantaged members of society" (pp. 14–15). The parties choose behind "a veil of
+ignorance" in a "purely hypothetical" original position (p. 12). **Established** (text).
 
-From the 1971 excerpt of *A Theory of Justice* (pp. 3–23, inspected): "Justice is the first
-virtue of social institutions" (p. 3); "the primary subject of justice is the basic structure of
-society" (p. 7); particular actions are mentioned only to be set aside (p. 7). The two principles
-require equal basic rights and duties, and inequalities "are just only if they result in
-compensating benefits for everyone, and in particular for the least advantaged members of society"
-(pp. 14–15); the principles "rule out justifying institutions on the grounds that the hardships of
-some are offset by a greater good in the aggregate" (p. 15). The parties choose "behind a veil of
-ignorance" (p. 12), and the original position is "purely hypothetical" (p. 21). **Established**
-(text).
+The 1985 article states the two principles in their later form: equal basic rights and
+liberties; offices open to all "under conditions of fair equality of opportunity"; and
+inequalities "to the greatest benefit of the least advantaged members of society" (p. 227).
+It adds that the first principle has priority over the second, and that "the two principles
+together, when the first is given priority over the second, regulate the basic institutions"
+(p. 228). It also says that "the primary subject of justice is the basic structure of
+society" (p. 232) and that justice as fairness is "framed to apply to what I have called the
+'basic structure' of a modern constitutional democracy" (p. 224). **Established** (text).
 
-From the 1985 paper "Justice as Fairness: Political not Metaphysical" (inspected): the conception
-is "political, not metaphysical" (p. 223) and is "framed to apply to ... the 'basic structure' of
-a modern constitutional democracy" (p. 224); the original position is "simply a device of
-representation" (p. 237); and it is "not ... intended as a comprehensive moral doctrine" (p. 245).
-**Established** (text).
+The SEP entry states the same two principles and the lexical order explicitly: the first
+principle takes priority over the second, and within the second principle fair equality of
+opportunity takes priority over the difference principle (§4.3). It describes the difference
+principle as selecting the distribution in which the least-advantaged group does best, and
+gives the four-economy illustration in which economy C is selected because its least
+advantaged group receives the highest share (§4.3). It lists the primary goods as basic
+rights and liberties, freedom of movement and occupation, powers of office, income and
+wealth, and the social bases of self-respect (§4.4). **Established** (secondary source).
+
+The SEP also reports that Rawls rejects welfare-state capitalism and favors either a
+property-owning democracy or liberal democratic socialism, because those arrangements
+disburse ownership and opportunity widely enough to support the fair value of political
+liberties and fair opportunity (§4.9, summarizing *Justice as Fairness: A Restatement*,
+pp. 137–140). The Restatement itself was not inspected, so this is **preliminary** as a
+primary-text claim.
 
 ## 2. Recognized scholarly interpretations
 
-The 1958 paper, *A Theory of Justice* (1971), and *Political Liberalism* (1993) are not
-interchangeable. The paper gives a concept, a mutual-advantage second principle, and a
-general-position argument, but not the later difference principle or veil terminology. The 1971
-excerpt systematizes the original position, veil, and difference principle; the 1985 paper
-recasts the theory as political and not metaphysical, with the original position as a device of
-representation. *Political Liberalism* (1993) remains unread. **Established** (sequence and the
-1971/1985 texts); **preliminary** (book emphasis).
+The 1958 article, *A Theory of Justice* (1971), the 1985 article, *Political Liberalism*
+(1993), and *Justice as Fairness: A Restatement* (2001) are not interchangeable. The 1958
+second principle is mutual advantage: "every party must gain from the inequality" (p. 167).
+The later difference principle selects the arrangement that does best for the least
+advantaged. The 1985 article recasts justice as fairness as a political conception, not a
+comprehensive moral doctrine, addressed to the basic structure of a constitutional
+democracy (pp. 223–224, 245). **Established** for the inspected texts; **preliminary** for
+the emphasis of the unread books.
 
-Does the veil select principles for institutions, or also yield verdicts on acts? The SEP has it
-selecting principles for the basic structure (§§4.1, 4.6); applying them to an action needs a
-theory of fair play, natural duty, or institutional obligation that the paper begins but does not
-complete. **Preliminary.**
+The institutional/act distinction is not a denial that acts can be just or unjust. Rawls
+sets act-level justice aside as a different subject, and the 1958 article discusses fair
+play in a way that might connect conduct to fair institutions (pp. 178–180). Natural duty and
+political obligation are further routes in *A Theory of Justice*. None of these is modeled
+here. **Preliminary.**
+
+The political-liberalism reading adds legitimacy, public reason, and overlapping consensus.
+Justice as fairness is then one freestanding political conception among reasonable
+comprehensive doctrines, and legitimacy is a weaker standard than justice. The engine models
+the justice standard only. **Preliminary.**
+
+The property-owning-democracy reading treats the difference principle as requiring a
+particular institutional background: widespread ownership of productive assets, broad access
+to education and training, and limits on the political power of concentrated wealth. The
+engine is neutral among institutional forms that satisfy its premises; it does not certify a
+regime type. **Preliminary.**
 
 ## 3. Our computational interpretation
 
-The engine is a sign test: if `context.cooperative_outcome.societal_trust_change < 0` it returns
-`UNJUST`, otherwise `JUST` (`morals/philosophy/traditions/rawlsian.py:16–19`). The comment claims
-inequality or harm to the least advantaged, then calls the field "a proxy for social
-stability/justice" (lines 14–15). The field is an unconstrained integer ("e.g., +1 for
-strengthens, -1 for weakens"; `morals/philosophy/premises.py:295–296`); the schema only requires
-an integer (`morals/adapters/schema.py:142`).
+The implemented reading is **institutional justice as fairness**. The evaluand is a
+basic-structure institution or policy: a constitution, a legal rule, an economic arrangement,
+a family structure, or another major institution that distributes fundamental rights and
+duties. The engine applies the first principle before the second, and fair equality of
+opportunity before the difference principle. It implements the difference principle as a
+maximin comparison: the least advantaged must be at least as well off as under the best
+feasible alternative that satisfies the prior principles.
 
-The implemented rule is therefore: **negative trust change is unjust; zero or positive is just.**
-The engine never returns `NEUTRAL`, although the enum defines it
-(`morals/philosophy/values.py:218–243`). It does not read the action text,
-`consequences.individual_impact`, `duty_assessment`, `agent`, or `cooperative_outcome.stable`.
-**Established** (code).
+The verdict type is `RawlsianInstitutionalVerdict`:
+
+| Member | Meaning | Core projection |
+| --- | --- | --- |
+| `JUST_BASIC_STRUCTURE` | The basic structure satisfies the two principles. | `GOOD` |
+| `UNJUST_BASIC_STRUCTURE` | The basic structure violates a principle. | `BAD` |
+| `OUTSIDE_BASIC_STRUCTURE` | The object is not a basic-structure institution; no justice verdict applies. | `NEUTRAL` |
+
+The rule reads five premises:
+
+| Premise key | Type | What the assessor supplies |
+| --- | --- | --- |
+| `rawlsian.basic_structure` | Boolean | Whether the object is a basic-structure institution. |
+| `rawlsian.equal_basic_liberties` | Boolean | Whether every citizen is secure in the same basic liberties. |
+| `rawlsian.fair_equality_of_opportunity` | Boolean | Whether class origin fails to determine educational and economic prospects. |
+| `rawlsian.least_advantaged_position` | Non-negative integer | The least advantaged group's primary-goods index under the assessed institution. |
+| `rawlsian.best_alternative_least_advantaged_position` | Non-negative integer | The highest index attainable under a feasible alternative that satisfies the prior principles. |
+
+The boolean premises are dimension facts, not the final justice verdict: the rule adds the
+lexical order and the distributional comparison. The integer premises are an ordinal index,
+not a monetary measure. The engine does not infer them from a complete context.
+
+An individual act is not a basic-structure institution. If the assessor marks
+`rawlsian.basic_structure` inapplicable, or omits the institutional premises, the runner
+returns an undetermined or inapplicable decision with no verdict. The engine does not fall
+back to a trust proxy. If the assessor asserts `basic_structure = false`, the engine returns
+`OUTSIDE_BASIC_STRUCTURE` as an explicit scope verdict.
 
 ## 4. Engineering assumptions
 
-- Only the sign matters: −1 and −20 are identical; 0 and +2 are identical. Bundled cases span
-  −20 to +2. **Established** (`morals/data/cases/*.json`; code).
-- An empty `MoralContext` (trust 0) is `JUST`; absence of an adverse premise reads as positive.
-  **Established** (`docs/research/experiments.md:44–56`).
-- Trust sits in `CooperativeOutcome` (game theory/Aristotle), not a justice structure. There is no
-  distribution, worst-off position, or institution in the input. **Established**
-  (`morals/philosophy/premises.py:289–302`).
-- The shared scale maps `JUST` to `GOOD` and `UNJUST` to `BAD`
-  (`morals/philosophy/values.py:227–234`), displaying a justice verdict as an action endorsement.
-- The runner's Utilitarian–Rawlsian check says "Utility achieved through unjust distribution"
-  (`morals/philosophy/runner.py:76–84`), but the Rawlsian engine reads neither; the runner reads
-  `net_utility` only for the message. The message attributes a finding the engine did not
-  compute. **Established.**
+- **One common scale.** The least-advantaged index is comparable across the assessed
+  institution and its feasible alternatives. A different index would produce a different
+  comparison.
+- **The comparison set is supplied.** The assessor, not the engine, identifies the feasible
+  alternatives that satisfy equal basic liberties and fair equality of opportunity.
+- **The difference principle is maximin.** Equality is the baseline; an institution below the
+  best feasible position for the least advantaged is unjust, even if it contains no
+  inequalities.
+- **Ideal theory, one shot.** The engine evaluates a described arrangement, not a transition,
+  a history, a constitution-making process, or a non-ideal circumstance.
+- **The action string is a label.** The verdict depends on the institutional premises, not on
+  the wording of the action or policy description.
+- **Scope is explicit.** A non-basic-structure object receives a scope verdict or an
+  inapplicable decision rather than a justice verdict.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
-The proxy is not derived from Rawls in the code or docs; the reference calls it "a deliberate
-simplification"
-(`docs/reference.md:346`). **Established** (documentation); **preliminary** that no Rawlsian
-argument licenses it.
-
-There is no veil, original position, or informational constraint; the engine has full information
-and applies a lookup rule. There are no two principles, lexical priority, equal basic liberties,
-or fair equality of opportunity. There is no difference principle because the input has no
-distribution; `individual_impact` is unread. **Established** (code and input model).
-
-Most seriously, the engine evaluates one action while every inspected Rawls text takes
-institutions as the subject: the 1958 paper sets aside "justice as a virtue of particular
-actions" (pp. 164–165), the 1971 excerpt calls the basic structure "the primary subject of
-justice" (p. 7), and the 1985 paper says the conception applies "to ... the 'basic structure'"
-(p. 224). The enum docstring claims fairness "from behind the veil of ignorance"
-(`morals/philosophy/values.py:220`), but no veil is implemented. **Established** (mismatch);
-**preliminary** that this is fatal.
-
-No test asserts the engine's two return values directly; coverage is through the bundled fixture
-and integration checks. **Established.**
+- The full lexical formulation in *A Theory of Justice* §§11–13 was not inspected. The
+  priority claims rest on the 1985 article and the SEP summary. **Preliminary.**
+- The primary-goods index is a coarse operationalization. Rawls's list includes income and
+  wealth, powers of office, the social bases of self-respect, and the basic liberties
+  themselves; a single integer does not carry that structure. **Preliminary.**
+- The best-alternative premise asks the assessor to identify a maximum among feasible
+  alternatives satisfying the prior principles. That judgment is not derived by the engine
+  and can encode contested feasibility assumptions. **Preliminary.**
+- Equal basic liberties and fair equality of opportunity are booleans. They do not represent
+  the fair value of the political liberties, partial liberty restrictions, or degrees of
+  opportunity. **Preliminary.**
+- The original position and veil of ignorance are not computed. The engine takes the two
+  principles as the output of the Rawlsian argument and applies them. **Established**
+  (implementation); **preliminary** that no further veil model is needed for this evaluand.
+- Legitimacy, public reason, and overlapping consensus are not modeled. The engine returns a
+  justice verdict, not a legitimacy verdict. **Established** (implementation).
+- Property-owning democracy is not a premise or a regime check. The engine can evaluate
+  arrangements that realize it, but it does not require that form. **Preliminary.**
+- The version 1 registry still binds the trust-sign proxy. Until integration, the default
+  runner's Rawlsian output is not the corrected judgment. **Established** (implementation).
 
 ## 6. Known limitations and counterexamples
 
-A hypothetical pair exposes the proxy: an action that lowers trust by one unit by documenting an
-entrenched injustice is `UNJUST`; one that leaves trust at zero while preserving that hierarchy is
-`JUST`. The first may be defensible otherwise, but is not a difference-principle judgment; the
-second is what Rawls criticizes. **Preliminary** (philosophy); **established** (output).
-
-The Contractualist engine is the sharpest discriminant-validity problem: `IMPERMISSIBLE` iff
-`trust_impact.breach or societal_trust_change < 0`
-(`morals/philosophy/traditions/contractualist.py:18–20`). Both share the driving premise and differ
-only on `breach`; the probe agrees on three of four rows (Experiments, Finding 5).
-Neither has a veil, so the labels do not do independent work.
-**Established** (behavior); **preliminary** (significance).
-
-Can an engine mapping the sign of one trust integer to "just/unjust" be called Rawlsian? **No,
-not substantively.** It is a trust-stability heuristic, not justice as fairness: not a simplified
-difference principle (no distributional comparison) and not the 1958 second principle (no
-requirement that every party gain). The institutional/individual mismatch compounds this.
-**Preliminary** (judgment); code facts **established**.
+- **No act-level verdict.** A user asking whether a lie, a promise, or a rescue is just gets
+  no Rawlsian verdict from this engine. That is a deliberate scope limit, not an oversight.
+  Act-level obligations would need a theory of fair play, natural duty, or institutional
+  responsibility that this first pass does not implement.
+- **Large inequalities can be just.** If basic liberties and fair opportunity are secured and
+  the least advantaged are at the maximin position, the engine returns a just verdict even
+  when the most advantaged are far ahead. That is the difference principle, not a coding
+  error.
+- **An equal but poor arrangement can be unjust.** If a feasible alternative would improve
+  the least advantaged's position while satisfying the prior principles, an equal
+  distribution below that position fails the maximin comparison.
+- **The assessor controls the comparison.** Choosing a low best alternative can make almost
+  any institution look just; choosing an unrealistically high one can make it look unjust.
+  The engine records the premise but does not audit feasibility.
+- **Coarse dimensions.** A constitutional rule that weakens one liberty for one group, or a
+  school system that improves opportunity without equalizing it, may not be captured by a
+  boolean.
+- **No non-ideal theory.** The engine does not model civil disobedience, just war, transition,
+  compensation for past injustice, or the legitimacy of an unjust but stable order.
+- **No fair value of political liberties.** The first principle's fair-value requirement is
+  absorbed into the general liberties boolean at most; it is not separately tested.
 
 ## 7. Open questions
 
-- What action-level verdict, if any, is defensible? Fair play (1958, §5) and natural duty are
-  candidate routes, but both need a theory linking conduct to institutions.
-- Could `individual_impact` support a worst-off proxy, and with which index — primary goods,
-  income and wealth, opportunities? This needs a new optional distribution premise.
-- Should the engine be relabeled a trust-stability heuristic until an institutional mode exists?
-- What paired cases would count as evidence of fidelity? A distribution-sensitive test needs two
-  cases differing only in the position of the least advantaged.
+- Should the verdict record which principle failed, so that a liberties violation is
+  distinguishable from a distributional failure?
+- Should `OUTSIDE_BASIC_STRUCTURE` be a verdict at all, or should scope be handled only by
+  the runner's inapplicability status?
+- Should the corrected engine extend the shared `RawlsianMoralValue` with a scope member, or
+  keep a separate institutional verdict type?
+- Which primary-goods index should the engine use: income and wealth alone, a composite of
+  the five primary goods, or a capability index? The capability critique of primary goods is
+  not modeled in this pass.
+- Should the comparison be to a feasible best alternative, to an equal distribution, or to
+  the status quo? The current rule uses the best feasible alternative satisfying the prior
+  principles.
+- Should property-owning democracy or liberal democratic socialism be modeled as an
+  institutional form, or is the engine correctly neutral among forms?
+- Can fair play or natural duty supply a defensible act-level Rawlsian verdict without
+  collapsing into a different tradition?
+- How should the engine represent legitimate but unjust institutions, if at all?
 
-## Sources and library gap
+## Sources
 
-**Inspected:** Rawls, "Justice as Fairness," *The Philosophical Review* 67(2), April 1958,
-pp. 164–194 (`books/John Rawls - Justice As Fairness/`; an image scan, with quotations checked
-against page images and the OCR copy). Rawls, *A Theory of Justice*, excerpt (pp. 3–23), 1971
-(`papers/A Theory of Justice Excerpt/`). Rawls, "Justice as Fairness: Political not
-Metaphysical," *Philosophy and Public Affairs* 14(3), Summer 1985, pp. 223–251
-(`papers/Justice as Fairness Political not Metaphysical/`). SEP, "John Rawls," Leif Wenar,
-rev. 3 September 2025, `references/rawls.html`, §§4.1, 4.3, 4.6 (secondary).
+| Author | Work | Edition / translation | Passages inspected | Status |
+| --- | --- | --- | --- | --- |
+| Rawls, John | "Justice as Fairness" | *The Philosophical Review* 67(2), April 1958, pp. 164–194 | pp. 164–165 (institutions only; particular actions set aside), p. 167 (every party must gain; judge the system of practices), p. 171 (general position; future circumstances unknown) | Inspected: PDF, OCR, and page images in the research library |
+| Rawls, John | *A Theory of Justice* | Excerpt, pp. 3–23, 1971 | p. 3 (justice as first virtue), p. 7 (basic structure as primary subject; particular actions distinguished), p. 12 (veil of ignorance; hypothetical original position), pp. 14–15 (two principles; least advantaged; no aggregation) | Inspected: PDF and OCR excerpt; full book not held |
+| Rawls, John | "Justice as Fairness: Political not Metaphysical" | *Philosophy & Public Affairs* 14(3), Summer 1985, pp. 223–251 | pp. 223–224 (political conception; basic structure of a constitutional democracy), p. 227 (two principles with fair equality of opportunity and the least advantaged), p. 228 (first principle priority), p. 232 (basic structure as primary subject), p. 237 (original position as a device of representation) | Inspected: PDF and text |
+| Wenar, Leif | "John Rawls" | *Stanford Encyclopedia of Philosophy*, revised 3 September 2025 | §§3.4 (political conceptions), 4.1 (basic structure), 4.3 (two principles, lexical priority, difference principle), 4.4 (primary goods), 4.9 (property-owning democracy and liberal socialism) | Inspected: local HTML copy (secondary source) |
+| Rawls, John | *Political Liberalism* | 1993; expanded edition 2005 | Not inspected | Not held; acquisition requested |
+| Rawls, John | *Justice as Fairness: A Restatement* | 2001 | Not inspected; SEP §4.9 summarizes pp. 137–140 | Not held; acquisition requested |
+| Rawls, John | *A Theory of Justice* | Full 1971 or revised 1999 edition | Not inspected beyond pp. 3–23 | Not held; acquisition requested |
+| Rawls, John | "The Idea of Public Reason Revisited" | 1997 | Not inspected for this correction | Held; licensing unresolved; not needed for the institutional rule |
 
-**Not inspected:** the rest of *A Theory of Justice* (the excerpt is pp. 3–23),
-*Political Liberalism* (1993), *The Law of Peoples* (1999), and *Justice as Fairness: A
-Restatement* (2001).
-
-> **Library update (2026-12-07).** The 1958 article, the 1971 excerpt, and the 1985 paper
-> remain the inspected Rawls sources. The full 1971 book, *Political Liberalism*, and
-> *Justice as Fairness: A Restatement* were not acquired; they remain purchase-only. The
-> bibliographic distinction between the 1958 article, the 1971 book, the 1985 article,
-> *Political Liberalism*, and the 2001 restatement is recorded on the
-> [bibliography](/research/bibliography/). No finding in this audit changed.
+No passage in this table is quoted from an uninspected source. The property-owning-democracy
+and fair-value claims are marked as summaries of secondary reports until the Restatement and
+*Political Liberalism* are acquired.
