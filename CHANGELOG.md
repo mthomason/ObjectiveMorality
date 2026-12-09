@@ -30,6 +30,9 @@ are unchanged.
   determination as separate evidence sections.
 - One cumulative resource ledger per analysis call; conservative acquisition preflights; exact
   single-snapshot validation and reuse for built-in and custom priors/cost models.
+- Strict determination rejects symbolic-only certification when an exact assessment is outside the
+  declared finite domain or the assessment/declaration intersection is empty, while preserving
+  valid symbolic-only determination for a merely unbounded finite domain.
 - Real benchmark workloads, measured shared-ledger defaults, and machine-labelled CPython 3.13.9
   and 3.15.2 baselines. The correlated-prior memory gate exceeded the approved 4 MiB peak and
   2 MiB incremental ceilings on both interpreters, so correlated priors are deferred to 0.8; the
