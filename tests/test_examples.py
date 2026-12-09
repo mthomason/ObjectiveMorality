@@ -153,6 +153,37 @@ EXPECTED = {
 		"Adaptive worst-case number of additional assessments",
 		"A one-engine runner completed with: Kantian",
 	),
+	"analysis_partial.py": (
+		"Finite status: supported",
+		"Completions: 2",
+		"Determination: unconditional",
+		"Contradiction-in-will relevance: irrelevant_proven",
+		"Scope: finite claims are exact only over the declared domain.",
+	),
+	"analysis_reasons.py": (
+		"Family: established_constraint",
+		"Family: compatible_completion",
+		"Hypothetical leaves: ('cooperative_outcome.societal_trust_change',)",
+		"Scope: an established constraint reason uses supplied values",
+	),
+	"analysis_acquisition.py": (
+		"Minimax depth: 2",
+		"Unconditional expected cost (exact): 3/2",
+		"Probability one under the model: False",
+		"Unconditional over admissible completions: False",
+	),
+	"analysis_symbolic.py": (
+		"Rawlsian proof status: proven",
+		"Rawlsian counterexample status: counterexample",
+		"Utilitarian symbolic status: unsupported",
+		"Scope: unsupported and incomplete symbolic results are not verdicts.",
+	),
+	"analysis_profile.py": (
+		"Determined status: determined",
+		"Non-determined status: not_determined",
+		"Distinct vectors: 2",
+		"A profile is not a consensus, average, ranking, or aggregate verdict.",
+	),
 }
 
 

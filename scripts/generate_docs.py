@@ -62,6 +62,11 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("research_utilitarian", "research-utilitarian-output"),
 	("research_engines", "research-engines-output"),
 	("research_premises", "research-premises-output"),
+	("analysis_partial", "analysis-partial-output"),
+	("analysis_reasons", "analysis-reasons-output"),
+	("analysis_acquisition", "analysis-acquisition-output"),
+	("analysis_symbolic", "analysis-symbolic-output"),
+	("analysis_profile", "analysis-profile-output"),
 )
 
 
