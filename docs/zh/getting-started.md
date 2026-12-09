@@ -125,8 +125,23 @@ morals run kantian.json --engine kantian --engine rawlsian
 ## 6. 就绪与充分性不同
 
 就绪表示所选引擎读取的每个前提都是精确值，**不**表示现有信息在逻辑上足以支持一个可辩护的
-判断。充分性、相关性与自适应前提获取是 0.7 研究。缺失的信息不是中性信息；0.6 的未确定判断也
-不证明所提供前提在哲学意义上不充分。
+判断。缺失的信息不是中性信息；0.6 的未确定判断也不证明所提供前提在哲学意义上不充分。
+
+0.7 开发线现已提供独立的充分性报告：类型化的 `analyze_sufficiency` API、`morals analyze` 与
+带版本的充分性文档。它把有限扫描、相关性、已确立理由与假设补全、获取、符号证明与已选画像
+确定分开保留。演练见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})，词汇见
+[分析语义]({{ '/research/analysis-semantics/' | relative_url }})（英文）。
+
+### 分析部分案例
+
+使用上一步的部分康德评估：
+
+```sh
+morals analyze partial_kantian.json --engine kantian --reason
+```
+
+文本报告显示实际检查的有限域、扫描结果、剩余叶子的相关性以及任何理由类别。有限主张只对声明
+的域精确。使用 `-f json` 获取完整的带版本充分性文档。
 
 ## 7. 运行 Python 流程
 
@@ -211,5 +226,7 @@ morals replay docs/assets/examples/report_audit_v0.5.0.json --allow-semantic-mat
   profile-result API。
 - [使用命令行]({{ '/zh/guides/cli/' | relative_url }}) — 命令、格式与退出码。
 - [添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }}) — 类型化自定义引擎。
-- [前提充分性]({{ '/research/premise-sufficiency/' | relative_url }})（英文）— 0.6 结果与 0.7
-  仍需研究的问题。
+- [分析一个案例]({{ '/zh/guides/analyze/' | relative_url }}) — 充分性报告、显式域、获取模型、
+  符号证明与资源耗尽。
+- [前提充分性]({{ '/research/premise-sufficiency/' | relative_url }})（英文）— 研究结果确立了
+  什么，以及哪些问题仍然开放。

@@ -185,6 +185,33 @@ def test_acceptance_checklist_covers_release_gates() -> None:
 		assert term in text
 
 
+def test_0_7_acceptance_checklist_covers_release_gates() -> None:
+	text = _read("0.7-acceptance.md")
+	assert "permalink: /design/0.7-acceptance/" in text
+	assert "untranslated: true" in text
+	assert "0.6.0 remains the latest published release" in text
+	for term in (
+		"python3 -m scripts.check",
+		"python3 -m scripts.generate_docs --check",
+		"python3 -m scripts.build_versioned_docs",
+		"python3 -m scripts.check_site_links",
+		"analysis_partial.py",
+		"analysis_symbolic.py",
+		"analysis_acquisition.py",
+		"analysis_profile.py",
+		"morals analyze partial_kantian.json --engine kantian --reason",
+		"--require-determined",
+		"evaluations=0",
+		"4,000,000",
+		"Correlated priors",
+		"deferred to 0.8",
+		"engine_revision()",
+		"No Homebrew",
+		"not yet recorded",
+	):
+		assert term in text, term
+
+
 def test_contributing_and_license_pages() -> None:
 	contributing = _read("contributing.md")
 	assert "permalink: /contributing/" in contributing

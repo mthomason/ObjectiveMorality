@@ -654,11 +654,12 @@ is selected only with `--preset research` and is labelled `EXPERIMENTAL_PRESET`.
 }
 ```
 
-A prior has `format: "objective-morality-prior"`, `version: "1"`, and `kind: "uniform"`,
-`"factorized"`, or `"correlated"`. Exact weights are integers or
-`{"numerator": ..., "denominator": ...}` objects with a positive denominator and nonnegative
-numerator. A factorized prior records every classifier leaf and every admissible value; a
-correlated prior records a complete assignment table within the support cap.
+A prior has `format: "objective-morality-prior"`, `version: "1"`, and `kind: "uniform"` or
+`"factorized"`. Exact weights are integers or `{"numerator": ..., "denominator": ...}` objects
+with a positive denominator and nonnegative numerator. A factorized prior records every classifier
+leaf and every admissible value. Correlated priors are deferred to 0.8: the M8 benchmark measured
+them above the approved memory ceilings, so a correlated input document is rejected with an
+explicit message.
 
 ```json
 {"format": "objective-morality-prior", "version": "1", "kind": "uniform"}
@@ -687,6 +688,10 @@ A cost document has `format: "objective-morality-costs"`, `version: "1"`, and `k
 
 `--budget` accepts the nine pool names (`completions`, `evaluations`, `validations`, `states`,
 `scans`, `candidates`, `reasons`, `forks`, `profile_evaluations`) with nonnegative integer values.
+The measured 0.7 defaults are 4,000,000 completions, 4,000,000 evaluations, 20,000 validations,
+200,000 states, 40 scans, 40 candidates, 10 reasons, 10 forks, and 100,000 profile evaluations.
+They are operation counts, not time or memory guarantees; the benchmark evidence is in
+`research/benchmarks/`.
 
 ### Document families at a glance
 
@@ -1061,12 +1066,22 @@ case contents, input format, result format, and audit records are unchanged. Sta
 and probabilistic uncertainty modeling remains future work; these reports are
 deterministic descriptions of the implemented models.
 
+The 0.7 development line adds the separate sufficiency report without changing the 0.6
+evaluation path. `analyze_sufficiency`, `morals analyze`, and the versioned sufficiency
+document report finite determination over a declared domain, relevance, established and
+hypothetical reasons, acquisition, audited symbolic proofs, selected-profile determination,
+and budget use. The line is unreleased: 0.6.0 remains the latest published release until the
+maintainer tags and publishes 0.7. Correlated priors are deferred to 0.8 because their
+measured construction memory exceeded the approved ceilings.
+
 ## Extension points
 
 - **Read the 0.6 design record:** [Premise architecture and engine independence]({{ '/design/premise-architecture/' | relative_url }}) records the approved architecture, implementation notes, and remaining release gates.
 - **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
 - **Start the 0.6 workflow:** [Start with the 0.6 release]({{ '/guides/getting-started/' | relative_url }}) walks through assessments, selection, adapters, and audit replay.
-- **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session.
+- **Analyze a partial case:** [Analyze a case]({{ '/guides/analyze/' | relative_url }}) walks through finite domains, reasons, acquisition, symbolic proofs, profiles, budgets, and strict determination.
+- **Read the analysis vocabulary:** [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) separates verdicts from glosses, declared reads from relevant premises, and finite from symbolic claims.
+- **Prepare acceptance:** the [0.6 maintainer acceptance checklist]({{ '/design/0.6-acceptance/' | relative_url }}) gives exact commands and expected outcomes for the post-performance-review session; the [0.7 release acceptance checklist]({{ '/design/0.7-acceptance/' | relative_url }}) covers the development review boundary.
 - **Review performance:** the [0.6 performance review](https://github.com/mthomason/ObjectiveMorality/blob/main/research/benchmarks/2026-12-07-performance-review.md) records the before/after measurements, rejected alternatives, memory behavior, and remaining limitations.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). A case is a `MoralContext` plus, if you want it in the CLI or gallery, a JSON file and a catalog entry.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Subclass `MoralEngine`, return a `PhilosophicalMoralValue`, register it on a runner, and add tests and docs.

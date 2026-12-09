@@ -27,8 +27,9 @@ morals --help
 | 命令 | 作用 |
 | --- | --- |
 | `morals demo` | 运行最初的九个演示案例（文本）。 |
-| `morals run INPUT` | 评估一个案例。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
-| `morals validate INPUT` | 仅验证输入，不进行评估。 |
+| `morals run INPUT` | 评估一个完整案例或评估文档。`INPUT` 是 JSON 文件、`-`（标准输入）或 `--case NAME`。 |
+| `morals analyze INPUT` | 报告有限确定、相关性、理由、获取、符号证明、画像确定与预算使用。 |
+| `morals validate INPUT` | 验证一个完整案例或评估并报告就绪状态。 |
 | `morals new [--case NAME]` | 写出有效、可编辑的案例模板，或导出捆绑的公开案例。 |
 | `morals compare INPUT INPUT` | 比较两个案例的前提和所选判断。 |
 | `morals sweep INPUT` | 在一个范围或一组值上改变一个标量前提。 |
@@ -59,6 +60,35 @@ morals demo
 ```
 
 `suicide` 案例属于演示和回归测试，但它从不出现在 `morals cases` 中，也无法用 `--case` 加载。
+
+## 分析充分性
+
+`morals analyze` 报告一个部分案例在显式有限域或经过审计的符号片段上确定了什么。它把有限扫描、
+相关性、已确立理由、假设补全、获取、符号证明、画像确定与预算耗尽分开报告。它不是第九个判断，
+也不是聚合的道德答案。
+
+```sh
+morals analyze partial.json --engine kantian --reason
+morals analyze partial.json --engine rawlsian --preset research --reason
+morals analyze partial.json --engine rawlsian --domain domain.json
+morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
+morals analyze partial.json --engine rawlsian --require-determined -f json
+morals analyze partial.json --engine kantian --budget evaluations=0
+```
+
+`INPUT` 是完整案例或评估文档、JSON 文件，或表示标准输入的 `-`。`--domain FILE` 提供显式有限声明；
+`--preset research` 显式选择已标记的研究切片。二者互斥。`--prior` 与 `--costs` 必须同时提供，
+且只能用于恰好一个已选引擎；期望成本没有默认模型。`--reason` 计算理由类别；`--foil VERDICT`
+添加排除反衬的子立方并蕴含理由，且要求一个引擎。`--budget NAME=VALUE` 为该调用覆盖某个资源池。
+
+不支持、有条件、不完整、未知或反例结果都是有效分析并以 0 退出。软性预算停止写出诚实的部分报告
+并以 0 退出；硬性停止写出保留的部分报告并以 1 退出。除非每个所选引擎都被有限扫描或合格的完整
+符号证明无条件确定，`--require-determined` 以 1 退出；文档仍会写出。JSON 格式是带版本的充分性
+文档（`"document": "sufficiency"`、`"schema_version": "1"`）。文本和 Markdown 用独立章节与范围
+说明呈现相同证据。
+
+完整演练见[分析一个案例]({{ '/zh/guides/analyze/' | relative_url }})，词汇见
+[分析语义]({{ '/research/analysis-semantics/' | relative_url }})（英文）。
 
 ## 编写案例
 
@@ -171,7 +201,7 @@ cat case.json | morals run -
 morals run --case trolley_switch --format json --output result.json
 ```
 
-输出默认写入标准输出。`-o/--output FILE` 写入文件，并拒绝覆盖命令自身的输入。`run`、`replay`、`engines` 和 `cases` 的格式为 `text`（默认）、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。`run` 的 Markdown 报告包含有效前提、引擎版本和源代码修订、判断表以及任何一致性说明，因此报告本身即可复现。
+输出默认写入标准输出。`-o/--output FILE` 写入文件，并拒绝覆盖命令自身的输入。`run`、`analyze`、`replay`、`engines` 和 `cases` 的格式为 `text`（默认）、`json` 和 `markdown`；`validate` 支持 `text` 和 `json`。`run` 的 Markdown 报告包含有效前提、引擎版本和源代码修订、判断表以及任何一致性说明，因此报告本身即可复现。`analyze -f json` 是完整的带版本充分性文档；文本和 Markdown 是同一证据的确定性视图。
 
 `--case NAME` 只接受捆绑的公开案例名称，从不打开文件系统路径；`load_bundled_case` 会以 `ValueError` 拒绝路径和穿越名称。
 
@@ -276,13 +306,14 @@ python3 cli_batch.py
 
 | 代码 | 含义 |
 | --- | --- |
-| 0 | 成功，包括任何道德判断、完成的扫描，或全部成功评估的批次 |
-| 1 | 运行时错误：文件无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例无效、重放不匹配、写入失败、未经 `--force` 拒绝覆盖文件、输入/输出冲突、无法构建的扫描，或批次中至少一个案例失败 |
-| 2 | 用法错误：输入缺失或冲突、比较输入混合、无效的扫描域、超出评估上限、未知标志 |
+| 0 | 成功，包括任何道德判断与任何未确定判断；也包括带有不支持、有条件、不完整、未知或反例证据的有效分析，以及软性分析预算停止 |
+| 1 | 运行时错误：文件无法读取、UTF-8 无效、JSON 无效或嵌套过深、数值过大无法解析或评估、案例、评估、域、先验或成本文档无效、不支持的文件家族或版本、未知引擎选择、重放不匹配、写入失败、未经 `--force` 拒绝覆盖文件、输入/输出冲突、批次中至少一个案例失败或未确定、硬性分析预算停止，或未满足 `analyze --require-determined` |
+| 2 | 用法错误：输入缺失或冲突、比较输入混合、空的 `--engine` 标记、无效的扫描域、超出评估上限、未知标志、冲突的分析输入、`--domain` 与 `--preset` 同时使用、先验/成本不匹配或用于多个引擎、多引擎反衬，或无效的 `--budget` 覆盖 |
 
 ## 相关页面
 
 - [项目参考]({{ '/zh/reference/' | relative_url }}#cli) — 每个命令、选项和契约。
+- [分析一个案例]({{ '/zh/guides/analyze/' | relative_url }}) — 充分性报告、显式域、获取模型、符号证明与资源耗尽。
 - [编写你的第一个伦理案例]({{ '/zh/write-a-case/' | relative_url }}) — 用 Python 构建案例。
 - [添加案例]({{ '/zh/guides/add-a-case/' | relative_url }}) — 纯 JSON 路径。
 - [集成引擎]({{ '/zh/guides/ai-guardrail/' | relative_url }}) — 审计记录与重放。

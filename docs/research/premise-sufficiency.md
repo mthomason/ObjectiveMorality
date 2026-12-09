@@ -291,8 +291,8 @@ proxies and rules; agent/MCP integration is later still.
 - The production symbolic mechanism is the audited fragment executor, not the SMT encodings below.
 
 The repository's public release remains 0.6.0 while 0.7 development is completed. See
-[Analysis semantics](/research/analysis-semantics/) for the vocabulary and
-[Analyze a case](/guides/analyze/) for runnable examples.
+[Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the vocabulary and
+[Analyze a case]({{ '/guides/analyze/' | relative_url }}) for runnable examples.
 
 See [Agents and MCP](/research/agents-mcp/) for the workflow and the separation of
 responsibilities.

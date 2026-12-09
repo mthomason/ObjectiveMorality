@@ -4,7 +4,7 @@
 
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/objective-morality.svg)](https://pypi.org/project/objective-morality/)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](../pyproject.toml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](../pyproject.toml)
 [![无运行时依赖](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](../pyproject.toml)
 [![文档构建](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/docs-build.yml)
 [![测试](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml/badge.svg)](https://github.com/mthomason/ObjectiveMorality/actions/workflows/tests.yml)
@@ -67,7 +67,7 @@ python3 -m pip install objective-morality
 <a id="two-minutes"></a>
 ## 两分钟上手
 
-安装包后，使用 Python 3.9 或更高版本运行演示：
+安装包后，使用 Python 3.11 或更高版本运行演示：
 
 ```sh
 python3 -m morals demo
@@ -88,6 +88,15 @@ python3 -m morals schema
 ```
 
 `morals new` 写出一个有效、可编辑的起点：模型默认值，或捆绑公开案例的副本。`morals compare` 评估两个案例，报告哪些前提不同、哪些判断发生了变化，以及它们的善/恶/中性分类是否也改变了。`morals sweep` 在一个测试域内改变一个标量前提，报告判断在哪些值发生变化、在哪些值保持稳定；`morals batch` 评估多个案例，报告描述性的分布与一致计数。不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖案例编写、比较、敏感性分析、批量评估、JSON 输出、输入模式和退出码。
+
+0.7 开发线增加独立的充分性报告。从 `main` 的代码检出运行：
+
+```sh
+python3 -m morals analyze partial.json --engine kantian --reason
+python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
+```
+
+Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。在 0.7 发布准备单独完成期间，Objective Morality 0.6.0 仍是最近发布的版本。参见[分析指南](https://om.everydayapps.com/dev/guides/analyze/)和[分析语义](https://om.everydayapps.com/dev/research/analysis-semantics/)。
 
 <a id="make-a-case"></a>
 ## 编写一个伦理案例

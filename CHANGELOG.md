@@ -14,8 +14,29 @@ time, and they now carry retrospective `milestone-*` tags that are not releases.
 
 ## Unreleased
 
-Maintenance only. No package version, engine revision, verdict, premise contract, or versioned
-document shape changed.
+0.7 development. The package version is not bumped in this development section, and the existing
+engine revision, philosophical rules, verdicts, premise contracts, and versioned document families
+are unchanged.
+
+### Added
+
+- The additive public sufficiency API: `analyze_sufficiency`, frozen result records, the
+  `"document": "sufficiency"` / schema `"1"` document, and curated lazy root exports.
+- `morals analyze` with explicit finite domains or research presets, versioned domain/prior/cost
+  input documents, budget overrides, text/Markdown/JSON output, soft/hard termination exit codes,
+  and `--require-determined` over finite or qualifying symbolic evidence.
+- Relevance, established and hypothetical reason families, foil-excluding cubes, permissive sets,
+  model-free minimax, explicit-model expected cost, audited symbolic proofs, and selected-profile
+  determination as separate evidence sections.
+- One cumulative resource ledger per analysis call; conservative acquisition preflights; exact
+  single-snapshot validation and reuse for built-in and custom priors/cost models.
+- Real benchmark workloads, measured shared-ledger defaults, and machine-labelled CPython 3.13.9
+  and 3.15.2 baselines. The correlated-prior memory gate exceeded the approved 4 MiB peak and
+  2 MiB incremental ceilings on both interpreters, so correlated priors are deferred to 0.8; the
+  class remains internal and the CLI rejects a correlated prior document.
+- Runnable analysis and CLI examples, an analyze guide in English/Chinese/Spanish, an
+  English-only analysis-semantics page, the 0.7 acceptance checklist, and updated
+  reference/roadmap/research/developer docs.
 
 ### Changed
 

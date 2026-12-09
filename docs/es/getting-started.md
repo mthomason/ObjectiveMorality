@@ -138,10 +138,28 @@ documento de evaluación, usa la familia versionada de resultado de perfil.
 ## 6. Estar listo no es suficiencia
 
 Estar listo significa que todas las premisas que lee el motor seleccionado son exactas. **No**
-significa que la información baste lógicamente para un veredicto defendible. La suficiencia, la
-relevancia y la adquisición adaptativa son investigación de 0.7. La información ausente no es
-información neutra, y una decisión indeterminada de 0.6 no demuestra que las premisas aportadas sean
-filosóficamente insuficientes.
+significa que la información baste lógicamente para un veredicto defendible. La información ausente
+no es información neutra, y una decisión indeterminada de 0.6 no demuestra que las premisas aportadas
+sean filosóficamente insuficientes.
+
+La línea de desarrollo 0.7 ya ofrece el informe de suficiencia separado: la API tipada
+`analyze_sufficiency`, `morals analyze` y el documento de suficiencia versionado. Mantiene separados
+el escaneo finito, la relevancia, las razones establecidas e hipotéticas, la adquisición, las pruebas
+simbólicas y la determinación del perfil seleccionado. Consulta [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }})
+para el recorrido y [Semántica del análisis]({{ '/research/analysis-semantics/' | relative_url }})
+(inglés) para el vocabulario.
+
+### Analizar un caso parcial
+
+Con la evaluación kantiana parcial del paso anterior:
+
+```sh
+morals analyze partial_kantian.json --engine kantian --reason
+```
+
+El informe de texto muestra el dominio finito realmente examinado, el resultado del escaneo, la
+relevancia de la hoja restante y cualquier familia de razones. Una afirmación finita es exacta solo
+para ese dominio declarado. Usa `-f json` para el documento de suficiencia versionado completo.
 
 ## 7. Ejecutar el flujo de Python
 
@@ -230,4 +248,7 @@ reproducen. No autentica el registro ni reproduce la compilación original.
 - [Contratos de premisas y evaluaciones]({{ '/design/premise-contracts/' | relative_url }}) (inglés).
 - [Usar la línea de comandos]({{ '/es/guides/cli/' | relative_url }}).
 - [Agregar un framework]({{ '/es/guides/add-a-framework/' | relative_url }}).
-- [Suficiencia de premisas]({{ '/research/premise-sufficiency/' | relative_url }}) (inglés).
+- [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}) para informes de suficiencia,
+  dominios explícitos, modelos de adquisición, pruebas simbólicas y agotamiento de recursos.
+- [Suficiencia de premisas]({{ '/research/premise-sufficiency/' | relative_url }}) (inglés) para lo
+  que establecen los resultados de la investigación y lo que sigue abierto.

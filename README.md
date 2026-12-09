@@ -98,8 +98,10 @@ It reports finite scans, relevance, established and hypothetical reasons, acquis
 proofs, profile determination, and budget exhaustion without producing a consensus or aggregate
 verdict. Unsupported, incomplete, unknown, and failed results are not verdicts. Objective Morality
 0.6.0 remains the latest published release while the 0.7 release preparation is completed
-separately. See the [analysis guide](https://om.everydayapps.com/guides/analyze/) and
-[analysis semantics](https://om.everydayapps.com/research/analysis-semantics/).
+separately. Until the tag exists, the unreleased material is published under `/dev/`: see the
+[analysis guide](https://om.everydayapps.com/dev/guides/analyze/) and
+[analysis semantics](https://om.everydayapps.com/dev/research/analysis-semantics/). Reviewers can
+use the [0.7 acceptance checklist](https://om.everydayapps.com/dev/design/0.7-acceptance/).
 
 ## Make an ethics case
 

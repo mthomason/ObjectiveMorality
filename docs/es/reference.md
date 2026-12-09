@@ -20,6 +20,8 @@ Esta página explica todo el proyecto. Es la página que debes leer cuando neces
 - [El modelo de datos](#the-data-model)
 - [Enumeraciones](#enums)
 - [Los ocho motores](#the-eight-engines)
+- [0.6: premisas, evaluaciones y selección](#premise-contracts-and-selection)
+- [0.7: análisis de suficiencia](#sufficiency-analysis)
 - [El ejecutor](#the-runner)
 - [Formato JSON](#json-format)
 - [CLI](#cli)
@@ -417,6 +419,126 @@ nunca se sustituye por código canónico. Solo la deriva de versión de contrato
 `morals replay` es estricto por defecto; `--allow-semantic-match` acepta una coincidencia semántica
 con advertencia. Ninguna coincidencia autentica el registro.
 
+## 0.7: análisis de suficiencia {#sufficiency-analysis}
+
+La línea de desarrollo 0.7 añade el informe de suficiencia separado: la API `analyze_sufficiency`,
+`morals analyze` y el documento de suficiencia versionado. Mantiene separados el escaneo finito, la
+relevancia, las razones establecidas y las completaciones hipotéticas, la adquisición, las pruebas
+simbólicas y la determinación del perfil seleccionado; no es un noveno veredicto, un consenso ni un
+juicio moral agregado. El recorrido completo está en [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }})
+y el vocabulario en [Semántica del análisis]({{ '/research/analysis-semantics/' | relative_url }}) (inglés).
+
+### Documentos de entrada del análisis (con versión)
+
+`analyze` usa tres documentos de entrada opcionales con versión. Los valores se convierten mediante
+las definiciones reales de premisas del motor seleccionado; no se infiere ningún dominio, prior ni
+modelo de costos.
+
+- Declaración de dominio finito: `format: "objective-morality-domain"`, `version: "1"`, un mapeo
+  `values` de clave de premisa a lista de valores JSON, un `note` opcional y una lista opcional
+  `order_sensitive`. Una hoja declarada que ningún motor seleccionado enlaza es un error. Un
+  preajuste de investigación solo se selecciona con `--preset research` y se etiqueta
+  `EXPERIMENTAL_PRESET`.
+- Prior: `format: "objective-morality-prior"`, `version: "1"`, y `kind: "uniform"` o
+  `"factorized"`. Los pesos exactos son enteros u objetos `{"numerator": ..., "denominator": ...}`
+  con denominador positivo y numerador no negativo. Un prior factorizado registra cada hoja
+  clasificadora y cada valor admisible. Los priors correlacionados se aplazan a 0.8: el benchmark
+  de M8 midió que superan los límites de memoria aprobados, así que un documento de entrada
+  correlacionado se rechaza con un mensaje explícito.
+- Costos: `format: "objective-morality-costs"`, `version: "1"`, y `kind: "unit"` o `"per_leaf"`.
+  Los costos por hoja usan la misma forma numérica exacta.
+
+```json
+{
+  "format": "objective-morality-domain",
+  "version": "1",
+  "values": {
+    "cooperative_outcome.societal_trust_change": [-3, -2, -1, 0, 1, 2, 3]
+  },
+  "note": "reviewed explicit finite declaration"
+}
+```
+
+`--budget` acepta los nueve nombres de reserva con valores enteros no negativos. Los valores
+predeterminados son los presupuestos medidos para 0.7:
+
+| Reserva | Predeterminado |
+| --- | ---: |
+| `completions` | 4,000,000 |
+| `evaluations` | 4,000,000 |
+| `validations` | 20,000 |
+| `states` | 200,000 |
+| `scans` | 40 |
+| `candidates` | 40 |
+| `reasons` | 10 |
+| `forks` | 10 |
+| `profile_evaluations` | 100,000 |
+
+### Contrato del documento de suficiencia (con versión) {#sufficiency-document-contract}
+
+`analyze_sufficiency` y `morals analyze -f json` usan `build_sufficiency_document(analysis)`. La
+familia es `"document": "sufficiency"` con `schema_version` `"1"`. El constructor solo recorre los
+registros retenidos; no evalúa, busca, demuestra ni cobra presupuesto.
+
+El documento de nivel superior contiene `action`, `case`, `selection`, `domain`, `engine`,
+`analysis`, `engines`, `profile`, `budget`, `not_examined_engine_ids` y `notes`. Cada registro de
+motor contiene `id`, `name`, `contract_version`, `implementation_id`, `canonical`,
+`revision_covered`, `status`, `reason`, `leaf`, `remedy`, `domain`, `constraint`, `determination`,
+`claim_strength`, `claim_strength_scope`, `possible_verdicts`, `failures`, `scan`, `relevance`,
+`sufficient_reasons`, `foil_excluding`, `foil_note`, `permissive`, `acquisition`,
+`acquisition_status`, `acquisition_preflight`, `acquisition_note`, `expected_cost`,
+`expected_cost_preflight`, `expected_cost_model`, `expected_cost_note`, `symbolic`,
+`reason_target`, `reason_note`, `symbolic_note`, `permissive_note`, `budget_usage` y `notes`.
+
+- `claim_strength` es la fuerza de la afirmación del escaneo finito, o `null` con
+  `claim_strength_scope: "none"`. Cada prueba simbólica lleva su propia fuerza de afirmación.
+- `possible_verdicts.witnessed` es una cota inferior. `upper_bound` es `null` bajo un escaneo
+  agotado, nunca una conjetura. Los fallos son independientes y nunca son veredictos.
+- Un análisis finito no admitido o inconsistente conserva `scan: null`, `determination: null` o
+  `"inconsistent"`, y un motivo/remedio específico. Una prueba simbólica puede aparecer por separado
+  y nunca eleva la afirmación finita.
+- `sufficient_reasons` conserva el alcance, el establecimiento, el objetivo, la suficiencia, la
+  minimalidad, las hojas hipotéticas, los fallos y los escaneos de cada familia de razones. Las
+  familias establecidas y las de completación compatible están separadas.
+- `acquisition` es minimax solo cuando se analiza. `acquisition_status` es `"analysed"`,
+  `"not_attempted"`, `"unavailable"` o `"not_applicable"`. `not_attempted` lleva
+  `acquisition_preflight` con recuentos de estados requeridos/restantes y una nota de cota
+  conservadora. `expected_cost` aparece solo bajo el prior y el modelo de costos nombrados; los
+  campos racionales exactos usan objetos `{"numerator": ..., "denominator": ...}`, y
+  `rounded_float_fields` nombra las vistas redondeadas.
+- `symbolic` reutiliza el registro `ThresholdProof`, incluidos estado, elegibilidad, fragmento,
+  dominio efectivo, fuerza de la afirmación, testigos y `possible_verdicts` solo cuando está completo.
+- `profile` está presente solo para una selección de varios motores cuya determinación de perfil se
+  intentó. Usa `successful_witnesses` canónicos; los campos `derived` se etiquetan como derivados, y
+  el informe no es un veredicto de consenso ni agregado.
+- `budget` registra los límites exactos, el uso acumulado, el indicador de terminación, el tipo
+  suave/duro y la reserva de origen. Los recuentos de presupuesto son operaciones, no garantías de
+  tiempo ni de memoria.
+
+La lista `notes` de nivel superior registra el alcance finito/simbólico, el significado de no
+admitido/incompleto/fallo, la distinción establecido/hipotético, el alcance del perfil, el significado
+del presupuesto y el trabajo aplazado. La lista completa de campos y el vocabulario de estados se
+prueban en `tests/test_sufficiency_document.py`.
+
+### Familias de documentos de un vistazo {#document-families}
+
+| Entrada o salida | Identidad | Versión |
+| --- | --- | --- |
+| Entrada de caso completo | JSON de `MoralContext`, sin `format`/`version` | esquema de entrada `1` |
+| Entrada de evaluación | `format: "objective-morality-assessment"`, `version: "1"` | `1` |
+| Resultado completo | Sin campo `document`; `schema_version` | `1` |
+| Resultado de perfil | `document: "profile-result"`; `schema_version` | `1` |
+| Comparación | Sin discriminador más allá de la forma; `schema_version` | `1` por defecto, `2` seleccionado |
+| Barrido | Sin discriminador más allá de la forma; `schema_version` | `1` por defecto, `2` seleccionado |
+| Lote | Sin discriminador más allá de la forma; `schema_version` | `1` por defecto, `2` seleccionado |
+| Análisis de suficiencia | `document: "sufficiency"`; `schema_version` | `1` |
+| Entrada de dominio/prior/costos del análisis | `format` y `version` en el documento | `1` |
+| Registro de auditoría | Sin `schema_version` para la versión 1; `"2"` para el perfil seleccionado | `1` / `2` |
+
+Un perfil seleccionado explícito se indica con `profile` en los documentos de adaptador versión 2 y
+con `schema_version: "2"` más `profile` en el registro de auditoría. Un consumidor debe rechazar una
+versión no admitida en lugar de adivinar.
+
 ## El ejecutor {#the-runner}
 
 `MoralEngineRunner` posee un registro de instancias de motores. El orden predeterminado es el de los ocho motores anteriores. Un nuevo ejecutor copia el registro predeterminado, así que registrar un motor personalizado en un ejecutor no afecta a otro ejecutor ni al valor predeterminado de la clase.
@@ -513,8 +635,9 @@ Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostraci
 | Comando | Qué hace |
 | --- | --- |
 | `morals demo` | Ejecuta los nueve casos de demostración originales (texto). |
-| `morals run INPUT` | Evalúa un caso. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
-| `morals validate INPUT` | Valida las entradas sin evaluarlas. |
+| `morals run INPUT` | Evalúa un caso completo o un documento de evaluación. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
+| `morals analyze INPUT` | Informa la determinación finita, la relevancia, las razones, la adquisición, las pruebas simbólicas, la determinación del perfil y el uso del presupuesto. Admite dominios explícitos, preajustes de investigación, modelos explícitos de prior/costos, anulaciones de presupuesto y `--require-determined`. |
+| `morals validate INPUT` | Valida un caso completo o una evaluación e informa la preparación. |
 | `morals new [--case NAME]` | Escribe una plantilla de caso válida y editable, o exporta un caso público incluido. |
 | `morals compare INPUT INPUT` | Compara las premisas y los veredictos seleccionados de dos casos. |
 | `morals sweep INPUT` | Varía una premisa escalar en un rango o un conjunto de valores. |
@@ -526,10 +649,29 @@ Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostraci
 
 `run` y `validate` requieren exactamente una fuente de entrada. Una entrada ausente es un error de uso (salida 2), no una espera en la entrada estándar; usa `-` para leer la entrada estándar explícitamente.
 
+`analyze` es el informe de suficiencia, no un noveno veredicto. Acepta un caso completo o una
+evaluación; `--reason` calcula las familias de razones, `--foil VERDICT` añade cubos que excluyen el
+contraste (un solo motor), `--domain FILE` aporta un dominio finito explícito con versión,
+`--preset research` aporta los cortes de investigación etiquetados, y `--prior/--costs` aportan un
+modelo explícito de costo esperado (un solo motor). `--budget NAME=VALUE` sobrescribe una reserva de
+recursos para esa llamada. Un resultado no admitido, condicional, incompleto, desconocido o de
+contraejemplo es válido y sale con 0. Una parada suave del presupuesto escribe un documento parcial
+honesto y sale con 0; una parada dura escribe el documento parcial conservado y sale con 1.
+`--require-determined` sale con 1 a menos que cada motor seleccionado esté determinado
+incondicionalmente, incluida una prueba simbólica completa que califique. El documento siempre se
+escribe. Consulta [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}).
+
 ```sh
 morals run --case trolley_switch
 morals run case.json --format json
+morals run partial.json --engine rawlsian --format json
+morals run partial.json --engine rawlsian --require-determined
+morals analyze partial.json --engine rawlsian --reason
+morals analyze partial.json --engine rawlsian --preset research --reason
+morals analyze partial.json --engine rawlsian --domain domain.json --budget completions=500000
+morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
 morals validate --case trolley_switch
+morals validate --case trolley_switch --engine rawlsian
 cat case.json | morals run -o result.md --format markdown
 morals run --case trolley_switch --format json --output result.json
 morals new --case trolley_switch -o my_case.json
@@ -669,9 +811,9 @@ El validador de la CLI (`validate_case`) es deliberadamente más estricto que la
 
 | Código | Significado |
 | --- | --- |
-| 0 | Éxito: ayuda, versión, demostración, una ejecución, comparación o barrido completado (cualquier veredicto), un lote evaluado por completo, un caso válido, un archivo de caso escrito, esquema, una reproducción coincidente, motores, casos |
-| 1 | Error de ejecución: archivo ausente o ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, caso inválido, discrepancia en la reproducción, fallo al escribir la salida, negativa a reemplazar un archivo sin `--force`, negativa a sobrescribir un caso incluido, colisión entrada/salida, un barrido que no se puede construir, o un lote con al menos un caso fallido |
-| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida |
+| 0 | Éxito: ayuda, versión, demostración, una ejecución, comparación o barrido completado (cualquier veredicto), un lote evaluado por completo, un caso válido, un archivo de caso escrito, esquema, una reproducción coincidente, motores, requisitos, casos, un análisis válido (incluidos resultados no admitidos, condicionales, incompletos, desconocidos o de contraejemplo), o una parada suave del presupuesto |
+| 1 | Error de ejecución: archivo ausente o ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, caso o documento de entrada de análisis inválido, familia o versión de documento no admitida, selección de motor desconocida, discrepancia en la reproducción, fallo al escribir la salida, negativa a reemplazar un archivo sin `--force`, negativa a sobrescribir un caso incluido, colisión entrada/salida, un barrido que no se puede construir, un lote con al menos un caso fallido o indeterminado, una parada dura del presupuesto de análisis, o un `analyze --require-determined` incumplido |
+| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un token de `--engine` vacío, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida, entradas de análisis en conflicto, `--domain` con `--preset`, desajuste de prior/costo o uso con varios motores, contraste con varios motores, o una anulación de `--budget` inválida |
 
 Un veredicto moral desfavorable no es un fallo. `run --case mass_surveillance` sale con 0 aunque los motores devuelvan veredictos desfavorables. Con `--format json`, un error de ejecución se escribe en la salida estándar de error como `{"error": "..."}`, con una lista `"errors"` añadida cuando el caso no superó la validación.
 
@@ -702,7 +844,20 @@ python3 -m pip install -e ".[dev]"   # contribuyentes, desde un clon
 morals --help     # console script, same as python3 -m morals
 ```
 
-La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`, `build_case_schema` / `build_case_template` / `validate_case`, `build_result_document` / `verdict_summary`, `build_comparison_document` / `compare_premises` / `PremiseDiff`, `build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, y las constantes `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION`. Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
+La API pública es la raíz del paquete `morals`: `from morals import ...`. Exporta `MoralContext` y sus tipos anidados, los motores y `MoralEngineRunner`, los tipos de veredicto, `MoralContextManager`, las funciones de política y reproducción del guardrail, `context_from_json` / `context_to_json`, `load_bundled_case` / `bundled_case_names`, `build_case_schema` / `build_case_template` / `validate_case`, `build_result_document` / `verdict_summary`, `build_comparison_document` / `compare_premises` / `PremiseDiff`, `build_sweep_document` / `sweepable_leaf_paths` / `sweep_leaf_kind`, `build_batch_document`, y las constantes `INPUT_SCHEMA_VERSION` / `RESULT_SCHEMA_VERSION` / `COMPARISON_SCHEMA_VERSION` / `SWEEP_SCHEMA_VERSION` / `BATCH_SCHEMA_VERSION`.
+
+La superficie de desarrollo 0.7 añade `analyze_sufficiency`, `build_sufficiency_document`,
+`SufficiencyAnalysis`, `EngineSufficiency`, `EngineFiniteAnalysis`, `EngineSelection`,
+`analysis_revision`, `SUFFICIENCY_DOCUMENT_KIND`, `SUFFICIENCY_SCHEMA_VERSION`, los tipos de registro
+y estado del análisis (`Scan`, `Relevance`, `Reason`, `ReasonSet`, `FoilReport`, `PermissiveResult`,
+`AcquisitionResult`, `ExpectedCostResult`, `ThresholdProof`, `ProfileReport` y sus registros de
+apoyo), los tipos de presupuesto (`BudgetLedger`, `BudgetUsage`, `BudgetPool`, `ResourceBudget`,
+`BudgetExhausted`) y los modelos explícitos de prior/costos. Estos nombres se resuelven de forma
+perezosa en el primer acceso, así que `import morals` no carga los adaptadores de computación ni de
+análisis. La superficie curada excluye mecanismos internos como `prove_threshold`, `SymInt`,
+`Classifier`, `Verdict`, `build_engine_analysis` y `profile_determination`.
+
+Las carpetas bajo `morals/` son internas y pueden reorganizarse entre versiones.
 
 `morals.__version__` es la versión del paquete. Se declara en `morals/_version.py` y `pyproject.toml`; actualiza ambos juntos al publicar. `morals/py.typed` marca el paquete como tipado. `CHANGELOG.md` registra los hitos de desarrollo, y `RELEASING.md` documenta la política de versiones y el procedimiento de publicación del mantenedor. El flujo de publicación (`.github/workflows/release.yml`) compila y verifica los artefactos y crea la GitHub Release; la publicación en un índice es el flujo `.github/workflows/publish.yml`, que se ejecuta manualmente por separado y publica una Release existente sin recompilarla.
 

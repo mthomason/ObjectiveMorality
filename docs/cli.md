@@ -136,7 +136,7 @@ document is still written. The JSON format is the versioned sufficiency document
 with separate sections and scope caveats.
 
 The full walkthrough is [Analyze a case]({{ '/guides/analyze/' | relative_url }}). The vocabulary is
-in [Analysis semantics](/research/analysis-semantics/).
+in [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}).
 
 ## Discover requirements
 

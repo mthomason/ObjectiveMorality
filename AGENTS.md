@@ -103,6 +103,8 @@ The full architecture is in `docs/reference.md`.
 morals --help                         # discover the commands
 morals demo                           # run the original nine-case demo
 morals run --case trolley_switch      # evaluate one bundled case
+morals analyze --case trolley_switch --engine kantian --reason  # sufficiency report
+morals analyze partial.json --engine rawlsian --require-determined -f json
 morals validate --case trolley_switch # validate inputs without evaluating
 morals new -o my_case.json            # write an editable case template
 morals new --case trolley_switch -o my_case.json  # export a bundled case
