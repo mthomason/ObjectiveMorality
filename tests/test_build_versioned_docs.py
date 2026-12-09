@@ -13,19 +13,20 @@ from scripts import build_versioned_docs as builder
 
 def test_manifest_is_an_explicit_release_allowlist() -> None:
 	refs = {version.ref for version in builder.VERSIONS}
-	assert refs == {"main", "v0.5.0", "v0.6.0"}
+	assert refs == {"main", "v0.5.0", "v0.6.0", "v0.7.0"}
 	for version in builder.VERSIONS:
 		assert not version.ref.startswith(("publish-workflow", "milestone"))
 	keys = [version.key for version in builder.VERSIONS]
 	assert len(keys) == len(set(keys))
 	root = builder.VERSIONS[0]
 	assert root.path == ""
-	assert root.ref == "v0.6.0"
+	assert root.ref == "v0.7.0"
 
 
 def test_duplicate_archive_is_noindexed_by_canonical_policy() -> None:
 	archived = {version.path: version for version in builder.VERSIONS if version.archived}
-	assert archived["/0.6"].canonical_root is True
+	assert archived["/0.7"].canonical_root is True
+	assert archived["/0.6"].canonical_root is False
 	assert archived["/0.5"].canonical_root is False
 
 
@@ -44,18 +45,19 @@ def test_manifest_statuses_are_stable_localization_keys() -> None:
 	assert statuses == {
 		"": "latest",
 		"/dev": "unreleased",
+		"/0.7": "archived",
 		"/0.6": "archived",
 		"/0.5": "archived",
 	}
 
 
 def test_archived_overlay_sets_baseurl_menu_and_exclusions() -> None:
-	version = next(version for version in builder.VERSIONS if version.path == "/0.6")
+	version = next(version for version in builder.VERSIONS if version.path == "/0.7")
 	text = builder.overlay_yaml(version, builder.VERSIONS)
-	assert 'baseurl: "/0.6"' in text
-	assert 'canonical_version_path: "/0.6"' in text
+	assert 'baseurl: "/0.7"' in text
+	assert 'canonical_version_path: "/0.7"' in text
 	assert 'version_status: "archived"' in text
-	assert 'version_release: "0.6.0"' in text
+	assert 'version_release: "0.7.0"' in text
 	assert '  - "superpowers"' in text
 	assert '  - "404.html"' in text
 	assert "versions_menu:" in text
@@ -104,33 +106,42 @@ def test_version_page_map_is_written_for_the_selector(tmp_path: Path) -> None:
 	assert data == {"/0.5": ["/"], "": ["/", "/cases/"]}
 
 
-def test_publication_overlay_replaces_status_prose(tmp_path: Path) -> None:
-	entries = builder.PUBLICATION_OVERLAYS["v0.6.0"]
+@pytest.mark.parametrize("ref", ["v0.6.0", "v0.7.0"])  # type: ignore[untyped-decorator]
+def test_publication_overlay_replaces_status_prose(tmp_path: Path, ref: str) -> None:
+	root = tmp_path / ref
+	root.mkdir()
+	entries = builder.PUBLICATION_OVERLAYS[ref]
 	by_file: dict[str, list[tuple[str, str]]] = {}
 	for relative_path, old, new in entries:
 		by_file.setdefault(relative_path, []).append((old, new))
 	for relative_path, pairs in by_file.items():
-		path = tmp_path / relative_path
+		path = root / relative_path
 		path.parent.mkdir(parents=True, exist_ok=True)
 		path.write_text("\n\n".join(old for old, _ in pairs), encoding="utf-8")
-	builder.apply_publication_overlay(tmp_path, "v0.6.0")
+	builder.apply_publication_overlay(root, ref)
 	for relative_path, pairs in by_file.items():
-		text = (tmp_path / relative_path).read_text(encoding="utf-8")
+		text = (root / relative_path).read_text(encoding="utf-8")
 		for old, new in pairs:
 			assert old not in text
 			assert new in text
 
 
-def test_publication_overlay_fails_loudly_when_the_tag_changes(tmp_path: Path) -> None:
-	(tmp_path / "0.6-acceptance.md").write_text("changed text", encoding="utf-8")
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	("ref", "filename"), [("v0.6.0", "0.6-acceptance.md"), ("v0.7.0", "0.7-acceptance.md")]
+)
+def test_publication_overlay_fails_loudly_when_the_tag_changes(
+	tmp_path: Path, ref: str, filename: str
+) -> None:
+	(tmp_path / filename).write_text("changed text", encoding="utf-8")
 	with pytest.raises(RuntimeError):
-		builder.apply_publication_overlay(tmp_path, "v0.6.0")
+		builder.apply_publication_overlay(tmp_path, ref)
 
 
 def test_sitemap_excludes_development_and_duplicate_archive(tmp_path: Path) -> None:
 	pages = {
 		"": ["/", "/cases/"],
 		"/dev": ["/"],
+		"/0.7": ["/"],
 		"/0.6": ["/"],
 		"/0.5": ["/", "/cases/"],
 	}
@@ -138,8 +149,9 @@ def test_sitemap_excludes_development_and_duplicate_archive(tmp_path: Path) -> N
 	text = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
 	assert "https://example.test/" in text
 	assert "https://example.test/0.5/cases/" in text
+	assert "https://example.test/0.6/" in text
 	assert "/dev/" not in text
-	assert "/0.6/" not in text
+	assert "/0.7/" not in text
 
 
 def test_robots_allows_crawlers_and_points_at_the_sitemap(tmp_path: Path) -> None:
