@@ -28,6 +28,15 @@ from .adapters.batch import (
 	BatchSummary,
 	build_batch_document,
 )
+from .adapters.case_document import (
+	CASE_DOCUMENT_FORMAT,
+	CASE_DOCUMENT_VERSION,
+	CaseDocumentError,
+	LoadedCase,
+	definitions_from_profile,
+	load_case_document,
+	parse_case_document,
+)
 from .adapters.comparison import (
 	COMPARISON_SCHEMA_VERSION,
 	COMPARISON_SELECTION_SCHEMA_VERSION,
@@ -363,7 +372,11 @@ __all__ = [
 	"BUILTIN_ENGINE_CONTRACTS",
 	"BUILTIN_PREMISE_DEFINITIONS",
 	"BooleanType",
+	"CASE_DOCUMENT_FORMAT",
+	"CASE_DOCUMENT_VERSION",
 	"CONTRACTUALIST_CONTRACT",
+	"CaseDocumentError",
+	"LoadedCase",
 	"ETHICS_OF_CARE_CONTRACT",
 	"EngineContract",
 	"EnumType",
@@ -411,7 +424,10 @@ __all__ = [
 	"builtin_engine_contracts",
 	"compose_engine_contracts",
 	"definition_mapping",
+	"definitions_from_profile",
 	"load_assessment_document",
+	"load_case_document",
+	"parse_case_document",
 	"premise_definition",
 	"validate_assessment_document",
 	"validate_assessment_for",
