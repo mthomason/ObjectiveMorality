@@ -480,9 +480,21 @@ the eligible leaves and satisfy the effective domain; a failure result needs an
 actual failure witness; complete refutations are `MATHEMATICAL` and preserved
 incomplete refutations are `CONSERVATIVE`; complete records cannot carry exhaustion
 or unsupported metadata; unsupported/incomplete records cannot be complete and their
-`possible_verdicts` is `None`. These checks establish record consistency among
-program-produced fields. They do not authenticate caller-created evidence; the
-generic `SymbolicRunner` remains a trusted conformance interface.
+`possible_verdicts` is `None`.
+
+The recorded effective domain is checked semantically against
+`eligible background ∩ assessment ∩ claim constraint`: symbolic regions are compared
+by the integer set they denote (not their spelling), supplied finite values must lie
+inside the eligible finite background, and effective finite values are compared as
+canonical sets. `finite_contexts` must equal the product of the nonempty effective
+finite-domain sizes; an empty effective domain can report no finite-context product,
+and a record without an effective domain can carry no exploration evidence. The
+check is linear in the retained finite-domain/constraint values plus the leaf count.
+It does not rerun the executor, enumerate contexts, materialise a product, freeze new
+domains, charge the ledger, or create an interrupted report to make a record pass.
+These checks establish structural consistency among program-produced fields. They do
+not authenticate caller-created evidence or independently re-prove it; the generic
+`SymbolicRunner` remains a trusted conformance interface.
 
 ### Budgets and complexity
 

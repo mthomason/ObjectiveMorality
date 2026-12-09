@@ -41,6 +41,7 @@ from morals.computation import (
 	BudgetUsage,
 	ClaimStrength,
 	IntegerRegion,
+	InvalidProofInput,
 	ProofStatus,
 	SymbolicConstraint,
 )
@@ -681,6 +682,80 @@ def test_rawlsian_symbolic_claims() -> None:
 	assert huge_positive.status is ProofStatus.PROVEN
 	assert huge_positive.target_witness is not None
 	assert huge_positive.target_witness.assignment[TRUST] == large
+
+
+def test_rawlsian_record_rejects_inconsistent_scope() -> None:
+	proof = prove_engine_threshold(
+		"rawlsian",
+		"probe",
+		"UNJUST",
+		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-1)}),
+	)
+	assert proof.effective_domain is not None
+	assert proof.constraint is not None
+	with pytest.raises(InvalidProofInput):
+		replace(
+			proof,
+			effective_domain=replace(
+				proof.effective_domain,
+				regions={TRUST: IntegerRegion.unbounded()},
+			),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(proof, constraint=None)
+	with pytest.raises(InvalidProofInput):
+		replace(
+			proof,
+			constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-2)}),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(
+			proof,
+			assessment=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-2)}),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(proof, finite_contexts=2)
+
+
+def test_contractualist_record_rejects_inconsistent_finite_scope() -> None:
+	full = prove_engine_threshold("contractualist", "probe", "IMPERMISSIBLE")
+	assert full.effective_domain is not None
+	with pytest.raises(InvalidProofInput):
+		replace(full, finite_contexts=1)
+	with pytest.raises(InvalidProofInput):
+		replace(
+			full,
+			constraint=SymbolicConstraint(finite_values={BREACH: (2,)}),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(
+			full,
+			effective_domain=replace(
+				full.effective_domain,
+				finite_values={BREACH: (False, True, 2)},
+			),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(
+			full,
+			effective_domain=replace(
+				full.effective_domain,
+				finite_values={BREACH: (True,)},
+			),
+		)
+	with pytest.raises(InvalidProofInput):
+		replace(
+			full,
+			assessment=SymbolicConstraint(finite_values={BREACH: (False,)}),
+		)
+	reordered = replace(
+		full,
+		effective_domain=replace(
+			full.effective_domain,
+			finite_values={BREACH: (True, False)},
+		),
+	)
+	assert reordered.finite_contexts == 2
 
 
 def test_contractualist_symbolic_claims() -> None:

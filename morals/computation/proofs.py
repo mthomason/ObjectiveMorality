@@ -288,6 +288,34 @@ class IntegerRegion:
 		return IntegerRegion(IntegerRegionKind.INTERVAL, minimum, maximum)
 
 
+def _regions_equal(left: IntegerRegion, right: IntegerRegion) -> bool:
+	"""Compare two regions by the integer set they denote, not their spelling."""
+	if left.is_empty or right.is_empty:
+		return left.is_empty and right.is_empty
+	if left.kind is IntegerRegionKind.FINITE and right.kind is IntegerRegionKind.FINITE:
+		return left.values == right.values
+	if left.kind is IntegerRegionKind.INTERVAL and right.kind is IntegerRegionKind.INTERVAL:
+		return left.minimum == right.minimum and left.maximum == right.maximum
+	finite = left if left.kind is IntegerRegionKind.FINITE else right
+	interval = right if left.kind is IntegerRegionKind.FINITE else left
+	if interval.minimum is None or interval.maximum is None:
+		return False
+	width = interval.maximum - interval.minimum + 1
+	if width != len(finite.values):
+		return False
+	for value in finite.values:
+		if not interval.contains(value):
+			return False
+	return True
+
+
+def _finite_value_sets_equal(left: Tuple[object, ...], right: Tuple[object, ...]) -> bool:
+	"""Compare finite domains as sets with canonical bool/int identity."""
+	if len(left) != len(right):
+		return False
+	return {value_key(value) for value in left} == {value_key(value) for value in right}
+
+
 @dataclass(frozen=True)
 class SymbolicConstraint:
 	"""A per-leaf restriction over symbolic integers and finite leaves."""
@@ -917,6 +945,21 @@ class ThresholdProof:
 				raise InvalidProofInput(
 					"an unsupported result without eligibility cannot carry domains"
 				)
+			if (
+				self.observed_verdicts
+				or self.failure_kinds
+				or self.forks
+				or self.attempted_forks
+				or self.satisfiable_paths
+				or self.pruned_paths
+				or self.finite_contexts
+				or self.contexts_started
+				or self.contexts_completed
+				or self.finite_region_peak
+			):
+				raise InvalidProofInput(
+					"an unsupported result without eligibility cannot carry exploration evidence"
+				)
 			return
 		if self.engine_id != self.eligibility.engine_id:
 			raise InvalidProofInput("engine_id does not match the eligibility")
@@ -936,6 +979,72 @@ class ThresholdProof:
 			if set(self.effective_domain.finite_values) != set(self.eligibility.finite_leaves):
 				raise InvalidProofInput(
 					"effective domain finite values do not cover the finite leaves"
+				)
+			for leaf in self.eligibility.symbolic_leaves:
+				expected = IntegerRegion.unbounded()
+				for supplied in (self.assessment, self.constraint):
+					if supplied is not None and leaf in supplied.regions:
+						expected = expected.intersect(supplied.regions[leaf])
+				if not _regions_equal(self.effective_domain.regions[leaf], expected):
+					raise InvalidProofInput(
+						f"effective domain region for {leaf!r} is not the eligible assessment/claim "
+						"intersection"
+					)
+			for leaf in self.eligibility.finite_leaves:
+				background = self.eligibility.finite_domains[leaf]
+				background_keys = {value_key(value) for value in background}
+				expected_finite = background
+				for name, supplied in (
+					("assessment", self.assessment),
+					("constraint", self.constraint),
+				):
+					if supplied is None or leaf not in supplied.finite_values:
+						continue
+					for value in supplied.finite_values[leaf]:
+						if value_key(value) not in background_keys:
+							raise InvalidProofInput(
+								f"{name} value {value!r} for {leaf!r} is outside the eligible "
+								"background domain"
+							)
+					allowed = {value_key(value) for value in supplied.finite_values[leaf]}
+					expected_finite = tuple(
+						value for value in expected_finite if value_key(value) in allowed
+					)
+				if not _finite_value_sets_equal(
+					self.effective_domain.finite_values[leaf], expected_finite
+				):
+					raise InvalidProofInput(
+						f"effective domain finite values for {leaf!r} are not the eligible "
+						"assessment/claim intersection"
+					)
+			if self.effective_domain.is_empty:
+				if self.finite_contexts != 0:
+					raise InvalidProofInput(
+						"an empty effective domain cannot report a finite-context product"
+					)
+			else:
+				product = 1
+				for leaf in self.eligibility.finite_leaves:
+					product *= len(self.effective_domain.finite_values[leaf])
+				if self.finite_contexts != product:
+					raise InvalidProofInput(
+						"finite_contexts does not match the effective finite-context product"
+					)
+		else:
+			if (
+				self.finite_contexts
+				or self.observed_verdicts
+				or self.failure_kinds
+				or self.forks
+				or self.attempted_forks
+				or self.satisfiable_paths
+				or self.pruned_paths
+				or self.contexts_started
+				or self.contexts_completed
+				or self.finite_region_peak
+			):
+				raise InvalidProofInput(
+					"a record without an effective domain cannot carry exploration evidence"
 				)
 
 	def _validate_witness(self, witness: SymbolicWitness, name: str) -> None:
@@ -966,6 +1075,14 @@ class ThresholdProof:
 		self._validate_scope()
 		if self.remedy is not None and status is not ProofStatus.UNSUPPORTED:
 			raise InvalidProofInput("only an unsupported result may carry a remedy")
+		if (
+			self.effective_domain is not None
+			and self.effective_domain.is_empty
+			and status is not ProofStatus.INCONSISTENT
+		):
+			raise InvalidProofInput(
+				"only an inconsistent result may have an empty effective domain"
+			)
 		if self.attempted_forks < self.forks:
 			raise InvalidProofInput("attempted_forks cannot be smaller than authorized forks")
 		if self.attempted_forks - self.forks > 1:
@@ -1667,6 +1784,7 @@ def prove_threshold(
 	operation_ledger = _validated_budget(ledger, budget)
 	operation_ledger.ensure_active()
 	executor: Optional[_SymbolicExecutor] = None
+	effective_domain: Optional[SymbolicConstraint] = None
 	context_product = 0
 	try:
 		operation_ledger.charge(BudgetPool.VALIDATIONS)
@@ -1675,8 +1793,8 @@ def prove_threshold(
 			operation_ledger.charge(BudgetPool.VALIDATIONS, len(eligibility.finite_domains[leaf]))
 		_validate_constraint(assessment, "assessment", eligibility, operation_ledger)
 		_validate_constraint(constraint, "constraint", eligibility, operation_ledger)
-		effective = _build_effective_domain(eligibility, assessment, constraint)
-		if effective.is_empty:
+		effective_domain = _build_effective_domain(eligibility, assessment, constraint)
+		if effective_domain.is_empty:
 			return ThresholdProof(
 				status=ProofStatus.INCONSISTENT,
 				engine_id=eligibility.engine_id,
@@ -1687,14 +1805,16 @@ def prove_threshold(
 				eligibility=eligibility,
 				assessment=assessment,
 				constraint=constraint,
-				effective_domain=effective,
+				effective_domain=effective_domain,
 				complete=True,
 			)
 		context_product = 1
 		for leaf in eligibility.finite_leaves:
-			context_product *= len(effective.finite_values[leaf])
+			context_product *= len(effective_domain.finite_values[leaf])
 		operation_ledger.charge(BudgetPool.COMPLETIONS, context_product)
-		executor = _SymbolicExecutor(runner, eligibility, effective, operation_ledger, target)
+		executor = _SymbolicExecutor(
+			runner, eligibility, effective_domain, operation_ledger, target
+		)
 		executor.run()
 		if executor.counterexample is None and executor.failure_witness is None:
 			executor.verify_target_witness()
@@ -1713,7 +1833,7 @@ def prove_threshold(
 			target=target,
 			assessment=assessment,
 			constraint=constraint,
-			effective=effective,
+			effective=effective_domain,
 			context_product=context_product,
 			ledger=operation_ledger,
 			complete=status is not ProofStatus.UNSUPPORTED,
@@ -1731,7 +1851,7 @@ def prove_threshold(
 			target=target,
 			assessment=assessment,
 			constraint=constraint,
-			effective=executor._effective if executor is not None else None,
+			effective=executor._effective if executor is not None else effective_domain,
 			context_product=context_product,
 			ledger=operation_ledger,
 			complete=False,
@@ -1749,7 +1869,7 @@ def prove_threshold(
 			target=target,
 			assessment=assessment,
 			constraint=constraint,
-			effective=executor._effective if executor is not None else None,
+			effective=executor._effective if executor is not None else effective_domain,
 			context_product=context_product,
 			ledger=operation_ledger,
 			complete=False,
