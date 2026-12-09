@@ -47,7 +47,6 @@ from .engine_adapter import (
 	_collect_values,
 	_contract_binding_fingerprint,
 	_declaration_binding_fingerprint,
-	_declaration_source,
 	_finite_contract_source,
 	_freeze_candidate,
 	_literal_finite_source,
@@ -164,6 +163,7 @@ class BackgroundResolution:
 
 def _resolve_leaf_background(
 	declaration: Optional[FiniteDomainSource],
+	declaration_values: Optional[Mapping[str, Tuple[object, ...]]],
 	binding: PremiseBinding,
 	assessment: Optional[Assessment],
 	ledger: BudgetLedger,
@@ -177,36 +177,71 @@ def _resolve_leaf_background(
 	definition = binding.definition
 	leaf = definition.key
 	declared = declaration if declaration is not None and leaf in declaration.leaves else None
-	source = (
-		_declaration_source(declared, leaf)
-		if declared is not None
-		else _finite_contract_source(definition)
-	)
 	provenance = (
 		BackgroundLeafSource.EXPERIMENTAL_PRESET
 		if declared is not None and declared.strategy is DomainStrategy.EXPERIMENTAL_PRESET
 		else BackgroundLeafSource.EXPLICIT_DECLARATION
 		if declared is not None
+		else BackgroundLeafSource.DEFINITION_VALUE_SET
+		if isinstance(definition.domain_constraint, ValueSet)
 		else BackgroundLeafSource.CONTRACT_DOMAIN
 	)
-	if source is not None:
+	if declared is not None:
+		if declaration_values is None or leaf not in declaration_values:
+			raise _UnsupportedLeaf(
+				leaf,
+				"the declaration snapshot is unavailable",
+				"rebuild the analysis with bind_explanations=True",
+			)
+		declared_values = declaration_values[leaf]
 		if assessment is None:
-			all_values = _collect_values(source, leaf, definition, ledger, validate_definition=True)
-			return tuple(all_values), None, False, provenance, None
+			return tuple(declared_values), None, False, provenance, None
 		if assessment.kind is AssessmentKind.EXACT:
-			all_values = _collect_values(source, leaf, definition, ledger, validate_definition=True)
 			exact = _freeze_candidate(
 				assessment.value, leaf, definition, ledger, validate_definition=True
 			)
-			keys = {value_key(value) for value in all_values}
+			keys = {value_key(value) for value in declared_values}
 			if value_key(exact) not in keys:
 				raise InvalidDomainDeclaration(
 					f"{leaf}: the exact assessment is outside the declared finite domain"
 				)
-			return tuple(all_values), (exact,), False, provenance, exact
+			return tuple(declared_values), (exact,), False, provenance, exact
 		if assessment.kind is AssessmentKind.CONSTRAINED:
 			assert assessment.constraint is not None
-			all_values, allowed = _collect_constrained(
+			allowed = tuple(
+				value for value in declared_values if assessment.constraint.allows(value)
+			)
+			if not allowed:
+				raise _InconsistentLeaf(leaf, "the assessment admits no value of its finite domain")
+			return tuple(declared_values), allowed, False, provenance, None
+		raise _UnsupportedLeaf(
+			leaf,
+			"an INAPPLICABLE premise cannot be analysed",
+			"do not substitute a value; supply an applicable assessment or declaration",
+		)
+	source = _finite_contract_source(definition)
+	if source is not None:
+		if assessment is None:
+			source_values = _collect_values(
+				source, leaf, definition, ledger, validate_definition=True
+			)
+			return tuple(source_values), None, False, provenance, None
+		if assessment.kind is AssessmentKind.EXACT:
+			source_values = _collect_values(
+				source, leaf, definition, ledger, validate_definition=True
+			)
+			exact = _freeze_candidate(
+				assessment.value, leaf, definition, ledger, validate_definition=True
+			)
+			keys = {value_key(value) for value in source_values}
+			if value_key(exact) not in keys:
+				raise InvalidDomainDeclaration(
+					f"{leaf}: the exact assessment is outside the finite domain"
+				)
+			return tuple(source_values), (exact,), False, provenance, exact
+		if assessment.kind is AssessmentKind.CONSTRAINED:
+			assert assessment.constraint is not None
+			source_values, source_allowed = _collect_constrained(
 				source,
 				assessment.constraint,
 				leaf,
@@ -214,9 +249,9 @@ def _resolve_leaf_background(
 				ledger,
 				validate_definition=True,
 			)
-			if not allowed:
+			if not source_allowed:
 				raise _InconsistentLeaf(leaf, "the assessment admits no value of its finite domain")
-			return tuple(all_values), tuple(allowed), False, provenance, None
+			return tuple(source_values), tuple(source_allowed), False, provenance, None
 		raise _UnsupportedLeaf(
 			leaf,
 			"an INAPPLICABLE premise cannot be analysed",
@@ -243,7 +278,7 @@ def _resolve_leaf_background(
 		return (exact,), (exact,), True, BackgroundLeafSource.ASSESSMENT_RESTRICTION, exact
 	if isinstance(assessment.constraint, ValueSet):
 		source = _literal_finite_source(assessment.constraint.values, "assessment value set")
-		all_values, allowed = _collect_constrained(
+		source_values, source_allowed = _collect_constrained(
 			source,
 			assessment.constraint,
 			leaf,
@@ -251,11 +286,11 @@ def _resolve_leaf_background(
 			ledger,
 			validate_definition=True,
 		)
-		if not allowed:
+		if not source_allowed:
 			raise _InconsistentLeaf(leaf, "the assessment admits no value of its finite domain")
 		return (
-			tuple(allowed),
-			tuple(allowed),
+			tuple(source_allowed),
+			tuple(source_allowed),
 			True,
 			BackgroundLeafSource.ASSESSMENT_RESTRICTION,
 			None,
@@ -280,6 +315,46 @@ class _InconsistentLeaf(Exception):
 		super().__init__(reason)
 		self.leaf = leaf
 		self.reason = reason
+
+
+def _determination_projection_matches(
+	analysis: EngineAnalysis,
+	case: AssessedCase,
+	background: DeclaredDomain,
+	supplied: Constraint,
+) -> bool:
+	"""Check the background's M2 determination projection against the analysis."""
+	if analysis.domain is None or analysis.constraint is None:
+		return False
+	projected_domain: Dict[str, Tuple[object, ...]] = {}
+	projected_constraint: Dict[str, Tuple[object, ...]] = {}
+	for item in analysis.contract.bindings:
+		leaf = item.definition.key
+		assessment = case.entry(leaf)
+		if assessment is not None and assessment.kind is AssessmentKind.EXACT:
+			if leaf not in supplied.allowed:
+				return False
+			projected_domain[leaf] = supplied.allowed[leaf]
+			projected_constraint[leaf] = supplied.allowed[leaf]
+		else:
+			projected_domain[leaf] = background.values[leaf]
+			if leaf in supplied.allowed:
+				projected_constraint[leaf] = supplied.allowed[leaf]
+
+	def same(
+		left: Mapping[str, Tuple[object, ...]], right: Mapping[str, Tuple[object, ...]]
+	) -> bool:
+		if set(left) != set(right):
+			return False
+		return all(
+			tuple(value_key(value) for value in left[leaf])
+			== tuple(value_key(value) for value in right[leaf])
+			for leaf in left
+		)
+
+	return same(projected_domain, analysis.domain.values) and same(
+		projected_constraint, analysis.constraint.allowed
+	)
 
 
 def resolve_background_domain(
@@ -380,7 +455,11 @@ def resolve_background_domain(
 			leaf = item.definition.key
 			assessment = case.entry(leaf)
 			values, allowed, is_restricted, source_kind, exact = _resolve_leaf_background(
-				declaration, item, assessment, actual_ledger
+				declaration,
+				binding.declaration_values,
+				item,
+				assessment,
+				actual_ledger,
 			)
 			domain_values[leaf] = tuple(values)
 			if allowed is not None:
@@ -455,6 +534,16 @@ def resolve_background_domain(
 		supplied = Constraint.build(constraint_values, ledger=actual_ledger)
 	except Exception as error:
 		raise InvalidDomainDeclaration(str(error)) from error
+	if not _determination_projection_matches(analysis, case, domain, supplied):
+		return BackgroundResolution(
+			engine_id=contract.engine_id,
+			status=BackgroundStatus.INCOMPATIBLE,
+			budget_usage=actual_ledger.usage(),
+			_ledger=actual_ledger,
+			reason="the resolved background does not project to the analysis determination domain",
+			leaf=contract.bindings[0].definition.key,
+			remedy="supply the exact inputs used to build the analysis or rebuild it",
+		)
 	product = _product_size(
 		[domain.values[item.definition.key] for item in contract.bindings], actual_ledger
 	)

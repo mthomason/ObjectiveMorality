@@ -206,7 +206,11 @@ with `bind_explanations=True`, which records a private input binding (contract/a
 declaration fingerprint computed from frozen values with the shared ledger). The resolver
 recomputes those fingerprints and rejects a mismatched case/declaration before resolution.
 Built-in/custom finite sources are fingerprinted from their actual streamed values; a mutated or
-regenerated source therefore cannot silently change the background. A supported background with
+regenerated source therefore cannot silently change the background. The declaration values used
+for the background are the frozen snapshot actually consumed while building the analysis, not a
+second traversal, so a stateful source cannot diverge between binding and use. The resolver also
+projects its per-leaf background domain and supplied constraint back to the M2 determination
+domain/constraint and returns `INCOMPATIBLE` if they disagree. A supported background with
 a restricted leaf is visibly `MIXED_RESTRICTED`: reasons retaining/fixing the restriction are
 exact over their cube, but removal and minimality/necessity for that leaf are unknown; permissive
 sets refuse; a foil reachability scan on a restricted background is `UNKNOWN`, never global

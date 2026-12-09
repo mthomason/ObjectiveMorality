@@ -33,7 +33,7 @@ from .types import (
 	SufficiencyKind,
 )
 from .validation import validate_classifier, validate_constraint, validate_domain
-from .values import StructuralValidator, ValueValidator, value_key
+from .values import StructuralValidator, ValueValidator, freeze_value, value_key
 
 
 class InvalidReasonInput(ValueError):
@@ -116,6 +116,11 @@ class Reason:
 			raise TypeError("establishment must be a ReasonEstablishment")
 		if not isinstance(self.scope, ReasonScope):
 			raise TypeError("scope must be a ReasonScope")
+		if (
+			self.establishment is ReasonEstablishment.COMPATIBLE_COMPLETION
+			and self.scope is not ReasonScope.ASSESSMENT
+		):
+			raise ValueError("a compatible completion is assessment-scope")
 		if self.sufficiency not in (
 			SufficiencyKind.UNCONDITIONAL,
 			SufficiencyKind.CONDITIONAL_ONLY,
@@ -210,6 +215,14 @@ class ReasonSet:
 				raise ValueError("all reasons must share the report scope and establishment")
 			if reason.target != self.target:
 				raise ValueError("all reasons must share the report target")
+			if self.success_semantics is SuccessSemantics.UNCONDITIONAL:
+				if reason.sufficiency is not SufficiencyKind.UNCONDITIONAL:
+					raise ValueError("an unconditional report contains only unconditional reasons")
+			elif reason.sufficiency not in (
+				SufficiencyKind.UNCONDITIONAL,
+				SufficiencyKind.CONDITIONAL_ONLY,
+			):
+				raise ValueError("a conditional report contains sufficient reasons")
 			if reason.minimality is MinimalityStatus.NOT_MINIMAL:
 				raise ValueError("a minimal-reason report cannot contain a non-minimal reason")
 		if not isinstance(self.complete, bool) or not isinstance(self.exhausted, bool):
@@ -233,6 +246,8 @@ class ReasonSet:
 				raise ValueError(f"{name} must be a non-negative integer")
 		if not isinstance(self.budget_usage, BudgetUsage):
 			raise TypeError("budget_usage must be a BudgetUsage")
+		if self.mode is ReasonMode.GREEDY and self.complete:
+			raise ValueError("a greedy report is not a complete enumeration")
 		if self.complete:
 			if any(
 				reason.minimality is not MinimalityStatus.PROVEN_MINIMAL for reason in self.reasons
@@ -243,6 +258,13 @@ class ReasonSet:
 					raise ValueError(
 						"a complete nonempty established report needs necessary/minimum"
 					)
+				common = set(self.reasons[0].leaves)
+				for reason in self.reasons[1:]:
+					common &= set(reason.leaves)
+				if set(self.necessary_leaves) != common:
+					raise ValueError("necessary_leaves must be the common reason leaves")
+				if self.minimum_cardinality != min(reason.cardinality for reason in self.reasons):
+					raise ValueError("minimum_cardinality must be the smallest reason")
 			elif self.necessary_leaves is not None or self.minimum_cardinality is not None:
 				raise ValueError("this complete report cannot claim necessary/minimum fields")
 		else:
@@ -290,9 +312,22 @@ class FoilReason:
 			raise TypeError("minimality must be a MinimalityStatus")
 		if not isinstance(self.scope, ReasonScope):
 			raise TypeError("scope must be a ReasonScope")
+		if self.scope is not ReasonScope.CASE:
+			raise ValueError("M4 foil reasons are CASE-scope")
 		if not isinstance(self.claim_strength, ClaimStrength):
 			raise TypeError("claim_strength must be a ClaimStrength")
-		object.__setattr__(self, "failures", _freeze_failures(self.failures))
+		if isinstance(self.scans, bool) or not isinstance(self.scans, int) or self.scans < 0:
+			raise ValueError("scans must be a non-negative integer")
+		if (self.target is None) != (self.target_sufficiency is None):
+			raise ValueError("target and target_sufficiency must be present together")
+		failures = _freeze_failures(self.failures)
+		if self.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_UNCONDITIONALLY and failures:
+			raise ValueError("unconditional foil exclusion cannot carry failures")
+		if self.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_CONDITIONALLY and not failures:
+			raise ValueError("conditional foil exclusion must carry failures")
+		if self.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_VACUOUSLY and not failures:
+			raise ValueError("vacuous foil exclusion must carry failures")
+		object.__setattr__(self, "failures", failures)
 
 
 @dataclass(frozen=True)
@@ -330,6 +365,20 @@ class FoilReport:
 		for reason in self.reasons + self.vacuous_reasons:
 			if not isinstance(reason, FoilReason):
 				raise TypeError("foil reasons must be FoilReason records")
+			if reason.foil != self.foil or reason.target != self.target:
+				raise ValueError("foil reasons must share the report foil and target")
+			if reason.scope is not self.scope:
+				raise ValueError("foil reasons must share the report scope")
+		if any(
+			reason.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_VACUOUSLY
+			for reason in self.reasons
+		):
+			raise ValueError("a vacuous exclusion belongs in vacuous_reasons")
+		if any(
+			reason.foil_exclusion is not FoilExclusionStatus.FOIL_EXCLUDED_VACUOUSLY
+			for reason in self.vacuous_reasons
+		):
+			raise ValueError("vacuous_reasons holds only vacuous exclusions")
 		if not isinstance(self.complete, bool) or not isinstance(self.exhausted, bool):
 			raise TypeError("complete and exhausted must be booleans")
 		if self.exhausted and self.complete:
@@ -363,6 +412,7 @@ class PermissiveValue:
 	failures: Mapping[str, int] = field(default_factory=dict)
 
 	def __post_init__(self) -> None:
+		object.__setattr__(self, "value", freeze_value(self.value))
 		if not isinstance(self.status, PermissiveValueStatus):
 			raise TypeError("status must be a PermissiveValueStatus")
 		if self.verdict is not None and (not isinstance(self.verdict, str) or not self.verdict):
@@ -370,8 +420,22 @@ class PermissiveValue:
 		verdicts = tuple(self.verdicts)
 		if any(not isinstance(item, str) or not item for item in verdicts):
 			raise ValueError("verdicts must be non-empty strings")
+		failures = _freeze_failures(self.failures)
+		if self.status is PermissiveValueStatus.SINGLE_VERDICT:
+			if self.verdict is None or verdicts != (self.verdict,):
+				raise ValueError("a single-verdict value names exactly that verdict")
+		elif self.status is PermissiveValueStatus.FAILURE_ONLY:
+			if self.verdict is not None or verdicts:
+				raise ValueError("a failure-only value has no verdict")
+			if not failures:
+				raise ValueError("a failure-only value has at least one failure")
+		elif self.status is PermissiveValueStatus.MULTIPLE_VERDICTS:
+			if self.verdict is not None or len(verdicts) < 2:
+				raise ValueError("a multiple-verdict value names at least two verdicts")
+		elif self.verdict is not None:
+			raise ValueError("an unknown value has no established verdict")
 		object.__setattr__(self, "verdicts", verdicts)
-		object.__setattr__(self, "failures", _freeze_failures(self.failures))
+		object.__setattr__(self, "failures", failures)
 
 
 @dataclass(frozen=True)
@@ -401,6 +465,14 @@ class PermissiveResult:
 			not isinstance(value, PermissiveValue) for value in self.values
 		):
 			raise TypeError("values must be a tuple of PermissiveValue records")
+		if self.complete and any(
+			value.status is PermissiveValueStatus.UNKNOWN for value in self.values
+		):
+			raise ValueError("a complete permissive result cannot contain an unknown value")
+		if not self.complete and (
+			self.maximal_unconditional is not None or self.maximal_conditional is not None
+		):
+			raise ValueError("an incomplete permissive result cannot claim maximality")
 		for mapping in (
 			self.unconditional,
 			self.conditional_only,
@@ -425,12 +497,82 @@ class PermissiveResult:
 			value = getattr(self, name)
 			if isinstance(value, bool) or not isinstance(value, int) or value < 0:
 				raise ValueError(f"{name} must be a non-negative integer")
-		for mapping in (self.unconditional, self.conditional_only):
-			for verdict, values in mapping.items():
-				if not isinstance(verdict, str) or not verdict:
-					raise ValueError("permissive map keys must be verdict strings")
-				if not isinstance(values, tuple):
-					raise TypeError("permissive map values must be tuples")
+		# Rebuild every mapping into a private, read-only snapshot and derive the
+		# individual/maximal sets from the value classifications.
+		unconditional: Dict[str, list[object]] = {}
+		conditional: Dict[str, list[object]] = {}
+		failure_only: list[object] = []
+		for record in self.values:
+			if record.status is PermissiveValueStatus.SINGLE_VERDICT:
+				assert record.verdict is not None
+				target = unconditional if not record.failures else conditional
+				target.setdefault(record.verdict, []).append(record.value)
+			elif record.status is PermissiveValueStatus.FAILURE_ONLY:
+				failure_only.append(record.value)
+
+		def frozen_map(source: Mapping[str, list[object]]) -> Mapping[str, Tuple[object, ...]]:
+			return MappingProxyType(
+				{
+					verdict: tuple(freeze_value(value) for value in values)
+					for verdict, values in source.items()
+				}
+			)
+
+		derived_unconditional = frozen_map(unconditional)
+		derived_conditional = frozen_map(conditional)
+		derived_failure = tuple(freeze_value(value) for value in failure_only)
+
+		def same_values(left: Sequence[object], right: Sequence[object]) -> bool:
+			return tuple(value_key(value) for value in left) == tuple(
+				value_key(value) for value in right
+			)
+
+		if not same_values(self.failure_only, derived_failure):
+			raise ValueError("failure_only does not match the value classifications")
+		for name, supplied, derived in (
+			("unconditional", self.unconditional, derived_unconditional),
+			("conditional_only", self.conditional_only, derived_conditional),
+		):
+			if set(supplied) != set(derived):
+				raise ValueError(f"{name} does not match the value classifications")
+			for verdict in derived:
+				if not same_values(supplied[verdict], derived[verdict]):
+					raise ValueError(f"{name} does not match the value classifications")
+		if self.complete:
+			if self.maximal_unconditional is None or self.maximal_conditional is None:
+				raise ValueError("a complete permissive result needs both maximal maps")
+			if set(self.maximal_unconditional) != set(derived_unconditional):
+				raise ValueError("maximal_unconditional has the wrong verdicts")
+			for verdict, values in derived_unconditional.items():
+				if not same_values(self.maximal_unconditional[verdict], values):
+					raise ValueError("maximal_unconditional does not match the classifications")
+			expected_conditional: Dict[str, Tuple[object, ...]] = {}
+			for verdict in set(derived_unconditional) | set(derived_conditional):
+				expected_conditional[verdict] = (
+					derived_unconditional.get(verdict, ())
+					+ derived_conditional.get(verdict, ())
+					+ derived_failure
+				)
+			if set(self.maximal_conditional) != set(expected_conditional):
+				raise ValueError("maximal_conditional has the wrong verdicts")
+			for verdict, values in expected_conditional.items():
+				if not same_values(self.maximal_conditional[verdict], values):
+					raise ValueError("maximal_conditional does not match the classifications")
+		object.__setattr__(self, "unconditional", derived_unconditional)
+		object.__setattr__(self, "conditional_only", derived_conditional)
+		object.__setattr__(self, "failure_only", derived_failure)
+		if self.maximal_unconditional is not None:
+			object.__setattr__(
+				self,
+				"maximal_unconditional",
+				MappingProxyType(dict(self.maximal_unconditional)),
+			)
+		if self.maximal_conditional is not None:
+			object.__setattr__(
+				self,
+				"maximal_conditional",
+				MappingProxyType(dict(self.maximal_conditional)),
+			)
 
 
 class _Engine:
@@ -462,9 +604,13 @@ class _Engine:
 		ledger.charge(BudgetPool.COMPLETIONS, total)
 		self.analysis_product = total
 
-	def evidence(self, constraint: Constraint) -> Scan:
+	def visit_candidate(self) -> None:
 		self.ledger.charge(BudgetPool.CANDIDATES)
 		self.candidate_visits += 1
+
+	def evidence(self, constraint: Constraint, *, charge_candidate: bool = True) -> Scan:
+		if charge_candidate:
+			self.visit_candidate()
 		cached = self.cache.get(constraint)
 		if cached is not None:
 			self.cache_hits += 1
@@ -502,9 +648,18 @@ def _snapshot(
 	}
 
 
-def _apply_evidence_failure(error: BudgetExhausted) -> None:
-	if error.hard or error.terminated:
-		raise error
+def _hard_stop(engine: _Engine, error: BudgetExhausted) -> bool:
+	"""Report whether a caught exhaustion must propagate as a hard failure.
+
+	A later charge on a ledger terminated by an earlier **soft** pool raises with
+	``terminated=True`` and ``hard=True``; that is still a reportable partial stop.
+	Only the original hard pools, or a terminated ledger whose original charge was
+	hard, abort the operation.
+	"""
+	if error.terminated:
+		termination = engine.ledger.termination
+		return termination is not None and termination.hard
+	return error.hard
 
 
 def _make_reason(
@@ -545,15 +700,21 @@ def _minimality(
 		if leaf in restricted:
 			unknown = True
 			continue
+		try:
+			engine.visit_candidate()
+		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
+			unknown = True
+			break
 		trial = Constraint._from_frozen(
 			{other: values for other, values in constraint.allowed.items() if other != leaf}
 		)
 		try:
-			scan = engine.evidence(trial)
+			scan = engine.evidence(trial, charge_candidate=False)
 		except BudgetExhausted as error:
-			if error.hard or error.terminated:
-				unknown = True
-				break
+			if _hard_stop(engine, error):
+				raise
 			unknown = True
 			break
 		kind = engine.kind(scan, target, semantics)
@@ -578,12 +739,21 @@ def _foil_minimality(
 		if leaf in restricted:
 			unknown = True
 			continue
+		try:
+			engine.visit_candidate()
+		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
+			unknown = True
+			break
 		trial = Constraint._from_frozen(
 			{other: values for other, values in constraint.allowed.items() if other != leaf}
 		)
 		try:
-			scan = engine.evidence(trial)
-		except BudgetExhausted:
+			scan = engine.evidence(trial, charge_candidate=False)
+		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
 			unknown = True
 			break
 		if scan.status.value == "exhaustive" and foil not in scan.witnessed:
@@ -601,7 +771,7 @@ def _reserve_reason(engine: _Engine) -> bool:
 		engine.ledger.charge(BudgetPool.REASONS)
 		return True
 	except BudgetExhausted as error:
-		if error.hard:
+		if _hard_stop(engine, error):
 			raise
 		return False
 
@@ -613,7 +783,7 @@ def _emit_reason(engine: _Engine, reserved: bool) -> bool:
 		engine.ledger.charge(BudgetPool.REASONS)
 		return True
 	except BudgetExhausted as error:
-		if error.hard:
+		if _hard_stop(engine, error):
 			raise
 		return False
 
@@ -641,9 +811,9 @@ def _family_result(
 		start["cache_misses"],
 		start["scans"],
 	)
-	if engine.ledger.terminated and not exhausted:
+	if engine.ledger.termination is not None:
 		exhausted = True
-		exhausted_reason = exhausted_reason or "budget"
+		exhausted_reason = engine.ledger.termination.pool.value
 	complete = (
 		complete
 		and not exhausted
@@ -725,19 +895,23 @@ def _enumerate_restrictions(
 
 	def visit(literals: Sequence[Tuple[str, Tuple[object, ...]]]) -> Tuple[bool, bool]:
 		nonlocal unknown_subsets, complete, exhausted, exhausted_reason, used_reserved
+		try:
+			engine.visit_candidate()
+		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
+			exhausted = True
+			exhausted_reason = error.pool.value
+			return (False, True)
 		candidate_key = key(literals)
 		if any(blocked <= candidate_key for blocked in blocking):
 			return (True, False)
 		constraint = _constraint_from_restrictions(literals)
 		try:
-			scan = engine.evidence(constraint)
+			scan = engine.evidence(constraint, charge_candidate=False)
 		except BudgetExhausted as error:
-			if error.hard or error.terminated:
-				exhausted = True
-				exhausted_reason = (
-					"max_candidates" if error.pool is BudgetPool.CANDIDATES else error.pool.value
-				)
-				return (False, True)
+			if _hard_stop(engine, error):
+				raise
 			exhausted = True
 			exhausted_reason = error.pool.value
 			return (False, True)
@@ -845,6 +1019,29 @@ def _build_engine(
 	return _Engine(classifier, background, actual_ledger, actual_validator), actual_ledger
 
 
+def _validate_restricted_leaves(
+	classifier: Classifier,
+	background: DeclaredDomain,
+	restricted: FrozenSet[str],
+	*,
+	supplied: Optional[Constraint] = None,
+) -> None:
+	leaves = set(classifier.leaves)
+	if not restricted <= leaves:
+		raise InvalidReasonInput("restricted_leaves must be classifier leaves")
+	for leaf in restricted:
+		if leaf not in background.values:
+			raise InvalidReasonInput("restricted leaves must be in the background")
+	if supplied is not None:
+		for leaf in restricted:
+			if leaf not in supplied.allowed:
+				raise InvalidReasonInput("a restricted leaf must retain a supplied constraint")
+			if supplied.allowed[leaf] != background.values[leaf]:
+				raise InvalidReasonInput(
+					"a restricted leaf must use the assessment restriction as its domain"
+				)
+
+
 def point_reasons(
 	classifier: Classifier,
 	case: Mapping[str, object],
@@ -860,6 +1057,7 @@ def point_reasons(
 ) -> ReasonSet:
 	"""Return point sufficient reasons for a complete case over ``background``."""
 	engine, actual_ledger = _build_engine(classifier, background, ledger, budget, validator)
+	_validate_restricted_leaves(classifier, background, restricted_leaves)
 	leaves = classifier.leaves
 	if set(case) != set(leaves):
 		raise InvalidReasonInput("the case must assign exactly every classifier leaf")
@@ -869,7 +1067,7 @@ def point_reasons(
 	try:
 		anchor = engine.evidence(full)
 	except BudgetExhausted as error:
-		if error.hard or target is None:
+		if _hard_stop(engine, error) or target is None:
 			raise
 		return _family_result(
 			engine,
@@ -887,13 +1085,56 @@ def point_reasons(
 			note="the case point could not be established",
 		)
 	if anchor.successful == 0:
+		if not anchor.complete:
+			# A zero-budget anchor examination is unknown, not a point with no
+			# verdict. Without a caller-supplied target there is no honest target
+			# to attach to an incomplete report, so re-raise the exhaustion.
+			if target is None:
+				termination = engine.ledger.termination
+				if termination is None:
+					raise InvalidReasonInput(
+						"the case point examination was interrupted and no target was supplied"
+					)
+				raise termination
+			return _family_result(
+				engine,
+				scope=ReasonScope.CASE,
+				establishment=ReasonEstablishment.ESTABLISHED_CONSTRAINT,
+				semantics=success_semantics,
+				target=target,
+				mode=mode,
+				reasons=[],
+				complete=False,
+				unknown_subsets=0,
+				start=start,
+				exhausted=True,
+				exhausted_reason=anchor.exhausted_reason or "evaluations",
+				note="the case point examination was interrupted; no verdict is claimed",
+			)
 		raise CaseHasNoVerdict("the complete case point did not evaluate to a verdict")
 	verdict = next(iter(anchor.witnessed))
 	if target is None:
 		target = verdict
 	elif target != verdict:
 		raise TargetMismatch(f"the case verdict is {verdict!r}, not {target!r}")
-	if not _accepted(engine.kind(anchor, target, success_semantics), success_semantics):
+	anchor_kind = engine.kind(anchor, target, success_semantics)
+	if anchor_kind is SufficiencyKind.UNKNOWN:
+		return _family_result(
+			engine,
+			scope=ReasonScope.CASE,
+			establishment=ReasonEstablishment.ESTABLISHED_CONSTRAINT,
+			semantics=success_semantics,
+			target=target,
+			mode=mode,
+			reasons=[],
+			complete=False,
+			unknown_subsets=1,
+			start=start,
+			exhausted=True,
+			exhausted_reason=anchor.exhausted_reason or "evaluations",
+			note="the case point sufficiency is unknown",
+		)
+	if not _accepted(anchor_kind, success_semantics):
 		raise CaseHasNoVerdict("the complete case point is not sufficient for the target")
 	restrictions = [(leaf, full.allowed[leaf]) for leaf in leaves]
 	mandatory = [(leaf, values) for leaf, values in restrictions if leaf in restricted_leaves]
@@ -903,31 +1144,34 @@ def point_reasons(
 		current = list(restrictions)
 		unknown = not reserved or any(leaf in restricted_leaves for leaf in leaves)
 		final_scan = anchor
-		while not engine.ledger.terminated:
-			changed = False
-			for leaf in [item for item, _ in current]:
-				if leaf in restricted_leaves:
-					unknown = True
-					continue
-				trial_restrictions = [(item, values) for item, values in current if item != leaf]
-				trial = _constraint_from_restrictions(trial_restrictions)
-				try:
-					trial_scan = engine.evidence(trial)
-				except BudgetExhausted:
-					unknown = True
-					break
-				kind = engine.kind(trial_scan, target, success_semantics)
-				if _accepted(kind, success_semantics):
-					current = trial_restrictions
-					final_scan = trial_scan
-					changed = True
-					break
-				if kind is SufficiencyKind.UNKNOWN:
-					unknown = True
-					if engine.ledger.terminated:
-						break
-			if engine.ledger.terminated or not changed:
+		for leaf in [item for item, _ in restrictions]:
+			if engine.ledger.terminated:
 				break
+			if leaf in restricted_leaves:
+				unknown = True
+				continue
+			trial_restrictions = [(item, values) for item, values in current if item != leaf]
+			try:
+				engine.visit_candidate()
+			except BudgetExhausted as error:
+				if _hard_stop(engine, error):
+					raise
+				unknown = True
+				break
+			trial = _constraint_from_restrictions(trial_restrictions)
+			try:
+				trial_scan = engine.evidence(trial, charge_candidate=False)
+			except BudgetExhausted as error:
+				if _hard_stop(engine, error):
+					raise
+				unknown = True
+				break
+			kind = engine.kind(trial_scan, target, success_semantics)
+			if _accepted(kind, success_semantics):
+				current = trial_restrictions
+				final_scan = trial_scan
+			elif kind is SufficiencyKind.UNKNOWN:
+				unknown = True
 		final_constraint = _constraint_from_restrictions(current)
 		minimality = (
 			MinimalityStatus.PROVEN_MINIMAL
@@ -992,12 +1236,13 @@ def established_reasons(
 ) -> ReasonSet:
 	"""Return established reasons obtained by removing supplied leaf constraints."""
 	engine, actual_ledger = _build_engine(classifier, background, ledger, budget, validator)
+	_validate_restricted_leaves(classifier, background, restricted_leaves, supplied=supplied)
 	validate_constraint(supplied, background, classifier, engine.validator, actual_ledger)
 	start = _start(engine)
 	try:
 		baseline = engine.evidence(supplied)
 	except BudgetExhausted as error:
-		if error.hard:
+		if _hard_stop(engine, error):
 			raise
 		return _family_result(
 			engine,
@@ -1041,31 +1286,34 @@ def established_reasons(
 		current = list(restrictions)
 		unknown = not reserved or any(leaf in restricted_leaves for leaf in supplied.leaves)
 		final_scan = baseline
-		while not engine.ledger.terminated:
-			changed = False
-			for leaf in [item for item, _ in current]:
-				if leaf in restricted_leaves:
-					unknown = True
-					continue
-				trial_restrictions = [(item, values) for item, values in current if item != leaf]
-				trial = _constraint_from_restrictions(trial_restrictions)
-				try:
-					trial_scan = engine.evidence(trial)
-				except BudgetExhausted:
-					unknown = True
-					break
-				trial_kind = engine.kind(trial_scan, target, success_semantics)
-				if _accepted(trial_kind, success_semantics):
-					current = trial_restrictions
-					final_scan = trial_scan
-					changed = True
-					break
-				if trial_kind is SufficiencyKind.UNKNOWN:
-					unknown = True
-					if engine.ledger.terminated:
-						break
-			if engine.ledger.terminated or not changed:
+		for leaf in [item for item, _ in restrictions]:
+			if engine.ledger.terminated:
 				break
+			if leaf in restricted_leaves:
+				unknown = True
+				continue
+			trial_restrictions = [(item, values) for item, values in current if item != leaf]
+			try:
+				engine.visit_candidate()
+			except BudgetExhausted as error:
+				if _hard_stop(engine, error):
+					raise
+				unknown = True
+				break
+			trial = _constraint_from_restrictions(trial_restrictions)
+			try:
+				trial_scan = engine.evidence(trial, charge_candidate=False)
+			except BudgetExhausted as error:
+				if _hard_stop(engine, error):
+					raise
+				unknown = True
+				break
+			kind = engine.kind(trial_scan, target, success_semantics)
+			if _accepted(kind, success_semantics):
+				current = trial_restrictions
+				final_scan = trial_scan
+			elif kind is SufficiencyKind.UNKNOWN:
+				unknown = True
 		final_constraint = _constraint_from_restrictions(current)
 		minimality = (
 			MinimalityStatus.PROVEN_MINIMAL
@@ -1130,12 +1378,13 @@ def compatible_completions(
 ) -> ReasonSet:
 	"""Return hypothetical point cubes using values the supplied assessment allows."""
 	engine, actual_ledger = _build_engine(classifier, background, ledger, budget, validator)
+	_validate_restricted_leaves(classifier, background, restricted_leaves, supplied=supplied)
 	validate_constraint(supplied, background, classifier, engine.validator, actual_ledger)
 	start = _start(engine)
 	try:
 		baseline = engine.evidence(supplied)
 	except BudgetExhausted as error:
-		if error.hard:
+		if _hard_stop(engine, error):
 			raise
 		return _family_result(
 			engine,
@@ -1201,17 +1450,18 @@ def compatible_completions(
 			unknown_subsets=0,
 			start=start,
 			exhausted=engine.ledger.terminated,
-			exhausted_reason="no target witness" if not engine.ledger.terminated else "evaluations",
+			exhausted_reason="evaluations" if engine.ledger.terminated else None,
 			note="no successful target witness",
 		)
 	witness = witnesses
 	restrictions = [(leaf, (witness[leaf],)) for leaf in supplied.leaves]
 	if mode is ReasonMode.GREEDY:
-		constraint = _constraint_from_restrictions(restrictions)
 		try:
-			scan = engine.evidence(constraint)
+			engine.visit_candidate()
+			constraint = _constraint_from_restrictions(restrictions)
+			scan = engine.evidence(constraint, charge_candidate=False)
 		except BudgetExhausted as error:
-			if error.hard:
+			if _hard_stop(engine, error):
 				raise
 			return _family_result(
 				engine,
@@ -1289,8 +1539,9 @@ def compatible_completions(
 			exhausted_reason="max_evaluations" if engine.ledger.terminated else None,
 			note="one compatible point refinement",
 		)
-	# Exhaustive point-cube enumeration with mandatory restricted leaves.
-	mandatory = [(leaf, (witness[leaf],)) for leaf in supplied.leaves if leaf in restricted_leaves]
+	# Exhaustive point-cube enumeration: every restricted supplied leaf must be
+	# fixed, but all of its admissible assessed values are enumerable.
+	restricted_supplied = [leaf for leaf in supplied.leaves if leaf in restricted_leaves]
 	optional = [
 		(leaf, supplied.allowed[leaf]) for leaf in supplied.leaves if leaf not in restricted_leaves
 	]
@@ -1310,13 +1561,23 @@ def compatible_completions(
 
 	def visit(literals: Sequence[Tuple[str, Tuple[object, ...]]]) -> Tuple[bool, bool]:
 		nonlocal unknown_subsets, complete, exhausted, exhausted_reason
+		try:
+			engine.visit_candidate()
+		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
+			exhausted = True
+			exhausted_reason = error.pool.value
+			return (False, True)
 		candidate_key = key(literals)
 		if any(blocked <= candidate_key for blocked in blocking):
 			return (True, False)
 		constraint = _constraint_from_restrictions(literals)
 		try:
-			scan = engine.evidence(constraint)
+			scan = engine.evidence(constraint, charge_candidate=False)
 		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
 			exhausted = True
 			exhausted_reason = error.pool.value
 			return (False, True)
@@ -1372,7 +1633,22 @@ def compatible_completions(
 					return False
 		return True
 
-	rec(0, list(mandatory))
+	def restricted_prefix(index: int, prefix: list[Tuple[str, Tuple[object, ...]]]) -> None:
+		# Enumerate every analysable restricted value choice lazily: materialising
+		# the product first would spend unbounded memory before the candidate cap
+		# could stop the traversal.
+		if exhausted:
+			return
+		if index == len(restricted_supplied):
+			rec(0, list(prefix))
+			return
+		leaf = restricted_supplied[index]
+		for value in supplied.allowed[leaf]:
+			restricted_prefix(index + 1, prefix + [(leaf, (value,))])
+			if exhausted:
+				return
+
+	restricted_prefix(0, [])
 	result = _family_result(
 		engine,
 		scope=ReasonScope.ASSESSMENT,
@@ -1391,6 +1667,36 @@ def compatible_completions(
 	return result
 
 
+def _foil_unknown_report(
+	engine: _Engine,
+	foil: str,
+	target: Optional[str],
+	start: Mapping[str, int],
+	reachability: FoilReachabilityStatus,
+	note: str,
+) -> FoilReport:
+	"""Return an honest incomplete foil report with no exclusion claims."""
+	termination = engine.ledger.termination
+	return FoilReport(
+		scope=ReasonScope.CASE,
+		foil=foil,
+		target=target,
+		foil_reachability=reachability,
+		reasons=(),
+		vacuous_reasons=(),
+		complete=False,
+		unknown_subsets=0,
+		candidate_visits=engine.candidate_visits - start["candidate_visits"],
+		cache_hits=engine.cache_hits - start["cache_hits"],
+		cache_misses=engine.cache_misses - start["cache_misses"],
+		scans=engine.scans - start["scans"],
+		budget_usage=engine.ledger.usage(),
+		exhausted=termination is not None,
+		exhausted_reason=termination.pool.value if termination is not None else None,
+		note=note,
+	)
+
+
 def foil_reasons(
 	classifier: Classifier,
 	case: Mapping[str, object],
@@ -1405,26 +1711,50 @@ def foil_reasons(
 ) -> FoilReport:
 	"""Return inclusion-minimal point cubes that exclude a declared foil (CASE scope)."""
 	engine, actual_ledger = _build_engine(classifier, background, ledger, budget, validator)
+	_validate_restricted_leaves(classifier, background, restricted_leaves)
 	leaves = classifier.leaves
 	if set(case) != set(leaves):
 		raise InvalidReasonInput("the case must assign exactly every classifier leaf")
 	if not isinstance(foil, str) or not foil:
 		raise InvalidReasonInput("foil must be a non-empty verdict string")
+	if target is not None and foil == target:
+		raise UnreachableFoil("the foil equals the requested target")
 	full = Constraint.build({leaf: (case[leaf],) for leaf in leaves}, ledger=actual_ledger)
 	validate_constraint(full, background, classifier, engine.validator, actual_ledger)
 	start = _start(engine)
-	full_scan = engine.evidence(full)
+	try:
+		full_scan = engine.evidence(full)
+	except BudgetExhausted as error:
+		if _hard_stop(engine, error):
+			raise
+		return _foil_unknown_report(
+			engine,
+			foil,
+			target,
+			start,
+			FoilReachabilityStatus.UNKNOWN,
+			"the case point could not be examined; foil reachability is unknown",
+		)
 	if full_scan.successful == 0:
+		if not full_scan.complete:
+			# A zero-budget anchor examination is unknown, not a case with no
+			# verdict. It cannot establish reachability or exclusion.
+			return _foil_unknown_report(
+				engine,
+				foil,
+				target,
+				start,
+				FoilReachabilityStatus.UNKNOWN,
+				"the case point examination was interrupted; no verdict is claimed",
+			)
 		raise CaseHasNoVerdict("the complete case point did not evaluate to a verdict")
 	case_verdict = next(iter(full_scan.witnessed))
 	if foil == case_verdict:
 		raise UnreachableFoil("the foil equals the case verdict")
-	if target is not None and foil == target:
-		raise UnreachableFoil("the foil equals the requested target")
 	try:
 		reach_scan = engine.evidence(Constraint._from_frozen({}))
 	except BudgetExhausted as error:
-		if error.hard:
+		if _hard_stop(engine, error):
 			raise
 		reach_scan = None
 	if reach_scan is None or engine.ledger.terminated:
@@ -1436,23 +1766,13 @@ def foil_reasons(
 	else:
 		reachability = FoilReachabilityStatus.UNKNOWN
 	if reachability is FoilReachabilityStatus.UNKNOWN:
-		return FoilReport(
-			scope=ReasonScope.CASE,
-			foil=foil,
-			target=target,
-			foil_reachability=reachability,
-			reasons=(),
-			vacuous_reasons=(),
-			complete=False,
-			unknown_subsets=0,
-			candidate_visits=engine.candidate_visits - start["candidate_visits"],
-			cache_hits=engine.cache_hits - start["cache_hits"],
-			cache_misses=engine.cache_misses - start["cache_misses"],
-			scans=engine.scans - start["scans"],
-			budget_usage=engine.ledger.usage(),
-			exhausted=engine.ledger.terminated,
-			exhausted_reason="evaluations" if engine.ledger.terminated else None,
-			note="foil reachability is unknown; no global unreachability claim",
+		return _foil_unknown_report(
+			engine,
+			foil,
+			target,
+			start,
+			reachability,
+			"foil reachability is unknown; no global unreachability claim",
 		)
 	# Enumerate point cubes over the case, pruning supersets of excluding cubes.
 	restrictions = [(leaf, full.allowed[leaf]) for leaf in leaves]
@@ -1489,13 +1809,23 @@ def foil_reasons(
 
 	def visit(literals: Sequence[Tuple[str, Tuple[object, ...]]]) -> Tuple[bool, bool]:
 		nonlocal unknown_subsets, complete, exhausted, exhausted_reason
+		try:
+			engine.visit_candidate()
+		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
+			exhausted = True
+			exhausted_reason = error.pool.value
+			return (False, True)
 		candidate_key = key(literals)
 		if any(blocked <= candidate_key for blocked in blocking):
 			return (True, False)
 		constraint = _constraint_from_restrictions(literals)
 		try:
-			scan = engine.evidence(constraint)
+			scan = engine.evidence(constraint, charge_candidate=False)
 		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
 			exhausted = True
 			exhausted_reason = error.pool.value
 			return (False, True)
@@ -1529,6 +1859,10 @@ def foil_reasons(
 			failures=dict(scan.failures),
 			scans=engine.scans,
 		)
+		if not _emit_reason(engine, False):
+			exhausted = True
+			exhausted_reason = "max_reasons"
+			return (True, True)
 		if status is FoilExclusionStatus.FOIL_EXCLUDED_VACUOUSLY:
 			vacuous.append(reason)
 		else:
@@ -1549,6 +1883,9 @@ def foil_reasons(
 		return True
 
 	rec(0, list(mandatory))
+	if engine.ledger.termination is not None:
+		exhausted = True
+		exhausted_reason = engine.ledger.termination.pool.value
 	complete = (
 		complete
 		and not exhausted
@@ -1599,9 +1936,13 @@ def permissive_single_leaf(
 	start = _start(engine)
 	for value in background.values[leaf]:
 		try:
+			engine.visit_candidate()
 			constraint = Constraint._from_frozen({leaf: (value,)})
-			scan = engine.evidence(constraint)
+			scan = engine.evidence(constraint, charge_candidate=False)
 		except BudgetExhausted as error:
+			if _hard_stop(engine, error):
+				raise
+			complete = False
 			exhausted = True
 			exhausted_reason = error.pool.value
 			break
@@ -1660,7 +2001,7 @@ def permissive_single_leaf(
 	cond = {verdict: tuple(items) for verdict, items in conditional_only.items()}
 	max_uncond: Optional[Dict[str, Tuple[object, ...]]] = None
 	max_cond: Optional[Dict[str, Tuple[object, ...]]] = None
-	if complete:
+	if complete and not exhausted:
 		max_uncond = {verdict: tuple(items) for verdict, items in unconditional.items()}
 		max_cond = {}
 		for verdict, items in unconditional.items():
@@ -1671,6 +2012,12 @@ def permissive_single_leaf(
 				max_cond[verdict] = tuple(list(items) + list(failure_only))
 		# A verdict with only failure-only values has no target success; it is not a
 		# maximal conditional set and is omitted.
+	if engine.ledger.termination is not None:
+		exhausted = True
+		exhausted_reason = engine.ledger.termination.pool.value
+		complete = False
+		max_uncond = None
+		max_cond = None
 	return PermissiveResult(
 		leaf=leaf,
 		values=tuple(values),

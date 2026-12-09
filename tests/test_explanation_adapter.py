@@ -6,18 +6,26 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import FrozenSet
 
 from morals import (
+	PREMISE_SOCIETAL_TRUST_CHANGE,
+	RAWLSIAN_CONTRACT,
 	AssessedCase,
 	Assessment,
+	EngineContract,
 	EngineRegistration,
+	PremiseBinding,
+	RawlsianEngine,
+	RawlsianMoralValue,
 	ValueSet,
 	default_engine_registrations,
 )
 from morals.adapters.declared_domains import FiniteDomainDeclaration
 from morals.adapters.engine_adapter import EngineAnalysis, build_engine_analysis
 from morals.adapters.explanations import (
+	BackgroundLeafSource,
 	BackgroundStatus,
 	BackgroundStrategy,
 	resolve_background_domain,
@@ -134,6 +142,86 @@ def test_rawlsian_range_is_established_without_an_exact_value() -> None:
 	assert report.reasons[0].constraint.allowed == {
 		"cooperative_outcome.societal_trust_change": (-3, -2, -1)
 	}
+
+
+def test_custom_finite_contract_domain_and_declaration_provenance() -> None:
+	restricted_trust = replace(PREMISE_SOCIETAL_TRUST_CHANGE, domain_constraint=ValueSet((0, 1)))
+	contract = EngineContract(
+		engine_id="rawlsian_restricted_explanations",
+		display_name="Rawlsian Restricted Explanations",
+		version="1",
+		verdict_type=RawlsianMoralValue,
+		premise_type=RAWLSIAN_CONTRACT.premise_type,
+		bindings=(
+			PremiseBinding(
+				restricted_trust,
+				"societal_trust_change",
+				"Trust change restricted to a finite definition domain.",
+			),
+		),
+	)
+
+	class _RestrictedRawlsian(RawlsianEngine):
+		pass
+
+	_RestrictedRawlsian.contract = contract
+	registration = EngineRegistration(
+		contract,
+		"tests:RestrictedRawlsianExplanations",
+		_RestrictedRawlsian,
+		canonical=False,
+	)
+	leaf = "cooperative_outcome.societal_trust_change"
+	case = AssessedCase.from_entries(
+		"restricted_explanations",
+		{},
+		definitions=(restricted_trust,),
+	)
+	analysis = build_engine_analysis(
+		registration,
+		"restricted_explanations",
+		case,
+		bind_explanations=True,
+	)
+	assert analysis.status.value == "supported"
+	resolution = resolve_background_domain(analysis, case)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.domain is not None
+	assert resolution.domain.values[leaf] == (0, 1)
+	assert resolution.supplied is not None
+	assert dict(resolution.supplied.allowed) == {}
+	assert resolution.strategy is BackgroundStrategy.CONTRACT_DOMAIN
+	assert resolution.per_leaf[leaf].source is BackgroundLeafSource.DEFINITION_VALUE_SET
+	assert resolution.per_leaf[leaf].restricted is False
+	# The resolver's background projects to the same M2 determination domain.
+	assert analysis.domain is not None
+	assert analysis.domain.values[leaf] == (0, 1)
+	assert analysis.constraint is not None
+	assert dict(analysis.constraint.allowed) == {}
+
+	declaration = FiniteDomainDeclaration(
+		{leaf: (1,)},
+		note="custom finite contract narrowed to one value",
+		engine_id=contract.engine_id,
+	)
+	declared_analysis = build_engine_analysis(
+		registration,
+		"restricted_explanations_declared",
+		case,
+		declaration=declaration,
+		bind_explanations=True,
+	)
+	assert declared_analysis.status.value == "supported"
+	declared_resolution = resolve_background_domain(
+		declared_analysis,
+		case,
+		declaration=declaration,
+	)
+	assert declared_resolution.status is BackgroundStatus.SUPPORTED
+	assert declared_resolution.domain is not None
+	assert declared_resolution.domain.values[leaf] == (1,)
+	assert declared_resolution.strategy is BackgroundStrategy.EXPLICIT_FINITE
+	assert declared_resolution.per_leaf[leaf].source is BackgroundLeafSource.EXPLICIT_DECLARATION
 
 
 def test_infinite_exact_assessment_is_a_visible_restriction() -> None:
@@ -278,3 +366,41 @@ def test_care_assessment_reasons_are_labelled_established_and_hypothetical() -> 
 	assert compatible.reasons[0].establishment is ReasonEstablishment.COMPATIBLE_COMPLETION
 	assert compatible.reasons[0].hypothetical_leaves == ("action_description",)
 	assert len(compatible.reasons[0].constraint.allowed["action_description"]) == 1
+
+
+class _AlternatingSource:
+	engine_id = "rawlsian"
+	strategy = DomainStrategy.EXPLICIT_FINITE
+	note = "alternating test source"
+	order_sensitive: FrozenSet[str] = frozenset()
+	leaves = ("cooperative_outcome.societal_trust_change",)
+
+	def __init__(self) -> None:
+		self.calls = 0
+		self.sequences = [(-1, 0, 1), (7, 8, 9)]
+
+	def values_for(self, leaf: str) -> Iterator[int]:
+		sequence = self.sequences[self.calls % len(self.sequences)]
+		self.calls += 1
+		return iter(sequence)
+
+	def size_for(self, leaf: str) -> int:
+		return 3
+
+
+def test_stateful_declaration_cannot_diverge_between_binding_and_resolution() -> None:
+	source = _AlternatingSource()
+	case = AssessedCase.from_entries(
+		"rawlsian_alternating",
+		{"cooperative_outcome.societal_trust_change": Assessment.exact(0)},
+	)
+	analysis = build_engine_analysis(
+		_registration("rawlsian"),
+		"rawlsian_alternating",
+		case,
+		declaration=source,
+		bind_explanations=True,
+	)
+	assert analysis.status.value == "supported"
+	resolution = resolve_background_domain(analysis, case, declaration=source)
+	assert resolution.status is BackgroundStatus.INCOMPATIBLE

@@ -245,6 +245,18 @@ class AnalysisInputBinding:
 	contract_fingerprint: str
 	case_fingerprint: str
 	declaration_fingerprint: Optional[str] = None
+	declaration_values: Optional[Mapping[str, Tuple[object, ...]]] = None
+
+	def __post_init__(self) -> None:
+		if self.declaration_values is not None:
+			if not isinstance(self.declaration_values, Mapping):
+				raise TypeError("declaration_values must be a mapping or None")
+			copied: dict[str, Tuple[object, ...]] = {}
+			for leaf, values in self.declaration_values.items():
+				if not isinstance(leaf, str) or not leaf or not isinstance(values, tuple):
+					raise TypeError("declaration_values must map leaves to tuples")
+				copied[leaf] = tuple(values)
+			object.__setattr__(self, "declaration_values", MappingProxyType(copied))
 
 
 @dataclass(frozen=True, eq=False)
@@ -434,6 +446,7 @@ class EngineAnalysis:
 class _LeafResolution:
 	domain_values: Tuple[object, ...]
 	constraint_values: Optional[Tuple[object, ...]]
+	declaration_values: Optional[Tuple[object, ...]] = None
 
 
 @dataclass(frozen=True)
@@ -728,7 +741,7 @@ def _declaration_accepts_exact(
 	leaf: str,
 	definition: PremiseDefinition,
 	ledger: BudgetLedger,
-) -> bool:
+) -> Tuple[bool, Tuple[object, ...]]:
 	"""Validate the whole declaration and report whether it contains ``exact``.
 
 	Every value is frozen and validated against the real definition, and duplicate
@@ -740,6 +753,7 @@ def _declaration_accepts_exact(
 	seen: set[Hashable] = set()
 	count = 0
 	found = False
+	collected: list[object] = []
 	for candidate in _consume_source(source, ledger, leaf):
 		frozen = _freeze_candidate(
 			candidate,
@@ -752,12 +766,13 @@ def _declaration_accepts_exact(
 		if key in seen:
 			raise InvalidAnalysisInput(f"{leaf}: duplicate value {frozen!r} in the {source.label}")
 		seen.add(key)
+		collected.append(frozen)
 		if key == target:
 			found = True
 		count += 1
 	if count == 0:
 		raise InvalidAnalysisInput(f"{leaf}: the declared finite domain has no values")
-	return found
+	return found, tuple(collected)
 
 
 def _constrained_source(
@@ -806,13 +821,17 @@ def _resolve_leaf(
 		)
 		if declaration is not None:
 			declared_source = _declaration_source(declaration, leaf)
-			if not _declaration_accepts_exact(exact, declared_source, leaf, definition, ledger):
+			found, declared_values = _declaration_accepts_exact(
+				exact, declared_source, leaf, definition, ledger
+			)
+			if not found:
 				raise _Unsupported(
 					leaf,
 					f"{leaf}: exact value is outside the declared finite domain",
 					"include the exact value in the declared finite domain, or remove the "
 					"declaration for this leaf",
 				)
+			return _LeafResolution((exact,), (exact,), declared_values)
 		return _LeafResolution((exact,), (exact,))
 
 	if assessment is not None and assessment.kind is AssessmentKind.CONSTRAINED:
@@ -842,7 +861,10 @@ def _resolve_leaf(
 				f"{leaf}: the constrained assessment admits no value of the "
 				f"{constrained_source.label}",
 			)
-		return _LeafResolution(tuple(all_values), tuple(allowed))
+		declaration_values = (
+			tuple(all_values) if declaration is not None and leaf in declaration.leaves else None
+		)
+		return _LeafResolution(tuple(all_values), tuple(allowed), declaration_values)
 
 	# Absent assessment.
 	if declaration is not None:
@@ -856,7 +878,7 @@ def _resolve_leaf(
 		)
 		if not values:
 			raise InvalidAnalysisInput(f"{leaf}: the declared finite domain has no values")
-		return _LeafResolution(tuple(values), None)
+		return _LeafResolution(tuple(values), None, tuple(values))
 
 	finite_contract = _finite_contract_source(definition)
 	if finite_contract is None:
@@ -1049,6 +1071,26 @@ def _declaration_binding_fingerprint(
 	return _fingerprint(tuple(parts))
 
 
+def _declaration_snapshot_fingerprint(
+	declaration: Optional[FiniteDomainSource],
+	snapshot: Mapping[str, Tuple[object, ...]],
+) -> Optional[str]:
+	if declaration is None:
+		return None
+	parts: list[object] = [
+		declaration.engine_id,
+		declaration.strategy.value,
+		declaration.note,
+		tuple(sorted(declaration.order_sensitive)),
+		declaration.leaves,
+	]
+	for leaf in declaration.leaves:
+		if leaf not in snapshot:
+			raise InvalidAnalysisInput(f"{leaf}: the declaration snapshot is missing a leaf")
+		parts.append((leaf, tuple(value_key(value) for value in snapshot[leaf])))
+	return _fingerprint(tuple(parts))
+
+
 def build_engine_analysis(
 	registration: EngineRegistration,
 	action: str,
@@ -1114,6 +1156,7 @@ def build_engine_analysis(
 	_validate_declaration(declaration, contract)
 	domain_values: dict[str, Tuple[object, ...]] = {}
 	constraint_values: dict[str, Tuple[object, ...]] = {}
+	declaration_snapshot: dict[str, Tuple[object, ...]] = {}
 	product = 1
 	leaves: list[str] = []
 
@@ -1160,6 +1203,8 @@ def build_engine_analysis(
 				leaf=stop.leaf,
 			)
 		domain_values[leaf] = resolution.domain_values
+		if resolution.declaration_values is not None:
+			declaration_snapshot[leaf] = resolution.declaration_values
 		if resolution.constraint_values is not None:
 			constraint_values[leaf] = resolution.constraint_values
 		scan_leaf_count = (
@@ -1196,9 +1241,10 @@ def build_engine_analysis(
 			action=action,
 			contract_fingerprint=_contract_binding_fingerprint(contract),
 			case_fingerprint=_case_binding_fingerprint(case),
-			declaration_fingerprint=_declaration_binding_fingerprint(
-				declaration, contract, actual_ledger
+			declaration_fingerprint=_declaration_snapshot_fingerprint(
+				declaration, declaration_snapshot
 			),
+			declaration_values=declaration_snapshot or None,
 		)
 	return EngineAnalysis(
 		contract=contract,

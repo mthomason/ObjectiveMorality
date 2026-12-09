@@ -38,7 +38,7 @@ from .classifier import Classifier
 from .domain import Constraint, DeclaredDomain
 from .types import ClaimStrength, Determination, ScanStatus, SufficiencyKind
 from .validation import validate_classifier, validate_constraint, validate_domain
-from .values import StructuralValidator, ValueValidator, freeze_assignment
+from .values import StructuralValidator, ValueValidator, freeze_assignment, value_key
 
 
 @dataclass(frozen=True)
@@ -288,6 +288,10 @@ def _scan_core(
 	candidate is a sub-cube of that space.
 	"""
 	leaves = classifier.leaves
+	leaf_names = set(leaves)
+	for leaf in constraint.allowed:
+		if leaf not in leaf_names:
+			raise ValueError(f"{leaf}: the prevalidated constraint names an unknown leaf")
 	per_leaf: list[Tuple[object, ...]] = []
 	for leaf in leaves:
 		allowed = constraint.allowed.get(leaf)
@@ -295,6 +299,17 @@ def _scan_core(
 			allowed = domain.values[leaf]
 		if len(allowed) == 0:
 			raise ValueError(f"{leaf}: the prevalidated constraint has no values")
+		if leaf in constraint.allowed:
+			# Integrity check for the trusted internal path: every candidate value
+			# must come from the analysis domain. Public ``scan`` already validated
+			# this; the check here prevents a private caller from widening a cube.
+			# It is candidate-assembly work covered by the caller's candidate visit.
+			domain_keys = {value_key(domain_value) for domain_value in domain.values[leaf]}
+			for value in allowed:
+				if value_key(value) not in domain_keys:
+					raise ValueError(
+						f"{leaf}: the prevalidated constraint value {value!r} is not in the domain"
+					)
 		per_leaf.append(allowed)
 	total = _product_size(per_leaf, ledger)
 	if charge_product:

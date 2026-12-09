@@ -159,7 +159,11 @@ Foil-excluding cubes are separate from sufficient reasons. `FOIL_EXCLUDED_UNCOND
 requires no failures; `FOIL_EXCLUDED_CONDITIONALLY` allows failures but no successful foil;
 `FOIL_EXCLUDED_VACUOUSLY` is all-failure. Multi-valued foil exclusion proves only "not foil".
 Foil reachability over a restricted background is `UNKNOWN`, never global unreachability, and an
-interrupted reachability examination is unknown.
+interrupted reachability examination is unknown. M4 enumerates CASE cubes that all contain the
+successful case point, so a vacuous CASE cube is mathematically unreachable; the status remains
+for a future assessment-scope foil object that is not anchored at a success. A zero-budget
+examination of the case point is reported as an unknown/interrupted examination, never as "the
+case has no verdict".
 
 Permissive single-leaf sets are exact only when every value slice is exhaustive. The unconditional
 maximum is the union of individually unconditional values. The conditional-on-success maximum is
@@ -176,8 +180,12 @@ fixes restricted leaves and prunes supersets of sufficient reasons, so exponenti
 bounded even when scans/cache would otherwise hide it. A reason slot is reserved before
 drop/minimality work that can exhaust the ledger; a terminal budget emits the already-accounted
 anchor (or a smaller known sufficient reason) with `MINIMALITY_UNKNOWN` and no new charge.
-Cached evidence includes retained witness assignments for compatible completion; cache hits cost
-no scans but still count as candidate visits.
+Cached evidence includes retained witness assignments for compatible completion; each cache miss
+corresponds to exactly one actual scan (`cache_misses == scans`), while a cache hit costs no scan
+but still consumes the candidate visit that reached it. Before a candidate is scanned, the
+private trusted `_scan_core` checks leaf coverage and canonical membership in the analysis
+domain, so a private caller cannot widen a cube; public `scan()` still performs full validation
+first. The check is candidate-assembly work covered by the candidate visit.
 
 ## Value contract
 

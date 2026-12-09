@@ -193,6 +193,11 @@ class BudgetLedger:
 		"""True once any pool has exhausted and the operation must stop."""
 		return self._terminated_by is not None
 
+	@property
+	def termination(self) -> Optional[BudgetExhausted]:
+		"""The charge that terminated the operation, or None while active."""
+		return self._terminated_by
+
 	def charge(self, pool: BudgetPool, amount: int = 1) -> None:
 		"""Charge ``amount`` to ``pool`` before doing the work it pays for.
 

@@ -11,13 +11,18 @@ from typing import Tuple
 import pytest
 
 from morals.computation import (
+	BudgetExhausted,
 	BudgetLedger,
 	BudgetPool,
+	BudgetUsage,
 	Constraint,
 	DeclaredDomain,
 	FoilExclusionStatus,
 	FoilReachabilityStatus,
 	MinimalityStatus,
+	PermissiveResult,
+	PermissiveValue,
+	PermissiveValueStatus,
 	ReasonEstablishment,
 	ReasonMode,
 	ResourceBudget,
@@ -86,6 +91,9 @@ def test_a_or_b_and_c_has_two_incomparable_minimal_reasons() -> None:
 	assert result.necessary_leaves == ()
 	assert result.minimum_cardinality == 1
 	assert all(reason.minimality is MinimalityStatus.PROVEN_MINIMAL for reason in result.reasons)
+	# Repeated proper-subset/minimality evidence is served from the cache.
+	assert result.cache_hits > 0
+	assert result.cache_misses == result.scans
 
 
 def test_greedy_reason_is_minimal_but_not_minimum_cardinality() -> None:
@@ -238,7 +246,7 @@ def test_product_is_charged_once_and_candidate_visits_are_separate() -> None:
 	assert ledger.used(BudgetPool.COMPLETIONS) == 8
 	assert report.candidate_visits >= 1
 	assert report.scans >= 1
-	assert report.cache_hits + report.cache_misses == report.scans
+	assert report.cache_misses == report.scans
 
 
 def test_large_constant_classifier_prunes_after_the_empty_reason() -> None:
@@ -358,6 +366,73 @@ def test_candidate_cap_bounds_enumeration_with_the_anchor_preserved() -> None:
 	assert report.reasons[0].minimality is MinimalityStatus.MINIMALITY_UNKNOWN
 
 
+def test_candidate_budget_exact_boundary_and_prior_cumulative_usage() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(False, True), b=(False, True))
+	exact = point_reasons(
+		classifier,
+		_case(a=True, b=True),
+		domain,
+		mode=ReasonMode.EXHAUSTIVE,
+		budget=ResourceBudget(max_candidates=2),
+	)
+	assert exact.exhausted is False
+	assert exact.complete is True
+	assert exact.candidate_visits == 2  # the full anchor and the empty cube
+
+	ledger = BudgetLedger(ResourceBudget(max_candidates=3))
+	ledger.charge(BudgetPool.CANDIDATES)
+	prior = point_reasons(
+		classifier,
+		_case(a=True, b=True),
+		domain,
+		mode=ReasonMode.EXHAUSTIVE,
+		ledger=ledger,
+	)
+	assert prior.exhausted is False
+	assert prior.candidate_visits == 2
+	assert ledger.used(BudgetPool.CANDIDATES) == 3
+	assert prior.budget_usage.candidates == 3
+
+
+def test_zero_evaluation_anchors_are_unknown_not_no_verdict() -> None:
+	classifier = constant_classifier(("a",), "V")
+	domain = _domain(a=(False, True))
+	budget = ResourceBudget(max_evaluations=0)
+	point = point_reasons(
+		classifier,
+		_case(a=True),
+		domain,
+		target="V",
+		budget=budget,
+	)
+	assert point.reasons == ()
+	assert point.complete is False
+	assert point.exhausted is True
+	assert point.exhausted_reason == "evaluations"
+	with pytest.raises(BudgetExhausted):
+		point_reasons(classifier, _case(a=True), domain, budget=budget)
+
+	foil = foil_reasons(
+		classifier,
+		_case(a=True),
+		"OTHER",
+		domain,
+		target="V",
+		budget=budget,
+	)
+	assert foil.foil_reachability is FoilReachabilityStatus.UNKNOWN
+	assert foil.reasons == ()
+	assert foil.vacuous_reasons == ()
+	assert foil.complete is False
+	assert foil.exhausted is True
+	assert foil.exhausted_reason == "evaluations"
+	untargeted = foil_reasons(classifier, _case(a=True), "OTHER", domain, budget=budget)
+	assert untargeted.foil_reachability is FoilReachabilityStatus.UNKNOWN
+	assert untargeted.complete is False
+	assert untargeted.exhausted is True
+
+
 def test_multiple_restricted_leaves_force_unknown_minimality() -> None:
 	classifier = function_classifier(
 		"pair", ("a", "b"), lambda values: "V" if (values["a"] and values["b"]) else "W"
@@ -474,3 +549,340 @@ def test_incomplete_permissive_examination_claims_no_maximality() -> None:
 	assert result.complete is False
 	assert result.maximal_unconditional is None
 	assert result.maximal_conditional is None
+
+
+def test_compatible_enumeration_keeps_all_restricted_value_choices() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(False, True), b=(False, True))
+	supplied = Constraint({"a": (False, True), "b": (False, True)})
+	result = compatible_completions(
+		classifier,
+		supplied,
+		domain,
+		"V",
+		mode=ReasonMode.EXHAUSTIVE,
+		restricted_leaves=frozenset({"a", "b"}),
+	)
+	assert result.reasons
+	seen_a = {reason.constraint.allowed["a"][0] for reason in result.reasons}
+	seen_b = {reason.constraint.allowed["b"][0] for reason in result.reasons}
+	assert seen_a == {False, True}
+	assert seen_b == {False, True}
+	assert all(
+		reason.minimality is MinimalityStatus.MINIMALITY_UNKNOWN for reason in result.reasons
+	)
+
+
+def test_compatible_exhaustive_matches_an_independent_small_domain_oracle() -> None:
+	def disjunction(values: Mapping[str, object]) -> str:
+		return "1" if (values["a"] or values["b"] or values["c"]) else "0"
+
+	classifier = function_classifier("disjunction", ("a", "b", "c"), disjunction)
+	domain = _domain(a=(False, True), b=(False, True), c=(False, True))
+	supplied = Constraint({"a": (False, True), "b": (False, True), "c": (True,)})
+	restricted = frozenset({"a", "b"})
+	report = compatible_completions(
+		classifier,
+		supplied,
+		domain,
+		"1",
+		mode=ReasonMode.EXHAUSTIVE,
+		restricted_leaves=restricted,
+	)
+
+	# Independent oracle: every analysable cube contains both restricted leaves;
+	# omit or fix the singleton supplied c leaf. A cube is minimal when no
+	# analysable proper sub-cube is sufficient.
+	oracle: set[tuple[tuple[str, object], ...]] = set()
+	for a_value in (False, True):
+		for b_value in (False, True):
+			base = {"a": (a_value,), "b": (b_value,)}
+			if scan(classifier, Constraint(base), domain).sufficiency("1") is (
+				SufficiencyKind.UNCONDITIONAL
+			):
+				oracle.add((("a", a_value), ("b", b_value)))
+				continue
+			with_c = {**base, "c": (True,)}
+			if scan(classifier, Constraint(with_c), domain).sufficiency("1") is (
+				SufficiencyKind.UNCONDITIONAL
+			):
+				oracle.add((("a", a_value), ("b", b_value), ("c", True)))
+
+	produced = {
+		tuple(
+			(leaf, reason.constraint.allowed[leaf][0]) for leaf in sorted(reason.constraint.allowed)
+		)
+		for reason in report.reasons
+	}
+	assert produced == oracle
+	assert report.complete is False
+	assert report.necessary_leaves is None
+	assert report.minimum_cardinality is None
+	assert all(
+		reason.minimality is MinimalityStatus.MINIMALITY_UNKNOWN for reason in report.reasons
+	)
+	assert all(restricted <= set(reason.leaves) for reason in report.reasons)
+
+
+def test_foil_conditional_exclusion_and_target_sufficiency_are_separate() -> None:
+	def partial(values: Mapping[str, object]) -> str:
+		if not values["a"]:
+			return "FOIL"
+		if values["b"]:
+			raise OverflowError("failure")
+		return "GOOD"
+
+	classifier = function_classifier("partial", ("a", "b"), partial)
+	domain = _domain(a=(False, True), b=(False, True))
+	report = foil_reasons(classifier, _case(a=True, b=False), "FOIL", domain, target="GOOD")
+	assert report.foil_reachability is FoilReachabilityStatus.REACHABLE
+	assert report.vacuous_reasons == ()
+	assert report.reasons
+	reason = report.reasons[0]
+	assert reason.constraint.allowed == {"a": (True,)}
+	assert reason.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_CONDITIONALLY
+	assert reason.target_sufficiency is SufficiencyKind.CONDITIONAL_ONLY
+
+
+def test_multivalued_foil_exclusion_does_not_force_the_target() -> None:
+	def three(values: Mapping[str, object]) -> str:
+		if not values["a"]:
+			return "BAD"
+		return "GOOD" if values["b"] else "UGLY"
+
+	classifier = function_classifier("three", ("a", "b"), three)
+	domain = _domain(a=(False, True), b=(False, True))
+	report = foil_reasons(classifier, _case(a=True, b=True), "BAD", domain, target="GOOD")
+	assert report.reasons
+	reason = report.reasons[0]
+	assert reason.constraint.allowed == {"a": (True,)}
+	assert reason.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_UNCONDITIONALLY
+	assert reason.target_sufficiency is SufficiencyKind.NOT_SUFFICIENT
+
+
+def test_unreachable_and_interrupted_foil_reachability() -> None:
+	classifier = constant_classifier(("a", "b"), "GOOD")
+	domain = _domain(a=(False, True), b=(False, True))
+	with pytest.raises(ValueError):
+		foil_reasons(classifier, _case(a=True, b=False), "FOIL", domain)
+	report = foil_reasons(
+		classifier,
+		_case(a=True, b=False),
+		"BAD",
+		domain,
+		budget=ResourceBudget(max_evaluations=1),
+	)
+	assert report.foil_reachability is FoilReachabilityStatus.UNKNOWN
+
+
+def test_conditional_on_success_established_reason() -> None:
+	def partial(values: Mapping[str, object]) -> str:
+		value = values["t"]
+		assert isinstance(value, int)
+		if value == 0:
+			raise OverflowError("failure")
+		return "NEG" if value < 0 else "POS"
+
+	classifier = function_classifier("partial", ("t",), partial)
+	domain = _domain(t=(-1, 0, 1))
+	report = established_reasons(
+		classifier,
+		Constraint({"t": (-1, 0)}),
+		domain,
+		"NEG",
+		mode=ReasonMode.EXHAUSTIVE,
+		success_semantics=SuccessSemantics.CONDITIONAL_ON_SUCCESS,
+	)
+	assert report.complete is True
+	assert report.necessary_leaves == ("t",)
+	assert len(report.reasons) == 1
+	assert report.reasons[0].sufficiency is SufficiencyKind.CONDITIONAL_ONLY
+	assert report.reasons[0].failures == {"overflow": 1}
+
+
+def test_established_leaves_match_an_exhaustive_subset_oracle() -> None:
+	import itertools
+
+	classifier = function_classifier(
+		"or", ("a", "b"), lambda values: "1" if (values["a"] or values["b"]) else "0"
+	)
+	domain = _domain(a=(False, True), b=(False, True))
+	supplied = Constraint({"a": (True,), "b": (False, True)})
+	report = established_reasons(
+		classifier,
+		supplied,
+		domain,
+		"1",
+		mode=ReasonMode.EXHAUSTIVE,
+	)
+	oracle: list[dict[str, Tuple[object, ...]]] = []
+	leaves = supplied.leaves
+	for size in range(0, len(leaves) + 1):
+		for subset in itertools.combinations(leaves, size):
+			candidate = {leaf: supplied.allowed[leaf] for leaf in subset}
+			probe = scan(classifier, Constraint(candidate), domain)
+			if probe.sufficiency("1") is SufficiencyKind.UNCONDITIONAL:
+				if not any(set(existing) < set(candidate) for existing in oracle):
+					oracle = [existing for existing in oracle if not set(candidate) < set(existing)]
+					oracle.append(candidate)
+	assert {tuple(sorted(reason.leaves)) for reason in report.reasons} == {
+		tuple(sorted(candidate)) for candidate in oracle
+	}
+
+
+def test_restricted_leaf_must_be_supplied_and_use_the_restriction() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(False, True), b=(False, True))
+	with pytest.raises(ValueError):
+		established_reasons(
+			classifier,
+			Constraint({"a": (True,)}),
+			domain,
+			"V",
+			restricted_leaves=frozenset({"a"}),
+		)
+
+
+def test_permissive_result_snapshots_mutable_inputs() -> None:
+	source: dict[str, tuple[object, ...]] = {"GOOD": (1,)}
+	result = PermissiveResult(
+		leaf="x",
+		values=(
+			PermissiveValue(
+				value=1,
+				status=PermissiveValueStatus.SINGLE_VERDICT,
+				verdict="GOOD",
+				verdicts=("GOOD",),
+			),
+		),
+		unconditional=source,
+		conditional_only={},
+		failure_only=(),
+		maximal_unconditional=source,
+		maximal_conditional=source,
+		complete=True,
+		candidate_visits=1,
+		scans=1,
+		budget_usage=BudgetUsage(),
+		exhausted=False,
+	)
+	source["GOOD"] = (9,)
+	assert result.unconditional["GOOD"] == (1,)
+	assert result.maximal_unconditional is not None
+	assert result.maximal_unconditional["GOOD"] == (1,)
+
+
+def test_greedy_removal_is_one_pass_and_linear_in_candidate_queries() -> None:
+	leaves = tuple(f"x{index}" for index in range(12))
+	classifier = function_classifier("first", leaves, lambda values: "1" if values["x0"] else "0")
+	domain = _domain(**{leaf: (False, True) for leaf in leaves})
+	report = point_reasons(
+		classifier,
+		_case(**{leaf: True for leaf in leaves}),
+		domain,
+		mode=ReasonMode.GREEDY,
+	)
+	assert report.reasons
+	assert report.reasons[0].leaves == ("x0",)
+	# One anchor examination plus at most one query per leaf; the old fixpoint
+	# restarted after every successful removal and could do O(n²). Excluding the
+	# initial anchor, each pool is linear in the number of leaves.
+	assert report.scans - 1 <= len(leaves)
+	assert report.candidate_visits - 1 <= len(leaves)
+
+
+def test_greedy_reason_is_inclusion_minimal_against_an_exhaustive_oracle() -> None:
+	classifier = function_classifier("first", ("a", "b", "c"), lambda v: "1" if v["a"] else "0")
+	domain = _domain(a=(False, True), b=(False, True), c=(False, True))
+	greedy = point_reasons(
+		classifier, _case(a=True, b=True, c=True), domain, mode=ReasonMode.GREEDY
+	)
+	exhaustive = point_reasons(
+		classifier,
+		_case(a=True, b=True, c=True),
+		domain,
+		mode=ReasonMode.EXHAUSTIVE,
+	)
+	assert {tuple(sorted(r.leaves)) for r in greedy.reasons} <= {
+		tuple(sorted(r.leaves)) for r in exhaustive.reasons
+	}
+	assert exhaustive.complete is True
+
+
+def test_all_failure_case_and_assessment_do_not_establish_reasons() -> None:
+	def fails(values: Mapping[str, object]) -> str:
+		raise OverflowError("always")
+
+	classifier = function_classifier("failing", ("a", "b"), fails)
+	domain = _domain(a=(False, True), b=(False, True))
+	with pytest.raises(ValueError):
+		point_reasons(classifier, _case(a=True, b=True), domain, mode=ReasonMode.EXHAUSTIVE)
+	with pytest.raises(ValueError):
+		established_reasons(
+			classifier,
+			Constraint({"a": (True,)}),
+			domain,
+			"V",
+			mode=ReasonMode.GREEDY,
+		)
+
+
+def test_disconnected_success_has_conditional_leaf_reasons_but_no_empty_reason() -> None:
+	def disconnected(values: Mapping[str, object]) -> str:
+		if not values["a"] and not values["b"]:
+			return "GOOD"
+		if values["a"] and values["b"]:
+			return "BAD"
+		raise OverflowError("gap")
+
+	classifier = function_classifier("disconnected", ("a", "b"), disconnected)
+	domain = _domain(a=(False, True), b=(False, True))
+	report = point_reasons(
+		classifier,
+		_case(a=False, b=False),
+		domain,
+		mode=ReasonMode.EXHAUSTIVE,
+		success_semantics=SuccessSemantics.CONDITIONAL_ON_SUCCESS,
+	)
+	assert report.complete is True
+	allowed = {tuple(sorted(reason.leaves)) for reason in report.reasons}
+	assert allowed == {("a",), ("b",)}
+	assert report.necessary_leaves == ()
+	assert all(reason.sufficiency is SufficiencyKind.CONDITIONAL_ONLY for reason in report.reasons)
+
+
+def test_zero_reason_budget_yields_no_reportable_reason() -> None:
+	classifier = constant_classifier(("a", "b"), "V")
+	domain = _domain(a=(False, True), b=(False, True))
+	report = point_reasons(
+		classifier,
+		_case(a=True, b=True),
+		domain,
+		mode=ReasonMode.EXHAUSTIVE,
+		budget=ResourceBudget(max_reasons=0),
+	)
+	assert report.reasons == ()
+	assert report.complete is False
+	assert report.exhausted is True
+	assert report.exhausted_reason == "reasons"
+
+
+def test_foil_reason_emission_respects_the_reasons_budget() -> None:
+	classifier = function_classifier(
+		"a_only", ("a", "b"), lambda values: "V" if values["a"] else "W"
+	)
+	domain = _domain(a=(False, True), b=(False, True))
+	report = foil_reasons(
+		classifier,
+		_case(a=True, b=False),
+		"W",
+		domain,
+		budget=ResourceBudget(max_reasons=0),
+	)
+	assert report.reasons == ()
+	assert report.vacuous_reasons == ()
+	assert report.complete is False
+	assert report.exhausted is True
+	assert report.exhausted_reason == "reasons"
+	# The reachability witness survives the later emission-budget exhaustion.
+	assert report.foil_reachability is FoilReachabilityStatus.REACHABLE
