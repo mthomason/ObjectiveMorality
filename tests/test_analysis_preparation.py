@@ -233,6 +233,16 @@ class _CountingCostModel:
 		return Fraction(1)
 
 
+class _NegativePrior:
+	def weight(self, assignment: Mapping[str, object]) -> Fraction:
+		return Fraction(-1)
+
+
+class _NegativeCostModel:
+	def cost(self, leaf: str) -> Fraction:
+		return Fraction(-1)
+
+
 def test_soft_validation_exhaustion_during_background_is_a_termination() -> None:
 	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
 	declaration = FiniteDomainDeclaration(
@@ -292,6 +302,30 @@ def test_custom_model_snapshot_is_reused_once() -> None:
 	assert cost_model.calls == 2
 	assert record.expected_cost.prior_callback_queries == 4
 	assert record.expected_cost.cost_queries == 2
+
+
+def test_malformed_custom_prior_is_not_hidden_by_a_skipped_preflight() -> None:
+	with pytest.raises(ValueError):
+		analyze_sufficiency(
+			"action",
+			_case("kantian", {}),
+			engine_ids=("kantian",),
+			prior=_NegativePrior(),
+			cost_model=_CustomCostModel(),
+			budget=ResourceBudget(max_states=1),
+		)
+
+
+def test_malformed_custom_cost_model_is_not_hidden_by_a_skipped_preflight() -> None:
+	with pytest.raises(ValueError):
+		analyze_sufficiency(
+			"action",
+			_case("kantian", {}),
+			engine_ids=("kantian",),
+			prior=_CustomPrior(),
+			cost_model=_NegativeCostModel(),
+			budget=ResourceBudget(max_states=1),
+		)
 
 
 def test_permissive_leaf_unbound_by_one_engine_is_noted() -> None:
