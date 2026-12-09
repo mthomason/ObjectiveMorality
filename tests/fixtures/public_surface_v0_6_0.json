@@ -1,0 +1,626 @@
+{
+	"cli": {
+		"options": [
+			"--version"
+		],
+		"positionals": [
+			"command"
+		]
+	},
+	"cli_commands": {
+		"batch": {
+			"options": [
+				"--bundled",
+				"--case",
+				"--engine",
+				"--format",
+				"--output",
+				"-f",
+				"-o"
+			],
+			"positionals": [
+				"inputs"
+			]
+		},
+		"cases": {
+			"options": [
+				"--format",
+				"--output",
+				"-f",
+				"-o"
+			],
+			"positionals": []
+		},
+		"compare": {
+			"options": [
+				"--case",
+				"--engine",
+				"--format",
+				"--label",
+				"--output",
+				"-f",
+				"-o"
+			],
+			"positionals": [
+				"inputs"
+			]
+		},
+		"demo": {
+			"options": [
+				"--output",
+				"-o"
+			],
+			"positionals": []
+		},
+		"engines": {
+			"options": [
+				"--format",
+				"--output",
+				"-f",
+				"-o"
+			],
+			"positionals": []
+		},
+		"new": {
+			"options": [
+				"--case",
+				"--force",
+				"--output",
+				"-o"
+			],
+			"positionals": []
+		},
+		"replay": {
+			"options": [
+				"--allow-semantic-match",
+				"--format",
+				"--output",
+				"-f",
+				"-o"
+			],
+			"positionals": [
+				"path"
+			]
+		},
+		"requirements": {
+			"options": [
+				"--engine",
+				"--format",
+				"--output",
+				"-f",
+				"-o"
+			],
+			"positionals": []
+		},
+		"run": {
+			"options": [
+				"--case",
+				"--engine",
+				"--format",
+				"--label",
+				"--output",
+				"--require-determined",
+				"-f",
+				"-o"
+			],
+			"positionals": [
+				"input"
+			]
+		},
+		"schema": {
+			"options": [
+				"--output",
+				"-o"
+			],
+			"positionals": []
+		},
+		"sweep": {
+			"options": [
+				"--case",
+				"--engine",
+				"--format",
+				"--from",
+				"--label",
+				"--max",
+				"--output",
+				"--premise",
+				"--step",
+				"--to",
+				"--values",
+				"-f",
+				"-o"
+			],
+			"positionals": [
+				"input"
+			]
+		},
+		"validate": {
+			"options": [
+				"--case",
+				"--engine",
+				"--format",
+				"--output",
+				"-f",
+				"-o"
+			],
+			"positionals": [
+				"input"
+			]
+		}
+	},
+	"function_signatures": {
+		"assessment_document_from_case": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "case"
+			}
+		],
+		"build_assessment_schema": [
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "definitions"
+			}
+		],
+		"build_audit_record": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "request_id"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "timestamp"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "context"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "results"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "evidence"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "decision"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "engine_ids"
+			}
+		],
+		"build_batch_document": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "items"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "engine_ids"
+			}
+		],
+		"build_case_schema": [],
+		"build_case_template": [],
+		"build_comparison_document": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "left_label"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "left_context"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "right_label"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "right_context"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "engine_ids"
+			}
+		],
+		"build_profile_result_document": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "result"
+			}
+		],
+		"build_result_document": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "label"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "context"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "results"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "consistency_log"
+			}
+		],
+		"build_sweep_document": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "label"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "base_context"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "path"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "values"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "engine_ids"
+			}
+		],
+		"builtin_engine_contract": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "engine_id"
+			}
+		],
+		"builtin_engine_contracts": [],
+		"bundled_case_names": [],
+		"compare_premises": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "left"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "right"
+			}
+		],
+		"compose_engine_contracts": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "contracts"
+			}
+		],
+		"context_from_json": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "filepath"
+			}
+		],
+		"context_to_json": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "context"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "filepath"
+			}
+		],
+		"decide_release": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "evidence"
+			}
+		],
+		"default_engine_registrations": [],
+		"definition_mapping": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "definitions"
+			}
+		],
+		"load_assessment_document": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "data"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "definitions"
+			}
+		],
+		"load_bundled_case": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "name"
+			}
+		],
+		"premise_definition": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "key"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "definitions"
+			}
+		],
+		"replay_audit": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "record"
+			}
+		],
+		"replay_audit_file": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "filepath"
+			}
+		],
+		"sweep_leaf_kind": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "path"
+			}
+		],
+		"sweepable_leaf_paths": [],
+		"validate_assessment_document": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "data"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "definitions"
+			}
+		],
+		"validate_assessment_for": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "data"
+			},
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "engine_ids"
+			},
+			{
+				"default": null,
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "contracts"
+			}
+		],
+		"validate_case": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "data"
+			}
+		],
+		"verdict_summary": [
+			{
+				"default": "<required>",
+				"kind": "POSITIONAL_OR_KEYWORD",
+				"name": "results"
+			}
+		]
+	},
+	"package_version": "0.6.0",
+	"public_names": [
+		"ARISTOTELIAN_CONTRACT",
+		"ASSESSMENT_FORMAT",
+		"ASSESSMENT_SCHEMA_VERSION",
+		"AUDIT_SELECTED_SCHEMA_VERSION",
+		"Agent",
+		"AgentType",
+		"AmbiguousEngineError",
+		"AristotelianEngine",
+		"AristotelianMoralValue",
+		"AssessedCase",
+		"Assessment",
+		"AssessmentKind",
+		"AssessmentSource",
+		"AuditEngineIdentity",
+		"AuditProfile",
+		"AuditRecord",
+		"AuthorizationEvidence",
+		"AuthorizationStatus",
+		"BATCH_SCHEMA_VERSION",
+		"BATCH_SELECTION_SCHEMA_VERSION",
+		"BUILTIN_ENGINE_CONTRACTS",
+		"BUILTIN_PREMISE_DEFINITIONS",
+		"BatchCaseEntry",
+		"BatchCoreAgreement",
+		"BatchItem",
+		"BatchSummary",
+		"BooleanType",
+		"COMPARISON_SCHEMA_VERSION",
+		"COMPARISON_SELECTION_SCHEMA_VERSION",
+		"CONTRACTUALIST_CONTRACT",
+		"CareMoralValue",
+		"Consequences",
+		"ConsistencyNote",
+		"ConsistencyScope",
+		"ContractualistEngine",
+		"ContractualistMoralValue",
+		"CooperativeOutcome",
+		"DEFAULT_ENGINE_IDS",
+		"DEFAULT_ENGINE_REGISTRY",
+		"DecisionStatus",
+		"DutyAssessment",
+		"DutyType",
+		"ETHICS_OF_CARE_CONTRACT",
+		"EngineContract",
+		"EngineDecision",
+		"EngineRegistration",
+		"EngineRegistrationError",
+		"EngineResult",
+		"EngineSelectionError",
+		"EngineVerdictError",
+		"EnumType",
+		"EthicsOfCareEngine",
+		"EthicsOfCareEngineBasic",
+		"INPUT_SCHEMA_VERSION",
+		"ImpactSubject",
+		"IntegerRange",
+		"IntegerType",
+		"KANTIAN_CONTRACT",
+		"KantianEngine",
+		"KantianMoralValue",
+		"ListType",
+		"MappingType",
+		"MoralContext",
+		"MoralContextManager",
+		"MoralEngine",
+		"MoralEngineRunner",
+		"MoralValue",
+		"NIETZSCHEAN_CONTRACT",
+		"NietzscheanEngine",
+		"NietzscheanMoralValue",
+		"POLICY_VERSION",
+		"PREMISE_ACTION_DESCRIPTION",
+		"PREMISE_AGENT_TYPE",
+		"PREMISE_CONTRACT_VERSION",
+		"PREMISE_CONTRADICTION_IN_WILL",
+		"PREMISE_DEFINITIONS",
+		"PREMISE_DUTIES_UPHELD",
+		"PREMISE_DUTIES_VIOLATED",
+		"PREMISE_IMPACT_TYPE",
+		"PREMISE_INDIVIDUAL_IMPACT",
+		"PREMISE_NET_FLOURISHING",
+		"PREMISE_NET_UTILITY",
+		"PREMISE_POWER_EXPRESSION",
+		"PREMISE_RELATIONSHIPS_AFFECTED",
+		"PREMISE_SELF_COLLAPSE",
+		"PREMISE_SOCIETAL_TRUST_CHANGE",
+		"PREMISE_STABLE",
+		"PREMISE_TIME_HORIZON",
+		"PREMISE_TRUST_BREACH",
+		"PREMISE_VICES",
+		"PREMISE_VIRTUES",
+		"PROFILE_RESULT_SCHEMA_VERSION",
+		"PhilosophicalMoralValue",
+		"PremiseBinding",
+		"PremiseConstraint",
+		"PremiseContractConflict",
+		"PremiseDefinition",
+		"PremiseDiff",
+		"PremiseValueType",
+		"ProfileContract",
+		"ProfilePremise",
+		"ProfileResult",
+		"RAWLSIAN_CONTRACT",
+		"RESULT_SCHEMA_VERSION",
+		"ROSSIAN_CONTRACT",
+		"RawlsianEngine",
+		"RawlsianMoralValue",
+		"Readiness",
+		"RelationshipImpact",
+		"RelationshipType",
+		"ReleaseDecision",
+		"ReplayReport",
+		"RossianEngine",
+		"RossianMoralValue",
+		"SWEEP_SCHEMA_VERSION",
+		"SWEEP_SELECTION_SCHEMA_VERSION",
+		"SkippedCheck",
+		"SweepPoint",
+		"SweepStableRun",
+		"SweepSummary",
+		"SweepTransition",
+		"TextType",
+		"TimeHorizon",
+		"TrustImpact",
+		"UTILITARIAN_CONTRACT",
+		"UniversalizedResult",
+		"UnknownEngineError",
+		"UtilitarianEngine",
+		"UtilitarianMoralValue",
+		"ValueSet",
+		"Vice",
+		"Virtue",
+		"__version__",
+		"assessment_document_from_case",
+		"build_assessment_schema",
+		"build_audit_record",
+		"build_batch_document",
+		"build_case_schema",
+		"build_case_template",
+		"build_comparison_document",
+		"build_profile_result_document",
+		"build_result_document",
+		"build_sweep_document",
+		"builtin_engine_contract",
+		"builtin_engine_contracts",
+		"bundled_case_names",
+		"compare_premises",
+		"compose_engine_contracts",
+		"context_from_json",
+		"context_to_json",
+		"decide_release",
+		"default_engine_registrations",
+		"definition_mapping",
+		"load_assessment_document",
+		"load_bundled_case",
+		"premise_definition",
+		"replay_audit",
+		"replay_audit_file",
+		"sweep_leaf_kind",
+		"sweepable_leaf_paths",
+		"validate_assessment_document",
+		"validate_assessment_for",
+		"validate_case",
+		"verdict_summary"
+	]
+}

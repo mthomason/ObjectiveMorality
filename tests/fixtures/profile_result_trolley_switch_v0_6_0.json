@@ -1,0 +1,624 @@
+{
+	"action": "trolley_switch",
+	"case": {
+		"assessment": {
+			"format": "objective-morality-assessment",
+			"label": "trolley_switch",
+			"premises": {
+				"action_description": {
+					"source": "converted",
+					"value": "Pulled a lever to divert a runaway trolley onto a side track, resulting in one death but saving five people."
+				},
+				"agent.agent_type": {
+					"source": "converted",
+					"value": "STRANGER"
+				},
+				"agent.vices": {
+					"source": "converted",
+					"value": []
+				},
+				"agent.virtues": {
+					"source": "converted",
+					"value": [
+						"COURAGE",
+						"JUSTICE"
+					]
+				},
+				"consequences.individual_impact": {
+					"source": "converted",
+					"value": {
+						"AGENT": -2,
+						"SAVED_PEOPLE": 5,
+						"STRANGER": -1
+					}
+				},
+				"consequences.net_flourishing": {
+					"source": "converted",
+					"value": 4
+				},
+				"consequences.net_utility": {
+					"source": "converted",
+					"value": 4
+				},
+				"consequences.power_expression": {
+					"source": "converted",
+					"value": 3
+				},
+				"consequences.time_horizon": {
+					"source": "converted",
+					"value": "LONG"
+				},
+				"cooperative_outcome.societal_trust_change": {
+					"source": "converted",
+					"value": 0
+				},
+				"cooperative_outcome.stable": {
+					"source": "converted",
+					"value": true
+				},
+				"duty_assessment.duties_upheld": {
+					"source": "converted",
+					"value": [
+						"BENEFICENCE",
+						"JUSTICE"
+					]
+				},
+				"duty_assessment.duties_violated": {
+					"source": "converted",
+					"value": [
+						"NON_MALEFICENCE"
+					]
+				},
+				"trust_impact.breach": {
+					"source": "converted",
+					"value": false
+				},
+				"trust_impact.impact_type": {
+					"source": "converted",
+					"value": []
+				},
+				"trust_impact.relationships_affected": {
+					"source": "converted",
+					"value": []
+				},
+				"universalized_result.contradiction_in_will": {
+					"source": "converted",
+					"value": false
+				},
+				"universalized_result.self_collapse": {
+					"source": "converted",
+					"value": false
+				}
+			},
+			"version": "1"
+		},
+		"definitions": [
+			{
+				"domain_constraint": null,
+				"key": "action_description",
+				"owner": "shared",
+				"semantics_id": "shared.action_description.v1",
+				"value_type": [
+					"text"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "agent.agent_type",
+				"owner": "rossian",
+				"semantics_id": "rossian.agent_type.v1",
+				"value_type": [
+					"enum",
+					"morals.philosophy.premises",
+					"AgentType",
+					[
+						"STRANGER",
+						"FRIEND",
+						"FAMILY_MEMBER",
+						"STATE_OFFICIAL",
+						"MASTER",
+						"SLAVE",
+						"VIRTUOUS",
+						"VICIOUS"
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "agent.vices",
+				"owner": "shared",
+				"semantics_id": "shared.vices.v1",
+				"value_type": [
+					"list",
+					[
+						"enum",
+						"morals.philosophy.premises",
+						"Vice",
+						[
+							"DISHONESTY",
+							"COWARDICE",
+							"BETRAYAL",
+							"CRUELTY",
+							"UNFAIRNESS",
+							"INDULGENCE",
+							"FOOLISHNESS",
+							"DESPAIR",
+							"SELFISHNESS"
+						]
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "agent.virtues",
+				"owner": "shared",
+				"semantics_id": "shared.virtues.v1",
+				"value_type": [
+					"list",
+					[
+						"enum",
+						"morals.philosophy.premises",
+						"Virtue",
+						[
+							"HONESTY",
+							"COURAGE",
+							"LOYALTY",
+							"COMPASSION",
+							"JUSTICE",
+							"TEMPERANCE",
+							"WISDOM"
+						]
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "consequences.individual_impact",
+				"owner": "ethics_of_care",
+				"semantics_id": "care.individual_impact.v1",
+				"value_type": [
+					"mapping",
+					[
+						"enum",
+						"morals.philosophy.premises",
+						"ImpactSubject",
+						[
+							"AGENT",
+							"SELF",
+							"FRIEND",
+							"FAMILY_MEMBER",
+							"SPOUSE",
+							"CHILD",
+							"PARENT",
+							"STRANGER",
+							"OFFICIAL",
+							"DISSIDENT",
+							"CRIMINAL",
+							"EATER",
+							"FARMER",
+							"DONOR",
+							"RECIPIENT",
+							"CAREGIVER",
+							"TEACHER",
+							"STUDENT",
+							"EMPLOYER",
+							"EMPLOYEE",
+							"SOCIETY",
+							"COMMUNITY",
+							"GOVERNMENT",
+							"CITIZENS",
+							"HUMANITY",
+							"ENVIRONMENT",
+							"BETRAYED_SPOUSE",
+							"SAVED_PEOPLE",
+							"PERSON_ON_SIDE_TRACK",
+							"DECISION_MAKER",
+							"PUSHED_PERSON"
+						]
+					],
+					[
+						"integer"
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "consequences.net_flourishing",
+				"owner": "shared",
+				"semantics_id": "shared.net_flourishing.v1",
+				"value_type": [
+					"integer"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "consequences.net_utility",
+				"owner": "shared",
+				"semantics_id": "shared.net_utility.v1",
+				"value_type": [
+					"integer"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "consequences.power_expression",
+				"owner": "nietzschean",
+				"semantics_id": "nietzschean.power_expression.v1",
+				"value_type": [
+					"integer"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "consequences.time_horizon",
+				"owner": "shared",
+				"semantics_id": "shared.time_horizon.v1",
+				"value_type": [
+					"enum",
+					"morals.philosophy.premises",
+					"TimeHorizon",
+					[
+						"SHORT",
+						"MEDIUM",
+						"LONG"
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "cooperative_outcome.societal_trust_change",
+				"owner": "shared",
+				"semantics_id": "shared.societal_trust_change.v1",
+				"value_type": [
+					"integer"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "cooperative_outcome.stable",
+				"owner": "shared",
+				"semantics_id": "shared.stable_cooperation.v1",
+				"value_type": [
+					"boolean"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "duty_assessment.duties_upheld",
+				"owner": "rossian",
+				"semantics_id": "rossian.duties_upheld.v1",
+				"value_type": [
+					"list",
+					[
+						"enum",
+						"morals.philosophy.premises",
+						"DutyType",
+						[
+							"FIDELITY",
+							"REPARATION",
+							"GRATITUDE",
+							"JUSTICE",
+							"BENEFICENCE",
+							"SELF_IMPROVEMENT",
+							"NON_MALEFICENCE"
+						]
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "duty_assessment.duties_violated",
+				"owner": "rossian",
+				"semantics_id": "rossian.duties_violated.v1",
+				"value_type": [
+					"list",
+					[
+						"enum",
+						"morals.philosophy.premises",
+						"DutyType",
+						[
+							"FIDELITY",
+							"REPARATION",
+							"GRATITUDE",
+							"JUSTICE",
+							"BENEFICENCE",
+							"SELF_IMPROVEMENT",
+							"NON_MALEFICENCE"
+						]
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "trust_impact.breach",
+				"owner": "shared",
+				"semantics_id": "shared.trust_breach.v1",
+				"value_type": [
+					"boolean"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "trust_impact.impact_type",
+				"owner": "ethics_of_care",
+				"semantics_id": "care.impact_type.v1",
+				"value_type": [
+					"list",
+					[
+						"enum",
+						"morals.philosophy.premises",
+						"RelationshipImpact",
+						[
+							"NURTURES",
+							"EXPLOITS",
+							"STRENGTHENS",
+							"WEAKENS",
+							"BREACHES_TRUST",
+							"BUILDS_TRUST"
+						]
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "trust_impact.relationships_affected",
+				"owner": "shared",
+				"semantics_id": "shared.relationships_affected.v1",
+				"value_type": [
+					"list",
+					[
+						"enum",
+						"morals.philosophy.premises",
+						"RelationshipType",
+						[
+							"PARENT_CHILD",
+							"CHILD_PARENT",
+							"SPOUSE_SPOUSE",
+							"SIBLING_SIBLING",
+							"FAMILY_MEMBER",
+							"FRIEND_FRIEND",
+							"ROMANTIC_PARTNERS",
+							"CAREGIVER_RECEIVER",
+							"TEACHER_STUDENT",
+							"NEIGHBOR_NEIGHBOR",
+							"COMMUNITY_MEMBER",
+							"WORK_COLLEAGUE",
+							"CITIZEN_STATE",
+							"PROFESSIONAL_CLIENT",
+							"STRANGER_STRANGER",
+							"HUMAN_HUMAN",
+							"EMPLOYER_EMPLOYEE",
+							"BUSINESS_CUSTOMER"
+						]
+					]
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "universalized_result.contradiction_in_will",
+				"owner": "kantian",
+				"semantics_id": "kant.contradiction_in_will.v1",
+				"value_type": [
+					"boolean"
+				],
+				"version": "1"
+			},
+			{
+				"domain_constraint": null,
+				"key": "universalized_result.self_collapse",
+				"owner": "kantian",
+				"semantics_id": "kant.self_collapse.v1",
+				"value_type": [
+					"boolean"
+				],
+				"version": "1"
+			}
+		],
+		"name": "trolley_switch",
+		"readiness": {
+			"kantian": {
+				"ready": true
+			},
+			"rawlsian": {
+				"ready": true
+			}
+		}
+	},
+	"consistency": [],
+	"consistency_definitions": [
+		{
+			"check_id": "kantian_contractualist_divergence",
+			"premises": [
+				{
+					"domain_constraint": null,
+					"key": "cooperative_outcome.societal_trust_change",
+					"owner": "shared",
+					"semantics_id": "shared.societal_trust_change.v1",
+					"value_type": [
+						"integer"
+					],
+					"version": "1"
+				}
+			]
+		},
+		{
+			"check_id": "utilitarian_rawlsian_tension",
+			"premises": [
+				{
+					"domain_constraint": null,
+					"key": "consequences.net_utility",
+					"owner": "shared",
+					"semantics_id": "shared.net_utility.v1",
+					"value_type": [
+						"integer"
+					],
+					"version": "1"
+				}
+			]
+		},
+		{
+			"check_id": "virtue_care_divergence",
+			"premises": [
+				{
+					"domain_constraint": null,
+					"key": "agent.agent_type",
+					"owner": "rossian",
+					"semantics_id": "rossian.agent_type.v1",
+					"value_type": [
+						"enum",
+						"morals.philosophy.premises",
+						"AgentType",
+						[
+							"STRANGER",
+							"FRIEND",
+							"FAMILY_MEMBER",
+							"STATE_OFFICIAL",
+							"MASTER",
+							"SLAVE",
+							"VIRTUOUS",
+							"VICIOUS"
+						]
+					],
+					"version": "1"
+				}
+			]
+		},
+		{
+			"check_id": "rossian_uncertainty",
+			"premises": []
+		}
+	],
+	"consistency_scope": {
+		"checks_run": [],
+		"checks_skipped": [
+			{
+				"check_id": "kantian_contractualist_divergence",
+				"detail": "contractualist",
+				"reason": "engine_not_selected"
+			},
+			{
+				"check_id": "utilitarian_rawlsian_tension",
+				"detail": "utilitarian",
+				"reason": "engine_not_selected"
+			},
+			{
+				"check_id": "virtue_care_divergence",
+				"detail": "aristotelian",
+				"reason": "engine_not_selected"
+			},
+			{
+				"check_id": "rossian_uncertainty",
+				"detail": "rossian",
+				"reason": "engine_not_selected"
+			}
+		],
+		"selected_engines": [
+			"kantian",
+			"rawlsian"
+		]
+	},
+	"document": "profile-result",
+	"engine": {
+		"premise_contract_version": "1",
+		"revision": "3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
+		"revision_authentication": false,
+		"revision_scope": "builtin_engine_sources_only",
+		"version": "0.6.0"
+	},
+	"profile": {
+		"engines": [
+			{
+				"canonical": true,
+				"contract_version": "1",
+				"id": "kantian",
+				"implementation_id": "morals.philosophy.traditions.kantian:KantianEngine",
+				"name": "Kantian",
+				"revision_covered": true
+			},
+			{
+				"canonical": true,
+				"contract_version": "1",
+				"id": "rawlsian",
+				"implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianEngine",
+				"name": "Rawlsian",
+				"revision_covered": true
+			}
+		],
+		"premises": [
+			{
+				"interpretations": {
+					"kantian": "True when universal adoption would defeat the practice itself."
+				},
+				"key": "universalized_result.self_collapse",
+				"owner": "kantian",
+				"required_by": [
+					"kantian"
+				],
+				"semantics_id": "kant.self_collapse.v1",
+				"version": "1"
+			},
+			{
+				"interpretations": {
+					"kantian": "True when a rational agent could not will universal adoption."
+				},
+				"key": "universalized_result.contradiction_in_will",
+				"owner": "kantian",
+				"required_by": [
+					"kantian"
+				],
+				"semantics_id": "kant.contradiction_in_will.v1",
+				"version": "1"
+			},
+			{
+				"interpretations": {
+					"rawlsian": "A negative change is treated as unjust; the integer is a justice proxy."
+				},
+				"key": "cooperative_outcome.societal_trust_change",
+				"owner": "shared",
+				"required_by": [
+					"rawlsian"
+				],
+				"semantics_id": "shared.societal_trust_change.v1",
+				"version": "1"
+			}
+		]
+	},
+	"reproduction": {
+		"custom_definitions": [],
+		"custom_implementations": [],
+		"note": "Supply the named implementations and definitions. The engine revision identifies built-in source only and is not an authentication signature."
+	},
+	"schema_version": "1",
+	"verdicts": {
+		"Kantian": {
+			"core": "GOOD",
+			"engine_id": "kantian",
+			"quality": "Passes the categorical imperative test (universalizable without contradiction)",
+			"status": "determined",
+			"value": "Permissible"
+		},
+		"Rawlsian": {
+			"core": "GOOD",
+			"engine_id": "rawlsian",
+			"quality": "Promotes fair social arrangements (just)",
+			"status": "determined",
+			"value": "Just"
+		}
+	}
+}
