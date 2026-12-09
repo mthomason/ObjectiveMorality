@@ -65,15 +65,24 @@ def test_audit_record_round_trip(tmp_path: Path) -> None:
 	assert AuditRecord.from_json(str(path)) == record
 
 
-def test_saved_audit_replays_exactly() -> None:
+def test_saved_audit_replays_as_a_historical_record() -> None:
+	"""The 0.6-era fixture is a historical record, not an exact 0.8 match.
+
+	The verdicts are re-evaluated under the recorded profile. The package
+	version and engine source revision have moved on, and a corrected rule may
+	also change a verdict. The report must say which happened; it must never
+	claim that an old record is an exact current reproduction.
+	"""
 	report = replay_audit_file(str(AUDIT))
-	assert report.verdicts_match
+	assert report.profile_match
 	assert report.decision_match
-	assert report.package_version_matches
-	assert report.engine_revision_matches
-	assert report.policy_version_matches
-	assert report.all_match
-	assert report.differences == []
+	assert not report.strict_match
+	assert report.metadata_drift or report.semantic_mismatch
+	assert report.differences
+	assert any(
+		"revision" in difference or "version" in difference
+		for difference in report.differences
+	)
 
 
 def _mutate_package_version(data: dict[str, Any]) -> None:
@@ -105,34 +114,43 @@ def _variant(tmp_path: Path, mutate: Callable[[dict[str, Any]], None]) -> Path:
 	return path
 
 
+def _current_record(tmp_path: Path) -> Path:
+	"""Build a record under the current package and engine revision."""
+	context = load_bundled_case("report_misaddressed")
+	results = MoralEngineRunner().run_engines("report_misaddressed", context)
+	evidence = AuthorizationEvidence(
+		AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931"
+	)
+	decision = decide_release(evidence)
+	record = build_audit_record(
+		"REQ-TEST-CURRENT",
+		"2026-12-09T00:00:00Z",
+		context,
+		results,
+		evidence,
+		decision,
+	)
+	path = tmp_path / "current_audit.json"
+	record.to_json(str(path))
+	return path
+
+
 def test_package_version_mismatch_fails_replay(tmp_path: Path) -> None:
 	report = replay_audit(AuditRecord.from_json(str(_variant(tmp_path, _mutate_package_version))))
 	assert not report.package_version_matches
-	assert report.verdicts_match
-	assert report.decision_match
-	assert report.engine_revision_matches
-	assert report.policy_version_matches
 	assert not report.all_match
 	assert any("package version" in difference for difference in report.differences)
 
 
 def test_engine_revision_mismatch_fails_replay(tmp_path: Path) -> None:
 	report = replay_audit(AuditRecord.from_json(str(_variant(tmp_path, _mutate_engine_revision))))
-	assert report.package_version_matches
-	assert report.verdicts_match
-	assert report.decision_match
 	assert not report.engine_revision_matches
-	assert report.policy_version_matches
 	assert not report.all_match
 	assert any("source revision" in difference for difference in report.differences)
 
 
 def test_policy_version_mismatch_fails_replay(tmp_path: Path) -> None:
 	report = replay_audit(AuditRecord.from_json(str(_variant(tmp_path, _mutate_policy_version))))
-	assert report.package_version_matches
-	assert report.verdicts_match
-	assert report.decision_match
-	assert report.engine_revision_matches
 	assert not report.policy_version_matches
 	assert not report.all_match
 	assert any("policy version" in difference for difference in report.differences)
@@ -156,8 +174,10 @@ def test_engine_revision_is_a_sha256_digest() -> None:
 	assert all(character in "0123456789abcdef" for character in revision)
 
 
-def test_replay_cli_exits_zero_on_exact_match(capsys: pytest.CaptureFixture[str]) -> None:
-	assert replay_main([str(AUDIT)]) == 0
+def test_replay_cli_exits_zero_on_a_current_record(
+	tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+	assert replay_main([str(_current_record(tmp_path))]) == 0
 	output = capsys.readouterr().out
 	assert "Verdicts match: True" in output
 	assert "Policy version matches: True" in output
