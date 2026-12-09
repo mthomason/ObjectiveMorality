@@ -59,13 +59,17 @@ provider can see exactly what they are relying on.
 6. [Premise sufficiency](/research/premise-sufficiency/) — which premises each engine needs,
    when a partial set determines a verdict, and why computational sufficiency is not
    philosophical sufficiency.
-7. [Agents and MCP](/research/agents-mcp/) — how an agent could use the engine without knowing
+7. [Analysis semantics](/research/analysis-semantics/) — how to read the sufficiency report:
+   verdict versus gloss, declared versus relevant, established versus compatible, finite versus
+   symbolic, conditional versus unconditional, counterexample versus incomplete, and profile
+   versus consensus.
+8. [Agents and MCP](/research/agents-mcp/) — how an agent could use the engine without knowing
    its implementation.
-8. [Methodology](/research/methodology/) — how we plan to evaluate the engine
+9. [Methodology](/research/methodology/) — how we plan to evaluate the engine
    scientifically, and why software correctness is not the same as philosophical adequacy.
-9. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
-   or missing, and what to do about it.
-10. [Next steps](/research/next-steps/) — prioritized source and tool requests, and open
+10. [Limitations](/research/limitations/) — the prioritized register of what we found wrong
+    or missing, and what to do about it.
+11. [Next steps](/research/next-steps/) — prioritized source and tool requests, and open
     questions.
 
 ## Status and checkpoint
