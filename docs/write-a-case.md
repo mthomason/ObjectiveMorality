@@ -13,6 +13,12 @@ Two duties pull in different directions. **Beneficence** is the duty to help oth
 
 This guide uses the canonical keyed-premise case document. A case supplies only the premises it assessed. An absent premise is unknown, not zero, false, or neutral.
 
+**Prefer not to edit JSON?** You can build a case by answering questions instead. Install the
+optional extra and run `morals new --interactive`; the
+[Twenty Questions guide]({{ '/guides/interactive/' | relative_url }}) walks through the flow. The
+result is the same keyed document used below, so you can start interactively and then edit the
+saved file.
+
 ## Explore two worked cases
 
 Write down your prediction: in the original story, should the Rossian engine say the action is **prima facie overridden** or **not overridden**? Then reveal the engine's verdicts for the original story and for a version where your friend releases you from the promise.
@@ -217,6 +223,21 @@ python3 -m morals run my_first_case.json --engine rossian
 ```
 
 Or export it in JSON and run it elsewhere. The case document is portable; it carries no machine-specific paths. To add a case to the package, follow the pattern in [Add a case]({{ '/guides/add-a-case/' | relative_url }}) or [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}).
+
+### Let the engine ask you instead
+
+If the premise keys and JSON are getting in the way, the interactive flow asks the same evaluations
+as questions. It is the fastest way to get from a story to a runnable case:
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive --engine rossian -o my_first_case.json
+```
+
+Answer what you know, skip the rest, and save. Open `my_first_case.json` afterward and you will see
+the canonical keys and values your answers produced. The
+[Twenty Questions guide]({{ '/guides/interactive/' | relative_url }}) covers the controls and the
+adaptive behavior.
 
 ## Troubleshooting
 

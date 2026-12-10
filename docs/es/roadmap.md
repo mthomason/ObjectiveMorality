@@ -57,7 +57,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 
 ## Próximos pasos
 
-La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. El trabajo restante se divide deliberadamente: autoría interactiva de casos en 0.8.1 e integración posterior.
+La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La línea de desarrollo 0.8.1 prepara la autoría interactiva de casos; el trabajo posterior es la integración con agentes y web.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
@@ -95,9 +95,32 @@ El trabajo de análisis 0.7 sacó a la luz estos problemas de casos y galería; 
 
 **Por qué importa:** el perfil canónico ya abarca veintiocho tradiciones; lecturas más profundas hacen más informativa la convergencia y la divergencia sin añadir columnas.
 
-### 0.8.1 — autoría interactiva de casos (siguiente)
+### 0.8.1 — Veinte preguntas (preparado)
 
-El comando actual `morals new` es un generador y exportador de plantillas no interactivo; no hace preguntas. El siguiente trabajo de desarrollo se titula provisionalmente **Twenty Questions** y construirá un flujo de autoría interactivo sobre los contratos de premisa, opciones de enum, validación, juicios parciales y maquinaria de adquisición de información existentes. No forma parte de 0.8.0 y no está disponible en esta versión.
+La versión 0.8.1 añade **Twenty Questions (Veinte preguntas)**, un flujo de autoría interactivo sobre
+los contratos de premisa, las opciones de enumeración, la validación, los juicios parciales y la
+maquinaria de adquisición finita existentes. Está preparado en este árbol; la publicación espera la
+autorización del mantenedor.
+
+- `morals new --interactive` pregunta por la acción, un nombre de caso y una o más tradiciones, y
+  genera preguntas tipadas a partir de los contratos de premisa de los motores elegidos.
+- Los controles booleanos, enumerados, enteros, de texto, de lista y de mapa llevan explicaciones
+  breves; las respuestas de omisión, inaplicable, rango de enteros y conjunto de enumerados siguen
+  siendo distintas.
+- Los motores elegidos se vuelven a evaluar después de cada respuesta, así que un motor determinado
+  sale del conjunto. El análisis minimax finito propone una siguiente premisa para contratos
+  totalmente finitos; el resto usa un orden determinista.
+- Las respuestas se pueden revisar, corregir y omitir; un caso incompleto se puede evaluar y guardar.
+- El artefacto guardado es el documento canónico de caso con claves. `--resume` lo continúa y
+  `--report` escribe texto, Markdown o JSON.
+- La experiencia mejorada es el extra opcional `objective-morality[interactive]`; el motor y todos
+  los comandos de una sola ejecución siguen sin dependencias, y hay un menú numerado de respaldo sin
+  Questionary ni terminal.
+
+La versión se numera 0.8.1 por decisión del mantenedor aunque la convención anterior a 1.0 contaría
+una función aditiva como versión MINOR. Esa decisión se aplica solo a esta versión; la política
+general de [RELEASING.md](https://github.com/mthomason/ObjectiveMorality/blob/main/RELEASING.md) no
+cambia.
 
 ### Más adelante — integración con agentes y web
 

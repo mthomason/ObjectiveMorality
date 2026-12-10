@@ -375,8 +375,56 @@ def build_parser() -> argparse.ArgumentParser:
 	_add_output_option(cases_parser)
 
 	new_parser = subparsers.add_parser(
-		"new", help="Write an editable case template or export a bundled case."
+		"new",
+		help=(
+			"Write an editable case template, export a bundled case, or author a case "
+			"interactively."
+		),
 	)
+	new_parser.add_argument(
+		"--interactive",
+		action="store_true",
+		help=(
+			"Ask typed questions generated from the selected engines' premise "
+			"contracts, re-evaluate after every answer, and save a keyed case "
+			"document. Add the optional 'interactive' extra for the enhanced "
+			"experience."
+		),
+	)
+	new_parser.add_argument(
+		"--resume",
+		metavar="FILE",
+		help=(
+			"Continue an incomplete interactive case. Use with --interactive. The "
+			"case is saved back to FILE unless -o names another path."
+		),
+	)
+	new_parser.add_argument(
+		"--plain",
+		action="store_true",
+		help="Use the numbered-menu fallback instead of the enhanced terminal prompts.",
+	)
+	new_parser.add_argument(
+		"--report",
+		metavar="FILE",
+		help="With --interactive, also write the evaluation report to FILE.",
+	)
+	new_parser.add_argument(
+		"--report-format",
+		choices=("text", "markdown", "json"),
+		default="markdown",
+		help="Format for --report (default: markdown).",
+	)
+	new_parser.add_argument(
+		"--detail",
+		choices=("summary", "standard", "verbose", "full"),
+		default="standard",
+		help=(
+			"Report detail shown in the terminal and written to --report "
+			"(default: standard; 'full' is an alias for verbose)."
+		),
+	)
+	_add_engine_option(new_parser)
 	new_parser.add_argument(
 		"--case",
 		metavar="NAME",
@@ -1186,7 +1234,48 @@ def _packaged_case_conflict(output_path: Path) -> Optional[Path]:
 	return None
 
 
+def _command_new_interactive(args: argparse.Namespace) -> int:
+	"""Run the interactive authoring flow behind ``morals new --interactive``."""
+	from .interactive import InteractiveError, InteractiveOptions, run_interactive
+
+	if args.case is not None or args.document_case is not None:
+		raise UsageError("--interactive cannot be combined with --case or --document-case.")
+	if args.document_format != "case":
+		raise UsageError(
+			"--interactive writes the keyed case document; do not combine it with "
+			"--document-format complete."
+		)
+	try:
+		options = InteractiveOptions(
+			output=args.output,
+			report=args.report,
+			report_format=args.report_format,
+			detail="verbose" if args.detail == "full" else args.detail,
+			engine_tokens=tuple(_engine_tokens(args.engine)),
+			resume=args.resume,
+			force=args.force,
+			plain=args.plain,
+		)
+		return run_interactive(options)
+	except InteractiveError as error:
+		raise CommandError(str(error)) from error
+
+
 def _command_new(args: argparse.Namespace) -> int:
+	if args.interactive:
+		return _command_new_interactive(args)
+	if args.resume is not None:
+		raise UsageError("--resume requires --interactive.")
+	if args.report is not None:
+		raise UsageError("--report requires --interactive.")
+	if args.plain:
+		raise UsageError("--plain requires --interactive.")
+	if args.detail != "standard":
+		raise UsageError("--detail requires --interactive with 'new'.")
+	if args.report_format != "markdown":
+		raise UsageError("--report-format requires --interactive with 'new'.")
+	if args.engine:
+		raise UsageError("--engine requires --interactive with 'new'.")
 	document_case_name = getattr(args, "document_case", None)
 	if document_case_name is not None:
 		if args.case is not None:

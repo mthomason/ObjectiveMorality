@@ -45,7 +45,7 @@ jobs:
       - name: Install development and build tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,build]"
+          python -m pip install -e ".[dev,build,interactive]"
 
       - name: Run the test suite
         run: python -m pytest

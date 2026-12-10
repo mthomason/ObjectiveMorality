@@ -25,6 +25,7 @@ También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa
 
 - [¿Tirarías de la palanca? ¿Empujarías al hombre obeso?](#trolley)
 - [Instalación](#install)
+- [Responder veinte preguntas](#twenty-questions)
 - [Pruébalo en dos minutos](#two-minutes)
 - [Escribe un caso ético](#make-a-case)
 - [Integra el motor](#integrate)
@@ -61,10 +62,13 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.8.0 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/) y [PyPI](https://pypi.org/project/objective-morality/0.8.0/). El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
+Objective Morality 0.8.0 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/) y [PyPI](https://pypi.org/project/objective-morality/0.8.0/). La línea de desarrollo 0.8.1 añade el flujo de creación interactiva; está preparado en este árbol y aún no se ha publicado. El paquete requiere Python 3.11 o posterior; el motor y los comandos no interactivos existentes siguen sin dependencias de ejecución. Los artefactos 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
 
 ```sh
 python3 -m pip install objective-morality
+
+# La experiencia interactiva mejorada (opcional):
+python3 -m pip install 'objective-morality[interactive]'
 ```
 
 Los usuarios de Homebrew pueden instalar la misma versión desde el tap público:
@@ -76,6 +80,28 @@ brew install mthomason/tap/objective-morality
 Ambos comandos instalan el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos completos y los documentos de caso con premisas por clave. `python3 -m morals` se comporta de forma idéntica.
 
 Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie preparada de 0.8.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+
+<a id="twenty-questions"></a>
+## Responder veinte preguntas
+
+No necesitas escribir Python ni JSON para crear un caso. Instala el extra opcional e inicia el flujo guiado:
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive
+```
+
+El flujo pregunta por la acción, un nombre de caso y una o más tradiciones, y luego genera preguntas booleanas, enumeradas, enteras, de texto, de lista y de mapa a partir de los contratos de premisa de los motores elegidos. Cada opción con nombre lleva una explicación breve. Después de cada respuesta se vuelven a evaluar los motores elegidos, así que una tradición cuyo veredicto ya está establecido no se sigue preguntando.
+
+Cada pregunta es opcional. Puedes omitirla y dejar la premisa desconocida, registrar un rango o un conjunto de valores posibles cuando no estés seguro, marcarla como inaplicable con una razón obligatoria, volver para corregir una respuesta anterior o terminar con un caso incompleto. Una premisa sin responder nunca se rellena con falso, cero o una colección vacía; una lista vacía intencional se registra como respuesta.
+
+```sh
+morals new --interactive -o my_case.json
+morals new --interactive --resume my_case.json
+morals new --interactive --engine kantian --engine rossian --report my_case.report.md
+```
+
+El archivo guardado es el mismo documento `objective-morality-case` que usan los demás comandos. `morals run my_case.json --engine kantian` reproduce el informe, y `validate`, `compare`, `sweep` y `batch` también lo aceptan. Los mensajes mejorados necesitan Questionary; sin él, o cuando la entrada estándar no es un terminal, el comando recurre a un menú numerado; `--plain` fuerza ese modo. El flujo es totalmente sin conexión y no llama a un modelo. La [guía de Veinte preguntas](https://om.everydayapps.com/es/guides/interactive/) contiene el recorrido completo, los controles y los límites.
 
 <a id="two-minutes"></a>
 ## Pruébalo en dos minutos
@@ -220,7 +246,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
+Engine: 0.8.1 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 

@@ -17,7 +17,9 @@ Objective Morality is a Python ethics engine an application can call before its 
 
 The canonical input is a keyed-premise case document: exact values, constraints, or inapplicability reasons, with an absent premise meaning unknown. The engine does not average the twenty-eight verdicts into one answer. The GOOD/BAD/NEUTRAL value shown for comparison is a lossy projection, not a consensus.
 
-**[Try the canonical profile](https://om.everydayapps.com/guides/getting-started/)** · **[Make an ethics case](https://om.everydayapps.com/write-a-case/)** · **[Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/)**
+You can also author a case without touching JSON. The interactive **Twenty Questions** flow asks plain-language questions generated from the selected traditions' premise contracts, re-evaluates after every answer, and saves a normal keyed case document.
+
+**[Answer twenty questions](https://om.everydayapps.com/guides/interactive/)** · **[Try the canonical profile](https://om.everydayapps.com/guides/getting-started/)** · **[Make an ethics case](https://om.everydayapps.com/write-a-case/)** · **[Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/)**
 
 Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om.everydayapps.com/reference/) · [Roadmap](https://om.everydayapps.com/roadmap/) · [Contributing](https://om.everydayapps.com/contributing/)
 
@@ -25,6 +27,7 @@ Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om
 
 - [Would you pull the lever? Would you push the fat man?](#would-you-pull-the-lever-would-you-push-the-fat-man)
 - [Install](#install)
+- [Answer twenty questions](#answer-twenty-questions)
 - [Try it in two minutes](#try-it-in-two-minutes)
 - [Make an ethics case](#make-an-ethics-case)
 - [Integrate the engine](#integrate-the-engine)
@@ -62,12 +65,17 @@ The utilitarian verdict holds because both scenarios assign the same positive ne
 Objective Morality 0.8.0 was published on 2026-12-10 as an immutable
 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0),
 on [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/), and on
-[PyPI](https://pypi.org/project/objective-morality/0.8.0/). The package requires Python 3.11 or
-later and has no runtime dependencies. The 0.7.0 and 0.6.0 artifacts remain available with their
-historical workflows; 0.5.0 retains its historical Python 3.9 compatibility.
+[PyPI](https://pypi.org/project/objective-morality/0.8.0/). The 0.8.1 development line adds the
+interactive authoring flow described below. The package requires Python 3.11 or later; the engine
+and the existing noninteractive commands still have no runtime dependencies. The 0.7.0 and 0.6.0
+artifacts remain available with their historical workflows; 0.5.0 retains its historical Python 3.9
+compatibility.
 
 ```sh
 python3 -m pip install objective-morality
+
+# The enhanced interactive experience (optional):
+python3 -m pip install 'objective-morality[interactive]'
 ```
 
 Homebrew users can install the same release from the public tap:
@@ -88,9 +96,43 @@ earlier eight-engine default and its earlier report. Use the
 to change the engine should clone the repository and install it editable; see
 [Contributing](https://om.everydayapps.com/contributing/).
 
+## Answer twenty questions
+
+You do not need to write JSON to make a case. Install the interactive extra and start the guided flow:
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive
+```
+
+The flow asks for the action, a case name, and one or more traditions. It then generates typed
+questions from those engines' own premise contracts: yes/no tests, named choices with short
+explanations, whole numbers, text, multi-select lists, and guided key/value mappings. After every
+answer it re-evaluates the selected engines, so a tradition whose verdict is already established is
+not questioned further.
+
+Every question is optional. You can skip it and leave the premise unknown, record a range or a set
+of possible values when you are uncertain, mark it inapplicable with a required reason, go back and
+revise an earlier answer, or finish with an incomplete case. An unanswered premise is never
+defaulted to false, zero, or an empty list; an intentionally empty list is recorded as an answer.
+
+```sh
+morals new --interactive -o my_case.json
+morals new --interactive --resume my_case.json
+morals new --interactive --engine kantian --engine rossian --report my_case.report.md
+```
+
+The saved file is the same `objective-morality-case` document the rest of the command line uses.
+`morals run my_case.json --engine kantian` reproduces the report, and `validate`, `compare`, `sweep`,
+and `batch` accept it. The enhanced prompts need Questionary; without it, or when standard input is
+not a terminal, the command falls back to a numbered menu. `--plain` forces that fallback. The flow
+runs entirely offline and never calls a model. The
+[interactive guide](https://om.everydayapps.com/guides/interactive/) shows the complete walkthrough,
+the typed question controls, the adaptive behavior, and its limits.
+
 ## Try it in two minutes
 
-With a 0.8.0 installation, run the demo using Python 3.11 or later:
+With a 0.8.0 or later installation, run the demo using Python 3.11 or later:
 
 ```sh
 python3 -m morals demo
@@ -110,7 +152,7 @@ python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` writes a valid, editable keyed case document: a blank template or a copy of a bundled keyed or complete case. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary`, `--detail standard` (the default), and `--detail verbose`; `full` is accepted as an alias for `verbose`. JSON is the complete versioned `evaluation-report` document. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and each engine's determined or undetermined status. `morals sweep` varies one exact scalar premise across a tested domain and reports where statuses or verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts without pooling unrelated cases. All three accept `--engine`. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An undetermined engine is not a neutral verdict. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
+`morals new` writes a valid, editable keyed case document: a blank template, a copy of a bundled keyed or complete case, or, with `--interactive`, the answers from the guided flow. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary`, `--detail standard` (the default), and `--detail verbose`; `full` is accepted as an alias for `verbose`. JSON is the complete versioned `evaluation-report` document. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and each engine's determined or undetermined status. `morals sweep` varies one exact scalar premise across a tested domain and reports where statuses or verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts without pooling unrelated cases. All three accept `--engine`. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An undetermined engine is not a neutral verdict. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
 
 The separate sufficiency report was added in 0.7.0 and remains part of the 0.8.0 surface.
 With a 0.8.0 installation:
@@ -240,7 +282,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
+Engine: 0.8.1 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 

@@ -15,6 +15,10 @@ permalink: /zh/write-a-case/
 
 本指南使用规范的按前提键案例文档。案例只提供它评估过的前提。缺失的前提表示未知，而不是零、假或中性。
 
+**不想编辑 JSON？** 你也可以通过回答问题来创建案例。安装可选额外项并运行
+`morals new --interactive`；[二十问指南]({{ '/zh/guides/interactive/' | relative_url }})介绍整个
+流程。结果与下面使用的键控文档相同，因此你可以先交互式开始，再编辑保存的文件。
+
 ## 探索两个已解案例
 
 写下你的预测：在最初的故事里，Rossian（罗斯式）引擎应当说该行动是 **prima facie overridden**（初显义务被压倒）还是 **not overridden**（未被压倒）？然后揭晓引擎对原故事以及朋友解除你承诺的版本分别给出的判断。
@@ -218,6 +222,19 @@ python3 -m morals run my_first_case.json --engine rossian
 ```
 
 或者把它导出为 JSON 并在别处运行。案例文档是可移植的；它不包含机器特定的路径。要把案例加入包中，请遵循[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})或[添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})中的模式。
+
+### 让引擎来问你
+
+如果前提键和 JSON 妨碍了你，交互流程会把同样的评估作为问题来问。它是最快从故事得到可运行
+案例的方式：
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive --engine rossian -o my_first_case.json
+```
+
+回答你知道的内容，跳过其余部分，然后保存。之后打开 `my_first_case.json`，你会看到答案生成的
+规范键和值。[二十问指南]({{ '/zh/guides/interactive/' | relative_url }})介绍控件与自适应行为。
 
 ## 故障排除
 

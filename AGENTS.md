@@ -133,6 +133,8 @@ Changes to terminology that affect philosophical meaning or historical fidelity 
 - `morals/philosophy/runner.py` — selection state and the single evaluation core.
 - `morals/application/evaluation_report.py` — the authoritative report and its text, Markdown, and JSON forms.
 - `morals/application/guardrail.py` — authorization policy, keyed audit record, and replay.
+- `morals/application/authoring.py` — the interactive authoring session, adaptive question selection, and canonical case assembly.
+- `morals/application/guidance.py` — reusable plain-language labels and descriptions for premise types and every canonical enum member.
 - `morals/adapters/case_document.py` — the keyed `objective-morality-case` document and its schema.
 - `morals/adapters/serialization.py` — JSON save/load manager for the legacy complete context.
 - `morals/adapters/schema.py` — JSON Schema for a legacy case input, `build_case_template`, and `validate_case`.
@@ -148,6 +150,7 @@ Changes to terminology that affect philosophical meaning or historical fidelity 
 - `morals/data/cases_v2/` — the bundled keyed demonstration cases.
 - `morals/cli/main.py` — one-shot CLI; `reporting.py` — its presentation.
 - `morals/cli/demo.py` — the two-document canonical demo; `render.py` — its output.
+- `morals/cli/interactive.py` — the Twenty Questions authoring flow; `prompting.py` — the optional Questionary prompter and the dependency-free numbered fallback.
 - `scripts/` — generators, checks, and the replay CLI. `build_versioned_docs.py` assembles the documentation versions; `check_site_links.py` verifies every internal link in the assembled site; `generate_research_reports.py` regenerates the checked-in real command outputs under `docs/research/reports/` after a rule, presentation, or schema change.
 - `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`. Its `_plugins/version_chrome.rb` injects the version selector at build time. `docs/maturity.md` publishes the generated maturity inventory; `docs/research/case-reconstruction.md` maps the 0.7 cases to their keyed reconstructions; `docs/research/reports/` holds real CLI outputs, not hand-written samples.
 - `.github/workflows/pages.yml` — builds and deploys the versioned documentation; it is separate from release and publication.
@@ -168,6 +171,9 @@ morals analyze --document-case trolley_incomplete --engine kantian --reason  # s
 morals analyze partial.json --engine rawlsian --require-determined -f json
 morals validate --document-case trolley_incomplete # validate inputs without evaluating
 morals new -o my_case.json            # write an editable keyed case template
+morals new --interactive              # author a case by answering generated questions
+morals new --interactive --resume my_case.json  # continue an incomplete interactive case
+morals new --interactive --plain -o my_case.json  # numbered-menu fallback, no optional dependency
 morals new --document-case trolley_multitradition -o my_case.json  # export a keyed case
 morals new --case trolley_switch --document-format complete -o my_case.json
 morals compare original.json modified.json        # compare two keyed or legacy cases
@@ -190,6 +196,7 @@ python3 -m scripts.check_site_links build/pages  # check every internal link in 
 python3 -m scripts.check              # ruff, format, mypy, pytest, docs check
 python3 -m scripts.replay_audit FILE  # replay an audit record
 python3 -m pip install -e ".[dev]"    # install the dev extra
+python3 -m pip install -e ".[dev,interactive]"  # include Questionary for the enhanced prompts
 ```
 
 ## Python style
@@ -221,6 +228,7 @@ python3 -m pip install -e ".[dev]"    # install the dev extra
 - Every bug fix gets a failing test first.
 - Every new engine gets a test for each return value and a test for the default registry order.
 - Every example runs in a temporary directory whose path contains a space.
+- Interactive authoring tests cover the session, guidance coverage for every canonical enum member, the numbered fallback, the missing-extra fallback, invalid input, cancellation, save/resume, a real subprocess transcript, and a real PTY session where the platform provides one. The engine and noninteractive commands must remain testable without Questionary or a terminal.
 - `generate_docs --check` must pass; it is the guard against stale docs.
 - The Pages build runs `scripts/check_localized_site.py` after building, which checks the rendered HTML language, selected language, localized header, self-canonical URL, and reciprocal equivalent-language links for every translated page.
 - The versioned build runs `scripts/check_site_links.py` after assembling the site, which checks every internal link, image, stylesheet, manifest, example, and fragment across all versions, and verifies that content links stay inside their version except for the selector, notice, and canonical/hreflang metadata.

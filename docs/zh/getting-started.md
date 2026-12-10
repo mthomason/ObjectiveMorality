@@ -12,10 +12,22 @@ permalink: /zh/guides/getting-started/
 本教程使用规范的 0.8 架构：键控前提案例文档、28 引擎画像、确定与未确定的判断、一份权威评估
 报告，以及独立的充分性报告。案例只提供它评估过的前提；缺失的前提是未知。
 
-**版本说明。** Objective Morality 0.8.0 已于 2026-12-10 发布。规范 28 引擎画像与键控案例
-文档是当前工作流。可以用 `python3 -m pip install objective-morality` 或
+**版本说明。** Objective Morality 0.8.0 已于 2026-12-10 发布。0.8.1 开发线新增交互式编写流程；
+它已在本代码树中准备，但尚未发布。规范 28 引擎画像与键控案例文档仍是当前工作流。可以用
+`python3 -m pip install objective-morality` 或
 `brew install mthomason/tap/objective-morality` 安装已发布的包；下面的克隆路径面向需要源代码
 树和开发工具的贡献者。Objective Morality 要求 Python 3.11 或更高版本，并且没有运行时依赖。
+
+**更喜欢回答问题而不是编辑 JSON？** 交互流程会根据前提契约生成通俗问题，并保存普通的键控案例
+文档。安装可选额外项并运行：
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive
+```
+
+[二十问指南]({{ '/zh/guides/interactive/' | relative_url }})介绍控件、自适应行为、恢复与限制。
+本指南其余部分使用一次性命令。
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -24,10 +36,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --upgrade pip
 python3 -m pip install -e ".[dev]"
+# 开发提示界面时加入交互额外项：
+python3 -m pip install -e ".[dev,interactive]"
 ```
 
-Windows 上使用 `.venv\Scripts\activate` 激活环境。`dev` 额外安装测试与文档工具。除非某一步
-另有说明，请从仓库根目录运行所有命令。
+Windows 上使用 `.venv\Scripts\activate` 激活环境。`dev` 额外安装测试与文档工具；
+`interactive` 额外安装 Questionary 以使用增强提示。除非某一步另有说明，请从仓库根目录运行
+所有命令。
 
 ## 1. 查看可用内容
 

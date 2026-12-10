@@ -16,6 +16,7 @@ PAGE_PAIRS: tuple[tuple[str, str, str, str], ...] = (
 	("reference.md", "/reference/", "reference.md", "/%s/reference/"),
 	("write-a-case.md", "/write-a-case/", "write-a-case.md", "/%s/write-a-case/"),
 	("cli.md", "/guides/cli/", "cli.md", "/%s/guides/cli/"),
+	("interactive.md", "/guides/interactive/", "interactive.md", "/%s/guides/interactive/"),
 	("analyze.md", "/guides/analyze/", "analyze.md", "/%s/guides/analyze/"),
 	("roadmap.md", "/roadmap/", "roadmap.md", "/%s/roadmap/"),
 	("contributing.md", "/contributing/", "contributing.md", "/%s/contributing/"),

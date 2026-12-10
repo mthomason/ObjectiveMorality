@@ -33,7 +33,7 @@ The commands are:
 | `morals run INPUT` | Evaluate a keyed case document, complete case, or assessment document. `INPUT` is a JSON file, `-` for standard input, `--case NAME` for a bundled complete case, or `--document-case NAME` for a bundled keyed document. |
 | `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic evidence, profile determination, and budget use. Symbolic requests currently return `UNSUPPORTED` for every canonical engine. |
 | `morals validate INPUT` | Validate a keyed case document, complete case, or assessment and report readiness. |
-| `morals new [--case NAME \| --document-case NAME]` | Write a keyed template, export a bundled complete case, or export a bundled keyed document. |
+| `morals new [--case NAME \| --document-case NAME]` | Write a keyed template, export a bundled complete case or keyed document, or author a case with `--interactive`. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and per-engine statuses. |
 | `morals sweep INPUT` | Vary one exact scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
@@ -205,6 +205,62 @@ The output is always JSON. `--document-case NAME` exports a bundled keyed docume
 writes the legacy complete-case shape. `new` protects your work: without `--force` it refuses to
 replace an existing file, and it never overwrites a case that ships with the package, even in an
 editable install.
+
+## Author a case interactively
+
+`--interactive` replaces the export mode with the **Twenty Questions** authoring flow. The questions
+are generated from the selected engines' premise contracts; no separate questionnaire is
+maintained.
+
+```sh
+morals new --interactive
+morals new --interactive -o my_case.json
+morals new --interactive --engine kantian --engine rossian --report my_case.report.md
+morals new --interactive --resume my_case.json
+```
+
+The flow asks for the action, a case name, and one or more traditions. It supports boolean, enum,
+integer, text, list, and mapping controls with immediate validation, and it offers skip,
+inapplicable, integer-range, and enum-set answers where the contract allows them. An unanswered
+question starts on Skip, never on an affirmative answer or a substantive value; revising an answer
+preselects the saved choice, constrained set, inapplicable reason, or mapping. Every question offers
+Back; the finish menu offers review, revision, and continuing with an incomplete case. An unanswered
+premise stays unknown and is never defaulted to false, zero, or an empty collection; an
+intentionally empty list or mapping is recorded as an exact answer.
+
+After each answer the selected engines are re-evaluated. A determined engine, including one whose
+partial judgment was decisive, drops out of the question set. When one engine's whole contract has
+natural boolean or enum domains, the existing finite minimax acquisition analysis proposes its next
+premise; otherwise a deterministic order chooses among the unresolved premises. The flow does not
+claim to know the total number of questions or to choose a globally optimal question for a
+multi-engine profile.
+
+The options are:
+
+| Option | Meaning |
+| --- | --- |
+| `--interactive` | Run the authoring flow. Cannot be combined with `--case`, `--document-case`, or `--document-format complete`. |
+| `--engine NAME` | Select a tradition by ID or exact display name; repeatable or comma-separated. Without it, the flow asks. |
+| `-o/--output FILE` | Save the case to `FILE`. Existing files are protected unless `--force` is given; the flow asks before overwriting. |
+| `--resume FILE` | Continue a keyed case document. The recorded `interactive:<engine-id>,...` profile restores the engine selection. Saves back to `FILE` unless `-o` names another path. |
+| `--report FILE` | Also write the evaluation report. |
+| `--report-format text\|markdown\|json` | Report format (default: `markdown`). |
+| `--detail summary\|standard\|verbose` | Detail for the terminal and the report (default: `standard`; `full` is an alias for `verbose`). |
+| `--plain` | Force the numbered-menu fallback. |
+| `--force` | Replace an existing output or report file without asking. |
+
+The saved file is the canonical `objective-morality-case` document and works with `run`, `validate`,
+`compare`, `sweep`, `batch`, and `replay`. The declared profile records only the interactive engine
+selection, so two saved cases with different selections are not silently compared as one profile.
+A packaged public case can be opened with `--resume`, but it is read-only: saving asks for a new
+path. The flow never lists or exports the nonpublic `suicide` regression case and refuses to open
+its packaged file by path.
+
+The enhanced prompts need the optional `interactive` extra. Without it, or when standard input is
+not a terminal, the command prints a short note and continues with the numbered menu. The flow is
+offline and does not call a model. Saving returns 0; a deliberate quit without saving returns 0; a
+cancellation (Ctrl-C or end of input) returns 130 and saves a draft when an output path is known.
+The [Twenty Questions guide]({{ '/guides/interactive/' | relative_url }}) is the full walkthrough.
 
 ## Compare two cases
 

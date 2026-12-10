@@ -25,6 +25,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 
 - [你会拉动拉杆吗？你会推下那个胖子吗？](#trolley)
 - [安装](#install)
+- [回答二十个问题](#twenty-questions)
 - [两分钟上手](#two-minutes)
 - [编写一个伦理案例](#make-a-case)
 - [集成引擎](#integrate)
@@ -61,10 +62,13 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.8.0 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0)，并发布到 [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.8.0/)。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
+Objective Morality 0.8.0 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0)，并发布到 [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.8.0/)。0.8.1 开发线新增交互式编写流程；它已在本代码树中准备，但尚未发布。该包要求 Python 3.11 或更高版本；引擎和现有的非交互命令仍没有运行时依赖。0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 ```sh
 python3 -m pip install objective-morality
+
+# 增强交互体验（可选）：
+python3 -m pip install 'objective-morality[interactive]'
 ```
 
 Homebrew 用户可以从公共 tap 安装同一发布版：
@@ -76,6 +80,28 @@ brew install mthomason/tap/objective-morality
 两条命令都会安装 `morals` 控制台脚本和 `morals` Python 包，其中包括 15 个完整案例和按前提键的案例文档。`python3 -m morals` 的行为完全相同。
 
 想要修改引擎的贡献者应克隆仓库并以可编辑模式安装；参见[参与贡献](https://om.everydayapps.com/zh/contributing/)。
+
+<a id="twenty-questions"></a>
+## 回答二十个问题
+
+你不必编写 Python 或 JSON 就能创建案例。安装可选额外项并启动引导流程：
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive
+```
+
+流程会询问行动、案例名称与一个或多个传统，然后根据所选引擎自己的前提契约生成布尔、枚举、整数、文本、列表与映射问题。每条命名选项都带有简短说明。每次回答后都会重新评估所选引擎，已经确定的传统不会再被提问。
+
+每个问题都是可选的。你可以跳过并让前提保持未知，在不确定时记录一个范围或一组可能值，用必填理由标记为不适用，返回修改先前的答案，或者带着不完整案例完成。未回答的前提绝不会被默认成假、零或空集合；有意的空列表会作为答案记录。
+
+```sh
+morals new --interactive -o my_case.json
+morals new --interactive --resume my_case.json
+morals new --interactive --engine kantian --engine rossian --report my_case.report.md
+```
+
+保存的文件是与其他命令相同的 `objective-morality-case` 文档。`morals run my_case.json --engine kantian` 可以复现报告，`validate`、`compare`、`sweep` 与 `batch` 也接受它。增强提示需要 Questionary；没有它，或标准输入不是终端时，命令会回退到编号菜单；`--plain` 强制回退。流程完全离线，不调用模型。[二十问指南](https://om.everydayapps.com/zh/guides/interactive/)包含完整教程、控件与限制。
 
 <a id="two-minutes"></a>
 ## 两分钟上手
@@ -220,7 +246,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
+Engine: 0.8.1 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 

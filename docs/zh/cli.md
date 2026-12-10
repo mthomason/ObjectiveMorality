@@ -33,7 +33,7 @@ morals --help
 | `morals run INPUT` | 评估键控案例文档、完整案例或评估文档。`INPUT` 是 JSON 文件、表示标准输入的 `-`、捆绑完整案例的 `--case NAME`，或捆绑键控文档的 `--document-case NAME`。 |
 | `morals analyze INPUT` | 报告有限确定、相关性、理由、获取、符号证据、画像确定与预算使用。对于每个规范引擎，符号请求目前返回 `UNSUPPORTED`。 |
 | `morals validate INPUT` | 验证键控案例文档、完整案例或评估，并报告就绪状态。 |
-| `morals new [--case NAME \| --document-case NAME]` | 写出键控模板、导出捆绑完整案例，或导出捆绑键控文档。 |
+| `morals new [--case NAME \| --document-case NAME]` | 写出键控模板、导出捆绑完整案例或键控文档，或用 `--interactive` 交互式编写案例。 |
 | `morals compare INPUT INPUT` | 比较两个案例的前提与各引擎状态。 |
 | `morals sweep INPUT` | 在一个范围或一组值上改变一个精确标量前提。 |
 | `morals batch [INPUT ...]` | 评估多个案例并报告描述性汇总。 |
@@ -181,6 +181,43 @@ morals new --document-format complete -o legacy_template.json
 输出始终是 JSON。`--document-case NAME` 导出捆绑的键控文档；`--case NAME` 以键控形式导出捆绑
 完整案例；`--document-format complete` 写出旧完整案例形状。`new` 保护你的工作：不加 `--force`
 时它拒绝替换已存在的文件，而且即使在可编辑安装中，也绝不会覆盖随包发布的案例。
+
+## 交互式编写案例
+
+`--interactive` 用**二十问**编写流程替代导出模式。问题来自所选引擎的前提契约，而不是另一份
+手写问卷：
+
+```sh
+morals new --interactive
+morals new --interactive -o my_case.json
+morals new --interactive --engine kantian --engine rossian --report my_case.report.md
+morals new --interactive --resume my_case.json
+```
+
+流程会询问行动、案例名称与一个或多个传统。它支持布尔、枚举、整数、文本、列表与映射控件，
+并进行即时校验；在契约允许时提供跳过、不适用、整数范围与枚举集合答案。未回答的问题默认停在
+“跳过”，绝不会停在肯定答案或某个实质取值上；修改答案时会预选已保存的选项、受限集合、不适用
+理由或映射。每个问题都有“返回”；完成菜单提供审查、修改与带着不完整案例继续。未回答的前提保持
+未知，绝不会默认成假、零或空集合；有意的空列表或空映射会作为精确答案记录。
+
+每次回答后都会重新评估所选引擎。已确定的引擎（包括由部分判断决定的引擎）会退出问题集。当
+某个引擎的整个契约只有布尔或枚举取值域时，现有的有限极小极大获取分析会为它提议下一个前提；
+否则使用确定性顺序。流程不声称知道问题总数，也不声称对多引擎画像是全局最优的。
+
+选项包括：`--engine NAME`（可重复或逗号分隔）、`-o/--output FILE`、`--resume FILE`、
+`--report FILE`、`--report-format text|markdown|json`、`--detail summary|standard|verbose`、
+`--plain` 与 `--force`。`--interactive` 不能与 `--case`、`--document-case` 或
+`--document-format complete` 组合。
+
+保存的文件是规范的 `objective-morality-case` 文档，可用于 `run`、`validate`、`compare`、
+`sweep`、`batch` 与 `replay`。声明的画像只记录交互式引擎选择。打包的公开案例可以用
+`--resume` 打开，但它是只读的：保存时会要求新路径。流程从不列出或导出非公开的 `suicide`
+回归案例，并拒绝按路径打开其打包文件。
+
+增强提示需要可选的 `interactive` 额外项。缺少它，或标准输入不是终端时，命令会打印简短说明并
+继续使用编号菜单。流程完全离线，不调用模型。保存返回 0；主动不保存退出返回 0；取消
+（Ctrl-C 或输入结束）返回 130，并在已知输出路径时保存草稿。
+[二十问指南]({{ '/zh/guides/interactive/' | relative_url }})是完整教程。
 
 ## 比较两个案例
 
