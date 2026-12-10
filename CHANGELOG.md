@@ -60,7 +60,7 @@ tags that are not releases.
   verdict.
 - `EngineAssessment` with a stable branch id, case-specific explanation, decisive and
   considered premises, sources, and limitations; all 28 canonical engines publish
-  execution-derived explanations, and 16 engines have a defensible `partial_judgment`
+  execution-derived explanations, and 22 engines have a defensible `partial_judgment`
   hook. Partial hooks are completion-checked: a partial verdict must equal the full rule
   on every typed completion of its missing premises.
 - `EvaluationReport` schema 2 with `summary`, `standard` (default), and `verbose` text and
