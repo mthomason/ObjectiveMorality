@@ -263,7 +263,7 @@
     {
       "index": 0,
       "name": "trolley_multitradition",
-      "source": "/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmplmbb56tq/reports work/batch_trolley_multitradition.json",
+      "source": "batch_trolley_multitradition.json",
       "group": 0,
       "case": {
         "format": "objective-morality-case",
@@ -2320,7 +2320,7 @@
     {
       "index": 1,
       "name": "trolley_incomplete",
-      "source": "/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmplmbb56tq/reports work/batch_trolley_incomplete.json",
+      "source": "batch_trolley_incomplete.json",
       "group": 0,
       "case": {
         "format": "objective-morality-case",
