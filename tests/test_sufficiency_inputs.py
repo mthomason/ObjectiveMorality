@@ -266,7 +266,7 @@ def test_domain_enum_value_uses_the_engine_premise_definition() -> None:
 def test_research_presets_are_selected_explicitly() -> None:
 	declarations = build_research_preset_declarations(["kantian", "rawlsian"])
 	assert declarations["kantian"].total_size() == 96
-	assert declarations["rawlsian"].total_size() == 36
+	assert declarations["rawlsian"].total_size() == 72
 	assert declarations["kantian"].strategy.value == "experimental_preset"
 	with pytest.raises(ValueError, match="no research preset"):
 		build_research_preset_declarations(["ethics_of_care"])

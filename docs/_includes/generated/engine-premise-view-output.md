@@ -19,7 +19,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 
 Direct evaluate_case: Outside_Control
 ```

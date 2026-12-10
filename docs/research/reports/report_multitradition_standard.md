@@ -10,7 +10,7 @@ untranslated: true
 
 - **Action:** A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.
 - **Profile:** 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean), Environmental (Leopold), Epicurean
-- **Supplied premises:** 70
+- **Supplied premises:** 71
 - **Outcome:** 12 returned a result; 16 returned no verdict (undetermined)
 - **All-engine judgment statuses:** 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined
 
@@ -38,7 +38,7 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 - **Nietzschean** - no verdict (undetermined)
   - Not supplied: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation
 - **Rawlsian** - no verdict (inapplicable)
-  - Declared inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+  - Declared inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
 - **Divine Command (Adams)** - no verdict (undetermined)
   - Not supplied: divine_command.command_status, divine_command.source, divine_command.actual_demand, divine_command.content, divine_command.prior_status, divine_command.change_type, divine_command.divine_will
 - **Existentialist (Beauvoir/Sartre)** - no verdict (undetermined)
@@ -203,4 +203,4 @@ These engines have no verdict. Missing means not supplied; constrained means sup
   - Limitations:
     - Metz's principle is scalar; the engine declines to treat a failure to promote harmony as pro tanto wrong.
 
-_Engine 0.8.0, revision `9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c`; built-in sources only, not an authentication signature._
+_Engine 0.8.0, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._

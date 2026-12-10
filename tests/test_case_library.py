@@ -41,6 +41,8 @@ NEW_CASE_LIBRARY: Final[tuple[str, ...]] = (
 	"software_privacy_update",
 	"religious_tithe",
 	"institutional_inclusion_policy",
+	"rawlsian_fair_value_failure",
+	"discourse_fair_compromise",
 	"care_home_photo_visit",
 	"press_privacy_priority",
 	"conflicting_medical_records",
@@ -122,6 +124,12 @@ EXPECTED_DETERMINED: Final[dict[str, dict[str, str]]] = {
 		"discourse_ethics": "DISCURSIVELY_JUSTIFIED",
 		"moral_sentimentalism": "APPROVED_AS_ARTIFICIAL",
 	},
+	"rawlsian_fair_value_failure": {
+		"rawlsian": "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
+	},
+	"discourse_fair_compromise": {
+		"discourse_ethics": "JUSTIFICATION_UNDERDETERMINED",
+	},
 	"care_home_photo_visit": {
 		"nietzschean": "SLAVE_VALUATION",
 		"ethics_of_care": "NEUTRAL",
@@ -172,6 +180,7 @@ INCOMPLETE_MISSING: Final[dict[str, tuple[str, ...]]] = {
 INAPPLICABLE_KEYS: Final[dict[str, tuple[str, ...]]] = {
 	"rawlsian": (
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",

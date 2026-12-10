@@ -22,6 +22,7 @@ from morals import (
 RAWLSIAN_DECLARATION = FiniteDomainDeclaration(
 	{
 		"rawlsian.equal_basic_liberties": (False, True),
+		"rawlsian.fair_value_of_political_liberties": (False, True),
 		"rawlsian.fair_equality_of_opportunity": (False, True),
 		"rawlsian.least_advantaged_position": (0, 1, 2),
 		"rawlsian.best_alternative_least_advantaged_position": (0, 1, 2),

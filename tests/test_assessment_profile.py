@@ -118,6 +118,7 @@ def _rawlsian_document() -> dict[str, object]:
 	return _document(
 		{
 			"rawlsian.equal_basic_liberties": {"value": True},
+			"rawlsian.fair_value_of_political_liberties": {"value": True},
 			"rawlsian.fair_equality_of_opportunity": {"value": True},
 			"rawlsian.least_advantaged_position": {"value": 1},
 			"rawlsian.best_alternative_least_advantaged_position": {"value": 1},
@@ -151,6 +152,7 @@ def test_readiness_reports_constraints_and_inapplicability() -> None:
 	document = _document(
 		{
 			"rawlsian.equal_basic_liberties": {"value": True},
+			"rawlsian.fair_value_of_political_liberties": {"value": True},
 			"rawlsian.fair_equality_of_opportunity": {"value": True},
 			"rawlsian.least_advantaged_position": {
 				"constraint": {"kind": "integer_range", "maximum": 2}
@@ -183,6 +185,7 @@ def test_an_empty_document_reports_every_selected_premise_as_missing() -> None:
 	assert readiness["ready"] is False
 	assert readiness["missing"] == [
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",

@@ -84,6 +84,7 @@ _K_HUMANITY_ENDS = "kantian.humanity_end_adopted"
 _K_MOTIVE = "kantian.motive"
 
 _R_LIBERTIES = "rawlsian.equal_basic_liberties"
+_R_FAIR_VALUE = "rawlsian.fair_value_of_political_liberties"
 _R_OPPORTUNITY = "rawlsian.fair_equality_of_opportunity"
 _R_POSITION = "rawlsian.least_advantaged_position"
 _R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
@@ -176,6 +177,7 @@ def _rawlsian_case(
 	*,
 	label: str = "rawlsian",
 	liberties: bool = True,
+	fair_value: bool = True,
 	opportunity: bool = True,
 ) -> AssessedCase:
 	contract = _contract("rawlsian")
@@ -184,6 +186,7 @@ def _rawlsian_case(
 		label,
 		{
 			_R_LIBERTIES: Assessment.exact(liberties),
+			_R_FAIR_VALUE: Assessment.exact(fair_value),
 			_R_OPPORTUNITY: Assessment.exact(opportunity),
 			_R_POSITION: position,
 			_R_BEST_ALTERNATIVE: best_alternative,
@@ -1414,11 +1417,12 @@ def test_a_finite_definition_value_set_supplies_the_contract_domain() -> None:
 	assert analysis.constraint is not None
 	assert dict(analysis.constraint.allowed) == {}
 	result = analysis.run_scan()
-	assert result.evaluations == 2**4
+	assert result.evaluations == 2**5
 	assert result.witnessed == frozenset(
 		{
 			RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE.name,
 			RawlsianInstitutionalVerdict.VIOLATES_EQUAL_BASIC_LIBERTIES.name,
+			RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES.name,
 			RawlsianInstitutionalVerdict.VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY.name,
 			RawlsianInstitutionalVerdict.VIOLATES_DIFFERENCE_PRINCIPLE.name,
 		}

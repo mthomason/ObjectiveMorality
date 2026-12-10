@@ -122,6 +122,9 @@
     "rawlsian.equal_basic_liberties": {
       "value": false
     },
+    "rawlsian.fair_value_of_political_liberties": {
+      "value": false
+    },
     "rawlsian.fair_equality_of_opportunity": {
       "value": true
     },

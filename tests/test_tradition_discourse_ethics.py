@@ -77,7 +77,7 @@ def test_contract_identity_matches_the_requested_engine() -> None:
 	assert DiscourseEthicsEngine.contract is DISCOURSE_ETHICS_CONTRACT
 	assert DISCOURSE_ETHICS_CONTRACT.engine_id == "discourse_ethics"
 	assert DISCOURSE_ETHICS_CONTRACT.display_name == "Discourse Ethics (Habermas)"
-	assert DISCOURSE_ETHICS_CONTRACT.version == "3"
+	assert DISCOURSE_ETHICS_CONTRACT.version == "4"
 	assert tuple(binding.field_name for binding in DISCOURSE_ETHICS_CONTRACT.bindings) == (
 		"affects_others",
 		"affected_included",
@@ -131,6 +131,10 @@ def test_every_reachable_verdict_member() -> None:
 		is DiscourseMoralValue.JUSTIFICATION_UNDERDETERMINED
 	)
 	assert (
+		_value(_entries(**{DISCOURSE_ACCEPTABILITY.key: Acceptability.ALL_ACCEPT_COMPROMISE}))
+		is DiscourseMoralValue.JUSTIFICATION_UNDERDETERMINED
+	)
+	assert (
 		_value(_entries(**{DISCOURSE_APPLICATION_CONTESTED.key: True}))
 		is DiscourseMoralValue.APPLICATION_UNCERTAIN
 	)
@@ -177,6 +181,18 @@ def test_generalizable_reasoned_rejection_defeats_universal_acceptance() -> None
 	assert accepted is DiscourseMoralValue.DISCURSIVELY_JUSTIFIED
 	assert rejected is DiscourseMoralValue.DISCURSIVELY_UNJUSTIFIED
 	assert rejected.to_core() is MoralValue.BAD
+
+
+def test_a_fair_compromise_is_not_a_common_interest_norm() -> None:
+	"""A fair balance of particular interests is not yet a justified moral norm."""
+	decision = _run(_entries(**{DISCOURSE_ACCEPTABILITY.key: Acceptability.ALL_ACCEPT_COMPROMISE}))
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is DiscourseMoralValue.JUSTIFICATION_UNDERDETERMINED
+	assert decision.branch_id == "fair_compromise_not_common_interest"
+	assert decision.explanation is not None
+	assert "common interest" in decision.explanation
+	assert "compromise" in decision.explanation
 
 
 def test_a_single_non_generalizable_rejection_is_not_a_failure_of_u() -> None:

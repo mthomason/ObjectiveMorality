@@ -960,6 +960,7 @@ def test_canonical_relevance_workloads() -> None:
 			),
 			{
 				"rawlsian.equal_basic_liberties": "relevant",
+				"rawlsian.fair_value_of_political_liberties": "relevant",
 				"rawlsian.fair_equality_of_opportunity": "relevant",
 				"rawlsian.least_advantaged_position": "relevant",
 				"rawlsian.best_alternative_least_advantaged_position": "relevant",
@@ -1031,6 +1032,7 @@ def test_rawlsian_integer_relevance_depends_on_the_fixed_context() -> None:
 			"rawlsian",
 			{
 				"rawlsian.equal_basic_liberties": Assessment.exact(True),
+				"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 				"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 				"rawlsian.least_advantaged_position": Assessment.exact(0),
 			},
@@ -1052,6 +1054,7 @@ def test_rawlsian_integer_relevance_depends_on_the_fixed_context() -> None:
 	assert relevant.unresolved_leaves == (best_leaf,)
 	assert relevant.fixed_leaves == (
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 	)

@@ -47,6 +47,7 @@ _R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
 
 _RAWLSIAN_LEAVES = (
 	"rawlsian.equal_basic_liberties",
+	"rawlsian.fair_value_of_political_liberties",
 	"rawlsian.fair_equality_of_opportunity",
 	_R_POSITION,
 	_R_BEST_ALTERNATIVE,
@@ -90,6 +91,7 @@ def _kantian_point_entries() -> dict[str, Assessment]:
 def _rawlsian_point_entries() -> dict[str, Assessment]:
 	return {
 		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 		"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 		_R_POSITION: Assessment.exact(1),
 		_R_BEST_ALTERNATIVE: Assessment.exact(1),

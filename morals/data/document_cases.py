@@ -69,6 +69,8 @@ BUNDLED_DOCUMENT_CASES: Final[tuple[str, ...]] = (
 	"software_privacy_update",
 	"religious_tithe",
 	"institutional_inclusion_policy",
+	"rawlsian_fair_value_failure",
+	"discourse_fair_compromise",
 	"care_home_photo_visit",
 	"press_privacy_priority",
 	"conflicting_medical_records",

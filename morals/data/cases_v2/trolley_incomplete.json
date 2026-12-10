@@ -15,6 +15,7 @@
     "trust_impact.impact_type": {"value": []},
     "consequences.individual_impact": {"value": {"STRANGER": -1, "SAVED_PEOPLE": 5}},
     "rawlsian.equal_basic_liberties": {"value": true},
+    "rawlsian.fair_value_of_political_liberties": {"value": true},
     "rawlsian.fair_equality_of_opportunity": {"value": true}
   }
 }

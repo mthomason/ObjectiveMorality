@@ -20,7 +20,7 @@ interpretive assessment that has not been peer-reviewed.
 ## Implementation status
 
 The corrected rule is `RawlsianJusticeAsFairnessEngine` in
-`morals/philosophy/traditions/rawlsian.py`. Its contract has version 3 and four premises. The
+`morals/philosophy/traditions/rawlsian.py`. Its contract has version 4 and five premises. The
 canonical 0.8 registry binds it under the engine ID `rawlsian` with the display name
 "Rawlsian". The published name `RawlsianEngine` is an alias for the corrected class, not a
 second trust-sign proxy. The legacy `RawlsianMoralValue` enum remains exported for
@@ -28,7 +28,7 @@ compatibility, but the canonical engine returns `RawlsianInstitutionalVerdict`. 
 trust-sign rule is preserved in the immutable 0.7.0 release.
 
 The evaluand is a basic-structure institution or policy arrangement. The contract
-interpretation is `rawlsian.institutional-lexical-maximin.v3`, maturity **preview**.
+interpretation is `rawlsian.institutional-lexical-maximin.v4`, maturity **preview**.
 `assess_case` returns the branch, case-specific explanation, decisive and considered
 premises, sources, and limitations; `evaluate_case` derives from it.
 
@@ -58,7 +58,20 @@ inequalities only if they produce "compensating benefits for everyone, and in pa
 the least advantaged members of society" (pp. 14–15). The principles "rule out justifying
 institutions on the grounds that the hardships of some are offset by a greater good in the
 aggregate" (p. 15). The parties choose behind "a veil of ignorance" in a "purely
-hypothetical" original position (p. 12). **Established** (excerpt text; full book not held).
+hypothetical" original position (p. 12). **Established** (excerpt text; the revised edition is separately inspected below).
+
+The revised edition (1999) is now held and inspected. Its preface distinguishes the equal
+basic liberties from **their fair value** and says the first principle includes both: the equal
+political liberties, "including their fair value (an idea introduced in §36)," are to insure
+that the exercise of the moral powers is free, informed, and effective (pp. xi–xii). Section
+36 treats the fair value of political liberty as a requirement of the first principle: private
+wealth must not be allowed to control public debate, political parties must be independent of
+private economic interests, and "compensating steps must ... be taken to preserve the fair
+value for all of the equal political liberties" (pp. 197–198). The revised preface also
+characterizes primary goods as what citizens need in their status as free and equal persons,
+not merely what they desire (pp. xii–xiii), and presents the difference principle as a
+principle of reciprocity in a property-owning democracy or liberal socialist regime rather
+than a welfare-state transfer rule (pp. xiv–xv). **Established** (revised edition text).
 
 The 1985 article states the two principles in their later form: equal basic rights and
 liberties; offices open to all "under conditions of fair equality of opportunity"; and
@@ -144,7 +157,8 @@ The verdict type is `RawlsianInstitutionalVerdict`:
 | Member | Meaning | Core projection |
 | --- | --- | --- |
 | `JUST_BASIC_STRUCTURE` | The basic structure satisfies both principles. | `GOOD` |
-| `VIOLATES_EQUAL_BASIC_LIBERTIES` | The first principle is violated. | `BAD` |
+| `VIOLATES_EQUAL_BASIC_LIBERTIES` | The first principle is violated because the same secure basic liberties are not secured for every citizen. | `BAD` |
+| `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES` | The formal political liberties are equal, but they lack their fair value. | `BAD` |
 | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` | Fair equality of opportunity is violated. | `BAD` |
 | `VIOLATES_DIFFERENCE_PRINCIPLE` | No prior principle is violated, but the least advantaged are below the best feasible alternative. | `BAD` |
 
@@ -153,11 +167,12 @@ There is no determined scope member. An object outside the basic structure is re
 returns `UNDETERMINED` with those premise keys, and there is no `value` or `core` entry. That
 is a decision about applicability, not a neutral moral judgment.
 
-The rule reads four premises:
+The rule reads five premises:
 
 | Premise key | Type | What the assessor supplies |
 | --- | --- | --- |
 | `rawlsian.equal_basic_liberties` | Boolean | Whether every citizen is secure in the same scheme of basic liberties. |
+| `rawlsian.fair_value_of_political_liberties` | Boolean | Whether the equal political liberties have their fair value, so that political influence is not controlled by private wealth. |
 | `rawlsian.fair_equality_of_opportunity` | Boolean | Whether class origin fails to determine educational and economic prospects. |
 | `rawlsian.least_advantaged_position` | Non-negative integer | The least advantaged group's primary-goods index under the assessed institution. |
 | `rawlsian.best_alternative_least_advantaged_position` | Non-negative integer | The highest index attainable under a feasible alternative arrangement, other than the assessed arrangement, that satisfies the prior principles. |
@@ -167,12 +182,13 @@ lexical order. The integer premises are one ordinal index, not a monetary measur
 
 ### Branch table
 
-| Equal basic liberties | Fair equality of opportunity | Least vs best alternative | Verdict |
-| --- | --- | --- | --- |
-| false | any | any | `VIOLATES_EQUAL_BASIC_LIBERTIES` |
-| true | false | any | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` |
-| true | true | least < best | `VIOLATES_DIFFERENCE_PRINCIPLE` |
-| true | true | least >= best | `JUST_BASIC_STRUCTURE` |
+| Equal basic liberties | Fair value | Fair equality of opportunity | Least vs best alternative | Verdict |
+| --- | --- | --- | --- | --- |
+| false | any | any | any | `VIOLATES_EQUAL_BASIC_LIBERTIES` |
+| true | false | any | any | `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES` |
+| true | true | false | any | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` |
+| true | true | true | least < best | `VIOLATES_DIFFERENCE_PRINCIPLE` |
+| true | true | true | least >= best | `JUST_BASIC_STRUCTURE` |
 
 The order is the philosophical content: first principle, fair opportunity, difference
 principle. The rule never trades a prior principle for a better distributional comparison.
@@ -187,10 +203,12 @@ equal basic liberties or fair equality of opportunity yields a determined verdic
 
 | Supplied exact facts | Verdict | Basis and limitation |
 | --- | --- | --- |
-| `equal_basic_liberties=false` | `VIOLATES_EQUAL_BASIC_LIBERTIES` | The first principle is lexically decisive. Opportunity and distribution facts are not assessed. |
-| `equal_basic_liberties=true`, `fair_equality_of_opportunity=false` | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` | The opportunity violation is prior to the difference principle. The distribution facts are not assessed. |
-| `fair_equality_of_opportunity=false`, first principle absent | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` | The verdict names the highest **established** violation; if the first principle were also violated, the lexically prior verdict would be `VIOLATES_EQUAL_BASIC_LIBERTIES`. |
-| First two principles true, distribution facts missing | undetermined | The difference principle has no early-conclusion structure; it requires both indices and the prior principles. |
+| `equal_basic_liberties=false` | `VIOLATES_EQUAL_BASIC_LIBERTIES` | The first principle is lexically decisive. Fair value, opportunity, and distribution facts are not assessed. |
+| `equal_basic_liberties=true`, `fair_value_of_political_liberties=false` | `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES` | Fair value is part of the first principle; the opportunity and distribution facts are not assessed. |
+| `equal_basic_liberties=true`, `fair_value=true`, `fair_equality_of_opportunity=false` | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` | The opportunity violation is prior to the difference principle. The distribution facts are not assessed. |
+| `fair_value=false`, equal basic liberties absent | undetermined | A lexically prior equal-liberties violation could give a different first-principle verdict. |
+| `fair_equality_of_opportunity=false`, first principle or fair value absent | undetermined | A lexically prior first-principle violation could give a different verdict. |
+| First principle and fair value true, distribution facts missing | undetermined | The difference principle has no early-conclusion structure; it requires both indices and the prior principles. |
 
 A partial decision is not a scope finding and not a neutral verdict. The runner records the
 unrelated premise keys as missing, and the verdict remains the principle violation the supplied
@@ -198,8 +216,8 @@ facts establish.
 
 ### Worked example
 
-A constitutional order secures the same basic liberties for every citizen. Fair equality of
-opportunity is secured. The least advantaged are at index 16; the best feasible alternative
+A constitutional order secures the same basic liberties for every citizen and their fair value.
+Fair equality of opportunity is secured. The least advantaged are at index 16; the best feasible alternative
 that satisfies the prior principles is at index 15. The assessed order does better for the
 least advantaged than any distinct feasible alternative, so the verdict is
 `JUST_BASIC_STRUCTURE`.
@@ -220,6 +238,7 @@ recorded, not defaulted.
 | --- | --- |
 | Is the object a basic-structure institution? | The assessor, by supplying or marking inapplicable the institutional premises. The engine does not classify objects. |
 | Which liberties are basic, and is the scheme equally secure? | The assessor. The engine takes a boolean. |
+| Do the equal political liberties have their fair value? | The assessor. The engine takes a boolean; it does not measure wealth, influence, or party finance. |
 | Is fair equality of opportunity secured? | The assessor. The engine takes a boolean. |
 | Which primary goods belong in the index, with what weights and aggregation? | The assessor. The engine takes one ordinal integer. |
 | Who are the least advantaged? | The assessor. The engine does not identify the group. |
@@ -259,7 +278,7 @@ page states this so that a verdict is not mistaken for a measurement.
   not given a determined neutral verdict. If the assessor supplies exact dimension facts for
   an object that is not a basic-structure institution, the engine cannot detect the error.
 - **Conditional readiness is expressed through `partial_judgment`, not conditional bindings.**
-  A conventional full evaluation still requires all four premises to be exact. When readiness
+  A conventional full evaluation still requires all five premises to be exact. When readiness
   fails, the runner offers the exact supplied subset to the engine's `partial_judgment`; an
   exact false first-principle or opportunity finding returns the violation verdict with
   `partial_basis=true`, decisive premises, and the unrelated facts marked absent. The
@@ -277,7 +296,7 @@ page states this so that a verdict is not mistaken for a measurement.
 - The best-alternative premise asks the assessor to identify a maximum among feasible
   alternatives satisfying the prior principles. That judgment is not derived by the engine
   and can encode contested feasibility assumptions. **Preliminary.**
-- Equal basic liberties and fair equality of opportunity are booleans. They do not represent
+- Equal basic liberties, their fair value, and fair equality of opportunity are booleans. They do not represent
   the fair value of the political liberties, partial liberty restrictions, degrees of
   opportunity, or which specific liberties are at stake. **Preliminary.**
 - The engine does not verify that the supplied best alternative satisfies the prior
@@ -320,15 +339,20 @@ page states this so that a verdict is not mistaken for a measurement.
 - **Coarse dimensions.** A constitutional rule that weakens one liberty for one group, or a
   school system that improves opportunity without equalizing it, may not be captured by a
   boolean.
-- **No fair value of political liberties.** The first principle's fair-value requirement is
-  absorbed into the general liberties boolean at most; it is not separately tested.
+- **Fair value is an assessor boolean.** The rule distinguishes formal equal liberties from
+  their fair value, but it does not measure wealth, campaign finance, party independence, or
+  political influence. The assessor supplies both findings.
+- **The difference principle is not tied to a regime type.** Rawls presents it as a principle
+  of reciprocity in a property-owning democracy or liberal socialist regime. The engine's
+  maximin comparison does not distinguish those regimes from a welfare state or assess the
+  background institutions that disperse productive assets.
 - **No non-ideal theory.** The engine does not model civil disobedience, just war, transition,
   compensation for past injustice, or the legitimacy of an unjust but stable order.
 - **Scope errors are invisible once exact facts are supplied.** The engine trusts the
   assessor's dimension facts. Marking the premises inapplicable is the honest way to report
   an out-of-scope object.
 - **Inapplicability still enumerates every required premise.** Because the runner has no
-  conditional bindings, an out-of-scope case reports all four premise keys as inapplicable.
+  conditional bindings, an out-of-scope case reports all five premise keys as inapplicable.
   No institutional or economic values are required, but the assessor must mark each binding.
   A future binding condition or a scope-gate engine would reduce this to one marker.
 - **A partial-basis verdict names the highest established violation, not necessarily the
@@ -336,9 +360,11 @@ page states this so that a verdict is not mistaken for a measurement.
   unassessed, the engine returns `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` and records the first
   principle as missing. A lexically prior liberty violation may also obtain, but it was not
   supplied.
-- **The partial hook covers two principles only.** It does not decide the difference principle
-  from one index, and it does not infer a principle violation from a distribution fact. Those
-  conclusions still require the exact premises.
+- **The partial hook covers the first principle and fair equality of opportunity only.** A
+  fair-value finding is not decisive unless equal basic liberties are supplied true, because a
+  lexically prior equal-liberties violation would give a different first-principle verdict. It
+  does not decide the difference principle from one index, and it does not infer a principle
+  violation from a distribution fact.
 
 ## 7. Open questions
 
@@ -349,13 +375,14 @@ page states this so that a verdict is not mistaken for a measurement.
   and how are contested feasibility assumptions audited?
 - Is the `partial_judgment` hook sufficient for lexically prior violations, or should
   readiness itself become conditional? Should a scope gate reduce an out-of-scope object to
-  one inapplicability marker rather than four?
+  one inapplicability marker rather than five?
 - Should the verdict record more detail, such as which specific liberty or opportunity
   dimension failed, or is one member per principle the right granularity?
 - Should property-owning democracy or liberal democratic socialism be modeled as an
   institutional form, or is the engine correctly neutral among forms?
-- Should the first principle include a separate premise for the fair value of the political
-  liberties?
+- How should an assessor operationalize the fair value of the political liberties: campaign
+  finance, party independence, unequal political influence, or a composite index? The current
+  premise is a boolean.
 - Can fair play or natural duty supply a defensible act-level Rawlsian verdict without
   collapsing into a different tradition?
 - How should the engine represent legitimate but unjust institutions, if at all?
@@ -367,15 +394,16 @@ page states this so that a verdict is not mistaken for a measurement.
 | Author | Work | Edition / translation | Passages inspected | Status |
 | --- | --- | --- | --- | --- |
 | Rawls, John | "Justice as Fairness" | *The Philosophical Review* 67(2), April 1958, pp. 164–194 | pp. 164–165 (institutions only; particular actions set aside), p. 167 (every party must gain; judge the system of practices), pp. 178–180 (fair play; not modeled) | Inspected: PDF, OCR, and page images in the research library |
-| Rawls, John | *A Theory of Justice* | Excerpt, pp. 3–23, 1971 | p. 3 (justice as first virtue), p. 7 (basic structure as primary subject; particular actions distinguished), p. 12 (veil of ignorance; hypothetical original position), pp. 14–15 (two principles; least advantaged; no aggregation) | Inspected: PDF and OCR excerpt; full book not held (E1) |
+| Rawls, John | *A Theory of Justice* | Excerpt, pp. 3–23, 1971 | p. 3 (justice as first virtue), p. 7 (basic structure as primary subject; particular actions distinguished), p. 12 (veil of ignorance; hypothetical original position), pp. 14–15 (two principles; least advantaged; no aggregation) | Inspected: PDF and OCR excerpt; revised edition separately inspected below |
 | Rawls, John | "Justice as Fairness: Political not Metaphysical" | *Philosophy & Public Affairs* 14(3), Summer 1985, pp. 223–251 | pp. 223–224 (political conception; basic structure of a constitutional democracy), p. 227 (two principles with fair equality of opportunity and the least advantaged), p. 228 (first principle priority; principles apply to different parts of the basic structure), p. 232 (basic structure as primary subject), p. 243 (fair index of primary goods) | Inspected: PDF and text |
 | Rawls, John | "The Idea of Public Reason Revisited" | *University of Chicago Law Review* 64(3), Summer 1997, pp. 765–807 | pp. 765–767 (public reason belongs to a constitutional democracy; five aspects; constitutional essentials and matters of basic justice; not the background culture or all political discussion), p. 770 (legitimacy and the criterion of reciprocity), p. 776 (reasonable answer to constitutional essentials and matters of basic justice) | Inspected: held PDF, selected sections; licensing unresolved; research use only |
 | Wenar, Leif | "John Rawls" | *Stanford Encyclopedia of Philosophy*, revised 3 September 2025 | §§4.1 (basic structure), 4.3 (two principles, lexical priority, difference principle, four economies), 4.4 (primary goods), 4.9 (property-owning democracy and liberal socialism) | Inspected: local HTML copy (secondary source) |
 | Quong, Jonathan | "Public Reason" | *Stanford Encyclopedia of Philosophy*, substantive revision 20 April 2022 | §1 (public reason as justifiability to those subject to the rules; distinct from consent and truth), §2 (scope: constitutional essentials and matters of basic justice) | Inspected: local HTML copy (secondary source) |
-| Rawls, John | *A Theory of Justice* | Full 1971 or revised 1999 edition | Not inspected beyond pp. 3–23 | Not held; essential acquisition E1 |
+| Rawls, John | *A Theory of Justice* | Revised edition, Harvard University Press, 1999 | Preface pp. xi–xv (fair value; primary goods; property-owning democracy); §§11–13 (the two principles and their priority); §36 pp. 197–198 (fair value of political liberty) | Inspected: PDF and text companion |
 | Rawls, John | *Justice as Fairness: A Restatement* | 2001 | Not inspected; SEP §4.9 summarizes pp. 137–140 | Not held; essential acquisition E2 |
 | Rawls, John | *Political Liberalism* | 1993; expanded edition 2005 | Not inspected | Not held; high-value acquisition H1 |
 
-No passage in this table is quoted from an uninspected source. The property-owning-democracy
-and full primary-goods claims remain preliminary until E1, E2, and *Political Liberalism* are
-acquired.
+No passage in this table is quoted from an uninspected source. E1 is now held and the
+revised edition's fair-value, primary-goods, and property-owning-democracy passages are
+inspected. The fuller Restatement account (E2) and *Political Liberalism* remain unread, so
+claims that depend on those texts stay preliminary.

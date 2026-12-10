@@ -4,7 +4,7 @@ Evaluation report: trolley_incomplete
 Action: A bystander pulls a railway switch to divert a runaway trolley away from five
         people and onto a side track where it will kill one person.
 Profile: 3 engines: Kantian, Ethics of Care, Rawlsian
-Supplied premises: 12
+Supplied premises: 13
 
 Outcome: 1 of 3 engines returned a result; 2 returned no verdict (undetermined).
 All-engine judgment statuses: 1 determinate, 2 undetermined.
@@ -21,11 +21,11 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 
 Scope case: rawlsian_out_of_scope
 Rawlsian status: undetermined
-Inapplicable premises: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+Inapplicable premises: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
 Undetermined is not a neutral verdict.
 Readiness is not logical sufficiency.
 ```

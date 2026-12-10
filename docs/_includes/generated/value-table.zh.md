@@ -140,6 +140,7 @@
 | PragmatistMoralValue（实用主义） | No_Problem（无问题情境） | NEUTRAL（中性） | 没有需要探究的问题情境；引擎无从评估 |
 | RawlsianInstitutionalVerdict（罗尔斯式） | Just_Basic_Structure（正义基本结构） | GOOD（善） | 评估者报告平等的基本自由与公平的机会平等，且最不利者指数不低于最佳可行替代方案；依据这些发现，基本结构满足两项原则 |
 | RawlsianInstitutionalVerdict（罗尔斯式） | Violates_Equal_Basic_Liberties（侵犯平等基本自由） | BAD（恶） | 评估者的第一原则发现是：部分公民未能享有同等可靠的基本自由；引擎将该所给发现视为词汇上决定性的 |
+| RawlsianInstitutionalVerdict（罗尔斯式） | Violates_Fair_Value_Of_Political_Liberties | BAD（恶） | 评估者发现平等的政治自由缺乏公平价值：经济与社会不平等控制着政治影响力。第一原则同时要求平等自由及其公平价值，因此引擎将该发现视为词汇上决定性的 |
 | RawlsianInstitutionalVerdict（罗尔斯式） | Violates_Fair_Equality_Of_Opportunity（侵犯公平机会平等） | BAD（恶） | 评估者的机会发现是：阶级出身决定教育与经济前景；引擎将该所给发现视为违反公平的机会平等，并优先于差别原则 |
 | RawlsianInstitutionalVerdict（罗尔斯式） | Violates_Difference_Principle（侵犯差别原则） | BAD（恶） | 评估者的最不利者指数低于满足在先原则的评估者最佳可行替代方案；引擎将该所给比较视为违反差别原则 |
 | RawlsianMoralValue（罗尔斯式） | Just（正义） | GOOD（善） | 促进公平的社会安排（正义） |

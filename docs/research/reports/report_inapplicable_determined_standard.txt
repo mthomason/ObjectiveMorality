@@ -41,6 +41,7 @@ Undetermined (not a neutral verdict): 27 engines
   Ethics of Care: not a verdict - missing: trust_impact.impact_type,
                   trust_impact.relationships_affected, consequences.individual_impact
   Rawlsian: not a verdict - missing: rawlsian.equal_basic_liberties,
+            rawlsian.fair_value_of_political_liberties,
             rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position,
             rawlsian.best_alternative_least_advantaged_position
   Buddhist: not a verdict - missing: buddhist.intention, buddhist.act_intention,
@@ -175,4 +176,4 @@ Engine reasoning:
       - The qualifications are supplied booleans; the engine cannot inspect whether an
         agreement is informed, unforced, or general.
 
-Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)

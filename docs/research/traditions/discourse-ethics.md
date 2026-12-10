@@ -14,14 +14,15 @@ reconstruction of Jürgen Habermas's principles (D) and (U) and of the discourse
 inclusion, equal standing, freedom to question, and non-coercion. It assesses a **norm**, not
 a token act, and it does not simulate a discourse. **Defensible with limitations.**
 
-> **Library status.** Habermas's canonical books — *Moral Consciousness and Communicative
-> Action* (1990), *Justification and Application* (1993), and *Between Facts and Norms*
-> (1996) — are **not held**. The formulations of (D) and (U) and the discourse rules are
-> quoted from the Stanford Encyclopedia of Philosophy entry on Habermas, which quotes the
-> German and English editions. Habermas's 1988 Howison lectures at Berkeley were inspected
-> for the justification/application distinction. Forst (2016), Wang (2007), and the SEP
-> entry "Public Reason" were also inspected. See the source table below and the
-> [bibliography](/research/bibliography/).
+> **Library status.** *Moral Consciousness and Communicative Action* (trans. Lenhardt and
+> Nicholsen, 1990) is now held and inspected. The formulations of (D) and (U) are checked
+> against pp. 65–66, the discourse rules against pp. 89–93, and the distinction between a
+> practical discourse about a common interest and a fair compromise against pp. 72–73.
+> *Justification and Application* (1993) and *Between Facts and Norms* (1996) are not held;
+> their application and democratic-theory claims remain reported through the SEP or the 1988
+> Howison lectures. Forst (2016), Wang (2007), and the SEP entry "Public Reason" were also
+> inspected. See the source table below and the
+> [bibliography]({{ '/research/bibliography/' | relative_url }}).
 
 ## 1. Literature-supported claims
 
@@ -44,7 +45,13 @@ a token act, and it does not simulate a discourse. **Defensible with limitations
 - **Principle (U) asks about consequences and alternatives.** "All affected can accept the
   consequences and the side effects its general observance can be anticipated to have for
   the satisfaction of everyone's interests (and these consequences are preferred to those of
-  known alternative possibilities)" (Habermas 1983/1990: 65, quoted in SEP, §3.3).
+  known alternative possibilities)" (Habermas 1983/1990: 65; verified in the held English
+  edition, p. 65).
+- **A fair compromise is not yet a moral norm.** Habermas distinguishes a practical
+  discourse, in which participants "strive to clarify a common interest," from negotiating a
+  compromise, in which they "try to strike a balance between conflicting particular
+  interests." A compromise has its own conditions of fairness, but it is not the same as a
+  discursively justified moral norm (Habermas 1990, pp. 72–73).
 - **(U) is dialogical, not monological.** The SEP reports that Kant's universalization test
   is "monological," because each person can perform it alone, while the procedure captured
   by (U) is "dialogical" because it "must involve other people acting together" (SEP, §3.4).
@@ -124,7 +131,7 @@ The engine reads ten premises:
 | `discourse_ethics.consequences_considered` | boolean | Principle (U): consequences of general observance considered |
 | `discourse_ethics.alternatives_considered` | boolean | Principle (U): known alternatives considered |
 | `discourse_ethics.consequences_preferred` | boolean | Principle (U): the consequences of general observance are preferred to those of known alternatives |
-| `discourse_ethics.acceptability` | `ALL_ACCEPT`, `SOME_REJECT_WITH_GENERALIZABLE_REASON`, `SOME_REJECT_WITH_REASON`, `SOME_REJECT_NO_REASON`, `UNTESTED` | The assessor's acceptability judgment, not a vote count |
+| `discourse_ethics.acceptability` | `ALL_ACCEPT`, `ALL_ACCEPT_COMPROMISE`, `SOME_REJECT_WITH_GENERALIZABLE_REASON`, `SOME_REJECT_WITH_REASON`, `SOME_REJECT_NO_REASON`, `UNTESTED` | The assessor's acceptability judgment, not a vote count |
 | `discourse_ethics.application_contested` | boolean | Is applying the justified norm to this situation contested? |
 
 Branch order (`morals/philosophy/traditions/discourse_ethics.py`):
@@ -135,9 +142,10 @@ Branch order (`morals/philosophy/traditions/discourse_ethics.py`):
 | 2 | Inclusion, equal standing, freedom to question, or non-coercion is absent | `DISCOURSE_CONDITIONS_UNMET` |
 | 3 | Acceptability is untested, or consequences or alternatives were not considered | `JUSTIFICATION_UNDERDETERMINED` |
 | 4 | The consequences of general observance are not preferred to a known alternative | `DISCURSIVELY_UNJUSTIFIED` |
-| 5 | A valid test yields a generalizable, reciprocal reasoned rejection | `DISCURSIVELY_UNJUSTIFIED` |
-| 6 | A valid test yields a reasoned rejection not shown to be generalizable | `JUSTIFICATION_UNDERDETERMINED` |
-| 7 | A valid test yields a bare rejection | `JUSTIFICATION_UNDERDETERMINED` |
+| 5 | Every affected person accepts a fair compromise among particular interests, but no common interest is established | `JUSTIFICATION_UNDERDETERMINED` |
+| 6 | A valid test yields a generalizable, reciprocal reasoned rejection | `DISCURSIVELY_UNJUSTIFIED` |
+| 7 | A valid test yields a reasoned rejection not shown to be generalizable | `JUSTIFICATION_UNDERDETERMINED` |
+| 8 | A valid test yields a bare rejection | `JUSTIFICATION_UNDERDETERMINED` |
 | 8 | The norm is justified but its application here is contested | `APPLICATION_UNCERTAIN` |
 | 9 | All affected could accept, conditions met, consequences preferred to known alternatives | `DISCURSIVELY_JUSTIFIED` |
 
@@ -187,7 +195,7 @@ comparison, not a claim that a norm's justification is exhausted by three values
 - **`affects_others` is a verdict member, not an applicability path.** The runner's
   inapplicability mechanism could carry it, but the engine returns a neutral verdict so that
   the case remains auditable as a norm with no affected others.
-- **`acceptability` is a five-member enum, not a count.** A majority preference is not a
+- **`acceptability` is a six-member enum, not a count.** A majority preference is not a
   consensus. A reasoned minority rejection blocks the claim that all could accept only when
   its reason is generalizable and reciprocal; a single self-serving objection does not.
 - **The comparative clause is a separate premise.** `consequences_preferred` records whether
@@ -301,7 +309,7 @@ comparison, not a claim that a norm's justification is exhausted by three values
 | Forst, Rainer | "The Justification of Basic Rights: A Discourse-Theoretical Approach" | *Netherlands Journal of Legal Philosophy* 45(3) (2016): 7–27 | pp. 7–14 | Open-access PDF; reciprocity and generality, the right to justification, basic rights as reciprocally and generally justifiable claims |
 | Wang, Peng-Hsiang | "Coherence and Revision: Critical Remarks on the Günther–Alexy Debate" | Author-hosted offprint, 2007, pp. 23–30; volume not printed in the PDF | pp. 23–24 | Offprint; Günther's distinction between justification (validity) and application (appropriateness), norm collisions, the coherence criterion |
 | Quong, Jonathan | "Public Reason" | *Stanford Encyclopedia of Philosophy*, substantive revision 2022-04-20 | §1 | Canonical HTML; the contrast between public reason, consent, and truth; Habermas's discourse ethics as one grounding of public reason |
-| Habermas, Jürgen | *Moral Consciousness and Communicative Action* | Trans. Christian Lenhardt and Shierry Weber Nicholsen (MIT Press, 1990) | Not inspected | **Not held**; (D) and (U) are quoted through the SEP |
+| Habermas, Jürgen | *Moral Consciousness and Communicative Action* | Trans. Christian Lenhardt and Shierry Weber Nicholsen (Polity Press, 1990; 2007 reprint) | pp. 65–66 ((U) and (D)); pp. 72–73 (practical discourse versus compromise); pp. 89–93 (discourse rules and the derivation of (U)) | Inspected: held PDF and text companion |
 | Habermas, Jürgen | *Justification and Application: Remarks on Discourse Ethics* | Trans. Ciaran Cronin (MIT Press, 1993) | Not inspected | **Not held**; the application layer is provisional |
 | Habermas, Jürgen | *Between Facts and Norms* | Trans. William Rehg (MIT Press, 1996) | Not inspected | **Not held**; the democratic principle is reported through the SEP |
 | Apel, Karl-Otto | *Towards a Transformation of Philosophy* | Trans. Glyn Adey and David Frisby (Routledge & Kegan Paul, 1980) | Not inspected | **Not held**; the transcendental-pragmatic rival is reported through the SEP |

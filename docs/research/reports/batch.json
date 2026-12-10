@@ -92,7 +92,7 @@
       {
         "id": "rawlsian",
         "name": "Rawlsian",
-        "contract_version": "3",
+        "contract_version": "4",
         "implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine",
         "canonical": true,
         "revision_covered": true
@@ -228,7 +228,7 @@
       {
         "id": "discourse_ethics",
         "name": "Discourse Ethics (Habermas)",
-        "contract_version": "3",
+        "contract_version": "4",
         "implementation_id": "morals.philosophy.traditions.discourse_ethics:DiscourseEthicsEngine",
         "canonical": true,
         "revision_covered": true
@@ -415,6 +415,9 @@
           },
           "rawlsian.equal_basic_liberties": {
             "inapplicable": "A single act of diverting a trolley is not part of the basic structure of society."
+          },
+          "rawlsian.fair_value_of_political_liberties": {
+            "inapplicable": "A single act of diverting a trolley is not a basic-structure institution of society."
           },
           "rawlsian.fair_equality_of_opportunity": {
             "inapplicable": "A single act of diverting a trolley is not part of the basic structure of society."
@@ -1256,6 +1259,16 @@
           "semantics_id": "rawlsian.fair_equality_of_opportunity.v1"
         },
         {
+          "key": "rawlsian.fair_value_of_political_liberties",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.fair_value_of_political_liberties.v1"
+        },
+        {
           "key": "rawlsian.least_advantaged_position",
           "version": "1",
           "value_type": [
@@ -1840,6 +1853,7 @@
           "constrained": [],
           "inapplicable": [
             "rawlsian.equal_basic_liberties",
+            "rawlsian.fair_value_of_political_liberties",
             "rawlsian.fair_equality_of_opportunity",
             "rawlsian.least_advantaged_position",
             "rawlsian.best_alternative_least_advantaged_position"
@@ -2372,6 +2386,9 @@
           "rawlsian.equal_basic_liberties": {
             "value": true
           },
+          "rawlsian.fair_value_of_political_liberties": {
+            "value": true
+          },
           "rawlsian.fair_equality_of_opportunity": {
             "value": true
           }
@@ -2536,6 +2553,16 @@
           "domain_constraint": null,
           "owner": "rawlsian",
           "semantics_id": "rawlsian.fair_equality_of_opportunity.v1"
+        },
+        {
+          "key": "rawlsian.fair_value_of_political_liberties",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.fair_value_of_political_liberties.v1"
         },
         {
           "key": "rossian.upheld_degrees",
@@ -3614,7 +3641,7 @@
   ],
   "engine": {
     "version": "0.8.0",
-    "revision": "9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c",
+    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"

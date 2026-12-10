@@ -27,6 +27,7 @@ DOCUMENT = {
 	"action": "A basic institution distributes primary goods to its least advantaged group.",
 	"premises": {
 		"rawlsian.equal_basic_liberties": {"value": True},
+		"rawlsian.fair_value_of_political_liberties": {"value": True},
 		"rawlsian.fair_equality_of_opportunity": {"value": True},
 		"rawlsian.least_advantaged_position": {"value": 10},
 		"rawlsian.best_alternative_least_advantaged_position": {"value": 8},

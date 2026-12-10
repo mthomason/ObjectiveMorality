@@ -55,6 +55,7 @@ from morals.computation import (
 )
 
 _R_LIBERTIES = "rawlsian.equal_basic_liberties"
+_R_FAIR_VALUE = "rawlsian.fair_value_of_political_liberties"
 _R_OPPORTUNITY = "rawlsian.fair_equality_of_opportunity"
 _R_POSITION = "rawlsian.least_advantaged_position"
 _R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
@@ -62,7 +63,13 @@ _K_MAXIM_CONCEPTION = "kantian.maxim_fails_conception"
 _K_HUMANITY_ENDS = "kantian.humanity_end_adopted"
 _K_MOTIVE = "kantian.motive"
 
-_RAWLSIAN_LEAVES = (_R_LIBERTIES, _R_OPPORTUNITY, _R_POSITION, _R_BEST_ALTERNATIVE)
+_RAWLSIAN_LEAVES = (
+	_R_LIBERTIES,
+	_R_FAIR_VALUE,
+	_R_OPPORTUNITY,
+	_R_POSITION,
+	_R_BEST_ALTERNATIVE,
+)
 _KANTIAN_LEAVES = tuple(binding.definition.key for binding in CORRECTED_KANTIAN_CONTRACT.bindings)
 
 
@@ -99,6 +106,7 @@ def _case(label: str, entries: dict[str, Assessment]) -> AssessedCase:
 def _rawlsian_point_entries() -> dict[str, Assessment]:
 	return {
 		_R_LIBERTIES: Assessment.exact(True),
+		_R_FAIR_VALUE: Assessment.exact(True),
 		_R_OPPORTUNITY: Assessment.exact(True),
 		_R_POSITION: Assessment.exact(1),
 		_R_BEST_ALTERNATIVE: Assessment.exact(1),
@@ -176,6 +184,7 @@ def test_a_partial_engine_makes_the_profile_not_determined() -> None:
 def test_profile_affordability_uses_the_actual_common_product() -> None:
 	entries = {
 		_R_LIBERTIES: Assessment.exact(True),
+		_R_FAIR_VALUE: Assessment.exact(True),
 		_R_OPPORTUNITY: Assessment.exact(True),
 		_R_BEST_ALTERNATIVE: Assessment.exact(0),
 		**_kantian_point_entries(),
@@ -209,6 +218,7 @@ def test_profile_affordability_uses_the_actual_common_product() -> None:
 def test_ordinary_engine_analysis_keeps_early_completion_refusal() -> None:
 	entries = {
 		_R_LIBERTIES: Assessment.exact(True),
+		_R_FAIR_VALUE: Assessment.exact(True),
 		_R_OPPORTUNITY: Assessment.exact(True),
 		_R_BEST_ALTERNATIVE: Assessment.exact(0),
 	}
@@ -276,6 +286,7 @@ def test_refused_symbolic_claim_is_not_substituted_into_a_finite_profile() -> No
 def test_inconsistent_engine_analysis_is_distinct_from_unsupported() -> None:
 	entries = {
 		_R_LIBERTIES: Assessment.exact(True),
+		_R_FAIR_VALUE: Assessment.exact(True),
 		_R_OPPORTUNITY: Assessment.exact(True),
 		_R_POSITION: Assessment.constrained(ValueSet((0,))),
 		_R_BEST_ALTERNATIVE: Assessment.exact(0),
@@ -304,6 +315,7 @@ def test_inconsistent_engine_analysis_is_distinct_from_unsupported() -> None:
 def test_an_empty_per_engine_intersection_is_inconsistent() -> None:
 	entries = {
 		_R_LIBERTIES: Assessment.exact(True),
+		_R_FAIR_VALUE: Assessment.exact(True),
 		_R_OPPORTUNITY: Assessment.exact(True),
 		_R_POSITION: Assessment.constrained(ValueSet((2, 3))),
 		_R_BEST_ALTERNATIVE: Assessment.exact(0),

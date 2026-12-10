@@ -118,6 +118,7 @@ EXPECTED_ENGINE_FIELDS = {
 	},
 	"rawlsian": {
 		"equal_basic_liberties",
+		"fair_value_of_political_liberties",
 		"fair_equality_of_opportunity",
 		"least_advantaged_position",
 		"best_alternative_least_advantaged_position",

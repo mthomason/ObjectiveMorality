@@ -250,7 +250,7 @@ def test_0_8_acceptance_record_covers_release_preparation() -> None:
 	assert "permalink: /design/0.8-acceptance/" in text
 	assert "untranslated: true" in text
 	assert "prepared, not tagged or published" in text
-	assert "2,514 pytest tests" in text
+	assert "2,519 pytest tests" in text
 	for term in (
 		"python3 -m scripts.check",
 		"python3 -m scripts.generate_docs --check",

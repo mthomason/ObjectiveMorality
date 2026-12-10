@@ -749,13 +749,17 @@ MEANINGS: Final[dict[str, dict[str, str]]] = {
 		"The case does not say what happened to at least one affected cared-for person, and no harm or exploitation is established; this is not a neutral verdict": (
 			"案例未说明至少一名受影响被关怀者的遭遇，且未确立伤害或利用；这并非中性判断"
 		),
-		"The assessor reports equal basic liberties and fair equality of opportunity, and a least-advantaged index at least as high as the best feasible alternative; on those findings the basic structure satisfies the two principles": (
+		"The assessor reports equal basic liberties and their fair value, fair equality of opportunity, and a least-advantaged index at least as high as the best feasible alternative; on those findings the basic structure satisfies the two principles": (
 			"评估者报告平等的基本自由与公平的机会平等，且最不利者指数不低于最佳可行替代方案；"
 			"依据这些发现，基本结构满足两项原则"
 		),
 		"The assessor's first-principle finding is that some citizens do not have the same secure basic liberties; the engine treats that supplied finding as lexically decisive": (
 			"评估者的第一原则发现是：部分公民未能享有同等可靠的基本自由；"
 			"引擎将该所给发现视为词汇上决定性的"
+		),
+		"The assessor finds that the equal political liberties lack their fair value: economic and social inequality controls political influence. The first principle requires both the equal liberties and their fair value, so the engine treats that finding as lexically decisive": (
+			"评估者发现平等的政治自由缺乏公平价值：经济与社会不平等控制着政治影响力。"
+			"第一原则同时要求平等自由及其公平价值，因此引擎将该发现视为词汇上决定性的"
 		),
 		"The assessor's opportunity finding is that class origin determines educational and economic prospects; the engine treats that supplied finding as a violation of fair equality of opportunity and as prior to the difference principle": (
 			"评估者的机会发现是：阶级出身决定教育与经济前景；"
@@ -1409,7 +1413,7 @@ MEANINGS: Final[dict[str, dict[str, str]]] = {
 			"El caso no dice qué ocurrió con al menos una persona cuidada afectada, y no se establece "
 			"daño o explotación; esto no es un veredicto neutral"
 		),
-		"The assessor reports equal basic liberties and fair equality of opportunity, and a least-advantaged index at least as high as the best feasible alternative; on those findings the basic structure satisfies the two principles": (
+		"The assessor reports equal basic liberties and their fair value, fair equality of opportunity, and a least-advantaged index at least as high as the best feasible alternative; on those findings the basic structure satisfies the two principles": (
 			"El evaluador reporta libertades básicas iguales e igualdad equitativa de oportunidades, y "
 			"un índice de los menos aventajados al menos tan alto como la mejor alternativa factible; "
 			"sobre esos hallazgos, la estructura básica satisface los dos principios"
@@ -1418,6 +1422,12 @@ MEANINGS: Final[dict[str, dict[str, str]]] = {
 			"El hallazgo del evaluador sobre el primer principio es que algunos ciudadanos no tienen "
 			"las mismas libertades básicas seguras; el motor trata ese hallazgo suministrado como "
 			"léxicamente decisivo"
+		),
+		"The assessor finds that the equal political liberties lack their fair value: economic and social inequality controls political influence. The first principle requires both the equal liberties and their fair value, so the engine treats that finding as lexically decisive": (
+			"El evaluador encuentra que las libertades políticas iguales carecen de su valor "
+			"equitativo: la desigualdad económica y social controla la influencia política. El primer "
+			"principio exige tanto las libertades iguales como su valor equitativo, por lo que el motor "
+			"trata ese hallazgo como léxicamente decisivo"
 		),
 		"The assessor's opportunity finding is that class origin determines educational and economic prospects; the engine treats that supplied finding as a violation of fair equality of opportunity and as prior to the difference principle": (
 			"El hallazgo del evaluador sobre oportunidades es que el origen de clase determina las "

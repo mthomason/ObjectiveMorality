@@ -9,7 +9,7 @@ Profile: 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian
          (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum),
          Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean),
          Environmental (Leopold), Epicurean
-Supplied premises: 70
+Supplied premises: 71
 
 Outcome: 12 of 28 engines returned a result; 16 returned no verdict (undetermined).
 All-engine judgment statuses: 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined.
@@ -51,6 +51,7 @@ Undetermined (not a neutral verdict): 16 engines
                nietzschean.herd_conformity, nietzschean.life_denial,
                nietzschean.rank_order, nietzschean.appropriation
   Rawlsian: not a verdict - inapplicable: rawlsian.equal_basic_liberties,
+            rawlsian.fair_value_of_political_liberties,
             rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position,
             rawlsian.best_alternative_least_advantaged_position
   Divine Command (Adams): not a verdict - missing: divine_command.command_status,
@@ -356,4 +357,4 @@ Consistency notes:
     railway switch to divert a runaway trolley away from five people and onto a side
     track where it will kill one person.'
 
-Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)

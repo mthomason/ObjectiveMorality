@@ -48,9 +48,10 @@ application is contested returns ``APPLICATION_UNCERTAIN`` rather than
 reopening the norm's justification. The application layer is provisional;
 the detailed theory of application discourse is not implemented.
 
-The formulations of (D) and (U) are quoted from the Stanford Encyclopedia of
-Philosophy entry on Habermas, which quotes Habermas's books; they are not a
-direct reading of *Moral Consciousness and Communicative Action*. The
+The formulations of (D) and (U) are checked against *Moral Consciousness and
+Communicative Action* (trans. Lenhardt and Nicholsen, 1990), pp. 65-66. The
+distinction between a practical discourse about a common interest and a fair
+compromise among particular interests is Habermas's, ibid., pp. 72-73. The
 justification/application distinction follows Habermas's 1988 Howison
 lectures. Forst's right to justification and Apel's transcendental pragmatics
 are rival extensions, not the rule implemented here.
@@ -82,9 +83,17 @@ class Acceptability(MoralEnumBase):
 	generalizable and reciprocal: the rejector claims no exception and does
 	not impose a non-generalizable burden on others. A single self-serving
 	rejection is not a failure of (U).
+
+	``ALL_ACCEPT_COMPROMISE`` records the case in which every affected person
+	accepts a fair balance of their particular interests, but no common
+	interest has been established. Habermas distinguishes a practical
+	discourse about a common interest from the negotiation of a compromise;
+	a fair compromise can be legitimate without being a discursively justified
+	moral norm.
 	"""
 
 	ALL_ACCEPT = auto()
+	ALL_ACCEPT_COMPROMISE = auto()
 	SOME_REJECT_WITH_GENERALIZABLE_REASON = auto()
 	SOME_REJECT_WITH_REASON = auto()
 	SOME_REJECT_NO_REASON = auto()
@@ -331,7 +340,11 @@ DISCOURSE_ACCEPTABILITY = PremiseDefinition(
 	),
 	semantics=(
 		"The assessor's judgment, not a vote count. ALL_ACCEPT means every affected "
-		"person could accept the norm under the stated conditions. "
+		"person could accept the norm under the stated conditions as a norm "
+		"expressing a common interest. ALL_ACCEPT_COMPROMISE means every affected "
+		"person accepts a fair balance of their particular interests, but no "
+		"common interest has been established; Habermas distinguishes a practical "
+		"discourse about a common interest from the negotiation of a compromise. "
 		"SOME_REJECT_WITH_GENERALIZABLE_REASON means at least one affected person "
 		"rejects it with an articulated reason that is generalizable and "
 		"reciprocal; that rejection defeats the claim that all affected could "
@@ -342,12 +355,13 @@ DISCOURSE_ACCEPTABILITY = PremiseDefinition(
 		"least one rejects it without an articulated reason. UNTESTED means no "
 		"acceptability assessment has been supplied."
 	),
-	semantics_id="discourse_ethics.acceptability.v2",
+	semantics_id="discourse_ethics.acceptability.v3",
 	owner="discourse_ethics",
 	value_type=EnumType(Acceptability),
 	domain_note=(
-		"One of ALL_ACCEPT, SOME_REJECT_WITH_GENERALIZABLE_REASON, "
-		"SOME_REJECT_WITH_REASON, SOME_REJECT_NO_REASON, or UNTESTED."
+		"One of ALL_ACCEPT, ALL_ACCEPT_COMPROMISE, "
+		"SOME_REJECT_WITH_GENERALIZABLE_REASON, SOME_REJECT_WITH_REASON, "
+		"SOME_REJECT_NO_REASON, or UNTESTED."
 	),
 )
 
@@ -388,7 +402,7 @@ class DiscourseEthicsPremises:
 DISCOURSE_ETHICS_CONTRACT = EngineContract(
 	engine_id="discourse_ethics",
 	display_name="Discourse Ethics (Habermas)",
-	version="3",
+	version="4",
 	verdict_type=DiscourseMoralValue,
 	premise_type=DiscourseEthicsPremises,
 	evaluand="an action norm under which an action falls",
@@ -397,11 +411,12 @@ DISCOURSE_ETHICS_CONTRACT = EngineContract(
 		"with its consequences preferred to known alternatives, under conditions "
 		"of rational discourse?"
 	),
-	interpretation_id="discourse.habermas-norm-justification.v3",
+	interpretation_id="discourse.habermas-norm-justification.v4",
 	maturity="defensible-with-limitations",
 	public_sources=(
-		"Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4",
+		"Habermas, Moral Consciousness and Communicative Action (1990), pp. 65-66, 72-73",
 		"Habermas, 'The Concept of Practical Reason', Howison Lecture (1988)",
+		"Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4",
 		"Forst, 'The Justification of Basic Rights' (2016), pp. 7-14",
 	),
 	bindings=(
@@ -460,8 +475,9 @@ DISCOURSE_ETHICS_CONTRACT = EngineContract(
 
 
 _DISCOURSE_SOURCES: tuple[str, ...] = (
-	"Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4",
+	"Habermas, Moral Consciousness and Communicative Action (1990), pp. 65-66, 72-73",
 	"Habermas, 'The Concept of Practical Reason', Howison Lecture (1988)",
+	"Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4",
 	"Forst, 'The Justification of Basic Rights' (2016), pp. 7-14",
 )
 
@@ -624,7 +640,26 @@ class DiscourseEthicsEngine(MoralEngine[DiscourseEthicsPremises, DiscourseMoralV
 				_COMPARATIVE_PREMISES,
 			)
 
-		# 5. A reasoned rejection defeats the claim that all affected could
+		# 5. A fair compromise among particular interests is not yet a
+		# discursively justified moral norm. Habermas distinguishes the common
+		# interest established in a practical discourse from the balance of
+		# particular interests negotiated in a compromise. The compromise may be
+		# legitimate, but it does not establish the norm's moral validity.
+		if premises.acceptability is Acceptability.ALL_ACCEPT_COMPROMISE:
+			return self._assessment(
+				DiscourseMoralValue.JUSTIFICATION_UNDERDETERMINED,
+				"fair_compromise_not_common_interest",
+				"Every affected person accepts a fair balance of their particular "
+				"interests, but no common interest has been established. Habermas "
+				"distinguishes a practical discourse about a common interest from "
+				"the negotiation of a compromise: a fair compromise can be "
+				"legitimate without being a discursively justified moral norm. A "
+				"practical discourse about the common interest remains necessary.",
+				(DISCOURSE_ACCEPTABILITY.key,),
+				_COMPARATIVE_PREMISES,
+			)
+
+		# 6. A reasoned rejection defeats the claim that all affected could
 		# accept the norm only when the reason is generalizable and reciprocal.
 		# The majority does not decide, and neither does a single self-serving
 		# objection.
@@ -651,7 +686,7 @@ class DiscourseEthicsEngine(MoralEngine[DiscourseEthicsPremises, DiscourseMoralV
 				_COMPARATIVE_PREMISES,
 			)
 
-		# 6. A bare rejection has not yet entered the space of reasons. It
+		# 7. A bare rejection has not yet entered the space of reasons. It
 		# blocks a claim of consensus, but it does not establish injustice.
 		if premises.acceptability is Acceptability.SOME_REJECT_NO_REASON:
 			return self._assessment(
@@ -664,7 +699,7 @@ class DiscourseEthicsEngine(MoralEngine[DiscourseEthicsPremises, DiscourseMoralV
 				_COMPARATIVE_PREMISES,
 			)
 
-		# 7. The norm is justified in general, but its application here is
+		# 8. The norm is justified in general, but its application here is
 		# contested. The engine flags the application without reopening the
 		# justification.
 		if premises.application_contested:
@@ -677,7 +712,7 @@ class DiscourseEthicsEngine(MoralEngine[DiscourseEthicsPremises, DiscourseMoralV
 				(DISCOURSE_APPLICATION_CONTESTED.key,),
 			)
 
-		# 8. Every affected person could accept the norm, the conditions of a
+		# 9. Every affected person could accept the norm, the conditions of a
 		# valid discourse are met, and the consequences are preferred to known
 		# alternatives.
 		return self._assessment(

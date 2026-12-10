@@ -9,7 +9,7 @@ Profile: 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian
          (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum),
          Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean),
          Environmental (Leopold), Epicurean
-Supplied premises: 70
+Supplied premises: 71
 
 Outcome: 12 of 28 engines returned a result; 16 returned no verdict (undetermined).
 All-engine judgment statuses: 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined.
@@ -51,6 +51,7 @@ Undetermined (not a neutral verdict): 16 engines
                nietzschean.herd_conformity, nietzschean.life_denial,
                nietzschean.rank_order, nietzschean.appropriation
   Rawlsian: not a verdict - inapplicable: rawlsian.equal_basic_liberties,
+            rawlsian.fair_value_of_political_liberties,
             rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position,
             rawlsian.best_alternative_least_advantaged_position
   Divine Command (Adams): not a verdict - missing: divine_command.command_status,
@@ -386,6 +387,7 @@ Supplied premises:
   trust_impact.impact_type = [] [exact; source: supplied]
   consequences.individual_impact = {"STRANGER": -1, "SAVED_PEOPLE": 5} [exact; source: supplied]
   rawlsian.equal_basic_liberties - declared inapplicable: A single act of diverting a trolley is not part of the basic structure of society. [source: supplied]
+  rawlsian.fair_value_of_political_liberties - declared inapplicable: A single act of diverting a trolley is not a basic-structure institution of society. [source: supplied]
   rawlsian.fair_equality_of_opportunity - declared inapplicable: A single act of diverting a trolley is not part of the basic structure of society. [source: supplied]
   rawlsian.least_advantaged_position - declared inapplicable: No basic-structure distribution is assessed by this individual act. [source: supplied]
   rawlsian.best_alternative_least_advantaged_position - declared inapplicable: No basic-structure alternative arrangement is assessed by this individual act. [source: supplied]
@@ -722,22 +724,24 @@ Engine detail:
         impact is a proxy for responsiveness, not the cared-for person's expressed need
         or response.
   Rawlsian (rawlsian)
-    Contract: 3; canonical: yes
+    Contract: 4; canonical: yes
     Implementation: morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine
     Declared premises: rawlsian.equal_basic_liberties,
+                       rawlsian.fair_value_of_political_liberties,
                        rawlsian.fair_equality_of_opportunity,
                        rawlsian.least_advantaged_position,
                        rawlsian.best_alternative_least_advantaged_position
     Evaluand: a basic-structure institution or policy arrangement
     Question: Does the assessed basic-structure arrangement satisfy equal basic
-              liberties, fair equality of opportunity, and the difference principle in
-              lexical order?
-    Interpretation: rawlsian.institutional-lexical-maximin.v3
+              liberties and their fair value, fair equality of opportunity, and the
+              difference principle in lexical order?
+    Interpretation: rawlsian.institutional-lexical-maximin.v4
     Maturity: preview
     Status: undetermined (no verdict)
     Judgment status: inapplicable (no verdict, because the required premises were
                      declared inapplicable)
     Unresolved: inapplicable: rawlsian.equal_basic_liberties,
+                rawlsian.fair_value_of_political_liberties,
                 rawlsian.fair_equality_of_opportunity,
                 rawlsian.least_advantaged_position,
                 rawlsian.best_alternative_least_advantaged_position
@@ -748,7 +752,7 @@ Engine detail:
     Sources: not published by this engine
     Public sources:
       - Rawls, 'Justice as Fairness', The Philosophical Review 67(2) (1958)
-      - Rawls, A Theory of Justice, excerpt (1971)
+      - Rawls, A Theory of Justice, rev. ed. (1999)
       - Rawls, 'Justice as Fairness: Political not Metaphysical', Philosophy & Public
         Affairs 14(3) (1985)
       - Stanford Encyclopedia of Philosophy: Wenar, 'John Rawls' (revision 2025)
@@ -1316,7 +1320,7 @@ Engine detail:
       - Stanford Encyclopedia of Philosophy, 'Legal Rights', sections 3.1 and 8.6
     Limitations: not published by this engine
   Discourse Ethics (Habermas) (discourse_ethics)
-    Contract: 3; canonical: yes
+    Contract: 4; canonical: yes
     Implementation: morals.philosophy.traditions.discourse_ethics:DiscourseEthicsEngine
     Declared premises: discourse_ethics.affects_others,
                        discourse_ethics.affected_included,
@@ -1332,7 +1336,7 @@ Engine detail:
     Question: Could all possibly affected persons accept the norm's general observance,
               with its consequences preferred to known alternatives, under conditions of
               rational discourse?
-    Interpretation: discourse.habermas-norm-justification.v3
+    Interpretation: discourse.habermas-norm-justification.v4
     Maturity: defensible-with-limitations
     Status: undetermined (no verdict)
     Judgment status: undetermined (no verdict, because required premises were not
@@ -1350,8 +1354,9 @@ Engine detail:
     Explanation: not published by this engine; none is inferred
     Sources: not published by this engine
     Public sources:
-      - Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4
+      - Habermas, Moral Consciousness and Communicative Action (1990), pp. 65-66, 72-73
       - Habermas, 'The Concept of Practical Reason', Howison Lecture (1988)
+      - Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4
       - Forst, 'The Justification of Basic Rights' (2016), pp. 7-14
     Limitations: not published by this engine
   Sentimentalism (Humean) (moral_sentimentalism)
@@ -1466,7 +1471,7 @@ Consistency notes:
 Diagnostics:
   Report schema: 2
   Engine version: 0.8.0
-  Engine revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c
+  Engine revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2
   Revision scope: built-in engine sources only; not an authentication signature.
   Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
   Execution failure aborts the evaluation; it is not an undetermined result.

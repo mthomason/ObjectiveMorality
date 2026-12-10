@@ -79,7 +79,7 @@ completions), Aristotelian (240), Buddhist (576), Nietzschean (2916), and Rawlsi
 (36; both primary-goods indices explicitly `{0, 1, 2}`). A preset is lazy
 (`values_for` returns a fresh iterator), reports per-leaf and total cardinality
 without materialising it, follows the current contract binding order, and carries
-the `0.8-research-1` preset version. It is always an `EXPERIMENTAL_PRESET` with a
+the `0.8-research-2` preset version. It is always an `EXPERIMENTAL_PRESET` with a
 provenance note and is never selected automatically. No preset is registered for
 a contract with a text, list, or mapping leaf.
 

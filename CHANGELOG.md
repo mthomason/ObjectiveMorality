@@ -73,6 +73,24 @@ not an already published artifact; it records no publication date, digest, or wo
   Contractualist, Confucian, Ubuntu, Nietzschean, Natural Law, Utilitarian, and Mohist
   rules were corrected after independent review. Their changed verdicts, premises, and
   limitations are recorded in the research pages and dossiers.
+- **Rawlsian fair value.** The Rawlsian contract is version 4 and reads five premises.
+  `rawlsian.fair_value_of_political_liberties` separates the equal political liberties from
+  their fair value; a scheme whose political influence tracks private wealth now returns the
+  distinct first-principle verdict `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES`. The change
+  follows the revised edition of *A Theory of Justice* (1999), preface pp. xi-xv and §36
+  pp. 197-198. The difference-principle limitation now states that Rawls presents it as a
+  principle of reciprocity in a property-owning democracy or liberal socialist regime.
+- **Discourse compromise.** The Discourse Ethics contract is version 4. `Acceptability`
+  gains `ALL_ACCEPT_COMPROMISE`: when every affected person accepts a fair balance of
+  particular interests but no common interest is established, the engine returns
+  `JUSTIFICATION_UNDERDETERMINED`, not `DISCURSIVELY_JUSTIFIED`. The change follows
+  *Moral Consciousness and Communicative Action* (1990), pp. 72-73, where Habermas
+  distinguishes a practical discourse about a common interest from a compromise.
+- **Ethics of Care confirmation.** Gilligan's *In a Different Voice* was inspected in full.
+  It confirms the engine's relational, non-aggregative core and its universal condemnation of
+  exploitation and hurt. It also states that mature care includes the carer among those not
+  to hurt. The engine records the carer's impact but cannot distinguish chosen cost from
+  basic harm, so this remains a declared limitation rather than a rule change.
 - The published v1 gallery file is retained as a frozen 0.7-era historical record; it is
   not regenerated under the 0.8 rules. The keyed case library is the current evaluation
   surface.
@@ -169,7 +187,13 @@ See [Migrating from 0.7 to 0.8](docs/design/0.8-migration.md) for the caller-fac
   profile-result document is schema version 2. Historical v1/v2 replay is marked
   `historical` and does not claim to reproduce an implementation that no longer exists.
 - The `rawlsian` engine ID is retained for compatibility; its implementation is now the
-  institutional justice-as-fairness rule.
+  institutional justice-as-fairness rule. Its contract version is 4: a fifth premise,
+  `rawlsian.fair_value_of_political_liberties`, is required for a full evaluation, and the
+  new verdict member `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES` is reachable. A Rawlsian
+  case written for version 3 is incomplete until the premise is supplied.
+- The Discourse Ethics contract version is 4: `Acceptability` gains the member
+  `ALL_ACCEPT_COMPROMISE`. Existing values remain valid; a caller that exhaustively matches
+  every enum member must handle the new one.
 
 ### Fixed
 

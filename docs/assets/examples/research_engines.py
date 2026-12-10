@@ -56,6 +56,7 @@ def rawlsian_verdict(
 		"action": "A basic institution distributes primary goods.",
 		"premises": {
 			"rawlsian.equal_basic_liberties": {"value": True},
+			"rawlsian.fair_value_of_political_liberties": {"value": True},
 			"rawlsian.fair_equality_of_opportunity": {"value": True},
 			"rawlsian.least_advantaged_position": {"value": least_advantaged},
 			"rawlsian.best_alternative_least_advantaged_position": {"value": best_alternative},

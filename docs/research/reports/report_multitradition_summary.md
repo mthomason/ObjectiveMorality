@@ -10,7 +10,7 @@ untranslated: true
 
 - **Action:** A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.
 - **Profile:** 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean), Environmental (Leopold), Epicurean
-- **Supplied premises:** 70
+- **Supplied premises:** 71
 - **Outcome:** 12 returned a result; 16 returned no verdict (undetermined)
 - **All-engine judgment statuses:** 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined
 
@@ -40,4 +40,4 @@ untranslated: true
 
 > The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict.
 
-_Engine 0.8.0, revision `9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c`; built-in sources only, not an authentication signature._
+_Engine 0.8.0, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._

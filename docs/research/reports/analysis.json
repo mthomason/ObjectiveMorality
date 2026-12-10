@@ -434,7 +434,7 @@
       {
         "id": "rawlsian",
         "name": "Rawlsian",
-        "contract_version": "3",
+        "contract_version": "4",
         "implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine",
         "canonical": true,
         "revision_covered": true
@@ -481,13 +481,13 @@
   },
   "engine": {
     "version": "0.8.0",
-    "revision": "9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c",
+    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"
   },
   "analysis": {
-    "revision": "00dbe441386e89da4649107aac87b63e8e684852a122cbd72fc8054d2ca9af55",
+    "revision": "aa2d5a5df8740363460630937b1e812a6af8c72040a4c18cbe509c0021f11d6c",
     "revision_scope": "analysis_sources_and_symbolic_manifest",
     "revision_authentication": false,
     "symbolic_manifest_version": "0.7-m6-1"
@@ -496,7 +496,7 @@
     {
       "id": "rawlsian",
       "name": "Rawlsian",
-      "contract_version": "3",
+      "contract_version": "4",
       "implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine",
       "canonical": true,
       "revision_covered": true,
@@ -506,10 +506,11 @@
       "remedy": null,
       "domain": {
         "strategy": "explicit_finite",
-        "note": "A small explicitly declared finite domain for a representative analysis report.",
+        "note": "A small explicitly declared finite domain for a representative analysis report. Leaves not named by the declaration use the finite contract domain where one exists.",
         "order_sensitive": [],
         "leaves": [
           "rawlsian.equal_basic_liberties",
+          "rawlsian.fair_value_of_political_liberties",
           "rawlsian.fair_equality_of_opportunity",
           "rawlsian.least_advantaged_position",
           "rawlsian.best_alternative_least_advantaged_position"
@@ -518,6 +519,10 @@
           "rawlsian.equal_basic_liberties": [
             true,
             false
+          ],
+          "rawlsian.fair_value_of_political_liberties": [
+            false,
+            true
           ],
           "rawlsian.fair_equality_of_opportunity": [
             true,
@@ -542,12 +547,14 @@
         "witnessed": [
           "JUST_BASIC_STRUCTURE",
           "VIOLATES_EQUAL_BASIC_LIBERTIES",
+          "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
           "VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY",
           "VIOLATES_DIFFERENCE_PRINCIPLE"
         ],
         "upper_bound": [
           "JUST_BASIC_STRUCTURE",
           "VIOLATES_EQUAL_BASIC_LIBERTIES",
+          "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
           "VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY",
           "VIOLATES_DIFFERENCE_PRINCIPLE"
         ]
@@ -555,37 +562,49 @@
       "failures": {},
       "scan": {
         "status": "exhaustive",
-        "total_completions": 16,
-        "evaluations": 16,
-        "successful": 16,
+        "total_completions": 32,
+        "evaluations": 32,
+        "successful": 32,
         "failures": {},
         "witnessed": [
           "JUST_BASIC_STRUCTURE",
           "VIOLATES_EQUAL_BASIC_LIBERTIES",
+          "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
           "VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY",
           "VIOLATES_DIFFERENCE_PRINCIPLE"
         ],
         "witnesses": {
           "JUST_BASIC_STRUCTURE": {
             "rawlsian.equal_basic_liberties": true,
+            "rawlsian.fair_value_of_political_liberties": true,
             "rawlsian.fair_equality_of_opportunity": true,
             "rawlsian.least_advantaged_position": 0,
             "rawlsian.best_alternative_least_advantaged_position": 0
           },
           "VIOLATES_EQUAL_BASIC_LIBERTIES": {
             "rawlsian.equal_basic_liberties": false,
+            "rawlsian.fair_value_of_political_liberties": false,
+            "rawlsian.fair_equality_of_opportunity": true,
+            "rawlsian.least_advantaged_position": 0,
+            "rawlsian.best_alternative_least_advantaged_position": 0
+          },
+          "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES": {
+            "rawlsian.equal_basic_liberties": true,
+            "rawlsian.fair_value_of_political_liberties": false,
             "rawlsian.fair_equality_of_opportunity": true,
             "rawlsian.least_advantaged_position": 0,
             "rawlsian.best_alternative_least_advantaged_position": 0
           },
           "VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY": {
             "rawlsian.equal_basic_liberties": true,
+            "rawlsian.fair_value_of_political_liberties": true,
             "rawlsian.fair_equality_of_opportunity": false,
             "rawlsian.least_advantaged_position": 0,
             "rawlsian.best_alternative_least_advantaged_position": 0
           },
           "VIOLATES_DIFFERENCE_PRINCIPLE": {
             "rawlsian.equal_basic_liberties": true,
+            "rawlsian.fair_value_of_political_liberties": true,
             "rawlsian.fair_equality_of_opportunity": true,
             "rawlsian.least_advantaged_position": 0,
             "rawlsian.best_alternative_least_advantaged_position": 1
@@ -594,14 +613,15 @@
         "upper_bound": [
           "JUST_BASIC_STRUCTURE",
           "VIOLATES_EQUAL_BASIC_LIBERTIES",
+          "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
           "VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY",
           "VIOLATES_DIFFERENCE_PRINCIPLE"
         ],
         "claim_strength": "exhaustive_declared_domain",
         "budget_usage": {
-          "completions": 16,
-          "evaluations": 16,
-          "validations": 32,
+          "completions": 32,
+          "evaluations": 32,
+          "validations": 40,
           "states": 0,
           "scans": 0,
           "candidates": 0,
@@ -613,18 +633,20 @@
       },
       "relevance": {
         "complete": true,
-        "evaluations": 10,
+        "evaluations": 36,
         "exhausted": false,
         "exhausted_reason": null,
         "failures": {},
         "leaves": [
           "rawlsian.equal_basic_liberties",
+          "rawlsian.fair_value_of_political_liberties",
           "rawlsian.fair_equality_of_opportunity",
           "rawlsian.least_advantaged_position",
           "rawlsian.best_alternative_least_advantaged_position"
         ],
         "unresolved_leaves": [
           "rawlsian.equal_basic_liberties",
+          "rawlsian.fair_value_of_political_liberties",
           "rawlsian.fair_equality_of_opportunity",
           "rawlsian.least_advantaged_position",
           "rawlsian.best_alternative_least_advantaged_position"
@@ -639,20 +661,48 @@
             "witness": [
               {
                 "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": false,
                 "rawlsian.fair_equality_of_opportunity": true,
                 "rawlsian.least_advantaged_position": 0,
                 "rawlsian.best_alternative_least_advantaged_position": 0
               },
               {
                 "rawlsian.equal_basic_liberties": false,
+                "rawlsian.fair_value_of_political_liberties": false,
                 "rawlsian.fair_equality_of_opportunity": true,
                 "rawlsian.least_advantaged_position": 0,
                 "rawlsian.best_alternative_least_advantaged_position": 0
               }
             ],
             "verdicts": [
-              "JUST_BASIC_STRUCTURE",
+              "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
               "VIOLATES_EQUAL_BASIC_LIBERTIES"
+            ],
+            "failure_count": 0,
+            "detail": null
+          },
+          {
+            "leaf": "rawlsian.fair_value_of_political_liberties",
+            "status": "relevant",
+            "witness": [
+              {
+                "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": false,
+                "rawlsian.fair_equality_of_opportunity": true,
+                "rawlsian.least_advantaged_position": 0,
+                "rawlsian.best_alternative_least_advantaged_position": 0
+              },
+              {
+                "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": true,
+                "rawlsian.fair_equality_of_opportunity": true,
+                "rawlsian.least_advantaged_position": 0,
+                "rawlsian.best_alternative_least_advantaged_position": 0
+              }
+            ],
+            "verdicts": [
+              "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
+              "JUST_BASIC_STRUCTURE"
             ],
             "failure_count": 0,
             "detail": null
@@ -663,12 +713,14 @@
             "witness": [
               {
                 "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": true,
                 "rawlsian.fair_equality_of_opportunity": true,
                 "rawlsian.least_advantaged_position": 0,
                 "rawlsian.best_alternative_least_advantaged_position": 0
               },
               {
                 "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": true,
                 "rawlsian.fair_equality_of_opportunity": false,
                 "rawlsian.least_advantaged_position": 0,
                 "rawlsian.best_alternative_least_advantaged_position": 0
@@ -687,12 +739,14 @@
             "witness": [
               {
                 "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": true,
                 "rawlsian.fair_equality_of_opportunity": true,
                 "rawlsian.least_advantaged_position": 0,
                 "rawlsian.best_alternative_least_advantaged_position": 1
               },
               {
                 "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": true,
                 "rawlsian.fair_equality_of_opportunity": true,
                 "rawlsian.least_advantaged_position": 1,
                 "rawlsian.best_alternative_least_advantaged_position": 1
@@ -711,12 +765,14 @@
             "witness": [
               {
                 "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": true,
                 "rawlsian.fair_equality_of_opportunity": true,
                 "rawlsian.least_advantaged_position": 0,
                 "rawlsian.best_alternative_least_advantaged_position": 0
               },
               {
                 "rawlsian.equal_basic_liberties": true,
+                "rawlsian.fair_value_of_political_liberties": true,
                 "rawlsian.fair_equality_of_opportunity": true,
                 "rawlsian.least_advantaged_position": 0,
                 "rawlsian.best_alternative_least_advantaged_position": 1
@@ -738,35 +794,37 @@
       "acquisition": {
         "status": "determined",
         "outcome": {
-          "total_completions": 16,
+          "total_completions": 32,
           "verdict_counts": {
             "JUST_BASIC_STRUCTURE": 3,
             "VIOLATES_DIFFERENCE_PRINCIPLE": 1,
-            "VIOLATES_EQUAL_BASIC_LIBERTIES": 8,
-            "VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY": 4
+            "VIOLATES_EQUAL_BASIC_LIBERTIES": 16,
+            "VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY": 4,
+            "VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES": 8
           },
           "failure_counts": {}
         },
-        "depth": 4,
-        "conditional_depth": 4,
+        "depth": 5,
+        "conditional_depth": 5,
         "first_question": "rawlsian.equal_basic_liberties",
         "first_questions": [
           "rawlsian.equal_basic_liberties",
+          "rawlsian.fair_value_of_political_liberties",
           "rawlsian.fair_equality_of_opportunity",
           "rawlsian.least_advantaged_position",
           "rawlsian.best_alternative_least_advantaged_position"
         ],
-        "states": 81,
-        "states_attempted": 81,
-        "state_bound": 81,
+        "states": 243,
+        "states_attempted": 243,
+        "state_bound": 243,
         "complete": true,
         "exhausted": false,
         "exhausted_reason": null,
         "budget_usage": {
-          "completions": 48,
-          "evaluations": 42,
-          "validations": 48,
-          "states": 81,
+          "completions": 96,
+          "evaluations": 100,
+          "validations": 60,
+          "states": 243,
           "scans": 0,
           "candidates": 0,
           "reasons": 0,
@@ -788,10 +846,10 @@
       "symbolic_note": "No single witnessed verdict was available and the finite analysis was supported, so no symbolic target was examined.",
       "permissive_note": null,
       "budget_usage": {
-        "completions": 48,
-        "evaluations": 42,
-        "validations": 48,
-        "states": 81,
+        "completions": 96,
+        "evaluations": 100,
+        "validations": 60,
+        "states": 243,
         "scans": 0,
         "candidates": 0,
         "reasons": 0,
@@ -823,10 +881,10 @@
       "max_profile_evaluations": 100000
     },
     "usage": {
-      "completions": 48,
-      "evaluations": 42,
-      "validations": 48,
-      "states": 81,
+      "completions": 96,
+      "evaluations": 100,
+      "validations": 60,
+      "states": 243,
       "scans": 0,
       "candidates": 0,
       "reasons": 0,

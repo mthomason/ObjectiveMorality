@@ -406,10 +406,11 @@ def test_canonical_registrations_are_not_the_old_audited_rules() -> None:
 	rawlsian = by_id[RAWLSIAN_ID]
 	assert rawlsian.engine_factory is RawlsianJusticeAsFairnessEngine
 	assert rawlsian.contract is RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT
-	assert rawlsian.contract.version == "3"
+	assert rawlsian.contract.version == "4"
 	rawlsian_fields = tuple(binding.field_name for binding in rawlsian.contract.bindings)
 	assert rawlsian_fields == (
 		"equal_basic_liberties",
+		"fair_value_of_political_liberties",
 		"fair_equality_of_opportunity",
 		"least_advantaged_position",
 		"best_alternative_least_advantaged_position",

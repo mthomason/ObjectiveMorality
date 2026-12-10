@@ -35,7 +35,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
 | Release status | Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0, published on 2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
-| Premise contracts and typed views | 174 distinct premise definitions across 175 bindings in 28 engine contracts, typed engine premise views, and profile composition |
+| Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
 | Keyed case documents and reports | `objective-morality-case` version 1, the bundled keyed document gallery, the `evaluation-report` text/Markdown/JSON document, and keyed comparison/sweep/batch adapters |
 | Keyed audit records | Version-3 records that store the keyed case, selected profile, statuses, and explanation identity, and re-evaluate rather than only replay |
 | Corrected eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, and Rawlsian now implement the 0.8 research readings |

@@ -33,6 +33,7 @@ REGISTRATION = EngineRegistration(
 
 DEFAULT_VALUES: dict[str, Any] = {
 	"rawlsian.equal_basic_liberties": True,
+	"rawlsian.fair_value_of_political_liberties": True,
 	"rawlsian.fair_equality_of_opportunity": True,
 	"rawlsian.least_advantaged_position": 16,
 	"rawlsian.best_alternative_least_advantaged_position": 15,
@@ -69,6 +70,7 @@ def test_an_out_of_scope_object_is_inapplicable_without_institutional_values() -
 		"individual act",
 		{
 			"rawlsian.equal_basic_liberties": Assessment.inapplicable(SCOPE_REASON),
+			"rawlsian.fair_value_of_political_liberties": Assessment.inapplicable(SCOPE_REASON),
 			"rawlsian.fair_equality_of_opportunity": Assessment.inapplicable(SCOPE_REASON),
 			"rawlsian.least_advantaged_position": Assessment.inapplicable(SCOPE_REASON),
 			"rawlsian.best_alternative_least_advantaged_position": Assessment.inapplicable(
@@ -183,6 +185,11 @@ def test_the_worst_off_position_controls_the_difference_principle(
 			RawlsianInstitutionalVerdict.VIOLATES_EQUAL_BASIC_LIBERTIES,
 		),
 		(
+			"fair_value_of_political_liberties",
+			False,
+			RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES,
+		),
+		(
 			"fair_equality_of_opportunity",
 			False,
 			RawlsianInstitutionalVerdict.VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY,
@@ -209,6 +216,17 @@ def test_each_declared_premise_can_change_the_verdict(
 	assert decision.value is expected
 
 
+def test_a_fair_value_violation_is_a_distinct_first_principle_failure() -> None:
+	decision = _decision(_case(fair_value_of_political_liberties=False))
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES
+	assert decision.branch_id == "political_liberties_without_fair_value"
+	assert decision.decisive_premises == (
+		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
+	)
+
+
 def test_a_first_principle_violation_with_missing_later_facts_is_decisive() -> None:
 	# The engine publishes a partial judgment for the lexically prior principle.
 	# A supplied first-principle violation decides the verdict while the runner
@@ -224,6 +242,7 @@ def test_a_first_principle_violation_with_missing_later_facts_is_decisive() -> N
 	assert decision.partial_basis is True
 	assert decision.decisive_premises == ("rawlsian.equal_basic_liberties",)
 	assert set(decision.missing) == {
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",
 	}
@@ -239,6 +258,7 @@ def test_a_first_principle_violation_alone_is_a_partial_basis() -> None:
 	assert decision.value is RawlsianInstitutionalVerdict.VIOLATES_EQUAL_BASIC_LIBERTIES
 	assert decision.partial_basis is True
 	assert set(decision.missing) == {
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",
@@ -248,6 +268,7 @@ def test_a_first_principle_violation_alone_is_a_partial_basis() -> None:
 def test_an_opportunity_violation_with_missing_distribution_facts_is_decisive() -> None:
 	entries = {
 		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 		"rawlsian.fair_equality_of_opportunity": Assessment.exact(False),
 	}
 	case = AssessedCase.from_entries("partial opportunity violation", entries, DEFINITIONS)
@@ -266,6 +287,39 @@ def test_an_opportunity_violation_with_missing_distribution_facts_is_decisive() 
 	assert decision.branch_id == "unfair_equality_of_opportunity_sufficient_subset"
 
 
+def test_a_fair_value_violation_with_missing_equal_liberties_is_not_decisive() -> None:
+	# A false fair-value finding alone is not stable: an unassessed equal-liberties
+	# finding could be a lexically prior violation and produce the other
+	# first-principle verdict.
+	entries = {
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(False),
+	}
+	case = AssessedCase.from_entries("lone fair-value violation", entries, DEFINITIONS)
+	decision = _decision(case)
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
+	assert decision.partial_basis is False
+	assert "rawlsian.equal_basic_liberties" in decision.missing
+
+
+def test_a_fair_value_violation_with_equal_liberties_is_a_partial_basis() -> None:
+	entries = {
+		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(False),
+	}
+	case = AssessedCase.from_entries("fair-value partial", entries, DEFINITIONS)
+	decision = _decision(case)
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES
+	assert decision.partial_basis is True
+	assert decision.branch_id == "unfair_political_liberty_value_sufficient_subset"
+	assert set(decision.missing) == {
+		"rawlsian.fair_equality_of_opportunity",
+		"rawlsian.least_advantaged_position",
+		"rawlsian.best_alternative_least_advantaged_position",
+	}
+
+
 def test_an_opportunity_violation_without_the_first_principle_is_not_decisive() -> None:
 	# An unassessed equal-liberties finding can be a lexically prior violation,
 	# so the opportunity verdict is not stable across the missing premise.
@@ -277,6 +331,7 @@ def test_an_opportunity_violation_without_the_first_principle_is_not_decisive() 
 	assert decision.partial_basis is False
 	assert set(decision.missing) == {
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",
 	}
@@ -285,6 +340,7 @@ def test_an_opportunity_violation_without_the_first_principle_is_not_decisive() 
 def test_the_difference_principle_still_requires_full_readiness() -> None:
 	entries = {
 		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 		"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 	}
 	case = AssessedCase.from_entries("missing distribution facts", entries, DEFINITIONS)
@@ -301,6 +357,7 @@ def test_the_difference_principle_still_requires_full_readiness() -> None:
 def test_a_missing_best_alternative_blocks_the_difference_principle() -> None:
 	entries = {
 		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 		"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 		"rawlsian.least_advantaged_position": Assessment.exact(12),
 	}
@@ -313,10 +370,10 @@ def test_a_missing_best_alternative_blocks_the_difference_principle() -> None:
 
 
 def test_contract_declares_the_institutional_evaluand_and_public_metadata() -> None:
-	assert CONTRACT.version == "3"
+	assert CONTRACT.version == "4"
 	assert CONTRACT.evaluand == "a basic-structure institution or policy arrangement"
 	assert "basic-structure" in CONTRACT.question
-	assert CONTRACT.interpretation_id == "rawlsian.institutional-lexical-maximin.v3"
+	assert CONTRACT.interpretation_id == "rawlsian.institutional-lexical-maximin.v4"
 	assert CONTRACT.maturity == "preview"
 	assert CONTRACT.public_sources
 	assert any("A Theory of Justice" in source for source in CONTRACT.public_sources)
@@ -325,13 +382,14 @@ def test_contract_declares_the_institutional_evaluand_and_public_metadata() -> N
 def test_assess_case_publishes_the_execution_basis() -> None:
 	assessment = RawlsianJusticeAsFairnessEngine().assess_case(
 		"the institution",
-		RawlsianInstitutionalPremises(True, True, 16, 15),
+		RawlsianInstitutionalPremises(True, True, True, 16, 15),
 	)
 	assert assessment.verdict is RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE
 	assert assessment.branch_id == "just_basic_structure"
 	assert "least-advantaged index of 16" in assessment.explanation
 	assert assessment.decisive_premises == (
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",
@@ -345,22 +403,22 @@ def test_assess_case_publishes_the_execution_basis() -> None:
 	("premises", "branch_id", "expected"),
 	[
 		(
-			RawlsianInstitutionalPremises(False, True, 99, 0),
+			RawlsianInstitutionalPremises(False, True, True, 99, 0),
 			"unequal_basic_liberties",
 			RawlsianInstitutionalVerdict.VIOLATES_EQUAL_BASIC_LIBERTIES,
 		),
 		(
-			RawlsianInstitutionalPremises(True, False, 99, 0),
+			RawlsianInstitutionalPremises(True, True, False, 99, 0),
 			"unfair_equality_of_opportunity",
 			RawlsianInstitutionalVerdict.VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY,
 		),
 		(
-			RawlsianInstitutionalPremises(True, True, 12, 15),
+			RawlsianInstitutionalPremises(True, True, True, 12, 15),
 			"least_advantaged_below_best_alternative",
 			RawlsianInstitutionalVerdict.VIOLATES_DIFFERENCE_PRINCIPLE,
 		),
 		(
-			RawlsianInstitutionalPremises(True, True, 15, 15),
+			RawlsianInstitutionalPremises(True, True, True, 15, 15),
 			"just_basic_structure",
 			RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE,
 		),
@@ -382,7 +440,7 @@ def test_each_branch_has_a_stable_id_and_explanation(
 
 def test_evaluate_case_derives_from_the_single_assessment() -> None:
 	assert "evaluate_case" not in RawlsianJusticeAsFairnessEngine.__dict__
-	premises = RawlsianInstitutionalPremises(True, True, 12, 15)
+	premises = RawlsianInstitutionalPremises(True, True, True, 12, 15)
 	engine = RawlsianJusticeAsFairnessEngine()
 	assessment = engine.assess_case("the institution", premises)
 	assert engine.evaluate_case("the institution", premises) is assessment.verdict
@@ -453,6 +511,7 @@ def test_all_verdict_members_are_reachable() -> None:
 	reachable = {
 		_decision(_case()).value,
 		_decision(_case(equal_basic_liberties=False)).value,
+		_decision(_case(fair_value_of_political_liberties=False)).value,
 		_decision(_case(fair_equality_of_opportunity=False)).value,
 		_decision(_case(least_advantaged_position=10)).value,
 	}
@@ -475,6 +534,7 @@ def test_every_partial_result_matches_every_full_completion() -> None:
 
 	completions: dict[str, list[Any]] = {
 		"rawlsian.equal_basic_liberties": [True, False],
+		"rawlsian.fair_value_of_political_liberties": [True, False],
 		"rawlsian.fair_equality_of_opportunity": [True, False],
 		"rawlsian.least_advantaged_position": [0, 1, 2],
 		"rawlsian.best_alternative_least_advantaged_position": [0, 1, 2],
@@ -483,6 +543,11 @@ def test_every_partial_result_matches_every_full_completion() -> None:
 		{"rawlsian.equal_basic_liberties": False},
 		{
 			"rawlsian.equal_basic_liberties": True,
+			"rawlsian.fair_value_of_political_liberties": False,
+		},
+		{
+			"rawlsian.equal_basic_liberties": True,
+			"rawlsian.fair_value_of_political_liberties": True,
 			"rawlsian.fair_equality_of_opportunity": False,
 		},
 	]

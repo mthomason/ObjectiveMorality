@@ -1,0 +1,23 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "rawlsian_fair_value_failure",
+  "action": "A legislature adopts a campaign-finance regime that preserves the formal equal political liberties but allows unlimited private spending and leaves the political parties dependent on wealthy donors, so political influence tracks economic position. The assessor finds that the least advantaged are at primary-goods index 7 under the regime and at index 7 under the best feasible alternative that satisfies the prior principles.",
+  "premises": {
+    "rawlsian.equal_basic_liberties": {
+      "value": true
+    },
+    "rawlsian.fair_value_of_political_liberties": {
+      "value": false
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "value": true
+    },
+    "rawlsian.least_advantaged_position": {
+      "value": 7
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "value": 7
+    }
+  }
+}

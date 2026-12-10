@@ -13,7 +13,7 @@ Points:
       Rossian: Prima Facie Overridden [BAD]
       Nietzschean: undetermined (not a verdict) - missing: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation
       Ethics of Care: Uncaring [BAD]
-      Rawlsian: undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+      Rawlsian: undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
       Buddhist: Mixed [NEUTRAL]
       Confucian: Unrefined [NEUTRAL]
       Mohist: Group Harm [BAD]
@@ -42,7 +42,7 @@ Points:
       Rossian: Prima Facie Overridden [BAD]
       Nietzschean: undetermined (not a verdict) - missing: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation
       Ethics of Care: Uncaring [BAD]
-      Rawlsian: undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+      Rawlsian: undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
       Buddhist: Mixed [NEUTRAL]
       Confucian: Unrefined [NEUTRAL]
       Mohist: Group Harm [BAD]
@@ -71,7 +71,7 @@ Points:
       Rossian: Prima Facie Overridden [BAD]
       Nietzschean: undetermined (not a verdict) - missing: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation
       Ethics of Care: Uncaring [BAD]
-      Rawlsian: undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+      Rawlsian: undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
       Buddhist: Mixed [NEUTRAL]
       Confucian: Unrefined [NEUTRAL]
       Mohist: Group Harm [BAD]
@@ -140,4 +140,4 @@ Only exact integer, boolean, and enum premises are swept. No value is invented f
 The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict.
 Consistency notes:
   - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
-Engine version: 0.8.0; revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only, not an authentication signature.
+Engine version: 0.8.0; revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only, not an authentication signature.

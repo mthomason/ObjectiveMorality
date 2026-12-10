@@ -208,6 +208,7 @@ def _rawlsian_full(value: int = 0) -> AssessedCase:
 		"neutral",
 		{
 			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 			"rawlsian.least_advantaged_position": Assessment.exact(value),
 			"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(0),
@@ -235,6 +236,7 @@ def test_constraints_and_inapplicability_are_preserved() -> None:
 		"partial",
 		{
 			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 			"rawlsian.least_advantaged_position": Assessment.constrained(
 				IntegerRange(minimum=0, maximum=10)
@@ -458,6 +460,7 @@ def test_a_partial_basis_records_the_unresolved_premises() -> None:
 	assert entry["judgment_status"] == "inapplicable"
 	assert set(entry["inapplicable"]) == {
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",

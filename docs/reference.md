@@ -135,7 +135,7 @@ The canonical registry in `morals/philosophy/canonical.py` is the default regist
 | 5 | `rossian` | Rossian | Not overridden, Prima facie overridden, Judgment required, Insufficient information | 4 |
 | 6 | `nietzschean` | Nietzschean | Noble valuation, Slave valuation, Mixed valuation, Undiagnosed | 7 |
 | 7 | `ethics_of_care` | Ethics of Care | Caring, Uncaring, Neutral | 3 |
-| 8 | `rawlsian` | Rawlsian | Just basic structure, Violates equal basic liberties, Violates fair equality of opportunity, Violates difference principle | 4 |
+| 8 | `rawlsian` | Rawlsian | Just basic structure, Violates equal basic liberties, Violates fair value of political liberties, Violates fair equality of opportunity, Violates difference principle | 5 |
 | 9 | `buddhist` | Buddhist | Skillful, Mixed, Unskillful, Undetermined | 4 |
 | 10 | `confucian` | Confucian | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Ungraded care, Unformed | 5 |
 | 11 | `mohist` | Mohist | Right, Partial care, Unestablished, No benefit, Harmful, Exclusionary, Aggressive war | 5 |
@@ -157,7 +157,7 @@ The canonical registry in `morals/philosophy/canonical.py` is the default regist
 | 27 | `environmental_ethics` | Environmental (Leopold) | Preserves integrity, Harms integrity, Mixed, Not applicable, Undetermined | 8 |
 | 28 | `epicurean` | Epicurean | Choiceworthy, Unchoiceworthy, Unjust but secure, Neutral, Undetermined | 8 |
 
-The current profile composes 174 distinct premise definitions across these 28 contracts. The number is computed from the live engines; it is not a frozen promise. A tradition-specific verdict is always authoritative. Its `to_core()` mapping is a comparison projection, and a determined engine can project to `NEUTRAL` even though its own verdict is substantive (for example, a Kantian action permitted but done from inclination). `UNDETERMINED` and scope findings are also not claims of neutrality.
+The current profile composes 175 distinct premise definitions across these 28 contracts. The number is computed from the live engines; it is not a frozen promise. A tradition-specific verdict is always authoritative. Its `to_core()` mapping is a comparison projection, and a determined engine can project to `NEUTRAL` even though its own verdict is substantive (for example, a Kantian action permitted but done from inclination). `UNDETERMINED` and scope findings are also not claims of neutrality.
 
 The engine sections below state the implemented interpretation, the premises a case must assess, the rule, the verdicts, the known limits, and the principal sources. The research pages under `docs/research/traditions/` record exactly what was inspected, what was read through a secondary source, and what remains an acquisition gap. A source named here does not imply that the engine reproduces the whole tradition.
 
@@ -279,15 +279,15 @@ The engine sections below state the implemented interpretation, the premises a c
 
 **Implemented interpretation:** justice as fairness, declared as the interpretation of the released `rawlsian` engine ID. The evaluand is the basic structure of society, not an individual act. The engine applies equal basic liberties first, then fair equality of opportunity, then the difference principle as a maximin comparison against the best feasible alternative that satisfies the prior principles.
 
-**Premises:** `rawlsian.equal_basic_liberties`, `rawlsian.fair_equality_of_opportunity`, `rawlsian.least_advantaged_position`, `rawlsian.best_alternative_least_advantaged_position`.
+**Premises:** `rawlsian.equal_basic_liberties`, `rawlsian.fair_value_of_political_liberties`, `rawlsian.fair_equality_of_opportunity`, `rawlsian.least_advantaged_position`, `rawlsian.best_alternative_least_advantaged_position`.
 
-**Rule:** unequal basic liberties yields `VIOLATES_EQUAL_BASIC_LIBERTIES`; an unfair opportunity structure yields `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY`; a least-advantaged index below the best feasible alternative yields `VIOLATES_DIFFERENCE_PRINCIPLE`; otherwise `JUST_BASIC_STRUCTURE`.
+**Rule:** unequal basic liberties yields `VIOLATES_EQUAL_BASIC_LIBERTIES`; equal liberties without their fair value yields `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES`; an unfair opportunity structure yields `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY`; a least-advantaged index below the best feasible alternative yields `VIOLATES_DIFFERENCE_PRINCIPLE`; otherwise `JUST_BASIC_STRUCTURE`. The fair-value finding is part of the first principle: a scheme whose political influence tracks private wealth fails it even when the same liberties are formally guaranteed.
 
 **Core projection:** just basic structure is `GOOD`; each principle-specific violation is `BAD`.
 
 **Limitations:** the engine is a decision rule over already-assessed facts, not a measurement device. The assessor chooses the least-advantaged group, the primary-goods index and weights, the feasible alternatives, and whether those alternatives satisfy the prior principles. Scope is not a verdict: an object outside the basic structure is expressed by inapplicable premises and becomes an undetermined runner decision, not a `NEUTRAL` judgment. The old trust-sign proxy remains only as an unregistered compatibility class.
 
-**Sources:** Rawls, *A Theory of Justice*, with the two principles and lexical order; the research page records the edition and the division of labor between engine and assessor.
+**Sources:** Rawls, *A Theory of Justice*, rev. ed. (1999), especially §§11-13 and §36 on the basic liberties and their fair value; the revised preface on primary goods and property-owning democracy; the research page records the edition and the division of labor between engine and assessor.
 
 ### Buddhist
 
@@ -455,9 +455,9 @@ The engine sections below state the implemented interpretation, the premises a c
 
 **Premises:** `discourse_ethics.affects_others`, `discourse_ethics.affected_included`, `discourse_ethics.equal_standing`, `discourse_ethics.freedom_to_question`, `discourse_ethics.coercion_absent`, `discourse_ethics.consequences_considered`, `discourse_ethics.alternatives_considered`, `discourse_ethics.consequences_preferred`, `discourse_ethics.acceptability`, `discourse_ethics.application_contested`.
 
-**Rule and verdicts:** no affected other `NO_NORMATIVE_CLAIM`; a failed discourse condition `DISCOURSE_CONDITIONS_UNMET`; untested acceptability or unconsidered consequences/alternatives `JUSTIFICATION_UNDERDETERMINED`; consequences not preferred to a known alternative, or a generalizable reciprocal reasoned rejection, `DISCURSIVELY_UNJUSTIFIED`; a non-generalizable or bare rejection `JUSTIFICATION_UNDERDETERMINED`; a justified norm with contested application `APPLICATION_UNCERTAIN`; otherwise `DISCURSIVELY_JUSTIFIED`.
+**Rule and verdicts:** no affected other `NO_NORMATIVE_CLAIM`; a failed discourse condition `DISCOURSE_CONDITIONS_UNMET`; untested acceptability or unconsidered consequences/alternatives `JUSTIFICATION_UNDERDETERMINED`; universal acceptance of a fair compromise among particular interests `JUSTIFICATION_UNDERDETERMINED`; consequences not preferred to a known alternative, or a generalizable reciprocal reasoned rejection, `DISCURSIVELY_UNJUSTIFIED`; a non-generalizable or bare rejection `JUSTIFICATION_UNDERDETERMINED`; a justified norm with contested application `APPLICATION_UNCERTAIN`; otherwise `DISCURSIVELY_JUSTIFIED`.
 
-**Limitations and sources:** the engine cannot run a discourse, discover affected parties, test the generalizability of a reason, or compare outcomes itself; it reports only what the assessor supplies. A popular and legally enacted norm can still be `DISCURSIVELY_UNJUSTIFIED` by a generalizable reasoned objection or a worse-than-alternative result. The research page records the SEP, Howison lectures, and related sources inspected.
+**Limitations and sources:** the engine cannot run a discourse, discover affected parties, test the generalizability of a reason, or compare outcomes itself; it reports only what the assessor supplies. A popular and legally enacted norm can still be `DISCURSIVELY_UNJUSTIFIED` by a generalizable reasoned objection or a worse-than-alternative result. The research page records *Moral Consciousness and Communicative Action* (1990), the SEP, Howison lectures, and related sources inspected.
 
 ### Sentimentalism (Humean)
 
@@ -576,7 +576,7 @@ The complete reference for the contract layer is [Premise contracts and assessme
 
 {% include generated/premise-inventory.md %}
 
-The current profile contains 174 distinct premise definitions (175 bindings, because Natural Law and Jain share `shared.less_harmful_alternative_available`). A definition declares a stable key, a value type, an optional domain constraint, an owner, a semantics version, and a `semantics_id`. Composition deduplicates shared definitions and rejects a key whose type, domain, version, owner, or `semantics_id` conflicts.
+The current profile contains 175 distinct premise definitions (176 bindings, because Natural Law and Jain share `shared.less_harmful_alternative_available`). A definition declares a stable key, a value type, an optional domain constraint, an owner, a semantics version, and a `semantics_id`. Composition deduplicates shared definitions and rejects a key whose type, domain, version, owner, or `semantics_id` conflicts.
 
 ## The data model
 

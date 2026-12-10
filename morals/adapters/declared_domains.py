@@ -47,7 +47,7 @@ from ..philosophy.contracts import (
 	builtin_engine_contract,
 )
 
-RESEARCH_PRESET_VERSION = "0.8-research-1"
+RESEARCH_PRESET_VERSION = "0.8-research-2"
 
 
 class InvalidDomainDeclaration(ValueError):
@@ -422,7 +422,7 @@ def _nietzschean_preset() -> ResearchDomainPreset:
 def _rawlsian_preset() -> ResearchDomainPreset:
 	return _preset_from_bindings(
 		"rawlsian",
-		"the corrected contract's two Boolean principle findings plus both "
+		"the corrected contract's three Boolean principle findings plus both "
 		"primary-goods indices declared as {0, 1, 2}. Integer index values "
 		"outside this slice remain unsupported.",
 		integer_values=(0, 1, 2),

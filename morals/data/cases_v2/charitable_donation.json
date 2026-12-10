@@ -131,6 +131,9 @@
     "rawlsian.equal_basic_liberties": {
       "inapplicable": "An individual donation is not part of the basic structure of society."
     },
+    "rawlsian.fair_value_of_political_liberties": {
+      "inapplicable": "An individual donation is not a basic-structure institution of society."
+    },
     "rawlsian.fair_equality_of_opportunity": {
       "inapplicable": "An individual donation is not part of the basic structure of society."
     },

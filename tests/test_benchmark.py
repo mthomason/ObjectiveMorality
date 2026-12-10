@@ -138,7 +138,7 @@ def test_benchmark_presets_are_explicit_labelled_and_sized() -> None:
 		"aristotelian": 240,
 		"buddhist": 576,
 		"nietzschean": 2916,
-		"rawlsian": 36,
+		"rawlsian": 72,
 	}
 	for engine_id, preset in declarations.items():
 		assert preset.engine_id == engine_id

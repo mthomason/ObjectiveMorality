@@ -82,6 +82,7 @@ def test_exact_neutral_is_a_value_not_a_neutral_verdict() -> None:
 		"neutral_premise",
 		{
 			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 			"rawlsian.least_advantaged_position": Assessment.exact(0),
 			"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(0),

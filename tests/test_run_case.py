@@ -234,6 +234,7 @@ def test_partial_cases_produce_determined_and_undetermined_decisions() -> None:
 		"partial",
 		{
 			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 			"rawlsian.least_advantaged_position": Assessment.exact(0),
 			"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(0),
@@ -254,6 +255,7 @@ def test_constrained_and_inapplicable_premises_are_undetermined() -> None:
 	rawlsian = builtin_engine_contract("rawlsian")
 	baseline = {
 		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 		"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 		"rawlsian.least_advantaged_position": Assessment.exact(0),
 		"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(0),

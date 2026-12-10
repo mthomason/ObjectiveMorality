@@ -23,10 +23,11 @@ institution must be at least as well off, on the assessor's primary-goods
 index, as under the best feasible alternative arrangement that satisfies the
 two prior requirements.
 
-The engine is a lexical aggregator plus a maximin comparison over four
+The engine is a lexical aggregator plus a maximin comparison over five
 assessor findings, not a self-contained Rawlsian assessment and not a
 measurement device. The assessor supplies the liberties judgment, the
-opportunity judgment, the primary-goods index, and the best-alternative index.
+fair-value judgment, the opportunity judgment, the primary-goods index, and
+the best-alternative index.
 The assessor also chooses the least-advantaged group, the primary-goods
 components and weights, the feasible alternatives, and whether those
 alternatives satisfy the prior principles. The engine applies the lexical order
@@ -38,13 +39,16 @@ division of labor.
 
 The first principle and fair equality of opportunity have a defensible
 early-conclusion structure, so the engine publishes a partial judgment for
-them. When an exact first-principle finding is false, or an exact opportunity
-finding is false, that supplied finding decides the verdict even if the
-distribution facts are missing; the runner marks the unrelated facts absent
-and the decision records a partial basis. The difference principle has no such
-structure: it requires full readiness of the four premises, because its maximin
-comparison needs both indices and the prior principles. This is a
-conditional-readiness demonstration, not a general relaxation of readiness.
+them. When an exact first-principle or fair-value finding is false, or an
+exact opportunity finding is false, that supplied finding decides the verdict
+even if the distribution facts are missing; the runner marks the unrelated
+facts absent and the decision records a partial basis. Fair value is not
+conclusive unless equal basic liberties are supplied True, because a
+lexically prior equal-liberties violation would give a different first-principle
+verdict. The difference principle has no such structure: it requires full
+readiness of the five premises, because its maximin comparison needs both
+indices and the prior principles. This is a conditional-readiness
+demonstration, not a general relaxation of readiness.
 
 Scope is not a verdict. An object outside the basic structure is expressed by
 inapplicable assessments of the institutional premises. The runner then returns
@@ -91,6 +95,7 @@ class RawlsianInstitutionalVerdict(PhilosophicalMoralValue):
 
 	JUST_BASIC_STRUCTURE = auto()
 	VIOLATES_EQUAL_BASIC_LIBERTIES = auto()
+	VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES = auto()
 	VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY = auto()
 	VIOLATES_DIFFERENCE_PRINCIPLE = auto()
 
@@ -100,6 +105,7 @@ class RawlsianInstitutionalVerdict(PhilosophicalMoralValue):
 			return MoralValue.GOOD
 		if (
 			self is RawlsianInstitutionalVerdict.VIOLATES_EQUAL_BASIC_LIBERTIES
+			or self is RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES
 			or self is RawlsianInstitutionalVerdict.VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY
 			or self is RawlsianInstitutionalVerdict.VIOLATES_DIFFERENCE_PRINCIPLE
 		):
@@ -115,16 +121,24 @@ class RawlsianInstitutionalVerdict(PhilosophicalMoralValue):
 		"""
 		if self is RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE:
 			return (
-				"The assessor reports equal basic liberties and fair equality of "
-				"opportunity, and a least-advantaged index at least as high as the "
-				"best feasible alternative; on those findings the basic structure "
-				"satisfies the two principles"
+				"The assessor reports equal basic liberties and their fair value, "
+				"fair equality of opportunity, and a least-advantaged index at least "
+				"as high as the best feasible alternative; on those findings the "
+				"basic structure satisfies the two principles"
 			)
 		if self is RawlsianInstitutionalVerdict.VIOLATES_EQUAL_BASIC_LIBERTIES:
 			return (
 				"The assessor's first-principle finding is that some citizens do "
 				"not have the same secure basic liberties; the engine treats that "
 				"supplied finding as lexically decisive"
+			)
+		if self is RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES:
+			return (
+				"The assessor finds that the equal political liberties lack their "
+				"fair value: economic and social inequality controls political "
+				"influence. The first principle requires both the equal liberties "
+				"and their fair value, so the engine treats that finding as "
+				"lexically decisive"
 			)
 		if self is RawlsianInstitutionalVerdict.VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY:
 			return (
@@ -160,6 +174,27 @@ RAWLSIAN_EQUAL_BASIC_LIBERTIES = PremiseDefinition(
 	owner="rawlsian",
 	value_type=BooleanType(),
 	domain_note="A boolean; false means the first principle is violated.",
+)
+
+RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES = PremiseDefinition(
+	key="rawlsian.fair_value_of_political_liberties",
+	title="Fair value of the political liberties",
+	description=("Whether the equal political liberties have their fair value for every citizen."),
+	semantics=(
+		"True when citizens similarly endowed and motivated have roughly the same "
+		"chance to take part in and influence the political process regardless of "
+		"economic and social class, and when public debate and parties are not "
+		"controlled by private wealth. False when greater private means control "
+		"public debate or give some citizens a preponderant influence over "
+		"legislation. Rawls distinguishes the equal political liberties from their "
+		"fair value and includes both in the first principle; fair value is not a "
+		"welfare benefit traded against liberty. The assessor supplies this "
+		"judgment; the engine does not measure wealth, influence, or party finance."
+	),
+	semantics_id="rawlsian.fair_value_of_political_liberties.v1",
+	owner="rawlsian",
+	value_type=BooleanType(),
+	domain_note=("A boolean; false means the equal political liberties lack their fair value."),
 )
 
 RAWLSIAN_FAIR_EQUALITY_OF_OPPORTUNITY = PremiseDefinition(
@@ -246,6 +281,7 @@ class RawlsianInstitutionalPremises:
 	"""The institutional facts the corrected Rawlsian rule reads."""
 
 	equal_basic_liberties: bool
+	fair_value_of_political_liberties: bool
 	fair_equality_of_opportunity: bool
 	least_advantaged_position: int
 	best_alternative_least_advantaged_position: int
@@ -254,20 +290,20 @@ class RawlsianInstitutionalPremises:
 RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT = EngineContract(
 	engine_id="rawlsian",
 	display_name="Rawlsian",
-	version="3",
+	version="4",
 	verdict_type=RawlsianInstitutionalVerdict,
 	premise_type=RawlsianInstitutionalPremises,
 	evaluand="a basic-structure institution or policy arrangement",
 	question=(
 		"Does the assessed basic-structure arrangement satisfy equal basic "
-		"liberties, fair equality of opportunity, and the difference principle in "
-		"lexical order?"
+		"liberties and their fair value, fair equality of opportunity, and the "
+		"difference principle in lexical order?"
 	),
-	interpretation_id="rawlsian.institutional-lexical-maximin.v3",
+	interpretation_id="rawlsian.institutional-lexical-maximin.v4",
 	maturity="preview",
 	public_sources=(
 		"Rawls, 'Justice as Fairness', The Philosophical Review 67(2) (1958)",
-		"Rawls, A Theory of Justice, excerpt (1971)",
+		"Rawls, A Theory of Justice, rev. ed. (1999)",
 		"Rawls, 'Justice as Fairness: Political not Metaphysical', Philosophy & "
 		"Public Affairs 14(3) (1985)",
 		"Stanford Encyclopedia of Philosophy: Wenar, 'John Rawls' (revision 2025)",
@@ -277,6 +313,11 @@ RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT = EngineContract(
 			RAWLSIAN_EQUAL_BASIC_LIBERTIES,
 			"equal_basic_liberties",
 			"Whether the first principle's equal basic liberties are secured.",
+		),
+		PremiseBinding(
+			RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES,
+			"fair_value_of_political_liberties",
+			"Whether the equal political liberties have their fair value.",
 		),
 		PremiseBinding(
 			RAWLSIAN_FAIR_EQUALITY_OF_OPPORTUNITY,
@@ -299,6 +340,7 @@ RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT = EngineContract(
 
 _RAWLSIAN_CONSIDERED_PREMISES: tuple[str, ...] = (
 	RAWLSIAN_EQUAL_BASIC_LIBERTIES.key,
+	RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES.key,
 	RAWLSIAN_FAIR_EQUALITY_OF_OPPORTUNITY.key,
 	RAWLSIAN_LEAST_ADVANTAGED_POSITION.key,
 	RAWLSIAN_BEST_ALTERNATIVE_LEAST_ADVANTAGED_POSITION.key,
@@ -306,7 +348,7 @@ _RAWLSIAN_CONSIDERED_PREMISES: tuple[str, ...] = (
 
 _RAWLSIAN_SOURCES: tuple[str, ...] = (
 	"Rawls, 'Justice as Fairness', The Philosophical Review 67(2) (1958)",
-	"Rawls, A Theory of Justice, excerpt (1971)",
+	"Rawls, A Theory of Justice, rev. ed. (1999), §§11-13, 36",
 	"Rawls, 'Justice as Fairness: Political not Metaphysical', Philosophy & Public "
 	"Affairs 14(3) (1985)",
 	"Stanford Encyclopedia of Philosophy: Wenar, 'John Rawls' (revision 2025)",
@@ -318,6 +360,10 @@ _RAWLSIAN_LIMITATIONS: tuple[str, ...] = (
 	"The primary-goods index is one ordinal comparison device, not Rawls's own metric.",
 	"The engine does not decide scope, identify the least advantaged, or verify that "
 	"the best alternative satisfies the prior principles.",
+	"Rawls's difference principle is a principle of reciprocity in a property-owning "
+	"democracy or liberal socialist regime; the engine's maximin comparison does not "
+	"distinguish those regimes from a welfare state or assess the background "
+	"institutions that disperse productive assets.",
 )
 
 
@@ -326,13 +372,13 @@ class RawlsianJusticeAsFairnessEngine(
 ):
 	"""Evaluate a basic-structure institution against Rawls's two principles.
 
-	The engine is a lexical aggregator plus a maximin comparison over four
+	The engine is a lexical aggregator plus a maximin comparison over five
 	assessor findings. It applies the first principle before the second, and
 	fair equality of opportunity before the difference principle. The difference
 	principle is a maximin comparison: the least advantaged must be at least as
 	well off as under the best feasible alternative arrangement that satisfies
 	the prior principles. The action text names the institution or policy under
-	assessment; the verdict depends only on the four institutional premises.
+	assessment; the verdict depends only on the five institutional premises.
 
 	``equal_basic_liberties`` and ``fair_equality_of_opportunity`` are principle
 	conclusions the assessor has already reached. The engine relabels them as
@@ -345,7 +391,7 @@ class RawlsianJusticeAsFairnessEngine(
 	The first principle and fair equality of opportunity publish a partial
 	judgment: an exact violation of either is decisive even when the
 	distribution facts are absent. The difference principle does not: its
-	maximin comparison needs full readiness of the four premises.
+	maximin comparison needs full readiness of the five premises.
 	"""
 
 	contract = RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT
@@ -365,6 +411,33 @@ class RawlsianJusticeAsFairnessEngine(
 					"the verdict even if the distribution is otherwise favorable."
 				),
 				decisive_premises=(RAWLSIAN_EQUAL_BASIC_LIBERTIES.key,),
+				considered_premises=_RAWLSIAN_CONSIDERED_PREMISES,
+				sources=_RAWLSIAN_SOURCES,
+				limitations=_RAWLSIAN_LIMITATIONS,
+			)
+
+		# Rawls distinguishes the equal political liberties from their fair
+		# value and includes both in the first principle. A scheme whose
+		# political influence tracks wealth fails the first principle even when
+		# the same liberties are formally guaranteed.
+		if not premises.fair_value_of_political_liberties:
+			return EngineAssessment(
+				verdict=(RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES),
+				branch_id="political_liberties_without_fair_value",
+				explanation=(
+					"The assessor finds that the equal political liberties lack their "
+					"fair value: economic and social inequality controls political "
+					"influence, so citizens do not have roughly the same chance to take "
+					"part in and influence the political process. Rawls treats fair "
+					"value as part of the first principle, which is lexically prior to "
+					"fair equality of opportunity and the difference principle. The "
+					"finding therefore decides the verdict even if the distribution is "
+					"otherwise favorable."
+				),
+				decisive_premises=(
+					RAWLSIAN_EQUAL_BASIC_LIBERTIES.key,
+					RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES.key,
+				),
 				considered_premises=_RAWLSIAN_CONSIDERED_PREMISES,
 				sources=_RAWLSIAN_SOURCES,
 				limitations=_RAWLSIAN_LIMITATIONS,
@@ -395,8 +468,11 @@ class RawlsianJusticeAsFairnessEngine(
 
 		# The difference principle selects the arrangement that does best for the
 		# least advantaged. The assessor's comparison maximum is the best feasible
-		# alternative that satisfies the prior principles. A position below that
-		# maximum violates the principle; equality with it satisfies it.
+		# alternative that satisfies the prior principles. Rawls presents the
+		# principle as a principle of reciprocity for a property-owning democracy
+		# or liberal socialist regime, not a welfare-state transfer rule. A
+		# position below that maximum violates the principle; equality with it
+		# satisfies it.
 		least_advantaged_position = premises.least_advantaged_position
 		best_alternative_position = premises.best_alternative_least_advantaged_position
 		if least_advantaged_position < best_alternative_position:
@@ -425,8 +501,8 @@ class RawlsianJusticeAsFairnessEngine(
 			verdict=RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE,
 			branch_id="just_basic_structure",
 			explanation=(
-				"The assessor reports equal basic liberties and fair equality of "
-				"opportunity, and a least-advantaged index of "
+				"The assessor reports equal basic liberties and their fair value, "
+				"fair equality of opportunity, and a least-advantaged index of "
 				+ str(least_advantaged_position)
 				+ " that is at least the best feasible alternative's "
 				+ str(best_alternative_position)
@@ -444,12 +520,13 @@ class RawlsianJusticeAsFairnessEngine(
 	) -> Optional[EngineAssessment]:
 		"""Return a verdict an exact prior-principle finding establishes alone.
 
-		An exact false finding for equal basic liberties or fair equality of
-		opportunity is lexically decisive, so the missing distribution facts do
-		not block the verdict. The difference principle has no early-conclusion
-		structure and is not decided here.
+		An exact false finding for equal basic liberties, their fair value, or
+		fair equality of opportunity is lexically decisive, so the missing
+		distribution facts do not block the verdict. The difference principle has
+		no early-conclusion structure and is not decided here.
 		"""
 		equal_basic_liberties = supplied.get(RAWLSIAN_EQUAL_BASIC_LIBERTIES.key)
+		fair_value = supplied.get(RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES.key)
 		fair_equality_of_opportunity = supplied.get(RAWLSIAN_FAIR_EQUALITY_OF_OPPORTUNITY.key)
 
 		if equal_basic_liberties is False:
@@ -468,11 +545,42 @@ class RawlsianJusticeAsFairnessEngine(
 				limitations=(
 					"The remaining premises were not supplied and were not assessed.",
 					"The verdict does not report whether the arrangement also violates "
-					"fair equality of opportunity or the difference principle.",
+					"fair value, fair equality of opportunity, or the difference "
+					"principle.",
 				),
 			)
 
-		if fair_equality_of_opportunity is False and equal_basic_liberties is True:
+		if fair_value is False and equal_basic_liberties is True:
+			return EngineAssessment(
+				verdict=(RawlsianInstitutionalVerdict.VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES),
+				branch_id="unfair_political_liberty_value_sufficient_subset",
+				explanation=(
+					"The case supplies exact findings that equal basic liberties are "
+					"secured and that the equal political liberties lack their fair "
+					"value. Rawls includes fair value in the first principle, which is "
+					"lexically prior to the opportunity and distribution requirements, "
+					"so the fair-value violation is decisive without those premises."
+				),
+				decisive_premises=(
+					RAWLSIAN_EQUAL_BASIC_LIBERTIES.key,
+					RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES.key,
+				),
+				considered_premises=(
+					RAWLSIAN_EQUAL_BASIC_LIBERTIES.key,
+					RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES.key,
+				),
+				sources=_RAWLSIAN_SOURCES,
+				limitations=(
+					"The opportunity and distribution premises were not supplied and "
+					"were not assessed.",
+				),
+			)
+
+		if (
+			fair_equality_of_opportunity is False
+			and equal_basic_liberties is True
+			and fair_value is True
+		):
 			return EngineAssessment(
 				verdict=(RawlsianInstitutionalVerdict.VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY),
 				branch_id="unfair_equality_of_opportunity_sufficient_subset",
@@ -494,10 +602,11 @@ class RawlsianJusticeAsFairnessEngine(
 				limitations=("The distribution premises were not supplied and were not assessed.",),
 			)
 
-		# Without the first-principle finding, an opportunity violation is not
-		# decisive: a lexically prior equal-liberties violation would change the
-		# verdict. The engine leaves that case undetermined rather than naming
-		# the opportunity verdict for a case whose highest violation may differ.
+		# Without the first-principle and fair-value findings, an opportunity
+		# violation is not decisive: a lexically prior first-principle violation
+		# would change the verdict. The engine leaves that case undetermined
+		# rather than naming the opportunity verdict for a case whose highest
+		# violation may differ.
 		return None
 
 
@@ -509,6 +618,7 @@ __all__ = [
 	"RAWLSIAN_BEST_ALTERNATIVE_LEAST_ADVANTAGED_POSITION",
 	"RAWLSIAN_EQUAL_BASIC_LIBERTIES",
 	"RAWLSIAN_FAIR_EQUALITY_OF_OPPORTUNITY",
+	"RAWLSIAN_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
 	"RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT",
 	"RAWLSIAN_LEAST_ADVANTAGED_POSITION",
 	"RawlsianEngine",

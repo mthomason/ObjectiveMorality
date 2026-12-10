@@ -16,7 +16,7 @@ An absent premise stays unknown: the loader substitutes no default, so an
 engine whose bound premises are incomplete reports the missing keys rather
 than returning a neutral or favorable verdict.
 
-This page covers the twelve documents added for 0.8. The fifteen historical
+This page covers the fourteen documents added for 0.8. The fifteen historical
 reconstructions keep their own page: [case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}).
 Run any document with:
 
@@ -49,7 +49,7 @@ or a policy reader might ask for a structured comparison:
 | Environmental land use | `wetland_restoration` |
 | Technology and promise | `software_privacy_update` |
 | Religious command | `religious_tithe` |
-| Institutional policy | `institutional_inclusion_policy`, `care_home_photo_visit` |
+| Institutional policy | `institutional_inclusion_policy`, `rawlsian_fair_value_failure`, `discourse_fair_compromise`, `care_home_photo_visit` |
 | Scope and incompleteness | `office_renaming_inapplicable` |
 
 ## The documents
@@ -64,6 +64,8 @@ or a policy reader might ask for a structured comparison:
 | `software_privacy_update` | An engineer ships an update that expands data sharing without a new consent screen, saying the deadline left no choice. Kantian reports `IMPERMISSIBLE_PERFECT_DUTY`; Contractualist `UNJUSTIFIABLE`; Rossian `PRIMA_FACIE_OVERRIDDEN`; Existentialist `FREEDOM_DENIED`; Pragmatist `UNREFLECTIVE_HABIT`; Rights `RIGHTS_VIOLATED`; Utilitarian `SUBOPTIMAL`. Discourse reports `DISCOURSE_CONDITIONS_UNMET` because the affected users were not included in the justification process. |
 | `religious_tithe` | A household gives a tenth of its harvest to hungry neighbors, believing a loving God commands the tithe, and its head acts from fear of divine punishment. Divine Command reports `OBLIGATORY` on the stipulated command; Islamic reports `OBLIGATORY`; Jewish reports `BODY_ONLY`; the Gita reports `DHARMA_FULFILLED_FOR_WORLD`; Care `CARING`; Natural Law `ORDINATE`; Stoic `APPROPRIATE_ACTION`; Ubuntu `GOODWILL_WITHOUT_IDENTITY`. Epicurean reports `UNCHOICEWORTHY`: it assesses the agent's fear of the gods, not the act's obligation-family status. |
 | `institutional_inclusion_policy` | A city adopts an inclusive public-facilities policy after a hearing and a comparison with a narrower alternative. Rawlsian reports `JUST_BASIC_STRUCTURE`; Capabilities `MEETS_THRESHOLD`; Discourse `DISCURSIVELY_JUSTIFIED`; Confucian `EXEMPLARY`; Ubuntu `HARMONIOUS`; Mohist `RIGHT`; Care `CARING`; Existentialist `FREEDOM_AFFIRMED`; Pragmatist `WARRANTED_EXPERIMENT`; Buddhist `SKILLFUL`; Stoic `APPROPRIATE_ACTION`; the Gita `DHARMA_FULFILLED_FOR_WORLD`; Sentimentalism `APPROVED_AS_ARTIFICIAL`. |
+| `rawlsian_fair_value_failure` | A campaign-finance regime preserves the formal equal political liberties but lets private wealth control political influence; the least advantaged are at the same primary-goods index as the best feasible alternative. Rawlsian reports `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES`: fair value is part of the first principle, so the first principle fails even though the formal liberties and the distribution are otherwise acceptable. |
+| `discourse_fair_compromise` | A city divides a fixed budget through a fair negotiation that balances particular interests, and every affected group accepts the split, but no common interest is established. Discourse Ethics reports `JUSTIFICATION_UNDERDETERMINED`: a fair compromise is not yet a discursively justified moral norm. |
 | `care_home_photo_visit` | A mayor's photo visit serves one resident and the public image while another resident's recorded impact is an exact zero. Care reports `NEUTRAL`: established non-service defeats a whole-action `CARING` verdict even though a warm motive and a community benefit are present. Nietzschean reports `SLAVE_VALUATION`; Sentimentalism `MIXED`; Ubuntu `DISCORDANT`. |
 | `press_privacy_priority` | A newspaper publishes a patient's HIV status even though the identity is unnecessary, and a supplied priority rule selects press freedom. Rights reports `RIGHTS_PRIORITIZED`: priority does not erase an infringement. Utilitarian reports `SUBOPTIMAL`; Care `UNCARING`; Buddhist `UNSKILLFUL`; Stoic `WRONG_ACTION`; Ubuntu `DISCORDANT`. |
 | `conflicting_medical_records` | A hospital committee discloses a patient's infection status over objection, with a privacy claim and a public-health claim in conflict and no priority rule. Rights reports `RIGHTS_CONFLICT`; its judgment status is `conflict`, not `insufficient_information`. Utilitarian still reaches `OPTIMAL`. |
@@ -103,6 +105,15 @@ case format, not a favorable headline:
   returns `RIGHTS_CONFLICT` and the judgment status is `conflict`. This is
   distinct from the `INSUFFICIENT_INFORMATION` result that a missing degree
   mapping produces elsewhere in the library.
+- **A fair compromise is not a common interest.** In `discourse_fair_compromise`, every
+  affected group accepts the negotiated split, but the case establishes only a balance of
+  particular interests. The engine reports `JUSTIFICATION_UNDERDETERMINED` rather than
+  `DISCURSIVELY_JUSTIFIED`; Habermas distinguishes a practical discourse about a common
+  interest from the negotiation of a compromise.
+- **Formal liberty is not fair value.** In `rawlsian_fair_value_failure`, the formal equal
+  political liberties and the primary-goods comparison are acceptable, but political
+  influence tracks private wealth. The engine reports the distinct first-principle verdict
+  `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES`.
 - **Unknown is not a default.** `medical_triage_incomplete` leaves the Kantian,
   Utilitarian, and Rawlsian premise sets incomplete. The decisions report the
   missing keys and carry no verdict; the document does not silently fill in a

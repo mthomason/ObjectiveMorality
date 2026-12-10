@@ -41,6 +41,7 @@
 | `trust_impact.relationships_affected` | list | shared | `1` | `shared.relationships_affected.v1` | ethics_of_care |
 | `consequences.individual_impact` | mapping | ethics_of_care | `1` | `care.individual_impact.v1` | ethics_of_care |
 | `rawlsian.equal_basic_liberties` | boolean | rawlsian | `1` | `rawlsian.equal_basic_liberties.v1` | rawlsian |
+| `rawlsian.fair_value_of_political_liberties` | boolean | rawlsian | `1` | `rawlsian.fair_value_of_political_liberties.v1` | rawlsian |
 | `rawlsian.fair_equality_of_opportunity` | boolean | rawlsian | `1` | `rawlsian.fair_equality_of_opportunity.v1` | rawlsian |
 | `rawlsian.least_advantaged_position` | integer | rawlsian | `1` | `rawlsian.least_advantaged_position.v1` | rawlsian |
 | `rawlsian.best_alternative_least_advantaged_position` | integer | rawlsian | `1` | `rawlsian.best_alternative_least_advantaged_position.v1` | rawlsian |
@@ -152,7 +153,7 @@
 | `discourse_ethics.consequences_considered` | boolean | discourse_ethics | `1` | `discourse_ethics.consequences_considered.v1` | discourse_ethics |
 | `discourse_ethics.alternatives_considered` | boolean | discourse_ethics | `1` | `discourse_ethics.alternatives_considered.v1` | discourse_ethics |
 | `discourse_ethics.consequences_preferred` | boolean | discourse_ethics | `1` | `discourse_ethics.consequences_preferred.v1` | discourse_ethics |
-| `discourse_ethics.acceptability` | enum | discourse_ethics | `1` | `discourse_ethics.acceptability.v2` | discourse_ethics |
+| `discourse_ethics.acceptability` | enum | discourse_ethics | `1` | `discourse_ethics.acceptability.v3` | discourse_ethics |
 | `discourse_ethics.application_contested` | boolean | discourse_ethics | `1` | `discourse_ethics.application_contested.v1` | discourse_ethics |
 | `moral_sentimentalism.agreeable_to_agent` | enum | moral_sentimentalism | `1` | `moral_sentimentalism.agreeable_to_agent.v1` | moral_sentimentalism |
 | `moral_sentimentalism.agreeable_to_others` | enum | moral_sentimentalism | `1` | `moral_sentimentalism.agreeable_to_others.v1` | moral_sentimentalism |

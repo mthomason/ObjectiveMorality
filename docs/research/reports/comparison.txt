@@ -24,6 +24,7 @@ Nietzschean                      | undetermined (not a verdict) - missing:      
 Ethics of Care                   | Uncaring [BAD]                                      | Uncaring [BAD]                                      | verdict unchanged
 Rawlsian                         | undetermined (not a verdict) - inapplicable:        | undetermined (not a verdict) - inapplicable:        | not compared; undetermined side
                                  | rawlsian.equal_basic_liberties,                     | rawlsian.equal_basic_liberties,                     |
+                                 | rawlsian.fair_value_of_political_liberties,         | rawlsian.fair_value_of_political_liberties,         |
                                  | rawlsian.fair_equality_of_opportunity,              | rawlsian.fair_equality_of_opportunity,              |
                                  | rawlsian.least_advantaged_position,                 | rawlsian.least_advantaged_position,                 |
                                  | rawlsian.best_alternative_least_advantaged_position | rawlsian.best_alternative_least_advantaged_position |
@@ -138,4 +139,4 @@ Consistency notes (left):
   - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
 Consistency notes (right):
   - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
-Engine version: 0.8.0; revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only, not an authentication signature.
+Engine version: 0.8.0; revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only, not an authentication signature.

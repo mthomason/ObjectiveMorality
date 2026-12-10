@@ -28,6 +28,7 @@ from morals.data.document_cases import (
 RAWLSIAN_PREMISE_KEYS = frozenset(
 	{
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",

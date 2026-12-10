@@ -36,6 +36,7 @@ DETERMINED_DOCUMENT: dict[str, Any] = {
 	"action": "A basic institution distributes primary goods.",
 	"premises": {
 		"rawlsian.equal_basic_liberties": {"value": True},
+		"rawlsian.fair_value_of_political_liberties": {"value": True},
 		"rawlsian.fair_equality_of_opportunity": {"value": True},
 		"rawlsian.least_advantaged_position": {"value": 10},
 		"rawlsian.best_alternative_least_advantaged_position": {"value": 8},
@@ -50,6 +51,7 @@ TWO_VECTOR_DOCUMENT: dict[str, Any] = {
 	"action": "A basic institution distributes primary goods.",
 	"premises": {
 		"rawlsian.equal_basic_liberties": {"value": True},
+		"rawlsian.fair_value_of_political_liberties": {"value": True},
 		"rawlsian.fair_equality_of_opportunity": {"value": True},
 		"rawlsian.least_advantaged_position": {
 			"constraint": {"kind": "integer_range", "minimum": 0, "maximum": 10}
@@ -63,6 +65,7 @@ DECLARATIONS = {
 	"rawlsian": FiniteDomainDeclaration(
 		{
 			"rawlsian.equal_basic_liberties": (False, True),
+			"rawlsian.fair_value_of_political_liberties": (False, True),
 			"rawlsian.fair_equality_of_opportunity": (False, True),
 			"rawlsian.least_advantaged_position": (0, 5, 10),
 			"rawlsian.best_alternative_least_advantaged_position": (0, 5, 8),

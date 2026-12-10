@@ -298,7 +298,7 @@ def test_research_presets_are_built_explicitly_and_refused_honestly() -> None:
 		"nietzschean",
 		"rawlsian",
 	}
-	assert declarations["rawlsian"].total_size() == 36
+	assert declarations["rawlsian"].total_size() == 72
 	with pytest.raises(ValueError, match="no research preset"):
 		build_research_preset_declarations(["ethics_of_care"])
 

@@ -727,6 +727,7 @@ def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:
 		_assessment(
 			{
 				"rawlsian.equal_basic_liberties": _exact(True),
+				"rawlsian.fair_value_of_political_liberties": _exact(True),
 				"rawlsian.fair_equality_of_opportunity": _exact(True),
 				_RAWLSIAN_LEAST_ADVANTAGED: _exact(5),
 				"rawlsian.best_alternative_least_advantaged_position": _exact(5),

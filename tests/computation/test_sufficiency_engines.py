@@ -115,6 +115,7 @@ _RAWLSIAN_VERDICTS = frozenset(
 	{
 		"JUST_BASIC_STRUCTURE",
 		"VIOLATES_EQUAL_BASIC_LIBERTIES",
+		"VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES",
 		"VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY",
 		"VIOLATES_DIFFERENCE_PRINCIPLE",
 	}
@@ -281,9 +282,9 @@ def test_rawlsian_declared_integer_domain_matches_direct() -> None:
 	result = _assert_exhaustive_agreement(
 		analysis, registration.engine_factory(), _RAWLSIAN_VERDICTS
 	)
-	assert result.total_completions == 36
-	assert result.evaluations == 36
-	assert result.successful == 36
+	assert result.total_completions == 72
+	assert result.evaluations == 72
+	assert result.successful == 72
 	assert result.failures == {}
 
 
@@ -307,9 +308,9 @@ def test_rawlsian_declared_domain_can_be_unconditionally_determined() -> None:
 		registration.engine_factory(),
 		frozenset({"VIOLATES_EQUAL_BASIC_LIBERTIES"}),
 	)
-	assert result.total_completions == 18
-	assert result.evaluations == 18
-	assert result.successful == 18
+	assert result.total_completions == 36
+	assert result.evaluations == 36
+	assert result.successful == 36
 	assert result.failures == {}
 	assert result.determination is Determination.UNCONDITIONAL
 	assert result.sufficiency("VIOLATES_EQUAL_BASIC_LIBERTIES") is SufficiencyKind.UNCONDITIONAL
@@ -717,7 +718,7 @@ _PRESET_SIZES = {
 	"aristotelian": 240,
 	"buddhist": 576,
 	"nietzschean": 2916,
-	"rawlsian": 36,
+	"rawlsian": 72,
 }
 
 
@@ -958,7 +959,7 @@ def test_rawlsian_preset_constrains_both_declared_integer_indices() -> None:
 	engine = registration.engine_factory()
 	direct = _direct_witnessed(analysis, engine)
 	result = _assert_exhaustive_agreement(analysis, engine, direct)
-	assert result.total_completions == 4
+	assert result.total_completions == 8
 
 
 def test_preset_scan_at_an_evaluation_cap_reports_no_upper_bound() -> None:
@@ -1061,6 +1062,7 @@ def test_rawlsian_first_principle_partial_basis_and_finite_scan_agree() -> None:
 	assert decision.partial_basis is True
 	assert decision.decisive_premises == ("rawlsian.equal_basic_liberties",)
 	assert set(decision.missing) == {
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",
@@ -1078,7 +1080,7 @@ def test_rawlsian_first_principle_partial_basis_and_finite_scan_agree() -> None:
 	assert analysis.domain.values["rawlsian.equal_basic_liberties"] == (False,)
 	assert len(analysis.domain.values[_RAWLSIAN_LEAST]) == 3
 	scan = analysis.run_scan()
-	assert scan.total_completions == 18
+	assert scan.total_completions == 36
 	assert scan.witnessed == frozenset({"VIOLATES_EQUAL_BASIC_LIBERTIES"})
 	assert scan.determination is Determination.UNCONDITIONAL
 

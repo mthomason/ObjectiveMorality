@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 RAWLSIAN_PREMISES = {
 	"rawlsian.equal_basic_liberties": {"value": True},
+	"rawlsian.fair_value_of_political_liberties": {"value": True},
 	"rawlsian.fair_equality_of_opportunity": {"value": True},
 	"rawlsian.least_advantaged_position": {"value": 0},
 	"rawlsian.best_alternative_least_advantaged_position": {"value": 0},
@@ -105,6 +106,7 @@ def test_requirements_default_and_selected_profiles() -> None:
 	assert document["engine_ids"] == ["rawlsian"]
 	assert [premise["key"] for premise in document["premises"]] == [
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",
@@ -173,6 +175,7 @@ def test_mixed_determined_and_undetermined_results(tmp_path: Path) -> None:
 	assert "verdict" not in rawlsian
 	assert rawlsian["missing"] == [
 		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
 		"rawlsian.fair_equality_of_opportunity",
 		"rawlsian.least_advantaged_position",
 		"rawlsian.best_alternative_least_advantaged_position",

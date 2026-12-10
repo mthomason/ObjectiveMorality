@@ -135,6 +135,7 @@ def test_rawlsian_single_unresolved_integer_leaf_is_one_question() -> None:
 		"rawlsian",
 		{
 			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
 			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
 			"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(3),
 		},

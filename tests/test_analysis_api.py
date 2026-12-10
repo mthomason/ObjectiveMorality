@@ -67,6 +67,7 @@ _K_HUMANITY_ENDS = "kantian.humanity_end_adopted"
 _K_MOTIVE = "kantian.motive"
 
 _R_LIBERTIES = "rawlsian.equal_basic_liberties"
+_R_FAIR_VALUE = "rawlsian.fair_value_of_political_liberties"
 _R_OPPORTUNITY = "rawlsian.fair_equality_of_opportunity"
 _R_POSITION = "rawlsian.least_advantaged_position"
 _R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
@@ -78,6 +79,7 @@ _RAWLSIAN_JUST_STRUCTURE = RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE.nam
 _KANTIAN_FINITE_COMPLETIONS = 2**5 * len(KantianMotive)
 _RAWLSIAN_DOMAIN_LEAVES = (
 	_R_LIBERTIES,
+	_R_FAIR_VALUE,
 	_R_OPPORTUNITY,
 	_R_POSITION,
 	_R_BEST_ALTERNATIVE,
@@ -130,6 +132,7 @@ def _rawlsian_point_entries() -> dict[str, Assessment]:
 	"""One complete Rawlsian point: a just basic structure."""
 	return {
 		_R_LIBERTIES: Assessment.exact(True),
+		_R_FAIR_VALUE: Assessment.exact(True),
 		_R_OPPORTUNITY: Assessment.exact(True),
 		_R_POSITION: Assessment.exact(1),
 		_R_BEST_ALTERNATIVE: Assessment.exact(1),
@@ -140,6 +143,7 @@ def _rawlsian_unsupported_entries() -> dict[str, Assessment]:
 	"""Boolean leaves exact; the two integer leaves remain unresolved."""
 	return {
 		_R_LIBERTIES: Assessment.exact(True),
+		_R_FAIR_VALUE: Assessment.exact(True),
 		_R_OPPORTUNITY: Assessment.exact(True),
 	}
 

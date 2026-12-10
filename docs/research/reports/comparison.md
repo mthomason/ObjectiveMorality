@@ -28,7 +28,7 @@ untranslated: true
 | Rossian | Prima Facie Overridden [BAD] | Prima Facie Overridden [BAD] | verdict unchanged |
 | Nietzschean | undetermined (not a verdict) - missing: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation | undetermined (not a verdict) - missing: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation | not compared; undetermined side |
 | Ethics of Care | Uncaring [BAD] | Uncaring [BAD] | verdict unchanged |
-| Rawlsian | undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position | undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position | not compared; undetermined side |
+| Rawlsian | undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position | undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position | not compared; undetermined side |
 | Buddhist | Mixed [NEUTRAL] | Mixed [NEUTRAL] | verdict unchanged |
 | Confucian | Unrefined [NEUTRAL] | Unrefined [NEUTRAL] | verdict unchanged |
 | Mohist | Group Harm [BAD] | Group Harm [BAD] | verdict unchanged |
@@ -71,4 +71,4 @@ untranslated: true
 
 - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
 
-_Engine version: 0.8.0; revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only, not an authentication signature._
+_Engine version: 0.8.0; revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only, not an authentication signature._

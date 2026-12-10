@@ -75,7 +75,7 @@ below lists that declared set in contract order:
 | Rossian | `duty_assessment.duties_upheld`, `duty_assessment.duties_violated`, `rossian.upheld_degrees`, `rossian.violated_degrees` |
 | Nietzschean | `nietzschean.self_reverence`, `nietzschean.creative_overflow`, `nietzschean.ressentiment`, `nietzschean.herd_conformity`, `nietzschean.life_denial`, `nietzschean.rank_order`, `nietzschean.appropriation` |
 | Ethics of Care | `trust_impact.impact_type`, `trust_impact.relationships_affected`, `consequences.individual_impact` |
-| Rawlsian | `rawlsian.equal_basic_liberties`, `rawlsian.fair_equality_of_opportunity`, `rawlsian.least_advantaged_position`, `rawlsian.best_alternative_least_advantaged_position` |
+| Rawlsian | `rawlsian.equal_basic_liberties`, `rawlsian.fair_value_of_political_liberties`, `rawlsian.fair_equality_of_opportunity`, `rawlsian.least_advantaged_position`, `rawlsian.best_alternative_least_advantaged_position` |
 | Buddhist | `buddhist.intention`, `buddhist.act_intention`, `buddhist.mental_root`, `buddhist.likely_harm`, `buddhist.precept_relation` |
 | Confucian | `confucian.humane_concern`, `confucian.ritual_fit`, `confucian.rightness_over_advantage`, `confucian.filial_conduct`, `confucian.care_order`, `confucian.public_duty` |
 | Mohist | `mohist.net_benefit_to_all`, `mohist.no_group_harmed`, `mohist.scope_of_care`, `mohist.aggressive_war`, `mohist.sage_king_precedent`, `mohist.empirical_evidence` |

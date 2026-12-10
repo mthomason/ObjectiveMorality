@@ -37,7 +37,7 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 - **Ethics of Care** - no verdict (undetermined)
   - Not supplied: trust_impact.impact_type, trust_impact.relationships_affected, consequences.individual_impact
 - **Rawlsian** - no verdict (undetermined)
-  - Not supplied: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+  - Not supplied: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
 - **Buddhist** - no verdict (undetermined)
   - Not supplied: buddhist.intention, buddhist.act_intention, buddhist.mental_root, buddhist.likely_harm, buddhist.precept_relation
 - **Confucian** - no verdict (undetermined)
@@ -105,4 +105,4 @@ These engines have no verdict. Missing means not supplied; constrained means sup
     - An exact empty duty list is read as the assessor's finding that no duty falls on that side; the premise vocabulary has no completeness flag, so a side that was not assessed but supplied empty cannot be distinguished from a genuine negative assessment.
     - The three degrees are a coarse modeling device; Ross supplies no three-point scale and denies general rules for comparative stringency (RG p. 41).
 
-_Engine 0.8.0, revision `9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c`; built-in sources only, not an authentication signature._
+_Engine 0.8.0, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._

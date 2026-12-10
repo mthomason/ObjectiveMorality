@@ -68,6 +68,7 @@ _K_HUMANITY_ENDS = "kantian.humanity_end_adopted"
 _K_MOTIVE = "kantian.motive"
 
 _R_LIBERTIES = "rawlsian.equal_basic_liberties"
+_R_FAIR_VALUE = "rawlsian.fair_value_of_political_liberties"
 _R_OPPORTUNITY = "rawlsian.fair_equality_of_opportunity"
 _R_POSITION = "rawlsian.least_advantaged_position"
 _R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
@@ -151,6 +152,7 @@ def test_rawlsian_range_is_established_without_an_exact_value() -> None:
 		"rawlsian_range",
 		{
 			_R_LIBERTIES: Assessment.exact(True),
+			_R_FAIR_VALUE: Assessment.exact(True),
 			_R_OPPORTUNITY: Assessment.exact(True),
 			_R_POSITION: Assessment.constrained(ValueSet((0, 1))),
 			_R_BEST_ALTERNATIVE: Assessment.exact(2),
@@ -279,6 +281,7 @@ def test_infinite_exact_assessment_is_a_visible_restriction() -> None:
 		"rawlsian_exact",
 		{
 			_R_LIBERTIES: Assessment.exact(True),
+			_R_FAIR_VALUE: Assessment.exact(True),
 			_R_OPPORTUNITY: Assessment.exact(True),
 			_R_POSITION: Assessment.exact(1),
 			_R_BEST_ALTERNATIVE: Assessment.exact(1),
@@ -359,6 +362,7 @@ def test_mutated_declaration_fails_the_input_binding() -> None:
 		"rawlsian_mutable",
 		{
 			_R_LIBERTIES: Assessment.exact(True),
+			_R_FAIR_VALUE: Assessment.exact(True),
 			_R_OPPORTUNITY: Assessment.exact(True),
 			_R_POSITION: Assessment.exact(1),
 			_R_BEST_ALTERNATIVE: Assessment.exact(0),
@@ -566,6 +570,7 @@ def test_stateful_declaration_cannot_diverge_between_binding_and_resolution() ->
 		"rawlsian_alternating",
 		{
 			_R_LIBERTIES: Assessment.exact(True),
+			_R_FAIR_VALUE: Assessment.exact(True),
 			_R_OPPORTUNITY: Assessment.exact(True),
 			_R_POSITION: Assessment.exact(0),
 			_R_BEST_ALTERNATIVE: Assessment.exact(0),

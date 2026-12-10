@@ -7,7 +7,7 @@
 | Rossian | `rossian` | `3` | 4 | `morals.philosophy.traditions.rossian:CorrectedRossianEngine` | true |
 | Nietzschean | `nietzschean` | `3` | 7 | `morals.philosophy.traditions.nietzschean:NietzscheanDiagnosticEngine` | true |
 | Ethics of Care | `ethics_of_care` | `2` | 3 | `morals.philosophy.traditions.ethics_of_care:EthicsOfCareEngine` | true |
-| Rawlsian | `rawlsian` | `3` | 4 | `morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine` | true |
+| Rawlsian | `rawlsian` | `4` | 5 | `morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine` | true |
 | Buddhist | `buddhist` | `4` | 5 | `morals.philosophy.traditions.buddhist:BuddhistEngine` | true |
 | Confucian | `confucian` | `2` | 6 | `morals.philosophy.traditions.confucian:ConfucianEngine` | true |
 | Mohist | `mohist` | `2` | 6 | `morals.philosophy.traditions.mohist:MohistEngine` | true |
@@ -24,7 +24,7 @@
 | Pragmatist (Dewey) | `pragmatist` | `2` | 8 | `morals.philosophy.traditions.pragmatist:PragmatistEngine` | true |
 | Capabilities (Nussbaum) | `capabilities` | `2` | 5 | `morals.philosophy.traditions.capabilities:CapabilitiesEngine` | true |
 | Rights (Hohfeldian) | `rights_based` | `2` | 13 | `morals.philosophy.traditions.rights_based:RightsEngine` | true |
-| Discourse Ethics (Habermas) | `discourse_ethics` | `3` | 10 | `morals.philosophy.traditions.discourse_ethics:DiscourseEthicsEngine` | true |
+| Discourse Ethics (Habermas) | `discourse_ethics` | `4` | 10 | `morals.philosophy.traditions.discourse_ethics:DiscourseEthicsEngine` | true |
 | Sentimentalism (Humean) | `moral_sentimentalism` | `2` | 6 | `morals.philosophy.traditions.moral_sentimentalism:MoralSentimentalismEngine` | true |
 | Environmental (Leopold) | `environmental_ethics` | `3` | 6 | `morals.philosophy.traditions.environmental_ethics:EnvironmentalEngine` | true |
 | Epicurean | `epicurean` | `2` | 8 | `morals.philosophy.traditions.epicurean:EpicureanEngine` | true |

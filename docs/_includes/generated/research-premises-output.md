@@ -1,7 +1,7 @@
 ```text
 Declared premise dependencies (canonical engine contracts):
   kantian: kantian.maxim_fails_conception, kantian.maxim_fails_will, kantian.omission_fails_conception, kantian.humanity_used_merely_as_means, kantian.humanity_end_adopted, kantian.motive
-  rawlsian: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+  rawlsian: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
   stoic: stoic.action_within_control, stoic.value_judgment, stoic.selection, stoic.reservation, stoic.perfect_understanding, stoic.concern
 
 Empty case over an explicit finite domain:
@@ -13,10 +13,10 @@ Empty case over an explicit finite domain:
     relevant leaves: 6
   rawlsian:
     status: supported
-    completions: 36
+    completions: 72
     determination: not_determined
-    witnessed verdicts: JUST_BASIC_STRUCTURE, VIOLATES_DIFFERENCE_PRINCIPLE, VIOLATES_EQUAL_BASIC_LIBERTIES, VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY
-    relevant leaves: 4
+    witnessed verdicts: JUST_BASIC_STRUCTURE, VIOLATES_DIFFERENCE_PRINCIPLE, VIOLATES_EQUAL_BASIC_LIBERTIES, VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY, VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES
+    relevant leaves: 5
   stoic:
     status: supported
     completions: 144

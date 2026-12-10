@@ -28,7 +28,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 
 === Standard text (default) ===
 Evaluation report: vaccine_share
@@ -113,7 +113,7 @@ Engine reasoning:
       - A strengthened shared identity can still belong to an oppressive in-group;
         recognition is the only safeguard in the rule.
 
-Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 
 === Full text ===
 Evaluation report: vaccine_share
@@ -385,7 +385,7 @@ Consistency notes: none.
 Diagnostics:
   Report schema: 2
   Engine version: 0.8.0
-  Engine revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c
+  Engine revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2
   Revision scope: built-in engine sources only; not an authentication signature.
   Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
   Execution failure aborts the evaluation; it is not an undetermined result.
@@ -415,7 +415,7 @@ Diagnostics:
 
 > The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict.
 
-_Engine 0.8.0, revision `9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c`; built-in sources only, not an authentication signature._
+_Engine 0.8.0, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._
 
 === JSON ===
 {
@@ -855,7 +855,7 @@ _Engine 0.8.0, revision `9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb8
   },
   "engine": {
     "version": "0.8.0",
-    "revision": "9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c",
+    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"

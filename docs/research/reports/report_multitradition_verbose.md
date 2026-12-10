@@ -10,7 +10,7 @@ untranslated: true
 
 - **Action:** A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.
 - **Profile:** 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean), Environmental (Leopold), Epicurean
-- **Supplied premises:** 70
+- **Supplied premises:** 71
 - **Outcome:** 12 returned a result; 16 returned no verdict (undetermined)
 - **All-engine judgment statuses:** 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined
 
@@ -38,7 +38,7 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 - **Nietzschean** - no verdict (undetermined)
   - Not supplied: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation
 - **Rawlsian** - no verdict (inapplicable)
-  - Declared inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+  - Declared inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
 - **Divine Command (Adams)** - no verdict (undetermined)
   - Not supplied: divine_command.command_status, divine_command.source, divine_command.actual_demand, divine_command.content, divine_command.prior_status, divine_command.change_type, divine_command.divine_will
 - **Existentialist (Beauvoir/Sartre)** - no verdict (undetermined)
@@ -241,6 +241,7 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 | trust_impact.impact_type | exact | [] | supplied |
 | consequences.individual_impact | exact | {"STRANGER": -1, "SAVED_PEOPLE": 5} | supplied |
 | rawlsian.equal_basic_liberties | inapplicable | declared inapplicable: A single act of diverting a trolley is not part of the basic structure of society. | supplied |
+| rawlsian.fair_value_of_political_liberties | inapplicable | declared inapplicable: A single act of diverting a trolley is not a basic-structure institution of society. | supplied |
 | rawlsian.fair_equality_of_opportunity | inapplicable | declared inapplicable: A single act of diverting a trolley is not part of the basic structure of society. | supplied |
 | rawlsian.least_advantaged_position | inapplicable | declared inapplicable: No basic-structure distribution is assessed by this individual act. | supplied |
 | rawlsian.best_alternative_least_advantaged_position | inapplicable | declared inapplicable: No basic-structure alternative arrangement is assessed by this individual act. | supplied |
@@ -505,17 +506,17 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 #### Rawlsian
 
 - **Engine ID:** `rawlsian`
-- **Contract version:** `3`
+- **Contract version:** `4`
 - **Implementation:** `morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine`
 - **Canonical:** yes
 - **Evaluand:** a basic-structure institution or policy arrangement
-- **Question:** Does the assessed basic-structure arrangement satisfy equal basic liberties, fair equality of opportunity, and the difference principle in lexical order?
-- **Interpretation:** rawlsian.institutional-lexical-maximin.v3
+- **Question:** Does the assessed basic-structure arrangement satisfy equal basic liberties and their fair value, fair equality of opportunity, and the difference principle in lexical order?
+- **Interpretation:** rawlsian.institutional-lexical-maximin.v4
 - **Maturity:** preview
-- **Declared premises:** rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+- **Declared premises:** rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
 - **Status:** undetermined (no verdict)
 - **Judgment status:** inapplicable (the required premises were declared inapplicable)
-- **Unresolved:** inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+- **Unresolved:** inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
 - **Branch:** not published by this engine
 - **Decisive premises:** not published by this engine
 - **Considered premises:** not published by this engine
@@ -523,7 +524,7 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 - **Sources:** not published by this engine
 - **Public sources:**
   - Rawls, 'Justice as Fairness', The Philosophical Review 67(2) (1958)
-  - Rawls, A Theory of Justice, excerpt (1971)
+  - Rawls, A Theory of Justice, rev. ed. (1999)
   - Rawls, 'Justice as Fairness: Political not Metaphysical', Philosophy & Public Affairs 14(3) (1985)
   - Stanford Encyclopedia of Philosophy: Wenar, 'John Rawls' (revision 2025)
 - **Limitations:** not published by this engine
@@ -982,12 +983,12 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 #### Discourse Ethics (Habermas)
 
 - **Engine ID:** `discourse_ethics`
-- **Contract version:** `3`
+- **Contract version:** `4`
 - **Implementation:** `morals.philosophy.traditions.discourse_ethics:DiscourseEthicsEngine`
 - **Canonical:** yes
 - **Evaluand:** an action norm under which an action falls
 - **Question:** Could all possibly affected persons accept the norm's general observance, with its consequences preferred to known alternatives, under conditions of rational discourse?
-- **Interpretation:** discourse.habermas-norm-justification.v3
+- **Interpretation:** discourse.habermas-norm-justification.v4
 - **Maturity:** defensible-with-limitations
 - **Declared premises:** discourse_ethics.affects_others, discourse_ethics.affected_included, discourse_ethics.equal_standing, discourse_ethics.freedom_to_question, discourse_ethics.coercion_absent, discourse_ethics.consequences_considered, discourse_ethics.alternatives_considered, discourse_ethics.consequences_preferred, discourse_ethics.acceptability, discourse_ethics.application_contested
 - **Status:** undetermined (no verdict)
@@ -999,8 +1000,9 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 - **Explanation:** not published by this engine; none is inferred
 - **Sources:** not published by this engine
 - **Public sources:**
-  - Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4
+  - Habermas, Moral Consciousness and Communicative Action (1990), pp. 65-66, 72-73
   - Habermas, 'The Concept of Practical Reason', Howison Lecture (1988)
+  - Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4
   - Forst, 'The Justification of Basic Rights' (2016), pp. 7-14
 - **Limitations:** not published by this engine
 
@@ -1094,8 +1096,8 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 
 - Report schema: `2`
 - Engine version: `0.8.0`
-- Engine revision: `9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c`
+- Engine revision: `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`
 - Revision scope: built-in engine sources only; not an authentication signature.
 - Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
 
-_Engine 0.8.0, revision `9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c`; built-in sources only, not an authentication signature._
+_Engine 0.8.0, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._
