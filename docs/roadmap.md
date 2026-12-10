@@ -30,10 +30,10 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Beginner guide | Two worked cases, a keyed case document, and the command-line path |
 | Light/dark documentation site | Readable code and prose in both themes |
 | Curated case gallery | Public comparisons with inspectable premises; `suicide` stays out of public surfaces |
-| Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
+| Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and a `dev` extra |
 | Tests and CI | pytest, generated-doc checks, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0, published on 2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
+| Release status | Objective Morality 0.8.0 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap`. The 0.7.0 and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
 | Keyed case documents and reports | `objective-morality-case` version 1, the bundled keyed document gallery, the `evaluation-report` text/Markdown/JSON document, and keyed comparison/sweep/batch adapters |
@@ -56,9 +56,9 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 ## Next
 
 The 0.6.0 release implemented the premise, assessment, selection, adapter, and replay layer. The
-0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The prepared
-0.8.0 release completes the canonical philosophical foundation. The remaining work is split
-deliberately: 0.8.1 interactive case authoring and later integration.
+0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The 0.8.0
+release, published on 2026-12-10, completes the canonical philosophical foundation. The remaining
+work is split deliberately: 0.8.1 interactive case authoring and later integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -80,10 +80,9 @@ examples.
 - **Public product surface.** The typed Python API, `morals analyze`, the versioned sufficiency
   document, runnable examples, measured resource defaults, and localized documentation.
 
-0.8.0 is prepared on the development branch. It is not tagged or published; the current published
-release remains 0.7.0 until the maintainer authorizes and completes publication.
+0.8.0 was published on 2026-12-10.
 
-### 0.8 — philosophical improvement (prepared)
+### 0.8 — philosophical improvement (published)
 
 #### Case and gallery follow-up
 

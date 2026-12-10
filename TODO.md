@@ -46,7 +46,7 @@ checklist.
 - [x] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
   promotion completed on 2026-12-09
 
-## 0.8 — philosophical foundations (prepared)
+## 0.8 — philosophical foundations (published 2026-12-10)
 
 - [x] Canonical 28-engine registry: the corrected eight and twenty expansion traditions
 - [x] Keyed `objective-morality-case` document as the primary input
@@ -57,10 +57,10 @@ checklist.
 - [x] Historical case reconstruction and the 0.8 source-grounded case library
 - [x] Five labelled experimental research presets; symbolic requests honestly unsupported
 - [x] 0.8.0 version transition, changelog, migration guidance, and release preparation
-- [ ] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
-  promotion remain a separate authorized engagement
-- [ ] Publish the prepared Homebrew formula only after the immutable 0.8.0 artifact exists and its
-  digest is verified
+- [x] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
+  promotion completed on 2026-12-10
+- [x] Published and tested the Homebrew formula against the immutable 0.8.0 artifact and its
+  verified digest
 
 ## 0.8.1 — interactive case authoring (next)
 

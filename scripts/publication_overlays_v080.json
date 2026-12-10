@@ -1,0 +1,237 @@
+[
+  [
+    "0.8-acceptance.md",
+    "title: \"0.8.0 release acceptance and preparation record\"\ndescription: \"Verification of the prepared 0.8.0 philosophical-foundation release. Maintainer acceptance, tagging, publication, and Homebrew publication remain pending.\"",
+    "title: \"0.8.0 release acceptance and publication record\"\ndescription: \"Verification, publication, artifact digests, GitHub workflows, package-index results, and Homebrew publication for Objective Morality 0.8.0.\""
+  ],
+  [
+    "0.8-acceptance.md",
+    "# 0.8.0 release acceptance and preparation record",
+    "# 0.8.0 release acceptance and publication record"
+  ],
+  [
+    "0.8-acceptance.md",
+    "**Status: prepared, not tagged or published.** Objective Morality 0.8.0 is the release candidate\non `feat/0.8-philosophical-foundations` (PR #49). This record describes the agent-run verification\nof that candidate. It does not claim maintainer acceptance, a release tag, a GitHub Release,\npackage-index availability, artifact digests, or attestation results. The current published\nrelease is 0.7.0 (2026-12-09). Tagging, publication, documentation promotion, and Homebrew\npublication are separate maintainer-authorized actions.",
+    "**Status: published 2026-12-10.** Objective Morality 0.8.0 was merged from PR #49, tagged\n`v0.8.0`, built and attested by the release workflow, published to TestPyPI and PyPI, and\ninstalled from PyPI and Homebrew. This record distinguishes the maintainer's acceptance and\nauthorization from the agent-executed engineering verification."
+  ],
+  [
+    "0.8-acceptance.md",
+    "installed. Record the commit, interpreter, and every deviation. Do not record maintainer\nacceptance here unless the maintainer reports it; agent screening is not maintainer testing.",
+    "installed. Record the commit, interpreter, and every deviation."
+  ],
+  [
+    "0.8-acceptance.md",
+    "- Branch: `feat/0.8-philosophical-foundations`; pull request: #49.\n- Prepared version: `0.8.0` in `pyproject.toml` and `morals/_version.py`.",
+    "- Merge commit and release source revision: `2d3255d375f96753fb272ea2c1e3668015910834`.\n- Tag: annotated `v0.8.0`, tag object `a453912f735d3362d9518cc85f00d16d40a99c1e`.\n- Version: `0.8.0` in `pyproject.toml` and `morals/_version.py`."
+  ],
+  [
+    "0.8-acceptance.md",
+    "- The changelog section states that the release is prepared and not published.",
+    "- Publication date: 2026-12-10."
+  ],
+  [
+    "0.8-acceptance.md",
+    "The exact final source revision is recorded in PR #49 after the last verification push. This page\nis committed in the same tree, so its own commit is not a stable self-reference.\n",
+    ""
+  ],
+  [
+    "0.8-acceptance.md",
+    "Observed on the prepared tree:",
+    "Observed on the release candidate and again on merged `main`:"
+  ],
+  [
+    "0.8-acceptance.md",
+    "- `scripts.check`: ruff, formatting, strict mypy, **2,525 pytest tests**, and the generated-docs",
+    "- `scripts.check`: ruff, formatting, strict mypy, **2,526 pytest tests**, and the generated-docs"
+  ],
+  [
+    "0.8-acceptance.md",
+    "- The versioned documentation build for the release candidate assembles the current five trees\n  (root, `/dev/`, `/0.7/`, `/0.6/`, `/0.5/`) and passes the rendered localization, canonical,\n  sitemap, and internal-link checks. The 0.8.0 promotion is deliberately a post-tag change: the\n  pull-request documentation build cannot materialize a `v0.8.0` tag that does not exist yet.\n  After tagging, the root and `/0.8/` are built from `v0.8.0`, and `/0.7/` becomes\n  self-canonical; the six-tree build is then checked again.",
+    "- The versioned documentation build now assembles six trees: root from `v0.8.0`, `/dev/` from\n  `main`, `/0.8/` from `v0.8.0` as the duplicate canonical archive, and `/0.7/`, `/0.6/`, `/0.5/`\n  as self-canonical archives. Rendered localization, canonical, sitemap, and internal-link checks\n  pass for all six."
+  ],
+  [
+    "0.8-acceptance.md",
+    "  smoke tests are recorded in section 6 when run against the final candidate.",
+    "  smoke tests are recorded in section 6."
+  ],
+  [
+    "0.8-acceptance.md",
+    "Run on the final documentation candidate with Python 3.15.2. These are candidate-artifact\nmeasurements, not publication digests; the release workflow rebuilds from the tag and records the\npublished artifacts separately.\n\n| Check | Result |\n| --- | --- |\n| `python3 -m build` | Built `objective_morality-0.8.0-py3-none-any.whl` (626,821 bytes) and `objective_morality-0.8.0.tar.gz` (817,590 bytes) |\n| `twine check` | Both artifacts passed |\n| `scripts.check_release --check-dist` | Both artifacts passed all checks |\n| Wheel SHA-256 (candidate) | `fc59eccf9967bba2b30743ef37677733ae150f73b89c1e28f4ce167492605a81` |\n| Sdist SHA-256 (candidate) | `d618758bc962b9fb940b5bee304c0d08c37431a83f79150cd23108602a221f9d` |\n\nFresh virtual environments were created outside the repository with paths containing spaces. Each\nartifact was installed with `--no-deps`.\n\n- **Wheel:** `morals --version` reported `0.8.0`; `--help` listed the commands; `engines -f json`\n  reported 28 engines; `run --document-case trolley_multitradition --engine kantian -f json`\n  produced an `evaluation-report` schema 2 with one engine and version `0.8.0`; `cases -f json`\n  reported 35 public keyed documents and did not expose `suicide`.\n- **Sdist:** `python -m morals --version` reported `0.8.0`; `demo` ran; `sweep` produced a\n  `keyed-sweep` schema-4 document; `analyze --reason` produced a `sufficiency` schema-1 document\n  with engine version `0.8.0`.\n- **Python API and audit:** the installed `analysis_partial.py` example ran to completion; the\n  installed wheel imported the full package root, built an `EvaluationReport`, and the guardrail\n  example produced a keyed audit record. `morals replay report_audit.json` reported exact match,\n  semantic match, and unchanged rules.\n- **Case packaging:** the wheel and sdist each contain the 36 bundled keyed JSON documents,\n  including the nonpublic `suicide` regression document, while the public `cases` inventory lists\n  35 and excludes `suicide`.",
+    "The release workflow built the published artifacts from tag `v0.8.0`. The GitHub Release, both\npackage indexes, and the original artifacts carry the same digests.\n\n| Artifact | Size | SHA-256 |\n| --- | --- | --- |\n| `objective_morality-0.8.0-py3-none-any.whl` | 626,821 bytes | `c72171a6b237ef0ab6591adbb7c8f7cccf3d08da5a5607d542ec7446881b9e16` |\n| `objective_morality-0.8.0.tar.gz` | 812,471 bytes | `028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53` |\n\n- **GitHub Release:** immutable release `v0.8.0`; `SHA256SUMS` verified with `sha256sum -c`;\n  `gh release verify`, `gh release verify-asset`, and `gh attestation verify` succeeded for both\n  artifacts.\n- **TestPyPI:** published through the protected `testpypi` environment and installed in a fresh\n  environment; `morals --version` reported `0.8.0` and keyed evaluation produced\n  `evaluation-report` schema 2.\n- **PyPI:** published through the protected `pypi` environment. A fresh\n  `python3 -m pip install objective-morality` installed `0.8.0`; `--help` listed the commands;\n  `demo` printed both keyed reports; `engines -f json` reported 28 engines; and keyed Kantian\n  evaluation produced an `evaluation-report` schema 2 with one engine.\n- **Wheel and sdist:** both installed with `--no-deps` and exercised for version, help, demo,\n  analysis, sweep, cases, and Python API behavior. The `analysis_partial.py` example ran to\n  completion, and keyed audit replay reported exact match, semantic match, and unchanged rules.\n- **Case packaging:** the wheel and sdist each contain 36 bundled keyed JSON documents, including\n  the nonpublic `suicide` regression document, while the public inventory lists 35 and excludes\n  `suicide`."
+  ],
+  [
+    "0.8-acceptance.md",
+    "## 7. Homebrew preparation",
+    "## 7. Homebrew publication\n\nThe formula is published in `mthomason/homebrew-tap` at commit\n`9db25e5` as `Formula/objective-morality.rb`; the repository copy is\n`packaging/homebrew/objective-morality.rb`. It installs the verified PyPI sdist\n(`028a4f…`) in an isolated `python@3.15` virtualenv. The existing MAD Designer cask is unchanged."
+  ],
+  [
+    "0.8-acceptance.md",
+    "`packaging/homebrew/objective-morality.rb` is a formula template with a placeholder SHA-256;\n`packaging/homebrew/README.md` records the finalization and verification procedure. It is not\npublished and does not reference an artifact that does not yet exist. The existing MAD Designer\ncask is untouched. No `brew install` command is advertised in the release documentation until the\nformula is published and tested.",
+    "- `brew audit --strict --formula mthomason/tap/objective-morality` passed.\n- `brew install --build-from-source mthomason/tap/objective-morality` passed.\n- `brew uninstall objective-morality` followed by\n  `brew install mthomason/tap/objective-morality` passed.\n- `brew test mthomason/tap/objective-morality` passed.\n- The installed command reported `0.8.0`, listed the CLI help, ran the demo, reported 28 engines,\n  and produced the schema-2 keyed evaluation report."
+  ],
+  [
+    "0.8-acceptance.md",
+    "No known material defect in the prepared candidate blocks release. This is an agent assessment;\nthe maintainer's independent acceptance decision remains required.\n\n## 9. GitHub CI\n\nVerified on source revision `0d9726d` through PR #49:\n\n- **Tests** — run `48524127773` (pull request) and `48524119218` (branch push): success. The matrix\n  covers Python 3.11 through 3.15, plus the non-blocking experimental 3.16 job.\n- **Release** — run `48524127517`: success. The build, distribution inspection, and installed-\n  artifact jobs on Python 3.11 and 3.15 passed. The tag-only attestation and GitHub Release steps\n  were correctly skipped because this was a pull-request run, not a tag.\n- **Build documentation** — run `48524127526`: success. The five-version site, rendered\n  localization checks, canonical policy, sitemap, and internal-link checks passed.\n\nThe commit that records this evidence is documentation-only and does not change engine, package,\nor artifact behavior. Its own workflow run repeats the same checks; the verification revision above\nis the one at which the literature-refinement behavior was confirmed. The earlier release-preparation\nrevision `f65a68c` passed the same three workflows (Tests `48491523711`, Release `48491523899`,\ndocumentation `48491523757`).",
+    "No known material defect blocked the published release. The maintainer accepted the candidate and\nauthorized publication on 2026-12-10.\n\n## 9. GitHub CI and release workflows\n\n- **Merged `main` (`2d3255d`):** Tests `48541744095`, Release `48541744103`, and Deploy\n  documentation `48541744301` succeeded. The test matrix covered Python 3.11–3.15 and the\n  experimental 3.16 job.\n- **Tag release (`v0.8.0`):** Release run `48542406391` succeeded. It validated the tag against\n  `main`, ran the tests and generated-doc check, built the wheel and sdist once, ran `twine check`\n  and `check_release --check-dist`, installed both artifacts on Python 3.11 and 3.15, attested the\n  artifacts, created the draft GitHub Release, verified the checksums, and published the immutable\n  release.\n- **TestPyPI rehearsal:** Publish run `48543281793` succeeded through the protected `testpypi`\n  environment.\n- **PyPI publication:** Publish run `48545195257` succeeded through the protected `pypi`\n  environment. The workflow verified the release assets, provenance, immutable-release\n  attestations, checksums, and distribution identity without rebuilding.\n- **Publication switches:** `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` were returned to\n  `false` after publication."
+  ],
+  [
+    "0.8-acceptance.md",
+    "- [ ] Maintainer runs the product acceptance and reads the intentional verdict and schema changes.\n- [ ] Maintainer approves the prepared source revision.\n- [ ] Maintainer merges PR #49.\n- [ ] Maintainer tags `v0.8.0` on `main`.\n- [ ] Maintainer authorizes publication through the controlled workflow.\n- [ ] Maintainer verifies the immutable release, digests, and fresh installations.\n- [ ] Maintainer finalizes and publishes the Homebrew formula after the artifact exists.\n- [ ] Maintainer records the post-publication status update in README, translations, roadmap, and",
+    "- [x] Maintainer accepted the release candidate and authorized publication on 2026-12-10.\n- [x] Maintainer merged PR #49.\n- [x] Maintainer authorized tagging and package-index publication.\n- [x] Maintainer authorized Homebrew publication through `mthomason/homebrew-tap`.\n- [x] Agent verified the immutable release, digests, attestations, and fresh installations.\n- [x] Agent published and tested the Homebrew formula.\n- [x] Publication status is recorded in README, translations, changelog, roadmap, and"
+  ],
+  [
+    "0.8-acceptance.md",
+    "Sign-off: pending.",
+    "Sign-off: accepted and published 2026-12-10."
+  ],
+  [
+    "design/0.8-migration.md",
+    "description: \"What changed between the published 0.7.0 release and the prepared 0.8.0 release: the canonical profile, keyed cases, judgment status, document schemas, verdict changes, and the historical replay boundary.\"",
+    "description: \"What changed between the published 0.7.0 release and the published 0.8.0 release: the canonical profile, keyed cases, judgment status, document schemas, verdict changes, and the historical replay boundary.\""
+  ],
+  [
+    "design/0.8-migration.md",
+    "This page describes the prepared 0.8.0 release, not an already published artifact. The 0.7.0\nrelease remains the reproduction path for 0.7-era output and the current published release until\n0.8.0 is published. The maintainer owns the publication decision.",
+    "This page describes the published 0.8.0 release. The 0.7.0 release remains the reproduction path\nfor 0.7-era output. The maintainer owned the publication decision; 0.8.0 was published on\n2026-12-10."
+  ],
+  [
+    "getting-started.md",
+    "**Version notice.** Objective Morality 0.8.0 is prepared in this source tree for release. This\nbranch does not tag or publish it; the current published release is 0.7.0 (2026-12-09). The 0.6.0\nrelease is the previous published release, and the historical 0.5.0 artifacts remain available.\nThe canonical 28-engine profile and keyed case document are documented here as the prepared 0.8.0\nworkflow and are also available under the `/dev/` documentation until version promotion. The\npublished 0.7.0 release keeps its earlier assessment and selected-engine workflow. Objective\nMorality requires Python 3.11 or later and has no runtime dependencies.",
+    "**Version notice.** Objective Morality 0.8.0 was published on 2026-12-10. The canonical 28-engine\nprofile and keyed case document are the current workflow. Install the published package with\n`python3 -m pip install objective-morality` or\n`brew install mthomason/tap/objective-morality`; the clone below is for contributors who want the\nsource tree and development tools. The 0.7.0 and 0.6.0 releases remain available with their\nearlier workflows. Objective Morality requires Python 3.11 or later and has no runtime\ndependencies."
+  ],
+  [
+    "index.md",
+    "Install the package with `python3 -m pip install objective-morality`. Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0 (2026-12-09). The package requires Python 3.11 or later and has no runtime dependencies. The 0.6.0 and 0.5.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.",
+    "Install the package with `python3 -m pip install objective-morality`, or with `brew install mthomason/tap/objective-morality`. Objective Morality 0.8.0 was published on 2026-12-10. The package requires Python 3.11 or later and has no runtime dependencies. The 0.7.0 and 0.6.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility."
+  ],
+  [
+    "reference.md",
+    "Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0 (2026-12-09). 0.6.0 is the previous published release. The package requires Python 3.11 or later and has no runtime dependencies.",
+    "Objective Morality 0.8.0 was published on 2026-12-10 as an immutable GitHub Release, on TestPyPI, and on PyPI. The package requires Python 3.11 or later and has no runtime dependencies. The 0.7.0 and 0.6.0 releases remain available; the Homebrew formula is published in the public `mthomason/tap`."
+  ],
+  [
+    "reference.md",
+    "- **Review acceptance:** the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) covers the completed release and verified publication. The [0.8.0 release-preparation record]({{ '/design/0.8-acceptance/' | relative_url }}) records the agent-run checks on the release candidate; maintainer sign-off is tracked there.",
+    "- **Review acceptance:** the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) and the [0.8.0 release acceptance and publication record]({{ '/design/0.8-acceptance/' | relative_url }}) cover the completed releases, artifact digests, workflows, and verified publication."
+  ],
+  [
+    "roadmap.md",
+    "| Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |",
+    "| Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and a `dev` extra |"
+  ],
+  [
+    "roadmap.md",
+    "| Release status | Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0, published on 2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |",
+    "| Release status | Objective Morality 0.8.0 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap`. The 0.7.0 and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |"
+  ],
+  [
+    "roadmap.md",
+    "0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The prepared\n0.8.0 release completes the canonical philosophical foundation. The remaining work is split\ndeliberately: 0.8.1 interactive case authoring and later integration.",
+    "0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The 0.8.0\nrelease, published on 2026-12-10, completes the canonical philosophical foundation. The remaining\nwork is split deliberately: 0.8.1 interactive case authoring and later integration."
+  ],
+  [
+    "roadmap.md",
+    "0.8.0 is prepared on the development branch. It is not tagged or published; the current published\nrelease remains 0.7.0 until the maintainer authorizes and completes publication.",
+    "0.8.0 was published on 2026-12-10."
+  ],
+  [
+    "roadmap.md",
+    "### 0.8 — philosophical improvement (prepared)",
+    "### 0.8 — philosophical improvement (published)"
+  ],
+  [
+    "write-a-case.md",
+    "The published 0.7.0 release has the earlier selected-engine workflow. The canonical keyed workflow\nin this guide is the prepared 0.8.0 release; install the source tree editable from a clone when you\nwant to follow every command exactly:",
+    "The published 0.8.0 release contains the canonical keyed workflow in this guide. If you prefer to\nwork from a source checkout, clone the repository and install it editable:"
+  ],
+  [
+    "zh/getting-started.md",
+    "**版本说明。** Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或\n发布。当前已发布版本是 0.7.0（2026-12-09）。0.6.0 是上一个已发布版本，历史 0.5.0 产物仍然\n可用。规范 28 引擎画像与键控案例文档在这里作为准备好的 0.8.0 流程记录，也可在版本提升之前\n的 `/dev/` 文档下找到。已发布的 0.7.0 版本保留其较早的评估与已选引擎流程。Objective Morality\n要求 Python 3.11 或更高版本，并且没有运行时依赖。",
+    "**版本说明。** Objective Morality 0.8.0 已于 2026-12-10 发布。规范 28 引擎画像与键控案例\n文档是当前工作流。可以用 `python3 -m pip install objective-morality` 或\n`brew install mthomason/tap/objective-morality` 安装已发布的包；下面的克隆路径面向需要源代码\n树和开发工具的贡献者。Objective Morality 要求 Python 3.11 或更高版本，并且没有运行时依赖。"
+  ],
+  [
+    "zh/index.md",
+    "用 `python3 -m pip install objective-morality` 安装。Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或发布。当前已发布版本是 0.7.0（2026-12-09）。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。",
+    "用 `python3 -m pip install objective-morality` 安装，或用 `brew install mthomason/tap/objective-morality` 安装。Objective Morality 0.8.0 已于 2026-12-10 发布。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。"
+  ],
+  [
+    "zh/reference.md",
+    "Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或发布。当前已发布版本是 0.7.0（2026-12-09）。0.6.0 是上一个已发布版本。该包要求 Python 3.11 或更高版本，且没有运行时依赖。",
+    "Objective Morality 0.8.0 已于 2026-12-10 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.7.0 与 0.6.0 发布仍可获取；Homebrew 公式已在公共 `mthomason/tap` 中发布。"
+  ],
+  [
+    "zh/roadmap.md",
+    "| 打包 | `pip install -e .`、`morals` 控制台脚本以及 `dev` 附加项 |",
+    "| 打包 | PyPI 与 Homebrew 安装、`pip install -e .`、`morals` 控制台脚本以及 `dev` 附加项 |"
+  ],
+  [
+    "zh/roadmap.md",
+    "| 发布状态 | Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或发布。当前已发布版本是 0.7.0，于 2026-12-09 发布。0.6.0 是上一个已发布版本。不可变的 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) 仍可用，并保留经过验证的来源以及 TestPyPI 与 PyPI 上相同的摘要 |",
+    "| 发布状态 | Objective Morality 0.8.0 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布。0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |"
+  ],
+  [
+    "zh/roadmap.md",
+    "0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。准备好的 0.8.0 版本完成了规范哲学基础。其余工作有意分为 0.8.1 交互式案例编写和更晚的集成。",
+    "0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。其余工作有意分为 0.8.1 交互式案例编写和更晚的集成。"
+  ],
+  [
+    "zh/roadmap.md",
+    "0.8.0 已在开发分支上准备好；它尚未打标签或发布。在维护者授权并完成发布之前，当前已发布版本仍是 0.7.0。",
+    "0.8.0 已于 2026-12-10 发布。"
+  ],
+  [
+    "zh/roadmap.md",
+    "### 0.8 — 哲学改进（已准备）",
+    "### 0.8 — 哲学改进（已发布）"
+  ],
+  [
+    "zh/write-a-case.md",
+    "已发布的 0.7.0 版本使用较早的已选引擎流程。本指南中的规范键控流程属于准备好的 0.8.0 版本；如果你想逐条照做每个命令，请从克隆副本以可编辑模式安装源代码树：",
+    "已发布的 0.8.0 版本包含本指南中的规范键控流程。如果你更愿意使用源代码检出副本，请克隆仓库并以可编辑模式安装："
+  ],
+  [
+    "es/getting-started.md",
+    "**Aviso de versión.** Objective Morality 0.8.0 está preparado en este árbol de código para su\npublicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0\n(2026-12-09). La versión 0.6.0 es la anterior versión publicada, y los artefactos históricos 0.5.0\nsiguen disponibles. El perfil canónico de 28 motores y el documento de caso con claves se\ndocumentan aquí como el flujo preparado de 0.8.0 y también están disponibles en la documentación\n`/dev/` hasta la promoción de la versión. La versión publicada 0.7.0 conserva su flujo anterior de\nevaluación y motores seleccionados. Objective Morality requiere Python 3.11 o posterior y no tiene\ndependencias de ejecución.",
+    "**Aviso de versión.** Objective Morality 0.8.0 se publicó el 2026-12-10. El perfil canónico de\n28 motores y el documento de caso con claves son el flujo actual. Instala el paquete publicado con\n`python3 -m pip install objective-morality` o con\n`brew install mthomason/tap/objective-morality`; el clon de abajo es para contribuyentes que\nquieren el árbol de código y las herramientas de desarrollo. Objective Morality requiere Python\n3.11 o posterior y no tiene dependencias de ejecución."
+  ],
+  [
+    "es/index.md",
+    "Instala el paquete con `python3 -m pip install objective-morality`. Objective Morality 0.8.0 está preparado en este árbol de código para su publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0 (2026-12-09). El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.6.0 y 0.5.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.",
+    "Instala el paquete con `python3 -m pip install objective-morality`, o con `brew install mthomason/tap/objective-morality`. Objective Morality 0.8.0 se publicó el 2026-12-10. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9."
+  ],
+  [
+    "es/reference.md",
+    "Objective Morality 0.8.0 está preparado en este árbol de código para su publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0 (2026-12-09). 0.6.0 es la anterior versión publicada. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución.",
+    "Objective Morality 0.8.0 se publicó el 2026-12-10 como una GitHub Release inmutable, en TestPyPI y en PyPI. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Las versiones 0.7.0 y 0.6.0 siguen disponibles; la fórmula de Homebrew está publicada en el tap público `mthomason/tap`."
+  ],
+  [
+    "es/roadmap.md",
+    "| Empaquetado | `pip install -e .`, un script de consola `morals` y un extra `dev` |",
+    "| Empaquetado | Instalación por PyPI y Homebrew, `pip install -e .`, un script de consola `morals` y un extra `dev` |"
+  ],
+  [
+    "es/roadmap.md",
+    "| Estado de publicación | Objective Morality 0.8.0 está preparado en este árbol de código para su publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0, publicada el 2026-12-09. 0.6.0 es la anterior versión publicada. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable 0.5.0 sigue disponible con procedencia verificada y los mismos digests en TestPyPI y PyPI |",
+    "| Estado de publicación | Objective Morality 0.8.0 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap`. Las versiones 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |"
+  ],
+  [
+    "es/roadmap.md",
+    "La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0 preparada completa la base filosófica canónica. El trabajo restante se divide deliberadamente: autoría interactiva de casos en 0.8.1 e integración posterior.",
+    "La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. El trabajo restante se divide deliberadamente: autoría interactiva de casos en 0.8.1 e integración posterior."
+  ],
+  [
+    "es/roadmap.md",
+    "0.8.0 está preparado en la rama de desarrollo. No está etiquetado ni publicado; la versión publicada actual sigue siendo 0.7.0 hasta que el mantenedor autorice y complete la publicación.",
+    "0.8.0 se publicó el 2026-12-10."
+  ],
+  [
+    "es/roadmap.md",
+    "### 0.8 — mejora filosófica (preparada)",
+    "### 0.8 — mejora filosófica (publicada)"
+  ],
+  [
+    "es/write-a-case.md",
+    "La versión publicada 0.7.0 tiene el flujo anterior de motores seleccionados. El flujo canónico con claves de esta guía es la versión preparada 0.8.0; instala el árbol de código en modo editable desde un clon cuando quieras seguir cada comando al pie de la letra:",
+    "La versión publicada 0.8.0 contiene el flujo canónico con claves de esta guía. Si prefieres trabajar desde un clon del código, clona el repositorio e instálalo en modo editable:"
+  ]
+]

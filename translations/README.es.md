@@ -61,13 +61,19 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.8.0 está preparado en este árbol de código para su publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0, publicada el 2026-12-09 en la [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), [TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) y [PyPI](https://pypi.org/project/objective-morality/0.7.0/). El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.6.0 y 0.5.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
+Objective Morality 0.8.0 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/) y [PyPI](https://pypi.org/project/objective-morality/0.8.0/). El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
 
 ```sh
 python3 -m pip install objective-morality
 ```
 
-Hasta que se publique 0.8.0, este comando instala la versión 0.7.0. Para instalar 0.8.0 desde un clon, ejecuta `python3 -m pip install .`; instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos completos y los documentos de caso con premisas por clave. `python3 -m morals` se comporta de forma idéntica.
+Los usuarios de Homebrew pueden instalar la misma versión desde el tap público:
+
+```sh
+brew install mthomason/tap/objective-morality
+```
+
+Ambos comandos instalan el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos completos y los documentos de caso con premisas por clave. `python3 -m morals` se comporta de forma idéntica.
 
 Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie preparada de 0.8.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
@@ -80,7 +86,7 @@ Con el paquete instalado, ejecuta la demostración con Python 3.11 o posterior:
 python3 -m morals demo
 ```
 
-La demostración ahora carga dos documentos de caso del tranvía con premisas por clave y, a través de 13 tradiciones seleccionadas, imprime un informe de evaluación autoritativo para cada uno. El paquete incluye 15 casos completos para compatibilidad, pruebas y la galería histórica, además de los documentos con premisas por clave del flujo actual. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso. El perfil canónico de 28 motores y el documento de caso con premisas por clave son la superficie evaluada de 0.8.0; la misma documentación aparece bajo `/dev/` hasta la promoción de la versión. Desde un clon, `python3 -m morals demo` también funciona sin instalar; [Contribuir](https://om.everydayapps.com/es/contributing/) explica la configuración editable.
+La demostración carga dos documentos de caso del tranvía con premisas por clave y, a través de 13 tradiciones seleccionadas, imprime un informe de evaluación autoritativo para cada uno. El paquete incluye 15 casos completos para compatibilidad, pruebas y la galería histórica, además de los documentos con premisas por clave del flujo actual. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso. El perfil canónico de 28 motores y el documento de caso con premisas por clave son la superficie evaluada de 0.8.0. Desde un clon, `python3 -m morals demo` también funciona sin instalar; [Contribuir](https://om.everydayapps.com/es/contributing/) explica la configuración editable.
 
 El mismo comando `morals` evalúa un caso y ofrece una interfaz legible por máquina. Ejecuta `python3 -m morals --help` para ver la lista de comandos, o prueba:
 
@@ -103,7 +109,7 @@ python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. La [guía de análisis](https://om.everydayapps.com/es/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/research/analysis-semantics/) forman parte de la documentación estable; consulta también el [registro de aceptación y publicación de 0.7.0](https://om.everydayapps.com/design/0.7-acceptance/). El registro de preparación de 0.8.0 se publicará con la versión; la documentación de desarrollo sigue en `/dev/`.
+La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. La [guía de análisis](https://om.everydayapps.com/es/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/research/analysis-semantics/) forman parte de la documentación estable; consulta también el [registro de aceptación y publicación de 0.7.0](https://om.everydayapps.com/design/0.7-acceptance/) y el [registro de aceptación y publicación de 0.8.0](https://om.everydayapps.com/design/0.8-acceptance/). La documentación de desarrollo sigue en `/dev/`.
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético

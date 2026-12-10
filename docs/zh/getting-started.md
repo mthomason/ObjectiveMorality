@@ -12,11 +12,10 @@ permalink: /zh/guides/getting-started/
 本教程使用规范的 0.8 架构：键控前提案例文档、28 引擎画像、确定与未确定的判断、一份权威评估
 报告，以及独立的充分性报告。案例只提供它评估过的前提；缺失的前提是未知。
 
-**版本说明。** Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或
-发布。当前已发布版本是 0.7.0（2026-12-09）。0.6.0 是上一个已发布版本，历史 0.5.0 产物仍然
-可用。规范 28 引擎画像与键控案例文档在这里作为准备好的 0.8.0 流程记录，也可在版本提升之前
-的 `/dev/` 文档下找到。已发布的 0.7.0 版本保留其较早的评估与已选引擎流程。Objective Morality
-要求 Python 3.11 或更高版本，并且没有运行时依赖。
+**版本说明。** Objective Morality 0.8.0 已于 2026-12-10 发布。规范 28 引擎画像与键控案例
+文档是当前工作流。可以用 `python3 -m pip install objective-morality` 或
+`brew install mthomason/tap/objective-morality` 安装已发布的包；下面的克隆路径面向需要源代码
+树和开发工具的贡献者。Objective Morality 要求 Python 3.11 或更高版本，并且没有运行时依赖。
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

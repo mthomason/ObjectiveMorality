@@ -61,13 +61,19 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或发布。当前已发布版本是 0.7.0，于 2026-12-09 发布到 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0)、[TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.7.0/)。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
+Objective Morality 0.8.0 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0)，并发布到 [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.8.0/)。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 ```sh
 python3 -m pip install objective-morality
 ```
 
-在 0.8.0 发布之前，这条命令安装的是 0.7.0 发布版。若要从克隆副本安装 0.8.0，请运行 `python3 -m pip install .`；它会安装 `morals` 控制台脚本和 `morals` Python 包，其中包括 15 个完整案例和按前提键的案例文档。`python3 -m morals` 的行为完全相同。
+Homebrew 用户可以从公共 tap 安装同一发布版：
+
+```sh
+brew install mthomason/tap/objective-morality
+```
+
+两条命令都会安装 `morals` 控制台脚本和 `morals` Python 包，其中包括 15 个完整案例和按前提键的案例文档。`python3 -m morals` 的行为完全相同。
 
 想要修改引擎的贡献者应克隆仓库并以可编辑模式安装；参见[参与贡献](https://om.everydayapps.com/zh/contributing/)。
 
@@ -80,7 +86,7 @@ python3 -m pip install objective-morality
 python3 -m morals demo
 ```
 
-该演示现在加载两个捆绑的按前提键电车案例文档，并通过 13 个选定传统打印各自的权威评估报告。包捆绑了 15 个完整案例，用于兼容性、测试和历史画廊，以及当前工作流使用的按前提键案例文档。完整演示是可选的；下面更短的路径只制作一个案例。规范 28 引擎画像和按前提键案例文档是 0.8.0 的评估界面；在版本提升之前，同一文档也出现在 `/dev/` 下。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
+该演示加载两个捆绑的按前提键电车案例文档，并通过 13 个选定传统打印各自的权威评估报告。包捆绑了 15 个完整案例，用于兼容性、测试和历史画廊，以及当前工作流使用的按前提键案例文档。完整演示是可选的；下面更短的路径只制作一个案例。规范 28 引擎画像和按前提键案例文档是 0.8.0 的评估界面。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
 
 同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
 
@@ -103,7 +109,7 @@ python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。[分析指南](https://om.everydayapps.com/zh/guides/analyze/)与[分析语义](https://om.everydayapps.com/research/analysis-semantics/)属于稳定文档；另见[0.7.0 验收与发布记录](https://om.everydayapps.com/design/0.7-acceptance/)。0.8.0 的发布准备记录将随版本发布；开发文档仍位于 `/dev/`。
+Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。[分析指南](https://om.everydayapps.com/zh/guides/analyze/)与[分析语义](https://om.everydayapps.com/research/analysis-semantics/)属于稳定文档；另见[0.7.0 验收与发布记录](https://om.everydayapps.com/design/0.7-acceptance/)与[0.8.0 验收与发布记录](https://om.everydayapps.com/design/0.8-acceptance/)。开发文档仍位于 `/dev/`。
 
 <a id="make-a-case"></a>
 ## 编写一个伦理案例
