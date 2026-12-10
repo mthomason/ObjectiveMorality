@@ -258,7 +258,7 @@ def test_0_8_acceptance_record_covers_release_preparation() -> None:
 		"37 partial-hook scenarios",
 		"Would you pull the lever? Would you push the fat man?",
 		"packaging/homebrew/objective-morality.rb",
-		"REPLACE_WITH_VERIFIED_SHA256",
+		"placeholder SHA-256",
 		"no canonical engine has an audited fragment",
 		"Maintainer sign-off",
 		"Sign-off: pending",

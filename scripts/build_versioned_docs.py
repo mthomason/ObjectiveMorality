@@ -6,15 +6,14 @@
 The site at https://om.everydayapps.com is assembled from five independent
 Jekyll builds, each derived from a Git ref and written under a URL prefix:
 
-    root (latest stable)  v0.8.0  baseurl ""     -> /
+    root (latest stable)  v0.7.0  baseurl ""     -> /
     development           main    baseurl /dev   -> /dev/
-    archived 0.8          v0.8.0  baseurl /0.8   -> /0.8/
     archived 0.7          v0.7.0  baseurl /0.7   -> /0.7/
     archived 0.6          v0.6.0  baseurl /0.6   -> /0.6/
     archived 0.5          v0.5.0  baseurl /0.5   -> /0.5/
 
 Jekyll writes each build to its own directory; the orchestrator then copies
-the six outputs into one staging tree. Because every internal link already
+the five outputs into one staging tree. Because every internal link already
 flows through ``relative_url``/``absolute_url``, setting ``baseurl`` per
 build makes navigation, assets, canonical URLs, and language switching
 version-aware without editing the source pages or their permalinks.
@@ -89,10 +88,10 @@ class Version:
 VERSIONS: Final[tuple[Version, ...]] = (
 	Version(
 		key="latest",
-		label="0.8",
+		label="0.7",
 		path="",
-		ref="v0.8.0",
-		release="0.8.0",
+		ref="v0.7.0",
+		release="0.7.0",
 	),
 	Version(
 		key="dev",
@@ -105,22 +104,13 @@ VERSIONS: Final[tuple[Version, ...]] = (
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(
-		key="v0.8",
-		label="0.8",
-		path="/0.8",
-		ref="v0.8.0",
-		release="0.8.0",
-		archived=True,
-		canonical_root=True,
-		exclude_extra=("404.html", "CNAME", "robots.txt"),
-	),
-	Version(
 		key="v0.7",
 		label="0.7",
 		path="/0.7",
 		ref="v0.7.0",
 		release="0.7.0",
 		archived=True,
+		canonical_root=True,
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(

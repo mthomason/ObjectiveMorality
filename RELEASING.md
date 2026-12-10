@@ -554,19 +554,22 @@ Do not advertise `pip install objective-morality` before this verification succe
 The documentation site is built from tags, not from duplicated trees. After the release tag
 exists, add it to the manifest:
 
-The 0.8.0 transition is already prepared in `scripts/build_versioned_docs.py`: the stable root
-and the new `/0.8/` archive build `v0.8.0`, `/0.7/` is self-canonical, and `/0.6/` and `/0.5/`
-are unchanged. The build cannot run the `v0.8.0` entries until the tag exists. For a later
-release:
+The 0.8.0 promotion is deliberately **not** applied in the release candidate. The documentation
+build runs on every pull request and materializes each ref in `VERSIONS` with `git archive`;
+referencing `v0.8.0` before the tag exists fails the pull-request documentation build. The release
+candidate therefore keeps the 0.7.0 manifest, and the promotion is the first change after tagging.
+For the 0.8.0 promotion:
 
-1. Change the `latest` entry's `ref`, `label`, and `release` to the new tag (for example
-   `v0.9.0`, `"0.9"`, `"0.9.0"`).
-2. Insert a new archived entry above the previous archive, for example
-   `Version(key="v0.9", label="0.9", path="/0.9", ref="v0.9.0", release="0.9.0",
+1. Change the `latest` entry's `ref`, `label`, and `release` to
+   `v0.8.0`, `"0.8"`, `"0.8.0"`.
+2. Insert a new archived entry above the previous archive:
+   `Version(key="v0.8", label="0.8", path="/0.8", ref="v0.8.0", release="0.8.0",
    archived=True, canonical_root=True, ...)`. The new archive is the duplicate of the new
    stable root, so it starts with root-pointing canonical URLs.
-3. Change the **former** latest archive (for example `/0.8`) to `canonical_root=False`. It now
-   differs from the new stable root, so it keeps self-canonical URLs.
+3. Change the former latest archive (`/0.7`) to `canonical_root=False`. It now differs from the
+   new stable root, so it keeps self-canonical URLs.
+4. Update the manifest tests and run `python3 -m scripts.build_versioned_docs --check`; the
+   internal-link check must pass for all six version trees.
 4. Run `python3 -m scripts.check`; `canonical_policy_problems` rejects a manifest with no
    single stable root, no single duplicate archive, or a duplicate archive that builds a
    different ref.
@@ -576,7 +579,7 @@ release:
 Do not commit a generated `_site` tree. The root and the newest numbered archive are
 identical builds of the same tag; the orchestrator points that archive's canonical URLs at
 the root (so it is not indexed twice) while keeping it independently addressable. After the
-0.8.0 promotion, `/0.8/` is that duplicate and `/0.7/` reverts to self-canonical URLs.
+0.8.0 promotion, `/0.7/` reverts to self-canonical URLs and `/0.8/` becomes the duplicate.
 
 ## Versioned documentation
 
@@ -586,12 +589,14 @@ with `git archive`, overlays version-independent chrome, writes a per-version co
 
 | URL | Ref | baseurl | Indexing |
 | --- | --- | --- | --- |
-| `/` | `v0.8.0` | `""` | indexable, canonical self |
+| `/` | `v0.7.0` | `""` | indexable, canonical self |
 | `/dev/` | `main` working tree | `/dev` | `noindex,follow`, no analytics, excluded from the sitemap |
-| `/0.8/` | `v0.8.0` | `/0.8` | canonical points at the root duplicate, excluded from the sitemap |
-| `/0.7/` | `v0.7.0` | `/0.7` | indexable, canonical self |
+| `/0.7/` | `v0.7.0` | `/0.7` | canonical points at the root duplicate, excluded from the sitemap |
 | `/0.6/` | `v0.6.0` | `/0.6` | indexable, canonical self |
 | `/0.5/` | `v0.5.0` | `/0.5` | indexable, canonical self |
+
+After the `v0.8.0` tag exists and the promotion below is applied, the root and `/0.8/` build
+`v0.8.0`, `/0.7/` becomes self-canonical, and `/0.6/` and `/0.5/` are unchanged.
 
 The version selector is injected by `docs/_plugins/version_chrome.rb`. It preserves the
 current page and language when that page exists in the destination version, and otherwise
