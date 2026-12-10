@@ -5,7 +5,7 @@
   "timestamp": "2026-12-06T00:00:01Z",
   "engine": {
     "version": "0.8.1",
-    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
+    "revision": "ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"

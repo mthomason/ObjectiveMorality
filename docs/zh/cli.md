@@ -396,7 +396,7 @@ JSON 报告是带版本的文档：
   "projection": {"scale": "GOOD/BAD/NEUTRAL", "groups": [{"core": "BAD", "engines": ["Rossian"]}], "caveat": "..."},
   "divergence_notes": [],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.8.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.8.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 

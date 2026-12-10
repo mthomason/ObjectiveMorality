@@ -48,8 +48,8 @@ from .selection import (
 
 COMPARISON_SCHEMA_VERSION = "1"
 
-# Selected profiles use a new version. The default eight-engine document keeps
-# the version-1 shape so existing consumers and saved comparisons still load.
+# Selected profiles use a new version. The default document keeps the version-1
+# shape so existing consumers and saved comparisons still load.
 COMPARISON_SELECTION_SCHEMA_VERSION = "2"
 
 # Keyed cases compare per-engine statuses and authoritative verdicts. The
@@ -221,7 +221,7 @@ def build_comparison_document(
 	engine whose contract needs keyed premises is undetermined for a complete
 	context and raises rather than receiving a default.
 
-	Without ``engine_ids`` the document keeps the version-1 eight-engine shape.
+	Without ``engine_ids`` the document keeps the version-1 shape.
 	An explicit selection produces a version-2 document that records the
 	selected profile, contract and implementation identities, and scoped
 	consistency information. Both sides are evaluated under the same profile.

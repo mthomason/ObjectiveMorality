@@ -736,7 +736,7 @@ El informe lleva la etiqueta del caso, la acción, las premisas aportadas con su
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.8.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.8.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -897,7 +897,7 @@ En 0.2.0 se eliminaron los métodos de conveniencia `MoralContext.to_json` y `Mo
 - **Inicia el flujo actual:** [Empieza con el perfil canónico]({{ '/es/guides/getting-started/' | relative_url }}).
 - **Analiza un caso parcial:** [Analiza un caso]({{ '/es/guides/analyze/' | relative_url }}).
 - **Lee el vocabulario del análisis:** [Semántica del análisis]({{ '/research/analysis-semantics/' | relative_url }}).
-- **Revisa la aceptación:** el [registro de aceptación y publicación de 0.7.0]({{ '/design/0.7-acceptance/' | relative_url }}) cubre la versión completada y la publicación verificada. El [registro de preparación de 0.8.0]({{ '/design/0.8-acceptance/' | relative_url }}) registra las comprobaciones del agente sobre el candidato; la aprobación del mantenedor se sigue allí.
+- **Revisa la aceptación:** el [registro de aceptación y publicación de 0.7.0]({{ '/design/0.7-acceptance/' | relative_url }}) y el [registro de aceptación y publicación de 0.8.0]({{ '/design/0.8-acceptance/' | relative_url }}) cubren las versiones completadas, los resúmenes de artefactos, los flujos de trabajo y la publicación verificada.
 - **Añade un caso:** [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}). La ruta canónica es un documento de caso con claves; un caso completo heredado necesita `MoralContext` y una entrada de catálogo si es público.
 - **Añade un motor:** [Agregar un marco]({{ '/es/guides/add-a-framework/' | relative_url }}). Define un contrato, una vista de premisas congelada y `evaluate_case`, regístralo en un ejecutor y añade pruebas y una página de investigación. El coordinador integra un registro canónico.
 - **Añade un tipo de veredicto:** subclasifica `PhilosophicalMoralValue`, implementa `to_core()` y `moral_quality()`, y decide si el nuevo tipo necesita una nueva comprobación de consistencia o un atributo de detalle de informe.

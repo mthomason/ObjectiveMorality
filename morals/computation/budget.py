@@ -26,9 +26,10 @@ ledger.
 They are twice the largest cumulative ``BudgetUsage`` observed across the
 required shared-ledger analysis workloads, including profile composition,
 rounded up to one significant figure, with a floor of ten for the small pools.
-The required workloads themselves complete under these caps; the full all-eight
-public analysis with minimax acquisition is diagnostic and may honestly
-preflight-skip or hard-stop.
+The required workloads themselves complete under these caps; the full public
+analysis over the 0.7 eight-engine profile with minimax acquisition is diagnostic
+and may honestly preflight-skip or hard-stop. The benchmark record predates the
+twenty-eight-engine profile, and these defaults are unchanged in 0.8.
 The measured maxima and per-interpreter baselines are recorded in
 ``research/benchmarks/``. These remain operation counts, not time or memory
 guarantees.

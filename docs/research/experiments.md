@@ -31,7 +31,7 @@ probes, not regression fixtures.
 
 Two instruments, both existing and unmodified:
 
-- The public Python API (`MoralContext`, the eight engines, `MoralEngineRunner`).
+- The public Python API (`MoralContext`, the eight classic engines, `MoralEngineRunner`).
 - The CLI: `morals batch --bundled -f json` and
   `morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 10`.
 

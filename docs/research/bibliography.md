@@ -571,9 +571,10 @@ of them. Repository revisions, where present, are pinned in the private catalog.
 **What not to adopt now.** The review explicitly recommends against adding Z3, OR-Tools,
 MiniZinc, Clingo, or PySAT as dependencies; against building a BDD/SDD/knowledge-compilation
 layer; and against importing structural causal models, probabilistic explanations, or
-argumentation solvers wholesale. At tens of premises and eight engines, exhaustive subset
-enumeration is simpler and auditable. The pinned repositories document the option; they are not
-an implementation plan. The same caution applies to the datasets: none should define or tune a
+argumentation solvers wholesale. At the 0.7 scale of tens of premises and eight engines, exhaustive
+subset enumeration was simpler and auditable; the 0.8 profile keeps each analysis inside an
+explicit finite domain instead of enumerating the whole vocabulary at once. The pinned
+repositories document the option; they are not an implementation plan. The same caution applies to the datasets: none should define or tune a
 verdict, because they record lay judgments and annotator disagreement, not theory-derived
 answers.
 

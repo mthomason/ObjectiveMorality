@@ -116,7 +116,7 @@ vector; `DETERMINED_CONDITIONAL` allows failures but requires one vector among j
 domain is empty; `UNKNOWN` is inconclusive.
 
 The report is not a consensus, average, ranking, weighted score, or aggregate moral verdict.
-The provider owns any policy that combines the eight verdicts. The engine also does not claim a
+The provider owns any policy that combines the twenty-eight verdicts. The engine also does not claim a
 global profile explanation, all-reachable-vector enumeration, shared-premise acquisition, or a
 mixed symbolic/finite joint proof.
 
