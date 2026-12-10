@@ -225,10 +225,12 @@ def _batch(work: Path) -> None:
 	second = work / "batch_trolley_incomplete.json"
 	_export_document("trolley_multitradition", first, work)
 	_export_document("trolley_incomplete", second, work)
-	text = _run(["batch", str(first), str(second)], work, allowed=(0, 1))
+	# Relative input names keep the checked-in report reproducible: an absolute
+	# temporary-directory path would change on every regeneration.
+	text = _run(["batch", first.name, second.name], work, allowed=(0, 1))
 	_write(REPORTS / "batch.txt", text)
 	document = _run(
-		["batch", str(first), str(second), "--format", "json"],
+		["batch", first.name, second.name, "--format", "json"],
 		work,
 		allowed=(0, 1),
 	)

@@ -245,6 +245,27 @@ def test_0_7_acceptance_checklist_covers_release_gates() -> None:
 		assert term in text, term
 
 
+def test_0_8_acceptance_record_covers_release_preparation() -> None:
+	text = _read("0.8-acceptance.md")
+	assert "permalink: /design/0.8-acceptance/" in text
+	assert "untranslated: true" in text
+	assert "prepared, not tagged or published" in text
+	assert "2,513 pytest tests" in text
+	for term in (
+		"python3 -m scripts.check",
+		"python3 -m scripts.generate_docs --check",
+		"tests/test_partial_completion_equivalence.py",
+		"37 partial-hook scenarios",
+		"Would you pull the lever? Would you push the fat man?",
+		"packaging/homebrew/objective-morality.rb",
+		"REPLACE_WITH_VERIFIED_SHA256",
+		"no canonical engine has an audited fragment",
+		"Maintainer sign-off",
+		"Sign-off: pending",
+	):
+		assert term in text, term
+
+
 def test_contributing_and_license_pages() -> None:
 	contributing = _read("contributing.md")
 	assert "permalink: /contributing/" in contributing
