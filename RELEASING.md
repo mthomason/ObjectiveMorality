@@ -46,7 +46,7 @@ releases and recovery.
   `TESTPYPI_PUBLISH_ENABLED` are `false` until a maintainer enables them for an authorized
   publication, then returns them to `false`.
 
-## Current repository state (verified 2026-12-09)
+## Current repository state (verified 2026-12-10)
 
 | Item | Current state |
 | --- | --- |
@@ -62,7 +62,7 @@ releases and recovery.
 | PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, and 0.7.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.8.0 is prepared on `feat/0.8-philosophical-foundations` (PR #49) and is not tagged or published. 0.7.0 remains the current stable release until publication. The Homebrew formula template is prepared under `packaging/homebrew/`; publication waits for the immutable 0.8.0 source distribution and its verified SHA-256 digest |
+| Next release | 0.8.0 is prepared on `feat/0.8-philosophical-foundations` (PR #49) and is not tagged or published. 0.7.0 remains the current stable release until publication. The English documentation, the Simplified Chinese and Spanish core guides, the generated inventories, and the release records were brought current on 2026-12-10. The Homebrew formula template is prepared under `packaging/homebrew/`; publication waits for the immutable 0.8.0 source distribution and its verified SHA-256 digest |
 
 ## First-release record (completed 2026-12-07)
 
@@ -161,7 +161,7 @@ has been tagged, released, published, attested, or made available on a package i
 2. `pyproject.toml` and `morals/_version.py` declare `0.8.0`, and `CHANGELOG.md` carries the
    `0.8.0 — The Philosophers Strike Back` section. The section states that the release is prepared
    and not published.
-3. The canonical profile has 28 engines, 174 distinct premise definitions, and 175 bindings. The
+3. The canonical profile has 28 engines, 175 distinct premise definitions, and 176 bindings. The
    evaluation report is schema 2; keyed comparison, sweep, batch, and audit documents are schema 4;
    the profile-result document is schema 2.
 4. Five experimental research presets are available through `morals analyze --preset research`.
@@ -173,8 +173,63 @@ has been tagged, released, published, attested, or made available on a package i
 6. Remaining maintainer actions: review and merge PR #49, run the maintainer acceptance checklist,
    tag `v0.8.0` on `main`, let `release.yml` build and attest the artifacts, publish through the
    controlled `publish.yml` path, promote the versioned documentation root to 0.8.0 with a `/0.8/`
-   archive, finalize and publish the Homebrew formula, and update the post-publication status in
-   README, translations, roadmap, and this document.
+   archive, and finalize the Homebrew formula after the immutable source distribution exists.
+
+### 0.8.0 final sequence: agent checks and maintainer decisions
+
+The release engagement is short because the engineering checks are executable by an agent. The
+maintainer makes the judgment calls and the publication authorizations.
+
+**Before merge, agent-executed on the candidate branch:**
+
+```sh
+python3 -m scripts.check
+python3 -m scripts.generate_research_reports
+git diff --exit-code
+python3 -m scripts.build_versioned_docs --staging build/pages --check
+python3 -m scripts.check_site_links build/pages
+python3 -m build
+python3 -m twine check dist/*
+python3 -m scripts.check_release --check-dist dist/*.whl dist/*.tar.gz
+```
+
+Then install the wheel and the source distribution into fresh environments outside the repository
+and run the installed-artifact smoke tests in **Release procedure, step 3**. Commit the refreshed
+research reports and record the final revision and CI results in the acceptance record.
+
+**Before merge, maintainer decisions:**
+
+1. Read the [0.8.0 acceptance record](docs/0.8-acceptance.md), including the intentional verdict and
+   schema changes, the remaining limitations, and the agent's verification results.
+2. Run the hands-on acceptance checklist that matters to the maintainer. Repeating every automated
+   command is optional; the agent's recorded runs are evidence, not a substitute for the
+   maintainer's decision.
+3. Approve and merge PR #49. Agents do not merge.
+
+**After merge, before tagging:**
+
+1. Agent and maintainer confirm `main` is green and the merged revision is the reviewed revision.
+2. Maintainer tags `v0.8.0` on `main`. Agents do not create tags.
+
+**After tagging:**
+
+1. `release.yml` builds, verifies, attests, and creates the immutable GitHub Release. No package
+   index is involved.
+2. Maintainer enables `PYPI_PUBLISH_ENABLED` (and optionally `TESTPYPI_PUBLISH_ENABLED`), dispatches
+   `publish.yml` from the tag, approves the protected environment, and returns the switches to
+   `false`. Agents do not publish packages or change publication enablement.
+3. Agent verifies the public artifacts, their digests, and fresh installs once publication succeeds;
+   maintainer records the publication status in `CHANGELOG.md`, the README, the translations, and the
+   roadmap.
+4. Agent prepares the documentation promotion branch (root and `/0.8/` from `v0.8.0`, `/0.7/`
+   self-canonical) and runs the six-tree build and link checks; maintainer reviews and merges it.
+5. Maintainer finalizes and publishes the Homebrew formula after the immutable source distribution
+   and its digest are verified; the formula is advertised only after its own tests pass.
+
+The automated gates are `scripts.check`, `generate_docs --check`, the research-report
+reproducibility check, the versioned documentation build, `check_site_links`, `check_release`, and
+the fresh-install smoke tests. The maintainer-only decisions are acceptance, merge, tag, publication
+enablement, publication approval, documentation promotion merge, and Homebrew publication.
 
 ## Versioning policy (pre-1.0)
 
@@ -204,18 +259,19 @@ verdict key. Adding a field to an existing versioned document should bump that d
 schema version. Name the affected consumer contract in the changelog.
 
 **Engine revision.** `morals/adapters/revision.py` computes the engine revision as a
-SHA-256 over the 23 paths in `ENGINE_FILES`, in their fixed declaration order. The inventory is:
-
-- `adapters/assessment.py` and `adapters/serialization.py`;
-- every module under `morals/philosophy/`: `__init__.py`, `assessment.py`, `base.py`,
-  `consistency.py`, `contracts.py`, `engine.py`, `execution.py`, `premise_views.py`,
-  `premises.py`, `registry.py`, `runner.py`, and `values.py`;
-- `philosophy/traditions/__init__.py` and the eight engine files in `philosophy/traditions/`.
+SHA-256 over `ENGINE_FILES`, in a fixed declaration order. The inventory is assembled at
+import time from three sources: `adapters/assessment.py`, `adapters/serialization.py`, and
+every `.py` file under `morals/philosophy/`, sorted by package-relative POSIX path. At 0.8.0
+that is 45 files: the canonical registry, the shared assessment, contract, execution, and
+runner modules, every tradition module and its supporting module, and the two adapters.
+Discovery is sorted so the digest is deterministic on every filesystem, and a new philosophy
+module is covered without a second central list to forget.
 
 Each file contributes its path, a NUL byte, its bytes, and another NUL byte. Provider policy,
 revision tracking, the CLI, and the adapters other than assessment and serialization are
 excluded. The revision changes whenever one of the listed files changes, independently of the
-package version. `tests/test_revision.py` fails if a new philosophy module is omitted.
+package version. `tests/test_revision.py` verifies that `ENGINE_FILES` equals discovered
+philosophy modules plus the two adapters and fails if a new philosophy module is omitted.
 
 ## One-time maintainer configuration
 
@@ -534,8 +590,8 @@ python3 -m venv "/tmp/om published venv"
 "/tmp/om published venv/bin/python" -m pip install --no-deps objective-morality==X.Y.Z
 "/tmp/om published venv/bin/morals" --version
 "/tmp/om published venv/bin/python" -m morals --version
-"/tmp/om published venv/bin/morals" run --case trolley_switch
-"/tmp/om published venv/bin/python" -c "from morals import MoralEngineRunner, load_bundled_case; print(sorted(MoralEngineRunner().run_engines('trolley_switch', load_bundled_case('trolley_switch'))))"
+"/tmp/om published venv/bin/morals" run --document-case trolley_multitradition --engine kantian --format json
+"/tmp/om published venv/bin/python" -c "from morals import MoralEngineRunner, load_bundled_document_case; runner = MoralEngineRunner(select=['kantian']); loaded = load_bundled_document_case('trolley_multitradition'); print(runner.run_case(loaded.action, loaded.case).decisions[0].display_name)"
 ```
 
 Compare the published files' SHA-256 digests with the GitHub Release's `SHA256SUMS` and with
@@ -570,10 +626,10 @@ For the 0.8.0 promotion:
    new stable root, so it keeps self-canonical URLs.
 4. Update the manifest tests and run `python3 -m scripts.build_versioned_docs --check`; the
    internal-link check must pass for all six version trees.
-4. Run `python3 -m scripts.check`; `canonical_policy_problems` rejects a manifest with no
+5. Run `python3 -m scripts.check`; `canonical_policy_problems` rejects a manifest with no
    single stable root, no single duplicate archive, or a duplicate archive that builds a
    different ref.
-5. Open a maintenance pull request. When it merges, `pages.yml` rebuilds and deploys the
+6. Open a maintenance pull request. When it merges, `pages.yml` rebuilds and deploys the
    root, `/dev/`, and every archived version.
 
 Do not commit a generated `_site` tree. The root and the newest numbered archive are
@@ -727,13 +783,16 @@ of the following are true:
 ```sh
 morals --version                 # 0.8.0
 morals --help
+morals engines --format json     # 28 canonical engines
 morals demo
 morals run --document-case trolley_multitradition --engine kantian -f json
 ```
 
-The JSON command must produce an `evaluation-report` with `"schema_version": "2"` and 28 engine
-entries. The installed formula must not rely on the source checkout, network access at run time,
-or any third-party Python package.
+`morals engines --format json` must list 28 canonical engines. The `run` command selects only
+the Kantian engine, so its `evaluation-report` must contain one engine entry and a profile whose
+`engine_ids` is `["kantian"]`; it must still declare `"schema_version": "2"`. The installed
+formula must not rely on the source checkout, network access at run time, or any third-party
+Python package.
 
 **Safeguards.** Do not modify or remove the existing MAD Designer cask. Do not submit the formula
 to `homebrew/core` in this engagement. Do not advertise the `brew install` command in the README,

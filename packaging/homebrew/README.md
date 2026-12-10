@@ -70,13 +70,16 @@ The installed formula must pass at least:
 ```sh
 morals --version                       # prints 0.8.0
 morals --help
+morals engines --format json           # must list 28 canonical engines
 morals demo
 morals run --document-case trolley_multitradition --engine kantian --format json
 ```
 
-The JSON command must produce a document with `"document": "evaluation-report"`,
-`"schema_version": "2"`, and 28 engine entries. The formula's own `test do` block checks the
-version, the 28-engine inventory, a representative keyed evaluation, and the demo.
+`morals engines --format json` must list 28 canonical engines. The `run` command selects one
+engine, so its report must contain exactly one engine entry and its profile must name only
+`kantian`; the report must still declare `"document": "evaluation-report"` and
+`"schema_version": "2"`. The formula's own `test do` block checks the version, the 28-engine
+inventory, the one-engine keyed evaluation, and the demo.
 
 Also confirm that the installation works without the source checkout, without network access at
 run time, and without any third-party Python package. `brew uninstall objective-morality` and

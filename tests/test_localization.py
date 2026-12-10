@@ -100,14 +100,14 @@ def test_spanish_homepage_uses_the_reviewed_hook() -> None:
 
 def test_spanish_library_shift_releases_the_promise() -> None:
 	text = _read("es/write-a-case.md")
-	assert "tu amiga te dice que ya no hace falta que cubras su turno" in text
-	assert "La promesa queda cancelada, no cumplida" in text
+	assert "El amigo te libera" in text
+	assert "la promesa queda dispensada" in text
 	assert "la promesa queda cumplida" not in text
 
 
 def test_chinese_continent_uses_the_shared_gloss() -> None:
 	text = _read("zh/reference.md")
-	assert "Continent（自制）" in text
+	assert "{% include generated/value-table.zh.md %}" in text
 	assert "Continent（节制）" not in text
 	labels = (DOCS / "_data" / "labels.yml").read_text(encoding="utf-8")
 	assert '"Continent": "自制"' in labels
