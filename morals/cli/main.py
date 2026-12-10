@@ -274,8 +274,9 @@ def build_parser() -> argparse.ArgumentParser:
 		"--preset",
 		choices=("research",),
 		help=(
-			"Use a labelled experimental research preset. No preset is registered "
-			"after the 0.8 corrections; supply --domain instead."
+			"Use a labelled experimental research preset. Presets are registered for "
+			"the Aristotelian, Buddhist, Kantian, Nietzschean, and Rawlsian contracts; "
+			"an engine without one needs an explicit --domain."
 		),
 	)
 	analyze_parser.add_argument(

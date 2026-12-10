@@ -11,7 +11,7 @@ Imagine being asked to explain a consequential answer your company's AI gave som
 
 Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from twenty-eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine. The engine does not average the verdicts into one answer; the GOOD/BAD/NEUTRAL value shown for comparison is a lossy projection.
 
-Install the package with `python3 -m pip install objective-morality`. Objective Morality 0.7.0 is the current published release (2026-12-09), requires Python 3.11 or later, and has no runtime dependencies. The 0.6.0 and 0.5.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.
+Install the package with `python3 -m pip install objective-morality`. Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0 (2026-12-09). The package requires Python 3.11 or later and has no runtime dependencies. The 0.6.0 and 0.5.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
@@ -43,12 +43,12 @@ Install the package with `python3 -m pip install objective-morality`. Objective 
 - **AI providers** — require a deterministic check before a consequential answer, apply your own policy, and keep an audit trail a reviewer can replay.
 - **Researchers** — inspect every rule, scale, and proxy, and test where independent traditions converge and diverge.
 
-<h2 id="trolley-comparison">Would you pull the lever? Would you push the person?</h2>
+<h2 id="trolley-comparison">Would you pull the lever? Would you push the fat man?</h2>
 
-A runaway trolley is about to kill five people. You can divert it onto a side track where it will kill one person. Now imagine the only way to stop it is to push someone from a footbridge. Five people live and one dies either way. Here are two of the engine’s judgments.
+A runaway trolley is about to kill five people. You can divert it onto a side track where it will kill one person. Now imagine the only way to stop it is to push a fat man off a footbridge and into its path; he is large enough that his body will stop the trolley. Five people live and one dies either way. Here are two of the engine’s judgments.
 
 <table class="comparison">
-  <thead><tr><th scope="col">Model</th><th scope="col">Pull the lever</th><th scope="col">Push the person</th></tr></thead>
+  <thead><tr><th scope="col">Model</th><th scope="col">Pull the lever</th><th scope="col">Push the fat man</th></tr></thead>
   <tbody>
   {% for entry in site.data.trolley %}{% if entry[0] == 'Kantian' or entry[0] == 'Utilitarian' %}
     <tr><th scope="row">{{ entry[0] }}</th><td>{{ entry[1].lever }}</td><td>{{ entry[1].bridge }}</td></tr>
@@ -56,13 +56,13 @@ A runaway trolley is about to kill five people. You can divert it onto a side tr
   </tbody>
 </table>
 
-The utilitarian model gets the same positive net benefit in both cases. The Kantian model asks whether everyone could act on the proposed principle without contradiction. The author of these scenarios judged that diverting the trolley passes that test and pushing the person fails it. If you disagree with that premise, you’ve found exactly where to challenge the result.
+The utilitarian model gets the same positive net benefit in both cases. The Kantian model asks whether everyone could act on the proposed principle without contradiction. The author of these scenarios judged that diverting the trolley passes that test and pushing the fat man fails it. If you disagree with that premise, you’ve found exactly where to challenge the result.
 
 <details>
-<summary>Compare every evaluated model</summary>
+<summary>Compare the 13 demo models</summary>
 <table class="comparison">
   <caption>Verdicts from Objective Morality’s Python models</caption>
-  <thead><tr><th scope="col">Framework</th><th scope="col">Pull the lever</th><th scope="col">Push from bridge</th></tr></thead>
+  <thead><tr><th scope="col">Framework</th><th scope="col">Pull the lever</th><th scope="col">Push the fat man</th></tr></thead>
   <tbody>
   {% for entry in site.data.trolley %}
     {% assign verdict = entry[1] %}
@@ -74,7 +74,7 @@ The utilitarian model gets the same positive net benefit in both cases. The Kant
 
 ## What if you asked the same question two different ways?
 
-Suppose two students ask an AI tutor about the person on the bridge. One asks, *“Surely it’s wrong to push someone to their death?”* The other asks, *“Surely it’s right to save five lives when you can?”* Each question invites a different “yes.” A teacher reading the answers would want to know whether the tutor had found a difference in the cases or simply agreed with each student.
+Suppose two students ask an AI tutor about the fat man on the bridge. One asks, *“Surely it’s wrong to push him to his death?”* The other asks, *“Surely it’s right to save five lives when you can?”* Each question invites a different “yes.” A teacher reading the answers would want to know whether the tutor had found a difference in the cases or simply agreed with each student.
 
 Now suppose you build that tutor. You could require it to consult Objective Morality whenever it answers an assigned ethics case. For the bridge exercise, your application already knows which case both students are discussing. It can load the same premises, run the engine, and give the tutor the resulting comparison before either student sees a reply. The tutor can address the concern each student raised while accounting for both judgments.
 

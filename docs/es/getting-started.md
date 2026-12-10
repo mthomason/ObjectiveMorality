@@ -14,12 +14,14 @@ de 28 motores, decisiones determinadas e indeterminadas, un informe de evaluaci�
 informe de suficiencia separado. Un caso aporta solo las premisas que evaluó; una premisa ausente es
 desconocida.
 
-**Aviso de versión.** La versión publicada actual (2026-12-09) es Objective Morality 0.7.0. La
-versión 0.6.0 es la anterior versión publicada, y los artefactos históricos 0.5.0 siguen disponibles.
-El perfil canónico de 28 motores y el documento de caso con claves se documentan aquí como el flujo
-de desarrollo actual y también están disponibles en la documentación `/dev/`. La versión publicada
-0.7.0 conserva su flujo anterior de evaluación y motores seleccionados. Objective Morality requiere
-Python 3.11 o posterior y no tiene dependencias de ejecución.
+**Aviso de versión.** Objective Morality 0.8.0 está preparado en este árbol de código para su
+publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0
+(2026-12-09). La versión 0.6.0 es la anterior versión publicada, y los artefactos históricos 0.5.0
+siguen disponibles. El perfil canónico de 28 motores y el documento de caso con claves se
+documentan aquí como el flujo preparado de 0.8.0 y también están disponibles en la documentación
+`/dev/` hasta la promoción de la versión. La versión publicada 0.7.0 conserva su flujo anterior de
+evaluación y motores seleccionados. Objective Morality requiere Python 3.11 o posterior y no tiene
+dependencias de ejecución.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

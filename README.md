@@ -23,7 +23,7 @@ Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om
 
 ## Contents
 
-- [Would you pull the lever? Would you push the person?](#would-you-pull-the-lever-would-you-push-the-person)
+- [Would you pull the lever? Would you push the fat man?](#would-you-pull-the-lever-would-you-push-the-fat-man)
 - [Install](#install)
 - [Try it in two minutes](#try-it-in-two-minutes)
 - [Make an ethics case](#make-an-ethics-case)
@@ -33,12 +33,12 @@ Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om
 - [Authorship](#authorship)
 - [License](#license)
 
-## Would you pull the lever? Would you push the person?
+## Would you pull the lever? Would you push the fat man?
 
-A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here is how the canonical traditions evaluate the bundled keyed [lever document](morals/data/cases_v2/trolley_multitradition.json) and [bridge document](morals/data/cases_v2/trolley_bridge_multitradition.json). The Rawlsian row is not a verdict: justice as fairness applies to the basic structure, not to one bystander's act.
+A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop the trolley is to push a fat man off a footbridge and into its path. He is large enough that his body will stop the trolley. Five people live and one dies in either case. Here is how the canonical traditions evaluate the bundled keyed [lever document](morals/data/cases_v2/trolley_multitradition.json) and [bridge document](morals/data/cases_v2/trolley_bridge_multitradition.json). The Rawlsian row is not a verdict: justice as fairness applies to the basic structure, not to one bystander's act.
 
 <!-- BEGIN GENERATED: trolley -->
-| Model | Pull the lever | Push the person |
+| Model | Pull the lever | Push the fat man |
 | --- | --- | --- |
 | Kantian | Permissible From Inclination | Impermissible Perfect Duty |
 | Utilitarian | Optimal | Optimal |
@@ -55,35 +55,41 @@ A runaway trolley is heading toward five people. Pulling a lever diverts it onto
 | Ubuntu | Relationally Idle | Violates Recognition |
 <!-- END GENERATED: trolley -->
 
-The utilitarian verdict holds because both scenarios assign the same positive net benefit. The Kantian verdict changes because the scenario author judged that diverting the trolley passes the universalization test and pushing the person fails it. A reader who disputes that judgment can change the premise and rerun the case. The project's name poses a question. **Where do different ethical traditions converge, and which assumptions account for their disagreements?**
+The utilitarian verdict holds because both scenarios assign the same positive net benefit. The Kantian verdict changes because the scenario author judged that diverting the trolley passes the universalization test and pushing the fat man fails it. A reader who disputes that judgment can change the premise and rerun the case. The project's name poses a question. **Where do different ethical traditions converge, and which assumptions account for their disagreements?**
 
 ## Install
 
-Objective Morality 0.7.0 is the current published release, published on 2026-12-09 to the
+Objective Morality 0.8.0 is prepared in this source tree for release. This branch does not tag,
+publish, or promote it; the maintainer authorizes those steps separately. The current published
+release is 0.7.0, published on 2026-12-09 to the
 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0),
 [TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/), and
-[PyPI](https://pypi.org/project/objective-morality/0.7.0/). It requires Python 3.11 or later and has
-no runtime dependencies. The 0.6.0 and 0.5.0 artifacts remain available with their historical
-workflows; 0.5.0 retains its historical Python 3.9 compatibility.
+[PyPI](https://pypi.org/project/objective-morality/0.7.0/). The package requires Python 3.11 or
+later and has no runtime dependencies. The 0.6.0 and 0.5.0 artifacts remain available with their
+historical workflows; 0.5.0 retains its historical Python 3.9 compatibility.
 
 ```sh
 python3 -m pip install objective-morality
 ```
 
-This installs the `morals` console script and the `morals` Python package, including the 15 bundled cases. `python3 -m morals` behaves identically.
+Until 0.8.0 is published, this installs the 0.7.0 release. A 0.8.0 installation from a clone is
+`python3 -m pip install .`; it installs the `morals` console script and the `morals` Python
+package, including the 15 bundled complete cases and the keyed case documents. `python3 -m morals`
+behaves identically.
 
-The assessment, selection, requirements, selected-adapter, and sufficiency commands are part of
-0.7.0. The canonical 28-engine profile, the keyed `objective-morality-case` document, the
-`evaluation-report`, and the keyed comparison, sweep, batch, and audit adapters are the 0.8
-development surface documented here and under `/dev/`; the published 0.7.0 artifact keeps its
-earlier eight-engine default. Use the
+The canonical 28-engine profile, the keyed `objective-morality-case` document, the
+`evaluation-report`, execution explanations, judgment status, partial judgments, and the keyed
+comparison, sweep, batch, and audit adapters are the prepared 0.8.0 surface documented here and
+under `/dev/`. The published 0.7.0 artifact keeps its earlier eight-engine default and its
+earlier report. Use the
 [getting-started guide](https://om.everydayapps.com/guides/getting-started/). Contributors who want
 to change the engine should clone the repository and install it editable; see
 [Contributing](https://om.everydayapps.com/contributing/).
 
 ## Try it in two minutes
 
-With the package installed, run the demo using Python 3.11 or later:
+With a 0.8.0 installation from this source tree, or a 0.8.0 package once it is published, run the
+demo using Python 3.11 or later:
 
 ```sh
 python3 -m morals demo
@@ -105,7 +111,8 @@ python3 -m morals schema
 
 `morals new` writes a valid, editable keyed case document: a blank template or a copy of a bundled keyed or complete case. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary` and `--detail full`; JSON is the complete versioned `evaluation-report` document. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and each engine's determined or undetermined status. `morals sweep` varies one exact scalar premise across a tested domain and reports where statuses or verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts without pooling unrelated cases. All three accept `--engine`. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An undetermined engine is not a neutral verdict. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
 
-The 0.7.0 release adds the separate sufficiency report. With the published package:
+The separate sufficiency report was added in 0.7.0 and remains part of the prepared 0.8.0 surface.
+With a 0.8.0 installation:
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
@@ -119,8 +126,9 @@ verdict. Unsupported, incomplete, unknown, and failed results are not verdicts. 
 [analysis guide](https://om.everydayapps.com/guides/analyze/) and
 [analysis semantics](https://om.everydayapps.com/research/analysis-semantics/) are part of the
 stable documentation. Reviewers can use the
-[0.7.0 acceptance and publication record](https://om.everydayapps.com/design/0.7-acceptance/).
-Development documentation remains available under `/dev/`.
+[0.7.0 acceptance and publication record](https://om.everydayapps.com/design/0.7-acceptance/);
+the 0.8.0 release-preparation record will be published with the release. Development documentation
+remains available under `/dev/`.
 
 ## Make an ethics case
 
@@ -230,7 +238,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.7.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 
@@ -306,7 +314,7 @@ Comparing these judgments lets students ask where independent traditions converg
 - [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.
 - [Roadmap](https://om.everydayapps.com/roadmap/) — what is done, what is next, and what the project will not do.
 - [PyPI package](https://pypi.org/project/objective-morality/) — install the published package and inspect its metadata.
-- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the 0.7.0 release record and earlier releases.
+- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the 0.8.0 release record and earlier releases.
 - [Contributing](https://om.everydayapps.com/contributing/) — setup, standards, and how to add a case or engine.
 
 ## Authorship

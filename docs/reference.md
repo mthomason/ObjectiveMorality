@@ -660,7 +660,7 @@ profile = runner.run_case("partial", case)
 
 ### Readiness and sufficiency
 
-Readiness means every premise the selected engine reads is exact. It does not mean the available information is logically sufficient for a defensible verdict. The separate 0.7 release sufficiency report (`morals analyze`, `analyze_sufficiency`, the `sufficiency` document) examines finite and symbolic sufficiency. Missing information is not neutral information.
+Readiness means every premise the selected engine reads is exact. It does not mean the available information is logically sufficient for a defensible verdict. The separate sufficiency report (`morals analyze`, `analyze_sufficiency`, the `sufficiency` document) examines finite and symbolic sufficiency. After the 0.8 corrections the audited symbolic manifest set is empty, so every symbolic request returns `UNSUPPORTED`; finite evidence remains separate. Missing information is not neutral information.
 
 ### Consistency checks
 
@@ -734,7 +734,7 @@ The report carries the case label, action, supplied premises with assessment kin
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.7.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.8.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -785,7 +785,7 @@ The `morals` command is a one-shot interface to the same engine. The installed c
 
 ```sh
 morals --help
-morals --version          # 0.7.0
+morals --version          # 0.8.0
 ```
 
 With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.
@@ -794,7 +794,7 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | --- | --- |
 | `morals demo` | Run the two keyed trolley demonstration reports through 13 selected traditions (text). |
 | `morals run INPUT` | Evaluate a keyed case document, complete case, or assessment document through the selected engines, or all canonical engines by default. `INPUT` is a JSON file, `-` for standard input, `--case NAME` for a bundled complete case, or `--document-case NAME` for a bundled keyed document. |
-| `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic proofs, profile determination, and budget use. |
+| `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic evidence, profile determination, and budget use. Symbolic requests currently return `UNSUPPORTED` for every canonical engine. |
 | `morals validate INPUT` | Validate a keyed case document, complete case, or assessment and report readiness. |
 | `morals new [--case NAME \| --document-case NAME]` | Write a keyed case template, export a bundled complete case, or export a bundled keyed document. `--document-format complete` writes the legacy complete-case form. |
 | `morals compare INPUT INPUT` | Compare two keyed case documents, complete cases, or assessment documents. Bundled complete cases can be named with `--case`. |
@@ -861,7 +861,7 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.7.0 is the current published release (2026-12-09). 0.6.0 is the previous published release. Both require Python 3.11 or later and have no runtime dependencies.
+Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0 (2026-12-09). 0.6.0 is the previous published release. The package requires Python 3.11 or later and has no runtime dependencies.
 
 ```sh
 python3 -m pip install objective-morality
@@ -895,7 +895,7 @@ In 0.2.0 the `MoralContext.to_json` and `MoralContext.from_json` convenience met
 - **Start the current workflow:** [Start with the canonical profile]({{ '/guides/getting-started/' | relative_url }}).
 - **Analyze a partial case:** [Analyze a case]({{ '/guides/analyze/' | relative_url }}).
 - **Read the analysis vocabulary:** [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}).
-- **Review acceptance:** the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) covers the completed release and verified publication.
+- **Review acceptance:** the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) covers the completed release and verified publication. The [0.8.0 release-preparation record]({{ '/design/0.8-acceptance/' | relative_url }}) records the agent-run checks on the release candidate; maintainer sign-off is tracked there.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). The canonical path is a keyed case document; a legacy complete case needs `MoralContext` and a catalog entry if it is public.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Define a contract, a frozen premise view, and `evaluate_case`, register it on one runner, and add tests and a research page. The coordinator integrates a canonical registration.
 - **Add a verdict type:** subclass `PhilosophicalMoralValue`, implement `to_core()` and `moral_quality()`, and decide whether the new type needs a new consistency check or a reporting detail attribute.

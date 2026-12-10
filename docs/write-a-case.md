@@ -75,7 +75,9 @@ Install the published package:
 python3 -m pip install objective-morality
 ```
 
-The 0.7.0 release has the earlier selected-engine workflow. The canonical keyed workflow in this guide is in the development tree; install it editable from a clone when you want to follow every command exactly:
+The published 0.7.0 release has the earlier selected-engine workflow. The canonical keyed workflow
+in this guide is the prepared 0.8.0 release; install the source tree editable from a clone when you
+want to follow every command exactly:
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

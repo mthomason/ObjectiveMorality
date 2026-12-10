@@ -83,7 +83,7 @@ In the 0.7 record the contractualist verdict changed to *Impermissible*, and the
 
 ## More cases
 
-[Pull the lever or push the person?]({{ '/' | relative_url }}#trolley-comparison) compares the homepage's historical 0.7 trolley rows. The current keyed switch and bridge documents are the ones listed at the top of this page.
+[Pull the lever or push the fat man?]({{ '/' | relative_url }}#trolley-comparison) compares the homepage's historical 0.7 trolley rows. The current keyed switch and bridge documents are the ones listed at the top of this page.
 
 <details>
 <summary>Mass surveillance and adultery (historical 0.7 record)</summary>

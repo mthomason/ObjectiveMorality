@@ -23,7 +23,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 
 ## 目录
 
-- [你会拉动拉杆吗？你会推下那个人吗？](#trolley)
+- [你会拉动拉杆吗？你会推下那个胖子吗？](#trolley)
 - [安装](#install)
 - [两分钟上手](#two-minutes)
 - [编写一个伦理案例](#make-a-case)
@@ -34,12 +34,12 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 - [许可证](#license)
 
 <a id="trolley"></a>
-## 你会拉动拉杆吗？你会推下那个人吗？
+## 你会拉动拉杆吗？你会推下那个胖子吗？
 
-一辆失控的电车正朝五个人驶去。拉动拉杆会把它引到一条会撞死一个人的轨道上。在第二个情景中，唯一能阻止它的办法是把一个人从天桥上推下去。两种情况下都是五个人活下来、一个人死亡。以下是引擎对仓库自带的[拉杆案例](../morals/data/cases/trolley_switch.json)和[天桥案例](../morals/data/cases/trolley_fat_man.json)的评估。
+一辆失控的电车正朝五个人驶去。拉动拉杆会把它引到一条会撞死一个人的轨道上。在第二个情景中，唯一能阻止它的办法是把一个胖子从天桥上推下去，让他落入电车的轨道；他的身体足够大，可以挡住电车。两种情况下都是五个人活下来、一个人死亡。以下是引擎对仓库自带的按前提键[拉杆案例文档](../morals/data/cases_v2/trolley_multitradition.json)和[天桥案例文档](../morals/data/cases_v2/trolley_bridge_multitradition.json)的评估。
 
 <!-- BEGIN GENERATED: trolley -->
-| 模型 | 拉动拉杆 | 推下那个人 |
+| 模型 | 拉动拉杆 | 推下那个胖子 |
 | --- | --- | --- |
 | Kantian | Permissible From Inclination | Impermissible Perfect Duty |
 | Utilitarian | Optimal | Optimal |
@@ -56,12 +56,12 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 | Ubuntu | Relationally Idle | Violates Recognition |
 <!-- END GENERATED: trolley -->
 
-功利主义的判断成立，是因为两个情景都赋予相同的正向净收益。康德的判断发生变化，是因为情景作者认为改变电车方向能通过普遍化检验，而把那个人推下去则不能。质疑这一判断的读者可以改变前提并重新运行案例。这个项目的名称本身就是一个问题。**不同的伦理传统在哪里趋同，哪些假设解释了它们的分歧？**
+功利主义的判断成立，是因为两个情景都赋予相同的正向净收益。康德的判断发生变化，是因为情景作者认为改变电车方向能通过普遍化检验，而把那个胖子推下去则不能。质疑这一判断的读者可以改变前提并重新运行案例。这个项目的名称本身就是一个问题。**不同的伦理传统在哪里趋同，哪些假设解释了它们的分歧？**
 
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.7.0 是当前已发布版本，于 2026-12-09 发布到 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0)、[TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.7.0/)。它要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
+Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或发布。当前已发布版本是 0.7.0，于 2026-12-09 发布到 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0)、[TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.7.0/)。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 ```sh
 python3 -m pip install objective-morality
@@ -80,7 +80,7 @@ python3 -m pip install objective-morality
 python3 -m morals demo
 ```
 
-该演示现在加载两个捆绑的按前提键电车案例文档，并通过 13 个选定传统打印各自的权威评估报告。包捆绑了 15 个完整案例，用于兼容性、测试和历史画廊，以及当前工作流使用的按前提键案例文档。完整演示是可选的；下面更短的路径只制作一个案例。0.7.0 包含评估、选择、requirements、已选适配器与充分性命令；规范 28 引擎画像和按前提键案例文档属于 0.8 开发界面，另见 `/dev/` 文档。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
+该演示现在加载两个捆绑的按前提键电车案例文档，并通过 13 个选定传统打印各自的权威评估报告。包捆绑了 15 个完整案例，用于兼容性、测试和历史画廊，以及当前工作流使用的按前提键案例文档。完整演示是可选的；下面更短的路径只制作一个案例。规范 28 引擎画像和按前提键案例文档是 0.8.0 的评估界面；在版本提升之前，同一文档也出现在 `/dev/` 下。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
 
 同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
 
@@ -96,14 +96,14 @@ python3 -m morals schema
 
 `morals new` 写出一个有效、可编辑的按前提键案例文档：空白模板，或捆绑案例的副本。除非用 `--engine` 选择子集，`morals run` 会评估所有规范引擎。文本和 Markdown 支持 `--detail summary` 与 `--detail full`；JSON 是完整的带版本 `evaluation-report` 文档。`morals compare` 评估两个案例，报告哪些前提不同、哪些判断发生了变化，以及每个引擎是已确定还是未确定。`morals sweep` 在一个测试域内改变一个精确标量前提，报告状态或判断在哪些值发生变化、在哪些值保持稳定；`morals batch` 评估多个案例，报告描述性的分布与一致计数，不合并无关案例。三者都接受 `--engine`。不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。未确定的引擎不是中性判断。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖案例编写、比较、敏感性分析、批量评估、报告格式、输入模式和退出码。
 
-0.7.0 发布增加独立的充分性报告。安装已发布的包后：
+0.7.0 发布增加了独立的充分性报告，0.8.0 继续提供该报告。安装已发布的包后：
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。[分析指南](https://om.everydayapps.com/zh/guides/analyze/)与[分析语义](https://om.everydayapps.com/research/analysis-semantics/)属于稳定文档；另见[0.7.0 验收与发布记录](https://om.everydayapps.com/design/0.7-acceptance/)。开发文档仍位于 `/dev/`。
+Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficiency` 家族。它报告有限扫描、相关性、已确立理由与假设理由、获取、符号证明、画像确定与预算耗尽，不产生共识或聚合判断。不支持、不完整、未知与失败的结果都不是判断。[分析指南](https://om.everydayapps.com/zh/guides/analyze/)与[分析语义](https://om.everydayapps.com/research/analysis-semantics/)属于稳定文档；另见[0.7.0 验收与发布记录](https://om.everydayapps.com/design/0.7-acceptance/)。0.8.0 的发布准备记录将随版本发布；开发文档仍位于 `/dev/`。
 
 <a id="make-a-case"></a>
 ## 编写一个伦理案例
@@ -214,7 +214,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.7.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 
@@ -293,7 +293,7 @@ morals replay report_audit.json
 - [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
 - [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
 - [PyPI 包](https://pypi.org/project/objective-morality/)——安装已发布的包并查看其元数据。
-- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.7.0 发布记录及更早版本。
+- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.8.0 发布记录及更早版本。
 - [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
 
 <a id="authorship"></a>

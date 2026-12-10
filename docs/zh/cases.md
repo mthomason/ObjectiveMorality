@@ -7,6 +7,10 @@ description: "在食物、诚实、慈善以及 AI 助手所做的决策上比�
 permalink: /zh/cases/
 ---
 
+> **版本提示（0.8.0）。** 本页是 0.7 文档的翻译，描述八个引擎。准备好的 0.8.0 使用 28 引擎规范画像
+> 与按前提键的案例文档。在翻译更新之前，请查阅[对应的英文页面]({{ '/cases/' | relative_url }})以获取 0.8.0 的权威说明。
+
+
 # 探索案例
 
 [编写你的第一个案例]({{ '/zh/write-a-case/' | relative_url }})，做一道家庭作业练习，或构建你自己的比较。
@@ -55,7 +59,7 @@ Contractualist（契约主义）的判断变为 *Impermissible（不可允许）
 
 ## 更多案例
 
-[拉动拉杆还是推下那个人？]({{ '/zh/' | relative_url }}#trolley-comparison) 在主页上比较两种拯救五个人的方式。
+[拉动拉杆还是推下那个胖子？]({{ '/zh/' | relative_url }}#trolley-comparison) 在主页上比较两种拯救五个人的方式。
 
 <details>
 <summary>大规模监控与通奸</summary>

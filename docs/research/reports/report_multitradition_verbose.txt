@@ -1465,8 +1465,8 @@ Consistency notes:
 
 Diagnostics:
   Report schema: 2
-  Engine version: 0.7.0
-  Engine revision: d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1
+  Engine version: 0.8.0
+  Engine revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c
   Revision scope: built-in engine sources only; not an authentication signature.
   Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
   Execution failure aborts the evaluation; it is not an undetermined result.

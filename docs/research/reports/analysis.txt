@@ -2,7 +2,7 @@ Moral sufficiency analysis: library_shift
 Case: library_shift
 Document: sufficiency (schema version 1)
 Selected engines: Rawlsian (rawlsian)
-Engine version: 0.7.0; revision: d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1
+Engine version: 0.8.0; revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c
 Analysis revision: 00dbe441386e89da4649107aac87b63e8e684852a122cbd72fc8054d2ca9af55
 Termination: none
 

@@ -18,7 +18,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Capacidad | Qué te aporta |
 | --- | --- |
 | `MoralContext` tipado y dataclasses anidadas | Premisas explícitas y validadas en lugar de diccionarios sueltos |
-| Ocho motores | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
+| Veintiocho motores canónicos | De Kantian y Utilitarian a Epicurean, una implementación por tradición en el orden del perfil público |
 | Ida y vuelta a JSON | Guarda un caso, recárgalo y reproduce la comparación |
 | CLI de una sola ejecución | `morals` ejecuta `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines` y `cases`; sin argumentos imprime la ayuda |
 | Autoría de casos | `morals new` escribe una plantilla válida y editable o exporta un caso incluido, con protección contra sobrescritura |
@@ -34,9 +34,9 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Empaquetado | `pip install -e .`, un script de consola `morals` y un extra `dev` |
 | Pruebas y CI | pytest, verificaciones de documentos generados y Python 3.11–3.15, con verificación experimental de 3.16 |
 | Ingeniería de publicación | Un registro de cambios, una política de versiones anterior a 1.0, un flujo de compilación y verificación, y un procedimiento de publicación para el mantenedor |
-| Estado de publicación | Objective Morality 0.7.0 es la versión publicada actual, publicada el 2026-12-09. 0.6.0 es la anterior versión publicada. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable 0.5.0 sigue disponible con procedencia verificada y los mismos digests en TestPyPI y PyPI |
+| Estado de publicación | Objective Morality 0.8.0 está preparado en este árbol de código para su publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0, publicada el 2026-12-09. 0.6.0 es la anterior versión publicada. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) inmutable 0.5.0 sigue disponible con procedencia verificada y los mismos digests en TestPyPI y PyPI |
 | Guardrail (control de seguridad) y reproducción | Política de autorización, registros de auditoría, revisión del motor y repetición estricta/semántica |
-| Contratos de premisas y vistas tipadas | 18 definiciones versionadas, ocho contratos, vistas tipadas y composición de perfiles |
+| Contratos de premisas y vistas tipadas | 174 definiciones distintas, 175 vinculaciones en 28 contratos, vistas tipadas y composición de perfiles |
 | Evaluaciones y resultados de perfil | Premisas exactas, restringidas, inaplicables y ausentes; decisiones determinadas/indeterminadas; preparación separada de suficiencia |
 | Selección de motores | IDs estables, instancias por ejecutor, perfiles seleccionados, comprobaciones de consistencia con alcance y `--engine` en `run`, `validate`, `compare`, `sweep`, `batch` |
 | Adaptadores de investigación seleccionados | Documentos versión 2 de comparación, barrido y lote con identidades de contrato, alcance de consistencia, distribuciones seleccionadas y aplicabilidad de concordancia de un solo motor |
@@ -45,7 +45,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 | Documento de suficiencia versionado | `"document": "sufficiency"`, esquema `"1"`, campos racionales exactos, alcance explícito de la fuerza de la afirmación y registros honestos de terminación suave/dura |
 | Relevancia y explicaciones | Restricciones establecidas frente a completaciones compatibles hipotéticas; conjuntos de contraste y permisivos; relevancia paralela a los ejes con pares de testigos y alcance de fallo |
 | Adquisición adaptativa | Minimax sin modelo más costo esperado con prior explícito, manteniendo la probabilidad uno bajo el modelo distinta de la determinación incondicional |
-| Pruebas simbólicas de umbral | Fragmentos rawlsianos y contractualistas auditados con pruebas verificadas por repetición, contraejemplos y resultados no admitidos/incompletos |
+| Maquinaria de prueba simbólica | Un ejecutor de fragmentos auditados con documentos de prueba verificados por repetición y resultados explícitos no admitidos, incompletos y de contraejemplo. Tras las correcciones de 0.8 ningún motor canónico tiene un fragmento auditado, por lo que toda solicitud simbólica devuelve `UNSUPPORTED`; el análisis simbólico general no está disponible |
 | Determinación del perfil seleccionado | Dominio finito común, vectores conjuntamente exitosos, estado de completación y alcance explícito de no consenso |
 | Benchmarks de libro mayor compartido | Cargas de trabajo de análisis de extremo a extremo medidas, valores predeterminados de recursos acumulativos, mediciones de importación en frío/construcción de documentos y decisión de publicación sobre priors correlacionados |
 | Referencia completa | Cada clase, campo, enumeración, regla de motor, campo JSON, script y limitación |
@@ -53,7 +53,7 @@ La lista de tareas del desarrollador vive en [TODO.md](https://github.com/mthoma
 
 ## Próximos pasos
 
-La versión 0.6.0 implementa la capa de premisas, evaluaciones, selección, adaptadores y repetición. La versión 0.7.0, publicada el 2026-12-09, implementa la superficie de producto de suficiencia. El trabajo restante se divide en mejora filosófica 0.8 e integración posterior.
+La versión 0.6.0 implementó la capa de premisas, evaluaciones, selección, adaptadores y repetición. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0 preparada completa la base filosófica canónica. El trabajo restante se divide en autoría interactiva de casos para 0.8.1 e integración posterior.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
@@ -80,9 +80,9 @@ ejecutables.
   suficiencia versionado, ejemplos ejecutables, valores de recursos medidos y documentación
   localizada.
 
-0.7.0 es la versión publicada actual. El trabajo de 0.8 aún no ha comenzado; es independiente del trabajo de documentación e implementación de 0.7.0.
+0.8.0 está preparado en la rama de desarrollo; no está etiquetado ni publicado. La versión publicada actual sigue siendo 0.7.0 hasta que el mantenedor autorice y complete la publicación.
 
-### 0.8 — mejora filosófica
+### 0.8 — mejora filosófica (preparada)
 
 #### Seguimiento de casos y galería
 
@@ -94,23 +94,35 @@ en lugar de cambiarlos en la publicación de análisis:
 - La prosa estática de la galería puede desviarse de los datos de caso generados.
 - El par cook solo difiere en la prosa, y el par del tranvía no es una comparación controlada de una
   sola premisa.
-- La heurística de palabras clave de Ethics of Care y su truncamiento en punto flotante/orden siguen
-  siendo limitaciones conocidas.
+- La antigua heurística de palabras clave de Ethics of Care y su truncamiento en punto
+  flotante/orden son comportamiento histórico de 0.7; el motor canónico corregido ya no analiza
+  palabras clave ni acumula pesos relacionales en punto flotante.
 - La liberación de la promesa se codifica como una conclusión de deber; las relaciones y el impacto
   son listas independientes; faltan premisas epistémicas y de presciencia.
 - Las citas por caso siguen aplazadas.
 
 #### Un motor de resolución o de orientación
 
-**Qué requeriría:** una capa de política que combine los ocho veredictos en una recomendación, con pesos explícitos, una regla de desacuerdo y un informe de sensibilidad.
+**Qué requeriría:** una capa de política que combine los veredictos seleccionados en una recomendación, con pesos explícitos, una regla de desacuerdo y un informe de sensibilidad.
 
 **Por qué importa:** el ejecutor actual informa el desacuerdo, pero no decide. Un proveedor todavía tiene que escribir esa política.
 
-#### Más tradiciones
+#### Lecturas más profundas de las tradiciones de primera pasada
 
-**Qué requeriría:** teoría del mandato divino, ética existencialista y ética budista, cada una con un tipo de veredicto, una regla, pruebas y documentación.
+**Qué requeriría:** revisiones de investigación para las veinte tradiciones de primera pasada
+comparables a las ocho corregidas, cada una con un tipo de veredicto, una regla documentada, pruebas
+y limitaciones públicas actualizadas.
 
-**Por qué importa:** más tradiciones independientes hacen que la convergencia y la divergencia sean más informativas.
+**Por qué importa:** el perfil canónico ya abarca veintiocho tradiciones; lecturas más profundas
+hacen que la convergencia y la divergencia sean más informativas sin añadir columnas.
+
+### 0.8.1 — autoría interactiva de casos (siguiente)
+
+El comando actual `morals new` es un generador y exportador de plantillas no interactivo; no hace
+preguntas. El siguiente trabajo de desarrollo se titula provisionalmente **Twenty Questions** y
+construirá un flujo de autoría interactiva sobre los contratos de premisas, las opciones de
+enumeración, la validación, los juicios parciales y la maquinaria de adquisición de información. No
+forma parte de 0.8.0 ni está disponible en esta versión.
 
 ### Más adelante — integración con agentes y web
 

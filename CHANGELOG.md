@@ -15,7 +15,38 @@ The entries below **0.5.0** are development milestones reconstructed from the re
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
 
-## Unreleased
+## 0.8.0 — The Philosophers Strike Back — 2026-12-10
+
+**Prepared in this source tree; not tagged or published.** Objective Morality 0.8.0 is a release
+candidate. Tagging, GitHub Release creation, TestPyPI/PyPI publication, versioned-site promotion,
+and Homebrew formula publication are separate maintainer-authorized steps. Until those steps
+complete, 0.7.0 remains the latest published release. This section describes the prepared release,
+not an already published artifact; it records no publication date, digest, or workflow result for
+0.8.0.
+
+### Release summary
+
+- 0.8.0 replaces the eight-engine default with one canonical registry of twenty-eight engines:
+  the corrected eight classical engines and twenty expansion traditions, each with a declared
+  interpretation, contract, execution explanation, sources, and limitations.
+- The keyed `objective-morality-case` document is the primary input. Exact, constrained, and
+  inapplicable premises are distinct, and an absent premise is unknown rather than a default.
+- Every canonical engine publishes a case-specific execution explanation, and twenty-two provide
+  a completion-checked `partial_judgment` hook. A determined engine may still return a
+  non-determinate judgment; that outcome is counted separately from a moral verdict.
+- The `evaluation-report` has summary, standard (default), and verbose presentation levels over
+  one authoritative report; JSON is complete and independent of detail.
+- The case library reconstructs the historical cases as keyed documents and adds twelve
+  source-grounded cases. The 0.7-era gallery remains a frozen historical record.
+- Five explicitly labelled experimental finite-domain presets are available through
+  `morals analyze --preset research` for the Aristotelian, Buddhist, Kantian, Nietzschean, and
+  Rawlsian contracts.
+- The 0.7 mathematical computation core is preserved. No canonical engine currently has an
+  audited symbolic fragment, so every symbolic request returns an explicit `UNSUPPORTED` result.
+  General symbolic analysis is not available, and this release does not claim it.
+- The philosophical readings are internally reviewed and traceable to sources. They have not
+  received external academic peer review and are not a claim of universal philosophical
+  correctness.
 
 ### Added
 
@@ -165,20 +196,20 @@ See [Migrating from 0.7 to 0.8](docs/design/0.8-migration.md) for the caller-fac
   feasible act is `TRIVIALLY_OPTIMAL`, not a claim of good consequences.
 - Mohist: the first-two-standards veto and the declared graded-care reading are stated
   accurately.
-
-### Documentation
-
-- The post-release maintenance change records the verified 0.7.0 publication evidence, updates the
-  release-status documentation in English, Simplified Chinese, and Spanish, and promotes the
-  versioned documentation root to 0.7.0 with a new `/0.7/` archive. It does not change the package,
-  philosophical rules, mathematical algorithms, public interfaces, or version number.
-
-### Fixed
-
 - The documentation deployment names its Pages artifact for the workflow run and attempt, and waits
   for the current attempt's artifact to become visible before deploying. This prevents transient
   "No artifacts named github-pages" failures and duplicate-artifact failures when a failed job is
   rerun. Historical workflow runs and artifacts remain the audit record.
+
+### Documentation
+
+- The 0.8 documentation covers the canonical 28-engine profile, the keyed case document, the
+  evaluation report and its detail levels, execution explanations, judgment status, partial
+  judgments, the case library, the experimental research presets, and the 0.7-to-0.8 migration.
+  Generated examples and inventories are refreshed with the release.
+- The post-release 0.7.0 maintenance record remains in this changelog: it records the verified
+  publication evidence, updates the release-status documentation in English, Simplified Chinese,
+  and Spanish, and promoted the versioned documentation root to 0.7.0 with a `/0.7/` archive.
 
 ## 0.7.0 — 2026-12-09
 

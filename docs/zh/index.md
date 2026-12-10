@@ -3,7 +3,7 @@ layout: landing
 lang: zh-CN
 locale: zh_CN
 title: "客观道德（Objective Morality）— 面向 AI 智能体的伦理引擎"
-description: "在电车难题上比较八种伦理模型，并了解 AI 智能体如何借助它们的判断来检查一个提议的答案。"
+description: "在电车难题上比较规范伦理传统，并了解 AI 智能体如何借助它们的判断来检查一个提议的答案。"
 permalink: /zh/
 ---
 
@@ -11,9 +11,9 @@ permalink: /zh/
 
 设想有人要求你解释贵公司的 AI 为什么给了某人一个影响重大的回答。“我们让模型遵守伦理”这句话留下了一个显而易见的问题：它应用了哪些原则？如果那个人换一种方式提问，它还会应用同样的原则吗？
 
-Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方可以在助手回复之前向它咨询。给定一个提议的行动和明确的前提，它会返回八种伦理推理模型各自的判断。提供方可以把这项检查内置到产品中，并保留前提、判断以及处理分歧方式的记录。这样，负责该产品的人就有具体内容可以解释，其他人也有材料可以审查。
+Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方可以在助手回复之前向它咨询。给定一个提议的行动和明确的前提，它会返回二十八种伦理推理模型各自的判断。提供方可以把这项检查内置到产品中，并保留前提、判断以及处理分歧方式的记录。这样，负责该产品的人就有具体内容可以解释，其他人也有材料可以审查。
 
-用 `python3 -m pip install objective-morality` 安装。Objective Morality 0.7.0 是当前已发布版本（2026-12-09），要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
+用 `python3 -m pip install objective-morality` 安装。Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会为它打标签或发布。当前已发布版本是 0.7.0（2026-12-09）。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.6.0 与 0.5.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT 许可证"></a>
@@ -45,12 +45,12 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
 - **AI 提供方** —— 在给出影响重大的回答之前要求进行确定性检查，应用自己的策略，并保留审查者可以重放的审计记录。
 - **研究者** —— 检查每一条规则、权重和代理指标，并测试独立传统在哪里趋同、在哪里分歧。
 
-<h2 id="trolley-comparison">你会拉动拉杆吗？你会推下那个人吗？</h2>
+<h2 id="trolley-comparison">你会拉动拉杆吗？你会推下那个胖子吗？</h2>
 
-一辆失控的电车即将撞死五个人。你可以把它引到侧轨上，那里会撞死一个人。现在设想唯一能阻止它的办法是把一个人从天桥上推下去。两种情况下都是五个人活下来、一个人死亡。以下是引擎给出的两项判断。
+一辆失控的电车即将撞死五个人。你可以把它引到侧轨上，那里会撞死一个人。现在设想唯一能阻止它的办法，是把一个胖子从天桥上推下去，让他落入电车的轨道；他的身体足够大，可以挡住电车。两种情况下都是五个人活下来、一个人死亡。以下是引擎给出的两项判断。
 
 <table class="comparison">
-  <thead><tr><th scope="col">模型</th><th scope="col">拉动拉杆</th><th scope="col">推下那个人</th></tr></thead>
+  <thead><tr><th scope="col">模型</th><th scope="col">拉动拉杆</th><th scope="col">推下那个胖子</th></tr></thead>
   <tbody>
   {% for entry in site.data.trolley %}{% if entry[0] == 'Kantian' or entry[0] == 'Utilitarian' %}{% assign model_name = entry[0] %}{% assign lever_verdict = entry[1].lever %}{% assign bridge_verdict = entry[1].bridge %}
     <tr><th scope="row">{% include localized-label.html kind="models" value=model_name %}</th><td>{% include localized-label.html kind="verdicts" value=lever_verdict %}</td><td>{% include localized-label.html kind="verdicts" value=bridge_verdict %}</td></tr>
@@ -58,13 +58,13 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
   </tbody>
 </table>
 
-功利主义模型（Utilitarian）在两种情况下得到相同的正向净收益。康德模型（Kantian）则追问：每个人是否都能无矛盾地按照这条原则行动。这些情景的作者判断，改变电车方向能通过该项检验，而把那个人推下去则不能。如果你不同意这个前提，你就找到了质疑该结果的确切位置。
+功利主义模型（Utilitarian）在两种情况下得到相同的正向净收益。康德模型（Kantian）则追问：每个人是否都能无矛盾地按照这条原则行动。这些情景的作者判断，改变电车方向能通过该项检验，而把那个胖子推下去则不能。如果你不同意这个前提，你就找到了质疑该结果的确切位置。
 
 <details>
-<summary>比较全部八种模型</summary>
+<summary>比较演示中的 13 种模型</summary>
 <table class="comparison">
   <caption>客观道德（Objective Morality）的 Python 模型给出的判断</caption>
-  <thead><tr><th scope="col">框架</th><th scope="col">拉动拉杆</th><th scope="col">从天桥推下</th></tr></thead>
+  <thead><tr><th scope="col">框架</th><th scope="col">拉动拉杆</th><th scope="col">推下那个胖子</th></tr></thead>
   <tbody>
   {% for entry in site.data.trolley %}
     {% assign verdict = entry[1] %}{% assign model_name = entry[0] %}{% assign lever_verdict = verdict.lever %}{% assign bridge_verdict = verdict.bridge %}
@@ -76,11 +76,11 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
 
 ## 如果同一个问题用两种方式询问呢？
 
-假设两名学生向一个 AI 辅导老师询问天桥上的那个人。一名学生问：*“把一个人推下去致死，肯定是错的吧？”* 另一名学生问：*“当你能救五个人时，救他们肯定是对的吧？”* 每个问题都在引导不同的“是”。阅读这些回答的教师会想知道：辅导老师是发现了两个案例之间的差异，还是仅仅附和了每名学生的说法。
+假设两名学生向一个 AI 辅导老师询问天桥上的那个胖子。一名学生问：*“把他推下去致死，肯定是错的吧？”* 另一名学生问：*“当你能救五个人时，救他们肯定是对的吧？”* 每个问题都在引导不同的“是”。阅读这些回答的教师会想知道：辅导老师是发现了两个案例之间的差异，还是仅仅附和了每名学生的说法。
 
 现在假设你来构建这个辅导老师。你可以要求它在回答指定的伦理案例时咨询 Objective Morality。对于天桥练习，你的应用已经知道两名学生在讨论哪个案例。它可以加载相同的前提，运行引擎，并在任何一名学生看到回复之前，把由此得到的比较结果交给辅导老师。辅导老师可以回应每名学生提出的关切，同时兼顾两项判断。
 
-引擎比较的是保存下来的案例。两个措辞不同的用户问题都可以复用它。如果辅导老师改写了案例描述，它就改变了引擎输入的一部分：关怀伦理模型（Ethics of Care）会读取与关怀相关的词，例如 help、protect 和 support。
+引擎比较的是保存下来的案例。两个措辞不同的用户问题都可以复用它。如果辅导老师改写了案例描述，它就改变了引擎输入的一部分，即使某个具体引擎并不读取这段文字。在规范画像中，结构化前提承载了伦理上相关的事实；一个没有声明某项前提的修正引擎会处于未确定状态，而不是默默忽略它。
 
 ## 提供方如何让这项检查成为强制要求？
 
@@ -90,7 +90,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
 
 ## 为什么叫“客观道德”？
 
-不同传统可能基于不同理由得出相同判断。它们多久会一致一次？哪些假设使它们产生分歧？本项目让这个问题在其八种模型内部变得可检验。你可以检查规则、改变一个前提，然后重新运行案例。
+不同传统可能基于不同理由得出相同判断。它们多久会一致一次？哪些假设使它们产生分歧？本项目让这个问题在其由二十八个模型组成的规范画像中变得可检验。你可以检查规则、改变一个前提，然后重新运行案例。
 
 <p class="action-links">
   <a href="{{ '/zh/cases/' | relative_url }}">探索案例</a>

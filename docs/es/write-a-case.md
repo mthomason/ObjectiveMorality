@@ -7,6 +7,12 @@ description: "Explora dos casos resueltos, cambia una premisa y explica por qué
 permalink: /es/write-a-case/
 ---
 
+> **Aviso de versión (0.8.0).** Esta página es una traducción de la documentación 0.7, que
+> describía ocho motores. La versión 0.8.0 preparada usa un perfil canónico de 28 motores y el
+> documento de caso con premisas por clave. Consulta la [página equivalente en inglés]({{ '/write-a-case/' | relative_url }})
+> para la referencia autoritativa de 0.8.0 hasta que esta traducción se actualice.
+
+
 # Escribe tu primer caso ético
 
 Prometiste cubrir el turno de biblioteca de una amiga. Una compañera de clase te pide ayuda para estudiar y te vas a ayudarla sin organizar quién cubra el turno. El turno de tu amiga queda sin cubrir y tu compañera recibe la ayuda que pidió. ¿Hiciste algo mal?

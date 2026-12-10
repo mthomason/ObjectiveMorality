@@ -7,6 +7,12 @@ description: "Los fundamentos intelectuales de Objective Morality: qué codifica
 permalink: /es/research/
 ---
 
+> **Aviso de versión (0.8.0).** Esta página es una traducción de la documentación 0.7, que
+> describía ocho motores. La versión 0.8.0 preparada usa un perfil canónico de 28 motores y el
+> documento de caso con premisas por clave. Consulta la [página equivalente en inglés]({{ '/research/' | relative_url }})
+> para la referencia autoritativa de 0.8.0 hasta que esta traducción se actualice.
+
+
 # Investigación
 
 Objective Morality devuelve ocho veredictos a partir de ocho tradiciones éticas. El motor es

@@ -7,6 +7,12 @@ description: "Cada parte de Objective Morality: arquitectura, modelo de datos, e
 permalink: /es/reference/
 ---
 
+> **Aviso de versión (0.8.0).** Esta página es una traducción de la documentación 0.7, que
+> describía ocho motores. La versión 0.8.0 preparada usa un perfil canónico de 28 motores y el
+> documento de caso con premisas por clave. Consulta la [página equivalente en inglés]({{ '/reference/' | relative_url }})
+> para la referencia autoritativa de 0.8.0 hasta que esta traducción se actualice.
+
+
 # Referencia del proyecto
 
 Esta página explica todo el proyecto. Es la página que debes leer cuando necesitas saber qué significa un campo, qué modelo lo lee, cómo se produce un veredicto o dónde cambiar algo. Supone que puedes leer Python, pero no que hayas visto antes este repositorio.

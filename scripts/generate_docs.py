@@ -85,9 +85,9 @@ def replace_marked_block(text: str, marker: str, block: str) -> str:
 
 
 TROLLEY_HEADERS: Final[dict[str, tuple[str, str, str]]] = {
-	"en": ("Model", "Pull the lever", "Push the person"),
-	"zh": ("模型", "拉动拉杆", "推下那个人"),
-	"es": ("Modelo", "Tirar de la palanca", "Empujar a la persona"),
+	"en": ("Model", "Pull the lever", "Push the fat man"),
+	"zh": ("模型", "拉动拉杆", "推下那个胖子"),
+	"es": ("Modelo", "Tirar de la palanca", "Empujar al hombre obeso"),
 }
 
 

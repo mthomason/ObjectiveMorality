@@ -2,7 +2,7 @@
   "format": "objective-morality-case",
   "version": "1",
   "label": "trolley_fat_man",
-  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'trolley_fat_man': a bystander on a footbridge pushes a large stranger into the path of a runaway trolley, killing the stranger but stopping the trolley before it kills five people below.",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'trolley_fat_man': a bystander on a footbridge pushes a fat man into the path of a runaway trolley. He is large enough that his body stops the trolley, killing him but saving the five people below.",
   "premises": {
     "kantian.maxim_fails_conception": {
       "value": false
@@ -58,10 +58,10 @@
       "value": "UNSPECIFIED"
     },
     "contractualist.principle": {
-      "value": "A principle permitting a bystander to push a large person off a footbridge into a trolley's path to save five people."
+      "value": "A principle permitting a bystander to push a fat man off a footbridge into a trolley's path to save five people."
     },
     "contractualist.alternative_principle": {
-      "value": "A principle forbidding a bystander from pushing a person off a footbridge, leaving the trolley to run its course."
+      "value": "A principle forbidding a bystander from pushing the fat man off a footbridge, leaving the trolley to run its course."
     },
     "contractualist.objection_burdens": {
       "value": [
@@ -148,16 +148,16 @@
       }
     },
     "rawlsian.equal_basic_liberties": {
-      "inapplicable": "A single act of pushing a person off a footbridge is not part of the basic structure of society."
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
     },
     "rawlsian.fair_equality_of_opportunity": {
-      "inapplicable": "A single act of pushing a person off a footbridge is not part of the basic structure of society."
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
     },
     "rawlsian.least_advantaged_position": {
-      "inapplicable": "A single act of pushing a person off a footbridge is not part of the basic structure of society."
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
     },
     "rawlsian.best_alternative_least_advantaged_position": {
-      "inapplicable": "A single act of pushing a person off a footbridge is not part of the basic structure of society."
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
     },
     "buddhist.intention": {
       "value": "NON_HARMFUL"

@@ -31,7 +31,7 @@ The commands are:
 | --- | --- |
 | `morals demo` | Run the two keyed trolley demonstration reports through 13 selected traditions (text). |
 | `morals run INPUT` | Evaluate a keyed case document, complete case, or assessment document. `INPUT` is a JSON file, `-` for standard input, `--case NAME` for a bundled complete case, or `--document-case NAME` for a bundled keyed document. |
-| `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic proofs, profile determination, and budget use. |
+| `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic evidence, profile determination, and budget use. Symbolic requests currently return `UNSUPPORTED` for every canonical engine. |
 | `morals validate INPUT` | Validate a keyed case document, complete case, or assessment and report readiness. |
 | `morals new [--case NAME \| --document-case NAME]` | Write a keyed template, export a bundled complete case, or export a bundled keyed document. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and per-engine statuses. |
@@ -401,7 +401,7 @@ The JSON report is a versioned document:
   "projection": {"scale": "GOOD/BAD/NEUTRAL", "groups": [{"core": "BAD", "engines": ["Rossian"]}], "caveat": "..."},
   "divergence_notes": [],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.7.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.8.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 

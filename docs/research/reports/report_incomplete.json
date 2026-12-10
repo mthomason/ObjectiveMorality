@@ -1626,8 +1626,8 @@
     "notes": []
   },
   "engine": {
-    "version": "0.7.0",
-    "revision": "d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1",
+    "version": "0.8.0",
+    "revision": "9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"

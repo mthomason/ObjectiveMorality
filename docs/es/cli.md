@@ -7,6 +7,12 @@ description: "Evalúa un caso, valida entradas y lee un resultado legible por m�
 permalink: /es/guides/cli/
 ---
 
+> **Aviso de versión (0.8.0).** Esta página es una traducción de la documentación 0.7, que
+> describía ocho motores. La versión 0.8.0 preparada usa un perfil canónico de 28 motores y el
+> documento de caso con premisas por clave. Consulta la [página equivalente en inglés]({{ '/guides/cli/' | relative_url }})
+> para la referencia autoritativa de 0.8.0 hasta que esta traducción se actualice.
+
+
 # Usar la línea de comandos
 
 El comando `morals` ejecuta los mismos ocho motores que la biblioteca de Python, un caso a la vez. Para el recorrido 0.6, empieza con [Empezar con la versión 0.6]({{ '/es/guides/getting-started/' | relative_url }}). Está pensado para tres lectores: un estudiante de filosofía que quiere un veredicto sin escribir código, un desarrollador que quiere un resultado JSON estable y un agente de IA que necesita descubrir el formato de entrada y comprobar su propio trabajo.

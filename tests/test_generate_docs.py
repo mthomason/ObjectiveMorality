@@ -171,7 +171,7 @@ def test_premise_inventory_lists_the_canonical_profile() -> None:
 def test_trolley_table_has_a_row_per_engine() -> None:
 	rows = build_trolley_rows()
 	table = render_trolley_table(rows)
-	assert "| Model | Pull the lever | Push the person |" in table
+	assert "| Model | Pull the lever | Push the fat man |" in table
 	assert len(rows) == 13
 	for engine in rows:
 		assert f"| {engine} |" in table

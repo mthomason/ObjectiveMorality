@@ -36,7 +36,7 @@ Groups:
       Epicurean: determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
 
 Cases:
-  [0] trolley_multitradition (/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmpqy7tq6h7/reports work/batch_trolley_multitradition.json) - partial
+  [0] trolley_multitradition (/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmplmbb56tq/reports work/batch_trolley_multitradition.json) - partial
       Kantian: Permissible From Inclination [NEUTRAL]
       Utilitarian: Optimal [GOOD]
       Aristotelian: Not Assessed [NEUTRAL]
@@ -65,7 +65,7 @@ Cases:
       Sentimentalism (Humean): undetermined (not a verdict) - missing: moral_sentimentalism.agreeable_to_agent, moral_sentimentalism.agreeable_to_others, moral_sentimentalism.useful_to_agent, moral_sentimentalism.useful_to_others, moral_sentimentalism.common_point_of_view, moral_sentimentalism.artificial_virtue
       Environmental (Leopold): undetermined (not a verdict) - missing: environmental.biotic_community_affected, environmental.integrity_effect, environmental.stability_effect, environmental.beauty_effect, environmental.individual_harm, environmental.future_generations_effect
       Epicurean: undetermined (not a verdict) - missing: epicurean.tranquility_effect, epicurean.bodily_ease_effect, epicurean.prudence, epicurean.friendship_effect, epicurean.justice, epicurean.detection_risk, epicurean.desire_type, epicurean.fear_basis
-  [1] trolley_incomplete (/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmpqy7tq6h7/reports work/batch_trolley_incomplete.json) - partial
+  [1] trolley_incomplete (/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmplmbb56tq/reports work/batch_trolley_incomplete.json) - partial
       Kantian: undetermined (not a verdict) - missing: kantian.humanity_used_merely_as_means, kantian.humanity_end_adopted, kantian.motive
       Utilitarian: undetermined (not a verdict) - missing: utilitarian.alternative_utilities, utilitarian.comparison_completeness, utilitarian.value_theory, utilitarian.aggregation_rule
       Aristotelian: undetermined (not a verdict) - missing: aristotelian.action_mean, aristotelian.knowledge, aristotelian.coercion, aristotelian.for_its_own_sake, aristotelian.stable_disposition, aristotelian.desire_alignment
@@ -100,4 +100,4 @@ Undetermined is not a neutral verdict: it records that the engine's required pre
 The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict.
 Consistency notes:
   - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
-Engine version: 0.7.0; revision: d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1; built-in sources only, not an authentication signature.
+Engine version: 0.8.0; revision: 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only, not an authentication signature.

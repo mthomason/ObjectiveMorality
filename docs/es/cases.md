@@ -7,6 +7,12 @@ description: "Compara ocho modelos éticos sobre comida, honestidad, caridad y l
 permalink: /es/cases/
 ---
 
+> **Aviso de versión (0.8.0).** Esta página es una traducción de la documentación 0.7, que
+> describía ocho motores. La versión 0.8.0 preparada usa un perfil canónico de 28 motores y el
+> documento de caso con premisas por clave. Consulta la [página equivalente en inglés]({{ '/cases/' | relative_url }})
+> para la referencia autoritativa de 0.8.0 hasta que esta traducción se actualice.
+
+
 # Explora los casos
 
 [Escribe tu primer caso]({{ '/es/write-a-case/' | relative_url }}) para probar un ejercicio de tarea o construir tu propia comparación.
@@ -55,7 +61,7 @@ El veredicto Contractualist (contractualista) cambia a *Impermissible* (impermis
 
 ## Más casos
 
-[¿Tirar de la palanca o empujar a la persona?]({{ '/es/' | relative_url }}#trolley-comparison) Compara dos formas de salvar a cinco personas en la página de inicio.
+[¿Tirar de la palanca o empujar al hombre obeso?]({{ '/es/' | relative_url }}#trolley-comparison) Compara dos formas de salvar a cinco personas en la página de inicio.
 
 <details>
 <summary>Vigilancia masiva y adulterio</summary>

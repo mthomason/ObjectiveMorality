@@ -33,9 +33,9 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
 | Tests and CI | pytest, generated-doc checks, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.7.0 is the current published release, published on 2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
+| Release status | Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0, published on 2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
-| Premise contracts and typed views | 178 distinct premise definitions across 28 engine contracts, typed engine premise views, and profile composition |
+| Premise contracts and typed views | 174 distinct premise definitions across 175 bindings in 28 engine contracts, typed engine premise views, and profile composition |
 | Keyed case documents and reports | `objective-morality-case` version 1, the bundled keyed document gallery, the `evaluation-report` text/Markdown/JSON document, and keyed comparison/sweep/batch adapters |
 | Keyed audit records | Version-3 records that store the keyed case, selected profile, statuses, and explanation identity, and re-evaluate rather than only replay |
 | Corrected eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, and Rawlsian now implement the 0.8 research readings |
@@ -47,7 +47,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Versioned sufficiency document | `"document": "sufficiency"`, schema `"1"`, exact rational fields, explicit claim-strength scope, and honest soft/hard termination records |
 | Relevance and explanations | Established constraints versus hypothetical compatible completions; foil and permissive sets; axis-parallel relevance with witness pairs and failure scope |
 | Adaptive acquisition | Model-free minimax plus explicit-prior expected cost, with probability-one-under-model kept distinct from unconditional determination |
-| Symbolic threshold proofs | Audited Rawlsian and Contractualist fragments with replay-verified proofs, counterexamples, and unsupported/incomplete results |
+| Symbolic proof machinery | An audited fragment executor with replay-verified proof documents and explicit unsupported, incomplete, and counterexample results. After the 0.8 corrections no canonical engine has an audited fragment, so every symbolic request returns `UNSUPPORTED`; general symbolic analysis is not available |
 | Selected-profile determination | Common finite domain, jointly successful vectors, completion status, and explicit no-consensus scope |
 | Shared-ledger benchmarks | Measured end-to-end analysis workloads, cumulative resource defaults, cold-import/document-build measurements, and a correlated-prior release decision |
 | Comprehensive reference | Every class, field, enum, engine rule, JSON field, script, and limitation |
@@ -55,10 +55,10 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 
 ## Next
 
-The 0.6.0 release implements the premise, assessment, selection, adapter,
-and replay layer. The 0.7.0 release, published on 2026-12-09, implements the sufficiency product
-surface. The remaining work is split deliberately: 0.8 philosophical improvement and later
-integration.
+The 0.6.0 release implemented the premise, assessment, selection, adapter, and replay layer. The
+0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The prepared
+0.8.0 release completes the canonical philosophical foundation. The remaining work is split
+deliberately: 0.8.1 interactive case authoring and later integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -80,10 +80,10 @@ examples.
 - **Public product surface.** The typed Python API, `morals analyze`, the versioned sufficiency
   document, runnable examples, measured resource defaults, and localized documentation.
 
-0.7.0 is the current published release. 0.8 work is in progress on the development branch; it is
-separate from the 0.7.0 documentation and implementation work.
+0.8.0 is prepared on the development branch. It is not tagged or published; the current published
+release remains 0.7.0 until the maintainer authorizes and completes publication.
 
-### 0.8 — philosophical improvement
+### 0.8 — philosophical improvement (prepared)
 
 #### Case and gallery follow-up
 
@@ -113,6 +113,14 @@ deferred rather than changed in the analysis release:
 **What it would take:** research revisions for the twenty first-pass engines comparable to the corrected eight, each with a verdict type, a documented rule, tests, and updated public limitations.
 
 **Why it matters:** the canonical profile already spans twenty-eight traditions; deeper readings make convergence and divergence more informative without adding columns.
+
+### 0.8.1 — interactive case authoring (next)
+
+The current `morals new` command is a noninteractive template generator and exporter; it does not
+ask questions. The next development engagement is provisionally titled **Twenty Questions** and
+will build an interactive authoring flow over the existing premise contracts, enum choices,
+validation, partial judgments, and information-acquisition machinery. It is not part of 0.8.0 and
+is not available in this release.
 
 ### Later — agent and web integration
 

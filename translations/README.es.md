@@ -23,7 +23,7 @@ También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa
 
 ## Contenido
 
-- [¿Tirarías de la palanca? ¿Empujarías a la persona?](#trolley)
+- [¿Tirarías de la palanca? ¿Empujarías al hombre obeso?](#trolley)
 - [Instalación](#install)
 - [Pruébalo en dos minutos](#two-minutes)
 - [Escribe un caso ético](#make-a-case)
@@ -34,12 +34,12 @@ También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa
 - [Licencia](#license)
 
 <a id="trolley"></a>
-## ¿Tirarías de la palanca? ¿Empujarías a la persona?
+## ¿Tirarías de la palanca? ¿Empujarías al hombre obeso?
 
-Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca lo desvía a una vía donde muere una persona. En un segundo escenario, la única forma de detenerlo es empujar a alguien desde un puente peatonal. En ambos casos viven cinco personas y muere una. Así evalúa el motor el [caso de la palanca](../morals/data/cases/trolley_switch.json) y el [caso del puente](../morals/data/cases/trolley_fat_man.json) incluidos en el repositorio.
+Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca lo desvía a una vía donde muere una persona. En un segundo escenario, la única forma de detenerlo es empujar a un hombre obeso desde un puente peatonal y arrojarlo a la trayectoria del tranvía; su cuerpo es lo bastante grande para detenerlo. En ambos casos viven cinco personas y muere una. Así evalúa el motor los documentos con premisas por clave [del caso de la palanca](../morals/data/cases_v2/trolley_multitradition.json) y [del caso del puente](../morals/data/cases_v2/trolley_bridge_multitradition.json) incluidos en el repositorio.
 
 <!-- BEGIN GENERATED: trolley -->
-| Modelo | Tirar de la palanca | Empujar a la persona |
+| Modelo | Tirar de la palanca | Empujar al hombre obeso |
 | --- | --- | --- |
 | Kantian | Permissible From Inclination | Impermissible Perfect Duty |
 | Utilitarian | Optimal | Optimal |
@@ -56,12 +56,12 @@ Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca l
 | Ubuntu | Relationally Idle | Violates Recognition |
 <!-- END GENERATED: trolley -->
 
-El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo beneficio neto positivo. El veredicto kantiano cambia porque el autor del escenario juzgó que desviar el tranvía supera la prueba de universalización y que empujar a la persona no la supera. Quien discrepe de ese juicio puede cambiar la premisa y volver a ejecutar el caso. El nombre del proyecto plantea una pregunta. **¿Dónde convergen distintas tradiciones éticas y qué supuestos explican sus desacuerdos?**
+El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo beneficio neto positivo. El veredicto kantiano cambia porque el autor del escenario juzgó que desviar el tranvía supera la prueba de universalización y que empujar al hombre obeso no la supera. Quien discrepe de ese juicio puede cambiar la premisa y volver a ejecutar el caso. El nombre del proyecto plantea una pregunta. **¿Dónde convergen distintas tradiciones éticas y qué supuestos explican sus desacuerdos?**
 
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.7.0 es la versión publicada actual, publicada el 2026-12-09 en la [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), [TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) y [PyPI](https://pypi.org/project/objective-morality/0.7.0/). Requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.6.0 y 0.5.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
+Objective Morality 0.8.0 está preparado en este árbol de código para su publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0, publicada el 2026-12-09 en la [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), [TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/) y [PyPI](https://pypi.org/project/objective-morality/0.7.0/). El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Los artefactos 0.6.0 y 0.5.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
 
 ```sh
 python3 -m pip install objective-morality
@@ -69,7 +69,7 @@ python3 -m pip install objective-morality
 
 Esto instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos incluidos. `python3 -m morals` se comporta de forma idéntica.
 
-Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de 0.7.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie preparada de 0.8.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
 <a id="two-minutes"></a>
 ## Pruébalo en dos minutos
@@ -80,7 +80,7 @@ Con el paquete instalado, ejecuta la demostración con Python 3.11 o posterior:
 python3 -m morals demo
 ```
 
-La demostración ahora carga dos documentos de caso del tranvía con premisas por clave y, a través de 13 tradiciones seleccionadas, imprime un informe de evaluación autoritativo para cada uno. El paquete incluye 15 casos completos para compatibilidad, pruebas y la galería histórica, además de los documentos con premisas por clave del flujo actual. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso. El perfil canónico de 28 motores y el documento de caso con premisas por clave son la superficie de desarrollo 0.8, también disponible en `/dev/`. Desde un clon, `python3 -m morals demo` también funciona sin instalar; [Contribuir](https://om.everydayapps.com/es/contributing/) explica la configuración editable.
+La demostración ahora carga dos documentos de caso del tranvía con premisas por clave y, a través de 13 tradiciones seleccionadas, imprime un informe de evaluación autoritativo para cada uno. El paquete incluye 15 casos completos para compatibilidad, pruebas y la galería histórica, además de los documentos con premisas por clave del flujo actual. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso. El perfil canónico de 28 motores y el documento de caso con premisas por clave son la superficie evaluada de 0.8.0; la misma documentación aparece bajo `/dev/` hasta la promoción de la versión. Desde un clon, `python3 -m morals demo` también funciona sin instalar; [Contribuir](https://om.everydayapps.com/es/contributing/) explica la configuración editable.
 
 El mismo comando `morals` evalúa un caso y ofrece una interfaz legible por máquina. Ejecuta `python3 -m morals --help` para ver la lista de comandos, o prueba:
 
@@ -96,14 +96,14 @@ python3 -m morals schema
 
 `morals new` escribe un documento de caso con premisas por clave válido y editable: una plantilla vacía o una copia de un caso incluido. Salvo que `--engine` seleccione un subconjunto, `morals run` evalúa todos los motores canónicos. El texto y Markdown admiten `--detail summary` y `--detail full`; JSON es el documento completo y versionado `evaluation-report`. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si cada motor está determinado o indeterminado. `morals sweep` varía una premisa escalar exacta dentro de un dominio probado e informa dónde cambian los estados o veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas sin agrupar casos no relacionados. Los tres aceptan `--engine`. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. Un motor indeterminado no es un veredicto neutral. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, los formatos de informe, el esquema de entrada y los códigos de salida.
 
-La versión 0.7.0 añade el informe de suficiencia separado. Con el paquete publicado:
+La versión 0.7.0 añadió el informe de suficiencia separado, que se mantiene en 0.8.0. Con el paquete publicado:
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
 python3 -m morals analyze partial.json --engine rawlsian --require-determined --format json
 ```
 
-La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. La [guía de análisis](https://om.everydayapps.com/es/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/research/analysis-semantics/) forman parte de la documentación estable; consulta también el [registro de aceptación y publicación de 0.7.0](https://om.everydayapps.com/design/0.7-acceptance/). La documentación de desarrollo sigue en `/dev/`.
+La API de Python es `analyze_sufficiency`; el documento JSON pertenece a la familia versionada `sufficiency`. Informa escaneos finitos, relevancia, razones establecidas e hipotéticas, adquisición, pruebas simbólicas, determinación del perfil y agotamiento del presupuesto, sin producir un consenso ni un veredicto agregado. Los resultados no admitidos, incompletos, desconocidos y fallidos no son veredictos. La [guía de análisis](https://om.everydayapps.com/es/guides/analyze/) y la [semántica del análisis](https://om.everydayapps.com/research/analysis-semantics/) forman parte de la documentación estable; consulta también el [registro de aceptación y publicación de 0.7.0](https://om.everydayapps.com/design/0.7-acceptance/). El registro de preparación de 0.8.0 se publicará con la versión; la documentación de desarrollo sigue en `/dev/`.
 
 <a id="make-a-case"></a>
 ## Escribe un caso ético
@@ -214,7 +214,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.7.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
+Engine: 0.8.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 
@@ -292,7 +292,7 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
 - [Paquete en PyPI](https://pypi.org/project/objective-morality/) — instala el paquete publicado e inspecciona sus metadatos.
-- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de la versión 0.7.0 y versiones anteriores.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de la versión 0.8.0 y versiones anteriores.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>

@@ -12,11 +12,13 @@ profile, determined and undetermined decisions, one authoritative evaluation rep
 separate sufficiency report. A case supplies only the premises it assessed; an absent premise is
 unknown.
 
-**Version notice.** The current published release (2026-12-09) is Objective Morality 0.7.0. The 0.6.0 release is the previous published release, and the historical 0.5.0 artifacts remain
-available. The canonical 28-engine profile and keyed case document are documented here as the
-current development workflow and are also available under the `/dev/` documentation. The published
-0.7.0 release keeps its earlier assessment and selected-engine workflow. Objective Morality
-requires Python 3.11 or later and has no runtime dependencies.
+**Version notice.** Objective Morality 0.8.0 is prepared in this source tree for release. This
+branch does not tag or publish it; the current published release is 0.7.0 (2026-12-09). The 0.6.0
+release is the previous published release, and the historical 0.5.0 artifacts remain available.
+The canonical 28-engine profile and keyed case document are documented here as the prepared 0.8.0
+workflow and are also available under the `/dev/` documentation until version promotion. The
+published 0.7.0 release keeps its earlier assessment and selected-engine workflow. Objective
+Morality requires Python 3.11 or later and has no runtime dependencies.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -222,8 +224,8 @@ undetermined case, but it still writes the full report.
 ## 9. Analyze sufficiency
 
 Readiness means every premise the selected engine reads is exact. It does **not** mean the
-available information is logically sufficient for a defensible verdict. The 0.7.0 sufficiency
-report is separate. It takes an assessment document:
+available information is logically sufficient for a defensible verdict. The sufficiency report,
+added in 0.7.0 and retained in 0.8.0, is separate. It takes an assessment document:
 
 ```json
 {
