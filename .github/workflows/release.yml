@@ -372,7 +372,7 @@ jobs:
           entry = {item["id"]: item for item in document["engines"]}["kantian"]
           assert entry["status"] == "supported", entry
           print("The research preset is labelled experimental and produces a supported analysis.")
-            PY
+          PY
             "$venv_dir/bin/python" - "$work_dir" <<'PY'
           import json
           import sys
