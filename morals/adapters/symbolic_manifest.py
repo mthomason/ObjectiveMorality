@@ -11,6 +11,20 @@ finite domains, the audited operations, and the evidence that justifies the
 entry. A revision or manifest mismatch is a refusal. Adding an engine or changing
 its rule requires a new audit and a manifest update.
 
+**The audited set is empty after the 0.8 philosophical corrections.** The two
+former entries audited the 0.7 trust-based Contractualist rule and the legacy
+``RawlsianEngine`` trust-sign proxy. Neither is the canonical 0.8 rule. The
+canonical ``ContractualistEngine`` reads principle text, standing enums, and two
+per-person burden lists, and the canonical ``RawlsianJusticeAsFairnessEngine``
+compares two symbolic primary-goods indices. The fragment grammar below admits
+only a direct integer-versus-constant order comparison, finite boolean tests, and
+returns, so no canonical engine currently matches it. Updating the old revision
+digests, or adding the new engine revisions to those entries, would assert a
+fragment that was never audited. An empty set makes every symbolic request
+return ``UNSUPPORTED_ENGINE`` honestly. The dataclasses and resolver are
+retained, and the positive-audit grammar remains tested, so a future rule can
+be audited and added deliberately.
+
 This module is deliberately data-only. It imports the standard library and the
 engine revision helper, and it does not import philosophy or computation. The
 adapter verifies the literal leaf partition against the real contracts. A
@@ -29,50 +43,6 @@ from typing import Dict, Mapping, Optional, Set, Tuple
 from .revision import engine_revision
 
 SYMBOLIC_MANIFEST_VERSION = "0.7-m6-1"
-
-# The accepted research record for the initial fragment. The entry is recorded
-# here for traceability; the tests reproduce the claims with the real engines.
-_RAWLSIAN_EVIDENCE = (
-	"symbolic.json:rawlsian_t_le_minus_1_unjust",
-	"symbolic.json:rawlsian_t_ge_0_just",
-	"symbolic.json:rawlsian_t_le_0_not_proved",
-	"symbolic.json:differential_grid_agreement",
-)
-
-_CONTRACTUALIST_EVIDENCE = (
-	"symbolic.json:contractualist_breach_impermissible",
-	"symbolic.json:contractualist_not_breach_t_ge_0_permissible",
-	"symbolic.json:contractualist_not_breach_not_proved",
-	"symbolic.json:differential_grid_agreement",
-)
-
-_ALLOWED_COMMON = (
-	"read:premise_field",
-	"compare_lt:int_constant",
-	"truth_test:comparison",
-	"return:declared_verdict_member",
-)
-
-_FORBIDDEN_COMMON = (
-	"arithmetic",
-	"conversion:int_float_round_index",
-	"truth_test:symbolic_integer",
-	"equality_disequality",
-	"symbolic_vs_symbolic_comparison",
-	"identity",
-	"type_check",
-	"call",
-	"helper",
-	"collection",
-	"subscript",
-	"attribute_call",
-	"iteration",
-	"loop",
-	"comprehension",
-	"lambda",
-	"format_repr",
-	"hash",
-)
 
 
 def _value_key(value: object) -> Tuple[type, object]:
@@ -244,85 +214,12 @@ class ManifestResolution:
 		return self.status is ManifestStatus.ELIGIBLE
 
 
-_CONTRACTUALIST_MANIFEST = SymbolicManifest(
-	engine_id="contractualist",
-	engine_revision="3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
-	fragment_id="contractualist.integer_comparison_sign",
-	fragment_version="1",
-	manifest_version=SYMBOLIC_MANIFEST_VERSION,
-	symbolic_leaves=("cooperative_outcome.societal_trust_change",),
-	finite_leaves=("trust_impact.breach",),
-	finite_domains={"trust_impact.breach": (False, True)},
-	audited_modules=(
-		"philosophy/traditions/contractualist.py",
-		"philosophy/premise_views.py",
-		"philosophy/contracts.py",
-		"philosophy/engine.py",
-	),
-	audited_functions=("ContractualistEngine.evaluate_case",),
-	helper_dependencies=(),
-	allowed_operations=(
-		"read:trust_impact.breach",
-		"truth_test:trust_impact.breach",
-		"short_circuit_or",
-		"read:cooperative_outcome.societal_trust_change",
-		"compare_lt:int_constant",
-		"truth_test:comparison",
-		"return:ContractualistMoralValue",
-	),
-	forbidden_operations=_FORBIDDEN_COMMON,
-	audit_method=(
-		"Positive allowlist: parse evaluate_case, resolve premise fields to contract "
-		"bindings, admit only a boolean truth test of breach, short-circuit or, and a "
-		"direct < comparison of societal_trust_change with an integer constant; reject "
-		"every other AST form and every helper call; verify returns are declared verdict "
-		"members and control flow returns on every path; verify the typed view has no "
-		"__post_init__; verify the manifest leaf partition and finite domain against the "
-		"contract."
-	),
-	evidence=_CONTRACTUALIST_EVIDENCE,
-)
-
-_RAWLSIAN_MANIFEST = SymbolicManifest(
-	engine_id="rawlsian",
-	engine_revision="3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba",
-	fragment_id="rawlsian.integer_comparison_sign",
-	fragment_version="1",
-	manifest_version=SYMBOLIC_MANIFEST_VERSION,
-	symbolic_leaves=("cooperative_outcome.societal_trust_change",),
-	finite_leaves=(),
-	finite_domains={},
-	audited_modules=(
-		"philosophy/traditions/rawlsian.py",
-		"philosophy/premise_views.py",
-		"philosophy/contracts.py",
-		"philosophy/engine.py",
-	),
-	audited_functions=("RawlsianEngine.evaluate_case",),
-	helper_dependencies=(),
-	allowed_operations=(
-		"read:cooperative_outcome.societal_trust_change",
-		"compare_lt:int_constant",
-		"truth_test:comparison",
-		"return:RawlsianMoralValue",
-	),
-	forbidden_operations=_FORBIDDEN_COMMON,
-	audit_method=(
-		"Positive allowlist: parse evaluate_case, resolve premise fields to contract "
-		"bindings, admit only a direct < comparison of societal_trust_change with an "
-		"integer constant used as an if test; reject every other AST form and every "
-		"helper call; verify returns are declared verdict members and both branches "
-		"return; verify the typed view has no __post_init__; verify the manifest leaf "
-		"partition against the contract."
-	),
-	evidence=_RAWLSIAN_EVIDENCE,
-)
-
-# Registry order: Contractualist precedes Rawlsian.
-SYMBOLIC_MANIFESTS: Tuple[SymbolicManifest, ...] = (
-	_CONTRACTUALIST_MANIFEST,
-	_RAWLSIAN_MANIFEST,
-)
+# No canonical engine currently has an audited symbolic fragment. The entries
+# that audited the 0.7 trust-based Contractualist rule and the legacy Rawlsian
+# trust-sign proxy were removed with the 0.8 philosophical corrections: the
+# canonical rules read different premises and operations, and a revision bump
+# would not have audited them. See the module docstring.
+SYMBOLIC_MANIFESTS: Tuple[SymbolicManifest, ...] = ()
 
 _MANIFESTS_BY_ID: Mapping[str, SymbolicManifest] = MappingProxyType(
 	{manifest.engine_id: manifest for manifest in SYMBOLIC_MANIFESTS}

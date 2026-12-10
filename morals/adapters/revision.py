@@ -15,34 +15,22 @@ from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 
-# Every philosophy module, including its package initializers, plus the JSON
-# adapter that turns stored premises into context objects. Provider policy,
-# revision tracking, and the CLI are deliberately excluded: they cannot change
-# a verdict. tests/test_revision.py fails if a new philosophy module is missed.
+# Every philosophy module, including the canonical registry and all tradition
+# modules, plus the two adapters that turn stored premises into the objects an
+# engine reads. Provider policy, revision tracking, and the CLI are deliberately
+# excluded: they cannot change a verdict. Discovery is sorted so the digest is
+# deterministic on every filesystem, and a new philosophy module is covered
+# without a second central list to forget.
+_PHILOSOPHY_FILES = tuple(
+	sorted(
+		path.relative_to(PACKAGE_DIR).as_posix()
+		for path in (PACKAGE_DIR / "philosophy").rglob("*.py")
+	)
+)
 ENGINE_FILES = (
 	"adapters/assessment.py",
 	"adapters/serialization.py",
-	"philosophy/__init__.py",
-	"philosophy/assessment.py",
-	"philosophy/base.py",
-	"philosophy/consistency.py",
-	"philosophy/contracts.py",
-	"philosophy/engine.py",
-	"philosophy/execution.py",
-	"philosophy/premise_views.py",
-	"philosophy/premises.py",
-	"philosophy/registry.py",
-	"philosophy/runner.py",
-	"philosophy/traditions/__init__.py",
-	"philosophy/traditions/aristotelian.py",
-	"philosophy/traditions/contractualist.py",
-	"philosophy/traditions/ethics_of_care.py",
-	"philosophy/traditions/kantian.py",
-	"philosophy/traditions/nietzschean.py",
-	"philosophy/traditions/rawlsian.py",
-	"philosophy/traditions/rossian.py",
-	"philosophy/traditions/utilitarian.py",
-	"philosophy/values.py",
+	*_PHILOSOPHY_FILES,
 )
 
 

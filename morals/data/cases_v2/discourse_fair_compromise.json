@@ -1,0 +1,38 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "discourse_fair_compromise",
+  "action": "A city council divides a fixed budget among neighborhood associations through a fair negotiation in which every affected group has equal standing, no group is coerced, and each accepts the resulting split as the best balance of its particular interests. The participants do not establish that the split serves an interest common to all affected; they only balance their separate claims.",
+  "premises": {
+    "discourse_ethics.affects_others": {
+      "value": true
+    },
+    "discourse_ethics.affected_included": {
+      "value": true
+    },
+    "discourse_ethics.equal_standing": {
+      "value": true
+    },
+    "discourse_ethics.freedom_to_question": {
+      "value": true
+    },
+    "discourse_ethics.coercion_absent": {
+      "value": true
+    },
+    "discourse_ethics.consequences_considered": {
+      "value": true
+    },
+    "discourse_ethics.alternatives_considered": {
+      "value": true
+    },
+    "discourse_ethics.consequences_preferred": {
+      "value": true
+    },
+    "discourse_ethics.acceptability": {
+      "value": "ALL_ACCEPT_COMPROMISE"
+    },
+    "discourse_ethics.application_contested": {
+      "value": false
+    }
+  }
+}

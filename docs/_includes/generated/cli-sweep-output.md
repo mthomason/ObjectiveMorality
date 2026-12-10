@@ -1,9 +1,12 @@
 ```text
 Sweep exit code: 0
-Swept premise: consequences.net_utility
-Tested values: 7
+Sweep schema: 4
+Document family: keyed-sweep
+Swept premise: kantian.maxim_fails_conception
+Tested values: 2
 Verdict transitions: 1
 Core transitions: 1
-Utilitarian flip: Impermissible -> Permissible
-Kantian stable across: 7 values
+Conception false: Permissible_From_Inclination
+Conception true: Impermissible_Perfect_Duty
+Stable runs: 2
 ```

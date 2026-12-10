@@ -47,9 +47,9 @@ def test_literal_guardrail_and_replay_commands(tmp_path: Path) -> None:
 		check=False,
 	)
 	assert replay.returncode == 0, replay.stderr
+	assert "Statuses match: True" in replay.stdout
 	assert "Verdicts match: True" in replay.stdout
-	assert "Decision match: True" in replay.stdout
+	assert "Exact match: True" in replay.stdout
 	assert "Package version matches: True" in replay.stdout
 	assert "Engine revision matches: True" in replay.stdout
-	assert "Policy version matches: True" in replay.stdout
 	assert "Differences: none" in replay.stdout

@@ -7,28 +7,36 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import auto
 from types import MappingProxyType
 from typing import Dict, Tuple, cast
 
 import pytest
 
 from morals import (
-	NIETZSCHEAN_CONTRACT,
 	AssessedCase,
 	Assessment,
+	BooleanType,
+	EngineContract,
 	EngineRegistration,
+	ImpactSubject,
+	IntegerType,
+	KantianMotive,
+	MoralEngine,
+	MoralValue,
+	PhilosophicalMoralValue,
+	PremiseBinding,
+	PremiseDefinition,
 	RelationshipImpact,
 	RelationshipType,
-	TimeHorizon,
 	ValueSet,
 	default_engine_registrations,
 )
-from morals.adapters.declared_domains import (
-	FiniteDomainDeclaration,
-	research_preset,
-)
+from morals.adapters.declared_domains import FiniteDomainDeclaration
 from morals.adapters.engine_adapter import (
 	EngineAnalysis,
+	EngineAnalysisNotSupported,
 	EngineAnalysisStatus,
 	build_engine_analysis,
 )
@@ -41,6 +49,7 @@ from morals.computation import (
 	Constraint,
 	DeclaredDomain,
 	Determination,
+	DomainStrategy,
 	Relevance,
 	RelevanceReport,
 	RelevanceStatus,
@@ -751,256 +760,433 @@ def _registration(engine_id: str) -> EngineRegistration:
 	raise KeyError(engine_id)
 
 
+def _empty_case(registration: EngineRegistration, label: str) -> AssessedCase:
+	"""Return a case that supplies no exact values for the contract's premises."""
+	return AssessedCase.from_entries(label, {}, registration.contract.may_read)
+
+
+def _leaf_value_count(analysis: EngineAnalysis) -> int:
+	domain = analysis.domain
+	assert domain is not None
+	return sum(len(values) for values in domain.values.values())
+
+
+def _assert_relevance_matches_oracle(analysis: EngineAnalysis) -> RelevanceReport:
+	"""Run the analysis relevance and compare it with the exhaustive oracle."""
+	classifier = analysis.classifier
+	constraint = analysis.constraint
+	domain = analysis.domain
+	assert classifier is not None
+	assert constraint is not None
+	assert domain is not None
+	report = analysis.run_relevance()
+	assert report.complete is True
+	assert report.exhausted is False
+	assert report.statuses() == _oracle_statuses(classifier, constraint, domain)
+	return report
+
+
 def test_kantian_constrained_two_value_leaf_is_unresolved() -> None:
 	registration = _registration("kantian")
 	case = AssessedCase.from_entries(
 		"kantian_s6",
 		{
-			"universalized_result.self_collapse": Assessment.constrained(ValueSet((False, True))),
-			"universalized_result.contradiction_in_will": Assessment.constrained(
-				ValueSet((False,))
-			),
+			"kantian.maxim_fails_conception": Assessment.constrained(ValueSet((False, True))),
+			"kantian.maxim_fails_will": Assessment.constrained(ValueSet((False,))),
+			"kantian.omission_fails_conception": Assessment.exact(False),
+			"kantian.humanity_used_merely_as_means": Assessment.exact(False),
+			"kantian.humanity_end_adopted": Assessment.exact(True),
+			"kantian.motive": Assessment.exact(KantianMotive.DUTY),
 		},
+		registration.contract.may_read,
 	)
 	analysis = build_engine_analysis(registration, "kantian_s6", case)
-	assert analysis.status is EngineAnalysisStatus.SUPPORTED
-	report = analysis.run_relevance()
-	assert report.unresolved_leaves == ("universalized_result.self_collapse",)
-	assert report.fixed_leaves == ("universalized_result.contradiction_in_will",)
-	assert report.statuses() == {"universalized_result.self_collapse": "relevant"}
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
+	report = _assert_relevance_matches_oracle(analysis)
+	assert report.unresolved_leaves == ("kantian.maxim_fails_conception",)
+	assert report.fixed_leaves == (
+		"kantian.maxim_fails_will",
+		"kantian.omission_fails_conception",
+		"kantian.humanity_used_merely_as_means",
+		"kantian.humanity_end_adopted",
+		"kantian.motive",
+	)
+	assert report.statuses() == {"kantian.maxim_fails_conception": "relevant"}
+	assert report.evaluations == 2
 
 
 def test_real_engine_relevance_uses_the_construction_ledger() -> None:
 	registration = _registration("kantian")
+	ledger = BudgetLedger()
 	analysis = build_engine_analysis(
-		registration, "kantian", AssessedCase.from_entries("kantian", {})
+		registration,
+		"kantian_ledger",
+		_empty_case(registration, "kantian_ledger"),
+		ledger=ledger,
 	)
-	assert analysis.status is EngineAnalysisStatus.SUPPORTED
-	construction_validations = analysis.budget_usage.validations
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
+	leaf_value_count = _leaf_value_count(analysis)
+	# Construction pulls, candidate-freezes, and domain-freezes each scalar.
+	assert analysis.budget_usage.validations == 3 * leaf_value_count
 	assert analysis.budget_usage.completions == 0
 	report = analysis.run_relevance()
-	assert report.evaluations == 4
-	assert report.budget_usage.evaluations == 4
-	assert report.budget_usage.completions == 4
-	assert report.budget_usage.validations > construction_validations
+	assert report.complete is True
+	assert report.evaluations == 21
+	assert report.budget_usage.evaluations == 21
+	assert report.budget_usage.completions == 96
+	# Relevance re-keys every domain value once on the same retained ledger.
+	assert report.budget_usage.validations == 4 * leaf_value_count
+	assert ledger.usage() == report.budget_usage
 	assert analysis.current_budget_usage == report.budget_usage
 
 
 def test_kantian_contextual_relevance() -> None:
 	registration = _registration("kantian")
-	empty = build_engine_analysis(registration, "kantian", AssessedCase.from_entries("kantian", {}))
-	assert empty.status is EngineAnalysisStatus.SUPPORTED
-	report = empty.run_relevance()
-	assert report.complete is True
+	empty = build_engine_analysis(registration, "kantian", _empty_case(registration, "kantian"))
+	assert empty.status is EngineAnalysisStatus.SUPPORTED, empty.reason
+	report = _assert_relevance_matches_oracle(empty)
 	assert report.statuses() == {
-		"universalized_result.self_collapse": "relevant",
-		"universalized_result.contradiction_in_will": "relevant",
+		"kantian.maxim_fails_conception": "relevant",
+		"kantian.maxim_fails_will": "relevant",
+		"kantian.omission_fails_conception": "relevant",
+		"kantian.humanity_used_merely_as_means": "relevant",
+		"kantian.humanity_end_adopted": "relevant",
+		"kantian.motive": "relevant",
 	}
-	assert report.evaluations == 4
+	assert report.evaluations == 21
 
-	self_true = build_engine_analysis(
-		registration,
-		"kantian",
-		AssessedCase.from_entries(
+	def _with_fixed_conception(value: bool) -> RelevanceReport:
+		case = AssessedCase.from_entries(
 			"kantian",
-			{"universalized_result.self_collapse": Assessment.exact(True)},
-		),
+			{"kantian.maxim_fails_conception": Assessment.exact(value)},
+			registration.contract.may_read,
+		)
+		analysis = build_engine_analysis(registration, "kantian", case)
+		assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
+		return _assert_relevance_matches_oracle(analysis)
+
+	true_report = _with_fixed_conception(True)
+	assert true_report.unresolved_leaves == (
+		"kantian.maxim_fails_will",
+		"kantian.omission_fails_conception",
+		"kantian.humanity_used_merely_as_means",
+		"kantian.humanity_end_adopted",
+		"kantian.motive",
 	)
-	assert self_true.status is EngineAnalysisStatus.SUPPORTED
-	true_report = self_true.run_relevance()
-	assert true_report.unresolved_leaves == ("universalized_result.contradiction_in_will",)
-	assert true_report.fixed_leaves == ("universalized_result.self_collapse",)
-	assert true_report.statuses() == {
-		"universalized_result.contradiction_in_will": "irrelevant_proven"
-	}
+	assert true_report.fixed_leaves == ("kantian.maxim_fails_conception",)
+	assert set(true_report.statuses().values()) == {"irrelevant_proven"}
+	assert true_report.evaluations == 240
 
-	self_false = build_engine_analysis(
-		registration,
-		"kantian",
-		AssessedCase.from_entries(
-			"kantian",
-			{"universalized_result.self_collapse": Assessment.exact(False)},
-		),
-	)
-	assert self_false.status is EngineAnalysisStatus.SUPPORTED
-	false_report = self_false.run_relevance()
-	assert false_report.statuses() == {"universalized_result.contradiction_in_will": "relevant"}
+	false_report = _with_fixed_conception(False)
+	assert false_report.fixed_leaves == ("kantian.maxim_fails_conception",)
+	assert set(false_report.statuses().values()) == {"relevant"}
+	assert false_report.evaluations == 19
 
 
-def test_nietzschean_stable_is_irrelevant_without_a_contract_edit() -> None:
+def test_nietzschean_rank_tension_is_relevant_and_appropriation_is_not() -> None:
 	registration = _registration("nietzschean")
 	analysis = build_engine_analysis(
 		registration,
 		"nietzschean",
-		AssessedCase.from_entries("nietzschean", {}),
-		declaration=research_preset("nietzschean"),
+		_empty_case(registration, "nietzschean"),
 	)
-	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
 	assert analysis.domain is not None
-	assert "cooperative_outcome.stable" in analysis.domain.values
-	assert "cooperative_outcome.stable" in {
-		binding.definition.key for binding in NIETZSCHEAN_CONTRACT.bindings
-	}
-	report = analysis.run_relevance()
-	assert report.complete is True
-	assert report.per_leaf["cooperative_outcome.stable"].status is RelevanceStatus.IRRELEVANT_PROVEN
+	# The full contract domain is finite and needs no preset or declaration.
+	assert analysis.domain.strategy is DomainStrategy.CONTRACT_DOMAIN
+	report = _assert_relevance_matches_oracle(analysis)
+	# A complete noble or slave pattern plus a contradictory rank order is
+	# UNDIAGNOSED, so rank_order can change the verdict. Appropriation is
+	# reported but is not read by the corrected diagnosis.
+	assert report.per_leaf["nietzschean.rank_order"].status is RelevanceStatus.RELEVANT
+	assert report.per_leaf["nietzschean.appropriation"].status is (
+		RelevanceStatus.IRRELEVANT_PROVEN
+	)
 	assert report.statuses() == {
-		"consequences.power_expression": "relevant",
-		"consequences.net_flourishing": "relevant",
-		"cooperative_outcome.societal_trust_change": "relevant",
-		"cooperative_outcome.stable": "irrelevant_proven",
-		"trust_impact.breach": "relevant",
-		"agent.virtues": "relevant",
-		"agent.vices": "relevant",
+		"nietzschean.self_reverence": "relevant",
+		"nietzschean.creative_overflow": "relevant",
+		"nietzschean.ressentiment": "relevant",
+		"nietzschean.herd_conformity": "relevant",
+		"nietzschean.life_denial": "relevant",
+		"nietzschean.rank_order": "relevant",
+		"nietzschean.appropriation": "irrelevant_proven",
 	}
 	assert report.failures == {}
+	assert report.evaluations == 3089
 
 
-def test_care_ordering_counterexample_is_relevant() -> None:
+def test_care_declared_list_orderings_are_verdict_irrelevant() -> None:
 	registration = _registration("ethics_of_care")
 	small = RelationshipType.CITIZEN_STATE
 	big = RelationshipType.NEIGHBOR_NEIGHBOR
 	orders = ((big,) + (small,) * 5, (small,) * 5 + (big,))
 	declaration = FiniteDomainDeclaration(
 		{"trust_impact.relationships_affected": orders},
-		note="care order relevance",
+		note="care ordering relevance fixture",
 		engine_id="ethics_of_care",
 	)
 	case = AssessedCase.from_entries(
 		"care_order",
 		{
-			"action_description": Assessment.exact("a routine administrative filing"),
-			"trust_impact.impact_type": Assessment.exact((RelationshipImpact.NURTURES,)),
+			"trust_impact.impact_type": Assessment.exact((RelationshipImpact.EXPLOITS,)),
 			"consequences.individual_impact": Assessment.exact({}),
-			"consequences.net_flourishing": Assessment.exact(0),
 		},
+		registration.contract.may_read,
 	)
 	analysis = build_engine_analysis(registration, "care_order", case, declaration=declaration)
-	assert analysis.status is EngineAnalysisStatus.SUPPORTED
-	report = analysis.run_relevance()
-	assert report.complete is True
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
+	assert analysis.domain is not None
+	assert analysis.domain.strategy is DomainStrategy.EXPLICIT_FINITE
+	report = _assert_relevance_matches_oracle(analysis)
 	assert report.unresolved_leaves == ("trust_impact.relationships_affected",)
 	assert report.fixed_leaves == (
-		"action_description",
 		"trust_impact.impact_type",
 		"consequences.individual_impact",
-		"consequences.net_flourishing",
 	)
-	assert report.statuses() == {"trust_impact.relationships_affected": "relevant"}
-	record = report.per_leaf["trust_impact.relationships_affected"]
-	assert record.verdicts is not None
-	assert set(record.verdicts) == {"NEUTRAL", "CARING"}
-	assert record.witness is not None
-	assert record.witness[0]["trust_impact.relationships_affected"] == orders[0]
-	assert record.witness[1]["trust_impact.relationships_affected"] == orders[1]
+	assert report.statuses() == {"trust_impact.relationships_affected": "irrelevant_proven"}
+	assert report.evaluations == 2
 
 
-def test_rossian_and_care_research_workloads() -> None:
-	ledger_budget = ResourceBudget(
-		max_completions=1_000_000,
-		max_evaluations=1_000_000,
-		max_validations=1_000_000,
-	)
-	for engine_id, expected in (
+def test_canonical_relevance_workloads() -> None:
+	workloads = (
 		(
-			"rossian",
+			"rawlsian",
+			FiniteDomainDeclaration(
+				{
+					"rawlsian.least_advantaged_position": (0, 1, 2),
+					"rawlsian.best_alternative_least_advantaged_position": (0, 1, 2),
+				},
+				note="rawlsian relevance workload fixture",
+			),
 			{
-				"duty_assessment.duties_upheld",
-				"duty_assessment.duties_violated",
-				"consequences.time_horizon",
-				"agent.agent_type",
-				"consequences.net_utility",
-				"cooperative_outcome.societal_trust_change",
-				"trust_impact.relationships_affected",
+				"rawlsian.equal_basic_liberties": "relevant",
+				"rawlsian.fair_value_of_political_liberties": "relevant",
+				"rawlsian.fair_equality_of_opportunity": "relevant",
+				"rawlsian.least_advantaged_position": "relevant",
+				"rawlsian.best_alternative_least_advantaged_position": "relevant",
 			},
 		),
 		(
 			"ethics_of_care",
+			FiniteDomainDeclaration(
+				{
+					"trust_impact.impact_type": (
+						(),
+						(RelationshipImpact.NURTURES,),
+						(RelationshipImpact.EXPLOITS,),
+					),
+					"trust_impact.relationships_affected": (
+						(),
+						(RelationshipType.PARENT_CHILD,),
+						(RelationshipType.CITIZEN_STATE,),
+					),
+					"consequences.individual_impact": (
+						{},
+						{ImpactSubject.CHILD: 0},
+						{ImpactSubject.CHILD: 1},
+						{ImpactSubject.CITIZENS: 0},
+					),
+				},
+				note="care relevance workload fixture",
+				engine_id="ethics_of_care",
+			),
 			{
-				"action_description",
-				"trust_impact.impact_type",
-				"trust_impact.relationships_affected",
-				"consequences.individual_impact",
-				"consequences.net_flourishing",
+				"trust_impact.impact_type": "relevant",
+				"trust_impact.relationships_affected": "relevant",
+				"consequences.individual_impact": "relevant",
 			},
 		),
-	):
+	)
+	for engine_id, declaration, expected in workloads:
 		registration = _registration(engine_id)
+		ledger_budget = ResourceBudget(
+			max_completions=1_000_000,
+			max_evaluations=1_000_000,
+			max_validations=1_000_000,
+		)
 		ledger = BudgetLedger(ledger_budget)
 		analysis = build_engine_analysis(
 			registration,
 			engine_id,
-			AssessedCase.from_entries(engine_id, {}),
-			declaration=research_preset(engine_id),
+			_empty_case(registration, engine_id),
+			declaration=declaration,
 			ledger=ledger,
 		)
-		assert analysis.status is EngineAnalysisStatus.SUPPORTED
-		report = analysis.run_relevance()
+		assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
+		assert analysis.domain is not None
+		assert analysis.domain.strategy is DomainStrategy.EXPLICIT_FINITE
+		report = _assert_relevance_matches_oracle(analysis)
 		assert report.complete is True
-		assert set(report.statuses()) == expected
-		assert set(report.statuses().values()) == {"relevant"}
+		assert report.statuses() == expected
 		assert report.budget_usage.evaluations <= 1_000_000
 		assert report.failures == {}
+		assert ledger.usage() == report.budget_usage
 
 
-def test_utilitarian_conditional_relevance_matches_research() -> None:
-	registration = _registration("utilitarian")
+def test_rawlsian_integer_relevance_depends_on_the_fixed_context() -> None:
+	registration = _registration("rawlsian")
+	best_leaf = "rawlsian.best_alternative_least_advantaged_position"
 
-	def _context(net_utility: int) -> EngineAnalysis:
+	def _context(declared_values: tuple[int, ...]) -> RelevanceReport:
 		case = AssessedCase.from_entries(
-			"utilitarian",
+			"rawlsian",
 			{
-				"consequences.net_utility": Assessment.exact(net_utility),
-				"consequences.time_horizon": Assessment.exact(TimeHorizon.MEDIUM),
+				"rawlsian.equal_basic_liberties": Assessment.exact(True),
+				"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
+				"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+				"rawlsian.least_advantaged_position": Assessment.exact(0),
 			},
+			registration.contract.may_read,
 		)
-		return build_engine_analysis(
+		analysis = build_engine_analysis(
 			registration,
-			"utilitarian",
+			"rawlsian",
 			case,
 			declaration=FiniteDomainDeclaration(
-				{"consequences.net_flourishing": (-3, -1, 0, 1, 3)},
-				note="conditional relevance fixture",
-				engine_id="utilitarian",
+				{best_leaf: declared_values},
+				note="conditional integer relevance fixture",
 			),
 		)
+		assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
+		return _assert_relevance_matches_oracle(analysis)
 
-	nonzero = _context(100)
-	assert nonzero.status is EngineAnalysisStatus.SUPPORTED
-	nonzero_report = nonzero.run_relevance()
-	assert nonzero_report.statuses() == {"consequences.net_flourishing": "irrelevant_proven"}
-
-	zero = _context(1)
-	assert zero.status is EngineAnalysisStatus.SUPPORTED
-	zero_report = zero.run_relevance()
-	assert zero_report.statuses() == {"consequences.net_flourishing": "relevant"}
-
-
-def test_real_engine_failure_is_not_a_relevance_witness() -> None:
-	registration = _registration("utilitarian")
-	case = AssessedCase.from_entries(
-		"utilitarian",
-		{
-			"consequences.time_horizon": Assessment.exact(TimeHorizon.LONG),
-			"consequences.net_flourishing": Assessment.exact(1),
-		},
+	relevant = _context((0, 1, 2))
+	assert relevant.unresolved_leaves == (best_leaf,)
+	assert relevant.fixed_leaves == (
+		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_value_of_political_liberties",
+		"rawlsian.fair_equality_of_opportunity",
+		"rawlsian.least_advantaged_position",
 	)
+	assert relevant.statuses() == {best_leaf: "relevant"}
+	assert relevant.evaluations == 2
+	record = relevant.per_leaf[best_leaf]
+	assert record.verdicts is not None
+	assert set(record.verdicts) == {
+		"JUST_BASIC_STRUCTURE",
+		"VIOLATES_DIFFERENCE_PRINCIPLE",
+	}
+
+	irrelevant = _context((3, 4, 5))
+	assert irrelevant.statuses() == {best_leaf: "irrelevant_proven"}
+	assert irrelevant.evaluations == 3
+
+
+class _FailureVerdict(PhilosophicalMoralValue):
+	"""A verdict for the synthetic evaluation that completes normally."""
+
+	COMPLETED = auto()
+
+	def to_core(self) -> MoralValue:
+		return MoralValue.NEUTRAL
+
+	def moral_quality(self) -> str:
+		return "The synthetic evaluation completed without an arithmetic failure."
+
+
+_FAILURE_EXPONENT = PremiseDefinition(
+	key="synthetic_failure.exponent",
+	title="Synthetic exponent",
+	description="An exponent whose declared values straddle the float overflow boundary.",
+	semantics="Two is safe; four hundred overflows the synthetic float power.",
+	semantics_id="synthetic_failure.exponent.v1",
+	owner="synthetic_failure",
+	value_type=IntegerType(),
+	domain_note="The declared value set {2, 400}.",
+	domain_constraint=ValueSet((2, 400)),
+)
+
+_FAILURE_EXPLODE = PremiseDefinition(
+	key="synthetic_failure.explode",
+	title="Synthetic failure switch",
+	description="A boolean that makes the synthetic engine raise a recorded error.",
+	semantics="True raises a ValueError inside the synthetic rule; false evaluates it.",
+	semantics_id="synthetic_failure.explode.v1",
+	owner="synthetic_failure",
+	value_type=BooleanType(),
+	domain_note="True or false.",
+)
+
+
+@dataclass(frozen=True)
+class _FailurePremises:
+	"""The typed view the synthetic partial-function engine reads."""
+
+	exponent: int
+	explode: bool
+
+
+_FAILURE_CONTRACT = EngineContract(
+	engine_id="synthetic_failure",
+	display_name="Synthetic Failure",
+	version="1",
+	verdict_type=_FailureVerdict,
+	premise_type=_FailurePremises,
+	bindings=(
+		PremiseBinding(_FAILURE_EXPONENT, "exponent", "The synthetic float exponent."),
+		PremiseBinding(_FAILURE_EXPLODE, "explode", "The synthetic failure switch."),
+	),
+)
+
+
+class _FailureEngine(MoralEngine[_FailurePremises, _FailureVerdict]):
+	"""A minimal engine that raises on part of its otherwise finite domain."""
+
+	contract = _FAILURE_CONTRACT
+
+	def evaluate_case(self, action: str, premises: _FailurePremises) -> _FailureVerdict:
+		if premises.explode:
+			raise ValueError("the synthetic failure switch is set")
+		power = 10.0**premises.exponent
+		if power <= 0:
+			raise ValueError("the synthetic power must be positive")
+		return _FailureVerdict.COMPLETED
+
+
+def _failure_registration() -> EngineRegistration:
+	return EngineRegistration(
+		_FAILURE_CONTRACT,
+		f"{__name__}:_FailureEngine",
+		_FailureEngine,
+	)
+
+
+def test_synthetic_engine_failures_are_not_relevance_witnesses() -> None:
+	registration = _failure_registration()
 	analysis = build_engine_analysis(
 		registration,
-		"utilitarian",
-		case,
-		declaration=FiniteDomainDeclaration(
-			{"consequences.net_utility": (0, 10**400)},
-			note="overflow relevance",
-			engine_id="utilitarian",
-		),
+		"failure_relevance",
+		_empty_case(registration, "failure_relevance"),
 	)
-	assert analysis.status is EngineAnalysisStatus.SUPPORTED
+	assert analysis.status is EngineAnalysisStatus.SUPPORTED, analysis.reason
 	report = analysis.run_relevance()
-	assert report.statuses() == {"consequences.net_utility": "irrelevant_proven"}
-	assert report.failures == {"overflow": 1}
-	assert report.per_leaf["consequences.net_utility"].failure_count == 1
+	assert report.complete is True
+	assert report.statuses() == {
+		"synthetic_failure.exponent": "irrelevant_proven",
+		"synthetic_failure.explode": "irrelevant_proven",
+	}
+	assert report.evaluations == 8
+	assert report.failures == {"overflow": 2, "error": 4}
+	assert report.per_leaf["synthetic_failure.exponent"].failure_count == 3
+	assert report.per_leaf["synthetic_failure.explode"].failure_count == 3
 	assert report.failure_scope is not None
+	assert "successful verdicts only" in report.failure_scope
+	for record in report.per_leaf.values():
+		assert record.witness is None
+		assert record.verdicts is None
+
+
+def test_relevance_refuses_an_unsupported_analysis() -> None:
+	registration = _registration("rawlsian")
+	analysis = build_engine_analysis(
+		registration,
+		"rawlsian_absent",
+		_empty_case(registration, "rawlsian_absent"),
+	)
+	assert analysis.status is EngineAnalysisStatus.UNSUPPORTED
+	assert analysis.domain is None
+	with pytest.raises(EngineAnalysisNotSupported):
+		analysis.run_relevance()
 
 
 def test_importing_morals_does_not_load_relevance() -> None:

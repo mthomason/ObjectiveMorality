@@ -4,10 +4,11 @@
 
 """Premise definitions, engine contracts, and profile composition.
 
-This module is the public contract layer for the 0.6 architecture. It names
-each premise leaf, describes its value type and admissible domain, and lets an
-engine declare which leaves it may read. It does not change the eight engines:
-they continue to evaluate a complete :class:`MoralContext` in this milestone.
+This module names premise leaves, describes their value types and admissible
+domains, and lets an engine declare which leaves it may read. The canonical
+0.8 engines define their contracts and typed views in their own tradition
+modules; this module keeps the shared definitions, the legacy complete-context
+contracts used by historical replay, and the composition machinery.
 
 The module has no dependencies outside the philosophy layer and the standard
 library.
@@ -725,6 +726,11 @@ class EngineContract:
 	bindings: tuple[PremiseBinding, ...]
 	verdict_type: Type[PhilosophicalMoralValue]
 	premise_type: Optional[type] = None
+	evaluand: str = "action"
+	question: str = ""
+	interpretation_id: str = ""
+	maturity: str = "preview"
+	public_sources: tuple[str, ...] = ()
 	_projection_steps: tuple[tuple[tuple[str, ...], PremiseDefinition], ...] = field(
 		init=False, repr=False, compare=False
 	)
@@ -739,6 +745,14 @@ class EngineContract:
 			raise TypeError("display_name must be a non-empty string")
 		if not isinstance(self.version, str) or not self.version.strip():
 			raise TypeError("version must be a non-empty string")
+		for name in ("evaluand", "question", "interpretation_id", "maturity"):
+			value = getattr(self, name)
+			if not isinstance(value, str):
+				raise TypeError(f"{name} must be a string")
+		if not isinstance(self.public_sources, tuple) or not all(
+			isinstance(source, str) and source for source in self.public_sources
+		):
+			raise TypeError("public_sources must be a tuple of non-empty strings")
 		if not isinstance(self.bindings, tuple) or not self.bindings:
 			raise TypeError("bindings must be a non-empty tuple")
 		field_names: set[str] = set()
@@ -885,6 +899,11 @@ class EngineContract:
 			"engine_id": self.engine_id,
 			"display_name": self.display_name,
 			"version": self.version,
+			"evaluand": self.evaluand,
+			"question": self.question,
+			"interpretation_id": self.interpretation_id,
+			"maturity": self.maturity,
+			"public_sources": list(self.public_sources),
 			"verdict_type": self.verdict_type.__name__,
 			"may_read": [definition.key for definition in self.may_read],
 			"required_for_complete": [definition.key for definition in self.required_for_complete],
@@ -1180,8 +1199,10 @@ PREMISE_ACTION_DESCRIPTION = PremiseDefinition(
 	title="Action description",
 	description="What the person did, in one or two plain sentences.",
 	semantics=(
-		"Free text supplied by the case author. The Ethics of Care engine reads "
-		"care-related keywords from it; the other current engines ignore it."
+		"Free text supplied by the case author. The canonical 0.8 engines do not "
+		"read it: the corrected Ethics of Care rule deliberately rejects keyword "
+		"matching. The key remains for the legacy complete-context contracts and "
+		"for historical replay."
 	),
 	semantics_id="shared.action_description.v1",
 	owner="shared",
@@ -1222,15 +1243,39 @@ PREMISE_NET_FLOURISHING = PremiseDefinition(
 	title="Net flourishing",
 	description="The action's overall effect on human flourishing.",
 	semantics=(
-		"A signed integer estimate supplied by the case author. Utilitarian, "
-		"Aristotelian, Nietzschean, and Care engines read it with different "
-		"interpretations; it is a proxy, not a measurement."
+		"A signed integer estimate supplied by the case author. The legacy "
+		"Aristotelian and Nietzschean contracts read it as an outcome or "
+		"life-affirmation proxy. The canonical 0.8 engines use tradition-specific "
+		"premises instead, and the corrected Ethics of Care rule does not read a "
+		"total at all. It is a proxy, not a measurement."
 	),
 	semantics_id="shared.net_flourishing.v1",
 	owner="shared",
 	value_type=IntegerType(),
 	domain_note="Any integer; positive helps, negative harms.",
 )
+
+PREMISE_LESS_HARMFUL_ALTERNATIVE_AVAILABLE = PremiseDefinition(
+	key="shared.less_harmful_alternative_available",
+	title="Less harmful alternative available",
+	description=(
+		"Whether the same intended end could have been achieved with less harm to "
+		"the parties the rule protects."
+	),
+	semantics=(
+		"A boolean supplied by the assessor. Natural Law reads it in the double-effect "
+		"minimization condition; Jain reads it in the carefulness condition. The "
+		"operational fact is the same: another feasible means to the same end would "
+		"have caused less harm. The traditions assign different moral significance to "
+		"that fact, and the named end and harmed parties are supplied by their other "
+		"premises. This is not a verdict and not a comparison of total outcomes."
+	),
+	semantics_id="shared.less_harmful_alternative_available.v1",
+	owner="shared",
+	value_type=BooleanType(),
+	domain_note="True or false; the assessor identifies the end and the alternative.",
+)
+
 
 PREMISE_NET_UTILITY = PremiseDefinition(
 	key="consequences.net_utility",
@@ -1330,8 +1375,10 @@ PREMISE_RELATIONSHIPS_AFFECTED = PremiseDefinition(
 	title="Relationships affected",
 	description="Which relationships the action touched.",
 	semantics=(
-		"An ordered list of relationship types. Rossian counts entries; Care "
-		"weights them. Order and multiplicity are significant."
+		"An ordered list of relationship types. The corrected Ethics of Care "
+		"engine assesses each listed relationship through its cared-for person; "
+		"the legacy Rossian contract counts entries. The Care verdict is set-based, "
+		"so order and repeats do not change it."
 	),
 	semantics_id="shared.relationships_affected.v1",
 	owner="shared",
@@ -1343,7 +1390,12 @@ PREMISE_IMPACT_TYPE = PremiseDefinition(
 	key="trust_impact.impact_type",
 	title="Relationship impact type",
 	description="How the action changes relationships.",
-	semantics=("An ordered list of relationship impacts read by the Care engine."),
+	semantics=(
+		"An ordered list of relationship impacts. The corrected Care engine reads "
+		"EXPLOITS as an explicit exploitation finding and WEAKENS or BREACHES_TRUST "
+		"as evidence of relational harm; a positive label such as NURTURES does not "
+		"establish care by itself."
+	),
 	semantics_id="care.impact_type.v1",
 	owner="ethics_of_care",
 	value_type=ListType(EnumType(RelationshipImpact)),
@@ -1397,8 +1449,10 @@ PREMISE_DUTIES_UPHELD = PremiseDefinition(
 	title="Duties upheld",
 	description="Rossian prima facie duties the action honors.",
 	semantics=(
-		"An ordered list of DutyType members. The Rossian engine sums their "
-		"contextual weights; order and repeats are kept."
+		"An ordered list of DutyType members the action honors. The corrected "
+		"Rossian engine pairs each basic duty with a separate degree premise; the "
+		"legacy contract summed contextual weights. Order and repeats are kept but "
+		"do not change the corrected verdict."
 	),
 	semantics_id="rossian.duties_upheld.v1",
 	owner="rossian",
@@ -1411,8 +1465,10 @@ PREMISE_DUTIES_VIOLATED = PremiseDefinition(
 	title="Duties violated",
 	description="Rossian prima facie duties the action breaks.",
 	semantics=(
-		"An ordered list of DutyType members. The Rossian engine sums their "
-		"contextual weights; order and repeats are kept."
+		"An ordered list of DutyType members the action breaks. The corrected "
+		"Rossian engine pairs each basic duty with a separate degree premise; the "
+		"legacy contract summed contextual weights. Order and repeats are kept but "
+		"do not change the corrected verdict."
 	),
 	semantics_id="rossian.duties_violated.v1",
 	owner="rossian",
@@ -1586,30 +1642,36 @@ NIETZSCHEAN_CONTRACT = EngineContract(
 ETHICS_OF_CARE_CONTRACT = EngineContract(
 	engine_id="ethics_of_care",
 	display_name="Ethics of Care",
-	version="1",
+	version="2",
 	verdict_type=CareMoralValue,
 	premise_type=CarePremises,
+	evaluand="action within particular care relationships",
+	question=(
+		"Does the action respond to the needs of the particular cared-for persons in "
+		"each affected relationship?"
+	),
+	interpretation_id="care.relational-noddings-tranto.v2",
+	maturity="defensible-with-limitations",
+	public_sources=(
+		"Noddings, Caring: A Feminine Approach to Ethics and Moral Education, 2nd ed. (2013)",
+		"Tronto, Moral Boundaries: A Political Argument for an Ethic of Care (1993)",
+		"Held, The Ethics of Care: Personal, Political, and Global (2006)",
+	),
 	bindings=(
 		_binding(
-			PREMISE_ACTION_DESCRIPTION,
-			"action_description",
-			"Free text; the engine reads care-related keywords from it.",
+			PREMISE_IMPACT_TYPE,
+			"impact_type",
+			"Explicit exploitation and relational-harm labels.",
 		),
-		_binding(PREMISE_IMPACT_TYPE, "impact_type", "How the action changes relationships."),
 		_binding(
 			PREMISE_RELATIONSHIPS_AFFECTED,
 			"relationships_affected",
-			"Which relationships the action touches; the engine weights them.",
+			"The relationships whose cared-for persons the engine assesses.",
 		),
 		_binding(
 			PREMISE_INDIVIDUAL_IMPACT,
 			"individual_impact",
-			"Per-subject effects; the engine looks for positive impact on vulnerable parties.",
-		),
-		_binding(
-			PREMISE_NET_FLOURISHING,
-			"net_flourishing",
-			"Overall outcome; used as a positive-outcome signal.",
+			"Particular positive, negative, or zero impact on each cared-for person.",
 		),
 	),
 )
@@ -1647,13 +1709,23 @@ _ENGINE_CONTRACTS_BY_ID: Mapping[str, EngineContract] = MappingProxyType(
 
 
 def builtin_engine_contracts() -> tuple[EngineContract, ...]:
-	"""Return the eight canonical engine contracts in registry order."""
-	return BUILTIN_ENGINE_CONTRACTS
+	"""Return the canonical engine contracts in registry order.
+
+	The legacy ``BUILTIN_ENGINE_CONTRACTS`` constant remains for historical
+	fixtures and version-1 documents; the live canonical registry is the
+	authoritative set and may be larger.
+	"""
+	from .canonical import CANONICAL_ENGINE_REGISTRY
+
+	return tuple(registration.contract for registration in CANONICAL_ENGINE_REGISTRY)
 
 
 def builtin_engine_contract(engine_id: str) -> EngineContract:
 	"""Return one canonical engine contract by stable ID, or raise ``KeyError``."""
-	return _ENGINE_CONTRACTS_BY_ID[engine_id]
+	for contract in builtin_engine_contracts():
+		if contract.engine_id == engine_id:
+			return contract
+	raise KeyError(engine_id)
 
 
 __all__ = [
@@ -1681,6 +1753,7 @@ __all__ = [
 	"PREMISE_IMPACT_TYPE",
 	"PREMISE_INDIVIDUAL_IMPACT",
 	"PREMISE_NET_FLOURISHING",
+	"PREMISE_LESS_HARMFUL_ALTERNATIVE_AVAILABLE",
 	"PREMISE_NET_UTILITY",
 	"PREMISE_POWER_EXPRESSION",
 	"PREMISE_RELATIONSHIPS_AFFECTED",

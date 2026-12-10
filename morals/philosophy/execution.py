@@ -39,7 +39,14 @@ from .contracts import (
 	IntegerType,
 	TextType,
 )
-from .engine import EngineDecision, EngineResult, EngineVerdictError, MoralEngine, _result_fields
+from .engine import (
+	EngineAssessment,
+	EngineDecision,
+	EngineResult,
+	EngineVerdictError,
+	MoralEngine,
+	_result_fields,
+)
 from .premises import MoralContext
 from .registry import DEFAULT_ENGINE_IDS, EngineRegistration
 
@@ -213,16 +220,8 @@ class AssessedPlan:
 			decisions: list[EngineDecision] = []
 			for step in self.steps:
 				contract = step.contract
-				value = step.engine.evaluate_case(action, step.view_type(*step.getter(flat)))
-				if value is None or not isinstance(value, contract.verdict_type):
-					actual = "None" if value is None else type(value).__name__
-					raise EngineVerdictError(
-						f"Engine {contract.display_name!r} returned {actual}; expected a "
-						f"{contract.verdict_type.__name__} verdict"
-					)
-				decisions.append(
-					EngineDecision._from_validated(contract.engine_id, contract.display_name, value)
-				)
+				assessment = step.engine.assess_case(action, step.view_type(*step.getter(flat)))
+				decisions.append(_decision_from_assessment(contract, assessment))
 			notes: list[ConsistencyNote] = []
 			by_id = {decision.engine_id: decision for decision in decisions}
 			source = cast(PremiseCase, _PlanSource(flat, self.key_index))
@@ -252,32 +251,40 @@ class AssessedPlan:
 			keys = tuple(binding.definition.key for binding in step.contract.bindings)
 			if all(key in exact for key in keys):
 				contract = step.contract
-				value = step.engine.evaluate_case(action, step.view_type(*step.getter(flat)))
-				if value is None or not isinstance(value, contract.verdict_type):
-					actual = "None" if value is None else type(value).__name__
-					raise EngineVerdictError(
-						f"Engine {contract.display_name!r} returned {actual}; expected a "
-						f"{contract.verdict_type.__name__} verdict"
-					)
-				decisions.append(
-					EngineDecision._from_validated(contract.engine_id, contract.display_name, value)
-				)
+				assessment = step.engine.assess_case(action, step.view_type(*step.getter(flat)))
+				decisions.append(_decision_from_assessment(contract, assessment))
 				continue
 			missing: list[str] = []
 			constrained: list[str] = []
 			inapplicable: list[str] = []
 			for key in keys:
-				assessment = case.entries.get(key)
-				if assessment is None:
+				entry = case.entries.get(key)
+				if entry is None:
 					missing.append(key)
-				elif assessment.kind is AssessmentKind.CONSTRAINED:
+				elif entry.kind is AssessmentKind.CONSTRAINED:
 					constrained.append(key)
-				elif assessment.kind is AssessmentKind.INAPPLICABLE:
+				elif entry.kind is AssessmentKind.INAPPLICABLE:
 					inapplicable.append(key)
+			contract = step.contract
+			supplied = {key: exact[key] for key in keys if key in exact}
+			partial = step.engine.partial_judgment(action, supplied)
+			if partial is not None:
+				_validate_assessment(contract, partial)
+				decisions.append(
+					_decision_from_assessment(
+						contract,
+						partial,
+						missing=tuple(missing),
+						constrained=tuple(constrained),
+						inapplicable=tuple(inapplicable),
+						partial_basis=True,
+					)
+				)
+				continue
 			decisions.append(
 				EngineDecision._from_validated(
-					step.contract.engine_id,
-					step.contract.display_name,
+					contract.engine_id,
+					contract.display_name,
 					missing=tuple(missing),
 					constrained=tuple(constrained),
 					inapplicable=tuple(inapplicable),
@@ -291,6 +298,60 @@ class AssessedPlan:
 			self.scope.selected_engines,
 		)
 		return tuple(decisions), dynamic_notes, scope
+
+
+def _validate_assessment(contract: Any, assessment: EngineAssessment) -> None:
+	"""Raise when an engine's assessment is outside its contract."""
+	if not isinstance(assessment, EngineAssessment):
+		raise EngineVerdictError(
+			f"Engine {contract.display_name!r} returned {type(assessment).__name__}; "
+			"expected an EngineAssessment"
+		)
+	if not isinstance(assessment.verdict, contract.verdict_type):
+		raise EngineVerdictError(
+			f"Engine {contract.display_name!r} returned "
+			f"{type(assessment.verdict).__name__}; expected a "
+			f"{contract.verdict_type.__name__} verdict"
+		)
+	binding_keys = {binding.definition.key for binding in contract.bindings}
+	for label, keys in (
+		("decisive_premises", assessment.decisive_premises),
+		("considered_premises", assessment.considered_premises),
+	):
+		unknown = [key for key in keys if key not in binding_keys]
+		if unknown:
+			raise EngineVerdictError(
+				f"Engine {contract.display_name!r} reported {label} outside its "
+				f"contract: {', '.join(unknown)}"
+			)
+
+
+def _decision_from_assessment(
+	contract: Any,
+	assessment: EngineAssessment,
+	*,
+	missing: tuple[str, ...] = (),
+	constrained: tuple[str, ...] = (),
+	inapplicable: tuple[str, ...] = (),
+	partial_basis: bool = False,
+) -> EngineDecision:
+	"""Build a validated decision from an engine execution assessment."""
+	_validate_assessment(contract, assessment)
+	return EngineDecision._from_validated(
+		contract.engine_id,
+		contract.display_name,
+		value=assessment.verdict,
+		missing=missing,
+		constrained=constrained,
+		inapplicable=inapplicable,
+		partial_basis=partial_basis,
+		decisive_premises=assessment.decisive_premises,
+		considered_premises=assessment.considered_premises,
+		branch_id=assessment.branch_id,
+		explanation=assessment.explanation,
+		sources=assessment.sources,
+		limitations=assessment.limitations,
+	)
 
 
 def _exact_values(case: AssessedCase) -> dict[str, Any]:

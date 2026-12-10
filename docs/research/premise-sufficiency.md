@@ -8,6 +8,12 @@ untranslated: true
 
 # Premise sufficiency
 
+> **0.8 update (2026-12-10).** The current contract inventory below is maintained against the
+> 28-engine canonical profile. The narrative and worked probes in this page are the 0.7-era
+> research record over `MoralContext` and the original eight engines; they are preserved as
+> history rather than presented as the current premise set. The 0.8 engines read namespaced
+> premises, and absence means unknown.
+
 Objective Morality exists to compare traditions, and to explain why they disagree. Using one
 engine used to require knowing its implementation: a caller had to know that, for example, the
 Rawlsian engine reads only `cooperative_outcome.societal_trust_change`. The complete-case
@@ -57,36 +63,49 @@ shrinking its allowed value-set **strengthens** it.
 
 ## What each engine declares
 
-The 0.6 engine contracts declare which premise leaves each engine may read. The table below lists
-that declared set in contract order:
+The canonical 0.8 engine contracts declare which premise leaves each engine reads. The table
+below lists that declared set in contract order:
 
 | Engine | Declared premise leaves |
 | --- | --- |
-| Kantian | `universalized_result.self_collapse`, `universalized_result.contradiction_in_will` |
-| Utilitarian | `consequences.net_utility`, `consequences.time_horizon`, `consequences.net_flourishing` |
-| Aristotelian | `consequences.net_flourishing`, `consequences.net_utility`, `consequences.time_horizon`, `cooperative_outcome.stable`, `agent.virtues`, `agent.vices` |
-| Contractualist | `trust_impact.breach`, `cooperative_outcome.societal_trust_change` |
-| Rossian | `duty_assessment.duties_upheld`, `duty_assessment.duties_violated`, `consequences.time_horizon`, `agent.agent_type`, `consequences.net_utility`, `cooperative_outcome.societal_trust_change`, `trust_impact.relationships_affected` |
-| Nietzschean | `consequences.power_expression`, `consequences.net_flourishing`, `cooperative_outcome.societal_trust_change`, `cooperative_outcome.stable`, `trust_impact.breach`, `agent.virtues`, `agent.vices` |
-| Ethics of Care | `action_description`, `trust_impact.impact_type`, `trust_impact.relationships_affected`, `consequences.individual_impact`, `consequences.net_flourishing` |
-| Rawlsian | `cooperative_outcome.societal_trust_change` |
+| Kantian | `kantian.maxim_fails_conception`, `kantian.maxim_fails_will`, `kantian.omission_fails_conception`, `kantian.humanity_used_merely_as_means`, `kantian.humanity_end_adopted`, `kantian.motive` |
+| Utilitarian | `consequences.net_utility`, `utilitarian.alternative_utilities`, `utilitarian.comparison_completeness`, `utilitarian.value_theory`, `utilitarian.aggregation_rule` |
+| Aristotelian | `aristotelian.action_mean`, `aristotelian.knowledge`, `aristotelian.coercion`, `aristotelian.for_its_own_sake`, `aristotelian.stable_disposition`, `aristotelian.desire_alignment` |
+| Contractualist | `contractualist.principle`, `contractualist.alternative_principle`, `contractualist.objection_burdens`, `contractualist.alternative_burdens`, `contractualist.standing`, `contractualist.objection_reasonableness`, `contractualist.informed`, `contractualist.unforced`, `contractualist.general` |
+| Rossian | `duty_assessment.duties_upheld`, `duty_assessment.duties_violated`, `rossian.upheld_degrees`, `rossian.violated_degrees` |
+| Nietzschean | `nietzschean.self_reverence`, `nietzschean.creative_overflow`, `nietzschean.ressentiment`, `nietzschean.herd_conformity`, `nietzschean.life_denial`, `nietzschean.rank_order`, `nietzschean.appropriation` |
+| Ethics of Care | `trust_impact.impact_type`, `trust_impact.relationships_affected`, `consequences.individual_impact` |
+| Rawlsian | `rawlsian.equal_basic_liberties`, `rawlsian.fair_value_of_political_liberties`, `rawlsian.fair_equality_of_opportunity`, `rawlsian.least_advantaged_position`, `rawlsian.best_alternative_least_advantaged_position` |
+| Buddhist | `buddhist.intention`, `buddhist.act_intention`, `buddhist.mental_root`, `buddhist.likely_harm`, `buddhist.precept_relation` |
+| Confucian | `confucian.humane_concern`, `confucian.ritual_fit`, `confucian.rightness_over_advantage`, `confucian.filial_conduct`, `confucian.care_order`, `confucian.public_duty` |
+| Mohist | `mohist.net_benefit_to_all`, `mohist.no_group_harmed`, `mohist.scope_of_care`, `mohist.aggressive_war`, `mohist.sage_king_precedent`, `mohist.empirical_evidence` |
+| Natural Law | `natural_law.object`, `natural_law.intended_end`, `natural_law.harm_relation`, `natural_law.good_at_stake`, `natural_law.proportionate_reason`, `shared.less_harmful_alternative_available` |
+| Stoic | `stoic.action_within_control`, `stoic.value_judgment`, `stoic.selection`, `stoic.reservation`, `stoic.perfect_understanding`, `stoic.concern` |
+| Ubuntu | `ubuntu.shared_identity_effect`, `ubuntu.goodwill_effect`, `ubuntu.persons_recognized`, `ubuntu.flourishing_effect` |
+| Divine Command (Adams) | `divine_command.command_status`, `divine_command.source`, `divine_command.actual_demand`, `divine_command.content`, `divine_command.prior_status`, `divine_command.change_type`, `divine_command.divine_will` |
+| Existentialist (Beauvoir/Sartre) | `existentialist.mode_reported`, `existentialist.facticity_constraint`, `existentialist.claims_no_choice`, `existentialist.affirms_own_freedom`, `existentialist.affects_others_freedom`, `existentialist.ambiguity_acknowledged` |
+| Islamic (Ashʿarī) | `islamic.ruling_category`, `islamic.epistemic_strength`, `islamic.reason_judgment` |
+| Jewish (Maimonidean) | `maimonides.social_welfare`, `maimonides.intellectual_perfection`, `maimonides.commandment`, `maimonides.detail_only` |
+| Bhagavad Gītā (Nishkama Karma) | `gita.svadharma_status`, `gita.universal_dharma_conflict`, `gita.attachment_to_fruits`, `gita.egoistic_desire_aversion`, `gita.harm_disregard`, `gita.lokasangraha_orientation` |
+| Jain (Ahimsa) | `jain.harm_level`, `jain.life_form`, `jain.intentionality`, `jain.care_level`, `jain.mode`, `jain.vow_level`, `jain.necessity`, `shared.less_harmful_alternative_available`, `jain.perspective_clarity` |
+| Daoist (Wuwei/Ziran) | `daoist.perspective`, `daoist.coercive_imposition`, `daoist.withdrawal`, `daoist.responsive_attention`, `daoist.natural_fit`, `daoist.contrived_effort`, `daoist.non_claiming` |
+| Pragmatist (Dewey) | `pragmatist.problematic_situation`, `pragmatist.inquiry_conducted`, `pragmatist.fallibly_held`, `pragmatist.forecloses_future_inquiry`, `pragmatist.demand_conflict`, `pragmatist.inclusive_resolution`, `pragmatist.consequences_tested`, `pragmatist.adequate_evidence` |
+| Capabilities (Nussbaum) | `capabilities.persons_affected`, `capabilities.capability_status`, `capabilities.choice_preserved`, `capabilities.choice_restriction_justified`, `capabilities.comparison_status` |
+| Rights (Hohfeldian) | `rights.right_asserted`, `rights.incident_type`, `rights.directed`, `rights.duty_fulfilled`, `rights.infringed`, `rights.justification`, `rights.conflict`, `rights.priority_rule`, `rights.asserted_right_prevails`, `rights.liberty_interfered`, `rights.claim_right_against_interference`, `rights.power_removed`, `rights.immunity_breached` |
+| Discourse Ethics (Habermas) | `discourse_ethics.affects_others`, `discourse_ethics.affected_included`, `discourse_ethics.equal_standing`, `discourse_ethics.freedom_to_question`, `discourse_ethics.coercion_absent`, `discourse_ethics.consequences_considered`, `discourse_ethics.alternatives_considered`, `discourse_ethics.consequences_preferred`, `discourse_ethics.acceptability`, `discourse_ethics.application_contested` |
+| Sentimentalism (Humean) | `moral_sentimentalism.agreeable_to_agent`, `moral_sentimentalism.agreeable_to_others`, `moral_sentimentalism.useful_to_agent`, `moral_sentimentalism.useful_to_others`, `moral_sentimentalism.common_point_of_view`, `moral_sentimentalism.artificial_virtue` |
+| Environmental (Leopold) | `environmental.biotic_community_affected`, `environmental.integrity_effect`, `environmental.stability_effect`, `environmental.beauty_effect`, `environmental.individual_harm`, `environmental.future_generations_effect` |
+| Epicurean | `epicurean.tranquility_effect`, `epicurean.bodily_ease_effect`, `epicurean.prudence`, `epicurean.friendship_effect`, `epicurean.justice`, `epicurean.detection_risk`, `epicurean.desire_type`, `epicurean.fear_basis` |
 
-The Rawlsian engine declares exactly one integer. That is a fact about the implemented contract,
-not a Rawlsian one.
+The canonical Rawlsian engine declares five institutional facts, not the single trust integer of
+the retired version 1 rule. The corrected Care engine declares three relational facts and does not
+read the action text or a total flourishing score. These are facts about the implemented contracts,
+not claims that the traditions require exactly these premises.
 
 **Declared is not proven.** The contract inventory is an independent record of what each engine
 says it reads. It is not independent proof that the declared read set is minimal or complete, and
 it is not a claim of logical sufficiency or of a tradition's philosophical requirements. The
 sufficiency experiments below test only the implemented rules on a finite domain.
-
-### Historical observation: legacy context chains
-
-The original probe walked the engine source for explicit `context.<attr>...` attribute chains.
-Seven engines now read a typed premise view and no longer mention `context`, so that probe finds
-an empty list for them. The probe also does not expand a method call into the fields the method
-reads; the earlier claim that it did was incorrect. Its output is preserved in the transcript as
-historical provenance for the complete-context implementation, not as the current declared
-inventory.
 
 ## Reproduce it
 
@@ -290,9 +309,17 @@ proxies and rules; agent/MCP integration is later still.
   non-determination/unknown result. It is not a consensus or aggregate verdict.
 - The production symbolic mechanism is the audited fragment executor, not the SMT encodings below.
 
-The 0.7.0 release was published on 2026-12-09 and is the current public release. See
-[Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the vocabulary and
-[Analyze a case]({{ '/guides/analyze/' | relative_url }}) for runnable examples.
+The 0.7.0 release was published on 2026-12-09, and it remains the reproduction path for
+the 0.7 rules. In the 0.8 development tree the corrected canonical rules replace those
+rules, and five labelled research presets are restored for the contracts whose bindings
+are finite: Kantian, Aristotelian, Buddhist, Nietzschean, and Rawlsian (the Rawlsian
+integer indices are explicitly `{0, 1, 2}`). The audited symbolic manifest set is empty:
+the four canonical contracts with an unbounded integer leaf each use an operation
+outside the fragment (Rawlsian and Utilitarian compare symbolic-derived values,
+Mohist and Capabilities test equality, and list or mapping leaves cannot enter the
+finite partition). See [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }})
+for the vocabulary and [Analyze a case]({{ '/guides/analyze/' | relative_url }}) for
+runnable examples.
 
 See [Agents and MCP](/research/agents-mcp/) for the workflow and the separation of
 responsibilities.
@@ -301,12 +328,16 @@ responsibilities.
 
 - The production finite analysis is exact only over the declared finite domain actually examined.
   The SMT encodings below are a separate research artifact and are not a runtime solver dependency.
-- The audited symbolic fragment is narrow: the integer-comparison sign rules of Rawlsian and
-  Contractualist. Other engines return an explicit unsupported symbolic result.
+- The audited symbolic fragment is narrow: ordering comparisons between one symbolic integer and
+  an exact constant. After the 0.8 corrections no canonical engine is eligible, because the rules
+  with an unbounded integer use equality, symbolic-versus-symbolic comparison, calls over lists,
+  or mappings. Every symbolic request returns an explicit unsupported result.
 - The analysis is about the implemented rules, not the traditions.
 - Static analysis finds the chains a module mentions; a dynamic path may read fewer.
-- Lists (duties, relationships) need a declared finite domain; an absent list leaf has no implicit
-  bound. Research presets are labelled slices, not claims over every possible list.
+- Lists (duties, relationships) and mappings need a declared finite domain; an absent list or
+  mapping leaf has no implicit bound. The five registered research presets cover only contracts
+  whose bindings are Boolean, enum, or an explicitly declared integer slice. They are labelled
+  slices, not claims over every possible value.
 - The finite scan assumes leaves vary independently over the declared product; cross-field
   consistency is not modeled. The symbolic executor reasons about the audited integer fragment,
   not arbitrary Python data structures.

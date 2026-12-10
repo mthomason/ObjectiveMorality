@@ -1,49 +1,62 @@
 {% raw %}# SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Run the library-shift case after the friend releases you from the promise."""
+"""Change one premise of a keyed case and compare the two reports.
 
-from pathlib import Path
+Both documents describe the same promise. In the second document the friend
+releases the promise, so the violated-duty list and its degree mapping are
+empty. The changed fact enters a structured premise, not the English prose.
+"""
 
 from morals import (
-	Agent,
-	AgentType,
-	DutyAssessment,
-	DutyType,
-	MoralContext,
-	MoralContextManager,
 	MoralEngineRunner,
+	build_evaluation_report,
+	parse_case_document,
+	render_text,
 )
 
-ROOT = Path(__file__).resolve().parent
+PROMISE_KEPT = {
+	"format": "objective-morality-case",
+	"version": "1",
+	"label": "library_shift",
+	"action": (
+		"I promised to cover a friend's library shift. "
+		"I left to help a classmate study, without arranging cover."
+	),
+	"premises": {
+		"duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+		"duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+		"rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+		"rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}},
+	},
+}
 
-
-def build_case() -> MoralContext:
-	"""Describe the same story, with the promise discharged."""
-	return MoralContext(
-		action_description=(
-			"I promised to cover a friend's library shift. "
-			"My friend released me from the promise, so I left to help a classmate study."
-		),
-		agent=Agent(agent_type=AgentType.FRIEND),
-		duty_assessment=DutyAssessment(
-			duties_upheld=[DutyType.BENEFICENCE],
-			duties_violated=[],
-		),
-	)
+PROMISE_RELEASED = {
+	"format": "objective-morality-case",
+	"version": "1",
+	"label": "library_shift_released",
+	"action": (
+		"I promised to cover a friend's library shift. "
+		"My friend released me from the promise, so I left to help a classmate study."
+	),
+	"premises": {
+		"duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+		"duty_assessment.duties_violated": {"value": []},
+		"rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+		"rossian.violated_degrees": {"value": {}},
+	},
+}
 
 
 def main() -> None:
-	"""Run the released case, print the Rossian verdict, and save the inputs."""
-	case = build_case()
-	runner = MoralEngineRunner()
-	results = runner.run_engines("library_shift_released", case)
-	print("Rossian:", results["Rossian"]["value_str"])
-	print("Comparison group:", results["Rossian"]["core"].name)
-
-	manager = MoralContextManager(ROOT / "moral_data")
-	saved = manager.save_context(case, "my_released_shift")
-	print("Saved:", Path(saved).relative_to(ROOT))
+	"""Evaluate both documents with one engine and print both reports."""
+	runner = MoralEngineRunner(select=["rossian"])
+	for document in (PROMISE_KEPT, PROMISE_RELEASED):
+		loaded = parse_case_document(document, runner.profile)
+		result = runner.run_case(loaded.action, loaded.case)
+		report = build_evaluation_report(result)
+		print(f"=== {report.case.label} ===")
+		print(render_text(report, "summary"))
 
 
 if __name__ == "__main__":

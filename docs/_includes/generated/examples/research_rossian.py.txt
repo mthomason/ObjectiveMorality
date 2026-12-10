@@ -1,184 +1,194 @@
 {% raw %}# SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Reproduce the Rossian monotonicity and uncertainty-threshold observations.
+"""Probe the canonical Rossian ordinal rule over keyed premise combinations.
 
-Run from a checkout, or with the package installed::
-
-    python3 research_rossian.py
-
-The printed transcript backs Finding 3 of ``docs/research/experiments.md``:
-adding a duty to a side is monotone in the core verdict order, adding a
-relationship can move a definite verdict toward CONFLICTING, and the
-uncertainty threshold counts duties and relationships.
+The corrected rule does not assign cardinal weights or sum the two sides. It
+applies an ordinal partial order and returns ``JUDGMENT_REQUIRED`` when the
+order does not rank the listed duties. This probe reports representative
+cases, a distribution over single upheld/violated duty pairs, and one
+monotonicity check on violated-duty degree.
 """
 
-from itertools import combinations
-from typing import Optional
+from itertools import product
+from typing import Any
 
 from morals import (
-	Agent,
-	AgentType,
-	Consequences,
-	CooperativeOutcome,
-	DutyAssessment,
+	DutyDegree,
 	DutyType,
-	MoralContext,
 	MoralEngineRunner,
-	RelationshipType,
-	RossianEngine,
-	TimeHorizon,
-	TrustImpact,
-	build_result_document,
+	build_evaluation_report,
+	parse_case_document,
 )
 
-DUTIES = list(DutyType)
-CORE = {"IMPERMISSIBLE": 0, "CONFLICTING": 1, "PERMISSIBLE": 2}
-ENGINE = RossianEngine()
+CORE_ORDER = {
+	DutyDegree.SLIGHT: 0,
+	DutyDegree.MODERATE: 1,
+	DutyDegree.SERIOUS: 2,
+}
+
+RepresentativeCase = tuple[str, list[str], list[str], dict[str, str], dict[str, str]]
 
 
-def build(
-	upheld: list[DutyType],
-	violated: list[DutyType],
-	horizon: TimeHorizon = TimeHorizon.MEDIUM,
-	agent: AgentType = AgentType.STRANGER,
-	relationships: Optional[list[RelationshipType]] = None,
-	net_utility: int = 0,
-	trust_change: int = 0,
-) -> MoralContext:
-	"""Build a context in which only the duty assessment and listed fields vary."""
-	return MoralContext(
-		consequences=Consequences(net_flourishing=0, net_utility=net_utility, time_horizon=horizon),
-		cooperative_outcome=CooperativeOutcome(stable=True, societal_trust_change=trust_change),
-		trust_impact=TrustImpact(relationships_affected=list(relationships or [])),
-		agent=Agent(agent_type=agent),
-		duty_assessment=DutyAssessment(duties_upheld=list(upheld), duties_violated=list(violated)),
-	)
+def case_document(
+	upheld: list[str],
+	violated: list[str],
+	upheld_degrees: dict[str, str],
+	violated_degrees: dict[str, str],
+) -> dict[str, Any]:
+	"""Return one keyed Rossian case document."""
+	return {
+		"format": "objective-morality-case",
+		"version": "1",
+		"label": "rossian_probe",
+		"action": "An action with the listed prima facie duties.",
+		"premises": {
+			"duty_assessment.duties_upheld": {"value": upheld},
+			"duty_assessment.duties_violated": {"value": violated},
+			"rossian.upheld_degrees": {"value": upheld_degrees},
+			"rossian.violated_degrees": {"value": violated_degrees},
+		},
+	}
 
 
-def verdict(
-	upheld: list[DutyType],
-	violated: list[DutyType],
-	horizon: TimeHorizon = TimeHorizon.MEDIUM,
-	agent: AgentType = AgentType.STRANGER,
-	relationships: Optional[list[RelationshipType]] = None,
-	net_utility: int = 0,
-	trust_change: int = 0,
+def verdict_name(
+	runner: MoralEngineRunner,
+	upheld: list[str],
+	violated: list[str],
+	upheld_degrees: dict[str, str],
+	violated_degrees: dict[str, str],
 ) -> str:
-	"""Return the Rossian verdict name for one duty assessment."""
-	context = build(upheld, violated, horizon, agent, relationships, net_utility, trust_change)
-	return ENGINE.evaluate("probe", context).name
+	"""Evaluate one combination and return its verdict member name."""
+	document = case_document(upheld, violated, upheld_degrees, violated_degrees)
+	loaded = parse_case_document(document, runner.profile)
+	decision = runner.run_case(loaded.action, loaded.case).decision("rossian")
+	if decision.value is None:
+		return decision.status.value
+	return decision.value.name
 
 
-def core(verdict_name: str) -> int:
-	"""Map a verdict name to its position in the core GOOD/BAD/NEUTRAL order."""
-	return CORE[verdict_name]
-
-
-def print_identity() -> None:
+def print_identity(runner: MoralEngineRunner) -> None:
 	"""Print the package version and engine revision under test."""
-	runner = MoralEngineRunner()
-	results = runner.run_engines("probe", MoralContext())
-	document = build_result_document("probe", MoralContext(), results, runner.consistency_log)
-	print("Engine version:", document["engine"]["version"])
-	print("Engine revision:", document["engine"]["revision"])
-
-
-def count_violations() -> list[tuple[str, int, int]]:
-	"""Exhaustively check core-order monotonicity over every pair of duty sets."""
-	subsets = [
-		frozenset(item) for size in range(len(DUTIES) + 1) for item in combinations(DUTIES, size)
-	]
-	contexts = (
-		("MEDIUM/stranger", TimeHorizon.MEDIUM, AgentType.STRANGER, 0, 0),
-		("SHORT/friend", TimeHorizon.SHORT, AgentType.FRIEND, 0, 0),
-		("LONG/family + harm/trust modifiers", TimeHorizon.LONG, AgentType.FAMILY_MEMBER, -20, -10),
+	document = case_document(
+		["BENEFICENCE"],
+		["NON_MALEFICENCE"],
+		{"BENEFICENCE": "MODERATE"},
+		{"NON_MALEFICENCE": "MODERATE"},
 	)
-	results: list[tuple[str, int, int]] = []
-	for label, horizon, agent, net_utility, trust_change in contexts:
-		upheld_violations = 0
-		violated_violations = 0
-		for upheld in subsets:
-			for violated in subsets:
-				base = core(
-					verdict(
-						list(upheld),
-						list(violated),
-						horizon,
-						agent,
-						None,
-						net_utility,
-						trust_change,
-					)
+	loaded = parse_case_document(document, runner.profile)
+	report = build_evaluation_report(runner.run_case(loaded.action, loaded.case))
+	print("Engine version:", report.engine_version)
+	print("Engine revision:", report.engine_revision)
+
+
+def print_representative_cases(runner: MoralEngineRunner) -> None:
+	"""Print cases that exercise each kind of conclusion."""
+	cases: tuple[RepresentativeCase, ...] = (
+		("empty duty lists", [], [], {}, {}),
+		(
+			"beneficence vs non-maleficence",
+			["BENEFICENCE"],
+			["NON_MALEFICENCE"],
+			{"BENEFICENCE": "MODERATE"},
+			{"NON_MALEFICENCE": "MODERATE"},
+		),
+		(
+			"fidelity vs self-improvement",
+			["FIDELITY"],
+			["SELF_IMPROVEMENT"],
+			{"FIDELITY": "MODERATE"},
+			{"SELF_IMPROVEMENT": "MODERATE"},
+		),
+		(
+			"non-maleficence vs fidelity",
+			["NON_MALEFICENCE"],
+			["FIDELITY"],
+			{"NON_MALEFICENCE": "MODERATE"},
+			{"FIDELITY": "MODERATE"},
+		),
+		(
+			"missing violated degree",
+			["BENEFICENCE"],
+			["NON_MALEFICENCE"],
+			{"BENEFICENCE": "MODERATE"},
+			{},
+		),
+	)
+	for label, upheld, violated, upheld_degrees, violated_degrees in cases:
+		name = verdict_name(runner, upheld, violated, upheld_degrees, violated_degrees)
+		print(f"  {label}: {name}")
+
+
+def single_pair_distribution(runner: MoralEngineRunner) -> dict[str, int]:
+	"""Count verdicts over every distinct single-duty pair and degree pair."""
+	counts: dict[str, int] = {}
+	for upheld, violated, upheld_degree, violated_degree in product(
+		DutyType, DutyType, DutyDegree, DutyDegree
+	):
+		if upheld is violated:
+			continue
+		name = verdict_name(
+			runner,
+			[upheld.name],
+			[violated.name],
+			{upheld.name: upheld_degree.name},
+			{violated.name: violated_degree.name},
+		)
+		counts[name] = counts.get(name, 0) + 1
+	return counts
+
+
+def violated_degree_reversals(runner: MoralEngineRunner) -> tuple[int, int]:
+	"""Count comparisons and reversals when a violated duty's degree rises."""
+	reversals = 0
+	pairs = 0
+	for upheld, violated in product(DutyType, DutyType):
+		if upheld is violated:
+			continue
+		for upheld_degree in DutyDegree:
+			for lower in (DutyDegree.SLIGHT, DutyDegree.MODERATE):
+				higher = DutyDegree.MODERATE if lower is DutyDegree.SLIGHT else DutyDegree.SERIOUS
+				if CORE_ORDER[higher] <= CORE_ORDER[lower]:
+					continue
+				before = verdict_name(
+					runner,
+					[upheld.name],
+					[violated.name],
+					{upheld.name: upheld_degree.name},
+					{violated.name: lower.name},
 				)
-				for duty in DUTIES:
-					if duty not in upheld:
-						after = core(
-							verdict(
-								list(upheld | {duty}),
-								list(violated),
-								horizon,
-								agent,
-								None,
-								net_utility,
-								trust_change,
-							)
-						)
-						if after < base:
-							upheld_violations += 1
-					if duty not in violated:
-						after = core(
-							verdict(
-								list(upheld),
-								list(violated | {duty}),
-								horizon,
-								agent,
-								None,
-								net_utility,
-								trust_change,
-							)
-						)
-						if after > base:
-							violated_violations += 1
-		results.append((label, upheld_violations, violated_violations))
-	return results
+				after = verdict_name(
+					runner,
+					[upheld.name],
+					[violated.name],
+					{upheld.name: upheld_degree.name},
+					{violated.name: higher.name},
+				)
+				pairs += 1
+				if before == "PRIMA_FACIE_OVERRIDDEN" and after == "NOT_OVERRIDDEN":
+					reversals += 1
+	return pairs, reversals
 
 
 def main() -> None:
-	"""Print the identity, the monotonicity check, and the threshold examples."""
-	print_identity()
+	"""Print the identity, representative cases, and the pair distribution."""
+	runner = MoralEngineRunner(select=["rossian"])
+	print_identity(runner)
 	print()
-	print("Monotonicity (core order IMPERMISSIBLE < CONFLICTING < PERMISSIBLE):")
-	for label, upheld_violations, violated_violations in count_violations():
-		print(f"  {label}: upheld-add {upheld_violations}, violated-add {violated_violations}")
+	print("Representative cases:")
+	print_representative_cases(runner)
 	print()
-	beneficence = [DutyType.BENEFICENCE]
-	non_maleficence = [DutyType.NON_MALEFICENCE]
-	print("Uncertainty threshold (2 + duties + relationships):")
-	print("  empty ->", verdict([], []))
-	print("  BENEFICENCE vs NON_MALEFICENCE ->", verdict(beneficence, non_maleficence))
-	print(
-		"  BENEFICENCE case, plus SELF_IMPROVEMENT upheld ->",
-		verdict(beneficence + [DutyType.SELF_IMPROVEMENT], non_maleficence),
-	)
-	print(
-		"  BENEFICENCE case, plus three FRIEND relationships ->",
-		verdict(beneficence, non_maleficence, relationships=[RelationshipType.FRIEND_FRIEND] * 3),
-	)
+	print("Single upheld/violated duty pairs, three degrees each:")
+	counts = single_pair_distribution(runner)
+	for name in sorted(counts):
+		print(f"  {name}: {counts[name]}")
+	print("  total:", sum(counts.values()))
 	print()
-	print("Adding relationships can lower a definite verdict:")
-	print(
-		"  FIDELITY vs SELF_IMPROVEMENT ->",
-		verdict([DutyType.FIDELITY], [DutyType.SELF_IMPROVEMENT]),
-	)
-	print(
-		"  FIDELITY case, plus three FRIEND relationships ->",
-		verdict(
-			[DutyType.FIDELITY],
-			[DutyType.SELF_IMPROVEMENT],
-			relationships=[RelationshipType.FRIEND_FRIEND] * 3,
-		),
-	)
+	comparisons, reversals = violated_degree_reversals(runner)
+	print("Violated-degree comparisons:", comparisons)
+	print("Overridden -> not overridden reversals:", reversals)
+	print()
+	print("Scope: an unranked conflict is JUDGMENT_REQUIRED, not a moral tie.")
 
 
 if __name__ == "__main__":

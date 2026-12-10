@@ -1,0 +1,37 @@
+Evaluation report: trolley_incomplete
+
+Action: A bystander pulls a railway switch to divert a runaway trolley away from five
+        people and onto a side track where it will kill one person.
+Profile: 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian,
+         Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural
+         Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre),
+         Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain
+         (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum),
+         Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean),
+         Environmental (Leopold), Epicurean
+Supplied premises: 13
+
+Outcome: 1 of 28 engines returned a result; 27 returned no verdict (undetermined).
+All-engine judgment statuses: 1 determinate, 27 undetermined.
+
+Verdicts:
+  Ethics of Care: Uncaring - Harms or exploits relationships
+
+Undetermined (not a neutral verdict): 27 engines
+  Not supplied (27 engines): Kantian, Utilitarian, Aristotelian, Contractualist,
+                             Rossian, Nietzschean, Rawlsian, Buddhist, Confucian,
+                             Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams),
+                             Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish
+                             (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain
+                             (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey),
+                             Capabilities (Nussbaum), Rights (Hohfeldian), Discourse
+                             Ethics (Habermas), Sentimentalism (Humean), Environmental
+                             (Leopold), Epicurean
+
+Comparison projection: BAD - Ethics of Care
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
+        own verdict. Equal core values do not show that engines agree, and different
+        core values do not show that one engine is wrong. The authoritative verdict is
+        the engine's own verdict.
+
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)

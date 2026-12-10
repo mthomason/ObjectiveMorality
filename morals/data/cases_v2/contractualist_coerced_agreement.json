@@ -1,0 +1,21 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "contractualist_coerced_agreement",
+  "action": "An employer requires an employee to accept unpaid overtime as a condition of continued employment.",
+  "premises": {
+    "contractualist.principle": {
+      "value": "A principle permitting employers to make continued employment conditional on unpaid overtime."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle forbidding employers from making continued employment conditional on unpaid overtime."
+    },
+    "contractualist.objection_burdens": {"value": [7]},
+    "contractualist.alternative_burdens": {"value": [3]},
+    "contractualist.standing": {"value": ["PERSONAL_COMPLAINT"]},
+    "contractualist.objection_reasonableness": {"value": ["REASONABLE_BASIS"]},
+    "contractualist.informed": {"value": true},
+    "contractualist.unforced": {"value": false},
+    "contractualist.general": {"value": true}
+  }
+}

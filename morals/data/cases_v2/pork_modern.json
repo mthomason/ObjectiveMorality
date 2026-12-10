@@ -1,0 +1,174 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "pork_modern",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'pork_modern': a person eats properly cooked pork from a regulated source; no other person is harmed.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": false
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": false
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "consequences.net_utility": {
+      "value": 4
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        0
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "buddhist.intention": {
+      "value": "SELF_REGARDING"
+    },
+    "buddhist.act_intention": {
+      "value": "NO_HARM"
+    },
+    "buddhist.mental_root": {
+      "value": "NONE"
+    },
+    "buddhist.likely_harm": {
+      "value": false
+    },
+    "buddhist.precept_relation": {
+      "value": "NOT_COVERED"
+    },
+    "natural_law.object": {
+      "value": "BASIC_GOOD_ORIENTED"
+    },
+    "natural_law.intended_end": {
+      "value": "BASIC_GOOD"
+    },
+    "natural_law.harm_relation": {
+      "value": "NONE"
+    },
+    "natural_law.good_at_stake": {
+      "value": "LIFE_AND_HEALTH"
+    },
+    "natural_law.proportionate_reason": {
+      "value": true
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": true
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "CORRECT"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": true
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "NO_OTHERS_AFFECTED"
+    },
+    "epicurean.tranquility_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.bodily_ease_effect": {
+      "value": "INCREASES"
+    },
+    "epicurean.prudence": {
+      "value": true
+    },
+    "epicurean.friendship_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.justice": {
+      "value": true
+    },
+    "epicurean.detection_risk": {
+      "value": "LOW"
+    },
+    "epicurean.desire_type": {
+      "value": "NATURAL_UNNECESSARY"
+    },
+    "epicurean.fear_basis": {
+      "value": "NONE"
+    },
+    "islamic.ruling_category": {
+      "value": "FORBIDDEN"
+    },
+    "islamic.epistemic_strength": {
+      "value": "DEFINITIVE"
+    },
+    "islamic.reason_judgment": {
+      "value": "SILENT"
+    },
+    "maimonides.social_welfare": {
+      "value": "NEUTRAL"
+    },
+    "maimonides.intellectual_perfection": {
+      "value": "NEUTRAL"
+    },
+    "maimonides.commandment": {
+      "value": "FORBIDDEN"
+    },
+    "maimonides.detail_only": {
+      "value": false
+    },
+    "jain.harm_level": {
+      "value": "LETHAL"
+    },
+    "jain.life_form": {
+      "value": "FIVE_SENSED"
+    },
+    "jain.intentionality": {
+      "value": "FORESEEN"
+    },
+    "jain.care_level": {
+      "value": "ORDINARY"
+    },
+    "jain.mode": {
+      "value": "CAUSED"
+    },
+    "jain.vow_level": {
+      "value": "ANUVRATA"
+    },
+    "jain.necessity": {
+      "value": true
+    },
+    "jain.perspective_clarity": {
+      "value": "CLEAR"
+    }
+  },
+  "citations": {
+    "islamic.ruling_category": [
+      "Qur'an 2:173; 5:3; 6:145; 16:115"
+    ],
+    "islamic.epistemic_strength": [
+      "Qur'an 2:173; 5:3; 6:145; 16:115"
+    ],
+    "maimonides.commandment": [
+      "Leviticus 11:7-8; Deuteronomy 14:8"
+    ]
+  }
+}

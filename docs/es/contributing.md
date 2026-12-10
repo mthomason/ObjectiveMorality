@@ -44,7 +44,7 @@ morals --help
 
 ## En qué trabajar
 
-- **Un caso.** Agrega un `MoralContext`, un archivo JSON o una comparación. Consulta [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}).
+- **Un caso.** Agrega un documento con claves `objective-morality-case`, un `MoralContext` heredado o una comparación. Consulta [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}).
 - **Un motor.** Agrega una tradición con un tipo de veredicto, una regla, pruebas y documentación. Consulta [Agregar un framework]({{ '/es/guides/add-a-framework/' | relative_url }}).
 - **Documentación.** Corrige una explicación, agrega un ejemplo o mejora un caso resuelto. Cada ejemplo ejecutable debe estar registrado en `docs/assets/examples/` y cubierto por una prueba.
 - **Una traducción.** Mantén las réplicas en chino simplificado y español alineadas con el inglés, guarda las traducciones del README en `translations/` y actualiza las etiquetas generadas y los bloques del README con `python3 -m scripts.generate_docs`.

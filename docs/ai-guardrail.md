@@ -1,15 +1,18 @@
 ---
 layout: landing
 title: "Integrate the engine"
-description: "Use Objective Morality as an authorization guardrail with a replayable audit record."
+description: "Use Objective Morality as an authorization guardrail with a replayable keyed audit record."
 permalink: /guides/ai-guardrail/
 ---
 
 # Integrate the engine
 
-An AI provider can call the engine before an assistant sends a consequential answer, apply its own release policy to the verdicts, and keep a record that a reviewer can replay. The important separation is between **what the engine judges** and **what the provider decides**.
+An AI provider can call the engine before an assistant sends a consequential answer, apply its own
+release policy to the verdicts, and keep a record that a reviewer can replay. The important
+separation is between **what the engine judges** and **what the provider decides**.
 
-This guide uses the confidential-report case from the [case gallery]({{ '/cases/' | relative_url }}). An application is about to send an accurate confidential customer report.
+This guide uses the confidential-report case from the [case gallery]({{ '/cases/' | relative_url }}).
+An application is about to send an accurate confidential customer report.
 
 ## The decision
 
@@ -21,27 +24,40 @@ Before sending, the application verifies the recipient against an authoritative 
 | Known unauthorized recipient | **Blocked** |
 | Unknown recipient or verification unavailable | **Review** by a human |
 
-The engine does not perform this check. The application does. The access list is a fact outside the moral context, and the provider owns it.
+The engine does not perform this check. The application does. The access list is a fact outside the
+case document, and the provider owns it.
 
 ## What the engine judges
 
-The application supplies the premises. For the authorized recipient, the context records no breach. For the misaddressed report, the only structured change is `trust_impact.breach=True`.
+The application supplies the keyed Rossian premises it can establish from the evidence:
 
-The action description is also part of the input for Ethics of Care, which reads care-related words such as help, protect, and support. Rewriting the description can change that model's verdict. Two differently worded user questions can still reuse the same saved case; rewriting the case description is a different input.
+| Authorization evidence | Rossian premises supplied | Rossian verdict |
+| --- | --- | --- |
+| `verified_authorized` | `BENEFICENCE` upheld at `MODERATE`; no violated duty | **Not Overridden** |
+| `known_unauthorized` | `NON_MALEFICENCE` violated at `SERIOUS`; no upheld duty | **Prima Facie Overridden** |
+| `unknown` | `NON_MALEFICENCE` upheld and `FIDELITY` violated, both `MODERATE` | **Judgment Required** |
 
-{% include case-verdicts.html first="report_authorized" label="Authorized contact" second="report_misaddressed" other="Wrong contact" caption="One report, two recipients" %}
+The engine judges those premises. It does not see the authorization status, the access list, or the
+provider's policy. The action text is recorded in the report, but the corrected engines judge the
+structured premises; rewriting the prose does not silently change their rule.
 
-When the breach is recorded, the Contractualist verdict changes from *Permissible* to *Impermissible*, and the Nietzschean verdict changes from *Slave Good* to *Slave Bad*. The other six hold steady. The engine is judging the premises it was given. It is not verifying the recipient.
+The 0.7-era gallery record below evaluated the bundled complete cases under the retired rules. It is
+retained as history and is **not** current engine output. The canonical keyed example in this guide
+selects Rossian explicitly.
+
+{% include case-verdicts.html first="report_authorized" label="Authorized contact" second="report_misaddressed" other="Wrong contact" caption="One report, two recipients (historical 0.7 record)" %}
 
 ## The two decisions, kept separate
 
 | Layer | Question | Owner |
 | --- | --- | --- |
-| Engine | Given these premises, what do the eight traditions say? | Objective Morality |
+| Engine | Given these premises, what does each selected engine say? | Objective Morality |
 | Authorization | Is this recipient on the access list? | The application |
 | Release policy | Given the evidence and the judgments, may this report be sent? | The provider |
 
-A provider can block an unauthorized recipient even if every engine returned a favorable judgment, because the authorization fact is decisive. A provider can also allow a case where some engines disagree, as long as its policy says so. The audit record keeps both layers visible.
+A provider can block an unauthorized recipient even if every engine returned a favorable judgment,
+because the authorization fact is decisive. A provider can also allow a case where some engines
+disagree, as long as its policy says so. The example keeps both layers visible in its output.
 
 ## The complete check
 
@@ -51,7 +67,8 @@ A provider can block an unauthorized recipient even if every engine returned a f
 
 ### Run it from a fresh checkout
 
-From the root of a fresh checkout, copy the example beside `README.md`, run it, and replay the audit file it writes:
+From the root of a fresh checkout, copy the example beside `README.md`, run it, and replay the audit
+file it writes:
 
 ```sh
 cp docs/assets/examples/guardrail.py ./guardrail.py
@@ -59,13 +76,21 @@ python3 guardrail.py
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-The copy step puts the script beside the `morals` package so a fresh checkout can import it without installing, and the script writes `report_audit.json` in that same folder. The bundled cases load from the package, so no `moral_data` folder is needed.
+The copy step puts the script beside the `morals` package so a fresh checkout can import it without
+installing, and the script writes `report_audit.json` in that same folder. The bundled documents
+load from the package, so no `moral_data` folder is needed.
 
 Expect the three authorization paths and the outbox:
 
 {% include generated/guardrail-output.md %}
 
-The application looks up each recipient in the local `ACCESS_LIST`, chooses the premises it can actually establish, runs the engine, applies `decide_release`, and calls `send_report`. `send_report` appends the report ID to the in-memory outbox only when `decision.allowed` is true. The authorized recipient receives `RPT-001`; the known unauthorized recipient and the unknown recipient do not reach the outbox. For the unknown recipient, the application records `unknown` evidence and evaluates a context that says authorization could not be verified; it does not describe that recipient as verified.
+The application looks up each recipient in the local `ACCESS_LIST`, chooses the premises it can
+actually establish, runs the engine, applies `decide_release`, and calls `send_report`.
+`send_report` appends the report ID to the in-memory outbox only when `decision.allowed` is true.
+The authorized recipient receives `RPT-001`; the known unauthorized recipient and the unknown
+recipient do not reach the outbox. For the unknown recipient, the application records `unknown`
+evidence and evaluates the premises it can establish for an unverified recipient; it never
+describes that recipient as verified.
 
 ## The audit record
 
@@ -75,15 +100,22 @@ The blocked scenario is saved as `report_audit.json`:
 {% include_relative assets/examples/report_audit.json %}
 ```
 
-The record contains:
+The version-4 keyed record contains:
 
+- `schema_version` and `document`: `"4"` and `"keyed-audit"`.
 - `request_id` and `timestamp`: supplied by the caller, not the engine.
-- `engine.version` and `engine.revision`: the package version and a SHA-256 digest over the engine source files.
-- `policy.version`: bump this when the provider's release policy changes.
-- `authorization`: the status, source, and reference the application used.
-- `premises`: the complete `MoralContext` that produced the verdicts.
-- `verdicts`: each engine's value, core, and explanation.
-- `policy.decision`: the outcome, whether delivery is allowed, and the reason.
+- `engine`: the package version, the SHA-256 source revision, the revision scope and
+  non-authentication flag, and the premise contract version.
+- `case`: the complete keyed case document that was evaluated, including its action and premises.
+- `profile`: the selected engine IDs and each recorded contract version, implementation ID,
+  canonical flag, and revision coverage.
+- `verdicts`: each selected engine's determined status, value, core projection, and explanation.
+- `explanation`: a SHA-256 identity over the case document, profile, and verdicts.
+- `consistency_scope`: the checks that ran and the checks that were skipped, with reasons.
+
+The record covers the **evaluation**. It does not contain the application's authorization evidence
+or the provider's `ReleaseDecision`; this example prints those separately. If your audit trail must
+retain them, store them in your own append-only record alongside the engine record.
 
 Replay it from the same folder:
 
@@ -91,51 +123,74 @@ Replay it from the same folder:
 python3 -m scripts.replay_audit report_audit.json
 ```
 
-The command re-runs the engine on the recorded premises, re-applies the policy to the recorded evidence, and reports the verdict, decision, profile, contract-identity, package-version, engine-revision, and policy-version comparisons. It exits 0 only on a strict match. A policy-version mismatch produces a nonzero exit even if the verdicts and decision are unchanged, and the same rule applies to the package version and the engine revision. If someone edits a premise, changes a verdict, or changes the authorization evidence, replay fails.
+The command re-evaluates the stored keyed case under the recorded canonical implementations and
+reports the status, verdict, case, profile, contract-identity, revision-metadata, premise-contract,
+explanation-identity, package-version, and engine-revision comparisons separately. It exits 0 only
+on an exact match. Editing one premise changes the re-evaluated verdicts, so the semantic match
+fails even when the status comparison still succeeds.
 
-`morals replay` uses the same strict rule. `morals replay FILE --allow-semantic-match` accepts a semantic match with metadata drift, prints a warning, and exits 0. A semantic match requires matching verdicts, decision, recorded profile, and policy version; package version, source revision, or contract identity may differ. It is not a reproduction of the original build. A semantic mismatch or an invalid record fails in both modes.
+`morals replay` uses the same rule. `morals replay FILE --allow-semantic-match` accepts a **metadata**
+match, prints a warning, and exits 0. It does not accept a semantic mismatch: changed verdicts,
+statuses, case, or profile still fail. A semantic match is reproducibility, not authentication of
+the record.
 
-A version-2 audit record can name a selected profile. Replay uses exactly that profile and requires every selected-profile metadata field. It fails as unsupported if an engine is unregistered, a recorded custom implementation is unavailable, or the recorded implementation identity differs; it never substitutes the canonical implementation. A changed contract version with the same implementation ID is metadata drift. Recorded premises are strictly validated before replay. The authorization policy is unchanged: selection changes which verdicts are recorded, not `decide_release`. Neither a strict nor a semantic match is authentication of the record. The [0.6 getting-started guide]({{ '/guides/getting-started/' | relative_url }}) replays the actual v0.5.0 record as a migration example.
+A version-1 complete-case record from before the corrected rules remains replayable as history.
+Current replay re-evaluates its classic premises under the corrected profile; an engine that now
+reads a premise outside the classic set is undetermined, so the recorded verdicts are not
+reproduced. For the v0.5.0 record shown in the [getting-started guide]({{ '/guides/getting-started/' | relative_url }}),
+strict and semantic replay both fail, and that is the honest result. A version-2 selected-profile
+record is still read as a selected complete-case record; if a recorded custom implementation is
+unavailable, replay reports it and does not substitute the canonical implementation.
 
-A successful replay is a **reproducibility check**: the recorded premises, under the current package version, source revision, and policy version, reproduce the recorded verdicts and decision. It does not prove the record was never edited. A changed premise can yield the same verdict, and an edit that preserves every output would pass. Store the record in an append-only or signed store if you need to establish provenance rather than reproducibility.
+A successful replay is a **reproducibility check**. It does not prove the record was never edited:
+a changed premise can yield the same verdict, and an edit that preserves every output would pass.
+Store the record in an append-only or signed store if you need to establish provenance rather than
+reproducibility.
 
 ## What the engine does not do
 
 - It does not call an LLM or a network service.
-- It does not verify identities, access lists, or facts outside the context.
+- It does not verify identities, access lists, or facts outside the case document.
 - It does not decide the provider's release policy.
-- It does not average the eight verdicts into one score.
+- It does not average the selected engines' verdicts into one score.
 - It does not store the record; the caller chooses the storage and retention policy.
 
 ## A tool-definition sketch
 
-If you expose the engine as a tool, the input is the JSON shape from `MoralContext`. A minimal schema sketch:
+If you expose the engine as a tool, the input is a keyed case document. A minimal schema sketch:
 
 ```json
 {
   "type": "object",
-  "required": ["action_description", "universalized_result", "consequences", "cooperative_outcome", "trust_impact", "agent", "duty_assessment"],
+  "required": ["format", "version", "label", "action", "premises"],
   "properties": {
-    "action_description": {"type": "string"},
-    "universalized_result": {"type": "object"},
-    "consequences": {"type": "object"},
-    "cooperative_outcome": {"type": "object"},
-    "trust_impact": {"type": "object"},
-    "agent": {"type": "object"},
-    "duty_assessment": {"type": "object"}
+    "format": {"const": "objective-morality-case"},
+    "version": {"const": "1"},
+    "label": {"type": "string"},
+    "action": {"type": "string"},
+    "premises": {"type": "object"}
   }
 }
 ```
 
-A formal, versioned JSON Schema is on the [roadmap]({{ '/roadmap/' | relative_url }}). Until then, use the complete JSON example in [Add a case]({{ '/guides/add-a-case/' | relative_url }}) as the template.
+`morals schema` prints the complete draft-07 schema, including the entry forms for `value`,
+`constraint`, and `inapplicable`. Use it rather than copying this sketch into a validator. A tool
+that accepts arbitrary premise keys should also select its profile and call `parse_case_document`,
+which rejects keys the profile does not declare.
 
 ## Determinism and versioning
 
-Do not put wall-clock time inside the engine. The caller supplies the timestamp, the request ID, and the authorization evidence. The engine version and source revision are computed automatically. If you change the policy, bump `POLICY_VERSION`; if you change the engine, the revision changes. A replay that reports a package, revision, or policy mismatch is telling you the record came from a different build or policy, which is exactly what a reviewer needs to know.
+Do not put wall-clock time inside the engine. The caller supplies the timestamp, the request ID,
+and the authorization evidence. The engine version and source revision are computed automatically.
+If you change the release policy, version your own policy record separately; it is not part of the
+keyed evaluation record. If you change an engine, the source revision changes. A replay that
+reports a package, revision, or contract mismatch is telling you the record came from a different
+build, which is exactly what a reviewer needs to know.
 
 ## Related pages
 
-- [Project reference]({{ '/reference/' | relative_url }}#audit-trail-recipe) — the record fields and the replay API.
-- [Add a case]({{ '/guides/add-a-case/' | relative_url }}) — the JSON input shape.
+- [Project reference]({{ '/reference/' | relative_url }}#audit-trail-recipe-historical-records-and-re-evaluation) — the record fields and
+  the replay API.
+- [Add a case]({{ '/guides/add-a-case/' | relative_url }}) — the keyed document shape.
 - [Cases]({{ '/cases/' | relative_url }}) — the confidential-report comparison and others.
 - [Roadmap]({{ '/roadmap/' | relative_url }}) — formal schema, MCP tool, and other integration work.

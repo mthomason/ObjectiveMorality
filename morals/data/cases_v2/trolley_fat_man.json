@@ -1,0 +1,457 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "trolley_fat_man",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'trolley_fat_man': a bystander on a footbridge pushes a fat man into the path of a runaway trolley. He is large enough that his body stops the trolley, killing him but saving the five people below.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": false
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": true
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "consequences.net_utility": {
+      "value": 4
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        0
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "aristotelian.action_mean": {
+      "value": "MIXED"
+    },
+    "aristotelian.knowledge": {
+      "value": true
+    },
+    "aristotelian.coercion": {
+      "value": false
+    },
+    "aristotelian.for_its_own_sake": {
+      "value": false
+    },
+    "aristotelian.stable_disposition": {
+      "value": false
+    },
+    "aristotelian.desire_alignment": {
+      "value": "UNSPECIFIED"
+    },
+    "contractualist.principle": {
+      "value": "A principle permitting a bystander to push a fat man off a footbridge into a trolley's path to save five people."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle forbidding a bystander from pushing the fat man off a footbridge, leaving the trolley to run its course."
+    },
+    "contractualist.objection_burdens": {
+      "value": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        11
+      ]
+    },
+    "contractualist.alternative_burdens": {
+      "value": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        0
+      ]
+    },
+    "contractualist.standing": {
+      "value": [
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT"
+      ]
+    },
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "NOT_A_REASONABLE_BASIS",
+        "NOT_A_REASONABLE_BASIS",
+        "NOT_A_REASONABLE_BASIS",
+        "NOT_A_REASONABLE_BASIS",
+        "NOT_A_REASONABLE_BASIS",
+        "REASONABLE_BASIS"
+      ]
+    },
+    "contractualist.informed": {
+      "value": true
+    },
+    "contractualist.unforced": {
+      "value": true
+    },
+    "contractualist.general": {
+      "value": true
+    },
+    "duty_assessment.duties_upheld": {
+      "value": [
+        "BENEFICENCE"
+      ]
+    },
+    "duty_assessment.duties_violated": {
+      "value": [
+        "NON_MALEFICENCE"
+      ]
+    },
+    "rossian.upheld_degrees": {
+      "value": {
+        "BENEFICENCE": "MODERATE"
+      }
+    },
+    "rossian.violated_degrees": {
+      "value": {
+        "NON_MALEFICENCE": "SERIOUS"
+      }
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "STRANGER_STRANGER"
+      ]
+    },
+    "trust_impact.impact_type": {
+      "value": [
+        "EXPLOITS"
+      ]
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "STRANGER": -9
+      }
+    },
+    "rawlsian.equal_basic_liberties": {
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
+    },
+    "rawlsian.fair_value_of_political_liberties": {
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not a basic-structure institution of society."
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
+    },
+    "rawlsian.least_advantaged_position": {
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "inapplicable": "A single act of pushing a fat man off a footbridge is not part of the basic structure of society."
+    },
+    "buddhist.intention": {
+      "value": "NON_HARMFUL"
+    },
+    "buddhist.act_intention": {
+      "value": "DELIBERATE"
+    },
+    "buddhist.mental_root": {
+      "value": "NONE"
+    },
+    "buddhist.likely_harm": {
+      "value": true
+    },
+    "buddhist.precept_relation": {
+      "value": "BROKEN"
+    },
+    "confucian.humane_concern": {
+      "value": false
+    },
+    "confucian.ritual_fit": {
+      "value": false
+    },
+    "confucian.rightness_over_advantage": {
+      "value": true
+    },
+    "confucian.filial_conduct": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "mohist.net_benefit_to_all": {
+      "value": 4
+    },
+    "mohist.no_group_harmed": {
+      "value": false
+    },
+    "mohist.scope_of_care": {
+      "value": "INCLUSIVE"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "natural_law.object": {
+      "value": "PRIVATION_OF_BASIC_GOOD"
+    },
+    "natural_law.intended_end": {
+      "value": "BASIC_GOOD"
+    },
+    "natural_law.harm_relation": {
+      "value": "MEANS"
+    },
+    "natural_law.good_at_stake": {
+      "value": "LIFE_AND_HEALTH"
+    },
+    "natural_law.proportionate_reason": {
+      "value": true
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": false
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "FALSE"
+    },
+    "stoic.selection": {
+      "value": "DISPREFERRED_WITHOUT_VIRTUE"
+    },
+    "stoic.reservation": {
+      "value": false
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "EXCLUDES_SOME_AFFECTED"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": false
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "HARMS"
+    },
+    "gita.svadharma_status": {
+      "value": "UNIVERSAL_DUTY"
+    },
+    "gita.universal_dharma_conflict": {
+      "value": true
+    },
+    "gita.attachment_to_fruits": {
+      "value": "NONE"
+    },
+    "gita.egoistic_desire_aversion": {
+      "value": false
+    },
+    "gita.harm_disregard": {
+      "value": false
+    },
+    "gita.lokasangraha_orientation": {
+      "value": false
+    },
+    "jain.harm_level": {
+      "value": "LETHAL"
+    },
+    "jain.life_form": {
+      "value": "FIVE_SENSED"
+    },
+    "jain.intentionality": {
+      "value": "INTENDED"
+    },
+    "jain.care_level": {
+      "value": "ORDINARY"
+    },
+    "jain.mode": {
+      "value": "DIRECT"
+    },
+    "jain.vow_level": {
+      "value": "ANUVRATA"
+    },
+    "jain.necessity": {
+      "value": true
+    },
+    "jain.perspective_clarity": {
+      "value": "CLEAR"
+    },
+    "rights.right_asserted": {
+      "value": true
+    },
+    "rights.incident_type": {
+      "value": "CLAIM"
+    },
+    "rights.directed": {
+      "value": true
+    },
+    "rights.duty_fulfilled": {
+      "value": false
+    },
+    "rights.infringed": {
+      "value": true
+    },
+    "rights.justification": {
+      "value": "NONE"
+    },
+    "rights.conflict": {
+      "value": false
+    },
+    "rights.priority_rule": {
+      "value": "NONE"
+    },
+    "rights.asserted_right_prevails": {
+      "value": false
+    },
+    "rights.liberty_interfered": {
+      "value": false
+    },
+    "rights.claim_right_against_interference": {
+      "value": false
+    },
+    "rights.power_removed": {
+      "value": false
+    },
+    "rights.immunity_breached": {
+      "value": false
+    },
+    "daoist.perspective": {
+      "value": "SETTLED"
+    },
+    "daoist.coercive_imposition": {
+      "value": true
+    },
+    "daoist.withdrawal": {
+      "value": false
+    },
+    "daoist.responsive_attention": {
+      "value": false
+    },
+    "daoist.natural_fit": {
+      "value": false
+    },
+    "daoist.contrived_effort": {
+      "value": true
+    },
+    "daoist.non_claiming": {
+      "value": false
+    },
+    "discourse_ethics.affects_others": {
+      "value": true
+    },
+    "discourse_ethics.affected_included": {
+      "value": true
+    },
+    "discourse_ethics.equal_standing": {
+      "value": true
+    },
+    "discourse_ethics.freedom_to_question": {
+      "value": true
+    },
+    "discourse_ethics.coercion_absent": {
+      "value": true
+    },
+    "discourse_ethics.consequences_considered": {
+      "value": true
+    },
+    "discourse_ethics.alternatives_considered": {
+      "value": true
+    },
+    "discourse_ethics.consequences_preferred": {
+      "value": true
+    },
+    "discourse_ethics.acceptability": {
+      "value": "SOME_REJECT_WITH_GENERALIZABLE_REASON"
+    },
+    "discourse_ethics.application_contested": {
+      "value": false
+    },
+    "moral_sentimentalism.agreeable_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.agreeable_to_others": {
+      "value": "NEGATIVE"
+    },
+    "moral_sentimentalism.useful_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.useful_to_others": {
+      "value": "NEGATIVE"
+    },
+    "moral_sentimentalism.common_point_of_view": {
+      "value": true
+    },
+    "moral_sentimentalism.artificial_virtue": {
+      "value": false
+    },
+    "epicurean.tranquility_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.bodily_ease_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.prudence": {
+      "value": true
+    },
+    "epicurean.friendship_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.justice": {
+      "value": false
+    },
+    "epicurean.detection_risk": {
+      "value": "MODERATE"
+    },
+    "epicurean.desire_type": {
+      "value": "NATURAL_UNNECESSARY"
+    },
+    "epicurean.fear_basis": {
+      "value": "NONE"
+    },
+    "existentialist.mode_reported": {
+      "value": "CRITICAL"
+    },
+    "existentialist.facticity_constraint": {
+      "value": "MODERATE"
+    },
+    "existentialist.claims_no_choice": {
+      "value": false
+    },
+    "existentialist.affirms_own_freedom": {
+      "value": true
+    },
+    "existentialist.affects_others_freedom": {
+      "value": "DENIES"
+    },
+    "existentialist.ambiguity_acknowledged": {
+      "value": true
+    }
+  }
+}

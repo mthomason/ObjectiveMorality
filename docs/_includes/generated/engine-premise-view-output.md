@@ -1,6 +1,25 @@
 ```text
-View fields: societal_trust_change
-Projected trust change: -6
-evaluate_case: Unjust
-evaluate (complete context): Unjust
+View fields: within_control
+Contract premises: custom.within_control
+Evaluation report: chose_to_act
+
+Action: The agent chose the action without external compulsion.
+Profile: 1 engines: Control Floor
+Supplied premises: 1
+
+Outcome: all 1 engines returned a result.
+All-engine judgment statuses: 1 determinate.
+
+Verdicts:
+  Control Floor: Within Control - The relevant outcome depends on the agent's own choice
+
+Comparison projection: GOOD - Control Floor
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
+        own verdict. Equal core values do not show that engines agree, and different
+        core values do not show that one engine is wrong. The authoritative verdict is
+        the engine's own verdict.
+
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
+
+Direct evaluate_case: Outside_Control
 ```

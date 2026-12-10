@@ -4,9 +4,8 @@
 """Drive ``morals analyze`` and read the versioned sufficiency document.
 
 The example exercises a representative human-readable report, an explicit
-finite domain, a symbolic-only strict determination, and a soft
-resource-exhausted result. It runs the real CLI in a subprocess from a
-temporary directory.
+finite domain, a refused symbolic request, and a soft resource-exhausted
+result. It runs the real CLI in a subprocess from a temporary directory.
 """
 
 from __future__ import annotations
@@ -33,18 +32,6 @@ def main() -> None:
 	"""Run four analysis calls and print selected evidence."""
 	with tempfile.TemporaryDirectory() as temporary_directory:
 		directory = Path(temporary_directory)
-		partial = directory / "partial_kantian.json"
-		partial.write_text(
-			json.dumps(
-				{
-					"format": "objective-morality-assessment",
-					"version": "1",
-					"label": "partial_kantian",
-					"premises": {"universalized_result.self_collapse": {"value": True}},
-				}
-			),
-			encoding="utf-8",
-		)
 		domain = directory / "domain.json"
 		domain.write_text(
 			json.dumps(
@@ -52,44 +39,28 @@ def main() -> None:
 					"format": "objective-morality-domain",
 					"version": "1",
 					"values": {
-						"universalized_result.self_collapse": [False, True],
-						"universalized_result.contradiction_in_will": [False, True],
+						"kantian.maxim_fails_conception": [False, True],
+						"kantian.maxim_fails_will": [False, True],
+						"kantian.omission_fails_conception": [False, True],
+						"kantian.humanity_used_merely_as_means": [False, True],
+						"kantian.humanity_end_adopted": [False, True],
+						"kantian.motive": ["DUTY", "INCLINATION", "SELF_INTEREST"],
 					},
-					"note": "explicit test domain",
+					"note": "explicit Kantian finite domain for the example",
 				}
 			),
 			encoding="utf-8",
 		)
-		symbolic = directory / "rawlsian.json"
-		symbolic.write_text(
-			json.dumps(
-				{
-					"format": "objective-morality-assessment",
-					"version": "1",
-					"label": "rawlsian_symbolic",
-					"premises": {
-						"cooperative_outcome.societal_trust_change": {
-							"constraint": {
-								"kind": "integer_range",
-								"maximum": -1,
-							}
-						}
-					},
-				}
-			),
-			encoding="utf-8",
-		)
+		case_arguments = [
+			"analyze",
+			"--document-case",
+			"trolley_switch",
+			"--engine",
+			"kantian",
+		]
 
 		text = run_cli(
-			[
-				"analyze",
-				str(partial),
-				"--engine",
-				"kantian",
-				"--domain",
-				str(domain),
-				"--reason",
-			],
+			[*case_arguments, "--domain", str(domain), "--reason"],
 			directory,
 		)
 		print("Text exit code:", text.returncode)
@@ -101,10 +72,7 @@ def main() -> None:
 
 		structured = run_cli(
 			[
-				"analyze",
-				str(partial),
-				"--engine",
-				"kantian",
+				*case_arguments,
 				"--domain",
 				str(domain),
 				"--reason",
@@ -124,9 +92,10 @@ def main() -> None:
 		strict = run_cli(
 			[
 				"analyze",
-				str(symbolic),
+				"--document-case",
+				"trolley_switch",
 				"--engine",
-				"rawlsian",
+				"kantian",
 				"--require-determined",
 				"--format",
 				"json",
@@ -136,21 +105,12 @@ def main() -> None:
 		strict_document = json.loads(strict.stdout)
 		strict_engine = strict_document["engines"][0]
 		proof = strict_engine["symbolic"][-1]
-		print("Symbolic-only --require-determined exit code:", strict.returncode)
-		print("Symbolic-only finite status:", strict_engine["status"])
-		print("Symbolic-only proof status:", proof["status"])
+		print("Strict --require-determined exit code:", strict.returncode)
+		print("Symbolic proof status:", proof["status"])
+		print("Symbolic unsupported reason:", proof["unsupported"])
 
 		exhausted = run_cli(
-			[
-				"analyze",
-				str(partial),
-				"--engine",
-				"kantian",
-				"--budget",
-				"evaluations=0",
-				"--format",
-				"json",
-			],
+			[*case_arguments, "--budget", "evaluations=0", "--format", "json"],
 			directory,
 		)
 		exhausted_document = json.loads(exhausted.stdout)
@@ -160,7 +120,7 @@ def main() -> None:
 		print("Soft-exhaustion kind:", budget["termination_kind"])
 		print(
 			"Scope: finite claims cover only the declared domain; symbolic claims "
-			"cover only the audited fragment; budget counts are operations."
+			"cover only an audited fragment; budget counts are operations."
 		)
 
 

@@ -10,24 +10,32 @@ or JSON, so the CLI and the library share one source of truth.
 
 import inspect
 import json
+import textwrap
 from contextlib import redirect_stdout
 from io import StringIO
 from typing import Any, Optional, Sequence, cast
 
 from ..adapters.results import build_profile_result_document, build_result_document
 from ..adapters.sufficiency import EngineSufficiency, SufficiencyAnalysis
-from ..application.guardrail import ReplayReport
+from ..application.evaluation_report import PROJECTION_CAVEAT
+from ..application.guardrail import KeyedReplayReport, ReplayReport
 from ..data.cases import load_bundled_case
 from ..data.catalog import PUBLIC_CASES
+from ..data.document_cases import BUNDLED_DOCUMENT_CASES, load_bundled_document_case
 from ..philosophy.consistency import DEFAULT_CONSISTENCY_CHECKS
 from ..philosophy.contracts import ProfileContract
 from ..philosophy.engine import EngineResult
+from ..philosophy.expanded_registry import expanded_engine_registrations
 from ..philosophy.premises import MoralContext
-from ..philosophy.registry import DEFAULT_ENGINE_IDS, DEFAULT_ENGINE_REGISTRY
+from ..philosophy.registry import DEFAULT_ENGINE_IDS
 from ..philosophy.runner import ProfileResult
 from .render import RULE_SCOPE_NOTE, display_consistency_report, display_results
 
 FORMATS: tuple[str, ...] = ("text", "json", "markdown")
+
+# A text table is a terminal presentation, not a data serialization. Capping a
+# column keeps a 28-engine comparison readable instead of one very long row.
+TEXT_TABLE_MAX_COLUMN_WIDTH = 48
 
 
 def render_json(document: Any) -> str:
@@ -35,17 +43,56 @@ def render_json(document: Any) -> str:
 	return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
+def _text_table_cell_lines(cell: str, width: int) -> list[str]:
+	"""Wrap one table cell to a column width without breaking a premise key."""
+	if not cell:
+		return [""]
+	lines = textwrap.wrap(
+		cell,
+		width=width,
+		break_long_words=False,
+		break_on_hyphens=False,
+	)
+	return lines or [""]
+
+
 def _text_table(headers: tuple[str, ...], rows: Sequence[Sequence[str]]) -> str:
-	"""Render an aligned plain-text table."""
-	widths = [len(header) for header in headers]
+	"""Render an aligned plain-text table with capped, wrapped columns."""
+	natural_widths = [len(header) for header in headers]
 	for row in rows:
 		for index, cell in enumerate(row):
-			widths[index] = max(widths[index], len(cell))
-	lines = [" | ".join(header.ljust(widths[index]) for index, header in enumerate(headers))]
-	lines.append("-+-".join("-" * width for width in widths))
-	for row in rows:
-		lines.append(" | ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)))
-	return "\n".join(line.rstrip() for line in lines) + "\n"
+			natural_widths[index] = max(natural_widths[index], len(cell))
+	column_limits = [min(width, TEXT_TABLE_MAX_COLUMN_WIDTH) for width in natural_widths]
+	header_cells = [
+		_text_table_cell_lines(header, column_limits[index]) for index, header in enumerate(headers)
+	]
+	row_cells = [
+		[_text_table_cell_lines(cell, column_limits[index]) for index, cell in enumerate(row)]
+		for row in rows
+	]
+	column_widths: list[int] = []
+	for index in range(len(headers)):
+		segments = list(header_cells[index])
+		for cells in row_cells:
+			segments.extend(cells[index])
+		column_widths.append(max(len(segment) for segment in segments))
+
+	def render_cells(cells: Sequence[list[str]]) -> list[str]:
+		height = max(len(cell_lines) for cell_lines in cells)
+		rendered: list[str] = []
+		for line_index in range(height):
+			parts: list[str] = []
+			for column_index, cell_lines in enumerate(cells):
+				text = cell_lines[line_index] if line_index < len(cell_lines) else ""
+				parts.append(text.ljust(column_widths[column_index]))
+			rendered.append(" | ".join(parts).rstrip())
+		return rendered
+
+	lines = render_cells(header_cells)
+	lines.append("-+-".join("-" * width for width in column_widths))
+	for cells in row_cells:
+		lines.extend(render_cells(cells))
+	return "\n".join(lines) + "\n"
 
 
 def _markdown_table(headers: tuple[str, ...], rows: Sequence[Sequence[str]]) -> str:
@@ -207,6 +254,10 @@ def render_compare(document: dict[str, Any], output_format: str) -> str:
 	"""Render a comparison document as text, Markdown, or JSON."""
 	if output_format == "json":
 		return render_json(document)
+	if document.get("document") == "keyed-comparison":
+		if output_format == "markdown":
+			return _render_keyed_compare_markdown(document)
+		return _render_keyed_compare_text(document)
 	if output_format == "markdown":
 		return _render_compare_markdown(document)
 	return _render_compare_text(document)
@@ -348,6 +399,10 @@ def render_sweep(document: dict[str, Any], output_format: str) -> str:
 	"""Render a sensitivity-analysis document as text, Markdown, or JSON."""
 	if output_format == "json":
 		return render_json(document)
+	if document.get("document") == "keyed-sweep":
+		if output_format == "markdown":
+			return _render_keyed_sweep_markdown(document)
+		return _render_keyed_sweep_text(document)
 	if output_format == "markdown":
 		return _render_sweep_markdown(document)
 	return _render_sweep_text(document)
@@ -543,6 +598,10 @@ def render_batch(document: dict[str, Any], output_format: str) -> str:
 	"""Render a batch document as text, Markdown, or JSON."""
 	if output_format == "json":
 		return render_json(document)
+	if document.get("document") == "keyed-batch":
+		if output_format == "markdown":
+			return _render_keyed_batch_markdown(document)
+		return _render_keyed_batch_text(document)
 	if output_format == "markdown":
 		return _render_batch_markdown(document)
 	return _render_batch_text(document)
@@ -802,7 +861,7 @@ def _render_batch_markdown(document: dict[str, Any]) -> str:
 def engine_rows() -> list[dict[str, Any]]:
 	"""Return canonical engine metadata from the registry and contracts."""
 	rows: list[dict[str, Any]] = []
-	for registration in DEFAULT_ENGINE_REGISTRY:
+	for registration in expanded_engine_registrations():
 		contract = registration.contract
 		description = inspect.getdoc(registration.engine_factory) or ""
 		description = description.split("\n\n")[0].replace("\n", " ").strip()
@@ -853,15 +912,36 @@ def case_rows() -> list[dict[str, str]]:
 	return rows
 
 
+def document_case_rows() -> list[dict[str, str]]:
+	"""Return the bundled keyed case documents with their action descriptions."""
+	rows: list[dict[str, str]] = []
+	for name in BUNDLED_DOCUMENT_CASES:
+		loaded = load_bundled_document_case(name)
+		rows.append({"name": name, "description": loaded.action})
+	return rows
+
+
 def render_cases(output_format: str) -> str:
-	"""Render the public case list in the requested format."""
+	"""Render both curated case inventories without mixing them."""
 	rows = case_rows()
+	document_rows = document_case_rows()
 	if output_format == "json":
-		return render_json({"cases": rows})
+		return render_json({"cases": rows, "document_cases": document_rows})
 	table_rows = [(row["name"], row["description"]) for row in rows]
+	document_table_rows = [(row["name"], row["description"]) for row in document_rows]
 	if output_format == "markdown":
-		return _markdown_table(("Case", "Description"), table_rows)
-	return _text_table(("Case", "Description"), table_rows)
+		return (
+			"## Public bundled cases\n\n"
+			+ _markdown_table(("Case", "Description"), table_rows)
+			+ "\n## Bundled keyed document cases\n\n"
+			+ _markdown_table(("Document case", "Action"), document_table_rows)
+		)
+	return (
+		"Public bundled cases:\n"
+		+ _text_table(("Case", "Description"), table_rows)
+		+ "\nBundled keyed document cases:\n"
+		+ _text_table(("Document case", "Action"), document_table_rows)
+	)
 
 
 def _decision_status_text(decision: Any) -> str:
@@ -1230,7 +1310,11 @@ def render_replay(report: ReplayReport, output_format: str) -> str:
 		return render_json(report.to_dict())
 	if output_format == "markdown":
 		rows = [(label, "yes" if matches else "no") for label, matches in comparisons]
-		lines = [_markdown_table(("Comparison", "Matches"), rows)]
+		lines = [
+			f"- **Evaluation era:** `{report.evaluation_era}`",
+			"",
+			_markdown_table(("Comparison", "Matches"), rows),
+		]
 		if report.differences:
 			lines.append("### Differences")
 			lines.append("")
@@ -1243,7 +1327,8 @@ def render_replay(report: ReplayReport, output_format: str) -> str:
 			"record or prove that the record was never edited."
 		)
 		return "\n".join(lines) + "\n"
-	lines = [f"{label}: {matches}" for label, matches in comparisons]
+	lines = [f"Evaluation era: {report.evaluation_era}"]
+	lines.extend(f"{label}: {matches}" for label, matches in comparisons)
 	if report.differences:
 		lines.append("Differences:")
 		lines.extend(f"  - {difference}" for difference in report.differences)
@@ -2229,15 +2314,701 @@ def _analysis_header_lines_from_document(document: dict[str, Any]) -> list[str]:
 	]
 
 
+KEYED_UNDETERMINED_NOTE = (
+	"Undetermined is not a neutral verdict: it records that the engine's required "
+	"premises are missing, constrained, or inapplicable. No verdict is invented "
+	"for that engine."
+)
+KEYED_SWEEP_SCOPE_NOTE = (
+	"Stability is observed only across the tested values. An untested value may "
+	"produce a different outcome. A transition is an observed difference between "
+	"two consecutive tested values, not a causal claim."
+)
+KEYED_SWEEP_VALUE_NOTE = (
+	"Only exact integer, boolean, and enum premises are swept. No value is invented "
+	"for a list, mapping, or text premise."
+)
+
+
+def _keyed_display(value: Any) -> str:
+	"""Render one JSON-ready keyed value compactly."""
+	if isinstance(value, str):
+		return value
+	return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def _presented_keyed_verdict(value: Any) -> str:
+	"""Render a verdict label for presentation without changing the document."""
+	return str(value).replace("_", " ")
+
+
+def _keyed_verdict_text(verdict: dict[str, Any]) -> str:
+	"""Render one determined or undetermined keyed verdict entry."""
+	if verdict.get("status") == "determined":
+		return f"{_presented_keyed_verdict(verdict.get('value'))} [{verdict.get('core')}]"
+	parts: list[str] = []
+	for key in ("missing", "constrained", "inapplicable"):
+		values = verdict.get(key)
+		if values:
+			parts.append(f"{key}: {', '.join(values)}")
+	suffix = f" - {'; '.join(parts)}" if parts else ""
+	return f"undetermined (not a verdict){suffix}"
+
+
+def _keyed_case_status_line(side: str, document: dict[str, Any]) -> str:
+	"""Render one comparison side's status and evaluand."""
+	case = document["cases"][side]
+	return (
+		f"{side.capitalize()}: {case['case']['label']} - {case['case']['action']} "
+		f"({case['status']})"
+	)
+
+
+def _keyed_comparison_change(row: dict[str, Any]) -> str:
+	"""Describe one comparison row without claiming an absent verdict."""
+	if not row.get("comparable"):
+		if row.get("status_changed"):
+			return "not compared; status changed"
+		return "not compared; undetermined side"
+	changes: list[str] = []
+	if row.get("value_changed"):
+		changes.append("verdict changed")
+	else:
+		changes.append("verdict unchanged")
+	if row.get("core_changed"):
+		changes.append("core projection changed")
+	return "; ".join(changes)
+
+
+def _keyed_premise_difference_text(entry: dict[str, Any]) -> str:
+	"""Render one keyed premise difference."""
+	key = entry["key"]
+	operation = entry["op"]
+	if operation == "added":
+		return f"{key}: added {_keyed_display(entry['right'])} (unknown on the left)"
+	if operation == "removed":
+		return f"{key}: removed {_keyed_display(entry['left'])} (unknown on the right)"
+	return (
+		f"{key}: changed from {_keyed_display(entry['left'])} to {_keyed_display(entry['right'])}"
+	)
+
+
+def _keyed_comparison_rows(document: dict[str, Any]) -> list[tuple[str, ...]]:
+	"""Return one table row per engine for a keyed comparison."""
+	return [
+		(
+			row["engine"],
+			_keyed_verdict_text(row["left"]),
+			_keyed_verdict_text(row["right"]),
+			_keyed_comparison_change(row),
+		)
+		for row in document["verdicts"]
+	]
+
+
+def _keyed_engine_version_line(document: dict[str, Any]) -> str:
+	"""Render the engine identification line for a keyed document."""
+	engine = document.get("engine", {})
+	return (
+		f"Engine version: {engine.get('version')}; revision: {engine.get('revision')}; "
+		"built-in sources only, not an authentication signature."
+	)
+
+
+def _render_keyed_compare_text(document: dict[str, Any]) -> str:
+	"""Render a keyed comparison as plain text."""
+	group = document.get("comparison_group", {})
+	declared = group.get("declared_profile")
+	declared_text = "none" if declared is None else declared
+	summary = document.get("summary", {})
+	lines = [
+		f"Keyed comparison (schema version {document['schema_version']})",
+		f"Group: declared profile {declared_text}; "
+		f"selected engines: {len(group.get('selected_engine_ids', []))}",
+		_keyed_case_status_line("left", document),
+		_keyed_case_status_line("right", document),
+		"",
+		"Premise differences:",
+	]
+	differences = document.get("premise_diff", [])
+	if differences:
+		lines.extend(f"  - {_keyed_premise_difference_text(entry)}" for entry in differences)
+	else:
+		lines.append("  (none)")
+	lines.extend(["", "Verdicts:"])
+	rows = _keyed_comparison_rows(document)
+	if rows:
+		lines.append(_text_table(("Engine", "Left", "Right", "Comparison"), rows).rstrip())
+	lines.extend(
+		[
+			"",
+			f"Summary: {summary.get('engines', 0)} engines; "
+			f"{summary.get('both_determined', 0)} comparable; "
+			f"{summary.get('value_changed', 0)} verdict changes; "
+			f"{summary.get('core_changed', 0)} core changes; "
+			f"{summary.get('status_changed', 0)} status changes; "
+			f"{summary.get('either_undetermined', 0)} with an undetermined side.",
+			"",
+			KEYED_UNDETERMINED_NOTE,
+			"",
+			PROJECTION_CAVEAT,
+		]
+	)
+	for side in ("left", "right"):
+		notes = document.get("consistency", {}).get(side, [])
+		if notes:
+			lines.append(f"Consistency notes ({side}):")
+			lines.extend(f"  - {note}" for note in notes)
+	lines.append(_keyed_engine_version_line(document))
+	return "\n".join(lines).rstrip() + "\n"
+
+
+def _render_keyed_compare_markdown(document: dict[str, Any]) -> str:
+	"""Render a keyed comparison as Markdown."""
+	group = document.get("comparison_group", {})
+	declared = group.get("declared_profile")
+	declared_text = "none" if declared is None else declared
+	summary = document.get("summary", {})
+	lines = [
+		f"## Keyed comparison (schema version {document['schema_version']})",
+		"",
+		f"- **Declared profile:** {declared_text}",
+		f"- **Selected engines:** {len(group.get('selected_engine_ids', []))}",
+	]
+	for side in ("left", "right"):
+		case = document["cases"][side]
+		lines.append(
+			f"- **{side.capitalize()}:** {case['case']['label']} — "
+			f"{case['case']['action']} ({case['status']})"
+		)
+	lines.extend(["", "### Premise differences", ""])
+	differences = document.get("premise_diff", [])
+	if differences:
+		lines.extend(f"- {_keyed_premise_difference_text(entry)}" for entry in differences)
+	else:
+		lines.append("No keyed premise differences.")
+	lines.extend(["", "### Verdicts", ""])
+	lines.append(
+		_markdown_table(
+			("Engine", "Left", "Right", "Comparison"),
+			_keyed_comparison_rows(document),
+		).rstrip()
+	)
+	lines.extend(
+		[
+			"",
+			"### Summary",
+			"",
+			f"- Engines: {summary.get('engines', 0)}",
+			f"- Comparable: {summary.get('both_determined', 0)}",
+			f"- Verdict changes: {summary.get('value_changed', 0)}",
+			f"- Core projection changes: {summary.get('core_changed', 0)}",
+			f"- Status changes: {summary.get('status_changed', 0)}",
+			f"- Rows with an undetermined side: {summary.get('either_undetermined', 0)}",
+			"",
+			f"> {KEYED_UNDETERMINED_NOTE}",
+			"",
+			f"> {PROJECTION_CAVEAT}",
+			"",
+		]
+	)
+	for side in ("left", "right"):
+		notes = document.get("consistency", {}).get(side, [])
+		lines.append(f"### Consistency notes: {side}")
+		lines.append("")
+		if notes:
+			lines.extend(f"- {note}" for note in notes)
+		else:
+			lines.append("None.")
+		lines.append("")
+	lines.append(f"_{_keyed_engine_version_line(document)}_")
+	return "\n".join(lines).rstrip() + "\n"
+
+
+def _keyed_sweep_transition_text(entry: dict[str, Any]) -> str:
+	"""Describe one keyed sweep transition."""
+	changes: list[str] = []
+	if entry.get("status_changed"):
+		changes.append("status changed")
+	if entry.get("value_changed"):
+		changes.append("verdict changed")
+	if entry.get("core_changed"):
+		changes.append("core projection changed")
+	return ", ".join(changes) if changes else "changed"
+
+
+def _keyed_sweep_transition_rows(document: dict[str, Any]) -> list[tuple[str, ...]]:
+	"""Return one table row per keyed sweep transition."""
+	rows: list[tuple[str, ...]] = []
+	for entry in document["transitions"]:
+		from_verdict = entry.get("from_verdict")
+		to_verdict = entry.get("to_verdict")
+		from_outcome = (
+			_presented_keyed_verdict(from_verdict)
+			if from_verdict is not None
+			else entry.get("from_status")
+		)
+		to_outcome = (
+			_presented_keyed_verdict(to_verdict)
+			if to_verdict is not None
+			else entry.get("to_status")
+		)
+		rows.append(
+			(
+				entry["engine"],
+				f"{_keyed_display(entry['from_value'])} -> {from_outcome}",
+				f"{_keyed_display(entry['to_value'])} -> {to_outcome}",
+				_keyed_sweep_transition_text(entry),
+			)
+		)
+	return rows
+
+
+def _keyed_sweep_stable_rows(document: dict[str, Any]) -> list[tuple[str, ...]]:
+	"""Return one table row per keyed sweep stable run."""
+	rows: list[tuple[str, ...]] = []
+	for entry in document["stable_runs"]:
+		outcome = (
+			_presented_keyed_verdict(entry["verdict"])
+			if entry["verdict"] is not None
+			else "undetermined (not a verdict)"
+		)
+		rows.append(
+			(
+				entry["engine"],
+				f"{_keyed_display(entry['start_value'])} .. {_keyed_display(entry['end_value'])}",
+				str(entry["count"]),
+				f"{outcome} [{entry['core']}]" if entry["core"] else outcome,
+			)
+		)
+	return rows
+
+
+def _keyed_sweep_point_lines(point: dict[str, Any]) -> list[str]:
+	"""Render one keyed sweep point's per-engine statuses."""
+	lines = [f"  [{point['value']}] case status: {point['status']}"]
+	for engine_name, verdict in point["verdicts"].items():
+		lines.append(f"      {engine_name}: {_keyed_verdict_text(verdict)}")
+	return lines
+
+
+def _keyed_sweep_point_markdown(point: dict[str, Any], index: int) -> list[str]:
+	"""Render one keyed sweep point as a Markdown table."""
+	rows = [
+		(
+			engine_name,
+			verdict.get("status", "unknown"),
+			_keyed_verdict_text(verdict),
+		)
+		for engine_name, verdict in point["verdicts"].items()
+	]
+	return [
+		f"### Point {index}: {_keyed_display(point['value'])}",
+		"",
+		f"Case status: **{point['status']}**",
+		"",
+		_markdown_table(("Engine", "Status", "Verdict or unresolved premises"), rows).rstrip(),
+		"",
+	]
+
+
+def _keyed_sweep_summary_text(document: dict[str, Any]) -> str:
+	"""Return the keyed sweep summary sentence."""
+	summary = document["summary"]
+	return (
+		f"{summary['evaluations']} evaluations across {summary['engines']} engines; "
+		f"{summary['value_transitions']} verdict transitions; "
+		f"{summary['core_transitions']} core projection transitions; "
+		f"{summary['stable_engines']} engines stable across every tested value; "
+		f"{summary['points_with_undetermined_engines']} point(s) with an "
+		"undetermined engine."
+	)
+
+
+def _render_keyed_sweep_text(document: dict[str, Any]) -> str:
+	"""Render a keyed sweep as plain text."""
+	swept = document["swept"]
+	case = document["case"]
+	profile = document.get("profile", {})
+	base_value = "unknown" if swept["base_value"] is None else _keyed_display(swept["base_value"])
+	lines = [
+		f"Keyed sweep (schema version {document['schema_version']})",
+		f"Case: {case['name']}",
+		f"Profile: {len(profile.get('engines', []))} engines: "
+		f"{', '.join(engine['name'] for engine in profile.get('engines', []))}",
+		f"Swept: {swept['key']} ({swept['kind']}); base value: {base_value} "
+		f"(assessed: {'yes' if swept['base_assessed'] else 'no'})",
+		f"Tested values: {document['summary']['evaluations']} "
+		"(tested values only; exact scalar or enum premises only)",
+		"",
+		"Points:",
+	]
+	for point in document["points"]:
+		lines.extend(_keyed_sweep_point_lines(point))
+	lines.extend(["", "Transitions:"])
+	transition_rows = _keyed_sweep_transition_rows(document)
+	if transition_rows:
+		lines.append(
+			_text_table(
+				("Engine", "From", "To", "Change"),
+				transition_rows,
+			).rstrip()
+		)
+	else:
+		lines.append("  (none)")
+	lines.extend(["", "Stable runs:"])
+	stable_rows = _keyed_sweep_stable_rows(document)
+	if stable_rows:
+		lines.append(
+			_text_table(
+				("Engine", "Tested values", "Count", "Outcome"),
+				stable_rows,
+			).rstrip()
+		)
+	else:
+		lines.append("  (none)")
+	lines.extend(
+		[
+			"",
+			f"Summary: {_keyed_sweep_summary_text(document)}",
+			"",
+			KEYED_SWEEP_SCOPE_NOTE,
+			KEYED_SWEEP_VALUE_NOTE,
+			PROJECTION_CAVEAT,
+		]
+	)
+	if document.get("consistency"):
+		lines.append("Consistency notes:")
+		lines.extend(f"  - {note}" for note in document["consistency"])
+	lines.append(_keyed_engine_version_line(document))
+	return "\n".join(lines).rstrip() + "\n"
+
+
+def _render_keyed_sweep_markdown(document: dict[str, Any]) -> str:
+	"""Render a keyed sweep as Markdown."""
+	swept = document["swept"]
+	case = document["case"]
+	profile = document.get("profile", {})
+	base_value = "unknown" if swept["base_value"] is None else _keyed_display(swept["base_value"])
+	lines = [
+		f"## Keyed sweep (schema version {document['schema_version']})",
+		"",
+		f"- **Case:** {case['name']}",
+		f"- **Profile:** {len(profile.get('engines', []))} engines: "
+		f"{', '.join(engine['name'] for engine in profile.get('engines', []))}",
+		f"- **Swept premise:** `{swept['key']}` ({swept['kind']})",
+		f"- **Base value:** {base_value} (assessed: {'yes' if swept['base_assessed'] else 'no'})",
+		f"- **Summary:** {_keyed_sweep_summary_text(document)}",
+		"",
+	]
+	for index, point in enumerate(document["points"]):
+		lines.extend(_keyed_sweep_point_markdown(point, index))
+	lines.extend(["### Transitions", ""])
+	transition_rows = _keyed_sweep_transition_rows(document)
+	if transition_rows:
+		lines.append(
+			_markdown_table(
+				("Engine", "From", "To", "Change"),
+				transition_rows,
+			).rstrip()
+		)
+	else:
+		lines.append("None.")
+	lines.extend(["", "### Stable runs", ""])
+	stable_rows = _keyed_sweep_stable_rows(document)
+	if stable_rows:
+		lines.append(
+			_markdown_table(
+				("Engine", "Tested values", "Count", "Outcome"),
+				stable_rows,
+			).rstrip()
+		)
+	else:
+		lines.append("None.")
+	lines.extend(
+		[
+			"",
+			f"> {KEYED_SWEEP_SCOPE_NOTE}",
+			"",
+			f"> {KEYED_SWEEP_VALUE_NOTE}",
+			"",
+			f"> {PROJECTION_CAVEAT}",
+			"",
+		]
+	)
+	if document.get("consistency"):
+		lines.extend(["### Consistency notes", ""])
+		lines.extend(f"- {note}" for note in document["consistency"])
+		lines.append("")
+	lines.append(f"_{_keyed_engine_version_line(document)}_")
+	return "\n".join(lines).rstrip() + "\n"
+
+
+def _keyed_group_distributions_text(group: dict[str, Any]) -> list[str]:
+	"""Render one keyed batch group's distributions."""
+	lines = [
+		f"  [{group['index']}] declared profile: "
+		f"{group['profile'] if group['profile'] is not None else 'none'}; "
+		f"evaluand: {group['evaluand']}",
+		f"      cases: {group['case_indices']}; evaluated: {group['evaluated']}; "
+		f"errors: {group['errors']}; statuses: {group['status_counts']}",
+	]
+	for engine_name, counts in group.get("engine_status", {}).items():
+		values = group.get("verdict_distributions", {}).get(engine_name, {})
+		cores = group.get("core_distributions", {}).get(engine_name, {})
+		lines.append(
+			f"      {engine_name}: determined {counts['determined']}, "
+			f"undetermined {counts['undetermined']}; values {values}; cores {cores}"
+		)
+	return lines
+
+
+def _keyed_group_distribution_cell(group: dict[str, Any]) -> str:
+	"""Render one keyed batch group's distributions for a table cell."""
+	parts: list[str] = []
+	for engine_name, counts in group.get("engine_status", {}).items():
+		values = group.get("verdict_distributions", {}).get(engine_name, {})
+		parts.append(
+			f"{engine_name}: determined {counts['determined']}, "
+			f"undetermined {counts['undetermined']}, values {values}"
+		)
+	return "; ".join(parts)
+
+
+def _keyed_batch_case_verdicts(entry: dict[str, Any]) -> str:
+	"""Render one keyed batch case's per-engine statuses."""
+	verdicts = entry.get("verdicts")
+	if not verdicts:
+		return "no evaluation"
+	return "; ".join(
+		f"{engine_name}: {_keyed_verdict_text(verdict)}"
+		for engine_name, verdict in verdicts.items()
+	)
+
+
+def _render_keyed_batch_text(document: dict[str, Any]) -> str:
+	"""Render a keyed batch as plain text."""
+	profile = document.get("profile", {})
+	summary = document["summary"]
+	lines = [
+		f"Keyed batch (schema version {document['schema_version']})",
+		f"Profile: {len(profile.get('engines', []))} engines: "
+		f"{', '.join(engine['name'] for engine in profile.get('engines', []))}",
+		f"Summary: {summary['total_cases']} cases; {summary['evaluated']} evaluated; "
+		f"{summary['errors']} errors; {summary['determined']} determined; "
+		f"{summary['partial']} partial; {summary['undetermined']} undetermined; "
+		f"{summary['groups']} group(s).",
+		"Aggregation scope: same declared profile and evaluand only; "
+		"verdicts are not pooled across groups.",
+		"",
+		"Groups:",
+	]
+	if document["groups"]:
+		for group in document["groups"]:
+			lines.extend(_keyed_group_distributions_text(group))
+	else:
+		lines.append("  (none)")
+	lines.extend(["", "Cases:"])
+	for entry in document["cases"]:
+		lines.append(
+			f"  [{entry['index']}] {entry['name']} ({entry['source']}) - {entry['status']}"
+		)
+		if entry.get("errors"):
+			lines.extend(f"      error: {error}" for error in entry["errors"])
+		else:
+			for engine_name, verdict in entry["verdicts"].items():
+				lines.append(f"      {engine_name}: {_keyed_verdict_text(verdict)}")
+	lines.extend(["", KEYED_UNDETERMINED_NOTE, "", PROJECTION_CAVEAT])
+	if document.get("consistency"):
+		lines.append("Consistency notes:")
+		lines.extend(f"  - {note}" for note in document["consistency"])
+	lines.append(_keyed_engine_version_line(document))
+	return "\n".join(lines).rstrip() + "\n"
+
+
+def _render_keyed_batch_markdown(document: dict[str, Any]) -> str:
+	"""Render a keyed batch as Markdown."""
+	profile = document.get("profile", {})
+	summary = document["summary"]
+	lines = [
+		f"## Keyed batch (schema version {document['schema_version']})",
+		"",
+		f"- **Profile:** {len(profile.get('engines', []))} engines: "
+		f"{', '.join(engine['name'] for engine in profile.get('engines', []))}",
+		f"- **Cases:** {summary['total_cases']}",
+		f"- **Evaluated:** {summary['evaluated']}",
+		f"- **Errors:** {summary['errors']}",
+		f"- **Determined:** {summary['determined']}",
+		f"- **Partial:** {summary['partial']}",
+		f"- **Undetermined:** {summary['undetermined']}",
+		f"- **Groups:** {summary['groups']}",
+		"",
+		"> Aggregation is within the same declared profile and evaluand only. "
+		"Verdicts are never pooled across groups.",
+		"",
+		"### Groups",
+		"",
+	]
+	if document["groups"]:
+		group_rows = [
+			(
+				str(group["index"]),
+				group["profile"] if group["profile"] is not None else "none",
+				group["evaluand"],
+				str(group["case_indices"]),
+				str(group["status_counts"]),
+				_keyed_group_distribution_cell(group),
+			)
+			for group in document["groups"]
+		]
+		lines.append(
+			_markdown_table(
+				(
+					"Group",
+					"Declared profile",
+					"Evaluand",
+					"Cases",
+					"Statuses",
+					"Per-engine results",
+				),
+				group_rows,
+			).rstrip()
+		)
+	else:
+		lines.append("None.")
+	lines.extend(["", "### Cases", ""])
+	case_rows = [
+		(
+			str(entry["index"]),
+			entry["name"],
+			entry["source"],
+			str(entry.get("group", "-")),
+			entry["status"],
+			_keyed_batch_case_verdicts(entry)
+			+ (f"; errors: {'; '.join(entry['errors'])}" if entry.get("errors") else ""),
+		)
+		for entry in document["cases"]
+	]
+	lines.append(
+		_markdown_table(
+			("Index", "Name", "Source", "Group", "Status", "Verdicts or errors"),
+			case_rows,
+		).rstrip()
+	)
+	lines.extend(
+		[
+			"",
+			f"> {KEYED_UNDETERMINED_NOTE}",
+			"",
+			f"> {PROJECTION_CAVEAT}",
+			"",
+		]
+	)
+	if document.get("consistency"):
+		lines.extend(["### Consistency notes", ""])
+		lines.extend(f"- {note}" for note in document["consistency"])
+		lines.append("")
+	lines.append(f"_{_keyed_engine_version_line(document)}_")
+	return "\n".join(lines).rstrip() + "\n"
+
+
+def _keyed_replay_rows(report: KeyedReplayReport) -> list[tuple[str, ...]]:
+	"""Return one recorded/re-evaluated row per engine."""
+	names = sorted(set(report.recorded_verdicts) | set(report.reevaluated_verdicts))
+	rows: list[tuple[str, ...]] = []
+	for name in names:
+		recorded = report.recorded_verdicts.get(name)
+		reevaluated = report.reevaluated_verdicts.get(name)
+		rows.append(
+			(
+				name,
+				_keyed_verdict_text(recorded) if recorded is not None else "absent",
+				_keyed_verdict_text(reevaluated) if reevaluated is not None else "absent",
+			)
+		)
+	return rows
+
+
+def _keyed_replay_lines(report: KeyedReplayReport) -> list[str]:
+	"""Render the keyed replay comparison fields."""
+	return [
+		f"Statuses match: {report.status_match}",
+		f"Verdicts match: {report.verdicts_match}",
+		f"Case matches: {report.case_matches}",
+		f"Profile matches: {report.profile_match}",
+		f"Contract identities match: {report.contract_identities_match}",
+		f"Revision metadata matches: {report.revision_metadata_matches}",
+		f"Premise contract version matches: {report.premise_contract_version_matches}",
+		f"Explanation identity matches: {report.explanation_identity_matches}",
+		f"Package version matches: {report.package_version_matches}",
+		f"Engine revision matches: {report.engine_revision_matches}",
+		f"Metadata match: {report.metadata_match}",
+		f"Semantic match: {report.semantic_match}",
+		f"Exact match: {report.exact_match}",
+		f"Rules changed: {report.rules_changed}",
+	]
+
+
+def render_keyed_replay(report: KeyedReplayReport, output_format: str) -> str:
+	"""Render a keyed audit replay as text, Markdown, or JSON."""
+	if not isinstance(report, KeyedReplayReport):
+		raise TypeError("report must be a KeyedReplayReport")
+	if output_format == "json":
+		return render_json(report.to_dict())
+	if output_format == "markdown":
+		return _render_keyed_replay_markdown(report)
+	return _render_keyed_replay_text(report)
+
+
+def _render_keyed_replay_text(report: KeyedReplayReport) -> str:
+	"""Render a keyed audit replay as plain text."""
+	lines = ["Keyed audit replay (schema version 4)", ""]
+	lines.extend(_keyed_replay_lines(report))
+	lines.append("Differences:")
+	if report.differences:
+		lines.extend(f"  - {difference}" for difference in report.differences)
+	else:
+		lines.append("  none")
+	lines.extend(["", "Recorded vs re-evaluated outcomes:"])
+	lines.append(
+		_text_table(
+			("Engine", "Recorded", "Re-evaluated"),
+			_keyed_replay_rows(report),
+		).rstrip()
+	)
+	return "\n".join(lines).rstrip() + "\n"
+
+
+def _render_keyed_replay_markdown(report: KeyedReplayReport) -> str:
+	"""Render a keyed audit replay as Markdown."""
+	lines = ["## Keyed audit replay (schema version 4)", ""]
+	lines.extend(f"- {line}" for line in _keyed_replay_lines(report))
+	lines.extend(["", "### Differences", ""])
+	if report.differences:
+		lines.extend(f"- {difference}" for difference in report.differences)
+	else:
+		lines.append("None.")
+	lines.extend(["", "### Recorded vs re-evaluated outcomes", ""])
+	lines.append(
+		_markdown_table(
+			("Engine", "Recorded", "Re-evaluated"),
+			_keyed_replay_rows(report),
+		).rstrip()
+	)
+	return "\n".join(lines).rstrip() + "\n"
+
+
 __all__ = [
 	"FORMATS",
 	"case_rows",
+	"document_case_rows",
 	"engine_rows",
 	"render_analyze",
 	"render_batch",
 	"render_cases",
 	"render_compare",
 	"render_engines",
+	"render_keyed_replay",
 	"render_profile_result",
 	"render_requirements",
 	"render_sweep",

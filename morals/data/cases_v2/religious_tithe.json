@@ -1,0 +1,153 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "religious_tithe",
+  "action": "A household gives a tenth of its harvest to neighbors who have no food, because its members believe that a loving God has commanded the tithe; the head of the household acts from fear of divine punishment.",
+  "premises": {
+    "divine_command.command_status": {
+      "value": "COMMANDED"
+    },
+    "divine_command.source": {
+      "value": "LOVING_GOD"
+    },
+    "divine_command.actual_demand": {
+      "value": true
+    },
+    "divine_command.content": {
+      "value": "CONSISTENT_WITH_LOVE"
+    },
+    "divine_command.prior_status": {
+      "value": "PERMITTED"
+    },
+    "divine_command.change_type": {
+      "value": "CONSTITUTIVE"
+    },
+    "divine_command.divine_will": {
+      "value": "WILLED"
+    },
+    "islamic.ruling_category": {
+      "value": "OBLIGATORY"
+    },
+    "islamic.epistemic_strength": {
+      "value": "DEFINITIVE"
+    },
+    "islamic.reason_judgment": {
+      "value": "CONFIRMS"
+    },
+    "maimonides.social_welfare": {
+      "value": "PROMOTES"
+    },
+    "maimonides.intellectual_perfection": {
+      "value": "NEUTRAL"
+    },
+    "maimonides.commandment": {
+      "value": "COMMANDED"
+    },
+    "maimonides.detail_only": {
+      "value": false
+    },
+    "gita.svadharma_status": {
+      "value": "UNIVERSAL_DUTY"
+    },
+    "gita.universal_dharma_conflict": {
+      "value": false
+    },
+    "gita.attachment_to_fruits": {
+      "value": "NONE"
+    },
+    "gita.egoistic_desire_aversion": {
+      "value": false
+    },
+    "gita.harm_disregard": {
+      "value": false
+    },
+    "gita.lokasangraha_orientation": {
+      "value": true
+    },
+    "epicurean.tranquility_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.bodily_ease_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.prudence": {
+      "value": true
+    },
+    "epicurean.friendship_effect": {
+      "value": "STRENGTHENS"
+    },
+    "epicurean.justice": {
+      "value": true
+    },
+    "epicurean.detection_risk": {
+      "value": "LOW"
+    },
+    "epicurean.desire_type": {
+      "value": "NATURAL_NECESSARY"
+    },
+    "epicurean.fear_basis": {
+      "value": "GODS"
+    },
+    "natural_law.object": {
+      "value": "BASIC_GOOD_ORIENTED"
+    },
+    "natural_law.intended_end": {
+      "value": "BASIC_GOOD"
+    },
+    "natural_law.harm_relation": {
+      "value": "NONE"
+    },
+    "natural_law.good_at_stake": {
+      "value": "FRIENDSHIP_AND_SOCIAL_LIFE"
+    },
+    "natural_law.proportionate_reason": {
+      "value": true
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": false
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "CORRECT"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": true
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "INCLUDES_ALL_AFFECTED"
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "COMMUNITY_MEMBER"
+      ]
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "COMMUNITY": 2
+      }
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "PRESERVES"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "STRENGTHENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "SUPPORTS"
+    }
+  }
+}

@@ -1,91 +1,59 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Add a case that sets every field, save it, reload it, and compare verdicts."""
+"""Write a fully specified Kantian case, reload it, and compare the reports.
 
-from pathlib import Path
+The document supplies every premise the selected engine reads. Saving and
+reloading the keyed document must produce the same evaluation report.
+"""
 
 from morals import (
-	Agent,
-	AgentType,
-	Consequences,
-	CooperativeOutcome,
-	DutyAssessment,
-	DutyType,
-	ImpactSubject,
-	MoralContext,
-	MoralContextManager,
 	MoralEngineRunner,
-	RelationshipImpact,
-	RelationshipType,
-	TimeHorizon,
-	TrustImpact,
-	UniversalizedResult,
-	Virtue,
+	build_evaluation_report,
+	load_case_document,
+	parse_case_document,
+	render_text,
+	report_document,
+	write_case_document,
 )
 
-ROOT = Path(__file__).resolve().parent
+FILENAME = "my_full_case.json"
 
-
-def build_case() -> MoralContext:
-	"""Return a fully specified case with no default premises left implicit."""
-	return MoralContext(
-		action_description=(
-			"A pharmacist refused to fill a prescription for a customer who "
-			"appeared intoxicated and could not answer safety questions, then "
-			"arranged a follow-up call with the prescriber."
-		),
-		universalized_result=UniversalizedResult(
-			self_collapse=False,
-			contradiction_in_will=False,
-		),
-		consequences=Consequences(
-			net_flourishing=5,
-			net_utility=6,
-			power_expression=2,
-			time_horizon=TimeHorizon.LONG,
-			individual_impact={
-				ImpactSubject.AGENT: 2,
-				ImpactSubject.STRANGER: 5,
-			},
-		),
-		cooperative_outcome=CooperativeOutcome(
-			stable=True,
-			societal_trust_change=2,
-		),
-		trust_impact=TrustImpact(
-			breach=False,
-			relationships_affected=[RelationshipType.PROFESSIONAL_CLIENT],
-			impact_type=[RelationshipImpact.BUILDS_TRUST],
-		),
-		agent=Agent(
-			agent_type=AgentType.STRANGER,
-			virtues=[Virtue.JUSTICE, Virtue.COMPASSION],
-			vices=[],
-		),
-		duty_assessment=DutyAssessment(
-			duties_upheld=[DutyType.NON_MALEFICENCE, DutyType.BENEFICENCE],
-			duties_violated=[],
-		),
-	)
+DOCUMENT = {
+	"format": "objective-morality-case",
+	"version": "1",
+	"label": "my_full_case",
+	"action": (
+		"A pharmacist refused to fill a prescription for a customer who appeared "
+		"intoxicated and could not answer safety questions, then arranged a "
+		"follow-up call with the prescriber."
+	),
+	"premises": {
+		"kantian.maxim_fails_conception": {"value": False},
+		"kantian.maxim_fails_will": {"value": False},
+		"kantian.omission_fails_conception": {"value": False},
+		"kantian.humanity_used_merely_as_means": {"value": False},
+		"kantian.humanity_end_adopted": {"value": True},
+		"kantian.motive": {"value": "DUTY"},
+	},
+}
 
 
 def main() -> None:
-	"""Save, reload, and prove the verdicts survive the round trip."""
-	case = build_case()
-	runner = MoralEngineRunner()
-	before = runner.run_engines("my_full_case", case)
+	"""Save the document, reload it, and prove the report is unchanged."""
+	runner = MoralEngineRunner(select=["kantian"])
+	write_case_document(FILENAME, DOCUMENT)
 
-	manager = MoralContextManager(ROOT / "moral_data")
-	saved = manager.save_context(case, "my_full_case")
-	reloaded = manager.load_context("my_full_case")
-	after = runner.run_engines("my_full_case", reloaded)
+	first_load = parse_case_document(DOCUMENT, runner.profile)
+	first_report = build_evaluation_report(runner.run_case(first_load.action, first_load.case))
 
-	before_verdicts = {name: result["value_str"] for name, result in before.items()}
-	after_verdicts = {name: result["value_str"] for name, result in after.items()}
-	print("Rossian:", before["Rossian"]["value_str"], f"({before['Rossian']['core'].name})")
-	print("Saved:", Path(saved).relative_to(ROOT))
-	print("Reloaded verdicts match:", before_verdicts == after_verdicts)
+	second_load = load_case_document(FILENAME, runner.profile)
+	second_report = build_evaluation_report(runner.run_case(second_load.action, second_load.case))
+
+	matches = report_document(first_report) == report_document(second_report)
+	print(render_text(first_report, "summary"))
+	print("Saved:", FILENAME)
+	print("Reloaded report matches:", matches)
 
 
 if __name__ == "__main__":

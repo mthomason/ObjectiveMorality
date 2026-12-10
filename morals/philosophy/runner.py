@@ -31,6 +31,7 @@ from .consistency import (
 from .contracts import EngineContract, ProfileContract, compose_engine_contracts
 from .engine import (
 	DecisionStatus,
+	EngineAssessment,
 	EngineDecision,
 	EngineResult,
 	EngineVerdictError,
@@ -197,10 +198,33 @@ class MoralEngineRunner:
 		self,
 		engines: Optional[Mapping[str, MoralEngine[Any, Any]]] = None,
 		select: Optional[Sequence[str]] = None,
+		registrations: Optional[Sequence[EngineRegistration]] = None,
 	) -> None:
 		self.consistency_log = []
 		instances: dict[str, MoralEngine[Any, Any]] = {}
-		if engines is None:
+		if registrations is not None:
+			if engines is not None:
+				raise ValueError("Provide either engines or registrations, not both")
+			registration_list = list(registrations)
+			if not registration_list:
+				raise ValueError("A runner needs at least one registration")
+			for registration in registration_list:
+				if not isinstance(registration, EngineRegistration):
+					raise TypeError("registrations must contain EngineRegistration values")
+				engine = registration.engine_factory()
+				if not isinstance(engine, MoralEngine):
+					raise TypeError(
+						f"Registration for {registration.contract.display_name!r} did not "
+						"produce a MoralEngine"
+					)
+				if registration.canonical and engine.contract is not registration.contract:
+					raise ValueError(
+						f"Canonical registration for {registration.contract.display_name!r} "
+						"does not match the engine's declared contract"
+					)
+				instances[registration.contract.display_name] = engine
+			registrations = registration_list
+		elif engines is None:
 			registrations = list(DEFAULT_ENGINE_REGISTRY)
 			for registration in registrations:
 				instances[registration.contract.display_name] = registration.engine_factory()
@@ -273,12 +297,38 @@ class MoralEngineRunner:
 		self._refresh_selection()
 
 	def register_engine(self, name: str, engine: MoralEngine[Any, Any]) -> None:
-		"""Register one custom engine on this runner only.
+		"""Register one engine on this runner only.
 
-		If no explicit selection has been made, the new engine joins the
-		profile, preserving the previous behavior where a registered engine
-		runs with the default profile. An explicit selection is unchanged.
+		Registering the exact canonical class under its canonical name is an
+		idempotent no-op when the runner already holds it; this keeps explicit
+		per-engine tests and callers working without a second implementation.
+		A genuinely custom engine that reuses a canonical identity is still
+		rejected.
 		"""
+		for registration in DEFAULT_ENGINE_REGISTRY:
+			contract = registration.contract
+			if (
+				contract.display_name == name
+				and type(engine) is registration.engine_factory
+				and engine.contract is contract
+			):
+				if registration.contract.engine_id in {
+					item.contract.engine_id for item in self._registrations
+				}:
+					return
+				proposed = self._registrations + (registration,)
+				validate_registrations(proposed)
+				if self._selected_ids is None:
+					proposed_profile = compose_engine_contracts(
+						tuple(item.contract for item in proposed)
+					)
+				else:
+					proposed_profile = self._profile
+				self._registrations = proposed
+				self._instances[contract.display_name] = engine
+				self._profile = proposed_profile
+				self._refresh_selection()
+				return
 		registration = custom_registration(name, engine)
 		proposed = self._registrations + (registration,)
 		validate_registrations(proposed)
@@ -338,19 +388,95 @@ class MoralEngineRunner:
 			if not readiness.ready:
 				return _undetermined_decision(contract, readiness)
 			value = engine.evaluate(action, source.to_context())
-		else:
-			try:
-				view = build_premise_view(contract, source)
-			except PremisesNotReady as not_ready:
-				return _undetermined_decision(contract, not_ready.readiness)
-			value = engine.evaluate_case(action, view)
-		if value is None or not isinstance(value, contract.verdict_type):
-			actual = "None" if value is None else type(value).__name__
+			if value is None or not isinstance(value, contract.verdict_type):
+				actual = "None" if value is None else type(value).__name__
+				raise EngineVerdictError(
+					f"Engine {contract.display_name!r} returned {actual}; expected a "
+					f"{contract.verdict_type.__name__} verdict"
+				)
+			return EngineDecision._from_validated(contract.engine_id, contract.display_name, value)
+		readiness = source.readiness(contract)
+		if not readiness.ready:
+			supplied: dict[str, object] = {}
+			for binding in contract.bindings:
+				key = binding.definition.key
+				if source.has_exact(key):
+					supplied[key] = source.exact_value(key)
+			partial = engine.partial_judgment(action, supplied)
+			if partial is not None:
+				self._validate_assessment(contract, partial)
+				return self._assessment_decision(
+					contract,
+					partial,
+					missing=readiness.missing,
+					constrained=readiness.constrained,
+					inapplicable=readiness.inapplicable,
+					partial_basis=True,
+				)
+			return _undetermined_decision(contract, readiness)
+		try:
+			view = build_premise_view(contract, source)
+		except PremisesNotReady as not_ready:
+			return _undetermined_decision(contract, not_ready.readiness)
+		assessment = engine.assess_case(action, view)
+		self._validate_assessment(contract, assessment)
+		return self._assessment_decision(contract, assessment)
+
+	def _validate_assessment(
+		self,
+		contract: EngineContract,
+		assessment: EngineAssessment,
+	) -> None:
+		"""Raise when an engine's published basis is outside its contract."""
+		if not isinstance(assessment, EngineAssessment):
 			raise EngineVerdictError(
-				f"Engine {contract.display_name!r} returned {actual}; expected a "
+				f"Engine {contract.display_name!r} returned {type(assessment).__name__}; "
+				"expected an EngineAssessment"
+			)
+		if not isinstance(assessment.verdict, contract.verdict_type):
+			raise EngineVerdictError(
+				f"Engine {contract.display_name!r} returned "
+				f"{type(assessment.verdict).__name__}; expected a "
 				f"{contract.verdict_type.__name__} verdict"
 			)
-		return EngineDecision._from_validated(contract.engine_id, contract.display_name, value)
+		binding_keys = {binding.definition.key for binding in contract.bindings}
+		for label, keys in (
+			("decisive_premises", assessment.decisive_premises),
+			("considered_premises", assessment.considered_premises),
+		):
+			unknown = [key for key in keys if key not in binding_keys]
+			if unknown:
+				raise EngineVerdictError(
+					f"Engine {contract.display_name!r} reported {label} outside its "
+					f"contract: {', '.join(unknown)}"
+				)
+
+	def _assessment_decision(
+		self,
+		contract: EngineContract,
+		assessment: EngineAssessment,
+		*,
+		missing: tuple[str, ...] = (),
+		constrained: tuple[str, ...] = (),
+		inapplicable: tuple[str, ...] = (),
+		partial_basis: bool = False,
+	) -> EngineDecision:
+		"""Build a decision from a validated execution assessment."""
+		return EngineDecision._from_validated(
+			contract.engine_id,
+			contract.display_name,
+			value=assessment.verdict,
+			missing=missing,
+			constrained=constrained,
+			inapplicable=inapplicable,
+			partial_basis=partial_basis,
+			decisive_premises=assessment.decisive_premises,
+			considered_premises=assessment.considered_premises,
+			branch_id=assessment.branch_id,
+			explanation=assessment.explanation,
+			sources=assessment.sources,
+			limitations=assessment.limitations,
+		)
 
 	def _evaluate_source(self, action: str, source: PremiseCase) -> _RunOutcome:
 		self.consistency_log.clear()
@@ -394,7 +520,14 @@ class MoralEngineRunner:
 		)
 
 	def run_engines(self, action: str, context: MoralContext) -> dict[str, EngineResult]:
-		"""Evaluate a complete context and return the version-1 result shape."""
+		"""Evaluate a complete context and return the version-1 result shape.
+
+		This is the historical complete-context path, not the canonical 0.8
+		evaluation path. A corrected engine whose contract needs keyed premises
+		that ``MoralContext`` does not carry is undetermined for this context and
+		raises ``EngineSelectionError`` rather than receiving a default. Use
+		``run_case`` with an assessed keyed case for the canonical profile.
+		"""
 		if not isinstance(action, str):
 			raise TypeError("action must be a string")
 		if not isinstance(context, MoralContext):

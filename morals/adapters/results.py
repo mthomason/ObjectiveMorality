@@ -16,7 +16,10 @@ from typing import Any
 
 from .._version import __version__
 from ..philosophy.consistency import DEFAULT_CONSISTENCY_CHECKS
-from ..philosophy.contracts import PREMISE_CONTRACT_VERSION, PREMISE_DEFINITIONS
+from ..philosophy.contracts import (
+	PREMISE_CONTRACT_VERSION,
+	builtin_engine_contracts,
+)
 from ..philosophy.engine import DecisionStatus, EngineDecision, EngineResult
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import DEFAULT_ENGINE_REGISTRY
@@ -25,7 +28,10 @@ from .assessment import assessment_document_from_case
 from .revision import engine_revision
 
 RESULT_SCHEMA_VERSION = "1"
-PROFILE_RESULT_SCHEMA_VERSION = "1"
+# Version 2 records the judgment status, partial basis, execution path, and
+# decisive/considered premises for every selected engine. The added keys are
+# additive; a version-1 reader that ignores them still sees status and value.
+PROFILE_RESULT_SCHEMA_VERSION = "2"
 
 DEFAULT_ENGINE_NAMES = tuple(
 	registration.contract.display_name for registration in DEFAULT_ENGINE_REGISTRY
@@ -57,13 +63,14 @@ def build_result_document(
 
 	The document echoes the effective input premises and records the package
 	version and engine source revision, so a reader can reproduce the run.
-	Only the canonical eight-engine profile has this shape. A selected or
-	custom profile uses :func:`build_profile_result_document`.
+	This is the legacy complete-context result shape. The canonical 0.8 path
+	uses :class:`~morals.application.evaluation_report.EvaluationReport`; a
+	selected profile uses :func:`build_profile_result_document`.
 	"""
 	if tuple(results) != DEFAULT_ENGINE_NAMES:
 		raise ValueError(
-			"build_result_document is for the default eight-engine profile; "
-			"use build_profile_result_document for a selected profile"
+			"build_result_document is for the legacy complete-context profile; "
+			"use build_profile_result_document or the evaluation report"
 		)
 	return {
 		"schema_version": RESULT_SCHEMA_VERSION,
@@ -92,12 +99,34 @@ def _readiness_document(decision: EngineDecision) -> dict[str, Any]:
 	}
 
 
+def _unresolved_outcome(decision: EngineDecision) -> str:
+	"""Name why a decision has no verdict without conflating the reasons."""
+	if decision.missing:
+		return "missing"
+	if decision.constrained:
+		return "constrained"
+	if decision.inapplicable:
+		return "inapplicable"
+	raise ValueError(f"Undetermined decision {decision.engine_id!r} has no unresolved premise")
+
+
 def _decision_document(decision: EngineDecision) -> dict[str, Any]:
-	"""Return one determined or undetermined verdict entry."""
+	"""Return one determined or undetermined verdict entry.
+
+	A determined entry records the verdict and the execution path that produced
+	it, including the judgment status so a conflict or an insufficient-
+	information finding is never read as a determinate moral conclusion.
+	"""
 	if decision.status is DecisionStatus.UNDETERMINED:
 		return {
 			"engine_id": decision.engine_id,
 			"status": "undetermined",
+			"outcome": _unresolved_outcome(decision),
+			"judgment_status": (
+				decision.judgment_status.value
+				if decision.judgment_status is not None
+				else "undetermined"
+			),
 			"missing": list(decision.missing),
 			"constrained": list(decision.constrained),
 			"inapplicable": list(decision.inapplicable),
@@ -105,13 +134,32 @@ def _decision_document(decision: EngineDecision) -> dict[str, Any]:
 	value = decision.value
 	if value is None:  # Defensive; EngineDecision validates this.
 		raise ValueError(f"Engine {decision.display_name!r} is determined without a value")
-	return {
+	judgment_status = (
+		decision.judgment_status
+		if decision.judgment_status is not None
+		else value.judgment_status()
+	)
+	entry: dict[str, Any] = {
 		"engine_id": decision.engine_id,
 		"status": "determined",
+		"outcome": "determined",
+		"judgment_status": judgment_status.value,
+		"partial_basis": decision.partial_basis,
 		"value": str(value),
 		"core": value.to_core().name,
 		"quality": value.moral_quality(),
+		"branch_id": decision.branch_id,
+		"explanation": decision.explanation,
+		"decisive_premises": list(decision.decisive_premises),
+		"considered_premises": list(decision.considered_premises),
+		"sources": list(decision.sources),
+		"limitations": list(decision.limitations),
 	}
+	if decision.partial_basis:
+		entry["missing"] = list(decision.missing)
+		entry["constrained"] = list(decision.constrained)
+		entry["inapplicable"] = list(decision.inapplicable)
+	return entry
 
 
 def build_profile_result_document(result: ProfileResult) -> dict[str, Any]:
@@ -158,10 +206,15 @@ def build_profile_result_document(result: ProfileResult) -> dict[str, Any]:
 		(result.case.definitions[key].machine_dict() for key in result.case.assessed_keys()),
 		key=lambda definition: definition["key"],
 	)
+	builtin_definitions = {
+		binding.definition.key: binding.definition
+		for contract in builtin_engine_contracts()
+		for binding in contract.bindings
+	}
 	custom_definition_ids: set[str] = set()
 	for key in result.case.assessed_keys():
 		definition = result.case.definitions[key]
-		builtin = PREMISE_DEFINITIONS.get(key)
+		builtin = builtin_definitions.get(key)
 		if builtin is None or (
 			builtin is not definition and not builtin.is_compatible_with(definition)
 		):

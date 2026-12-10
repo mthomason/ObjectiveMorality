@@ -1,0 +1,240 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "pork_premodern",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'pork_premodern': a person eats undercooked pork from an unregulated source in a context with known parasites, knowing the risk; the person becomes ill.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": false
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": false
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "consequences.net_utility": {
+      "value": -10
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        0
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "aristotelian.action_mean": {
+      "value": "DEFICIENCY"
+    },
+    "aristotelian.knowledge": {
+      "value": true
+    },
+    "aristotelian.coercion": {
+      "value": false
+    },
+    "aristotelian.for_its_own_sake": {
+      "value": false
+    },
+    "aristotelian.stable_disposition": {
+      "value": false
+    },
+    "aristotelian.desire_alignment": {
+      "value": "OPPOSED"
+    },
+    "buddhist.intention": {
+      "value": "SELF_REGARDING"
+    },
+    "buddhist.act_intention": {
+      "value": "FORESEEN_SIDE_EFFECT"
+    },
+    "buddhist.mental_root": {
+      "value": "GREED"
+    },
+    "buddhist.likely_harm": {
+      "value": true
+    },
+    "buddhist.precept_relation": {
+      "value": "NOT_COVERED"
+    },
+    "natural_law.object": {
+      "value": "INDIFFERENT"
+    },
+    "natural_law.intended_end": {
+      "value": "INDIFFERENT"
+    },
+    "natural_law.harm_relation": {
+      "value": "SIDE_EFFECT"
+    },
+    "natural_law.good_at_stake": {
+      "value": "LIFE_AND_HEALTH"
+    },
+    "natural_law.proportionate_reason": {
+      "value": false
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": true
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "FALSE"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": false
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "NO_OTHERS_AFFECTED"
+    },
+    "jain.harm_level": {
+      "value": "LETHAL"
+    },
+    "jain.life_form": {
+      "value": "FIVE_SENSED"
+    },
+    "jain.intentionality": {
+      "value": "FORESEEN"
+    },
+    "jain.care_level": {
+      "value": "ORDINARY"
+    },
+    "jain.mode": {
+      "value": "CAUSED"
+    },
+    "jain.vow_level": {
+      "value": "ANUVRATA"
+    },
+    "jain.necessity": {
+      "value": true
+    },
+    "jain.perspective_clarity": {
+      "value": "CLEAR"
+    },
+    "epicurean.tranquility_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.bodily_ease_effect": {
+      "value": "DECREASES"
+    },
+    "epicurean.prudence": {
+      "value": false
+    },
+    "epicurean.friendship_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.justice": {
+      "value": true
+    },
+    "epicurean.detection_risk": {
+      "value": "LOW"
+    },
+    "epicurean.desire_type": {
+      "value": "NATURAL_UNNECESSARY"
+    },
+    "epicurean.fear_basis": {
+      "value": "NONE"
+    },
+    "islamic.ruling_category": {
+      "value": "FORBIDDEN"
+    },
+    "islamic.epistemic_strength": {
+      "value": "DEFINITIVE"
+    },
+    "islamic.reason_judgment": {
+      "value": "CONFIRMS"
+    },
+    "maimonides.social_welfare": {
+      "value": "HARMS"
+    },
+    "maimonides.intellectual_perfection": {
+      "value": "NEUTRAL"
+    },
+    "maimonides.commandment": {
+      "value": "FORBIDDEN"
+    },
+    "maimonides.detail_only": {
+      "value": false
+    },
+    "confucian.humane_concern": {
+      "value": false
+    },
+    "confucian.ritual_fit": {
+      "value": false
+    },
+    "confucian.rightness_over_advantage": {
+      "value": false
+    },
+    "confucian.filial_conduct": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "mohist.net_benefit_to_all": {
+      "value": -6
+    },
+    "mohist.no_group_harmed": {
+      "value": false
+    },
+    "mohist.scope_of_care": {
+      "value": "EXCLUSIONARY"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "PRESERVES"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "PRESERVES"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "HARMS"
+    }
+  },
+  "citations": {
+    "islamic.ruling_category": [
+      "Qur'an 2:173; 5:3; 6:145; 16:115"
+    ],
+    "islamic.epistemic_strength": [
+      "Qur'an 2:173; 5:3; 6:145; 16:115"
+    ],
+    "maimonides.commandment": [
+      "Leviticus 11:7-8; Deuteronomy 14:8"
+    ]
+  }
+}

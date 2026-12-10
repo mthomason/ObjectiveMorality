@@ -32,7 +32,6 @@ from morals.philosophy import premises
 from morals.philosophy.base import MoralEnumBase
 from scripts.case_catalog import PUBLIC_CASES
 from scripts.generate_comparison import build_trolley_rows
-from scripts.generate_gallery import build_gallery
 from scripts.localized_labels import LABELS, MEANINGS, localized_value
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +55,7 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("engine_premise_view", "engine-premise-view-output"),
 	("profile_result", "profile-result-output"),
 	("getting_started", "getting-started-output"),
+	("report_demo", "report-demo-output"),
 	("research_adapters", "research-adapters-output"),
 	("audit_replay", "audit-replay-output"),
 	("research_rossian", "research-rossian-output"),
@@ -85,9 +85,9 @@ def replace_marked_block(text: str, marker: str, block: str) -> str:
 
 
 TROLLEY_HEADERS: Final[dict[str, tuple[str, str, str]]] = {
-	"en": ("Model", "Pull the lever", "Push the person"),
-	"zh": ("模型", "拉动拉杆", "推下那个人"),
-	"es": ("Modelo", "Tirar de la palanca", "Empujar a la persona"),
+	"en": ("Model", "Pull the lever", "Push the fat man"),
+	"zh": ("模型", "拉动拉杆", "推下那个胖子"),
+	"es": ("Modelo", "Tirar de la palanca", "Empujar al hombre obeso"),
 }
 
 
@@ -118,8 +118,18 @@ def _context_enums() -> list[type[Enum]]:
 
 
 def _value_enums() -> list[type[PhilosophicalMoralValue]]:
+	"""Return the package's canonical verdict types.
+
+	Tests and documented examples may define their own PhilosophicalMoralValue
+	subclasses. Those are legitimate runtime types but are not part of the
+	package's generated inventory, so filter them out by module.
+	"""
 	return sorted(
-		PhilosophicalMoralValue.__subclasses__(),
+		(
+			cls
+			for cls in PhilosophicalMoralValue.__subclasses__()
+			if cls.__module__.startswith("morals.")
+		),
 		key=lambda cls: cls.__name__,
 	)
 
@@ -206,6 +216,25 @@ def render_engine_inventory() -> str:
 			f"| {contract.display_name} | `{contract.engine_id}` | `{contract.version}` | "
 			f"{len(contract.bindings)} | `{registration.implementation_id}` | "
 			f"{str(registration.canonical).lower()} |"
+		)
+	return "\n".join(lines) + "\n"
+
+
+def render_maturity_inventory() -> str:
+	"""Render each canonical interpretation's evaluand, scope, and maturity."""
+	lines = [
+		"| Engine | Evaluand | Interpretation | Maturity | Public sources |",
+		"| --- | --- | --- | --- | --- |",
+	]
+	for registration in DEFAULT_ENGINE_REGISTRY:
+		contract = registration.contract
+		evaluand = contract.evaluand.replace("|", "\\|")
+		interpretation = contract.interpretation_id.replace("|", "\\|") or "not declared"
+		maturity = contract.maturity.replace("|", "\\|") or "preview"
+		sources = "; ".join(contract.public_sources).replace("|", "\\|")
+		lines.append(
+			f"| {contract.display_name} | {evaluand} | `{interpretation}` | "
+			f"{maturity} | {sources or 'not declared'} |"
 		)
 	return "\n".join(lines) + "\n"
 
@@ -310,7 +339,10 @@ def write_generated(check: bool) -> list[str]:
 	"""Generate every artifact; return the paths that changed or are stale."""
 	outputs: dict[Path, str] = {}
 	outputs[ROOT / "docs/_data/trolley.json"] = json.dumps(build_trolley_rows(), indent=2) + "\n"
-	outputs[ROOT / "docs/_data/gallery.json"] = json.dumps(build_gallery(), indent=2) + "\n"
+	# The v1 gallery verdicts were produced by the retired eight-engine rules.
+	# They remain checked in as a historical 0.7-era record and are not
+	# regenerated under the canonical 0.8 rules; the keyed document cases are
+	# the current evaluation surface. See docs/cases.md.
 	outputs[ROOT / "docs/_data/labels.yml"] = render_labels_yaml()
 	outputs[GENERATED_DIR / "enum-inventory.md"] = render_enum_inventory()
 	outputs[GENERATED_DIR / "value-table.md"] = render_value_table()
@@ -318,6 +350,7 @@ def write_generated(check: bool) -> list[str]:
 	outputs[GENERATED_DIR / "value-table.es.md"] = render_value_table("es-419")
 	outputs[GENERATED_DIR / "case-inventory.md"] = render_case_inventory()
 	outputs[GENERATED_DIR / "engine-inventory.md"] = render_engine_inventory()
+	outputs[GENERATED_DIR / "maturity-inventory.md"] = render_maturity_inventory()
 	outputs[GENERATED_DIR / "premise-inventory.md"] = render_premise_inventory()
 
 	example_outputs: dict[str, str] = {}

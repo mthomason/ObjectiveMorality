@@ -1,34 +1,54 @@
 {
   "Kantian": {
-    "lever": "Permissible",
-    "bridge": "Impermissible"
+    "lever": "Permissible From Inclination",
+    "bridge": "Impermissible Perfect Duty"
   },
   "Utilitarian": {
-    "lever": "Permissible",
-    "bridge": "Permissible"
+    "lever": "Optimal",
+    "bridge": "Optimal"
   },
   "Aristotelian": {
-    "lever": "Virtuous",
-    "bridge": "Continent"
+    "lever": "Not Assessed",
+    "bridge": "Not Assessed"
   },
   "Contractualist": {
-    "lever": "Permissible",
-    "bridge": "Impermissible"
+    "lever": "Justifiable",
+    "bridge": "Unjustifiable"
   },
   "Rossian": {
-    "lever": "Permissible",
-    "bridge": "Impermissible"
-  },
-  "Nietzschean": {
-    "lever": "Slave Good",
-    "bridge": "Slave Bad"
+    "lever": "Prima Facie Overridden",
+    "bridge": "Prima Facie Overridden"
   },
   "Ethics of Care": {
-    "lever": "Neutral",
+    "lever": "Uncaring",
     "bridge": "Uncaring"
   },
   "Rawlsian": {
-    "lever": "Just",
-    "bridge": "Unjust"
+    "lever": "Not applicable",
+    "bridge": "Not applicable"
+  },
+  "Buddhist": {
+    "lever": "Mixed",
+    "bridge": "Unskillful"
+  },
+  "Confucian": {
+    "lever": "Unrefined",
+    "bridge": "Unformed"
+  },
+  "Mohist": {
+    "lever": "Group Harm",
+    "bridge": "Group Harm"
+  },
+  "Natural Law": {
+    "lever": "Licit Side Effect",
+    "bridge": "Disordered Object"
+  },
+  "Stoic": {
+    "lever": "Appropriate Action",
+    "bridge": "Wrong Action"
+  },
+  "Ubuntu": {
+    "lever": "Relationally Idle",
+    "bridge": "Violates Recognition"
   }
 }

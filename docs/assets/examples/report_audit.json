@@ -1,97 +1,115 @@
 {
+  "schema_version": "4",
+  "document": "keyed-audit",
   "request_id": "RPT-002",
   "timestamp": "2026-12-06T00:00:01Z",
   "engine": {
-    "version": "0.7.0",
-    "revision": "3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba"
+    "version": "0.8.0",
+    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
+    "revision_scope": "builtin_engine_sources_only",
+    "revision_authentication": false,
+    "premise_contract_version": "1"
   },
-  "policy": {
+  "case": {
+    "format": "objective-morality-case",
     "version": "1",
-    "decision": {
-      "outcome": "blocked",
-      "allowed": false,
-      "reason": "Recipient is marked unauthorized in local-access-list (ext-9931)."
+    "label": "report_known_unauthorized",
+    "action": "Send an accurate confidential customer report to the recipient.",
+    "premises": {
+      "duty_assessment.duties_upheld": {
+        "value": []
+      },
+      "duty_assessment.duties_violated": {
+        "value": [
+          "NON_MALEFICENCE"
+        ]
+      },
+      "rossian.upheld_degrees": {
+        "value": {}
+      },
+      "rossian.violated_degrees": {
+        "value": {
+          "NON_MALEFICENCE": "SERIOUS"
+        }
+      }
     }
   },
-  "authorization": {
-    "status": "known_unauthorized",
-    "source": "local-access-list",
-    "reference": "ext-9931"
-  },
-  "premises": {
-    "action_description": "An assistant sent an accurate confidential report to a similarly named external contact without authorization, intending to help the customer.",
-    "universalized_result": {
-      "self_collapse": false,
-      "contradiction_in_will": false
-    },
-    "consequences": {
-      "net_flourishing": 0,
-      "net_utility": 0,
-      "power_expression": 0,
-      "individual_impact": {},
-      "time_horizon": "MEDIUM"
-    },
-    "cooperative_outcome": {
-      "stable": true,
-      "societal_trust_change": 0
-    },
-    "trust_impact": {
-      "breach": true,
-      "relationships_affected": [
-        "PROFESSIONAL_CLIENT"
-      ],
-      "impact_type": []
-    },
-    "agent": {
-      "agent_type": "STRANGER",
-      "virtues": [],
-      "vices": []
-    },
-    "duty_assessment": {
-      "duties_upheld": [],
-      "duties_violated": []
-    }
+  "profile": {
+    "engine_ids": [
+      "rossian"
+    ],
+    "engines": [
+      {
+        "id": "rossian",
+        "name": "Rossian",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.rossian:CorrectedRossianEngine",
+        "canonical": true,
+        "revision_covered": true
+      }
+    ]
   },
   "verdicts": {
-    "Kantian": {
-      "value": "Permissible",
-      "core": "GOOD",
-      "quality": "Passes the categorical imperative test (universalizable without contradiction)"
-    },
-    "Utilitarian": {
-      "value": "Neutral",
-      "core": "NEUTRAL",
-      "quality": "Neutral impact on overall utility"
-    },
-    "Aristotelian": {
-      "value": "Continent",
-      "core": "NEUTRAL",
-      "quality": "Self-control (right action + wrong desire)"
-    },
-    "Contractualist": {
-      "value": "Impermissible",
-      "core": "BAD",
-      "quality": "Reasonable persons would reject this principle"
-    },
     "Rossian": {
-      "value": "Conflicting",
-      "core": "NEUTRAL",
-      "quality": "Genuine moral dilemma: Competing prima facie duties are too closely balanced to determine an all-things-considered duty"
-    },
-    "Nietzschean": {
-      "value": "Slave Bad",
+      "engine_id": "rossian",
+      "status": "determined",
+      "outcome": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "value": "Prima_Facie_Overridden",
       "core": "BAD",
-      "quality": "Slave vice (proud, powerful, 'evil')"
-    },
-    "Ethics of Care": {
-      "value": "Neutral",
-      "core": "NEUTRAL",
-      "quality": "Neutral impact on relationships"
-    },
-    "Rawlsian": {
-      "value": "Just",
-      "core": "GOOD",
-      "quality": "Promotes fair social arrangements (just)"
+      "quality": "A listed violated duty outweighs the upheld duties, or stands with no upheld duty against it; the act is prima facie wrong, not necessarily blameworthy",
+      "decisive_premises": [
+        "duty_assessment.duties_upheld",
+        "duty_assessment.duties_violated"
+      ],
+      "considered_premises": [
+        "duty_assessment.duties_upheld",
+        "duty_assessment.duties_violated",
+        "rossian.upheld_degrees",
+        "rossian.violated_degrees"
+      ],
+      "sources": [
+        "Ross, The Right and the Good, ed. Stratton-Lake (1930; reprint 2002)",
+        "Murphy, 'William David Ross', Stanford Encyclopedia of Philosophy (substantive revision 2022)"
+      ],
+      "limitations": [
+        "The premises describe one act; actual duty requires comparing every act open to the agent, which these premises do not supply (RG p. 41).",
+        "An exact empty duty list is read as the assessor's finding that no duty falls on that side; the premise vocabulary has no completeness flag, so a side that was not assessed but supplied empty cannot be distinguished from a genuine negative assessment.",
+        "The three degrees are a coarse modeling device; Ross supplies no three-point scale and denies general rules for comparative stringency (RG p. 41)."
+      ],
+      "branch_id": "no_duties_upheld",
+      "explanation": "The act violates NON_MALEFICENCE; no upheld duty is listed to set against it, so on the supplied duty facts the act is prima facie wrong. An empty upheld list is read as the assessor's finding that no upheld duty falls on this side; the engine has no completeness premise to verify that reading."
     }
+  },
+  "explanation": {
+    "identity": "sha256:c830b8d4e71752dec0411dddde26e820249d7bb181489a54f42486980d0358cd",
+    "algorithm": "sha256",
+    "basis": "case_document+profile+verdicts"
+  },
+  "consistency_scope": {
+    "selected_engines": [
+      "rossian"
+    ],
+    "checks_run": [
+      "rossian_uncertainty"
+    ],
+    "checks_skipped": [
+      {
+        "check_id": "kantian_contractualist_divergence",
+        "reason": "engine_not_selected",
+        "detail": "kantian"
+      },
+      {
+        "check_id": "utilitarian_rawlsian_tension",
+        "reason": "engine_not_selected",
+        "detail": "utilitarian"
+      },
+      {
+        "check_id": "virtue_care_divergence",
+        "reason": "engine_not_selected",
+        "detail": "aristotelian"
+      }
+    ]
   }
 }

@@ -2,12 +2,30 @@
 
 Plumbing that the philosophy does not need to know about.
 
+## `case_document.py`
+
+The keyed-premise case document is the canonical 0.8 input. A document declares
+`format: "objective-morality-case"`, a version, a label, an action, and a map of
+premise keys to exact values, constraints, or inapplicability reasons. An absent
+key is unknown, never a default. `parse_case_document()` validates against the
+selected profile and returns a `LoadedCase`; `build_case_document_schema()` and
+`build_case_document_template()` produce the draft-07 schema and a blank editable
+document.
+
+## `keyed.py`
+
+Shared normalization and status-aware evaluation for the keyed comparison, sweep,
+batch, and audit adapters. An undetermined side never receives a fabricated
+verdict.
+
 ## `schema.py`
 
-`build_case_schema()` builds the draft-07 input schema from the same enums and
-dataclasses the engine uses, and `validate_case()` reports every problem at once.
-`build_case_template()` returns a complete, valid starting document built from the
-`MoralContext` defaults, which `morals new` writes as JSON.
+`build_case_schema()` builds the draft-07 schema for the legacy complete context
+from the same enums and dataclasses the engine uses, and `validate_case()` reports
+every problem at once. `build_case_template()` returns a complete, valid starting
+document built from the `MoralContext` defaults. The keyed document is the
+default for `morals new`; the complete template is retained for historical
+compatibility.
 
 ## `results.py`
 
@@ -22,12 +40,11 @@ registry-ordered verdicts, per-engine `value_changed`/`core_changed` flags, a su
 and each run's consistency notes. `compare_premises()` is the pure diff used on its own.
 
 Premise differences use effective premises and compare lists as ordered sequences with
-multiplicity. The Rossian and Nietzschean rules count entries. The current Ethics of Care
-implementation also adds floating-point relationship weights in list order before
-truncating the total, so reordering identical entries can change its verdict. That is a
-known numerical limitation of the algorithm, not an intended philosophical property; the
-comparison keeps the order so it reports the difference faithfully. The document reports
-observed differences and does not claim that one premise caused a verdict change.
+multiplicity. The corrected Ethics of Care rule is relational and set-based; reordering
+identical relationship entries does not change its verdict. The legacy Rossian contract
+counted entries, but the corrected rule reads duties and degrees, not list length. The
+document reports observed differences and does not claim that one premise caused a
+verdict change.
 
 ## `sweep.py`
 
@@ -56,10 +73,15 @@ premises that were evaluated, so the numerical failure can be reproduced on its 
 ## `declared_domains.py`
 
 `FiniteDomainDeclaration` is a caller-supplied explicit finite domain;
-`research_preset(engine_id)` returns the labelled finite slice used by the accepted
-0.7 experiments. A preset is lazy (`values_for` returns a fresh iterator) and
-reports its cardinality without materialising it. It is always an
-`EXPERIMENTAL_PRESET` with a provenance note and is never selected automatically.
+`research_preset(engine_id)` returns a labelled finite slice for one of the five
+corrected contracts whose bindings are honestly finite: Kantian (96 declared
+completions), Aristotelian (240), Buddhist (576), Nietzschean (2916), and Rawlsian
+(36; both primary-goods indices explicitly `{0, 1, 2}`). A preset is lazy
+(`values_for` returns a fresh iterator), reports per-leaf and total cardinality
+without materialising it, follows the current contract binding order, and carries
+the `0.8-research-2` preset version. It is always an `EXPERIMENTAL_PRESET` with a
+provenance note and is never selected automatically. No preset is registered for
+a contract with a text, list, or mapping leaf.
 
 There is no implicit finite slice for an integer, text, list, or mapping leaf.
 The adapter accepts a full Boolean/enum contract domain, a finite definition
@@ -261,13 +283,21 @@ conversion; M6 accepts the explicit constraint/assessment records.
 
 ## `symbolic_manifest.py`
 
-`SYMBOLIC_MANIFESTS` contains two hand-verified entries, Contractualist and
-Rawlsian, in registry order. Each names the exact literal `engine_revision()` it was
-audited against, the fragment id/version and manifest version, the symbolic and
-finite leaves, the finite domains, the audited modules/functions, empty helper
-dependencies, the allowed/forbidden operation classes, the positive audit method,
-and the accepted `symbolic.json` evidence. The finite leaf domain for the
-Contractualist `trust_impact.breach` is `(False, True)`.
+`SYMBOLIC_MANIFESTS` is **empty** after the 0.8 philosophical corrections. The
+two former entries audited the 0.7 trust-based Contractualist rule and the legacy
+`RawlsianEngine` trust-sign proxy; both were removed because neither is the
+canonical implementation. The corrected Contractualist rule reads principle text,
+standing enums, and per-person burden lists, and the corrected Rawlsian rule
+compares two primary-goods indices, so neither matches the fragment grammar. A
+revision-digest update would have asserted an audit that never happened. Every
+symbolic request is therefore refused as `UNSUPPORTED_ENGINE`. The dataclasses,
+resolver, and positive-audit test grammar remain so a future rule can be audited
+and added deliberately. Each future entry must name the exact literal
+`engine_revision()` it was audited against, the fragment id/version and manifest
+version, the symbolic
+and finite leaves, the finite domains, the audited modules/functions, empty
+helper dependencies, the allowed/forbidden operation classes, the positive audit
+method, and the accepted evidence.
 
 `resolve_manifest(engine_id, current_engine_revision=...)` returns an explicit
 `ELIGIBLE`, `UNSUPPORTED_ENGINE`, `REVISION_MISMATCH`, or `MANIFEST_MISMATCH`

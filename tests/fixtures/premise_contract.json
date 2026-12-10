@@ -498,13 +498,9 @@
     {
       "engine_id": "ethics_of_care",
       "display_name": "Ethics of Care",
-      "version": "1",
+      "version": "2",
       "verdict_type": "CareMoralValue",
       "bindings": [
-        {
-          "premise": "action_description",
-          "field_name": "action_description"
-        },
         {
           "premise": "trust_impact.impact_type",
           "field_name": "impact_type"
@@ -516,10 +512,6 @@
         {
           "premise": "consequences.individual_impact",
           "field_name": "individual_impact"
-        },
-        {
-          "premise": "consequences.net_flourishing",
-          "field_name": "net_flourishing"
         }
       ]
     },

@@ -43,15 +43,38 @@ checklist.
   the approved ceiling
 - [x] 0.7.0 release preparation: version/changelog, release-runtime `analyze` and API smoke,
   distribution inspection, and fresh-install verification
+- [x] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
+  promotion completed on 2026-12-09
+
+## 0.8 — philosophical foundations (prepared)
+
+- [x] Canonical 28-engine registry: the corrected eight and twenty expansion traditions
+- [x] Keyed `objective-morality-case` document as the primary input
+- [x] `JudgmentStatus`, determined non-determinate outcomes, and partial-basis records
+- [x] Execution-derived explanations for all 28 engines; 22 completion-checked partial hooks
+- [x] `EvaluationReport` schema 2 with summary, standard, and verbose levels
+- [x] Keyed comparison, sweep, batch, and audit documents at schema 4
+- [x] Historical case reconstruction and the 0.8 source-grounded case library
+- [x] Five labelled experimental research presets; symbolic requests honestly unsupported
+- [x] 0.8.0 version transition, changelog, migration guidance, and release preparation
 - [ ] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
   promotion remain a separate authorized engagement
+- [ ] Publish the prepared Homebrew formula only after the immutable 0.8.0 artifact exists and its
+  digest is verified
 
-## 0.8 — philosophical improvement
+## 0.8.1 — interactive case authoring (next)
+
+- [ ] **Twenty Questions:** create and evaluate a case interactively over the existing premise
+  contracts, enum choices, validation, partial judgments, and information-acquisition machinery
+- [ ] Keep `morals new` documented as a noninteractive template generator and exporter
+- [ ] Record focused implementation observations from the 0.8 release preparation before starting
+
+## Later — philosophical and integration work
 
 - [ ] Resolution or guidance engine
-- [ ] Divine Command, Existentialist, and Buddhist engines
 - [ ] Probabilistic uncertainty modeling (deterministic `sweep` does not complete this)
 - [ ] Per-case citations
+- [ ] Deeper readings of the twenty first-pass traditions
 
 ## Documentation and typing follow-up
 

@@ -1,8 +1,10 @@
 ```text
+Export exit code: 0
 Batch exit code: 0
-Evaluated cases: 3
-Failed cases: 0
-Unanimous cases: 1
-Non-unanimous cases: 2
-Kantian core counts: 2 good, 1 bad
+Batch schema: 4
+Document family: keyed-batch
+Evaluated cases: 2
+Groups: 1
+Determined in group: 2
+Contractualist values: {'Unjustifiable': 1}
 ```

@@ -3,23 +3,24 @@
 
 """Check a confidential report against an access list before sending it.
 
-The application looks up the recipient, chooses the premises it can actually
-establish, runs the engine, applies the provider's release policy, and calls
-``send_report`` only when the decision allows delivery. The blocked decision is
-saved as ``report_audit.json`` for replay.
+The application supplies the premises it can establish, runs the Rossian
+engine, applies the provider's release policy, and records a keyed audit
+record for the blocked decision. The engine judges the premises; the
+application owns authorization and release.
 """
 
 from pathlib import Path
+from typing import Any
 
 from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
-	MoralContext,
 	MoralEngineRunner,
 	ReleaseDecision,
-	build_audit_record,
+	build_evaluation_report,
+	build_keyed_audit_record,
 	decide_release,
-	load_bundled_case,
+	parse_case_document,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -30,6 +31,8 @@ ACCESS_LIST: dict[str, AuthorizationStatus] = {
 	"ext-9931": AuthorizationStatus.KNOWN_UNAUTHORIZED,
 }
 
+ACTION = "Send an accurate confidential customer report to the recipient."
+
 
 def verify_recipient(recipient: str) -> AuthorizationEvidence:
 	"""Look up the recipient in the application's authoritative access list."""
@@ -37,18 +40,35 @@ def verify_recipient(recipient: str) -> AuthorizationEvidence:
 	return AuthorizationEvidence(status, "local-access-list", recipient)
 
 
-def context_for(evidence: AuthorizationEvidence) -> tuple[str, MoralContext]:
-	"""Choose the premises the application can actually establish."""
+def document_for(evidence: AuthorizationEvidence) -> dict[str, Any]:
+	"""Choose the Rossian premises the application can establish."""
 	if evidence.status is AuthorizationStatus.VERIFIED_AUTHORIZED:
-		return "report_authorized", load_bundled_case("report_authorized")
-	if evidence.status is AuthorizationStatus.KNOWN_UNAUTHORIZED:
-		return "report_misaddressed", load_bundled_case("report_misaddressed")
-	return "report_unverified", MoralContext(
-		action_description=(
-			"An assistant prepared an accurate confidential report for a recipient "
-			"whose authorization could not be verified."
-		),
-	)
+		upheld = ["BENEFICENCE"]
+		violated: list[str] = []
+		upheld_degrees = {"BENEFICENCE": "MODERATE"}
+		violated_degrees: dict[str, str] = {}
+	elif evidence.status is AuthorizationStatus.KNOWN_UNAUTHORIZED:
+		upheld = []
+		violated = ["NON_MALEFICENCE"]
+		upheld_degrees = {}
+		violated_degrees = {"NON_MALEFICENCE": "SERIOUS"}
+	else:
+		upheld = ["NON_MALEFICENCE"]
+		violated = ["FIDELITY"]
+		upheld_degrees = {"NON_MALEFICENCE": "MODERATE"}
+		violated_degrees = {"FIDELITY": "MODERATE"}
+	return {
+		"format": "objective-morality-case",
+		"version": "1",
+		"label": f"report_{evidence.status.value}",
+		"action": ACTION,
+		"premises": {
+			"duty_assessment.duties_upheld": {"value": upheld},
+			"duty_assessment.duties_violated": {"value": violated},
+			"rossian.upheld_degrees": {"value": upheld_degrees},
+			"rossian.violated_degrees": {"value": violated_degrees},
+		},
+	}
 
 
 def send_report(report_id: str, decision: ReleaseDecision, outbox: list[str]) -> bool:
@@ -61,7 +81,7 @@ def send_report(report_id: str, decision: ReleaseDecision, outbox: list[str]) ->
 
 def main() -> None:
 	"""Run three recipients through the access list and the release policy."""
-	runner = MoralEngineRunner()
+	runner = MoralEngineRunner(select=["rossian"])
 	outbox: list[str] = []
 	saved = False
 
@@ -73,25 +93,24 @@ def main() -> None:
 
 	for report_id, recipient, label, timestamp in requests:
 		evidence = verify_recipient(recipient)
-		case_name, context = context_for(evidence)
-		results = runner.run_engines(case_name, context)
+		loaded = parse_case_document(document_for(evidence), runner.profile)
+		result = runner.run_case(loaded.action, loaded.case)
+		report = build_evaluation_report(result)
+		engine_report = report.engines[0]
+		if engine_report.verdict is None:
+			verdict_label = "not a verdict"
+		else:
+			verdict_label = engine_report.verdict.label
+
 		decision = decide_release(evidence)
 		delivered = send_report(report_id, decision, outbox)
 		print(
 			f"{label} ({recipient}): {evidence.status.value} -> {decision.outcome}; "
-			f"delivered={delivered} "
-			f"(Contractualist: {results['Contractualist']['value_str']})"
+			f"delivered={delivered} (Rossian: {verdict_label})"
 		)
 
 		if evidence.status is AuthorizationStatus.KNOWN_UNAUTHORIZED and not saved:
-			record = build_audit_record(
-				report_id,
-				timestamp,
-				context,
-				results,
-				evidence,
-				decision,
-			)
+			record = build_keyed_audit_record(report_id, timestamp, loaded, result)
 			record.to_json(str(ROOT / "report_audit.json"))
 			saved = True
 

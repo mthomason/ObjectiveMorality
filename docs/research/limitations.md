@@ -8,6 +8,13 @@ untranslated: true
 
 # Limitations and register
 
+> **0.8 status note (2026-12-10).** This register documents the 0.7-era eight-engine architecture
+> and preserves its findings as research provenance. The 0.8 canonical engines replace the Ethics
+> of Care keyword parser, the Rossian additive score, and the Utilitarian fallback discussed below;
+> those descriptions are historical, not current engine behavior. The 0.8 contracts publish their
+> own limitations in the [reference]({{ '/reference/' | relative_url }}), the
+> [maturity inventory]({{ '/maturity/' | relative_url }}), and each tradition's research page.
+
 This is the synthesis of the research workstream: what the eight engines actually compute, where
 that diverges from the traditions they name, which limits are deliberate simplifications and
 which are defects, and what to do next.

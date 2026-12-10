@@ -1,0 +1,171 @@
+Evaluation report: trolley_incomplete
+
+Action: A bystander pulls a railway switch to divert a runaway trolley away from five
+        people and onto a side track where it will kill one person.
+Profile: 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian,
+         Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural
+         Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre),
+         Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain
+         (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum),
+         Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean),
+         Environmental (Leopold), Epicurean
+Supplied premises: 13
+
+Outcome: 1 of 28 engines returned a result; 27 returned no verdict (undetermined).
+All-engine judgment statuses: 1 determinate, 27 undetermined.
+
+Verdicts:
+  Ethics of Care: Uncaring - Harms or exploits relationships
+
+Undetermined (not a neutral verdict): 27 engines
+  Kantian: not a verdict - missing: kantian.humanity_used_merely_as_means,
+           kantian.humanity_end_adopted, kantian.motive
+  Utilitarian: not a verdict - missing: utilitarian.alternative_utilities,
+               utilitarian.comparison_completeness, utilitarian.value_theory,
+               utilitarian.aggregation_rule
+  Aristotelian: not a verdict - missing: aristotelian.action_mean,
+                aristotelian.knowledge, aristotelian.coercion,
+                aristotelian.for_its_own_sake, aristotelian.stable_disposition,
+                aristotelian.desire_alignment
+  Contractualist: not a verdict - missing: contractualist.principle,
+                  contractualist.alternative_principle,
+                  contractualist.objection_burdens, contractualist.alternative_burdens,
+                  contractualist.standing, contractualist.objection_reasonableness,
+                  contractualist.informed, contractualist.unforced,
+                  contractualist.general
+  Rossian: not a verdict - missing: rossian.violated_degrees
+  Nietzschean: not a verdict - missing: nietzschean.self_reverence,
+               nietzschean.creative_overflow, nietzschean.ressentiment,
+               nietzschean.herd_conformity, nietzschean.life_denial,
+               nietzschean.rank_order, nietzschean.appropriation
+  Rawlsian: not a verdict - missing: rawlsian.least_advantaged_position,
+            rawlsian.best_alternative_least_advantaged_position
+  Buddhist: not a verdict - missing: buddhist.intention, buddhist.act_intention,
+            buddhist.mental_root, buddhist.likely_harm, buddhist.precept_relation
+  Confucian: not a verdict - missing: confucian.humane_concern, confucian.ritual_fit,
+             confucian.rightness_over_advantage, confucian.filial_conduct,
+             confucian.care_order, confucian.public_duty
+  Mohist: not a verdict - missing: mohist.net_benefit_to_all, mohist.no_group_harmed,
+          mohist.scope_of_care, mohist.aggressive_war, mohist.sage_king_precedent,
+          mohist.empirical_evidence
+  Natural Law: not a verdict - missing: natural_law.object, natural_law.intended_end,
+               natural_law.harm_relation, natural_law.good_at_stake,
+               natural_law.proportionate_reason,
+               shared.less_harmful_alternative_available
+  Stoic: not a verdict - missing: stoic.action_within_control, stoic.value_judgment,
+         stoic.selection, stoic.reservation, stoic.perfect_understanding, stoic.concern
+  Ubuntu: not a verdict - missing: ubuntu.shared_identity_effect,
+          ubuntu.goodwill_effect, ubuntu.persons_recognized, ubuntu.flourishing_effect
+  Divine Command (Adams): not a verdict - missing: divine_command.command_status,
+                          divine_command.source, divine_command.actual_demand,
+                          divine_command.content, divine_command.prior_status,
+                          divine_command.change_type, divine_command.divine_will
+  Existentialist (Beauvoir/Sartre): not a verdict - missing:
+                                    existentialist.mode_reported,
+                                    existentialist.facticity_constraint,
+                                    existentialist.claims_no_choice,
+                                    existentialist.affirms_own_freedom,
+                                    existentialist.affects_others_freedom,
+                                    existentialist.ambiguity_acknowledged
+  Islamic (Ashʿarī): not a verdict - missing: islamic.ruling_category,
+                     islamic.epistemic_strength, islamic.reason_judgment
+  Jewish (Maimonidean): not a verdict - missing: maimonides.social_welfare,
+                        maimonides.intellectual_perfection, maimonides.commandment,
+                        maimonides.detail_only
+  Bhagavad Gītā (Nishkama Karma): not a verdict - missing: gita.svadharma_status,
+                                  gita.universal_dharma_conflict,
+                                  gita.attachment_to_fruits,
+                                  gita.egoistic_desire_aversion, gita.harm_disregard,
+                                  gita.lokasangraha_orientation
+  Jain (Ahimsa): not a verdict - missing: jain.harm_level, jain.life_form,
+                 jain.intentionality, jain.care_level, jain.mode, jain.vow_level,
+                 jain.necessity, shared.less_harmful_alternative_available,
+                 jain.perspective_clarity
+  Daoist (Wuwei/Ziran): not a verdict - missing: daoist.perspective,
+                        daoist.coercive_imposition, daoist.withdrawal,
+                        daoist.responsive_attention, daoist.natural_fit,
+                        daoist.contrived_effort, daoist.non_claiming
+  Pragmatist (Dewey): not a verdict - missing: pragmatist.problematic_situation,
+                      pragmatist.inquiry_conducted, pragmatist.fallibly_held,
+                      pragmatist.forecloses_future_inquiry, pragmatist.demand_conflict,
+                      pragmatist.inclusive_resolution, pragmatist.consequences_tested,
+                      pragmatist.adequate_evidence
+  Capabilities (Nussbaum): not a verdict - missing: capabilities.persons_affected,
+                           capabilities.capability_status,
+                           capabilities.choice_preserved,
+                           capabilities.choice_restriction_justified,
+                           capabilities.comparison_status
+  Rights (Hohfeldian): not a verdict - missing: rights.right_asserted,
+                       rights.incident_type, rights.directed, rights.duty_fulfilled,
+                       rights.infringed, rights.justification, rights.conflict,
+                       rights.priority_rule, rights.asserted_right_prevails,
+                       rights.liberty_interfered,
+                       rights.claim_right_against_interference, rights.power_removed,
+                       rights.immunity_breached
+  Discourse Ethics (Habermas): not a verdict - missing: discourse_ethics.affects_others,
+                               discourse_ethics.affected_included,
+                               discourse_ethics.equal_standing,
+                               discourse_ethics.freedom_to_question,
+                               discourse_ethics.coercion_absent,
+                               discourse_ethics.consequences_considered,
+                               discourse_ethics.alternatives_considered,
+                               discourse_ethics.consequences_preferred,
+                               discourse_ethics.acceptability,
+                               discourse_ethics.application_contested
+  Sentimentalism (Humean): not a verdict - missing:
+                           moral_sentimentalism.agreeable_to_agent,
+                           moral_sentimentalism.agreeable_to_others,
+                           moral_sentimentalism.useful_to_agent,
+                           moral_sentimentalism.useful_to_others,
+                           moral_sentimentalism.common_point_of_view,
+                           moral_sentimentalism.artificial_virtue
+  Environmental (Leopold): not a verdict - missing:
+                           environmental.biotic_community_affected,
+                           environmental.integrity_effect,
+                           environmental.stability_effect, environmental.beauty_effect,
+                           environmental.individual_harm,
+                           environmental.future_generations_effect
+  Epicurean: not a verdict - missing: epicurean.tranquility_effect,
+             epicurean.bodily_ease_effect, epicurean.prudence,
+             epicurean.friendship_effect, epicurean.justice, epicurean.detection_risk,
+             epicurean.desire_type, epicurean.fear_basis
+
+Comparison projection: BAD - Ethics of Care
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
+        own verdict. Equal core values do not show that engines agree, and different
+        core values do not show that one engine is wrong. The authoritative verdict is
+        the engine's own verdict.
+
+Divergence notes:
+  - Only one engine reports a determinate judgment; no cross-engine projection
+    comparison is available.
+  - 27 engines are undetermined and are excluded from the projection comparison:
+    Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Rawlsian,
+    Buddhist, Confucian, Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams),
+    Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad
+    Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey),
+    Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas),
+    Sentimentalism (Humean), Environmental (Leopold), Epicurean.
+
+Engine reasoning:
+
+  Engines that published an execution explanation:
+  Ethics of Care: Uncaring
+    Why: At least one affected relation is exploited or harmed on the assessed evidence:
+         stranger stranger (harmed). Care is particular and non-aggregative, so that
+         finding is not averaged away by a responsive relation elsewhere.
+    Decisive premises: trust_impact.relationships_affected,
+                       consequences.individual_impact
+    Considered premises: trust_impact.impact_type, trust_impact.relationships_affected,
+                         consequences.individual_impact
+    Sources:
+      - Noddings, Caring, 2nd ed. (2013)
+      - Tronto, Moral Boundaries (1993)
+    Limitations:
+      - An exploited or harmed relation decides the whole action; the shared verdict
+        cannot report a per-relation verdict.
+      - The relationship type supplies direction, responsibility, and power; a recorded
+        impact is a proxy for responsiveness, not the cared-for person's expressed need
+        or response.
+
+Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)

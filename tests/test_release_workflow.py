@@ -139,19 +139,49 @@ def test_runtime_checks_use_the_same_artifacts_on_the_minimum_and_current_python
 	script = runtime["run"]
 	for command in (
 		"demo run analyze validate schema replay engines requirements cases new compare sweep batch",
+		"run --document-case trolley_multitradition",
+		"run --case trolley_switch",
+		"validate --document-case trolley_multitradition",
+		"validate --case trolley_switch",
+		"schema --document-format complete",
+		"engines -f json",
+		"requirements -f json",
 		"requirements --engine rawlsian",
-		'validate "$work_dir/rawlsian.json" --engine rawlsian',
-		"compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian",
-		"sweep --case trolley_switch --premise consequences.net_utility --values 0,1 --engine utilitarian",
-		"batch --case trolley_switch --engine rawlsian",
+		"cases -f json",
+		"new --document-case trolley_multitradition",
+		"new --case trolley_switch --document-format complete",
+		"compare --case trolley_switch --case trolley_fat_man",
+		'compare "$work_dir/legacy_switch.json" "$work_dir/legacy_fat_man.json"',
+		'compare "$work_dir/keyed_multitradition.json" "$work_dir/keyed_bridge.json"',
+		"sweep --document-case trolley_multitradition --premise kantian.maxim_fails_conception",
+		"batch --bundled -f json",
+		"batch --case trolley_switch --engine ethics_of_care",
+		"analyze --document-case trolley_multitradition --engine kantian",
+		"--preset research",
+		"build_keyed_audit_record",
+		"keyed_audit.json",
 		"report_audit_v0.5.0.json",
 		"report_audit_v0.6.0.json",
 		"--allow-semantic-match",
-		"analyze --case trolley_switch --engine kantian",
-		"analyze_sufficiency",
-		"build_sufficiency_document",
+		"semantic_match",
+		"run_case",
+		"EvaluationReport",
+		"load_bundled_document_case",
+		"build_keyed_comparison_document",
+		"build_keyed_sweep_document",
+		"build_keyed_batch_document",
 	):
 		assert command in script
+	# The retired 0.7 complete-context interfaces are not restored for smoke tests.
+	for retired in (
+		"run_engines",
+		"AssessedCase.from_entries",
+		"build_audit_record(",
+		"cooperative_outcome.societal_trust_change",
+		"universalized_result.self_collapse",
+		"objective-morality-assessment",
+	):
+		assert retired not in script
 
 
 def test_release_notes_and_checksums_are_generated_in_the_build_job() -> None:
@@ -181,3 +211,30 @@ def test_every_action_is_pinned_to_an_immutable_commit_sha() -> None:
 			if reference in line
 		)
 		assert "#" in line, f"missing version comment for {reference}"
+
+
+def test_release_workflow_requires_the_labelled_experimental_preset() -> None:
+	"""The preset is a shipped research capability, not a retirement check.
+
+	The step runs the installed CLI and asserts the document's strategy and
+	provenance note; a string-only assertion would not catch a silent removal
+	of the semantic check.
+	"""
+	script = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert "--preset research" in script
+	assert "Experimental research preset" in script
+	assert 'document["domain"]["strategies"] == ["experimental_preset"]' in script
+	assert "retired research preset unexpectedly succeeded" not in script
+
+
+def test_release_workflow_asserts_the_current_document_schemas() -> None:
+	"""The smoke checks pin the shipped document families, not an old schema.
+
+	The keyed documents are schema 4 and the evaluation report is schema 2;
+	a stale literal would fail only after the artifacts were built.
+	"""
+	script = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert '"schema_version"] == "3"' not in script
+	assert script.count('"schema_version"] == "4"') >= 3
+	assert 'report["schema_version"] == REPORT_SCHEMA_VERSION' in script
+	assert 'evaluation["schema_version"] == REPORT_SCHEMA_VERSION' in script

@@ -1,15 +1,31 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The versioned sufficiency document: shape, determinism, and pure serialization."""
+"""The versioned sufficiency document: shape, determinism, and pure serialization.
+
+Verdicts in the document are the canonical engine's own members. The core
+GOOD/BAD/NEUTRAL comparison projection is deliberately absent: a finite scan is
+not the complete philosophical judgment.
+"""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from fractions import Fraction
 
-from morals import AssessedCase, Assessment, IntegerRange, TimeHorizon, ValueSet
-from morals.adapters.declared_domains import FiniteDomainDeclaration, research_preset
+import pytest
+
+from morals import (
+	CORRECTED_KANTIAN_CONTRACT,
+	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
+	AssessedCase,
+	Assessment,
+	KantianMotive,
+	PremiseDefinition,
+	ValueSet,
+)
+from morals.adapters.declared_domains import FiniteDomainDeclaration
 from morals.adapters.sufficiency import SufficiencyAnalysis, analyze_sufficiency
 from morals.adapters.sufficiency_document import (
 	SUFFICIENCY_DOCUMENT_KIND,
@@ -23,24 +39,85 @@ from morals.computation import (
 	UnitCostModel,
 )
 
-_SELF_COLLAPSE = "universalized_result.self_collapse"
-_CONTRADICTION = "universalized_result.contradiction_in_will"
-_RAWLSIAN_TRUST = "cooperative_outcome.societal_trust_change"
-_BREACH = "trust_impact.breach"
+_K_MAXIM_CONCEPTION = "kantian.maxim_fails_conception"
+_K_MAXIM_WILL = "kantian.maxim_fails_will"
+_K_MOTIVE = "kantian.motive"
+_R_POSITION = "rawlsian.least_advantaged_position"
+_R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
+
+_RAWLSIAN_LEAVES = (
+	"rawlsian.equal_basic_liberties",
+	"rawlsian.fair_value_of_political_liberties",
+	"rawlsian.fair_equality_of_opportunity",
+	_R_POSITION,
+	_R_BEST_ALTERNATIVE,
+)
+_KANTIAN_LEAVES = tuple(binding.definition.key for binding in CORRECTED_KANTIAN_CONTRACT.bindings)
+
+
+def _definitions(*contracts: object) -> tuple[PremiseDefinition, ...]:
+	definitions: list[PremiseDefinition] = []
+	seen: set[str] = set()
+	for contract in contracts:
+		for binding in contract.bindings:  # type: ignore[attr-defined]
+			key = binding.definition.key
+			if key in seen:
+				continue
+			seen.add(key)
+			definitions.append(binding.definition)
+	return tuple(definitions)
+
+
+_DEFINITIONS = _definitions(
+	CORRECTED_KANTIAN_CONTRACT,
+	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
+)
 
 
 def _case(label: str, entries: Mapping[str, Assessment]) -> AssessedCase:
-	return AssessedCase.from_entries(label, entries)
+	return AssessedCase.from_entries(label, entries, _DEFINITIONS)
+
+
+def _kantian_point_entries() -> dict[str, Assessment]:
+	entries = {
+		binding.definition.key: Assessment.exact(False)
+		for binding in CORRECTED_KANTIAN_CONTRACT.bindings
+	}
+	entries["kantian.humanity_end_adopted"] = Assessment.exact(True)
+	entries[_K_MOTIVE] = Assessment.exact(KantianMotive.DUTY)
+	return entries
+
+
+def _rawlsian_point_entries() -> dict[str, Assessment]:
+	return {
+		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
+		"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+		_R_POSITION: Assessment.exact(1),
+		_R_BEST_ALTERNATIVE: Assessment.exact(1),
+	}
 
 
 def _partial_result() -> SufficiencyAnalysis:
 	return analyze_sufficiency(
 		"test action",
-		_case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)}),
+		_case("kantian", {_K_MAXIM_CONCEPTION: Assessment.exact(True)}),
 		engine_ids=("kantian",),
 		include_reasons=True,
-		permissive_leaves=(_SELF_COLLAPSE,),
+		permissive_leaves=(_K_MAXIM_CONCEPTION,),
 	)
+
+
+def _domain_bound(engine_document: Mapping[str, object]) -> int:
+	domain = engine_document["domain"]
+	assert isinstance(domain, Mapping)
+	values = domain["values"]
+	assert isinstance(values, Mapping)
+	bound = 1
+	for leaf_values in values.values():
+		if len(leaf_values) > 1:
+			bound *= len(leaf_values) + 1
+	return bound
 
 
 def test_document_kind_and_schema_are_frozen_strings() -> None:
@@ -123,8 +200,11 @@ def test_every_engine_record_carries_the_required_keys() -> None:
 	assert engine["claim_strength_scope"] == "finite_scan"
 	assert engine["acquisition_status"] == "analysed"
 	assert engine["acquisition"] is not None
-	witness = engine["scan"]["witnesses"]["IMPERMISSIBLE"]
-	assert isinstance(witness[_SELF_COLLAPSE], bool)
+	witness = engine["scan"]["witnesses"]["IMPERMISSIBLE_PERFECT_DUTY"]
+	assert isinstance(witness[_K_MAXIM_CONCEPTION], bool)
+	# The document records the engine's own verdict members and never a
+	# core-projection substitution.
+	assert engine["possible_verdicts"]["witnessed"] == ["IMPERMISSIBLE_PERFECT_DUTY"]
 
 
 def test_reason_families_keep_their_establishment_and_hypothetical_fields() -> None:
@@ -143,20 +223,31 @@ def test_reason_families_keep_their_establishment_and_hypothetical_fields() -> N
 				assert reason["scope"] == "assessment"
 
 
+def test_verdict_members_are_engine_judgments_not_core_projections() -> None:
+	from morals import KantianMoralVerdict, MoralValue
+
+	entries = _kantian_point_entries()
+	entries[_K_MOTIVE] = Assessment.exact(KantianMotive.INCLINATION)
+	case = _case("kantian", entries)
+	result = analyze_sufficiency("action", case, engine_ids=("kantian",))
+	document = build_sufficiency_document(result)
+	engine = document["engines"][0]
+	# The engine's own member is authoritative. Its lossy core projection is a
+	# comparison device, not a substitute verdict.
+	assert engine["possible_verdicts"]["witnessed"] == ["PERMISSIBLE_FROM_INCLINATION"]
+	assert KantianMoralVerdict.PERMISSIBLE_FROM_INCLINATION.to_core() is MoralValue.NEUTRAL
+	assert "NEUTRAL" not in engine["possible_verdicts"]["witnessed"]
+	assert engine["claim_strength_scope"] == "finite_scan"
+	assert any("exact only over the declared finite domain" in note for note in document["notes"])
+
+
 def test_enum_premise_values_serialize_as_names() -> None:
-	case = _case(
-		"utilitarian",
-		{
-			"consequences.net_utility": Assessment.exact(1),
-			"consequences.time_horizon": Assessment.exact(TimeHorizon.SHORT),
-			"consequences.net_flourishing": Assessment.exact(0),
-		},
-	)
-	result = analyze_sufficiency("action", case, engine_ids=("utilitarian",))
+	case = _case("kantian", _kantian_point_entries())
+	result = analyze_sufficiency("action", case, engine_ids=("kantian",))
 	document = build_sufficiency_document(result)
 	engine = document["engines"][0]
 	witness = next(iter(engine["scan"]["witnesses"].values()))
-	assert witness["consequences.time_horizon"] == "SHORT"
+	assert witness[_K_MOTIVE] == "DUTY"
 
 
 def test_exhausted_scan_has_no_upper_bound() -> None:
@@ -175,10 +266,10 @@ def test_exhausted_scan_has_no_upper_bound() -> None:
 	assert engine["claim_strength"] == "empirical"
 
 
-def test_unsupported_finite_analysis_keeps_a_separate_symbolic_claim() -> None:
+def test_unsupported_finite_analysis_has_no_symbolic_claim_without_a_fragment() -> None:
 	case = _case(
 		"rawlsian",
-		{_RAWLSIAN_TRUST: Assessment.constrained(IntegerRange(maximum=-1))},
+		{"rawlsian.equal_basic_liberties": Assessment.exact(True)},
 	)
 	result = analyze_sufficiency(
 		"symbolic action",
@@ -194,12 +285,9 @@ def test_unsupported_finite_analysis_keeps_a_separate_symbolic_claim() -> None:
 	assert engine["claim_strength_scope"] == "none"
 	assert engine["possible_verdicts"] is None
 	assert engine["scan"] is None
-	assert [proof["status"] for proof in engine["symbolic"]] == [
-		"counterexample",
-		"proven",
-	]
-	assert engine["symbolic"][-1]["claim_strength"] == "mathematical"
-	assert engine["symbolic"][-1]["eligibility"]["fragment_id"]
+	assert engine["symbolic"] is None
+	assert engine["symbolic_note"] is not None
+	assert "no audited fragment" in engine["symbolic_note"]
 
 
 def test_expected_cost_serializes_exact_fractions_and_model_identity() -> None:
@@ -214,8 +302,12 @@ def test_expected_cost_serializes_exact_fractions_and_model_identity() -> None:
 	expected = document["engines"][0]["expected_cost"]
 	assert expected["model"]["prior_implementation"] == "uniform"
 	assert expected["model"]["cost_implementation"] == "unit"
+	domain = document["engines"][0]["domain"]["values"]
+	completion_count = 1
+	for values in domain.values():
+		completion_count *= len(values)
 	assert expected["prior_domain_mass_exact"] == {
-		"numerator": 4,
+		"numerator": completion_count,
 		"denominator": 1,
 	}
 	assert expected["rounded_float_fields"]
@@ -229,8 +321,12 @@ def test_expected_cost_serializes_exact_fractions_and_model_identity() -> None:
 def test_fractional_prior_weights_serialize_as_exact_objects() -> None:
 	prior = FactorizedPrior.from_values(
 		{
-			_SELF_COLLAPSE: {False: 1, True: 3},
-			_CONTRADICTION: {False: 1, True: 1},
+			_K_MAXIM_CONCEPTION: {False: Fraction(1), True: Fraction(3)},
+			_K_MAXIM_WILL: {False: Fraction(1), True: Fraction(1)},
+			"kantian.omission_fails_conception": {False: Fraction(1), True: Fraction(1)},
+			"kantian.humanity_used_merely_as_means": {False: Fraction(1), True: Fraction(1)},
+			"kantian.humanity_end_adopted": {False: Fraction(1), True: Fraction(1)},
+			_K_MOTIVE: {member: Fraction(1) for member in KantianMotive},
 		}
 	)
 	result = analyze_sufficiency(
@@ -242,7 +338,10 @@ def test_fractional_prior_weights_serialize_as_exact_objects() -> None:
 	)
 	document = build_sufficiency_document(result)
 	expected = document["engines"][0]["expected_cost"]
-	assert expected["prior_domain_mass_exact"] == {"numerator": 8, "denominator": 1}
+	assert expected["prior_domain_mass_exact"] == {
+		"numerator": 4 * 2 * 2 * 2 * 2 * 3,
+		"denominator": 1,
+	}
 	assert existing_fractions(expected)
 
 
@@ -263,86 +362,74 @@ def existing_fractions(document: Mapping[str, object]) -> bool:
 
 
 def test_profile_document_uses_canonical_witnesses_and_labels_derived_fields() -> None:
-	case = _case("profile", {_BREACH: Assessment.exact(False)})
+	entries = {**_rawlsian_point_entries(), **_kantian_point_entries()}
 	result = analyze_sufficiency(
 		"profile action",
-		case,
-		engine_ids=("rawlsian", "contractualist"),
-		declarations={
-			"rawlsian": research_preset("rawlsian"),
-			"contractualist": research_preset("contractualist"),
-		},
+		_case("profile", entries),
+		engine_ids=("rawlsian", "kantian"),
 	)
 	document = build_sufficiency_document(result)
 	profile = document["profile"]
 	assert profile is not None
+	assert profile["status"] == "determined"
 	assert profile["successful_witnesses"]
 	assert profile["derived"]["note"].startswith("Derived from successful_witnesses")
-	assert profile["common_domain"]["values"] is None
-	assert profile["common_domain"]["sizes"]
-	assert profile["status"] == "not_determined"
+	assert profile["common_domain"]["leaves"] == list(_RAWLSIAN_LEAVES + _KANTIAN_LEAVES)
+	assert profile["common_domain"]["values"] is not None
 	assert "consensus" in profile["note"].lower()
 
 
-def test_preset_engine_domain_does_not_materialize_the_slice() -> None:
-	case = _case("profile", {_BREACH: Assessment.exact(False)})
-	result = analyze_sufficiency(
-		"profile action",
-		case,
-		engine_ids=("rawlsian",),
-		declarations={"rawlsian": research_preset("rawlsian")},
-	)
-	document = build_sufficiency_document(result)
-	engine = document["engines"][0]
-	assert engine["domain"]["strategy"] == "experimental_preset"
-	assert engine["domain"]["values"] is None
-	assert engine["domain"]["sizes"] == {_RAWLSIAN_TRUST: 7}
-	assert document["domain"]["declarations"]["rawlsian"]["values"] is None
+def test_research_presets_are_labelled_and_documentable() -> None:
+	from morals.adapters.declared_domains import research_preset
+
+	for engine_id in ("kantian", "rawlsian"):
+		preset = research_preset(engine_id)
+		assert preset.strategy.value == "experimental_preset"
+		assert "Experimental research preset" in preset.note
+	with pytest.raises(KeyError, match="no research preset"):
+		research_preset("ethics_of_care")
 
 
 def test_foil_section_is_serialized() -> None:
-	case = _case(
-		"kantian",
-		{
-			_SELF_COLLAPSE: Assessment.exact(True),
-			_CONTRADICTION: Assessment.exact(False),
-		},
-	)
+	case = _case("kantian", _kantian_point_entries())
 	result = analyze_sufficiency(
 		"action",
 		case,
 		engine_ids=("kantian",),
-		foil="PERMISSIBLE",
+		foil="IMPERMISSIBLE_PERFECT_DUTY",
 	)
 	document = build_sufficiency_document(result)
 	foil = document["engines"][0]["foil_excluding"]
 	assert foil is not None
-	assert foil["foil"] == "PERMISSIBLE"
+	assert foil["foil"] == "IMPERMISSIBLE_PERFECT_DUTY"
+	assert foil["target"] == "PERMISSIBLE_FROM_DUTY"
 	assert foil["reasons"]
 	assert foil["reasons"][0]["foil_exclusion"].startswith("foil_excluded")
 
 
 def test_explicit_declaration_values_are_serialized() -> None:
-	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
-	declaration = FiniteDomainDeclaration(
+	case = _case(
+		"rawlsian",
 		{
-			_SELF_COLLAPSE: (False, True),
-			_CONTRADICTION: (False, True),
+			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+			_R_BEST_ALTERNATIVE: Assessment.exact(0),
 		},
+	)
+	declaration = FiniteDomainDeclaration(
+		{_R_POSITION: (0, 1)},
 		note="explicit test declaration",
+		engine_id="rawlsian",
 	)
 	result = analyze_sufficiency(
 		"action",
 		case,
-		engine_ids=("kantian",),
-		declarations={"kantian": declaration},
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
 	)
 	document = build_sufficiency_document(result)
-	serialized = document["domain"]["declarations"]["kantian"]
-	assert serialized["values"] == {
-		_SELF_COLLAPSE: [False, True],
-		_CONTRADICTION: [False, True],
-	}
+	serialized = document["domain"]["declarations"]["rawlsian"]
+	assert serialized["values"] == {_R_POSITION: [0, 1]}
 	assert serialized["sizes"] is None
 
 
@@ -358,8 +445,9 @@ def test_affordability_preflight_is_serialized() -> None:
 	document = build_sufficiency_document(result)
 	engine = document["engines"][0]
 	preflight = engine["acquisition_preflight"]
+	required = _domain_bound(engine)
 	assert preflight == {
-		"required_states": 9,
+		"required_states": required,
 		"remaining_states": 5,
 		"note": preflight["note"],
 	}
@@ -370,13 +458,18 @@ def test_affordability_preflight_is_serialized() -> None:
 
 def test_inconsistent_finite_analysis_has_no_claim() -> None:
 	declaration = FiniteDomainDeclaration(
-		{_RAWLSIAN_TRUST: (0, 1)},
+		{_R_POSITION: (0, 1)},
 		note="narrow declaration",
 		engine_id="rawlsian",
 	)
 	case = _case(
 		"rawlsian",
-		{_RAWLSIAN_TRUST: Assessment.constrained(ValueSet((2,)))},
+		{
+			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+			_R_POSITION: Assessment.constrained(ValueSet((2,))),
+			_R_BEST_ALTERNATIVE: Assessment.exact(0),
+		},
 	)
 	result = analyze_sufficiency(
 		"action",

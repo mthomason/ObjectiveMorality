@@ -1,14 +1,11 @@
 ```text
-Rawlsian proof status: proven
-Rawlsian proof complete: True
-Rawlsian claim strength: mathematical
-Rawlsian target: UNJUST
-Rawlsian effective upper bound: -1
-Symbolic-only strict determination: True
-Rawlsian counterexample status: counterexample
-Rawlsian counterexample verdict: JUST
-Rawlsian counterexample verified: True
-Utilitarian symbolic status: unsupported
-Utilitarian symbolic reason: engine 'utilitarian' has no audited symbolic fragment
-Scope: unsupported and incomplete symbolic results are not verdicts.
+Rawlsian finite status: supported
+Rawlsian symbolic status: unsupported
+Rawlsian proof complete: False
+Rawlsian claim strength: None
+Rawlsian unsupported reason: engine 'rawlsian' has no audited symbolic fragment
+Rawlsian strict determination: False
+Contractualist symbolic status: unsupported
+Contractualist unsupported reason: engine 'contractualist' has no audited symbolic fragment
+Scope: unsupported symbolic requests are not verdicts or proofs.
 ```

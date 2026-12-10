@@ -1,66 +1,39 @@
 ```text
-Engine version: 0.7.0
-Engine revision: 3ac8c3b7a2662b11f338caecf6fc223b3333f814bc75326e50c38149876fd1ba
+Declared premise dependencies (canonical engine contracts):
+  kantian: kantian.maxim_fails_conception, kantian.maxim_fails_will, kantian.omission_fails_conception, kantian.humanity_used_merely_as_means, kantian.humanity_end_adopted, kantian.motive
+  rawlsian: rawlsian.equal_basic_liberties, rawlsian.fair_value_of_political_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+  stoic: stoic.action_within_control, stoic.value_judgment, stoic.selection, stoic.reservation, stoic.perfect_understanding, stoic.concern
 
-Declared premise dependencies (from engine contracts):
-  Kantian          ['universalized_result.self_collapse', 'universalized_result.contradiction_in_will']
-  Utilitarian      ['consequences.net_utility', 'consequences.time_horizon', 'consequences.net_flourishing']
-  Aristotelian     ['consequences.net_flourishing', 'consequences.net_utility', 'consequences.time_horizon', 'cooperative_outcome.stable', 'agent.virtues', 'agent.vices']
-  Contractualist   ['trust_impact.breach', 'cooperative_outcome.societal_trust_change']
-  Rossian          ['duty_assessment.duties_upheld', 'duty_assessment.duties_violated', 'consequences.time_horizon', 'agent.agent_type', 'consequences.net_utility', 'cooperative_outcome.societal_trust_change', 'trust_impact.relationships_affected']
-  Nietzschean      ['consequences.power_expression', 'consequences.net_flourishing', 'cooperative_outcome.societal_trust_change', 'cooperative_outcome.stable', 'trust_impact.breach', 'agent.virtues', 'agent.vices']
-  Ethics of Care   ['action_description', 'trust_impact.impact_type', 'trust_impact.relationships_affected', 'consequences.individual_impact', 'consequences.net_flourishing']
-  Rawlsian         ['cooperative_outcome.societal_trust_change']
+Empty case over an explicit finite domain:
+  kantian:
+    status: supported
+    completions: 96
+    determination: not_determined
+    witnessed verdicts: IMPERMISSIBLE_IMPERFECT_DUTY, IMPERMISSIBLE_PERFECT_DUTY, OBLIGATORY_FROM_DUTY, OBLIGATORY_WITHOUT_MORAL_WORTH, PERMISSIBLE_FROM_DUTY, PERMISSIBLE_FROM_INCLINATION
+    relevant leaves: 6
+  rawlsian:
+    status: supported
+    completions: 72
+    determination: not_determined
+    witnessed verdicts: JUST_BASIC_STRUCTURE, VIOLATES_DIFFERENCE_PRINCIPLE, VIOLATES_EQUAL_BASIC_LIBERTIES, VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY, VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES
+    relevant leaves: 5
+  stoic:
+    status: supported
+    completions: 144
+    determination: not_determined
+    witnessed verdicts: APPROPRIATE_ACTION, OUTSIDE_CONTROL, RIGHT_ACTION, WRONG_ACTION
+    relevant leaves: 6
 
-Historical observation: context chains in legacy engine source (static AST):
-  Kantian          []
-  Utilitarian      []
-  Aristotelian     []
-  Contractualist   []
-  Rossian          []
-  Nietzschean      []
-  Ethics of Care   ['trust_impact', 'trust_impact.impact_type']
-  Rawlsian         []
-  The AST probe does not see typed premise views and does not expand method calls.
+Partial Kantian case (maxim fails conception) with reasons:
+  determination: unconditional
+  reason target: IMPERMISSIBLE_PERFECT_DUTY
+  established_constraint: 1 reason(s)
+    constraint: kantian.maxim_fails_conception
+    hypothetical: (none)
+  compatible_completion: 0 reason(s)
 
-Inclusion-minimal sufficient point-assignments:
-  Kantian:
-    {'self_collapse': True} => IMPERMISSIBLE
-    {'contradiction_in_will': True} => IMPERMISSIBLE
-    {'self_collapse': False, 'contradiction_in_will': False} => PERMISSIBLE
-  Rawlsian:
-    {'trust': -2} => UNJUST
-    {'trust': -1} => UNJUST
-    {'trust': 0} => JUST
-    {'trust': 1} => JUST
-    {'trust': 2} => JUST
-  Contractualist:
-    {'breach': True} => IMPERMISSIBLE
-    {'trust': -2} => IMPERMISSIBLE
-    {'trust': -1} => IMPERMISSIBLE
-    {'breach': False, 'trust': 0} => PERMISSIBLE
-    {'breach': False, 'trust': 1} => PERMISSIBLE
-    {'breach': False, 'trust': 2} => PERMISSIBLE
-
-Rawlsian: the maximally permissive value-sets that still determine the verdict:
-    trust in (-2, -1) => UNJUST
-    trust in (0, 1, 2) => JUST
-
-Adaptive worst-case number of additional assessments from no premises:
-  Kantian          2
-  Rawlsian         1
-  Contractualist   2
-
-Default context: every premise is defaulted, none is 'unknown':
-  Kantian          Permissible
-  Utilitarian      Neutral
-  Aristotelian     Continent
-  Contractualist   Permissible
-  Rossian          Conflicting
-  Nietzschean      Slave Good
-  Ethics of Care   Neutral
-  Rawlsian         Just
-
-Engine subset (MoralEngineRunner):
-A one-engine runner completed with: Kantian
+Empty document under the canonical profile:
+  determined: 0
+  undetermined: 28
+Scope: a declared read set is not a sufficiency proof.
 ```

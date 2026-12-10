@@ -1,0 +1,24 @@
+{
+  "format": "objective-morality-domain",
+  "version": "1",
+  "values": {
+    "rawlsian.equal_basic_liberties": [
+      true,
+      false
+    ],
+    "rawlsian.fair_equality_of_opportunity": [
+      true,
+      false
+    ],
+    "rawlsian.least_advantaged_position": [
+      0,
+      1
+    ],
+    "rawlsian.best_alternative_least_advantaged_position": [
+      0,
+      1
+    ]
+  },
+  "note": "A small explicitly declared finite domain for a representative analysis report.",
+  "order_sensitive": []
+}

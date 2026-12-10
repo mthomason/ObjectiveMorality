@@ -8,9 +8,11 @@ from pathlib import Path
 import pytest
 
 from morals import (
+	DEFAULT_ENGINE_REGISTRY,
 	AgentType,
 	DutyType,
 	ImpactSubject,
+	MoralEngineRunner,
 	MoralValue,
 	PhilosophicalMoralValue,
 	RelationshipImpact,
@@ -66,6 +68,8 @@ def test_enum_inventory_lists_every_member() -> None:
 def test_value_table_lists_every_philosophical_value() -> None:
 	table = render_value_table()
 	for value_type in PhilosophicalMoralValue.__subclasses__():
+		if not value_type.__module__.startswith("morals."):
+			continue
 		for member in value_type:
 			assert str(member) in table
 			assert member.to_core().name in table
@@ -87,19 +91,25 @@ def test_localized_value_tables_gloss_and_translate_meanings() -> None:
 		assert meaning in MEANINGS["es-419"]
 
 
+def test_value_tables_match_the_checked_in_generated_files() -> None:
+	generated = ROOT / "docs" / "_includes" / "generated"
+	for locale, filename in (
+		("en-US", "value-table.md"),
+		("zh-CN", "value-table.zh.md"),
+		("es-419", "value-table.es.md"),
+	):
+		assert render_value_table(locale) == (generated / filename).read_text(encoding="utf-8")
+
+
+def test_labels_match_the_checked_in_generated_file() -> None:
+	labels_file = ROOT / "docs" / "_data" / "labels.yml"
+	assert render_labels_yaml() == labels_file.read_text(encoding="utf-8")
+
+
 def test_labels_cover_every_model_and_verdict() -> None:
 	labels = LABELS["zh-CN"]
-	for model in (
-		"Kantian",
-		"Utilitarian",
-		"Aristotelian",
-		"Contractualist",
-		"Rossian",
-		"Nietzschean",
-		"Ethics of Care",
-		"Rawlsian",
-	):
-		assert model in labels["models"]
+	for registration in DEFAULT_ENGINE_REGISTRY:
+		assert registration.contract.display_name in labels["models"]
 	for verdict in (
 		"Permissible",
 		"Impermissible",
@@ -117,6 +127,12 @@ def test_labels_cover_every_model_and_verdict() -> None:
 		"Master Bad",
 		"Slave Good",
 		"Slave Bad",
+		"Prima_Facie_Overridden",
+		"Not_Overridden",
+		"Judgment_Required",
+		"Not_Applicable",
+		"Just_Basic_Structure",
+		"Harmonious",
 	):
 		assert verdict in labels["verdicts"]
 	assert '"Continent": "自制"' in render_labels_yaml()
@@ -131,37 +147,36 @@ def test_case_inventory_uses_public_cases_and_excludes_suicide() -> None:
 
 def test_engine_inventory_uses_registry_identity() -> None:
 	inventory = render_engine_inventory()
-	for engine in (
-		"Kantian",
-		"Utilitarian",
-		"Aristotelian",
-		"Contractualist",
-		"Rossian",
-		"Nietzschean",
-		"Ethics of Care",
-		"Rawlsian",
-	):
-		assert f"| {engine} |" in inventory
-	assert "morals.philosophy.traditions.kantian:KantianEngine" in inventory
+	registrations = list(DEFAULT_ENGINE_REGISTRY)
+	assert len(registrations) == 28
+	for registration in registrations:
+		assert f"| {registration.contract.display_name} |" in inventory
+		assert f"`{registration.implementation_id}`" in inventory
+	assert "morals.philosophy.traditions.kantian:CorrectedKantianEngine" in inventory
 	assert "| true |" in inventory
 
 
-def test_premise_inventory_uses_definitions_and_readers() -> None:
+def test_premise_inventory_lists_the_canonical_profile() -> None:
 	inventory = render_premise_inventory()
-	assert "`cooperative_outcome.societal_trust_change`" in inventory
-	assert "shared.societal_trust_change.v1" in inventory
-	assert "rawlsian" in inventory
-	assert "`action_description`" in inventory
+	premise_rows = [line for line in inventory.splitlines() if line.startswith("| `")]
+	canonical_premise_count = len(MoralEngineRunner().profile.premises)
+	assert len(premise_rows) == canonical_premise_count
+	assert canonical_premise_count > 0
+	assert "`rawlsian.equal_basic_liberties`" in inventory
+	assert "rawlsian.equal_basic_liberties.v1" in inventory
+	assert "`duty_assessment.duties_upheld`" in inventory
 	assert "ethics_of_care" in inventory
 
 
 def test_trolley_table_has_a_row_per_engine() -> None:
 	rows = build_trolley_rows()
 	table = render_trolley_table(rows)
-	assert "| Model | Pull the lever | Push the person |" in table
-	assert len(rows) == 8
+	assert "| Model | Pull the lever | Push the fat man |" in table
+	assert len(rows) == 13
 	for engine in rows:
 		assert f"| {engine} |" in table
+	assert "| Kantian | Permissible From Inclination | Impermissible Perfect Duty |" in table
+	assert "| Rawlsian | Not applicable | Not applicable |" in table
 
 
 def test_trolley_table_localizes_only_the_headers() -> None:
@@ -170,8 +185,10 @@ def test_trolley_table_localizes_only_the_headers() -> None:
 	for header in generate_docs.TROLLEY_HEADERS.values():
 		table = render_trolley_table(rows, header)
 		assert f"| {header[0]} | {header[1]} | {header[2]} |" in table
-		assert "| Kantian | Permissible | Impermissible |" in table
-		assert "| Ethics of Care | Neutral | Uncaring |" in table
+		assert len(table.splitlines()) == 15
+		assert "| Kantian | Permissible From Inclination | Impermissible Perfect Duty |" in table
+		assert "| Ethics of Care | Uncaring | Uncaring |" in table
+		assert "| Rawlsian | Not applicable | Not applicable |" in table
 
 
 def test_generated_example_includes_match_the_runnable_sources() -> None:
@@ -185,6 +202,23 @@ def test_generated_example_includes_match_the_runnable_sources() -> None:
 		assert include.read_text(encoding="utf-8") == (
 			"{% raw %}" + source.read_text(encoding="utf-8") + "{% endraw %}\n"
 		)
+
+
+def test_keyed_example_includes_exist() -> None:
+	includes = ROOT / "docs" / "_includes" / "generated" / "examples"
+	for stem in (
+		"study_case",
+		"released_shift",
+		"report_demo",
+		"premise_contract",
+		"engine_premise_view",
+		"cli_run",
+		"cli_compare",
+		"cli_sweep",
+		"cli_batch",
+		"cli_analyze",
+	):
+		assert (includes / f"{stem}.py.txt").is_file(), stem
 
 
 def test_check_mode_passes_on_current_files() -> None:

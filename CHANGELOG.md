@@ -15,21 +15,225 @@ The entries below **0.5.0** are development milestones reconstructed from the re
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
 
-## Unreleased
+## 0.8.0 — The Philosophers Strike Back — 2026-12-10
 
-### Documentation
+**Prepared in this source tree; not tagged or published.** Objective Morality 0.8.0 is a release
+candidate. Tagging, GitHub Release creation, TestPyPI/PyPI publication, versioned-site promotion,
+and Homebrew formula publication are separate maintainer-authorized steps. Until those steps
+complete, 0.7.0 remains the latest published release. This section describes the prepared release,
+not an already published artifact; it records no publication date, digest, or workflow result for
+0.8.0.
 
-- The post-release maintenance change records the verified 0.7.0 publication evidence, updates the
-  release-status documentation in English, Simplified Chinese, and Spanish, and promotes the
-  versioned documentation root to 0.7.0 with a new `/0.7/` archive. It does not change the package,
-  philosophical rules, mathematical algorithms, public interfaces, or version number.
+### Release summary
+
+- 0.8.0 replaces the eight-engine default with one canonical registry of twenty-eight engines:
+  the corrected eight classical engines and twenty expansion traditions, each with a declared
+  interpretation, contract, execution explanation, sources, and limitations.
+- The keyed `objective-morality-case` document is the primary input. Exact, constrained, and
+  inapplicable premises are distinct, and an absent premise is unknown rather than a default.
+- Every canonical engine publishes a case-specific execution explanation, and twenty-two provide
+  a completion-checked `partial_judgment` hook. A determined engine may still return a
+  non-determinate judgment; that outcome is counted separately from a moral verdict.
+- The `evaluation-report` has summary, standard (default), and verbose presentation levels over
+  one authoritative report; JSON is complete and independent of detail.
+- The case library reconstructs the historical cases as keyed documents and adds fourteen
+  source-grounded cases. The 0.7-era gallery remains a frozen historical record.
+- Five explicitly labelled experimental finite-domain presets are available through
+  `morals analyze --preset research` for the Aristotelian, Buddhist, Kantian, Nietzschean, and
+  Rawlsian contracts.
+- The 0.7 mathematical computation core is preserved. No canonical engine currently has an
+  audited symbolic fragment, so every symbolic request returns an explicit `UNSUPPORTED` result.
+  General symbolic analysis is not available, and this release does not claim it.
+- The philosophical readings are internally reviewed and traceable to sources. They have not
+  received external academic peer review and are not a claim of universal philosophical
+  correctness.
+
+### Added
+
+- The canonical 0.8 registry: 28 engines, one implementation per tradition, in public
+  profile order. The corrected eight classical engines and twenty expansion traditions
+  are registered in `morals/philosophy/canonical.py`.
+- The keyed `objective-morality-case` document as the canonical input, with exact,
+  constrained, and inapplicable premise entries; absence means unknown, never a default.
+- `EvaluationReport` and its versioned `evaluation-report` text, Markdown, and JSON forms.
+- Keyed comparison, sweep, batch, and audit adapters with per-engine status and explicit
+  determined/undetermined outcomes.
+- A curated keyed case library in `morals/data/cases_v2/`, including multi-tradition
+  trolley, incomplete, inapplicable, coercive-agreement, conflict, and
+  insufficient-information cases.
+- Research pages, dossiers, source records, and independent critique records for the
+  expansion traditions.
+
+### Changed
+
+- The default CLI and public evaluation path now evaluate the canonical profile through
+  the single `run_case` core. The demo compares the keyed trolley pair through 13
+  selected traditions instead of the retired nine-case complete-context demo.
+- The Ethics of Care, Buddhist, Rawlsian, Kantian, Aristotelian, Stoic, Rossian,
+  Contractualist, Confucian, Ubuntu, Nietzschean, Natural Law, Utilitarian, and Mohist
+  rules were corrected after independent review. Their changed verdicts, premises, and
+  limitations are recorded in the research pages and dossiers.
+- **Rawlsian fair value.** The Rawlsian contract is version 4 and reads five premises.
+  `rawlsian.fair_value_of_political_liberties` separates the equal political liberties from
+  their fair value; a scheme whose political influence tracks private wealth now returns the
+  distinct first-principle verdict `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES`. The change
+  follows the revised edition of *A Theory of Justice* (1999), preface pp. xi-xv and §36
+  pp. 197-198. The difference-principle limitation now states that Rawls presents it as a
+  principle of reciprocity in a property-owning democracy or liberal socialist regime.
+- **Discourse compromise.** The Discourse Ethics contract is version 4. `Acceptability`
+  gains `ALL_ACCEPT_COMPROMISE`: when every affected person accepts a fair balance of
+  particular interests but no common interest is established, the engine returns
+  `JUSTIFICATION_UNDERDETERMINED`, not `DISCURSIVELY_JUSTIFIED`. The change follows
+  *Moral Consciousness and Communicative Action* (1990), pp. 72-73, where Habermas
+  distinguishes a practical discourse about a common interest from a compromise.
+- **Ethics of Care confirmation.** Gilligan's *In a Different Voice* was inspected in full.
+  It confirms the engine's relational, non-aggregative core and its universal condemnation of
+  exploitation and hurt. It also states that mature care includes the carer among those not
+  to hurt. The engine records the carer's impact but cannot distinguish chosen cost from
+  basic harm, so this remains a declared limitation rather than a rule change.
+- The published v1 gallery file is retained as a frozen 0.7-era historical record; it is
+  not regenerated under the 0.8 rules. The keyed case library is the current evaluation
+  surface.
+- The audited symbolic manifest set is empty. No canonical engine matches the audited
+  fragment, so symbolic requests return an honest `UNSUPPORTED`.
+- Five explicitly labelled experimental research presets are restored for the corrected
+  Aristotelian, Buddhist, Kantian, Nietzschean, and Rawlsian contracts. A preset is never
+  selected implicitly; callers pass `--preset research`, the document records the
+  `experimental_preset` strategy and its provenance note, and an engine without a preset
+  still requires an explicit finite declaration or returns `UNSUPPORTED`.
+- The judgment envelope: every decision carries a `JudgmentStatus` (`determinate`,
+  `inapplicable`, `insufficient_information`, `conflict`, or `undetermined`), and a
+  determined engine may publish a non-determinate judgment. Determinate-only projection
+  groups, comparison comparability, sweep transitions, batch distributions, and
+  `--require-determined` all use the judgment status, not merely the presence of a
+  verdict.
+- `EngineAssessment` with a stable branch id, case-specific explanation, decisive and
+  considered premises, sources, and limitations; all 28 canonical engines publish
+  execution-derived explanations, and 22 engines have a defensible `partial_judgment`
+  hook. Partial hooks are completion-checked: a partial verdict must equal the full rule
+  on every typed completion of its missing premises.
+- `EvaluationReport` schema 2 with `summary`, `standard` (default), and `verbose` text and
+  Markdown levels (`full` is an alias for verbose), a complete JSON document independent
+  of detail, per-engine judgment status and execution path, and judgment-status counts.
+- Fifteen 0.7 historical cases reconstructed as keyed documents, and a
+  `case-reconstruction` page that marks them as hypothetical reconstructions rather than
+  original evidence. The `suicide` reconstruction remains nonpublic.
+- Fourteen 0.8 source-grounded cases across medical, professional, environmental,
+  technology, religious, institutional, and privacy categories, with a controlled
+  Rights pair, a Care counterexample, a genuine conflict, incomplete and inapplicable
+  documents, and a combined-library test that every canonical engine reaches a
+  determinate judgment somewhere. All new case facts are stipulated; the page separates
+  stipulation from the interpretive sources in each contract.
+- Representative text, Markdown, and JSON outputs for every detail level and for
+  inapplicable, incomplete, conflict, and partial-basis outcomes, checked in under
+  `docs/research/reports/`.
+- Keyed document schemas: comparison, sweep, batch, and keyed audit are version 4;
+  profile result is version 2. The added fields are judgment status, outcome, partial
+  basis, branch, explanation, decisive and considered premises, sources, and
+  limitations. A version-3 keyed record is rejected rather than compared with a
+  different entry shape; regenerate records under the current schema.
+- Rights-based: a priority rule that selects an infringed right now returns
+  `RIGHTS_PRIORITIZED` (still an infringement) and never `RIGHTS_RESPECTED`; legal
+  authorization alone does not defeat a claim-right or protected liberty.
+- Buddhist: `buddhist.act_intention` separates a deliberate harmful or
+  precept-breaking act from a foreseen side effect. `DELIBERATE` with harm or a breach
+  is `UNSKILLFUL`; `FORESEEN_SIDE_EFFECT` remains `MIXED`; an unreported root or
+  act-intention is `UNDETERMINED`.
+- Divine Command: a non-binding branch now reports the supplied prior status
+  (`WRONG`, `OBLIGATORY`, or `SUPEREROGATORY`) instead of discarding it.
+- Ethics of Care: a responsive act that serves some cared-for persons while
+  established non-service harms another is `NEUTRAL`, not `CARING`.
+- Islamic: `RevealedRuling` and `EpistemicStrength` replace the combined text status; a
+  probable ruling is `OBLIGATORY`/`FORBIDDEN` with a ẓannī marker, and an opposing
+  reason is a limitation, not an interpretive conflict.
+- Jewish: a commanded act assessed to harm either perfection returns `CONFLICT`; the
+  body/soul rank is encoded in the verdict.
+- Existentialist: the Kierkegaardian sphere report is no longer a required contract
+  premise, so a complete Sartrean case is not made undetermined by it.
+- Capabilities: `INCOMPARABLE` is a separate insufficient-information finding; a known
+  below-threshold capability or unjustified choice restriction is decisive before the
+  completeness gate; `partial_judgment` requires a known affected population.
+- Discourse Ethics: a generalizable rejection is distinguished from a bare or
+  non-generalizable one; `consequences_preferred` makes the comparative clause
+  decisive; a defect in the discourse conditions is reported as an unmet test, not as
+  an unjustified norm.
+- Epicurean: detection risk is explicit; secret injustice without detection or fear is
+  `UNJUST_BUT_SECURE` rather than categorically unchoiceworthy.
+- Kantian: `IMPERMISSIBLE_IMPERFECT_DUTY` projects to `NEUTRAL` and is described as a
+  maxim-level failure, while a perfect-duty prohibition remains act-level `BAD`.
+- Utilitarian: a supplied better alternative is `SUBOPTIMAL` even when the comparison is
+  incomplete, provided the value theory and aggregation rule are supplied and supported.
+- Rawlsian: an opportunity violation is a partial basis only when equal basic liberties
+  are supplied `True`; otherwise an unassessed lexically prior violation could change
+  the verdict, so the case stays undetermined.
+- Confucian: `confucian.public_duty` makes the care order role-relative, so a magistrate
+  who favors kin can be reported as `PUBLIC_DUTY_VIOLATED`.
+- Mohist: `mohist.no_group_harmed` is the distribution check on the aggregate; a gain
+  that leaves a group worse off is `GROUP_HARM`, not benefit to all.
+
+### Breaking changes
+
+See [Migrating from 0.7 to 0.8](docs/design/0.8-migration.md) for the caller-facing migration procedure and the document-version table.
+
+- The complete-context `MoralContext` path is historical, not the primary evaluation
+  path. `run_engines` and the version-1 comparison/sweep/batch adapters raise for a
+  corrected engine whose keyed premises the context cannot supply; they never receive a
+  default verdict.
+- The duplicate first-pass engine classes were removed. The published names
+  (`KantianEngine`, `AristotelianEngine`, `RossianEngine`, `NietzscheanEngine`,
+  `RawlsianEngine`, `EthicsOfCareEngineBasic`) are aliases to the one canonical class.
+- The CLI `run` document is now `evaluation-report` schema version 2; the keyed
+  comparison, sweep, batch, and audit documents are schema version 4, and the
+  profile-result document is schema version 2. Historical v1/v2 replay is marked
+  `historical` and does not claim to reproduce an implementation that no longer exists.
+- The `rawlsian` engine ID is retained for compatibility; its implementation is now the
+  institutional justice-as-fairness rule. Its contract version is 4: a fifth premise,
+  `rawlsian.fair_value_of_political_liberties`, is required for a full evaluation, and the
+  new verdict member `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES` is reachable. A Rawlsian
+  case written for version 3 is incomplete until the premise is supplied.
+- The Discourse Ethics contract version is 4: `Acceptability` gains the member
+  `ALL_ACCEPT_COMPROMISE`. Existing values remain valid; a caller that exhaustively matches
+  every enum member must handle the new one.
 
 ### Fixed
 
+- Contractualist: the alternative complaint maximum is taken over everyone affected by
+  the alternative, not only over people with standing against the assessed principle.
+- Ethics of Care: explicit `EXPLOITS` is decisive; a global relational-harm label is not
+  attributed to particular cared-for persons in multi-relation cases; unknown
+  information is reported as `INSUFFICIENT_INFORMATION`, not as neutral.
+- Buddhist: `NONE` is an affirmative finding; `NOT_REPORTED` yields a determined
+  `UNDETERMINED` result; the verdict-inert brahmavihāra binding was removed.
+- Kantian: the core projection reports action status, not motive/worth.
+- Aristotelian: coercion is a separate premise and no longer produces a continence label.
+- Stoic: `RIGHT_ACTION` requires perfect understanding; a non-sage's fitting act is
+  `APPROPRIATE_ACTION`.
+- Rossian: unsourced cross-duty degree conditions were removed; `NOT_OVERRIDDEN` is
+  described as prima facie, with required-vs-permitted explanation.
+- Confucian: care-order has a not-at-issue member; equal care is a failure only in a
+  genuine kin/non-kin conflict.
+- Ubuntu: material flourishing harm is reported, not erased as relational idleness.
+- Nietzschean: rank order is reported evidence, not a type-flip.
+- Natural Law: the minimization condition is labelled post-classical; `LICIT_SIDE_EFFECT`
+  projects to `NEUTRAL`.
+- Utilitarian: unsupported value theories and aggregation rules are undetermined; a sole
+  feasible act is `TRIVIALLY_OPTIMAL`, not a claim of good consequences.
+- Mohist: the first-two-standards veto and the declared graded-care reading are stated
+  accurately.
 - The documentation deployment names its Pages artifact for the workflow run and attempt, and waits
   for the current attempt's artifact to become visible before deploying. This prevents transient
   "No artifacts named github-pages" failures and duplicate-artifact failures when a failed job is
   rerun. Historical workflow runs and artifacts remain the audit record.
+
+### Documentation
+
+- The 0.8 documentation covers the canonical 28-engine profile, the keyed case document, the
+  evaluation report and its detail levels, execution explanations, judgment status, partial
+  judgments, the case library, the experimental research presets, and the 0.7-to-0.8 migration.
+  Generated examples and inventories are refreshed with the release.
+- The post-release 0.7.0 maintenance record remains in this changelog: it records the verified
+  publication evidence, updates the release-status documentation in English, Simplified Chinese,
+  and Spanish, and promoted the versioned documentation root to 0.7.0 with a `/0.7/` archive.
 
 ## 0.7.0 — 2026-12-09
 

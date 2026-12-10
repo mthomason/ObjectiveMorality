@@ -10,11 +10,13 @@ GUIDE = (ROOT / "docs" / "write-a-case.md").read_text(encoding="utf-8")
 
 
 def test_guide_opens_with_two_worked_cases() -> None:
-	assert 'first="library_shift"' in GUIDE
-	assert 'second="library_shift_released"' in GUIDE
+	assert "library_shift.json" in GUIDE
+	assert "library_shift_released.json" in GUIDE
 	assert "<details>" in GUIDE
 	assert "Reveal" in GUIDE
-	assert "library-shift" in GUIDE.lower() or "library shift" in GUIDE.lower()
+	assert "library shift" in GUIDE.lower()
+	assert "Prima Facie Overridden" in GUIDE
+	assert "Not Overridden" in GUIDE
 
 
 def test_guide_explains_the_three_step_change() -> None:
@@ -30,16 +32,25 @@ def test_guide_offers_both_paths() -> None:
 	assert "optional" in GUIDE.lower()
 
 
-def test_guide_includes_complete_scripts_and_outputs() -> None:
-	assert "include_relative assets/examples/study_case.py" in GUIDE
-	assert "include_relative assets/examples/released_shift.py" in GUIDE
-	assert "generated/study-case-output.md" in GUIDE
-	assert "generated/released-shift-output.md" in GUIDE
+def test_guide_includes_the_complete_keyed_walkthrough() -> None:
+	assert '"format": "objective-morality-case"' in GUIDE
+	assert '"version": "1"' in GUIDE
+	assert "python3 -m morals run library_shift.json --engine rossian --detail verbose" in GUIDE
+	assert (
+		"python3 -m morals run library_shift_released.json --engine rossian --detail verbose"
+		in GUIDE
+	)
+	assert "python3 -m morals run library_shift.json --engine rossian --format json" in GUIDE
+	assert "evaluation-report" in GUIDE
+	assert "Rossian: Prima Facie Overridden" in GUIDE
+	assert "Rossian: Not Overridden" in GUIDE
 
 
 def test_change_one_premise_runs_the_readers_edited_file() -> None:
-	assert "python3 my_first_case.py" in GUIDE
+	assert "python3 -m morals validate my_first_case.json --engine rossian" in GUIDE
+	assert "python3 -m morals run my_first_case.json --engine rossian" in GUIDE
 	assert "checked-in reference" in GUIDE.lower()
+	assert "duty_assessment.duties_violated" in GUIDE
 
 
 def test_guide_scopes_the_description_claim_to_rossian() -> None:

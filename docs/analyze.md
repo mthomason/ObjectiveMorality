@@ -7,36 +7,40 @@ permalink: /guides/analyze/
 
 # Analyze a case for sufficiency
 
-`morals analyze` and `analyze_sufficiency` answer a narrower question than a
-complete-case verdict:
+`morals analyze` and `analyze_sufficiency` answer a narrower question than an
+evaluation report:
 
 > Given what is known, which verdicts are determined over this declared domain,
 > which premises can still change them, and what evidence supports each claim?
 
 The report keeps finite evidence, symbolic evidence, reason families,
 acquisition results, profile determination, and budget exhaustion separate. It
-does not average the eight verdicts, rank the traditions, or produce one moral
-answer. Unsupported, incomplete, unknown, and failed results are not verdicts.
+does not average the selected engines' verdicts, rank the traditions, or produce
+one moral answer. Unsupported, incomplete, unknown, and failed results are not
+verdicts.
 
 For the vocabulary, read
 [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}).
-For a first complete case, start with
+For a first case, start with
 [Get started]({{ '/guides/getting-started/' | relative_url }}).
 
 ## Quick start
 
 ```sh
-morals analyze --case trolley_switch
-morals analyze partial.json --engine kantian,rawlsian --reason
-morals analyze partial.json --domain domain.json --reason
-morals analyze partial.json --preset research --reason
-morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
-morals analyze partial.json --engine rawlsian --require-determined -f json
+morals analyze --document-case trolley_incomplete --engine kantian --reason
+morals analyze partial_kantian.json --engine kantian,rawlsian --reason
+morals analyze partial_kantian.json --domain domain.json --reason
+morals analyze --document-case contractualist_coerced_agreement --engine contractualist --domain domain.json --reason
+morals analyze partial_kantian.json --engine rawlsian --prior prior.json --costs costs.json
+morals analyze partial_kantian.json --engine rawlsian --require-determined -f json
 ```
 
-`INPUT` is a complete case or an assessment document, a JSON file, or `-` for
-standard input. `--case NAME` selects a bundled public case. `--engine` is
-repeatable or comma-separated and defaults to the canonical eight.
+`INPUT` is a complete case, a keyed case document, or an assessment document, as
+a JSON file or `-` for standard input. `--case NAME` selects a bundled public
+complete case; `--document-case NAME` selects a bundled keyed document.
+`--engine` is repeatable or comma-separated and defaults to all 28 canonical
+engines. Select an engine when you want a focused report: the default profile
+spends the shared budget across every engine.
 
 The default output is deterministic text. `-f json` writes the full versioned
 sufficiency document; `-f markdown` writes a conclusion summary table and the
@@ -68,8 +72,8 @@ sections:
 - **Foil** — foil reachability, foil-excluding cubes, vacuous reasons, and the
   multi-valued caveat. Foil reasoning requires a complete point case.
 - **Permissive sets** — finite declared domain only; maximality is claimed only
-  when the examination is complete. Requested through the Python API in 0.7.0;
-  the CLI has no permissive option.
+  when the examination is complete. Available through the Python API; the CLI
+  has no permissive option.
 - **Acquisition** — model-free minimax depth and questions, reported as a
   search outcome rather than a moral-verdict determination. Expected cost and
   information gain appear only under the named prior and cost model.
@@ -85,55 +89,57 @@ sections:
   the stop was soft or hard. Operation counts are not time or memory
   guarantees.
 
-A short fragment of the actual text output (illustrative; the generated example
+A short fragment of an actual text report (illustrative; the generated example
 output is authoritative):
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.7.0; revision: <sha256>
+Engine version: 0.8.0; revision: <sha256>
 Analysis revision: <sha256>
 Termination: none
 
 Conclusion
-  Kantian: unconditionally determined IMPERMISSIBLE (BAD) over the declared finite domain.
-    Finite evidence: exhaustive scan; 2 completions; no evaluation failures.
-    Relevance: every remaining leaf is proven irrelevant ... Additional information: none ...
-  Strict determination: met for every selected engine. This is per-engine determination ...
+  Kantian: unconditionally determined IMPERMISSIBLE_PERFECT_DUTY (BAD) ...
+    Finite evidence: exhaustive scan; 48 completions; no evaluation failures.
+    Relevance: every remaining leaf is proven irrelevant over the declared finite domain ...
+  Strict determination: met for every selected engine. This is per-engine unconditional
+    determination, not selected-profile determination or a consensus.
 
 Engine: Kantian (kantian)
 
   Finite determination
     Status: supported (finite domain constructed; this is not a claim that a moral verdict is supported)
     Determination: unconditional
-    Completions: 2
-    Witnessed verdicts (lower bound): IMPERMISSIBLE
+    Completions: 48
+    Witnessed verdicts (lower bound): IMPERMISSIBLE_PERFECT_DUTY
     Claim strength: exhaustive_declared_domain
 
   Verdict
-    Determined verdict: IMPERMISSIBLE (BAD) — Fails the categorical imperative test
-
-  Acquisition and expected cost
-    Search outcome: determined (the acquisition search result, not a moral-verdict determination)
+    Determined verdict: IMPERMISSIBLE_PERFECT_DUTY (BAD) — Forbidden by a perfect duty ...
 
 Budget
   Caps: max_completions=4000000, ...
-  Usage: candidates=4, completions=14, ...
+  Usage: candidates=..., completions=48, ...
   Budget counts are operation counts, not time or memory guarantees.
 ```
 
 ## Run the command-line report
 
 This program drives the real CLI from a temporary directory. It reads the
-human-readable text report, the versioned JSON document, a symbolic-only
-strict determination, and a soft budget exhaustion. The finite status stays
-`unsupported` in the symbolic case; the proof is separate evidence.
+human-readable text report, the versioned JSON document, a strict-determination
+request, a refused symbolic proof, and a soft budget exhaustion. The first two
+calls declare an explicit boolean domain and report unconditional determination.
+The strict request succeeds on the finite evidence (exit 0) while separately
+recording the symbolic proof as `unsupported`; after the 0.8 corrections a
+symbolic request is not a proof. The budget call sets `evaluations=0` and
+returns a soft, partial report.
 
 ```python
 {% include_relative assets/examples/cli_analyze.py %}
 ```
 
 ```sh
-python3 cli_analyze.py
+python3 docs/assets/examples/cli_analyze.py
 ```
 
 {% include generated/cli-analyze-output.md %}
@@ -148,7 +154,7 @@ and relevance evidence. The finite claim is exact only for the declared domain.
 ```
 
 ```sh
-python3 analysis_partial.py
+python3 docs/assets/examples/analysis_partial.py
 ```
 
 {% include generated/analysis-partial-output.md %}
@@ -164,14 +170,14 @@ constraint and is labelled hypothetical. The two families are never merged.
 ```
 
 ```sh
-python3 analysis_reasons.py
+python3 docs/assets/examples/analysis_reasons.py
 ```
 
 {% include generated/analysis-reasons-output.md %}
 
 ## Permissive sets from Python
 
-Permissive-set computation is a Python API capability in 0.7.0; the CLI does not expose a
+Permissive-set computation is a Python API capability; the CLI does not expose a
 `--permissive` option. The result records which values of one leaf can be removed while preserving
 the target verdict over the finite declared domain. Maximality is claimed only when the examination
 completed.
@@ -181,7 +187,7 @@ completed.
 ```
 
 ```sh
-python3 analysis_permissive.py
+python3 docs/assets/examples/analysis_permissive.py
 ```
 
 {% include generated/analysis-permissive-output.md %}
@@ -197,7 +203,7 @@ keeps model probability and unconditional determination separate.
 ```
 
 ```sh
-python3 analysis_acquisition.py
+python3 docs/assets/examples/analysis_acquisition.py
 ```
 
 {% include generated/analysis-acquisition-output.md %}
@@ -205,8 +211,7 @@ python3 analysis_acquisition.py
 ## Finite domains and research presets
 
 The analysis never invents a bound for an infinite leaf. Supply an exact
-assessment, a constrained finite value set, an explicit domain document, or a
-clearly labelled research preset.
+assessment, a constrained finite value set, or an explicit domain document.
 
 A domain document is a versioned JSON document:
 
@@ -215,34 +220,63 @@ A domain document is a versioned JSON document:
   "format": "objective-morality-domain",
   "version": "1",
   "values": {
-    "cooperative_outcome.societal_trust_change": [-3, -2, -1, 0, 1, 2, 3]
+    "rawlsian.least_advantaged_position": [0, 1, 2],
+    "rawlsian.best_alternative_least_advantaged_position": [0, 1, 2]
   },
   "note": "reviewed explicit finite declaration"
 }
 ```
 
 Values are converted through each selected engine's real premise binding. A
-declared leaf that no selected engine binds is an error. `--preset research`
-selects the accepted research slices explicitly; it is never selected
-implicitly and is labelled `EXPERIMENTAL_PRESET` in the document.
+declared leaf that no selected engine binds is an error.
+
+`--preset research` explicitly selects a labelled `EXPERIMENTAL_PRESET` for one
+of the five corrected contracts whose bindings are finite: Kantian (96 declared
+completions), Aristotelian (240), Buddhist (576), Nietzschean (2916), and
+Rawlsian (72; the three Boolean principle findings plus both primary-goods
+indices declared as `{0, 1, 2}`, with larger integers remaining unsupported). A
+preset follows the current contract binding order, reports its per-leaf and
+total sizes, and is never selected automatically. No preset is registered for a contract with a text, list, or
+mapping leaf; for those engines supply an explicit `--domain` document, or the
+analysis reports `UNSUPPORTED`.
 
 ## Symbolic proofs
 
-The audited symbolic path is narrow. It proves a target over the effective
-fragment and finite leaves shown in the proof. It is separate from the finite
-scan: an unsupported finite analysis stays unsupported even when a separate
-symbolic proof succeeds. An unsupported fragment is recorded as unsupported,
-never promoted to a verdict.
+The audited symbolic path is deliberately narrow: it would prove a target over
+the effective fragment and finite leaves shown in the proof, separately from the
+finite scan. The fragment admits only ordering comparisons (`<`, `<=`, `>`,
+`>=`) between one symbolic integer and an exact integer constant, finite
+boolean and enum leaves, and returns. Equality, arithmetic, conversions,
+formatting, truthiness, iteration, indexing, attribute access, and
+symbolic-versus-symbolic comparison are refused.
+
+After the 0.8 philosophical corrections, **no canonical engine has an audited
+symbolic fragment**. Only four canonical contracts bind an unbounded integer,
+and each fails the fragment: the corrected Rawlsian rule compares its two
+primary-goods indices with each other and formats them with `str()`; the
+Utilitarian rule compares its act utility with `max()` over a list leaf and
+formats it; the Mohist rule tests `== 0`; the Capabilities rule tests
+`persons_affected == 0`, iterates a capability mapping, and has no finite
+contract domain for that mapping. Every other contract has no symbolic leaf.
+A symbolic request is therefore recorded as `unsupported` with a reason and a
+remedy. An unsupported fragment is never promoted to a verdict or a proof, and
+an unsupported finite analysis stays unsupported. The manifest machinery is
+retained for a future deliberate audit.
 
 ```python
 {% include_relative assets/examples/analysis_symbolic.py %}
 ```
 
 ```sh
-python3 analysis_symbolic.py
+python3 docs/assets/examples/analysis_symbolic.py
 ```
 
 {% include generated/analysis-symbolic-output.md %}
+
+The example proves the absence of an audited canonical fragment. It does not prove
+the target, and an unsupported request is never promoted to a verdict or a proof.
+The Rawlsian finite scan can be `supported` while its symbolic request is
+`unsupported`; the two evidence paths stay separate.
 
 ## Selected profiles
 
@@ -255,7 +289,7 @@ are non-determination, not a tie to be averaged.
 ```
 
 ```sh
-python3 analysis_profile.py
+python3 docs/assets/examples/analysis_profile.py
 ```
 
 {% include generated/analysis-profile-output.md %}
@@ -263,7 +297,7 @@ python3 analysis_profile.py
 ## Budgets and exhaustion
 
 One analysis call shares one cumulative ledger across construction, scans,
-relevance, reasons, permissive sets, acquisition, symbolic proofs, and profile
+relevance, reasons, permissive sets, acquisition, symbolic evidence, and profile
 determination. `--budget NAME=VALUE` overrides a pool for that call.
 
 ```sh

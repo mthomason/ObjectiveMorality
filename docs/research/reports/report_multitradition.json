@@ -1,0 +1,2300 @@
+{
+  "schema_version": "2",
+  "document": "evaluation-report",
+  "case": {
+    "label": "trolley_multitradition",
+    "action": "A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.",
+    "premises": [
+      {
+        "key": "kantian.maxim_fails_conception",
+        "title": "Maxim fails contradiction in conception",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "kantian.maxim_fails_will",
+        "title": "Maxim fails contradiction in will",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "kantian.omission_fails_conception",
+        "title": "Omission fails contradiction in conception",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "kantian.humanity_used_merely_as_means",
+        "title": "Humanity used merely as a means",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "kantian.humanity_end_adopted",
+        "title": "Humanity's ends adopted",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "kantian.motive",
+        "title": "Motive",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "INCLINATION"
+      },
+      {
+        "key": "consequences.net_utility",
+        "title": "Net utility",
+        "kind": "exact",
+        "source": "supplied",
+        "value": 4
+      },
+      {
+        "key": "utilitarian.alternative_utilities",
+        "title": "Alternative utilities",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          0
+        ]
+      },
+      {
+        "key": "utilitarian.comparison_completeness",
+        "title": "Comparison completeness",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "COMPLETE"
+      },
+      {
+        "key": "utilitarian.value_theory",
+        "title": "Value theory",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "HEDONISTIC"
+      },
+      {
+        "key": "utilitarian.aggregation_rule",
+        "title": "Aggregation rule",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "TOTAL"
+      },
+      {
+        "key": "aristotelian.action_mean",
+        "title": "Action's relation to the mean",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "MIXED"
+      },
+      {
+        "key": "aristotelian.knowledge",
+        "title": "Knowledge of particulars",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "aristotelian.coercion",
+        "title": "Coercion or compulsion",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "aristotelian.for_its_own_sake",
+        "title": "Chosen for its own sake",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "aristotelian.stable_disposition",
+        "title": "Stable disposition",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "aristotelian.desire_alignment",
+        "title": "Desire alignment",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "UNSPECIFIED"
+      },
+      {
+        "key": "contractualist.principle",
+        "title": "Principle permitting the act",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "A principle permitting a bystander to redirect an imminent lethal threat from a larger group to a smaller group when the harm to the smaller group is foreseen but not intended."
+      },
+      {
+        "key": "contractualist.alternative_principle",
+        "title": "Best alternative principle",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "A principle forbidding a bystander from redirecting an imminent lethal threat, leaving it to run its course."
+      },
+      {
+        "key": "contractualist.objection_burdens",
+        "title": "Objection burdens under the principle",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          10
+        ]
+      },
+      {
+        "key": "contractualist.alternative_burdens",
+        "title": "Burdens under the alternative principle",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          0
+        ]
+      },
+      {
+        "key": "contractualist.standing",
+        "title": "Standing of each objection",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          "PERSONAL_COMPLAINT",
+          "PERSONAL_COMPLAINT",
+          "PERSONAL_COMPLAINT",
+          "PERSONAL_COMPLAINT",
+          "PERSONAL_COMPLAINT",
+          "PERSONAL_COMPLAINT"
+        ]
+      },
+      {
+        "key": "contractualist.informed",
+        "title": "Informed agreement",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "contractualist.unforced",
+        "title": "Unforced agreement",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "contractualist.general",
+        "title": "General agreement",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "contractualist.objection_reasonableness",
+        "title": "Reasonableness of each objection",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          "REASONABLE_BASIS",
+          "REASONABLE_BASIS",
+          "REASONABLE_BASIS",
+          "REASONABLE_BASIS",
+          "REASONABLE_BASIS",
+          "REASONABLE_BASIS"
+        ]
+      },
+      {
+        "key": "duty_assessment.duties_upheld",
+        "title": "Duties upheld",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          "BENEFICENCE"
+        ]
+      },
+      {
+        "key": "duty_assessment.duties_violated",
+        "title": "Duties violated",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          "NON_MALEFICENCE"
+        ]
+      },
+      {
+        "key": "rossian.upheld_degrees",
+        "title": "Degrees of upheld duties",
+        "kind": "exact",
+        "source": "supplied",
+        "value": {
+          "BENEFICENCE": "MODERATE"
+        }
+      },
+      {
+        "key": "rossian.violated_degrees",
+        "title": "Degrees of violated duties",
+        "kind": "exact",
+        "source": "supplied",
+        "value": {
+          "NON_MALEFICENCE": "SERIOUS"
+        }
+      },
+      {
+        "key": "trust_impact.relationships_affected",
+        "title": "Relationships affected",
+        "kind": "exact",
+        "source": "supplied",
+        "value": [
+          "STRANGER_STRANGER"
+        ]
+      },
+      {
+        "key": "trust_impact.impact_type",
+        "title": "Relationship impact type",
+        "kind": "exact",
+        "source": "supplied",
+        "value": []
+      },
+      {
+        "key": "consequences.individual_impact",
+        "title": "Individual impact",
+        "kind": "exact",
+        "source": "supplied",
+        "value": {
+          "STRANGER": -1,
+          "SAVED_PEOPLE": 5
+        }
+      },
+      {
+        "key": "rawlsian.equal_basic_liberties",
+        "title": "Equal basic liberties",
+        "kind": "inapplicable",
+        "source": "supplied",
+        "reason": "A single act of diverting a trolley is not part of the basic structure of society."
+      },
+      {
+        "key": "rawlsian.fair_value_of_political_liberties",
+        "title": "Fair value of the political liberties",
+        "kind": "inapplicable",
+        "source": "supplied",
+        "reason": "A single act of diverting a trolley is not a basic-structure institution of society."
+      },
+      {
+        "key": "rawlsian.fair_equality_of_opportunity",
+        "title": "Fair equality of opportunity",
+        "kind": "inapplicable",
+        "source": "supplied",
+        "reason": "A single act of diverting a trolley is not part of the basic structure of society."
+      },
+      {
+        "key": "rawlsian.least_advantaged_position",
+        "title": "Least advantaged primary-goods index",
+        "kind": "inapplicable",
+        "source": "supplied",
+        "reason": "No basic-structure distribution is assessed by this individual act."
+      },
+      {
+        "key": "rawlsian.best_alternative_least_advantaged_position",
+        "title": "Best feasible alternative for the least advantaged",
+        "kind": "inapplicable",
+        "source": "supplied",
+        "reason": "No basic-structure alternative arrangement is assessed by this individual act."
+      },
+      {
+        "key": "buddhist.intention",
+        "title": "Ultimate aim",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "NON_HARMFUL"
+      },
+      {
+        "key": "buddhist.act_intention",
+        "title": "Act-intention",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "FORESEEN_SIDE_EFFECT"
+      },
+      {
+        "key": "buddhist.mental_root",
+        "title": "Unskillful mental root",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "NONE"
+      },
+      {
+        "key": "buddhist.likely_harm",
+        "title": "Foreseeable harm",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "buddhist.precept_relation",
+        "title": "Relation to the five precepts",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "BROKEN"
+      },
+      {
+        "key": "confucian.humane_concern",
+        "title": "Humane concern",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "confucian.ritual_fit",
+        "title": "Ritual and role fit",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "confucian.rightness_over_advantage",
+        "title": "Rightness over advantage",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "confucian.filial_conduct",
+        "title": "Filial conduct",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "NOT_AT_ISSUE"
+      },
+      {
+        "key": "confucian.care_order",
+        "title": "Order of care",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "KIN_FIRST"
+      },
+      {
+        "key": "confucian.public_duty",
+        "title": "Public duty",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "NOT_AT_ISSUE"
+      },
+      {
+        "key": "mohist.net_benefit_to_all",
+        "title": "Net benefit to all under heaven",
+        "kind": "exact",
+        "source": "supplied",
+        "value": 4
+      },
+      {
+        "key": "mohist.no_group_harmed",
+        "title": "No affected group is harmed",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "mohist.scope_of_care",
+        "title": "Scope of care",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "INCLUSIVE"
+      },
+      {
+        "key": "mohist.aggressive_war",
+        "title": "Aggressive war",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "mohist.sage_king_precedent",
+        "title": "Sage-king precedent",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "SILENT"
+      },
+      {
+        "key": "mohist.empirical_evidence",
+        "title": "Empirical evidence",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "SILENT"
+      },
+      {
+        "key": "natural_law.object",
+        "title": "Act-object",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "BASIC_GOOD_ORIENTED"
+      },
+      {
+        "key": "natural_law.intended_end",
+        "title": "Intended end",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "BASIC_GOOD"
+      },
+      {
+        "key": "natural_law.harm_relation",
+        "title": "Harm relation",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "SIDE_EFFECT"
+      },
+      {
+        "key": "natural_law.good_at_stake",
+        "title": "Good at stake",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "LIFE_AND_HEALTH"
+      },
+      {
+        "key": "natural_law.proportionate_reason",
+        "title": "Proportionate reason",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "shared.less_harmful_alternative_available",
+        "title": "Less harmful alternative available",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "stoic.action_within_control",
+        "title": "Action within the agent's control",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "stoic.value_judgment",
+        "title": "Value judgment about the indifferent",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "CORRECT"
+      },
+      {
+        "key": "stoic.selection",
+        "title": "Selection among indifferents",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "PREFERRED_ACCORDING_TO_NATURE"
+      },
+      {
+        "key": "stoic.reservation",
+        "title": "Selection with reservation",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "stoic.perfect_understanding",
+        "title": "The sage's perfect understanding",
+        "kind": "exact",
+        "source": "supplied",
+        "value": false
+      },
+      {
+        "key": "stoic.concern",
+        "title": "Scope of concern for affected people",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "INCLUDES_ALL_AFFECTED"
+      },
+      {
+        "key": "ubuntu.shared_identity_effect",
+        "title": "Effect on shared identity",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "PRESERVES"
+      },
+      {
+        "key": "ubuntu.goodwill_effect",
+        "title": "Effect on good-will",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "PRESERVES"
+      },
+      {
+        "key": "ubuntu.persons_recognized",
+        "title": "Persons are recognized",
+        "kind": "exact",
+        "source": "supplied",
+        "value": true
+      },
+      {
+        "key": "ubuntu.flourishing_effect",
+        "title": "Effect on flourishing within community",
+        "kind": "exact",
+        "source": "supplied",
+        "value": "SUPPORTS"
+      }
+    ]
+  },
+  "profile": {
+    "contract_version": "1",
+    "engine_ids": [
+      "kantian",
+      "utilitarian",
+      "aristotelian",
+      "contractualist",
+      "rossian",
+      "nietzschean",
+      "ethics_of_care",
+      "rawlsian",
+      "buddhist",
+      "confucian",
+      "mohist",
+      "natural_law",
+      "stoic",
+      "ubuntu",
+      "divine_command",
+      "existentialist",
+      "islamic_ethics",
+      "jewish_ethics",
+      "bhagavad_gita",
+      "jain",
+      "daoist",
+      "pragmatist",
+      "capabilities",
+      "rights_based",
+      "discourse_ethics",
+      "moral_sentimentalism",
+      "environmental_ethics",
+      "epicurean"
+    ],
+    "premise_keys": [
+      "kantian.maxim_fails_conception",
+      "kantian.maxim_fails_will",
+      "kantian.omission_fails_conception",
+      "kantian.humanity_used_merely_as_means",
+      "kantian.humanity_end_adopted",
+      "kantian.motive",
+      "consequences.net_utility",
+      "utilitarian.alternative_utilities",
+      "utilitarian.comparison_completeness",
+      "utilitarian.value_theory",
+      "utilitarian.aggregation_rule",
+      "aristotelian.action_mean",
+      "aristotelian.knowledge",
+      "aristotelian.coercion",
+      "aristotelian.for_its_own_sake",
+      "aristotelian.stable_disposition",
+      "aristotelian.desire_alignment",
+      "contractualist.principle",
+      "contractualist.alternative_principle",
+      "contractualist.objection_burdens",
+      "contractualist.alternative_burdens",
+      "contractualist.standing",
+      "contractualist.objection_reasonableness",
+      "contractualist.informed",
+      "contractualist.unforced",
+      "contractualist.general",
+      "duty_assessment.duties_upheld",
+      "duty_assessment.duties_violated",
+      "rossian.upheld_degrees",
+      "rossian.violated_degrees",
+      "nietzschean.self_reverence",
+      "nietzschean.creative_overflow",
+      "nietzschean.ressentiment",
+      "nietzschean.herd_conformity",
+      "nietzschean.life_denial",
+      "nietzschean.rank_order",
+      "nietzschean.appropriation",
+      "trust_impact.impact_type",
+      "trust_impact.relationships_affected",
+      "consequences.individual_impact",
+      "rawlsian.equal_basic_liberties",
+      "rawlsian.fair_value_of_political_liberties",
+      "rawlsian.fair_equality_of_opportunity",
+      "rawlsian.least_advantaged_position",
+      "rawlsian.best_alternative_least_advantaged_position",
+      "buddhist.intention",
+      "buddhist.act_intention",
+      "buddhist.mental_root",
+      "buddhist.likely_harm",
+      "buddhist.precept_relation",
+      "confucian.humane_concern",
+      "confucian.ritual_fit",
+      "confucian.rightness_over_advantage",
+      "confucian.filial_conduct",
+      "confucian.care_order",
+      "confucian.public_duty",
+      "mohist.net_benefit_to_all",
+      "mohist.no_group_harmed",
+      "mohist.scope_of_care",
+      "mohist.aggressive_war",
+      "mohist.sage_king_precedent",
+      "mohist.empirical_evidence",
+      "natural_law.object",
+      "natural_law.intended_end",
+      "natural_law.harm_relation",
+      "natural_law.good_at_stake",
+      "natural_law.proportionate_reason",
+      "shared.less_harmful_alternative_available",
+      "stoic.action_within_control",
+      "stoic.value_judgment",
+      "stoic.selection",
+      "stoic.reservation",
+      "stoic.perfect_understanding",
+      "stoic.concern",
+      "ubuntu.shared_identity_effect",
+      "ubuntu.goodwill_effect",
+      "ubuntu.persons_recognized",
+      "ubuntu.flourishing_effect",
+      "divine_command.command_status",
+      "divine_command.source",
+      "divine_command.actual_demand",
+      "divine_command.content",
+      "divine_command.prior_status",
+      "divine_command.change_type",
+      "divine_command.divine_will",
+      "existentialist.mode_reported",
+      "existentialist.facticity_constraint",
+      "existentialist.claims_no_choice",
+      "existentialist.affirms_own_freedom",
+      "existentialist.affects_others_freedom",
+      "existentialist.ambiguity_acknowledged",
+      "islamic.ruling_category",
+      "islamic.epistemic_strength",
+      "islamic.reason_judgment",
+      "maimonides.social_welfare",
+      "maimonides.intellectual_perfection",
+      "maimonides.commandment",
+      "maimonides.detail_only",
+      "gita.svadharma_status",
+      "gita.universal_dharma_conflict",
+      "gita.attachment_to_fruits",
+      "gita.egoistic_desire_aversion",
+      "gita.harm_disregard",
+      "gita.lokasangraha_orientation",
+      "jain.harm_level",
+      "jain.life_form",
+      "jain.intentionality",
+      "jain.care_level",
+      "jain.mode",
+      "jain.vow_level",
+      "jain.necessity",
+      "jain.perspective_clarity",
+      "daoist.perspective",
+      "daoist.coercive_imposition",
+      "daoist.withdrawal",
+      "daoist.responsive_attention",
+      "daoist.natural_fit",
+      "daoist.contrived_effort",
+      "daoist.non_claiming",
+      "pragmatist.problematic_situation",
+      "pragmatist.inquiry_conducted",
+      "pragmatist.fallibly_held",
+      "pragmatist.forecloses_future_inquiry",
+      "pragmatist.demand_conflict",
+      "pragmatist.inclusive_resolution",
+      "pragmatist.consequences_tested",
+      "pragmatist.adequate_evidence",
+      "capabilities.persons_affected",
+      "capabilities.capability_status",
+      "capabilities.choice_preserved",
+      "capabilities.choice_restriction_justified",
+      "capabilities.comparison_status",
+      "rights.right_asserted",
+      "rights.incident_type",
+      "rights.directed",
+      "rights.duty_fulfilled",
+      "rights.infringed",
+      "rights.justification",
+      "rights.conflict",
+      "rights.priority_rule",
+      "rights.asserted_right_prevails",
+      "rights.liberty_interfered",
+      "rights.claim_right_against_interference",
+      "rights.power_removed",
+      "rights.immunity_breached",
+      "discourse_ethics.affects_others",
+      "discourse_ethics.affected_included",
+      "discourse_ethics.equal_standing",
+      "discourse_ethics.freedom_to_question",
+      "discourse_ethics.coercion_absent",
+      "discourse_ethics.consequences_considered",
+      "discourse_ethics.alternatives_considered",
+      "discourse_ethics.consequences_preferred",
+      "discourse_ethics.acceptability",
+      "discourse_ethics.application_contested",
+      "moral_sentimentalism.agreeable_to_agent",
+      "moral_sentimentalism.agreeable_to_others",
+      "moral_sentimentalism.useful_to_agent",
+      "moral_sentimentalism.useful_to_others",
+      "moral_sentimentalism.common_point_of_view",
+      "moral_sentimentalism.artificial_virtue",
+      "environmental.biotic_community_affected",
+      "environmental.integrity_effect",
+      "environmental.stability_effect",
+      "environmental.beauty_effect",
+      "environmental.individual_harm",
+      "environmental.future_generations_effect",
+      "epicurean.tranquility_effect",
+      "epicurean.bodily_ease_effect",
+      "epicurean.prudence",
+      "epicurean.friendship_effect",
+      "epicurean.justice",
+      "epicurean.detection_risk",
+      "epicurean.desire_type",
+      "epicurean.fear_basis"
+    ]
+  },
+  "summary": {
+    "total": 28,
+    "determined": 12,
+    "undetermined": 16,
+    "judgment_counts": {
+      "determinate": 11,
+      "inapplicable": 1,
+      "insufficient_information": 1,
+      "undetermined": 15
+    }
+  },
+  "engines": [
+    {
+      "engine_id": "kantian",
+      "display_name": "Kantian",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.kantian:CorrectedKantianEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "an action assessed through the maxim or policy on which the agent acts; the action's deontic status and the reported motive are separate dimensions, and an imperfect-duty failure is a policy-level finding",
+      "question": "Is the agent's maxim universalizable without a contradiction in conception or in the will, and does the action treat humanity as an end and never merely as a means?",
+      "interpretation_id": "kantian.dual-formulation-practical.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "kantian.maxim_fails_conception",
+        "kantian.maxim_fails_will",
+        "kantian.omission_fails_conception",
+        "kantian.humanity_used_merely_as_means",
+        "kantian.humanity_end_adopted",
+        "kantian.motive"
+      ],
+      "verdict": {
+        "label": "Permissible From Inclination",
+        "member": "PERMISSIBLE_FROM_INCLINATION",
+        "verdict_type": "KantianMoralVerdict",
+        "quality": "Neither required nor forbidden; the reported motive is inclination or self-interest, so the act is legal but lacks moral worth.",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "NEUTRAL",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "permitted_without_duty_failure",
+      "decisive_premises": [
+        "kantian.motive"
+      ],
+      "considered_premises": [
+        "kantian.maxim_fails_conception",
+        "kantian.maxim_fails_will",
+        "kantian.omission_fails_conception",
+        "kantian.humanity_used_merely_as_means",
+        "kantian.humanity_end_adopted",
+        "kantian.motive"
+      ],
+      "explanation": "No supplied perfect or imperfect duty test fails, so the action is neither required nor forbidden. The reported motive is inclination; the act is legally permitted but lacks moral worth. The projection records permission, not the motive.",
+      "sources": [
+        "Kant, Groundwork 4:397-400 (Abbott trans.)",
+        "Kant, Critique of Practical Reason 5:71-72 (Abbott trans.)"
+      ],
+      "public_sources": [
+        "Kant, Groundwork of the Metaphysics of Morals, trans. T. K. Abbott, Project Gutenberg #5682 (AA IV 397-400, 421-424, 429-430)",
+        "Kant, Critique of Practical Reason, trans. T. K. Abbott, Project Gutenberg #5683 (AA V 69-72)",
+        "Stanford Encyclopedia of Philosophy: 'Kant's Moral Philosophy' (2025)",
+        "Hope, 'Perfect and Imperfect Duty', Kantian Review 28(1) (2022/23)"
+      ],
+      "limitations": [
+        "Permission is the absence of a supplied duty failure, not a proof that no duty applies.",
+        "The motive premise is coarse; mixed motives are not represented."
+      ]
+    },
+    {
+      "engine_id": "utilitarian",
+      "display_name": "Utilitarian",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.utilitarian:UtilitarianEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "an act compared with the complete set of incompatible feasible alternatives available to the agent on the occasion",
+      "question": "Does the act's net good equal or exceed the net good of every incompatible feasible alternative, under the declared value theory and aggregation rule?",
+      "interpretation_id": "utilitarian.act-maximizing.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "consequences.net_utility",
+        "utilitarian.alternative_utilities",
+        "utilitarian.comparison_completeness",
+        "utilitarian.value_theory",
+        "utilitarian.aggregation_rule"
+      ],
+      "verdict": {
+        "label": "Optimal",
+        "member": "OPTIMAL",
+        "verdict_type": "UtilitarianMoralValue",
+        "quality": "The act maximizes net good, under the declared value theory and aggregation rule, among the complete feasible alternatives",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "GOOD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "strictly_optimal",
+      "decisive_premises": [
+        "consequences.net_utility",
+        "utilitarian.alternative_utilities"
+      ],
+      "considered_premises": [
+        "consequences.net_utility",
+        "utilitarian.alternative_utilities",
+        "utilitarian.comparison_completeness",
+        "utilitarian.value_theory",
+        "utilitarian.aggregation_rule"
+      ],
+      "explanation": "The act's net good is 4, strictly above the best supplied alternative (0), and the list is declared complete. No incompatible feasible alternative does better, so the act maximizes net good.",
+      "sources": [
+        "Mill, Utilitarianism (7th ed., 1879), ch. 2",
+        "Sidgwick, The Methods of Ethics (7th ed., 1907), IV.1 §2",
+        "Bentham, An Introduction to the Principles of Morals and Legislation (1823), ch. IV",
+        "Stanford Encyclopedia of Philosophy: 'Consequentialism', §1"
+      ],
+      "public_sources": [
+        "Mill, Utilitarianism, 7th ed. (1879), ch. 2",
+        "Sidgwick, The Methods of Ethics, 7th ed. (1907), IV.1 §2",
+        "Bentham, An Introduction to the Principles of Morals and Legislation (1823), ch. IV",
+        "Stanford Encyclopedia of Philosophy: 'Consequentialism', §1"
+      ],
+      "limitations": [
+        "The engine compares supplied integers and cannot verify that they were measured on one scale or under one value theory."
+      ]
+    },
+    {
+      "engine_id": "aristotelian",
+      "display_name": "Aristotelian",
+      "contract_version": "4",
+      "implementation_id": "morals.philosophy.traditions.aristotelian:CorrectedAristotelianEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "insufficient_information",
+      "partial_basis": false,
+      "evaluand": "an agent's character as expressed on one occasion; action quality is a separate dimension",
+      "question": "What state of character does the action express on this occasion, given the phronimos's judgment of the action and the agent's knowledge, coercion, choice, stability, and desire?",
+      "interpretation_id": "aristotelian.character-on-an-occasion.v4",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "aristotelian.action_mean",
+        "aristotelian.knowledge",
+        "aristotelian.coercion",
+        "aristotelian.for_its_own_sake",
+        "aristotelian.stable_disposition",
+        "aristotelian.desire_alignment"
+      ],
+      "verdict": {
+        "label": "Not Assessed",
+        "member": "NOT_ASSESSED",
+        "verdict_type": "AristotelianCharacterState",
+        "quality": "No character state is established by the supplied premises.",
+        "judgment_status": "insufficient_information"
+      },
+      "core_projection": "NEUTRAL",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "mixed_action_mean",
+      "decisive_premises": [
+        "aristotelian.action_mean"
+      ],
+      "considered_premises": [
+        "aristotelian.action_mean",
+        "aristotelian.knowledge",
+        "aristotelian.coercion",
+        "aristotelian.for_its_own_sake",
+        "aristotelian.stable_disposition",
+        "aristotelian.desire_alignment"
+      ],
+      "explanation": "The phronimos's judgment is that the action has both mean and base aspects. The action quality is MIXED, and a mixed action does not establish the agent's relation to the mean, so no character state is assessed.",
+      "sources": [
+        "Aristotle, Nicomachean Ethics, trans. Bartlett and Collins (2011)",
+        "Aristotle, Eudemian Ethics, trans. Solomon, in The Works of Aristotle IX (1915)",
+        "Aristotle, Magna Moralia, trans. Stock, in The Works of Aristotle IX (1915)",
+        "Stanford Encyclopedia of Philosophy: Kraut, 'Aristotle's Ethics'"
+      ],
+      "public_sources": [
+        "Aristotle, Nicomachean Ethics, trans. Bartlett and Collins (2011)",
+        "Aristotle, Eudemian Ethics, trans. Solomon, in The Works of Aristotle IX (1915)",
+        "Aristotle, Magna Moralia, trans. Stock, in The Works of Aristotle IX (1915)",
+        "Stanford Encyclopedia of Philosophy: Kraut, 'Aristotle's Ethics'"
+      ],
+      "limitations": [
+        "The character state is inferred for one described occasion, not a whole life; a single act can at most express a stable disposition (NE II.1).",
+        "The mean is the phronimos's supplied judgment, not a value the engine computes (NE II.6, 1106b36-1107a; SEP Kraut 5.2).",
+        "The runner carries the character state; the action quality is a separate dimension returned by evaluate_aristotelian_case().",
+        "Choosing a base action for its own sake means choosing it as the agent conceives the good, not that the agent values base action as base."
+      ]
+    },
+    {
+      "engine_id": "contractualist",
+      "display_name": "Contractualist",
+      "contract_version": "3",
+      "implementation_id": "morals.philosophy.traditions.contractualist:ContractualistEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "a principle permitting an action, compared with its best alternative under Scanlon's Complaint Model",
+      "question": "Could any affected person with a personal and reasonable objection reasonably reject the principle permitting the act, given the strongest complaint against the best alternative?",
+      "interpretation_id": "contractualist.scanlon-complaint-model.v3",
+      "maturity": "preview",
+      "premises": [
+        "contractualist.principle",
+        "contractualist.alternative_principle",
+        "contractualist.objection_burdens",
+        "contractualist.alternative_burdens",
+        "contractualist.standing",
+        "contractualist.objection_reasonableness",
+        "contractualist.informed",
+        "contractualist.unforced",
+        "contractualist.general"
+      ],
+      "verdict": {
+        "label": "Justifiable",
+        "member": "JUSTIFIABLE",
+        "verdict_type": "ContractualistMoralValue",
+        "quality": "No person with a personal and reasonable objection has a complaint stronger than the strongest complaint against the alternative principle",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "GOOD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "no_reasonable_rejection",
+      "decisive_premises": [
+        "contractualist.objection_burdens",
+        "contractualist.alternative_burdens",
+        "contractualist.standing",
+        "contractualist.objection_reasonableness"
+      ],
+      "considered_premises": [
+        "contractualist.principle",
+        "contractualist.alternative_principle",
+        "contractualist.objection_burdens",
+        "contractualist.alternative_burdens",
+        "contractualist.standing",
+        "contractualist.objection_reasonableness",
+        "contractualist.informed",
+        "contractualist.unforced",
+        "contractualist.general"
+      ],
+      "explanation": "No person with a personal and reasonable objection has a complaint stronger than the strongest burden under the alternative (10). The principle survives the Complaint Model comparison.",
+      "sources": [
+        "Scanlon, What We Owe to Each Other (1998), p. 153 (the formula)",
+        "Scanlon, What We Owe to Each Other (1998), p. 229 (the Complaint Model)",
+        "Scanlon, What We Owe to Each Other (1998), pp. 229-230 (no aggregation)",
+        "Scanlon, 'Contractualism and Utilitarianism' (1982), pp. 110-111"
+      ],
+      "public_sources": [
+        "Scanlon, What We Owe to Each Other (Belknap/Harvard, 1998), pp. 5, 153, 229-230, 239-240",
+        "Scanlon, 'Contractualism and Utilitarianism' (1982), pp. 103-128",
+        "Stanford Encyclopedia of Philosophy: 'Contractualism'"
+      ],
+      "limitations": [
+        "The case author supplies the reasonableness judgment and the common burden scale; the engine can assess neither.",
+        "Equality is not rejection: a complaint must be strictly stronger than every complaint against the alternative."
+      ]
+    },
+    {
+      "engine_id": "rossian",
+      "display_name": "Rossian",
+      "contract_version": "3",
+      "implementation_id": "morals.philosophy.traditions.rossian:CorrectedRossianEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "one act's prima facie status",
+      "question": "Which prima facie duties does the act honor and violate, and do the supplied ordinal tendencies rank one side above the other?",
+      "interpretation_id": "rossian.prima-facie-partial-order.v3",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "duty_assessment.duties_upheld",
+        "duty_assessment.duties_violated",
+        "rossian.upheld_degrees",
+        "rossian.violated_degrees"
+      ],
+      "verdict": {
+        "label": "Prima Facie Overridden",
+        "member": "PRIMA_FACIE_OVERRIDDEN",
+        "verdict_type": "RossianMoralVerdict",
+        "quality": "A listed violated duty outweighs the upheld duties, or stands with no upheld duty against it; the act is prima facie wrong, not necessarily blameworthy",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "BAD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "violated_tendencies_outweigh_upheld",
+      "decisive_premises": [
+        "duty_assessment.duties_upheld",
+        "duty_assessment.duties_violated",
+        "rossian.upheld_degrees",
+        "rossian.violated_degrees"
+      ],
+      "considered_premises": [
+        "duty_assessment.duties_upheld",
+        "duty_assessment.duties_violated",
+        "rossian.upheld_degrees",
+        "rossian.violated_degrees"
+      ],
+      "explanation": "The violated side (NON_MALEFICENCE) outweighs the upheld side (BENEFICENCE) under the licensed partial order; the act is prima facie wrong, not necessarily blameworthy.",
+      "sources": [
+        "Ross, The Right and the Good, ed. Stratton-Lake (1930; reprint 2002)",
+        "Murphy, 'William David Ross', Stanford Encyclopedia of Philosophy (substantive revision 2022)"
+      ],
+      "public_sources": [
+        "Ross, The Right and the Good, ed. Stratton-Lake (1930; reprint 2002)",
+        "Murphy, 'William David Ross', Stanford Encyclopedia of Philosophy (substantive revision 2022)"
+      ],
+      "limitations": [
+        "The premises describe one act; actual duty requires comparing every act open to the agent, which these premises do not supply (RG p. 41).",
+        "An exact empty duty list is read as the assessor's finding that no duty falls on that side; the premise vocabulary has no completeness flag, so a side that was not assessed but supplied empty cannot be distinguished from a genuine negative assessment.",
+        "The three degrees are a coarse modeling device; Ross supplies no three-point scale and denies general rules for comparative stringency (RG p. 41)."
+      ]
+    },
+    {
+      "engine_id": "nietzschean",
+      "display_name": "Nietzschean",
+      "contract_version": "3",
+      "implementation_id": "morals.philosophy.traditions.nietzschean:NietzscheanDiagnosticEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "a valuation, practice, or mode of valuing expressed by the assessed action",
+      "question": "What type of valuation does the assessed action express -- noble, slave, mixed, or undiagnosed -- and does its reported rank order cohere with a complete pattern?",
+      "interpretation_id": "nietzschean.valuation-diagnostic.v3",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "nietzschean.self_reverence",
+        "nietzschean.creative_overflow",
+        "nietzschean.ressentiment",
+        "nietzschean.herd_conformity",
+        "nietzschean.life_denial",
+        "nietzschean.rank_order",
+        "nietzschean.appropriation"
+      ],
+      "missing": [
+        "nietzschean.self_reverence",
+        "nietzschean.creative_overflow",
+        "nietzschean.ressentiment",
+        "nietzschean.herd_conformity",
+        "nietzschean.life_denial",
+        "nietzschean.rank_order",
+        "nietzschean.appropriation"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Nietzsche, Beyond Good and Evil, trans. Zimmern (Project Gutenberg #4363)",
+        "Nietzsche, On the Genealogy of Morals, trans. Kennedy and Samuel (Project Gutenberg #52319)",
+        "Nietzsche, Thus Spake Zarathustra, trans. Common (Project Gutenberg #1998)",
+        "Stanford Encyclopedia of Philosophy: Nietzsche's Moral and Political Philosophy (revision 2024)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "ethics_of_care",
+      "display_name": "Ethics of Care",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.ethics_of_care:EthicsOfCareEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "action within particular care relationships",
+      "question": "Does the action respond to the needs of the particular cared-for persons in each affected relationship?",
+      "interpretation_id": "care.relational-noddings-tranto.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "trust_impact.impact_type",
+        "trust_impact.relationships_affected",
+        "consequences.individual_impact"
+      ],
+      "verdict": {
+        "label": "Uncaring",
+        "member": "UNCARING",
+        "verdict_type": "CareMoralValue",
+        "quality": "Harms or exploits relationships",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "BAD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "exploited_or_harmed_relation",
+      "decisive_premises": [
+        "trust_impact.relationships_affected",
+        "consequences.individual_impact"
+      ],
+      "considered_premises": [
+        "trust_impact.impact_type",
+        "trust_impact.relationships_affected",
+        "consequences.individual_impact"
+      ],
+      "explanation": "At least one affected relation is exploited or harmed on the assessed evidence: stranger stranger (harmed). Care is particular and non-aggregative, so that finding is not averaged away by a responsive relation elsewhere.",
+      "sources": [
+        "Noddings, Caring, 2nd ed. (2013)",
+        "Tronto, Moral Boundaries (1993)"
+      ],
+      "public_sources": [
+        "Noddings, Caring: A Feminine Approach to Ethics and Moral Education, 2nd ed. (2013)",
+        "Tronto, Moral Boundaries: A Political Argument for an Ethic of Care (1993)",
+        "Held, The Ethics of Care: Personal, Political, and Global (2006)"
+      ],
+      "limitations": [
+        "An exploited or harmed relation decides the whole action; the shared verdict cannot report a per-relation verdict.",
+        "The relationship type supplies direction, responsibility, and power; a recorded impact is a proxy for responsiveness, not the cared-for person's expressed need or response."
+      ]
+    },
+    {
+      "engine_id": "rawlsian",
+      "display_name": "Rawlsian",
+      "contract_version": "4",
+      "implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "inapplicable",
+      "partial_basis": false,
+      "evaluand": "a basic-structure institution or policy arrangement",
+      "question": "Does the assessed basic-structure arrangement satisfy equal basic liberties and their fair value, fair equality of opportunity, and the difference principle in lexical order?",
+      "interpretation_id": "rawlsian.institutional-lexical-maximin.v4",
+      "maturity": "preview",
+      "premises": [
+        "rawlsian.equal_basic_liberties",
+        "rawlsian.fair_value_of_political_liberties",
+        "rawlsian.fair_equality_of_opportunity",
+        "rawlsian.least_advantaged_position",
+        "rawlsian.best_alternative_least_advantaged_position"
+      ],
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [
+        "rawlsian.equal_basic_liberties",
+        "rawlsian.fair_value_of_political_liberties",
+        "rawlsian.fair_equality_of_opportunity",
+        "rawlsian.least_advantaged_position",
+        "rawlsian.best_alternative_least_advantaged_position"
+      ],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Rawls, 'Justice as Fairness', The Philosophical Review 67(2) (1958)",
+        "Rawls, A Theory of Justice, rev. ed. (1999)",
+        "Rawls, 'Justice as Fairness: Political not Metaphysical', Philosophy & Public Affairs 14(3) (1985)",
+        "Stanford Encyclopedia of Philosophy: Wenar, 'John Rawls' (revision 2025)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "buddhist",
+      "display_name": "Buddhist",
+      "contract_version": "4",
+      "implementation_id": "morals.philosophy.traditions.buddhist:BuddhistEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "an action assessed through its ultimate aim, act-intention, roots, and precepts",
+      "question": "Is the action kusala or akusala in its act-intention, given the agent's ultimate aim, the unskillful roots, foreseeable harm, and the five lay precepts?",
+      "interpretation_id": "buddhist.theravada-precepts-act-intention.v4",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "buddhist.intention",
+        "buddhist.act_intention",
+        "buddhist.mental_root",
+        "buddhist.likely_harm",
+        "buddhist.precept_relation"
+      ],
+      "verdict": {
+        "label": "Mixed",
+        "member": "MIXED",
+        "verdict_type": "BuddhistMoralValue",
+        "quality": "The assessor affirms no unskillful root, the agent does not aim at harm and does not deliberately do the harmful or precept-breaking act, but the act is foreseeably harmful, breaches a lay precept, or both; the harm or breach is foreseen rather than intended",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "NEUTRAL",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "foreseen_harm_and_non_deliberate_breach",
+      "decisive_premises": [
+        "buddhist.likely_harm",
+        "buddhist.precept_relation"
+      ],
+      "considered_premises": [
+        "buddhist.intention",
+        "buddhist.act_intention",
+        "buddhist.mental_root",
+        "buddhist.likely_harm",
+        "buddhist.precept_relation"
+      ],
+      "explanation": "The agent's act-intention is FORESEEN_SIDE_EFFECT: the harm is foreseen rather than deliberately intended, and the act also breaches a lay precept. The non-harmful act-intention and the unskillful-making features are both recorded, so the verdict is mixed rather than skillful.",
+      "sources": [
+        "MN 61, Ambalaṭṭhikarāhulovāda, trans. Bhikkhu Sujato (SuttaCentral, CC0)"
+      ],
+      "public_sources": [
+        "MN 61, Ambalaṭṭhikarāhulovāda, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "MN 19, Dvedhāvitakka, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "MN 41, Sāleyyaka, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "MN 8, Sallekha, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "DN 31, Siṅgāla, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "AN 3.65, Kesamutti, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "AN 6.63, Nibbedhika, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "SN 45.8, Maggaṅga, trans. Bhikkhu Sujato (SuttaCentral, CC0)",
+        "Dhammapada, trans. F. Max Müller, Sacred Books of the East 10 (1881)",
+        "Charles Goodman and Aaron Schultz, 'Ethics in Indian Buddhism', Stanford Encyclopedia of Philosophy (rev. 2024)"
+      ],
+      "limitations": [
+        "The precept breach is recorded as a training-rule relation, not as a standalone prohibition."
+      ]
+    },
+    {
+      "engine_id": "confucian",
+      "display_name": "Confucian",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.confucian:ConfucianEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "an action within a role and relationship",
+      "question": "Does the action express ren, li, yi, and xiao in the role-appropriate order of care, including any impartial public duty the agent's office imposes?",
+      "interpretation_id": "confucian.analects-role-cultivation.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "confucian.humane_concern",
+        "confucian.ritual_fit",
+        "confucian.rightness_over_advantage",
+        "confucian.filial_conduct",
+        "confucian.care_order",
+        "confucian.public_duty"
+      ],
+      "verdict": {
+        "label": "Unrefined",
+        "member": "UNREFINED",
+        "verdict_type": "ConfucianMoralValue",
+        "quality": "Acts with humane concern and rightness but without the fitting ritual form",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "NEUTRAL",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "humane_without_ritual",
+      "decisive_premises": [
+        "confucian.humane_concern",
+        "confucian.ritual_fit"
+      ],
+      "considered_premises": [
+        "confucian.humane_concern",
+        "confucian.ritual_fit",
+        "confucian.rightness_over_advantage",
+        "confucian.filial_conduct",
+        "confucian.care_order",
+        "confucian.public_duty"
+      ],
+      "explanation": "The action is moved by humane concern but lacks the ritual and role form the occasion calls for. Substance exceeds form, which Analects 6.18 calls rusticity.",
+      "sources": [
+        "Analects 6.18"
+      ],
+      "public_sources": [
+        "Confucius, Analects, trans. James Legge, The Chinese Classics I (1893)",
+        "Mencius, trans. James Legge, The Chinese Classics II (1895)",
+        "Xunzi, trans. Homer H. Dubs (1928), partial",
+        "Stanford Encyclopedia of Philosophy: 'Confucius', 'Mencius', 'Xunzi', and 'Chinese Ethics'"
+      ],
+      "limitations": [
+        "Ritual fit is a single supplied boolean; it cannot distinguish form that is absent from form that is rightly overridden."
+      ]
+    },
+    {
+      "engine_id": "mohist",
+      "display_name": "Mohist",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.mohist:MohistEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "an action or practice",
+      "question": "Does the action promote inclusive benefit for everyone, pass the precedent and evidence standards, and avoid leaving any affected group worse off?",
+      "interpretation_id": "mohist.inclusive-benefit-fraser.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "mohist.net_benefit_to_all",
+        "mohist.no_group_harmed",
+        "mohist.scope_of_care",
+        "mohist.aggressive_war",
+        "mohist.sage_king_precedent",
+        "mohist.empirical_evidence"
+      ],
+      "verdict": {
+        "label": "Group Harm",
+        "member": "GROUP_HARM",
+        "verdict_type": "MohistMoralValue",
+        "quality": "Leaves an affected group worse off while the total is zero or positive; that aggregate is not benefit to all (yi)",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "BAD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "positive_aggregate_with_group_harm",
+      "decisive_premises": [
+        "mohist.net_benefit_to_all",
+        "mohist.no_group_harmed"
+      ],
+      "considered_premises": [
+        "mohist.net_benefit_to_all",
+        "mohist.no_group_harmed",
+        "mohist.scope_of_care",
+        "mohist.aggressive_war",
+        "mohist.sage_king_precedent",
+        "mohist.empirical_evidence"
+      ],
+      "explanation": "The expected aggregate benefit is positive, but at least one affected group is left worse off. The Mohist standard is benefit to all, not a larger total that costs a minority, so this is not right (yi).",
+      "sources": [
+        "Mozi, 'Inclusive Care II' (Mei, pp. 81-82); Fraser, 'Mohism', §7"
+      ],
+      "public_sources": [
+        "Mozi, The Ethical and Political Works of Motse, trans. Yi-Pao Mei (1929)",
+        "Chris Fraser, 'Mohism', Stanford Encyclopedia of Philosophy, rev. 2024",
+        "Chris Fraser, 'Mohist Canons', Stanford Encyclopedia of Philosophy, rev. 2024",
+        "Mencius, trans. James Legge, The Chinese Classics II (1895)"
+      ],
+      "limitations": [
+        "The distribution check is a supplied boolean. It does not name the harmed group, measure its loss, or weigh it against the gain."
+      ]
+    },
+    {
+      "engine_id": "natural_law",
+      "display_name": "Natural Law",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.natural_law:NaturalLawEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "a human act under the description it has in deliberation",
+      "question": "Are the act's object, intended end, and relation to any foreseen harm rightly ordered under natural law?",
+      "interpretation_id": "natural_law.thomistic-practical-reason.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "natural_law.object",
+        "natural_law.intended_end",
+        "natural_law.harm_relation",
+        "natural_law.good_at_stake",
+        "natural_law.proportionate_reason",
+        "shared.less_harmful_alternative_available"
+      ],
+      "verdict": {
+        "label": "Licit Side Effect",
+        "member": "LICIT_SIDE_EFFECT",
+        "verdict_type": "NaturalLawMoralValue",
+        "quality": "A proportionate, unavoidable harm to a basic good is foreseen as a side effect; the act is permitted, not required",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "NEUTRAL",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "proportionate_unavoidable_side_effect",
+      "decisive_premises": [
+        "natural_law.harm_relation",
+        "natural_law.proportionate_reason",
+        "shared.less_harmful_alternative_available"
+      ],
+      "considered_premises": [
+        "natural_law.object",
+        "natural_law.intended_end",
+        "natural_law.harm_relation",
+        "natural_law.good_at_stake",
+        "natural_law.proportionate_reason",
+        "shared.less_harmful_alternative_available"
+      ],
+      "explanation": "A basic good is foreseen as a side effect, the intended good is a proportionate reason for permitting it, and no less harmful alternative was available. The act is permitted, not required or commended.",
+      "sources": [
+        "ST II-II q. 64 a. 7; McIntyre, 'Doctrine of Double Effect', SEP §§1, 3"
+      ],
+      "public_sources": [
+        "Thomas Aquinas, Summa Theologiae I-II qq. 18, 19, 94 and II-II q. 64, trans. English Dominican Province, 2nd rev. ed. (1920)",
+        "Mark Murphy, 'The Natural Law Tradition in Ethics', Stanford Encyclopedia of Philosophy, rev. 2025",
+        "Alison McIntyre, 'Doctrine of Double Effect', Stanford Encyclopedia of Philosophy, rev. 2023",
+        "John Finnis, 'Aquinas' Moral, Political, and Legal Philosophy', Stanford Encyclopedia of Philosophy, rev. 2021"
+      ],
+      "limitations": [
+        "Double effect is disputed: the closeness problem and the side-effect effect are not resolved by the supplied premises."
+      ]
+    },
+    {
+      "engine_id": "stoic",
+      "display_name": "Stoic",
+      "contract_version": "3",
+      "implementation_id": "morals.philosophy.traditions.stoic:StoicEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "the agent's use of an indifferent",
+      "question": "Does the agent use the indifferent at stake virtuously, with correct valuation, a fitting selection, reservation, and concern for everyone affected?",
+      "interpretation_id": "stoic.dichotomy-of-control-katorthoma.v3",
+      "maturity": "defensible",
+      "premises": [
+        "stoic.action_within_control",
+        "stoic.value_judgment",
+        "stoic.selection",
+        "stoic.reservation",
+        "stoic.perfect_understanding",
+        "stoic.concern"
+      ],
+      "verdict": {
+        "label": "Appropriate Action",
+        "member": "APPROPRIATE_ACTION",
+        "verdict_type": "StoicMoralValue",
+        "quality": "An appropriate action (kathēkon) that fits nature and is morally good, but falls short of the sage's right action (katorthōma): the report lacks reservation or the sage's perfect understanding",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "GOOD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "appropriate_action_without_perfect_understanding",
+      "decisive_premises": [
+        "stoic.action_within_control",
+        "stoic.perfect_understanding"
+      ],
+      "considered_premises": [
+        "stoic.action_within_control",
+        "stoic.value_judgment",
+        "stoic.selection",
+        "stoic.reservation",
+        "stoic.perfect_understanding",
+        "stoic.concern"
+      ],
+      "explanation": "The selection fits nature and is made with reservation, and no wrong-making premise is present, but the case does not report the sage's perfected understanding. A progressor's fitting act is an appropriate action (kathēkon), not a right action (katorthōma).",
+      "sources": [
+        "Kamtekar, 'Marcus Aurelius', SEP §2.1 (citing Arius Didymus 8); Vogt, 'Seneca', SEP §4.1"
+      ],
+      "public_sources": [
+        "Epictetus, Discourses, with the Encheiridion and Fragments, trans. George Long (1888)",
+        "Marcus Aurelius, The Thoughts of Marcus Aurelius Antoninus, trans. George Long (1862)",
+        "Marion Durand, 'Stoicism', Stanford Encyclopedia of Philosophy (2023)",
+        "Rachana Kamtekar, 'Marcus Aurelius', Stanford Encyclopedia of Philosophy, rev. 2025",
+        "Margaret Graver, 'Epictetus', Stanford Encyclopedia of Philosophy, rev. 2025",
+        "Katja Vogt, 'Seneca', Stanford Encyclopedia of Philosophy, rev. 2024"
+      ],
+      "limitations": [
+        "Perfect understanding is a supplied boolean; the engine cannot certify the agent's sagehood."
+      ]
+    },
+    {
+      "engine_id": "ubuntu",
+      "display_name": "Ubuntu",
+      "contract_version": "1",
+      "implementation_id": "morals.philosophy.traditions.ubuntu:UbuntuEngine",
+      "canonical": true,
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "an action within a communal relationship",
+      "question": "Does the action promote shared identity grounded on good-will, without denying anyone's standing as a person or harming members' flourishing?",
+      "interpretation_id": "ubuntu.metz-relational-harmony.v1",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "ubuntu.shared_identity_effect",
+        "ubuntu.goodwill_effect",
+        "ubuntu.persons_recognized",
+        "ubuntu.flourishing_effect"
+      ],
+      "verdict": {
+        "label": "Relationally Idle",
+        "member": "RELATIONALLY_IDLE",
+        "verdict_type": "UbuntuMoralValue",
+        "quality": "Leaves shared identity and good-will unchanged; neither promotes nor damages",
+        "judgment_status": "determinate"
+      },
+      "core_projection": "NEUTRAL",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "no_relational_change",
+      "decisive_premises": [
+        "ubuntu.shared_identity_effect",
+        "ubuntu.goodwill_effect"
+      ],
+      "considered_premises": [
+        "ubuntu.shared_identity_effect",
+        "ubuntu.goodwill_effect",
+        "ubuntu.persons_recognized",
+        "ubuntu.flourishing_effect"
+      ],
+      "explanation": "Neither shared identity nor good-will is strengthened or weakened, and no members' flourishing is harmed. The action is relationally idle on the supplied observations.",
+      "sources": [
+        "Metz, 'Toward an African Moral Theory (Revised Edition)', 2017, pp. 114-115"
+      ],
+      "public_sources": [
+        "Thaddeus Metz, 'Toward an African Moral Theory (Revised Edition)', in Themes, Issues and Problems in African Philosophy, ed. Isaac E. Ukpokolo (Palgrave Macmillan, 2017), pp. 97-125",
+        "Thaddeus Metz, 'Just the Beginning for Ubuntu: Reply to Matolino and Kwindingwi', South African Journal of Philosophy 33(1) (2014): 65-72",
+        "Kwame Gyekye, 'African Ethics', Stanford Encyclopedia of Philosophy (2010)",
+        "Ramathate Dolamo, 'Botho/Ubuntu: The Heart of African Ethics', Scriptura 112 (2013): 1-10",
+        "Andrew West, 'Ubuntu and Business Ethics: Problems, Perspectives and Prospects', Journal of Business Ethics 121(1) (2014): 47-61"
+      ],
+      "limitations": [
+        "Metz's principle is scalar; the engine declines to treat a failure to promote harmony as pro tanto wrong."
+      ]
+    },
+    {
+      "engine_id": "divine_command",
+      "display_name": "Divine Command (Adams)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.divine_command:DivineCommandEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "an action's obligation-family status under a purported divine command",
+      "question": "Does an authoritative, love-consistent, actually addressed command of a loving God require or forbid the act, and if no command binds, what is the act's supplied prior status?",
+      "interpretation_id": "divine_command.adams-restricted-command.v2",
+      "maturity": "preview",
+      "premises": [
+        "divine_command.command_status",
+        "divine_command.source",
+        "divine_command.actual_demand",
+        "divine_command.content",
+        "divine_command.prior_status",
+        "divine_command.change_type",
+        "divine_command.divine_will"
+      ],
+      "missing": [
+        "divine_command.command_status",
+        "divine_command.source",
+        "divine_command.actual_demand",
+        "divine_command.content",
+        "divine_command.prior_status",
+        "divine_command.change_type",
+        "divine_command.divine_will"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Plato, Euthyphro, trans. Benjamin Jowett (Project Gutenberg #1642)",
+        "Mark C. Murphy, 'Theological Voluntarism', Stanford Encyclopedia of Philosophy (rev. 2025)",
+        "Joseph Shaw, 'The Application of Divine Commands', Religious Studies 35 (1999): 307-321",
+        "Robert Merrihew Adams, Finite and Infinite Goods (Oxford, 1999), as reported in Murphy's SEP entry"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "existentialist",
+      "display_name": "Existentialist (Beauvoir/Sartre)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.existentialist:ExistentialistEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "the agent's mode of existence in a situation",
+      "question": "Does the mode of existence affirm the agent's freedom and others' freedom under the situation's constraints and ambiguity?",
+      "interpretation_id": "existentialist.beauvoir-sartre-situated-freedom.v2",
+      "maturity": "preview",
+      "premises": [
+        "existentialist.mode_reported",
+        "existentialist.facticity_constraint",
+        "existentialist.claims_no_choice",
+        "existentialist.affirms_own_freedom",
+        "existentialist.affects_others_freedom",
+        "existentialist.ambiguity_acknowledged"
+      ],
+      "missing": [
+        "existentialist.mode_reported",
+        "existentialist.facticity_constraint",
+        "existentialist.claims_no_choice",
+        "existentialist.affirms_own_freedom",
+        "existentialist.affects_others_freedom",
+        "existentialist.ambiguity_acknowledged"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Jack Reynolds and Pierre-Jean Renaudie, 'Jean-Paul Sartre', Stanford Encyclopedia of Philosophy (rev. 2026)",
+        "Debra Bergoffen and Megan Burke, 'Simone de Beauvoir', Stanford Encyclopedia of Philosophy (rev. 2023)",
+        "Mark A. Wrathall and Wanda von Knobelsdorff, 'A Perpetually Disintegrating Synthesis: Sartre on Bad Faith, Good Faith, and the Projects of Selfhood', European Journal of Philosophy (2026)",
+        "Susan M. Bredlau, 'Simone de Beauvoir's Apprenticeship of Freedom' (2011)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "islamic_ethics",
+      "display_name": "Islamic (Ashʿarī)",
+      "contract_version": "3",
+      "implementation_id": "morals.philosophy.traditions.islamic_ethics:AshariEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "an action's jurisprudential category under revealed law",
+      "question": "What jurisprudential category does the assessed revealed ruling assign to the act, and with what epistemic strength, given the independent judgment of unaided reason?",
+      "interpretation_id": "islamic.ashari-five-categories.v3",
+      "maturity": "preview",
+      "premises": [
+        "islamic.ruling_category",
+        "islamic.epistemic_strength",
+        "islamic.reason_judgment"
+      ],
+      "missing": [
+        "islamic.ruling_category",
+        "islamic.epistemic_strength",
+        "islamic.reason_judgment"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Qur'an, trans. J. M. Rodwell (1861; Project Gutenberg #2800)",
+        "Atif Khalil, 'Ethics in Islam', St Andrews Encyclopaedia of Theology (2025)",
+        "Frank Griffel, 'al-Ghazālī', Stanford Encyclopedia of Philosophy (rev. 2026)",
+        "Fouad Ben Ahmed and Robert Pasnau, 'Ibn Rushd [Averroes]', Stanford Encyclopedia of Philosophy (rev. 2025)",
+        "Ibn Rushd, The Philosophy and Theology of Averroes, trans. Mohammad Jamil-ur-Rahman (Baroda, 1921)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "jewish_ethics",
+      "display_name": "Jewish (Maimonidean)",
+      "contract_version": "3",
+      "implementation_id": "morals.philosophy.traditions.jewish_ethics:MaimonideanEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "an action's contribution to the twofold end of the Law",
+      "question": "Does the act promote the well-being of the body and the well-being of the soul, and does its supplied legal status agree with that perfection profile?",
+      "interpretation_id": "maimonides.twofold-perfection.v3",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "maimonides.social_welfare",
+        "maimonides.intellectual_perfection",
+        "maimonides.commandment",
+        "maimonides.detail_only"
+      ],
+      "missing": [
+        "maimonides.social_welfare",
+        "maimonides.intellectual_perfection",
+        "maimonides.commandment",
+        "maimonides.detail_only"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Moses Maimonides, The Guide of the Perplexed, trans. M. Friedländer (London, 1910; Project Gutenberg #73584)",
+        "Kenneth Seeskin, 'Maimonides', Stanford Encyclopedia of Philosophy (rev. 2024)",
+        "Eugene Korn, 'Jewish Ethics', St Andrews Encyclopaedia of Theology (2024)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "bhagavad_gita",
+      "display_name": "Bhagavad Gītā (Nishkama Karma)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.bhagavad_gita:BhagavadGitaEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "an action claimed as a station, role, or universal duty",
+      "question": "Does the action perform the agent's own svadharma or a universal duty with the detachment the Gītā requires, and without violating universal dharma?",
+      "interpretation_id": "gita.svadharma-nishkama-karma.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "gita.svadharma_status",
+        "gita.universal_dharma_conflict",
+        "gita.attachment_to_fruits",
+        "gita.egoistic_desire_aversion",
+        "gita.harm_disregard",
+        "gita.lokasangraha_orientation"
+      ],
+      "missing": [
+        "gita.svadharma_status",
+        "gita.universal_dharma_conflict",
+        "gita.attachment_to_fruits",
+        "gita.egoistic_desire_aversion",
+        "gita.harm_disregard",
+        "gita.lokasangraha_orientation"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Telang, The Bhagavadgītā with the Sanatsujātīya and the Anugītā, Sacred Books of the East 8 (1882)",
+        "Śaṅkara, The Bhagavad-Gītā with the Commentary of Śrī Śaṅkarācārya, trans. A. Mahadeva Sastri, 2nd ed. (1901)",
+        "Shunmugam and Sukdaven, 'Understanding the moral and ethical dimensions of the Bhagavad Gita', Theologia Viatorum 48(1):223 (2024)",
+        "Howard, 'The Nonviolence Conundrum', Religions 14(2):178 (2023)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "jain",
+      "display_name": "Jain (Ahimsa)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.jain:JainEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "an action that affects living beings, under an undertaken vow",
+      "question": "Does the action meet the care standard (apramatta) for the harm it does, under the agent's lay or full vow?",
+      "interpretation_id": "jain.care-sensitive-ahimsa.v2",
+      "maturity": "preview",
+      "premises": [
+        "jain.harm_level",
+        "jain.life_form",
+        "jain.intentionality",
+        "jain.care_level",
+        "jain.mode",
+        "jain.vow_level",
+        "jain.necessity",
+        "shared.less_harmful_alternative_available",
+        "jain.perspective_clarity"
+      ],
+      "missing": [
+        "jain.harm_level",
+        "jain.life_form",
+        "jain.intentionality",
+        "jain.care_level",
+        "jain.mode",
+        "jain.vow_level",
+        "jain.necessity",
+        "jain.perspective_clarity"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Umāsvāti, Tattvārthādhigama Sūtra, trans. J. L. Jaini, Sacred Books of the Jainas II (1920)",
+        "Ācārāṅga Sūtra and Kalpa Sūtra, trans. Hermann Jacobi, Sacred Books of the East 22 (1884)",
+        "Donaldson, 'Bioethics and Jainism: From Ahiṃsā to an Applied Ethics of Carefulness', Religions 10(4):243 (2019)",
+        "Howard, 'The Nonviolence Conundrum', Religions 14(2):178 (2023)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "daoist",
+      "display_name": "Daoist (Wuwei/Ziran)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.daoist:DaoistEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "the agent's mode of engagement or the structure of a practice",
+      "question": "Does the practice impose a fixed purpose on persons or processes, or respond without forcing and let the result stand?",
+      "interpretation_id": "daoist.wuwei-responsive-practice.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "daoist.perspective",
+        "daoist.coercive_imposition",
+        "daoist.withdrawal",
+        "daoist.responsive_attention",
+        "daoist.natural_fit",
+        "daoist.contrived_effort",
+        "daoist.non_claiming"
+      ],
+      "missing": [
+        "daoist.perspective",
+        "daoist.coercive_imposition",
+        "daoist.withdrawal",
+        "daoist.responsive_attention",
+        "daoist.natural_fit",
+        "daoist.contrived_effort",
+        "daoist.non_claiming"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Daodejing, trans. James Legge, Sacred Books of the East 39 (1891)",
+        "Zhuangzi, trans. James Legge, Sacred Books of the East 39-40 (1891)",
+        "Hansen, 'Daoism', Stanford Encyclopedia of Philosophy (2025)",
+        "Hansen, 'Zhuangzi', Stanford Encyclopedia of Philosophy, rev. 2024"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "pragmatist",
+      "display_name": "Pragmatist (Dewey)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.pragmatist:PragmatistEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "the quality of inquiry and practice behind an action",
+      "question": "Is the action a fallible, adequately evidenced response to a problematic situation that remains open to review?",
+      "interpretation_id": "pragmatist.deweyan-inquiry.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "pragmatist.problematic_situation",
+        "pragmatist.inquiry_conducted",
+        "pragmatist.fallibly_held",
+        "pragmatist.forecloses_future_inquiry",
+        "pragmatist.demand_conflict",
+        "pragmatist.inclusive_resolution",
+        "pragmatist.consequences_tested",
+        "pragmatist.adequate_evidence"
+      ],
+      "missing": [
+        "pragmatist.problematic_situation",
+        "pragmatist.inquiry_conducted",
+        "pragmatist.fallibly_held",
+        "pragmatist.forecloses_future_inquiry",
+        "pragmatist.demand_conflict",
+        "pragmatist.inclusive_resolution",
+        "pragmatist.consequences_tested",
+        "pragmatist.adequate_evidence"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Peirce, 'The Fixation of Belief', in Chance, Love, and Logic (1923)",
+        "James, 'The Moral Philosopher and the Moral Life', in The Will to Believe (1897)",
+        "Dewey, Human Nature and Conduct (1922)",
+        "Anderson, 'Dewey's Moral Philosophy', Stanford Encyclopedia of Philosophy, rev. 2023"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "capabilities",
+      "display_name": "Capabilities (Nussbaum)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.capabilities:CapabilitiesEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "a policy-like intervention on a specified population",
+      "question": "Does the intervention bring every affected person to the threshold on each central capability and preserve each person's capability to choose?",
+      "interpretation_id": "capabilities.nussbaum-threshold-sen-comparison.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "capabilities.persons_affected",
+        "capabilities.capability_status",
+        "capabilities.choice_preserved",
+        "capabilities.choice_restriction_justified",
+        "capabilities.comparison_status"
+      ],
+      "missing": [
+        "capabilities.persons_affected",
+        "capabilities.capability_status",
+        "capabilities.choice_preserved",
+        "capabilities.choice_restriction_justified",
+        "capabilities.comparison_status"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Nussbaum, 'Capabilities and Human Rights', Fordham Law Review 66(2) (1997)",
+        "Nussbaum, 'Capabilities as Fundamental Entitlements', Feminist Economics 9(2-3) (2003)",
+        "Nussbaum, 'Human Rights and Human Capabilities', Harvard Human Rights Journal 20 (2007)",
+        "Sen, 'Equality of What?', Tanner Lectures (1980)",
+        "Robeyns, Wellbeing, Freedom and Social Justice (2017)"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "rights_based",
+      "display_name": "Rights (Hohfeldian)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.rights_based:RightsEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "an action assessed against one asserted Hohfeldian incident",
+      "question": "Does the action respect the asserted claim-right, liberty, power, or immunity, and if it does not, is the infringement justified or resolved by a supplied priority rule?",
+      "interpretation_id": "rights.hohfeldian-claim-infringement.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "rights.right_asserted",
+        "rights.incident_type",
+        "rights.directed",
+        "rights.duty_fulfilled",
+        "rights.infringed",
+        "rights.justification",
+        "rights.conflict",
+        "rights.priority_rule",
+        "rights.asserted_right_prevails",
+        "rights.liberty_interfered",
+        "rights.claim_right_against_interference",
+        "rights.power_removed",
+        "rights.immunity_breached"
+      ],
+      "missing": [
+        "rights.right_asserted",
+        "rights.incident_type",
+        "rights.directed",
+        "rights.duty_fulfilled",
+        "rights.infringed",
+        "rights.justification",
+        "rights.conflict",
+        "rights.priority_rule",
+        "rights.asserted_right_prevails",
+        "rights.liberty_interfered",
+        "rights.claim_right_against_interference",
+        "rights.power_removed",
+        "rights.immunity_breached"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Hohfeld, 'Some Fundamental Legal Conceptions as Applied in Judicial Reasoning' (1913)",
+        "Duarte d'Almeida, 'Fundamental Legal Concepts: The Hohfeldian Framework' (2016)",
+        "Markovich, 'Understanding Hohfeld and Formalizing Legal Rights' (2020)",
+        "Wenar, 'The Nature of Rights' (2005)",
+        "Stanford Encyclopedia of Philosophy, 'Legal Rights', sections 3.1 and 8.6"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "discourse_ethics",
+      "display_name": "Discourse Ethics (Habermas)",
+      "contract_version": "4",
+      "implementation_id": "morals.philosophy.traditions.discourse_ethics:DiscourseEthicsEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "an action norm under which an action falls",
+      "question": "Could all possibly affected persons accept the norm's general observance, with its consequences preferred to known alternatives, under conditions of rational discourse?",
+      "interpretation_id": "discourse.habermas-norm-justification.v4",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "discourse_ethics.affects_others",
+        "discourse_ethics.affected_included",
+        "discourse_ethics.equal_standing",
+        "discourse_ethics.freedom_to_question",
+        "discourse_ethics.coercion_absent",
+        "discourse_ethics.consequences_considered",
+        "discourse_ethics.alternatives_considered",
+        "discourse_ethics.consequences_preferred",
+        "discourse_ethics.acceptability",
+        "discourse_ethics.application_contested"
+      ],
+      "missing": [
+        "discourse_ethics.affects_others",
+        "discourse_ethics.affected_included",
+        "discourse_ethics.equal_standing",
+        "discourse_ethics.freedom_to_question",
+        "discourse_ethics.coercion_absent",
+        "discourse_ethics.consequences_considered",
+        "discourse_ethics.alternatives_considered",
+        "discourse_ethics.consequences_preferred",
+        "discourse_ethics.acceptability",
+        "discourse_ethics.application_contested"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Habermas, Moral Consciousness and Communicative Action (1990), pp. 65-66, 72-73",
+        "Habermas, 'The Concept of Practical Reason', Howison Lecture (1988)",
+        "Stanford Encyclopedia of Philosophy, 'Jürgen Habermas', sections 3.1-3.4",
+        "Forst, 'The Justification of Basic Rights' (2016), pp. 7-14"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "moral_sentimentalism",
+      "display_name": "Sentimentalism (Humean)",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.moral_sentimentalism:MoralSentimentalismEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "the character trait an action expresses",
+      "question": "Would a corrected, disinterested spectator approve the character trait the action expresses?",
+      "interpretation_id": "sentimentalism.humean-four-feature.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "moral_sentimentalism.agreeable_to_agent",
+        "moral_sentimentalism.agreeable_to_others",
+        "moral_sentimentalism.useful_to_agent",
+        "moral_sentimentalism.useful_to_others",
+        "moral_sentimentalism.common_point_of_view",
+        "moral_sentimentalism.artificial_virtue"
+      ],
+      "missing": [
+        "moral_sentimentalism.agreeable_to_agent",
+        "moral_sentimentalism.agreeable_to_others",
+        "moral_sentimentalism.useful_to_agent",
+        "moral_sentimentalism.useful_to_others",
+        "moral_sentimentalism.common_point_of_view",
+        "moral_sentimentalism.artificial_virtue"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Hume, A Treatise of Human Nature (1739-1740), Book 3",
+        "Hume, An Enquiry Concerning the Principles of Morals (1751), Sections I, V, IX",
+        "Cohon, 'Hume's Moral Philosophy', Stanford Encyclopedia of Philosophy",
+        "Kauppinen, 'Moral Sentimentalism', Stanford Encyclopedia of Philosophy"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "environmental_ethics",
+      "display_name": "Environmental (Leopold)",
+      "contract_version": "3",
+      "implementation_id": "morals.philosophy.traditions.environmental_ethics:EnvironmentalEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "the tendency of an action or policy toward a biotic community's integrity, stability, and beauty",
+      "question": "Does the action tend to preserve the integrity, stability, and beauty of the biotic community?",
+      "interpretation_id": "environmental.leopold-land-ethic.v3",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "environmental.biotic_community_affected",
+        "environmental.integrity_effect",
+        "environmental.stability_effect",
+        "environmental.beauty_effect",
+        "environmental.individual_harm",
+        "environmental.future_generations_effect"
+      ],
+      "missing": [
+        "environmental.biotic_community_affected",
+        "environmental.integrity_effect",
+        "environmental.stability_effect",
+        "environmental.beauty_effect",
+        "environmental.individual_harm",
+        "environmental.future_generations_effect"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Leopold, A Sand County Almanac and Sketches Here and There (Oxford University Press, 1949)",
+        "Wardrope, 'Does clinical ethics need a Land Ethic?', Medicine, Health Care and Philosophy 22 (2019): 531-543",
+        "Brennan and Lo, 'Environmental Ethics', Stanford Encyclopedia of Philosophy (2021 revision)",
+        "Regan's 'environmental fascism' objection, as reported in Wardrope (2019) and the SEP entry"
+      ],
+      "limitations": []
+    },
+    {
+      "engine_id": "epicurean",
+      "display_name": "Epicurean",
+      "contract_version": "2",
+      "implementation_id": "morals.philosophy.traditions.epicurean:EpicureanEngine",
+      "canonical": true,
+      "status": "undetermined",
+      "judgment_status": "undetermined",
+      "partial_basis": false,
+      "evaluand": "a choice assessed for the agent's own happy life",
+      "question": "Does the choice tend toward the agent's settled tranquility and bodily ease through prudence, friendship, and justice, or does it rest on an empty desire or a false fear?",
+      "interpretation_id": "epicurean.katastematic-therapeutic.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": [
+        "epicurean.tranquility_effect",
+        "epicurean.bodily_ease_effect",
+        "epicurean.prudence",
+        "epicurean.friendship_effect",
+        "epicurean.justice",
+        "epicurean.detection_risk",
+        "epicurean.desire_type",
+        "epicurean.fear_basis"
+      ],
+      "missing": [
+        "epicurean.tranquility_effect",
+        "epicurean.bodily_ease_effect",
+        "epicurean.prudence",
+        "epicurean.friendship_effect",
+        "epicurean.justice",
+        "epicurean.detection_risk",
+        "epicurean.desire_type",
+        "epicurean.fear_basis"
+      ],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": null,
+      "decisive_premises": [],
+      "considered_premises": [],
+      "explanation": null,
+      "sources": [],
+      "public_sources": [
+        "Diogenes Laertius, Lives of Eminent Philosophers, Book X (Epicurus), Letter to Menoeceus and Principal Doctrines, trans. Yonge",
+        "Epicurus, The Extant Remains, ed. and trans. Bailey (1926)",
+        "Lucretius, On the Nature of Things, trans. Leonard, Book III",
+        "O'Connor, 'The Invulnerable Pleasures of Epicurean Friendship' (1989)",
+        "Stanford Encyclopedia of Philosophy, 'Epicurus', sections 4-6"
+      ],
+      "limitations": []
+    }
+  ],
+  "projection": {
+    "scale": "GOOD/BAD/NEUTRAL",
+    "groups": [
+      {
+        "core": "GOOD",
+        "engines": [
+          "Utilitarian",
+          "Contractualist",
+          "Stoic"
+        ]
+      },
+      {
+        "core": "BAD",
+        "engines": [
+          "Rossian",
+          "Ethics of Care",
+          "Mohist"
+        ]
+      },
+      {
+        "core": "NEUTRAL",
+        "engines": [
+          "Kantian",
+          "Buddhist",
+          "Confucian",
+          "Natural Law",
+          "Ubuntu"
+        ]
+      }
+    ],
+    "caveat": "The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict."
+  },
+  "divergence_notes": [
+    "Projected core values differ across 3 groups: GOOD - Utilitarian, Contractualist, Stoic; BAD - Rossian, Ethics of Care, Mohist; NEUTRAL - Kantian, Buddhist, Confucian, Natural Law, Ubuntu. The projection is lossy, and the traditions may be answering different questions.",
+    "1 engine returned a non-determinate judgment and is excluded from the projection comparison: Aristotelian (insufficient information).",
+    "16 engines are undetermined and are excluded from the projection comparison: Nietzschean, Rawlsian, Divine Command (Adams), Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean), Environmental (Leopold), Epicurean."
+  ],
+  "consistency": {
+    "checks_run": [
+      "kantian_contractualist_divergence",
+      "virtue_care_divergence",
+      "rossian_uncertainty"
+    ],
+    "checks_skipped": [
+      {
+        "check_id": "utilitarian_rawlsian_tension",
+        "reason": "engine_undetermined",
+        "detail": "rawlsian"
+      }
+    ],
+    "notes": [
+      {
+        "check_id": "kantian_contractualist_divergence",
+        "engine_ids": [
+          "kantian",
+          "contractualist"
+        ],
+        "scope": "selected_profile",
+        "message": "Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'"
+      }
+    ]
+  },
+  "engine": {
+    "version": "0.8.0",
+    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
+    "revision_scope": "builtin_engine_sources_only",
+    "revision_authentication": false,
+    "premise_contract_version": "1"
+  }
+}

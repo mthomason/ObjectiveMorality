@@ -32,6 +32,26 @@ TRADITION_PAGES = (
 	"research/traditions/nietzschean.md",
 	"research/traditions/ethics-of-care.md",
 	"research/traditions/rawlsian.md",
+	"research/traditions/buddhist.md",
+	"research/traditions/confucian.md",
+	"research/traditions/mohist.md",
+	"research/traditions/natural-law.md",
+	"research/traditions/stoic.md",
+	"research/traditions/ubuntu.md",
+	"research/traditions/divine-command.md",
+	"research/traditions/existentialist.md",
+	"research/traditions/islamic-ethics.md",
+	"research/traditions/jewish-ethics.md",
+	"research/traditions/bhagavad-gita.md",
+	"research/traditions/jain.md",
+	"research/traditions/daoist.md",
+	"research/traditions/pragmatist.md",
+	"research/traditions/capabilities.md",
+	"research/traditions/rights-based.md",
+	"research/traditions/discourse-ethics.md",
+	"research/traditions/moral-sentimentalism.md",
+	"research/traditions/environmental-ethics.md",
+	"research/traditions/epicurean.md",
 )
 
 ENGLISH_ONLY_PAGES = (
@@ -85,6 +105,15 @@ def test_research_subpages_are_english_only_and_declared() -> None:
 		assert "permalink: /research/" in text, page
 		assert "untranslated: true" in text, page
 		assert "Not yet written" not in text, page
+
+
+def test_every_canonical_engine_has_a_research_tradition_page() -> None:
+	slugs = {
+		page.removeprefix("research/traditions/").removesuffix(".md") for page in TRADITION_PAGES
+	}
+	engine_slugs = {contract.engine_id.replace("_", "-") for contract in builtin_engine_contracts()}
+	assert len(engine_slugs) == 28
+	assert slugs == engine_slugs
 
 
 def test_prior_art_and_traditions_indexes_link_every_detail_page() -> None:

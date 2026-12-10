@@ -1,54 +1,44 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Run the original library-shift case and save its premises as JSON.
+"""Run the keyed library-shift case and print its evaluation report.
 
-Run this after installing the package (``python3 -m pip install
-objective-morality``), or from a checkout where the ``morals`` package is on
-the import path.
+The document supplies only the Rossian premises the case assessed. A premise
+that is absent is unknown: the report keeps that fact visible instead of
+substituting a default.
 """
 
-from pathlib import Path
-
 from morals import (
-	Agent,
-	AgentType,
-	DutyAssessment,
-	DutyType,
-	MoralContext,
-	MoralContextManager,
 	MoralEngineRunner,
+	build_evaluation_report,
+	parse_case_document,
+	render_text,
 )
 
-ROOT = Path(__file__).resolve().parent
-
-
-def build_case() -> MoralContext:
-	"""Describe the original promise and the two competing duties."""
-	return MoralContext(
-		action_description=(
-			"I promised to cover a friend's library shift. "
-			"I left to help a classmate study, without arranging cover."
-		),
-		agent=Agent(agent_type=AgentType.FRIEND),
-		duty_assessment=DutyAssessment(
-			duties_upheld=[DutyType.BENEFICENCE],
-			duties_violated=[DutyType.FIDELITY],
-		),
-	)
+DOCUMENT = {
+	"format": "objective-morality-case",
+	"version": "1",
+	"label": "library_shift",
+	"action": (
+		"I promised to cover a friend's library shift. "
+		"I left to help a classmate study, without arranging cover."
+	),
+	"premises": {
+		"duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+		"duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+		"rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+		"rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}},
+	},
+}
 
 
 def main() -> None:
-	"""Run the case, print the Rossian verdict, and save the inputs."""
-	case = build_case()
-	runner = MoralEngineRunner()
-	results = runner.run_engines("library_shift", case)
-	print("Rossian:", results["Rossian"]["value_str"])
-	print("Comparison group:", results["Rossian"]["core"].name)
-
-	manager = MoralContextManager(ROOT / "moral_data")
-	saved = manager.save_context(case, "my_library_shift")
-	print("Saved:", Path(saved).relative_to(ROOT))
+	"""Evaluate the case with the Rossian engine and render the report."""
+	runner = MoralEngineRunner(select=["rossian"])
+	loaded = parse_case_document(DOCUMENT, runner.profile)
+	result = runner.run_case(loaded.action, loaded.case)
+	report = build_evaluation_report(result)
+	print(render_text(report, "summary"))
 
 
 if __name__ == "__main__":

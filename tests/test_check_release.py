@@ -10,12 +10,23 @@ from pathlib import Path
 
 import morals
 from morals.data.catalog import BUNDLED_CASES
+from morals.data.document_cases import BUNDLED_DOCUMENT_CASES, NONPUBLIC_DOCUMENT_CASES
 from scripts import check_release
 
+ROOT = Path(__file__).resolve().parents[1]
 VERSION = morals.__version__
 WHEEL_NAME = f"objective_morality-{VERSION}-py3-none-any.whl"
 SDIST_NAME = f"objective_morality-{VERSION}.tar.gz"
 DIST_INFO = f"objective_morality-{VERSION}.dist-info"
+
+
+def _module_paths() -> tuple[str, ...]:
+	"""Return every first-party Python module the artifacts must contain."""
+	return tuple(
+		path.relative_to(ROOT).as_posix()
+		for path in sorted((ROOT / "morals").rglob("*.py"))
+		if "__pycache__" not in path.parts
+	)
 
 
 def _metadata(requires_dist: tuple[str, ...] = ()) -> str:
@@ -38,22 +49,38 @@ def _write_wheel(
 	include_py_typed: bool = True,
 	include_license: bool = True,
 	cases: tuple[str, ...] = BUNDLED_CASES,
+	document_cases: tuple[str, ...] = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES,
+	modules: tuple[str, ...] = (),
 ) -> Path:
 	path = tmp_path / WHEEL_NAME
+	if not modules:
+		modules = _module_paths()
 	with zipfile.ZipFile(path, "w") as archive:
 		archive.writestr(f"{DIST_INFO}/METADATA", _metadata(requires_dist))
 		if include_py_typed:
 			archive.writestr("morals/py.typed", "")
 		if include_license:
 			archive.writestr(f"{DIST_INFO}/licenses/LICENSE", "MIT License\n")
+		for module in modules:
+			archive.writestr(module, "")
 		for case in cases:
 			archive.writestr(f"morals/data/cases/{case}.json", "{}")
+		for case in document_cases:
+			archive.writestr(f"morals/data/cases_v2/{case}.json", "{}")
 	return path
 
 
-def _write_sdist(tmp_path: Path, *, extra_members: tuple[str, ...] = ()) -> Path:
+def _write_sdist(
+	tmp_path: Path,
+	*,
+	extra_members: tuple[str, ...] = (),
+	document_cases: tuple[str, ...] = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES,
+	modules: tuple[str, ...] = (),
+) -> Path:
 	path = tmp_path / SDIST_NAME
 	top = f"objective_morality-{VERSION}"
+	if not modules:
+		modules = _module_paths()
 	members = {
 		f"{top}/README.md": "# Objective Morality\n",
 		f"{top}/LICENSE": "MIT License\n",
@@ -65,8 +92,12 @@ def _write_sdist(tmp_path: Path, *, extra_members: tuple[str, ...] = ()) -> Path
 			('pytest>=7; extra == "dev"', 'build>=1.2; extra == "build"')
 		),
 	}
+	for module in modules:
+		members[f"{top}/{module}"] = ""
 	for case in BUNDLED_CASES:
 		members[f"{top}/morals/data/cases/{case}.json"] = "{}"
+	for case in document_cases:
+		members[f"{top}/morals/data/cases_v2/{case}.json"] = "{}"
 	for extra in extra_members:
 		members[f"{top}/{extra}"] = "local\n"
 	with tarfile.open(path, "w:gz") as archive:
@@ -192,9 +223,60 @@ def test_a_wheel_missing_a_case_fails(tmp_path: Path) -> None:
 	assert any("missing bundled cases" in problem for problem in problems)
 
 
+def test_a_wheel_missing_a_document_case_fails(tmp_path: Path) -> None:
+	partial = tuple(name for name in BUNDLED_DOCUMENT_CASES if name != "trolley_multitradition")
+	wheel = _write_wheel(tmp_path, document_cases=partial)
+	problems = check_release.check_wheel(wheel, VERSION)
+	assert any(
+		"missing bundled document cases" in problem and "trolley_multitradition" in problem
+		for problem in problems
+	)
+
+
+def test_a_wheel_with_an_unexpected_document_case_fails(tmp_path: Path) -> None:
+	extra = BUNDLED_DOCUMENT_CASES + ("retired_document",)
+	wheel = _write_wheel(tmp_path, document_cases=extra)
+	problems = check_release.check_wheel(wheel, VERSION)
+	assert any(
+		"unexpected case files" in problem and "retired_document" in problem for problem in problems
+	)
+
+
+def test_a_wheel_missing_a_philosophy_module_fails(tmp_path: Path) -> None:
+	modules = tuple(path for path in _module_paths() if path != "morals/philosophy/canonical.py")
+	wheel = _write_wheel(tmp_path, modules=modules)
+	problems = check_release.check_wheel(wheel, VERSION)
+	assert any(
+		"missing Python modules" in problem and "morals/philosophy/canonical.py" in problem
+		for problem in problems
+	)
+
+
 def test_a_clean_sdist_passes(tmp_path: Path) -> None:
 	problems = check_release.check_sdist(_write_sdist(tmp_path), VERSION)
 	assert problems == []
+
+
+def test_an_sdist_missing_a_document_case_fails(tmp_path: Path) -> None:
+	partial = tuple(name for name in BUNDLED_DOCUMENT_CASES if name != "rossian_judgment_required")
+	sdist = _write_sdist(tmp_path, document_cases=partial)
+	problems = check_release.check_sdist(sdist, VERSION)
+	assert any(
+		"missing bundled document cases" in problem and "rossian_judgment_required" in problem
+		for problem in problems
+	)
+
+
+def test_an_sdist_missing_a_philosophy_module_fails(tmp_path: Path) -> None:
+	modules = tuple(
+		path for path in _module_paths() if path != "morals/philosophy/traditions/jain.py"
+	)
+	sdist = _write_sdist(tmp_path, modules=modules)
+	problems = check_release.check_sdist(sdist, VERSION)
+	assert any(
+		"missing Python modules" in problem and "morals/philosophy/traditions/jain.py" in problem
+		for problem in problems
+	)
 
 
 def test_an_sdist_with_local_files_fails(tmp_path: Path) -> None:
@@ -217,3 +299,15 @@ def test_main_version_mode_and_exit_codes() -> None:
 def test_main_dist_mode_accepts_built_artifacts(tmp_path: Path) -> None:
 	arguments = ["--check-dist", str(_write_wheel(tmp_path)), str(_write_sdist(tmp_path))]
 	assert check_release.main(arguments) == 0
+
+
+def test_the_nonpublic_suicide_reconstruction_is_an_expected_package_file() -> None:
+	"""The package ships suicide for regression, not as a public case.
+
+	The wheel check expects the complete packaged set, including the nonpublic
+	document, while still rejecting any other unexpected JSON file.
+	"""
+	from scripts.check_release import PACKAGED_DOCUMENT_CASES
+
+	assert "suicide" in PACKAGED_DOCUMENT_CASES
+	assert "suicide" not in BUNDLED_DOCUMENT_CASES

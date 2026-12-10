@@ -1,21 +1,48 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Pin the one model that reads the action description."""
+"""Pin that the ethics-of-care rule ignores presentation-only action text."""
 
-from morals import Consequences, MoralContext, MoralEngineRunner
+from morals import (
+	AssessedCase,
+	Assessment,
+	CareMoralValue,
+	ImpactSubject,
+	MoralEngineRunner,
+	RelationshipType,
+)
 
 
-def _care_verdict(action_description: str) -> str:
-	context = MoralContext(
-		action_description=action_description,
-		consequences=Consequences(net_flourishing=2),
+def _care_verdict(action_description: str, child_impact: int) -> CareMoralValue:
+	case = AssessedCase.from_entries(
+		"description_probe",
+		{
+			"action_description": Assessment.exact(action_description),
+			"trust_impact.impact_type": Assessment.exact(()),
+			"trust_impact.relationships_affected": Assessment.exact(
+				(RelationshipType.PARENT_CHILD,)
+			),
+			"consequences.individual_impact": Assessment.exact({ImpactSubject.CHILD: child_impact}),
+			"consequences.net_flourishing": Assessment.exact(0),
+		},
 	)
-	return MoralEngineRunner().run_engines("description_probe", context)["Ethics of Care"][
-		"value_str"
-	]
+	decision = (
+		MoralEngineRunner(select=["ethics_of_care"])
+		.run_case("description_probe", case)
+		.decision("ethics_of_care")
+	)
+	assert isinstance(decision.value, CareMoralValue)
+	return decision.value
 
 
-def test_ethics_of_care_reads_care_keywords_in_the_description() -> None:
-	assert _care_verdict("I carried the boxes.") == "Neutral"
-	assert _care_verdict("I helped carry the boxes.") == "Caring"
+def test_ethics_of_care_ignores_presentation_text() -> None:
+	descriptions = (
+		"I carried the boxes.",
+		"I helped carry the boxes.",
+		"I did not help.",
+		"feedback scared",
+		"protect the child",
+	)
+	for child_impact in (2, -2):
+		verdicts = {_care_verdict(description, child_impact) for description in descriptions}
+		assert len(verdicts) == 1

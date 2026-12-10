@@ -1,0 +1,23 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "rawlsian_out_of_scope",
+  "action": "A person chooses which friend to invite to a birthday dinner.",
+  "premises": {
+    "rawlsian.equal_basic_liberties": {
+      "inapplicable": "Choosing a dinner guest is an individual act, not a basic-structure institution."
+    },
+    "rawlsian.fair_value_of_political_liberties": {
+      "inapplicable": "Choosing a dinner guest is an individual act, not a basic-structure institution."
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "inapplicable": "Choosing a dinner guest is an individual act, not a basic-structure institution."
+    },
+    "rawlsian.least_advantaged_position": {
+      "inapplicable": "The case assesses no distribution of primary goods by a basic structure."
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "inapplicable": "The case assesses no basic-structure alternative arrangement."
+    }
+  }
+}

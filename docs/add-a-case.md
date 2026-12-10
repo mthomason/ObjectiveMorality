@@ -1,39 +1,47 @@
 ---
 layout: landing
 title: "Add a case"
-description: "Add a minimal case, a fully specified case, and a JSON-only case to Objective Morality."
+description: "Add a minimal keyed case, a fully specified keyed case, and a JSON-only keyed case to Objective Morality."
 permalink: /guides/add-a-case/
 ---
 
 # Add a case
 
-A case is a `MoralContext`: a structured description of an action and the premises you believe are true. You can build it in Python, save it as JSON, or load an existing JSON file. The two examples below are complete programs; run them from the project folder, or copy them beside `README.md`.
+A case is a keyed case document: an action, a label, and the premises you assessed. You
+can build it in Python, write it as JSON, or load an existing JSON file. The three examples below
+are complete programs; run them from the project root, or copy them beside `README.md`.
 
-If you are new to the project, read [Write your first ethics case]({{ '/write-a-case/' | relative_url }}) first. It explains the library-shift example and the Rossian weights.
+If you are new to the project, read [Write your first ethics case]({{ '/write-a-case/' | relative_url }})
+first. It walks through the library-shift example and the Rossian rule.
 
 ## Simple example
 
-The smallest useful case supplies an action and a duty assessment. Everything else keeps its default.
+The smallest useful case supplies an action and the Rossian duty premises. Each premise is an entry
+in the `premises` map.
 
 ```python
 {% include_relative assets/examples/add_case_simple.py %}
 ```
 
-Run it from the project folder:
+Run it from the project root:
 
 ```sh
-python3 add_case_simple.py
+python3 docs/assets/examples/add_case_simple.py
 ```
 
 Expect:
 
 {% include generated/add-case-simple-output.md %}
 
-Only the Rossian model reads the duty assessment. The other engines use their defaults: no universalization contradiction, zero consequences, stable cooperation, no trust breach, and a stranger agent. That is why the Kantian, Contractualist, and Rawlsian verdicts are favorable while the Utilitarian and Ethics of Care verdicts are neutral. A default is still a premise; state it if your argument depends on it.
+The script selects only the Rossian engine. The document supplies exactly the four premises that
+engine reads, so the report is determined. A keyed document supplies only assessed premises: an
+absent key is unknown. If you select an engine whose required premises are absent, that engine is
+undetermined; it is never given a default and never counted as `NEUTRAL`.
 
 ## Full example
 
-The full example sets every field. Use it as a template when a case needs more than duties.
+The full example supplies every premise the selected engine reads. Use it as a template when a case
+needs more than duties.
 
 ```python
 {% include_relative assets/examples/add_case_full.py %}
@@ -42,48 +50,64 @@ The full example sets every field. Use it as a template when a case needs more t
 Run it:
 
 ```sh
-python3 add_case_full.py
+python3 docs/assets/examples/add_case_full.py
 ```
 
 Expect:
 
 {% include generated/add-case-full-output.md %}
 
-The program saves `moral_data/my_full_case.json`, loads it back, and compares the verdicts. A round trip that preserves the verdicts is the reproducibility check for a JSON case.
+The program writes `my_full_case.json`, reloads it through `load_case_document`, evaluates both
+copies with the same runner, and compares the two `report_document` dictionaries. Reloaded report
+matches: `True` is the reproducibility check for a keyed JSON case.
 
-### What each field means
+## What the keyed document contains
 
 | Field | What to put there |
 | --- | --- |
-| `action_description` | A short human-readable label. The models do not parse it except for care-related keywords. |
-| `universalized_result.self_collapse` | True if universal adoption would defeat the practice itself. |
-| `universalized_result.contradiction_in_will` | True if a rational agent could not will universal adoption. |
-| `consequences.net_flourishing` | Your estimate of the effect on flourishing. |
-| `consequences.net_utility` | Your estimate of the effect on well-being, before the time discount. |
-| `consequences.power_expression` | The Nietzschean metric for agency and life-affirmation. |
-| `consequences.time_horizon` | `SHORT`, `MEDIUM`, or `LONG`; discounts utility and modifies Rossian weights. |
-| `consequences.individual_impact` | A map from `ImpactSubject` names to integers. Positive helps; negative harms. |
-| `cooperative_outcome.stable` | Whether cooperation remained stable. |
-| `cooperative_outcome.societal_trust_change` | Positive strengthens trust; negative weakens it. |
-| `trust_impact.breach` | Whether trust was breached. |
-| `trust_impact.relationships_affected` | Relationship types the action touched. |
-| `trust_impact.impact_type` | How the action touched them. |
-| `agent.agent_type` | The actor's role or relation. `FRIEND` and `FAMILY_MEMBER` modify Rossian weights. |
-| `agent.virtues` / `agent.vices` | Character traits the action displays. |
-| `duty_assessment.duties_upheld` | Rossian duties the action honors. |
-| `duty_assessment.duties_violated` | Rossian duties the action breaks. |
+| `format` | The literal `objective-morality-case`. |
+| `version` | The document version, currently `"1"`. |
+| `label` | A short name for the case. It appears in the report but is not parsed as a premise. |
+| `action` | A human-readable description of the action. The report records it; engines judge the premises. |
+| `premises` | A map from a premise key declared by the selected profile to exactly one entry. |
 
-The [project reference]({{ '/reference/' | relative_url }}#the-data-model) explains every field, type, default, and the engines that read it.
+Each entry is exactly one of:
+
+| Entry | Meaning |
+| --- | --- |
+| `{"value": ...}` | An exact assessed value. An exact `0` or `false` is a value, not an absence. |
+| `{"constraint": ...}` | A constrained value set, such as an `IntegerRange` or `ValueSet`. |
+| `{"inapplicable": "reason"}` | The premise does not apply. An engine that requires it is undetermined. |
+
+The examples use these keys:
+
+| Key | Read by | Meaning in the examples |
+| --- | --- | --- |
+| `duty_assessment.duties_upheld` | Rossian | Prima facie duties the action honors. |
+| `duty_assessment.duties_violated` | Rossian | Prima facie duties the action breaks. |
+| `rossian.upheld_degrees` | Rossian | Ordinal degree (`SLIGHT`, `MODERATE`, `SERIOUS`) for each upheld duty. |
+| `rossian.violated_degrees` | Rossian | Ordinal degree for each violated duty. |
+| `kantian.maxim_fails_conception` | Kantian | Whether the maxim cannot be conceived as universal law. |
+| `kantian.maxim_fails_will` | Kantian | Whether the maxim cannot be willed as universal law. |
+| `kantian.omission_fails_conception` | Kantian | The same test for an omission. |
+| `kantian.humanity_used_merely_as_means` | Kantian | Whether a person is used merely as a means. |
+| `kantian.humanity_end_adopted` | Kantian | Whether humanity's obligatory ends are adopted. |
+| `kantian.motive` | Kantian | `DUTY`, `INCLINATION`, or `SELF_INTEREST`. |
+| `rawlsian.equal_basic_liberties` | Rawlsian | Whether the basic structure secures equal basic liberties. |
+| `rawlsian.fair_value_of_political_liberties` | Rawlsian | Whether the equal political liberties have their fair value. |
+| `rawlsian.fair_equality_of_opportunity` | Rawlsian | Whether offices are open under fair equality of opportunity. |
+| `rawlsian.least_advantaged_position` | Rawlsian | The primary-goods index of the least advantaged group. |
+| `rawlsian.best_alternative_least_advantaged_position` | Rawlsian | The best feasible alternative's index for that group. |
+
+Run `morals requirements --engine NAME` for an engine's declared keys and interpretations, and
+`morals schema` for the complete draft-07 document schema. The [project reference]({{ '/reference/' | relative_url }}#the-canonical-engine-profile)
+lists every canonical engine and premise.
 
 ## JSON-only path
 
-If your case comes from another program, load JSON instead of constructing it in Python. The complete file is:
-
-```json
-{% include_relative assets/examples/full_case.json %}
-```
-
-The complete loader is:
+If your case comes from another program, write JSON instead of constructing it in Python. The
+complete program below writes a keyed document with the standard library, loads it through the
+public case-document loader, and evaluates it with the Rawlsian engine:
 
 ```python
 {% include_relative assets/examples/add_case_json.py %}
@@ -92,44 +116,68 @@ The complete loader is:
 Run it:
 
 ```sh
-python3 add_case_json.py
+python3 docs/assets/examples/add_case_json.py
 ```
 
 Expect:
 
 {% include generated/add-case-json-output.md %}
 
-JSON rules:
+The program writes `my_case.json` in the working directory, then loads it with
+`load_case_document`. The document supplies the five Rawlsian institutional premises; the report is
+determined. JSON rules:
 
-- Every key is required except `Consequences.individual_impact`, which defaults to `{}`.
-- Enum names are case-sensitive: `"FIDELITY"`, `"FRIEND"`, `"MEDIUM"`.
-- `individual_impact` keys are `ImpactSubject` names; values are integers.
-- Use an existing file as a template rather than writing the shape from memory.
+- A keyed document needs `format`, `version`, `label`, `action`, and `premises`.
+- A premise is optional. An absent premise is unknown; the loader never fills it with a default.
+- Each present premise is exactly one of `value`, `constraint`, or `inapplicable`.
+- The loader rejects a premise key the selected profile does not declare. A case cannot embed a
+  definition or silently redefine a premise.
+- Enum names are case-sensitive: `"FIDELITY"`, `"DUTY"`, `"MODERATE"`.
+- Use `morals new -o my_case.json` for a template, `morals schema` for the schema, and
+  `morals requirements --engine NAME` for the keys an engine reads.
 
-## Add it to the demo
+### Legacy complete-case JSON
 
-The CLI demo in `morals/cli/demo.py` runs the cases explicitly listed there. To add your case:
+The older complete-case shape is still accepted for compatibility. The checked-in
+`full_case.json` is an example:
 
-1. Construct the context in `main()`.
-2. Call `engine_runner.run_engines("your_case", context)` with a unique name.
-3. Add `display_results("your_case", context, results)` from `morals.cli.render` beside the other display calls.
-4. Put the same premises in `morals/data/cases/your_case.json` so `morals run --case your_case` can load it, and add the name to `BUNDLED_CASES` in `morals/data/catalog.py`.
-5. Add a test that runs the case and pins its verdicts.
+```json
+{% include_relative assets/examples/full_case.json %}
+```
 
-If the case belongs in the public gallery, add it to `PUBLIC_GALLERY_CASES` in `morals/data/catalog.py` and run `python3 -m scripts.generate_docs`. Public selection is deliberate; the `suicide` case stays bundled but is not public and cannot be loaded by name with `--case`.
+A complete case supplies a value or a default for every classic premise, so it cannot express an
+unknown premise. Corrected engines that read a premise outside the classic set are undetermined on
+it. For the canonical path, use the keyed document above; `python3 -m morals new
+--document-format complete -o old_style.json` writes the legacy shape when you need it.
+
+## Add it to the package
+
+The demo in `morals/cli/demo.py` loads two bundled keyed documents explicitly. To add your case to
+the package:
+
+1. Put the keyed JSON document in `morals/data/cases_v2/`.
+2. Add its name to `BUNDLED_DOCUMENT_CASES` in `morals/data/document_cases.py`. The loader checks
+   that catalog and never globs the directory.
+3. Load it with `load_bundled_document_case("your_case")`, evaluate it with a
+   `MoralEngineRunner`, and build one evaluation report.
+4. Add a test that runs the case and pins each selected engine's status and verdict.
+5. Run `python3 -m scripts.generate_docs` and `python3 -m scripts.check`.
+
+The catalog is deliberate. The `suicide` case stays bundled for regression but is not public and
+cannot be loaded by name with `--case` or `--document-case`.
 
 ## Checklist
 
-- [ ] The case loads in Python and, if it has a JSON file, round-trips through `save_context` and `load_context`.
-- [ ] Every changed fact appears in a structured premise, not only in `action_description`.
-- [ ] The defaults you rely on are stated in your argument.
-- [ ] The verdicts are pinned by a test.
-- [ ] If the case is public, the gallery data and case inventory are regenerated.
+- [ ] The document parses, and if you save it, it reloads with `load_case_document`.
+- [ ] Every changed fact appears as a keyed premise, not only in `action`.
+- [ ] Absent premises are left absent; your argument does not rely on a hidden default.
+- [ ] Each selected engine's status and verdict is pinned by a test.
+- [ ] If the case is bundled, `BUNDLED_DOCUMENT_CASES` and the generated inventories are updated.
 - [ ] The discussion names the engine revision or commit you ran.
 
 ## Related pages
 
 - [Write your first ethics case]({{ '/write-a-case/' | relative_url }}) — the beginner path.
 - [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}) — add a new engine.
-- [Project reference]({{ '/reference/' | relative_url }}) — every field and rule.
+- [Project reference]({{ '/reference/' | relative_url }}) — every premise, contract, and rule.
 - [Integrate the engine]({{ '/guides/ai-guardrail/' | relative_url }}) — use a case in an audit trail.

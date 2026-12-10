@@ -3,6 +3,9 @@
 
 """The package root is the public API; internal modules may move."""
 
+import enum
+import importlib
+
 import morals
 
 
@@ -10,6 +13,50 @@ def test_every_exported_name_exists() -> None:
 	missing = [name for name in morals.__all__ if not hasattr(morals, name)]
 	assert not missing, f"Missing exports: {missing}"
 	assert len(morals.__all__) == len(set(morals.__all__))
+
+
+def test_every_canonical_engine_verdict_and_contract_is_exported() -> None:
+	from morals.philosophy.canonical import CANONICAL_ENGINE_REGISTRY
+
+	for registration in CANONICAL_ENGINE_REGISTRY:
+		engine_type = registration.engine_factory
+		contract = registration.contract
+		assert getattr(morals, engine_type.__name__) is engine_type
+		assert getattr(morals, contract.verdict_type.__name__) is contract.verdict_type
+		assert any(value is contract for value in vars(morals).values()), contract.engine_id
+
+
+def test_every_canonical_premise_enum_is_exported() -> None:
+	from morals.philosophy.canonical import CANONICAL_ENGINE_REGISTRY
+
+	for registration in CANONICAL_ENGINE_REGISTRY:
+		module_path = registration.implementation_id.split(":", maxsplit=1)[0]
+		module = importlib.import_module(module_path)
+		for name in module.__all__:
+			value = getattr(module, name)
+			if isinstance(value, type) and issubclass(value, enum.Enum):
+				assert getattr(morals, name) is value, name
+
+
+def test_legacy_engine_names_alias_the_canonical_classes() -> None:
+	aliases = {
+		"AristotelianEngine": "CorrectedAristotelianEngine",
+		"EthicsOfCareEngineBasic": "EthicsOfCareEngine",
+		"KantianEngine": "CorrectedKantianEngine",
+		"NietzscheanEngine": "NietzscheanDiagnosticEngine",
+		"RawlsianEngine": "RawlsianJusticeAsFairnessEngine",
+		"RossianEngine": "CorrectedRossianEngine",
+	}
+	for alias_name, canonical_name in aliases.items():
+		assert alias_name in morals.__all__
+		assert canonical_name in morals.__all__
+		assert getattr(morals, alias_name) is getattr(morals, canonical_name)
+
+
+def test_bundled_document_case_surface_is_exported() -> None:
+	assert "suicide" not in morals.BUNDLED_DOCUMENT_CASES
+	assert morals.CANONICAL_DOCUMENT_PROFILE is not None
+	assert morals.load_bundled_document_case is not None
 
 
 def test_consumers_can_import_the_documented_surface_from_the_root() -> None:

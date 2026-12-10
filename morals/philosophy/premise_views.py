@@ -2,10 +2,14 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The typed premises each engine reads.
+"""Typed premise views for the shared and legacy contracts.
 
-Each frozen dataclass names only the leaves one tradition actually consults.
-The field order follows the engine's contract bindings.
+The corrected 0.8 engines declare their own typed premise dataclasses in their
+tradition modules. The views here serve the shared contracts retained for the
+legacy complete-context path and for historical replay; ``CarePremises`` is also
+the canonical Ethics of Care view because its contract is shared. Each frozen
+dataclass names only the leaves that contract actually consults, in binding
+order.
 
 The annotations describe the validated form produced by
 :meth:`EngineContract.premise_from_context`: tuples and read-only mappings,
@@ -96,13 +100,16 @@ class NietzscheanPremises:
 
 @dataclass(frozen=True, slots=True)
 class CarePremises:
-	"""The relational facts the ethics-of-care rule attends to."""
+	"""The relational facts the ethics-of-care rule attends to.
 
-	action_description: str
+	The engine deliberately does not read the action text or a total
+	flourishing score: care is particular, and a care-related word or a positive
+	total is not evidence that a particular cared-for person was served.
+	"""
+
 	impact_type: tuple[RelationshipImpact, ...]
 	relationships_affected: tuple[RelationshipType, ...]
 	individual_impact: Mapping[ImpactSubject, int]
-	net_flourishing: int
 
 
 @dataclass(frozen=True, slots=True)

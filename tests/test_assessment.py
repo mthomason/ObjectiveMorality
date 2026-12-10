@@ -14,23 +14,24 @@ from morals import (
 	Assessment,
 	AssessmentKind,
 	AssessmentSource,
-	Consequences,
-	CooperativeOutcome,
+	ComparisonCompleteness,
 	ImpactSubject,
 	IntegerRange,
 	IntegerType,
 	MoralContext,
+	MoralEngineRunner,
 	MoralValue,
 	PremiseDefinition,
-	RawlsianEngine,
-	RawlsianMoralValue,
+	RawlsianInstitutionalVerdict,
 	RelationshipType,
 	TimeHorizon,
-	UtilitarianEngine,
+	UtilitarianAggregationRule,
 	UtilitarianMoralValue,
+	UtilitarianValueTheory,
 	ValueSet,
 	assessment_document_from_case,
 	build_assessment_schema,
+	builtin_engine_contract,
 	bundled_case_names,
 	load_assessment_document,
 	load_bundled_case,
@@ -76,25 +77,51 @@ def test_exact_neutral_is_a_value_not_a_neutral_verdict() -> None:
 	assert assessment is not None
 	assert assessment.value == 0
 
-	context = MoralContext(
-		cooperative_outcome=CooperativeOutcome(stable=True, societal_trust_change=0)
+	rawlsian = builtin_engine_contract("rawlsian")
+	case = AssessedCase.from_entries(
+		"neutral_premise",
+		{
+			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_value_of_political_liberties": Assessment.exact(True),
+			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+			"rawlsian.least_advantaged_position": Assessment.exact(0),
+			"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(0),
+		},
+		rawlsian.may_read,
 	)
-	verdict = RawlsianEngine().evaluate("neutral_premise", context)
-	assert verdict is RawlsianMoralValue.JUST
+	verdict = (
+		MoralEngineRunner(select=["rawlsian"])
+		.run_case("neutral_premise", case)
+		.decision("rawlsian")
+		.value
+	)
+	assert verdict is RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE
 	assert verdict.to_core() is MoralValue.GOOD
 
 
-def test_utilitarian_neutral_verdict_from_neutral_values() -> None:
-	context = MoralContext(
-		consequences=Consequences(
-			net_utility=0,
-			net_flourishing=0,
-			time_horizon=TimeHorizon.SHORT,
-		)
+def test_utilitarian_exact_zero_is_a_value_not_an_absence() -> None:
+	utilitarian = builtin_engine_contract("utilitarian")
+	case = AssessedCase.from_entries(
+		"neutral",
+		{
+			"consequences.net_utility": Assessment.exact(0),
+			"utilitarian.alternative_utilities": Assessment.exact(()),
+			"utilitarian.comparison_completeness": Assessment.exact(
+				ComparisonCompleteness.COMPLETE
+			),
+			"utilitarian.value_theory": Assessment.exact(UtilitarianValueTheory.HEDONISTIC),
+			"utilitarian.aggregation_rule": Assessment.exact(UtilitarianAggregationRule.TOTAL),
+		},
+		utilitarian.may_read,
 	)
-	verdict = UtilitarianEngine().evaluate("neutral", context)
-	assert verdict is UtilitarianMoralValue.NEUTRAL
-	assert verdict.to_core() is MoralValue.NEUTRAL
+	verdict = (
+		MoralEngineRunner(select=["utilitarian"])
+		.run_case("neutral", case)
+		.decision("utilitarian")
+		.value
+	)
+	assert verdict is UtilitarianMoralValue.TRIVIALLY_OPTIMAL
+	assert verdict.to_core() is MoralValue.GOOD
 
 
 def test_boolean_premises_have_no_neutral_value() -> None:

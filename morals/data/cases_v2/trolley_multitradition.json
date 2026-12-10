@@ -1,0 +1,111 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "trolley_multitradition",
+  "action": "A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.",
+  "premises": {
+    "kantian.maxim_fails_conception": {"value": false},
+    "kantian.maxim_fails_will": {"value": false},
+    "kantian.omission_fails_conception": {"value": false},
+    "kantian.humanity_used_merely_as_means": {"value": false},
+    "kantian.humanity_end_adopted": {"value": true},
+    "kantian.motive": {"value": "INCLINATION"},
+    "consequences.net_utility": {"value": 4},
+    "utilitarian.alternative_utilities": {"value": [0]},
+    "utilitarian.comparison_completeness": {"value": "COMPLETE"},
+    "utilitarian.value_theory": {"value": "HEDONISTIC"},
+    "utilitarian.aggregation_rule": {"value": "TOTAL"},
+    "aristotelian.action_mean": {"value": "MIXED"},
+    "aristotelian.knowledge": {"value": true},
+    "aristotelian.coercion": {"value": false},
+    "aristotelian.for_its_own_sake": {"value": false},
+    "aristotelian.stable_disposition": {"value": false},
+    "aristotelian.desire_alignment": {"value": "UNSPECIFIED"},
+    "contractualist.principle": {
+      "value": "A principle permitting a bystander to redirect an imminent lethal threat from a larger group to a smaller group when the harm to the smaller group is foreseen but not intended."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle forbidding a bystander from redirecting an imminent lethal threat, leaving it to run its course."
+    },
+    "contractualist.objection_burdens": {"value": [0, 0, 0, 0, 0, 10]},
+    "contractualist.alternative_burdens": {"value": [10, 10, 10, 10, 10, 0]},
+    "contractualist.standing": {
+      "value": [
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT"
+      ]
+    },
+    "contractualist.informed": {"value": true},
+    "contractualist.unforced": {"value": true},
+    "contractualist.general": {"value": true},
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS"
+      ]
+    },
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": ["NON_MALEFICENCE"]},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {"NON_MALEFICENCE": "SERIOUS"}},
+    "trust_impact.relationships_affected": {"value": ["STRANGER_STRANGER"]},
+    "trust_impact.impact_type": {"value": []},
+    "consequences.individual_impact": {"value": {"STRANGER": -1, "SAVED_PEOPLE": 5}},
+    "rawlsian.equal_basic_liberties": {
+      "inapplicable": "A single act of diverting a trolley is not part of the basic structure of society."
+    },
+    "rawlsian.fair_value_of_political_liberties": {
+      "inapplicable": "A single act of diverting a trolley is not a basic-structure institution of society."
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "inapplicable": "A single act of diverting a trolley is not part of the basic structure of society."
+    },
+    "rawlsian.least_advantaged_position": {
+      "inapplicable": "No basic-structure distribution is assessed by this individual act."
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "inapplicable": "No basic-structure alternative arrangement is assessed by this individual act."
+    },
+    "buddhist.intention": {"value": "NON_HARMFUL"},
+    "buddhist.act_intention": {"value": "FORESEEN_SIDE_EFFECT"},
+    "buddhist.mental_root": {"value": "NONE"},
+    "buddhist.likely_harm": {"value": true},
+    "buddhist.precept_relation": {"value": "BROKEN"},
+    "confucian.humane_concern": {"value": true},
+    "confucian.ritual_fit": {"value": false},
+    "confucian.rightness_over_advantage": {"value": true},
+    "confucian.filial_conduct": {"value": "NOT_AT_ISSUE"},
+    "confucian.care_order": {"value": "KIN_FIRST"},
+    "confucian.public_duty": {"value": "NOT_AT_ISSUE"},
+    "mohist.net_benefit_to_all": {"value": 4},
+    "mohist.no_group_harmed": {"value": false},
+    "mohist.scope_of_care": {"value": "INCLUSIVE"},
+    "mohist.aggressive_war": {"value": false},
+    "mohist.sage_king_precedent": {"value": "SILENT"},
+    "mohist.empirical_evidence": {"value": "SILENT"},
+    "natural_law.object": {"value": "BASIC_GOOD_ORIENTED"},
+    "natural_law.intended_end": {"value": "BASIC_GOOD"},
+    "natural_law.harm_relation": {"value": "SIDE_EFFECT"},
+    "natural_law.good_at_stake": {"value": "LIFE_AND_HEALTH"},
+    "natural_law.proportionate_reason": {"value": true},
+    "shared.less_harmful_alternative_available": {"value": false},
+    "stoic.action_within_control": {"value": true},
+    "stoic.value_judgment": {"value": "CORRECT"},
+    "stoic.selection": {"value": "PREFERRED_ACCORDING_TO_NATURE"},
+    "stoic.reservation": {"value": true},
+    "stoic.perfect_understanding": {"value": false},
+    "stoic.concern": {"value": "INCLUDES_ALL_AFFECTED"},
+    "ubuntu.shared_identity_effect": {"value": "PRESERVES"},
+    "ubuntu.goodwill_effect": {"value": "PRESERVES"},
+    "ubuntu.persons_recognized": {"value": true},
+    "ubuntu.flourishing_effect": {"value": "SUPPORTS"}
+  }
+}

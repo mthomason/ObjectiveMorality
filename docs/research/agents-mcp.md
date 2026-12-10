@@ -8,11 +8,15 @@ untranslated: true
 
 # Agents and MCP
 
-An AI provider that calls Objective Morality should not have to know that the Rawlsian engine
-reads one integer or that the Care engine reads keywords in `action_description`. This page
-sketches the interaction the [premise-sufficiency](/research/premise-sufficiency/) analysis makes
-possible, and the responsibilities that must stay separate. It is a research sketch, not a
-production design or an MCP implementation.
+> **0.8 status note (2026-12-10).** This is a 0.7-era research sketch. The canonical 0.8 engines
+> read namespaced, typed premises and no engine reads keywords from `action_description`; the
+> workflow below still shows the division of responsibilities an agent integration needs.
+
+An AI provider that calls Objective Morality should not have to know which premise leaves an
+engine binds. This page sketches the interaction the
+[premise-sufficiency](/research/premise-sufficiency/) analysis makes possible, and the
+responsibilities that must stay separate. It is a research sketch, not a production design or an
+MCP implementation.
 
 ## The workflow
 
@@ -33,9 +37,10 @@ production design or an MCP implementation.
 6. **Report.** It returns the verdicts, the premises each relied on, the unresolved questions,
    and any disagreement among the selected traditions.
 
-The premise-sufficiency probe shows the shape: from no premises, the Rawlsian verdict needs one
-assessment, while the Kantian and Contractualist verdicts need at most two. A caller that supplies
-`self_collapse=True` needs no further Kantian assessment.
+The 0.7 premise-sufficiency probe showed the shape: from no premises, the Rawlsian verdict needed
+one assessment, while the Kantian and Contractualist verdicts needed at most two. In the 0.8
+contracts those leaves are namespaced and typed, but the division of labor is the same: the caller
+supplies the premises an engine declares, and the engine reports what remains unresolved.
 
 ## Separate responsibilities
 
@@ -53,10 +58,10 @@ supplies the facts and an expert owns the judgment.
 ## What the current API supports
 
 - `MoralContext` carries explicit premises and validates their types.
-- `MoralEngineRunner` evaluates all eight engines by default. Its constructor accepts a custom
-  engine dictionary; the consistency checks read several default engine names, so at the time of
-  this analysis a strict subset raised `KeyError` (reproduced by the premise probe). Engine
-  selection was a future implementation task; milestone 3 below resolves it.
+- `MoralEngineRunner` evaluates the selected profile through `run_case`; the default profile is
+  the 28-engine canonical profile. The 0.7-era eight-engine default and the strict-subset
+  `KeyError` described below are historical; milestone 3 resolved the selection problem, and 0.8
+  replaced the default profile.
 - `build_result_document`, `compare_premises`, `build_sweep_document`, and
   `build_batch_document` (and the `morals sweep` and `morals batch` commands) provide reproducible
   outputs.

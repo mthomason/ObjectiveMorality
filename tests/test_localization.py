@@ -100,17 +100,32 @@ def test_spanish_homepage_uses_the_reviewed_hook() -> None:
 
 def test_spanish_library_shift_releases_the_promise() -> None:
 	text = _read("es/write-a-case.md")
-	assert "tu amiga te dice que ya no hace falta que cubras su turno" in text
-	assert "La promesa queda cancelada, no cumplida" in text
+	assert "El amigo te libera" in text
+	assert "la promesa queda dispensada" in text
 	assert "la promesa queda cumplida" not in text
 
 
 def test_chinese_continent_uses_the_shared_gloss() -> None:
 	text = _read("zh/reference.md")
-	assert "Continent（自制）" in text
+	assert "{% include generated/value-table.zh.md %}" in text
 	assert "Continent（节制）" not in text
 	labels = (DOCS / "_data" / "labels.yml").read_text(encoding="utf-8")
 	assert '"Continent": "自制"' in labels
+
+
+def test_localized_labels_cover_the_keyed_verdicts() -> None:
+	labels = (DOCS / "_data" / "labels.yml").read_text(encoding="utf-8")
+	for label in (
+		'"Prima_Facie_Overridden": "初显义务被压倒"',
+		'"Not_Overridden": "未被压倒"',
+		'"Judgment_Required": "需要判断"',
+		'"Harmonious": "和谐"',
+		'"Prima_Facie_Overridden": "anulado prima facie"',
+		'"Not_Overridden": "no anulado"',
+		'"Judgment_Required": "juicio requerido"',
+		'"Harmonious": "armonioso"',
+	):
+		assert label in labels
 
 
 def test_translated_case_tables_supply_localized_labels() -> None:
@@ -224,8 +239,9 @@ def test_translated_readmes_are_navigable_and_complete() -> None:
 		assert "<!-- BEGIN GENERATED: trolley -->" in text
 		assert "<!-- BEGIN GENERATED: first-case-code -->" in text
 		assert "<!-- BEGIN GENERATED: first-case-output -->" in text
-		assert "Rossian: Impermissible" in text
-		assert "Saved: moral_data/my_library_shift.json" in text
+		assert "Evaluation report: library_shift" in text
+		assert "Rossian: Prima Facie Overridden" in text
+		assert "Comparison projection: BAD - Rossian" in text
 
 
 def test_translated_readme_relative_links_resolve() -> None:

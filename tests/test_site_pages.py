@@ -17,6 +17,8 @@ def test_reference_covers_every_part() -> None:
 	text = _read("reference.md")
 	assert "permalink: /reference/" in text
 	for heading in (
+		"## The canonical engine profile",
+		"## The case document",
 		"## The data model",
 		"## Enums",
 		"## The eight engines",
@@ -38,18 +40,15 @@ def test_reference_covers_every_part() -> None:
 	assert "generated/premise-inventory.md" in text
 
 
-def test_cli_guide_uses_every_example() -> None:
+def test_cli_guide_covers_the_keyed_workflow() -> None:
 	text = _read("cli.md")
 	assert "permalink: /guides/cli/" in text
-	assert "assets/examples/cli_run.py" in text
-	assert "generated/cli-run-output.md" in text
-	assert "assets/examples/cli_compare.py" in text
-	assert "generated/cli-compare-output.md" in text
-	assert "assets/examples/cli_sweep.py" in text
-	assert "generated/cli-sweep-output.md" in text
-	assert "assets/examples/cli_batch.py" in text
-	assert "generated/cli-batch-output.md" in text
+	assert "twenty-eight engines" in text
+	assert "13 selected traditions" in text
+	assert '"format": "objective-morality-case"' in text
+	assert "evaluation-report" in text
 	for command in (
+		"morals demo",
 		"morals run",
 		"morals analyze",
 		"morals validate",
@@ -59,8 +58,23 @@ def test_cli_guide_uses_every_example() -> None:
 		"morals compare",
 		"morals sweep",
 		"morals batch",
+		"morals replay",
+		"morals engines",
+		"morals requirements",
 	):
 		assert command in text
+	for fragment in (
+		"morals run --document-case trolley_multitradition --detail summary",
+		"morals run --document-case trolley_multitradition --format json",
+		"morals validate --document-case rawlsian_out_of_scope --engine rawlsian",
+		"morals compare library_shift.json library_shift_released.json --engine rossian",
+		"morals sweep --document-case contractualist_coerced_agreement "
+		"--premise contractualist.unforced --values false,true",
+		"morals batch --bundled --format markdown",
+		"morals new --document-case trolley_multitradition -o my_case.json",
+	):
+		assert fragment in text
+	assert "not a neutral verdict" in text.lower()
 
 
 def test_analyze_guide_uses_the_analysis_examples() -> None:
@@ -149,9 +163,15 @@ def test_roadmap_has_status_sections() -> None:
 def test_getting_started_guide_is_complete_and_executable() -> None:
 	text = _read("getting-started.md")
 	assert "permalink: /guides/getting-started/" in text
-	assert "The 0.6.0 release is the previous published release" in text
-	assert "current published" in text
-	assert "release (2026-12-09)" in text
+	assert "canonical 0.8 architecture" in text
+	assert "28 canonical IDs" in text
+	assert "--document-case trolley_multitradition" in text
+	assert "library_shift_released.json" in text
+	assert "evaluation-report" in text
+	assert "neutral verdict" in text.lower()
+	assert "0.8.0 is prepared in this source tree for release" in text
+	assert "the current published release is 0.7.0" in text
+	assert "0.7.0 (2026-12-09)" in text
 	assert "0.5.0" in text
 	assert "objective-morality-assessment" in text
 	assert "universalized_result.self_collapse" in text
@@ -225,6 +245,27 @@ def test_0_7_acceptance_checklist_covers_release_gates() -> None:
 		assert term in text, term
 
 
+def test_0_8_acceptance_record_covers_release_preparation() -> None:
+	text = _read("0.8-acceptance.md")
+	assert "permalink: /design/0.8-acceptance/" in text
+	assert "untranslated: true" in text
+	assert "prepared, not tagged or published" in text
+	assert "2,525 pytest tests" in text
+	for term in (
+		"python3 -m scripts.check",
+		"python3 -m scripts.generate_docs --check",
+		"tests/test_partial_completion_equivalence.py",
+		"37 partial-hook scenarios",
+		"Would you pull the lever? Would you push the fat man?",
+		"packaging/homebrew/objective-morality.rb",
+		"placeholder SHA-256",
+		"no canonical engine has an audited fragment",
+		"Maintainer sign-off",
+		"Sign-off: pending",
+	):
+		assert term in text, term
+
+
 def test_contributing_and_license_pages() -> None:
 	contributing = _read("contributing.md")
 	assert "permalink: /contributing/" in contributing
@@ -243,13 +284,19 @@ def test_design_page_is_tracked_and_linked() -> None:
 	text = _read("design/premise-architecture.md")
 	assert "permalink: /design/premise-architecture/" in text
 	assert "layout: landing" in text
-	assert "untranslated: true" in text
 	assert "Objective Morality 0.6" in text
 	assert "premise architecture" in text.lower()
 	footer = _read("_includes/footer.html")
 	assert "design_url" in footer
 	ui = _read("_data/ui.yml")
 	assert "design:" in ui
+
+
+def test_second_pass_design_page_is_tracked_and_linked() -> None:
+	text = _read("design/0.8-second-pass.md")
+	assert "permalink: /design/0.8-second-pass/" in text
+	assert "layout: landing" in text
+	assert "/design/0.8-second-pass/" in _read("reference.md")
 
 
 def test_premise_contracts_guide_uses_the_example() -> None:
@@ -265,3 +312,33 @@ def test_premise_contracts_guide_uses_the_example() -> None:
 def test_todo_points_at_the_roadmap() -> None:
 	text = (ROOT / "TODO.md").read_text(encoding="utf-8")
 	assert "/roadmap/" in text
+
+
+def test_maturity_page_is_linked_and_publishes_the_generated_inventory() -> None:
+	"""The maturity page explains scope, includes the live inventory, and is linked."""
+	text = _read("maturity.md")
+	assert "permalink: /maturity/" in text
+	assert "untranslated: true" in text
+	assert "generated/maturity-inventory.md" in text
+	assert "not external academic peer review" in text
+	research_index = _read("research/index.md")
+	assert "'/maturity/' | relative_url" in research_index
+
+
+def test_migration_guide_covers_the_schema_and_case_changes() -> None:
+	text = _read("design/0.8-migration.md")
+	assert "permalink: /design/0.8-migration/" in text
+	assert "untranslated: true" in text
+	for fragment in (
+		"28 canonical engines",
+		"objective-morality-case",
+		"--detail standard",
+		"schema **2**",
+		"schema **4**",
+		"`--require-determined` now fails",
+		"judgment status",
+		"historical",
+	):
+		assert fragment in text
+	reference = _read("reference.md")
+	assert "/design/0.8-migration/" in reference

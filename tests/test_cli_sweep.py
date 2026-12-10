@@ -62,22 +62,22 @@ def test_sweep_json_contract() -> None:
 	)
 	assert completed.returncode == 0, completed.stderr
 	document = json.loads(completed.stdout)
-	assert document["schema_version"] == "1"
+	assert document["schema_version"] == "4"
+	assert document["document"] == "keyed-sweep"
 	assert document["engine"]["version"] == VERSION
 	assert document["swept"] == {
-		"path": "consequences.net_utility",
+		"key": "consequences.net_utility",
 		"kind": "integer",
 		"base_value": 4,
+		"base_assessed": True,
 	}
 	assert [point["value"] for point in document["points"]] == [-2, -1, 0, 1, 2]
 	assert document["summary"]["evaluations"] == 5
+	assert document["summary"]["engines"] == 28
 	assert document["summary"]["stability_scope"] == "tested_values_only"
-	utilitarian = next(
-		entry for entry in document["transitions"] if entry["engine"] == "Utilitarian"
-	)
-	assert utilitarian["from_verdict"] == "Impermissible"
-	assert utilitarian["to_verdict"] == "Permissible"
-	assert utilitarian["core_changed"] is True
+	# The version-1 case leaves the corrected comparative rule undetermined, so
+	# no engine transition is observed across the tested values.
+	assert document["transitions"] == []
 
 
 def test_sweep_text_and_markdown_state_observed_stability() -> None:
@@ -97,7 +97,7 @@ def test_sweep_text_and_markdown_state_observed_stability() -> None:
 		]
 	)
 	assert text.returncode == 0
-	assert "Stability is observed across the tested values only" in text.stdout
+	assert "tested values only; exact scalar or enum premises only" in text.stdout
 	assert f"Engine version: {VERSION}; revision:" in text.stdout
 	assert "Stable runs:" in text.stdout
 
@@ -120,16 +120,14 @@ def test_sweep_text_and_markdown_state_observed_stability() -> None:
 	)
 	assert markdown.returncode == 0
 	for heading in (
-		"## Sensitivity analysis: trolley_switch",
-		"### Verdicts by tested value",
+		"## Keyed sweep (schema version 4)",
+		"### Point 0: -1",
 		"### Transitions",
 		"### Stable runs",
-		"### Summary",
-		"### Effective base premises",
 	):
 		assert heading in markdown.stdout
-	assert "Stability is observed across the tested values only" in markdown.stdout
-	assert f"Engine version: `{VERSION}`" in markdown.stdout
+	assert "engines stable across every tested value" in markdown.stdout
+	assert f"Engine version: {VERSION}" in markdown.stdout
 
 
 def test_sweep_boolean_and_enum_values() -> None:
@@ -139,7 +137,7 @@ def test_sweep_boolean_and_enum_values() -> None:
 			"--case",
 			"trolley_switch",
 			"--premise",
-			"cooperative_outcome.stable",
+			"kantian.maxim_fails_conception",
 			"--values",
 			"false,true",
 			"--format",
@@ -155,18 +153,18 @@ def test_sweep_boolean_and_enum_values() -> None:
 			"--case",
 			"trolley_switch",
 			"--premise",
-			"consequences.time_horizon",
+			"utilitarian.comparison_completeness",
 			"--values",
-			"SHORT,MEDIUM,LONG",
+			"COMPLETE,PARTIAL,UNSPECIFIED",
 			"--format",
 			"json",
 		]
 	)
 	assert enum.returncode == 0, enum.stderr
 	assert [point["value"] for point in json.loads(enum.stdout)["points"]] == [
-		"SHORT",
-		"MEDIUM",
-		"LONG",
+		"COMPLETE",
+		"PARTIAL",
+		"UNSPECIFIED",
 	]
 
 
@@ -221,7 +219,7 @@ def test_sweep_requires_exactly_one_domain_form() -> None:
 	assert zero_step.returncode == 2
 
 	boolean_without_values = _run(
-		["sweep", "--case", "trolley_switch", "--premise", "cooperative_outcome.stable"]
+		["sweep", "--case", "trolley_switch", "--premise", "kantian.maxim_fails_conception"]
 	)
 	assert boolean_without_values.returncode == 2
 
@@ -290,10 +288,18 @@ def test_sweep_caps_the_evaluation_count() -> None:
 def test_sweep_rejects_unknown_or_unsupported_premise() -> None:
 	unknown = _run(["sweep", "--case", "trolley_switch", "--premise", "nope", "--values", "0,1"])
 	assert unknown.returncode == 1
-	assert "Unknown premise path" in unknown.stderr
+	assert "Unknown premise key" in unknown.stderr
 
 	unsupported = _run(
-		["sweep", "--case", "trolley_switch", "--premise", "action_description", "--values", "x"]
+		[
+			"sweep",
+			"--case",
+			"trolley_switch",
+			"--premise",
+			"consequences.individual_impact",
+			"--values",
+			"x",
+		]
 	)
 	assert unsupported.returncode == 1
 	assert "Cannot sweep" in unsupported.stderr

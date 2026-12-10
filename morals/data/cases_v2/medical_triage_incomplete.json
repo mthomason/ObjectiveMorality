@@ -1,0 +1,42 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "medical_triage_incomplete",
+  "action": "A transplant committee is deciding whether to offer a kidney to the patient who has waited longest.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": false
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "consequences.net_utility": {
+      "value": 5
+    },
+    "rawlsian.equal_basic_liberties": {
+      "value": true
+    },
+    "rawlsian.fair_value_of_political_liberties": {
+      "value": true
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "value": true
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "PROFESSIONAL_CLIENT"
+      ]
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "RECIPIENT": 1
+      }
+    }
+  }
+}
