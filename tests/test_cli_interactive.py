@@ -565,6 +565,18 @@ def test_build_prompter_falls_back_when_stdin_is_not_a_terminal(
 	assert NON_TTY_MESSAGE in capsys.readouterr().err
 
 
+def _prompt_toolkit_importable() -> bool:
+	try:
+		import prompt_toolkit  # noqa: F401
+	except ImportError:
+		return False
+	return True
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	not _prompt_toolkit_importable(),
+	reason="prompt_toolkit is not installed",
+)
 def test_questionary_prompter_passes_descriptions_and_validation(
 	monkeypatch: pytest.MonkeyPatch,
 ) -> None:
