@@ -99,7 +99,7 @@ loaded = parse_case_document(DOCUMENT, runner.profile)
 
 ## 不要随意扩展义务
 
-`DutyType` 是封闭的：七个成员是 W. D. Ross 的表面义务，Rossian 权重依赖它们。引擎需要其他
+`DutyType` 是封闭的：七个成员是 W. D. Ross 的初显义务，Rossian 权重依赖它们。引擎需要其他
 义务时，给它自己的前提与字段，而不是扩展 `DutyType`。
 
 `RelationshipType` 与 `ImpactSubject` 服务于关怀伦理规则。修正后的引擎在

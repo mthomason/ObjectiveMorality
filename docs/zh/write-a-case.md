@@ -17,7 +17,7 @@ permalink: /zh/write-a-case/
 
 ## 探索两个已解案例
 
-写下你的预测：在最初的故事里，Rossian（罗斯式）引擎应当说该行动是 **prima facie overridden**（表面义务被压倒）还是 **not overridden**（未被压倒）？然后揭晓引擎对原故事以及朋友解除你承诺的版本分别给出的判断。
+写下你的预测：在最初的故事里，Rossian（罗斯式）引擎应当说该行动是 **prima facie overridden**（初显义务被压倒）还是 **not overridden**（未被压倒）？然后揭晓引擎对原故事以及朋友解除你承诺的版本分别给出的判断。
 
 <details>
 <summary>揭晓引擎对两个版本的 Rossian 判断</summary>
@@ -51,7 +51,7 @@ permalink: /zh/write-a-case/
    ```
    Beneficence 在两个案例中都被履行。改变的职责清单正是变化的事实进入模型的地方。
 
-3. **为什么 Rossian 的判断变了。** 修正后的 Rossian 规则不分配基数权重，也不把两边相加。它应用序数偏序。Fidelity 是完美义务。在同等程度上，完美义务比 Beneficence 更重。在原案例中，唯一被违反的义务是 Fidelity，而每项被违反的倾向都高于每项被维护的倾向，所以判断是 **Prima Facie Overridden**。在解除承诺的案例中，没有任何义务被违反，所以判断是 **Not Overridden**。这些程度是软件作者做出的粗略建模选择；你可以在论文中质疑它们。
+3. **为什么 Rossian 的判断变了。** 修正后的 Rossian 规则不分配基数权重，也不把两边相加。它应用序数偏序。Fidelity 是完全义务。在同等程度上，完全义务比 Beneficence 更重。在原案例中，唯一被违反的义务是 Fidelity，而每项被违反的倾向都高于每项被维护的倾向，所以判断是 **Prima Facie Overridden**。在解除承诺的案例中，没有任何义务被违反，所以判断是 **Not Overridden**。这些程度是软件作者做出的粗略建模选择；你可以在论文中质疑它们。
 
 这就是完整的方法。一个事实发生变化，你说明它改变了哪个前提，然后引擎展示哪个模型的判断随之改变。
 

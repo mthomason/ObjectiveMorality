@@ -96,7 +96,7 @@ morals validate library_shift.json --engine rossian
 morals run library_shift.json --engine rossian --detail verbose
 ```
 
-Rossian 规则通过序数偏序比较表面义务。Fidelity 是完全义务；在相同程度下它优先于
+Rossian 规则通过序数偏序比较初显义务。Fidelity 是完全义务；在相同程度下它优先于
 beneficence。判断是 **Prima Facie Overridden**。只改变承诺的解除：
 
 ```json

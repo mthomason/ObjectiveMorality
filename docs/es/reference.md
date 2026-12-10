@@ -283,13 +283,13 @@ Las secciones de motores siguientes exponen la interpretación implementada, las
 
 **Premisas:** `rawlsian.equal_basic_liberties`, `rawlsian.fair_value_of_political_liberties`, `rawlsian.fair_equality_of_opportunity`, `rawlsian.least_advantaged_position`, `rawlsian.best_alternative_least_advantaged_position`.
 
-**Regla:** libertades básicas desiguales produce `VIOLATES_EQUAL_BASIC_LIBERTIES`; libertades iguales sin su valor justo produce `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES`; una estructura de oportunidades injusta produce `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY`; un índice de los menos aventajados inferior a la mejor alternativa factible produce `VIOLATES_DIFFERENCE_PRINCIPLE`; en otro caso `JUST_BASIC_STRUCTURE`. El hallazgo del valor justo es parte del primer principio: un esquema cuya influencia política sigue a la riqueza privada falla aunque las mismas libertades estén formalmente garantizadas.
+**Regla:** libertades básicas desiguales produce `VIOLATES_EQUAL_BASIC_LIBERTIES`; libertades iguales sin su valor equitativo produce `VIOLATES_FAIR_VALUE_OF_POLITICAL_LIBERTIES`; una estructura de oportunidades injusta produce `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY`; un índice de los menos aventajados inferior a la mejor alternativa factible produce `VIOLATES_DIFFERENCE_PRINCIPLE`; en otro caso `JUST_BASIC_STRUCTURE`. El hallazgo del valor equitativo es parte del primer principio: un esquema cuya influencia política sigue a la riqueza privada falla aunque las mismas libertades estén formalmente garantizadas.
 
 **Proyección central:** estructura básica justa es `GOOD`; cada violación específica de principio es `BAD`.
 
 **Limitaciones:** el motor es una regla de decisión sobre hechos ya evaluados, no un dispositivo de medición. El evaluador elige el grupo menos aventajado, el índice y los pesos de bienes primarios, las alternativas factibles y si esas alternativas satisfacen los principios previos. El alcance no es un veredicto: un objeto fuera de la estructura básica se expresa mediante premisas inaplicables y se convierte en una decisión indeterminada del ejecutor, no en un juicio `NEUTRAL`. El antiguo proxy del signo de confianza permanece solo como clase de compatibilidad no registrada.
 
-**Fuentes:** Rawls, *Teoría de la justicia*, ed. revisada (1999), especialmente §§11-13 y §36 sobre las libertades básicas y su valor justo; el prefacio revisado sobre bienes primarios y democracia de propietarios; la página de investigación registra la edición y la división del trabajo entre motor y evaluador.
+**Fuentes:** Rawls, *Teoría de la justicia*, ed. revisada (1999), especialmente §§11-13 y §36 sobre las libertades básicas y su valor equitativo; el prefacio revisado sobre bienes primarios y democracia de propietarios; la página de investigación registra la edición y la división del trabajo entre motor y evaluador.
 
 ### Buddhist (budista) {#buddhist}
 

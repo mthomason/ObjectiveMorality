@@ -133,7 +133,7 @@ Python API 是 `analyze_sufficiency`；JSON 文档属于带版本的 `sufficienc
 python3 -m morals run library_shift.json --engine rossian --detail full
 ```
 
-Fidelity 是完美义务；在同等程度上，它优先于 Beneficence，判断为 **Prima Facie Overridden**。把 `duty_assessment.duties_violated` 设为 `[]`、`rossian.violated_degrees` 设为 `{}` 后，没有列出的义务被违反，判断变为 **Not Overridden**。改变的事实进入前提，而不是散文。完整的[初学者指南](https://om.everydayapps.com/zh/write-a-case/)讲解这个练习。
+Fidelity 是完全义务；在同等程度上，它优先于 Beneficence，判断为 **Prima Facie Overridden**。把 `duty_assessment.duties_violated` 设为 `[]`、`rossian.violated_degrees` 设为 `{}` 后，没有列出的义务被违反，判断变为 **Not Overridden**。改变的事实进入前提，而不是散文。完整的[初学者指南](https://om.everydayapps.com/zh/write-a-case/)讲解这个练习。
 
 ### 旧版完整案例 API
 

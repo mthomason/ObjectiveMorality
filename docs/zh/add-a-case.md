@@ -82,8 +82,8 @@ python3 docs/assets/examples/add_case_full.py
 
 | 键 | 读取者 | 在示例中的含义 |
 | --- | --- | --- |
-| `duty_assessment.duties_upheld` | Rossian | 行动所履行的表面义务。 |
-| `duty_assessment.duties_violated` | Rossian | 行动所违反的表面义务。 |
+| `duty_assessment.duties_upheld` | Rossian | 行动所履行的初显义务。 |
+| `duty_assessment.duties_violated` | Rossian | 行动所违反的初显义务。 |
 | `rossian.upheld_degrees` | Rossian | 每项被履行义务的序数程度（`SLIGHT`、`MODERATE`、`SERIOUS`）。 |
 | `rossian.violated_degrees` | Rossian | 每项被违反义务的序数程度。 |
 | `kantian.maxim_fails_conception` | Kantian | 准则是否无法被设想为普遍法则。 |
