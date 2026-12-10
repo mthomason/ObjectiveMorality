@@ -203,4 +203,4 @@ These engines have no verdict. Missing means not supplied; constrained means sup
   - Limitations:
     - Metz's principle is scalar; the engine declines to treat a failure to promote harmony as pro tanto wrong.
 
-_Engine 0.8.0, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._
+_Engine 0.8.1, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._

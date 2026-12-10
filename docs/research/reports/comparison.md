@@ -71,4 +71,4 @@ untranslated: true
 
 - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
 
-_Engine version: 0.8.0; revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only, not an authentication signature._
+_Engine version: 0.8.1; revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only, not an authentication signature._

@@ -21,7 +21,7 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
 
-Engine: 0.8.0 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
+Engine: 0.8.1 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
 
 Scope case: rawlsian_out_of_scope
 Rawlsian status: undetermined

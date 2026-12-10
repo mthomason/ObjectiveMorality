@@ -11,7 +11,7 @@ untranslated: true
 - Case: library_shift
 - Document: sufficiency (schema version 1)
 - Selected engines: Rawlsian (rawlsian)
-- Engine version: 0.8.0; revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2
+- Engine version: 0.8.1; revision: 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2
 - Analysis revision: aa2d5a5df8740363460630937b1e812a6af8c72040a4c18cbe509c0021f11d6c
 - Termination: none
 

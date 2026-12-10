@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "objective-morality"
-version = "0.8.0"
+version = "0.8.1"
 description = "A deterministic, inspectable ethics engine for AI agents and philosophy students."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,6 +27,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+interactive = ["questionary>=2.0,<3"]
 dev = ["pytest>=7", "mypy>=1.8,<2", "ruff>=0.6", "jsonschema>=4", "types-jsonschema", "pyyaml>=6", "types-PyYAML", "packaging>=23"]
 build = ["build>=1.2", "twine>=5", "packaging>=23"]
 
