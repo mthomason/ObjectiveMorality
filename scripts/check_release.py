@@ -38,7 +38,7 @@ from packaging.requirements import InvalidRequirement, Requirement
 
 from morals import __version__
 from morals.data.catalog import BUNDLED_CASES
-from morals.data.document_cases import BUNDLED_DOCUMENT_CASES
+from morals.data.document_cases import BUNDLED_DOCUMENT_CASES, NONPUBLIC_DOCUMENT_CASES
 
 ROOT = Path(__file__).resolve().parents[1]
 DISTRIBUTION_NAME = "objective-morality"
@@ -47,6 +47,12 @@ EXPECTED_LICENSE = "MIT"
 SUPPORTED_PYTHON_VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
 LEGACY_CASE_DIRECTORY = "morals/data/cases"
 DOCUMENT_CASE_DIRECTORY = "morals/data/cases_v2"
+
+# The suicide reconstruction ships as package data for regression, but it is
+# catalogued separately and is never a public case. The release check expects
+# it so a wheel with a complete, deliberate document set passes; an unexpected
+# extra JSON file still fails.
+PACKAGED_DOCUMENT_CASES = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES
 
 FORBIDDEN_PATH_PARTS = {
 	".mypy_cache",
@@ -265,7 +271,7 @@ def check_wheel(path: Path, version: str) -> list[str]:
 		problems.extend(
 			_case_problems(
 				packaged,
-				BUNDLED_DOCUMENT_CASES,
+				PACKAGED_DOCUMENT_CASES,
 				DOCUMENT_CASE_DIRECTORY,
 				path.name,
 				"document cases",
@@ -326,7 +332,7 @@ def check_sdist(path: Path, version: str) -> list[str]:
 	problems.extend(
 		_case_problems(
 			packaged,
-			BUNDLED_DOCUMENT_CASES,
+			PACKAGED_DOCUMENT_CASES,
 			DOCUMENT_CASE_DIRECTORY,
 			path.name,
 			"document cases",

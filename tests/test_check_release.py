@@ -10,7 +10,7 @@ from pathlib import Path
 
 import morals
 from morals.data.catalog import BUNDLED_CASES
-from morals.data.document_cases import BUNDLED_DOCUMENT_CASES
+from morals.data.document_cases import BUNDLED_DOCUMENT_CASES, NONPUBLIC_DOCUMENT_CASES
 from scripts import check_release
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,7 +49,7 @@ def _write_wheel(
 	include_py_typed: bool = True,
 	include_license: bool = True,
 	cases: tuple[str, ...] = BUNDLED_CASES,
-	document_cases: tuple[str, ...] = BUNDLED_DOCUMENT_CASES,
+	document_cases: tuple[str, ...] = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES,
 	modules: tuple[str, ...] = (),
 ) -> Path:
 	path = tmp_path / WHEEL_NAME
@@ -74,7 +74,7 @@ def _write_sdist(
 	tmp_path: Path,
 	*,
 	extra_members: tuple[str, ...] = (),
-	document_cases: tuple[str, ...] = BUNDLED_DOCUMENT_CASES,
+	document_cases: tuple[str, ...] = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES,
 	modules: tuple[str, ...] = (),
 ) -> Path:
 	path = tmp_path / SDIST_NAME
@@ -299,3 +299,15 @@ def test_main_version_mode_and_exit_codes() -> None:
 def test_main_dist_mode_accepts_built_artifacts(tmp_path: Path) -> None:
 	arguments = ["--check-dist", str(_write_wheel(tmp_path)), str(_write_sdist(tmp_path))]
 	assert check_release.main(arguments) == 0
+
+
+def test_the_nonpublic_suicide_reconstruction_is_an_expected_package_file() -> None:
+	"""The package ships suicide for regression, not as a public case.
+
+	The wheel check expects the complete packaged set, including the nonpublic
+	document, while still rejecting any other unexpected JSON file.
+	"""
+	from scripts.check_release import PACKAGED_DOCUMENT_CASES
+
+	assert "suicide" in PACKAGED_DOCUMENT_CASES
+	assert "suicide" not in BUNDLED_DOCUMENT_CASES
