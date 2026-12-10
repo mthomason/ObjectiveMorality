@@ -1,0 +1,103 @@
+Keyed batch (schema version 4)
+Profile: 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean), Environmental (Leopold), Epicurean
+Summary: 2 cases; 2 evaluated; 0 errors; 0 determined; 2 partial; 0 undetermined; 1 group(s).
+Aggregation scope: same declared profile and evaluand only; verdicts are not pooled across groups.
+
+Groups:
+  [0] declared profile: none; evaluand: A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.
+      cases: [0, 1]; evaluated: 2; errors: 0; statuses: {'determined': 0, 'partial': 2, 'undetermined': 0, 'inapplicable': 0, 'constrained': 0, 'error': 0}
+      Kantian: determined 1, undetermined 1; values {'Permissible_From_Inclination': 1}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 1}
+      Utilitarian: determined 1, undetermined 1; values {'Optimal': 1}; cores {'GOOD': 1, 'BAD': 0, 'NEUTRAL': 0}
+      Aristotelian: determined 0, undetermined 1; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Contractualist: determined 1, undetermined 1; values {'Justifiable': 1}; cores {'GOOD': 1, 'BAD': 0, 'NEUTRAL': 0}
+      Rossian: determined 1, undetermined 1; values {'Prima_Facie_Overridden': 1}; cores {'GOOD': 0, 'BAD': 1, 'NEUTRAL': 0}
+      Nietzschean: determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Ethics of Care: determined 2, undetermined 0; values {'Uncaring': 2}; cores {'GOOD': 0, 'BAD': 2, 'NEUTRAL': 0}
+      Rawlsian: determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Buddhist: determined 1, undetermined 1; values {'Mixed': 1}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 1}
+      Confucian: determined 1, undetermined 1; values {'Unrefined': 1}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 1}
+      Mohist: determined 1, undetermined 1; values {'Group Harm': 1}; cores {'GOOD': 0, 'BAD': 1, 'NEUTRAL': 0}
+      Natural Law: determined 1, undetermined 1; values {'Licit_Side_Effect': 1}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 1}
+      Stoic: determined 1, undetermined 1; values {'Appropriate_Action': 1}; cores {'GOOD': 1, 'BAD': 0, 'NEUTRAL': 0}
+      Ubuntu: determined 1, undetermined 1; values {'Relationally_Idle': 1}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 1}
+      Divine Command (Adams): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Existentialist (Beauvoir/Sartre): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Islamic (Ashʿarī): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Jewish (Maimonidean): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Bhagavad Gītā (Nishkama Karma): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Jain (Ahimsa): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Daoist (Wuwei/Ziran): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Pragmatist (Dewey): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Capabilities (Nussbaum): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Rights (Hohfeldian): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Discourse Ethics (Habermas): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Sentimentalism (Humean): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Environmental (Leopold): determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+      Epicurean: determined 0, undetermined 2; values {}; cores {'GOOD': 0, 'BAD': 0, 'NEUTRAL': 0}
+
+Cases:
+  [0] trolley_multitradition (/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmpqy7tq6h7/reports work/batch_trolley_multitradition.json) - partial
+      Kantian: Permissible From Inclination [NEUTRAL]
+      Utilitarian: Optimal [GOOD]
+      Aristotelian: Not Assessed [NEUTRAL]
+      Contractualist: Justifiable [GOOD]
+      Rossian: Prima Facie Overridden [BAD]
+      Nietzschean: undetermined (not a verdict) - missing: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation
+      Ethics of Care: Uncaring [BAD]
+      Rawlsian: undetermined (not a verdict) - inapplicable: rawlsian.equal_basic_liberties, rawlsian.fair_equality_of_opportunity, rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+      Buddhist: Mixed [NEUTRAL]
+      Confucian: Unrefined [NEUTRAL]
+      Mohist: Group Harm [BAD]
+      Natural Law: Licit Side Effect [NEUTRAL]
+      Stoic: Appropriate Action [GOOD]
+      Ubuntu: Relationally Idle [NEUTRAL]
+      Divine Command (Adams): undetermined (not a verdict) - missing: divine_command.command_status, divine_command.source, divine_command.actual_demand, divine_command.content, divine_command.prior_status, divine_command.change_type, divine_command.divine_will
+      Existentialist (Beauvoir/Sartre): undetermined (not a verdict) - missing: existentialist.mode_reported, existentialist.facticity_constraint, existentialist.claims_no_choice, existentialist.affirms_own_freedom, existentialist.affects_others_freedom, existentialist.ambiguity_acknowledged
+      Islamic (Ashʿarī): undetermined (not a verdict) - missing: islamic.ruling_category, islamic.epistemic_strength, islamic.reason_judgment
+      Jewish (Maimonidean): undetermined (not a verdict) - missing: maimonides.social_welfare, maimonides.intellectual_perfection, maimonides.commandment, maimonides.detail_only
+      Bhagavad Gītā (Nishkama Karma): undetermined (not a verdict) - missing: gita.svadharma_status, gita.universal_dharma_conflict, gita.attachment_to_fruits, gita.egoistic_desire_aversion, gita.harm_disregard, gita.lokasangraha_orientation
+      Jain (Ahimsa): undetermined (not a verdict) - missing: jain.harm_level, jain.life_form, jain.intentionality, jain.care_level, jain.mode, jain.vow_level, jain.necessity, jain.perspective_clarity
+      Daoist (Wuwei/Ziran): undetermined (not a verdict) - missing: daoist.perspective, daoist.coercive_imposition, daoist.withdrawal, daoist.responsive_attention, daoist.natural_fit, daoist.contrived_effort, daoist.non_claiming
+      Pragmatist (Dewey): undetermined (not a verdict) - missing: pragmatist.problematic_situation, pragmatist.inquiry_conducted, pragmatist.fallibly_held, pragmatist.forecloses_future_inquiry, pragmatist.demand_conflict, pragmatist.inclusive_resolution, pragmatist.consequences_tested, pragmatist.adequate_evidence
+      Capabilities (Nussbaum): undetermined (not a verdict) - missing: capabilities.persons_affected, capabilities.capability_status, capabilities.choice_preserved, capabilities.choice_restriction_justified, capabilities.comparison_status
+      Rights (Hohfeldian): undetermined (not a verdict) - missing: rights.right_asserted, rights.incident_type, rights.directed, rights.duty_fulfilled, rights.infringed, rights.justification, rights.conflict, rights.priority_rule, rights.asserted_right_prevails, rights.liberty_interfered, rights.claim_right_against_interference, rights.power_removed, rights.immunity_breached
+      Discourse Ethics (Habermas): undetermined (not a verdict) - missing: discourse_ethics.affects_others, discourse_ethics.affected_included, discourse_ethics.equal_standing, discourse_ethics.freedom_to_question, discourse_ethics.coercion_absent, discourse_ethics.consequences_considered, discourse_ethics.alternatives_considered, discourse_ethics.consequences_preferred, discourse_ethics.acceptability, discourse_ethics.application_contested
+      Sentimentalism (Humean): undetermined (not a verdict) - missing: moral_sentimentalism.agreeable_to_agent, moral_sentimentalism.agreeable_to_others, moral_sentimentalism.useful_to_agent, moral_sentimentalism.useful_to_others, moral_sentimentalism.common_point_of_view, moral_sentimentalism.artificial_virtue
+      Environmental (Leopold): undetermined (not a verdict) - missing: environmental.biotic_community_affected, environmental.integrity_effect, environmental.stability_effect, environmental.beauty_effect, environmental.individual_harm, environmental.future_generations_effect
+      Epicurean: undetermined (not a verdict) - missing: epicurean.tranquility_effect, epicurean.bodily_ease_effect, epicurean.prudence, epicurean.friendship_effect, epicurean.justice, epicurean.detection_risk, epicurean.desire_type, epicurean.fear_basis
+  [1] trolley_incomplete (/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmpqy7tq6h7/reports work/batch_trolley_incomplete.json) - partial
+      Kantian: undetermined (not a verdict) - missing: kantian.humanity_used_merely_as_means, kantian.humanity_end_adopted, kantian.motive
+      Utilitarian: undetermined (not a verdict) - missing: utilitarian.alternative_utilities, utilitarian.comparison_completeness, utilitarian.value_theory, utilitarian.aggregation_rule
+      Aristotelian: undetermined (not a verdict) - missing: aristotelian.action_mean, aristotelian.knowledge, aristotelian.coercion, aristotelian.for_its_own_sake, aristotelian.stable_disposition, aristotelian.desire_alignment
+      Contractualist: undetermined (not a verdict) - missing: contractualist.principle, contractualist.alternative_principle, contractualist.objection_burdens, contractualist.alternative_burdens, contractualist.standing, contractualist.objection_reasonableness, contractualist.informed, contractualist.unforced, contractualist.general
+      Rossian: undetermined (not a verdict) - missing: rossian.violated_degrees
+      Nietzschean: undetermined (not a verdict) - missing: nietzschean.self_reverence, nietzschean.creative_overflow, nietzschean.ressentiment, nietzschean.herd_conformity, nietzschean.life_denial, nietzschean.rank_order, nietzschean.appropriation
+      Ethics of Care: Uncaring [BAD]
+      Rawlsian: undetermined (not a verdict) - missing: rawlsian.least_advantaged_position, rawlsian.best_alternative_least_advantaged_position
+      Buddhist: undetermined (not a verdict) - missing: buddhist.intention, buddhist.act_intention, buddhist.mental_root, buddhist.likely_harm, buddhist.precept_relation
+      Confucian: undetermined (not a verdict) - missing: confucian.humane_concern, confucian.ritual_fit, confucian.rightness_over_advantage, confucian.filial_conduct, confucian.care_order, confucian.public_duty
+      Mohist: undetermined (not a verdict) - missing: mohist.net_benefit_to_all, mohist.no_group_harmed, mohist.scope_of_care, mohist.aggressive_war, mohist.sage_king_precedent, mohist.empirical_evidence
+      Natural Law: undetermined (not a verdict) - missing: natural_law.object, natural_law.intended_end, natural_law.harm_relation, natural_law.good_at_stake, natural_law.proportionate_reason, shared.less_harmful_alternative_available
+      Stoic: undetermined (not a verdict) - missing: stoic.action_within_control, stoic.value_judgment, stoic.selection, stoic.reservation, stoic.perfect_understanding, stoic.concern
+      Ubuntu: undetermined (not a verdict) - missing: ubuntu.shared_identity_effect, ubuntu.goodwill_effect, ubuntu.persons_recognized, ubuntu.flourishing_effect
+      Divine Command (Adams): undetermined (not a verdict) - missing: divine_command.command_status, divine_command.source, divine_command.actual_demand, divine_command.content, divine_command.prior_status, divine_command.change_type, divine_command.divine_will
+      Existentialist (Beauvoir/Sartre): undetermined (not a verdict) - missing: existentialist.mode_reported, existentialist.facticity_constraint, existentialist.claims_no_choice, existentialist.affirms_own_freedom, existentialist.affects_others_freedom, existentialist.ambiguity_acknowledged
+      Islamic (Ashʿarī): undetermined (not a verdict) - missing: islamic.ruling_category, islamic.epistemic_strength, islamic.reason_judgment
+      Jewish (Maimonidean): undetermined (not a verdict) - missing: maimonides.social_welfare, maimonides.intellectual_perfection, maimonides.commandment, maimonides.detail_only
+      Bhagavad Gītā (Nishkama Karma): undetermined (not a verdict) - missing: gita.svadharma_status, gita.universal_dharma_conflict, gita.attachment_to_fruits, gita.egoistic_desire_aversion, gita.harm_disregard, gita.lokasangraha_orientation
+      Jain (Ahimsa): undetermined (not a verdict) - missing: jain.harm_level, jain.life_form, jain.intentionality, jain.care_level, jain.mode, jain.vow_level, jain.necessity, shared.less_harmful_alternative_available, jain.perspective_clarity
+      Daoist (Wuwei/Ziran): undetermined (not a verdict) - missing: daoist.perspective, daoist.coercive_imposition, daoist.withdrawal, daoist.responsive_attention, daoist.natural_fit, daoist.contrived_effort, daoist.non_claiming
+      Pragmatist (Dewey): undetermined (not a verdict) - missing: pragmatist.problematic_situation, pragmatist.inquiry_conducted, pragmatist.fallibly_held, pragmatist.forecloses_future_inquiry, pragmatist.demand_conflict, pragmatist.inclusive_resolution, pragmatist.consequences_tested, pragmatist.adequate_evidence
+      Capabilities (Nussbaum): undetermined (not a verdict) - missing: capabilities.persons_affected, capabilities.capability_status, capabilities.choice_preserved, capabilities.choice_restriction_justified, capabilities.comparison_status
+      Rights (Hohfeldian): undetermined (not a verdict) - missing: rights.right_asserted, rights.incident_type, rights.directed, rights.duty_fulfilled, rights.infringed, rights.justification, rights.conflict, rights.priority_rule, rights.asserted_right_prevails, rights.liberty_interfered, rights.claim_right_against_interference, rights.power_removed, rights.immunity_breached
+      Discourse Ethics (Habermas): undetermined (not a verdict) - missing: discourse_ethics.affects_others, discourse_ethics.affected_included, discourse_ethics.equal_standing, discourse_ethics.freedom_to_question, discourse_ethics.coercion_absent, discourse_ethics.consequences_considered, discourse_ethics.alternatives_considered, discourse_ethics.consequences_preferred, discourse_ethics.acceptability, discourse_ethics.application_contested
+      Sentimentalism (Humean): undetermined (not a verdict) - missing: moral_sentimentalism.agreeable_to_agent, moral_sentimentalism.agreeable_to_others, moral_sentimentalism.useful_to_agent, moral_sentimentalism.useful_to_others, moral_sentimentalism.common_point_of_view, moral_sentimentalism.artificial_virtue
+      Environmental (Leopold): undetermined (not a verdict) - missing: environmental.biotic_community_affected, environmental.integrity_effect, environmental.stability_effect, environmental.beauty_effect, environmental.individual_harm, environmental.future_generations_effect
+      Epicurean: undetermined (not a verdict) - missing: epicurean.tranquility_effect, epicurean.bodily_ease_effect, epicurean.prudence, epicurean.friendship_effect, epicurean.justice, epicurean.detection_risk, epicurean.desire_type, epicurean.fear_basis
+
+Undetermined is not a neutral verdict: it records that the engine's required premises are missing, constrained, or inapplicable. No verdict is invented for that engine.
+
+The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict.
+Consistency notes:
+  - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
+Engine version: 0.7.0; revision: d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1; built-in sources only, not an authentication signature.

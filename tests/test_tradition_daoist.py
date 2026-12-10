@@ -4,9 +4,13 @@
 """Tests for the Daoist wuwei/ziran diagnostic engine.
 
 The engine is registered in the canonical registry; these tests select it by
-engine ID through the public runner API.
+engine ID through the public runner API. The corrected perspective gate is
+reserved for genuinely incompatible diagnoses: a shared finding of coercion is
+diagnosed even when the case declares its perspectives contested.
 """
 
+import ast
+import inspect
 from typing import Any
 
 import pytest
@@ -28,6 +32,7 @@ from morals.philosophy.traditions.daoist import (
 	DAOIST_PREMISE_DEFINITIONS,
 	DAOIST_RESPONSIVE_ATTENTION,
 	DAOIST_WITHDRAWAL,
+	DaoistEngine,
 	DaoistMoralValue,
 	DaoistPerspective,
 	DaoistPremises,
@@ -36,9 +41,7 @@ from morals.philosophy.traditions.daoist import (
 
 def make_runner() -> MoralEngineRunner:
 	"""Select the canonically registered engine."""
-	runner = MoralEngineRunner()
-	runner.select(["daoist"])
-	return runner
+	return MoralEngineRunner(select=["daoist"])
 
 
 def exact_entries(**overrides: Any) -> dict[str, Assessment]:
@@ -78,6 +81,7 @@ def decide(runner: MoralEngineRunner, case: AssessedCase, action: str) -> Daoist
 def test_contract_declares_the_view_in_binding_order() -> None:
 	assert DAOIST_CONTRACT.engine_id == "daoist"
 	assert DAOIST_CONTRACT.display_name == "Daoist (Wuwei/Ziran)"
+	assert DAOIST_CONTRACT.version == "2"
 	assert DAOIST_CONTRACT.premise_type is DaoistPremises
 	assert tuple(binding.field_name for binding in DAOIST_CONTRACT.bindings) == (
 		"perspective",
@@ -88,6 +92,17 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		"contrived_effort",
 		"non_claiming",
 	)
+
+
+def test_contract_publishes_its_evaluand_question_and_maturity() -> None:
+	assert DAOIST_CONTRACT.evaluand == (
+		"the agent's mode of engagement or the structure of a practice"
+	)
+	assert DAOIST_CONTRACT.question
+	assert DAOIST_CONTRACT.interpretation_id == "daoist.wuwei-responsive-practice.v2"
+	assert DAOIST_CONTRACT.maturity == "defensible-with-limitations"
+	assert DAOIST_CONTRACT.public_sources
+	assert any("Legge" in source for source in DAOIST_CONTRACT.public_sources)
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
@@ -224,22 +239,90 @@ def test_coercion_outranks_contrivance() -> None:
 	assert decide(runner, case, "the practice under test") is DaoistMoralValue.COERCIVE_ACTION
 
 
-def test_the_perspective_gate_precedes_a_coercion_diagnosis() -> None:
-	"""Zhuangzi 2: the lens does not claim a view from nowhere."""
+def test_shared_coercion_is_diagnosed_under_a_contested_perspective() -> None:
+	"""The gate is for genuine incompatibility, not for a shared coercion finding.
+
+	When both perspectives describe the practice as coercive, coercion is not
+	the point on which they disagree. Retreating to PERSPECTIVE_UNDETERMINED
+	would erase a diagnosis the case establishes.
+	"""
 	runner = make_runner()
 	case = make_case(
-		label="contested_perspective",
+		label="contested_but_shared_coercion",
 		**{
 			DAOIST_PERSPECTIVE.key: DaoistPerspective.CONTESTED,
 			DAOIST_COERCIVE_IMPOSITION.key: True,
 		},
 	)
-	assert decide(runner, case, "the practice under test") is (
-		DaoistMoralValue.PERSPECTIVE_UNDETERMINED
+	decision = runner.run_case("the practice under test", case).decision("daoist")
+
+	assert decision.value is DaoistMoralValue.COERCIVE_ACTION
+	assert decision.branch_id == "coercive_imposition"
+	assert decision.explanation is not None
+	assert "even when the case's perspectives are otherwise contested" in decision.explanation
+
+
+def test_contested_perspectives_without_coercion_still_defer() -> None:
+	"""If coercion is not established, the perspectives may really disagree."""
+	runner = make_runner()
+	case = make_case(
+		label="contested_without_coercion",
+		**{
+			DAOIST_PERSPECTIVE.key: DaoistPerspective.CONTESTED,
+			DAOIST_COERCIVE_IMPOSITION.key: False,
+		},
 	)
+	decision = runner.run_case("the practice under test", case).decision("daoist")
+
+	assert decision.value is DaoistMoralValue.PERSPECTIVE_UNDETERMINED
+	assert decision.branch_id == "contested_perspective_without_shared_coercion"
 
 
-def test_a_missing_premise_leaves_the_engine_undetermined() -> None:
+def test_every_assessment_publishes_its_branch_and_basis() -> None:
+	runner = make_runner()
+	decision = runner.run_case("the practice under test", make_case()).decision("daoist")
+
+	assert decision.branch_id == "effortless_responsiveness"
+	assert decision.explanation
+	assert decision.decisive_premises
+	assert decision.considered_premises == tuple(
+		definition.key for definition in DAOIST_PREMISE_DEFINITIONS
+	)
+	assert decision.sources
+	assert decision.limitations
+
+
+def test_a_partial_coercion_case_is_decided_without_the_other_premises() -> None:
+	runner = make_runner()
+	entries = {DAOIST_COERCIVE_IMPOSITION.key: Assessment.exact(True)}
+	case = AssessedCase.from_entries("partial_coercion", entries, DAOIST_PREMISE_DEFINITIONS)
+	decision = runner.run_case("the practice under test", case).decision("daoist")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is DaoistMoralValue.COERCIVE_ACTION
+	assert decision.partial_basis is True
+	assert decision.branch_id == "coercive_imposition_sufficient_subset"
+
+
+def test_a_partial_contested_perspective_without_coercion_is_decided() -> None:
+	runner = make_runner()
+	entries = {
+		DAOIST_PERSPECTIVE.key: Assessment.exact(DaoistPerspective.CONTESTED),
+		DAOIST_COERCIVE_IMPOSITION.key: Assessment.exact(False),
+	}
+	case = AssessedCase.from_entries(
+		"partial_contested",
+		entries,
+		DAOIST_PREMISE_DEFINITIONS,
+	)
+	decision = runner.run_case("the practice under test", case).decision("daoist")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is DaoistMoralValue.PERSPECTIVE_UNDETERMINED
+	assert decision.partial_basis is True
+
+
+def test_a_missing_premise_without_a_decisive_early_branch_is_undetermined() -> None:
 	runner = make_runner()
 	entries = exact_entries()
 	del entries[DAOIST_NATURAL_FIT.key]
@@ -268,6 +351,21 @@ def test_presentation_does_not_change_the_verdict() -> None:
 	second_decision = runner.run_case("A different sentence entirely.", second).decision("daoist")
 	assert first_decision == second_decision
 	assert first_decision.value is DaoistMoralValue.EFFORTLESS_RESPONSIVENESS
+
+
+def test_the_rule_reads_every_declared_premise() -> None:
+	"""Every bound field appears in the rule's source."""
+	tree = ast.parse(inspect.getsource(DaoistEngine))
+	reads: set[str] = set()
+	for node in ast.walk(tree):
+		if (
+			isinstance(node, ast.Attribute)
+			and isinstance(node.value, ast.Name)
+			and node.value.id == "premises"
+		):
+			reads.add(node.attr)
+	declared = {binding.field_name for binding in DAOIST_CONTRACT.bindings}
+	assert reads == declared
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]

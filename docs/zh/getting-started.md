@@ -53,10 +53,10 @@ morals run --document-case trolley_multitradition --detail summary
 
 文本报告显示案例标签与行动、所选画像、有多少引擎确定与未确定、每个确定引擎自己的判断与含义、
 每个未确定引擎尚未解决的前提键、有损的 GOOD/BAD/NEUTRAL 投影、分歧说明，以及一致性范围。
-添加 `--detail full` 可查看每个提供的前提，以及每个引擎的契约、实现身份、声明前提与未解决键：
+添加 `--detail verbose` 可查看每个提供的前提，以及每个引擎的契约、实现身份、声明前提与未解决键：
 
 ```sh
-morals run --document-case trolley_multitradition --detail full
+morals run --document-case trolley_multitradition --detail verbose
 ```
 
 JSON 形式始终是完整的带版本 `evaluation-report` 文档：
@@ -92,7 +92,7 @@ morals run --document-case trolley_multitradition --format json
 
 ```sh
 morals validate library_shift.json --engine rossian
-morals run library_shift.json --engine rossian --detail full
+morals run library_shift.json --engine rossian --detail verbose
 ```
 
 Rossian 规则通过序数偏序比较表面义务。Fidelity 是完全义务；在相同程度下它优先于

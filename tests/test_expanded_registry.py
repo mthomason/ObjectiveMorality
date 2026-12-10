@@ -11,6 +11,7 @@ from morals import (
 	EXPANDED_ENGINE_REGISTRY,
 	AssessedCase,
 	Assessment,
+	BuddhistActIntention,
 	BuddhistIntention,
 	BuddhistMentalRoot,
 	BuddhistMoralValue,
@@ -64,6 +65,7 @@ def test_buddhist_evaluates_through_the_expanded_profile() -> None:
 		"expanded_buddhist",
 		{
 			"buddhist.intention": Assessment.exact(BuddhistIntention.NON_HARMFUL),
+			"buddhist.act_intention": Assessment.exact(BuddhistActIntention.NO_HARM),
 			"buddhist.mental_root": Assessment.exact(BuddhistMentalRoot.NONE),
 			"buddhist.likely_harm": Assessment.exact(False),
 			"buddhist.precept_relation": Assessment.exact(BuddhistPreceptRelation.NOT_COVERED),

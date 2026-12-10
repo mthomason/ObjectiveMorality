@@ -1,0 +1,287 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "library_shift",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'library_shift': a person promised to cover a friend's library shift, then left to help a classmate study without arranging cover.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": true
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": false
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "consequences.net_utility": {
+      "value": -2
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        2
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "aristotelian.action_mean": {
+      "value": "DEFICIENCY"
+    },
+    "aristotelian.knowledge": {
+      "value": true
+    },
+    "aristotelian.coercion": {
+      "value": false
+    },
+    "aristotelian.for_its_own_sake": {
+      "value": false
+    },
+    "aristotelian.stable_disposition": {
+      "value": false
+    },
+    "aristotelian.desire_alignment": {
+      "value": "OPPOSED"
+    },
+    "contractualist.principle": {
+      "value": "A principle permitting a person to leave a promised shift without arranging cover in order to help someone else."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle requiring a person either to keep the promised shift or arrange cover before leaving."
+    },
+    "contractualist.objection_burdens": {
+      "value": [
+        7,
+        0,
+        1
+      ]
+    },
+    "contractualist.alternative_burdens": {
+      "value": [
+        0,
+        4,
+        2
+      ]
+    },
+    "contractualist.standing": {
+      "value": [
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT"
+      ]
+    },
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "REASONABLE_BASIS",
+        "NOT_A_REASONABLE_BASIS",
+        "REASONABLE_BASIS"
+      ]
+    },
+    "contractualist.informed": {
+      "value": true
+    },
+    "contractualist.unforced": {
+      "value": true
+    },
+    "contractualist.general": {
+      "value": true
+    },
+    "duty_assessment.duties_upheld": {
+      "value": [
+        "BENEFICENCE"
+      ]
+    },
+    "duty_assessment.duties_violated": {
+      "value": [
+        "FIDELITY"
+      ]
+    },
+    "rossian.upheld_degrees": {
+      "value": {
+        "BENEFICENCE": "MODERATE"
+      }
+    },
+    "rossian.violated_degrees": {
+      "value": {
+        "FIDELITY": "SERIOUS"
+      }
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "FRIEND_FRIEND"
+      ]
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "FRIEND": -5
+      }
+    },
+    "buddhist.intention": {
+      "value": "NON_HARMFUL"
+    },
+    "buddhist.act_intention": {
+      "value": "FORESEEN_SIDE_EFFECT"
+    },
+    "buddhist.mental_root": {
+      "value": "NONE"
+    },
+    "buddhist.likely_harm": {
+      "value": true
+    },
+    "buddhist.precept_relation": {
+      "value": "NOT_COVERED"
+    },
+    "confucian.humane_concern": {
+      "value": true
+    },
+    "confucian.ritual_fit": {
+      "value": false
+    },
+    "confucian.rightness_over_advantage": {
+      "value": true
+    },
+    "confucian.filial_conduct": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "CORRECT"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": false
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "EXCLUDES_SOME_AFFECTED"
+    },
+    "rights.right_asserted": {
+      "value": true
+    },
+    "rights.incident_type": {
+      "value": "CLAIM"
+    },
+    "rights.directed": {
+      "value": true
+    },
+    "rights.duty_fulfilled": {
+      "value": false
+    },
+    "rights.infringed": {
+      "value": true
+    },
+    "rights.justification": {
+      "value": "NONE"
+    },
+    "rights.conflict": {
+      "value": false
+    },
+    "rights.priority_rule": {
+      "value": "NONE"
+    },
+    "rights.asserted_right_prevails": {
+      "value": false
+    },
+    "rights.liberty_interfered": {
+      "value": false
+    },
+    "rights.claim_right_against_interference": {
+      "value": false
+    },
+    "rights.power_removed": {
+      "value": false
+    },
+    "rights.immunity_breached": {
+      "value": false
+    },
+    "gita.svadharma_status": {
+      "value": "UNIVERSAL_DUTY"
+    },
+    "gita.universal_dharma_conflict": {
+      "value": true
+    },
+    "gita.attachment_to_fruits": {
+      "value": "NONE"
+    },
+    "gita.egoistic_desire_aversion": {
+      "value": false
+    },
+    "gita.harm_disregard": {
+      "value": false
+    },
+    "gita.lokasangraha_orientation": {
+      "value": false
+    },
+    "pragmatist.problematic_situation": {
+      "value": true
+    },
+    "pragmatist.inquiry_conducted": {
+      "value": false
+    },
+    "pragmatist.fallibly_held": {
+      "value": true
+    },
+    "pragmatist.forecloses_future_inquiry": {
+      "value": false
+    },
+    "pragmatist.demand_conflict": {
+      "value": true
+    },
+    "pragmatist.inclusive_resolution": {
+      "value": false
+    },
+    "pragmatist.consequences_tested": {
+      "value": false
+    },
+    "pragmatist.adequate_evidence": {
+      "value": false
+    },
+    "moral_sentimentalism.agreeable_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.agreeable_to_others": {
+      "value": "NEGATIVE"
+    },
+    "moral_sentimentalism.useful_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.useful_to_others": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.common_point_of_view": {
+      "value": true
+    },
+    "moral_sentimentalism.artificial_virtue": {
+      "value": true
+    }
+  }
+}

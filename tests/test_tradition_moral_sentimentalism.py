@@ -65,6 +65,11 @@ def _value(entries: dict[str, Assessment]) -> SentimentalistMoralValue:
 	return decision.value
 
 
+def _decision(**overrides: Any) -> EngineDecision:
+	"""Run the complete baseline assessment with premise overrides."""
+	return _run(_entries(**overrides))
+
+
 def test_contract_identity_matches_the_requested_engine() -> None:
 	assert MoralSentimentalismEngine.contract is MORAL_SENTIMENTALISM_CONTRACT
 	assert MORAL_SENTIMENTALISM_CONTRACT.engine_id == "moral_sentimentalism"
@@ -78,6 +83,25 @@ def test_contract_identity_matches_the_requested_engine() -> None:
 		"common_point_of_view",
 		"artificial_virtue",
 	)
+	assert len(MORAL_SENTIMENTALISM_CONTRACT.bindings) == 6
+
+
+def test_contract_declares_its_evaluand_interpretation_and_sources() -> None:
+	assert "character trait" in MORAL_SENTIMENTALISM_CONTRACT.evaluand
+	assert MORAL_SENTIMENTALISM_CONTRACT.question.endswith("?")
+	assert "corrected" in MORAL_SENTIMENTALISM_CONTRACT.question
+	assert (
+		MORAL_SENTIMENTALISM_CONTRACT.interpretation_id == "sentimentalism.humean-four-feature.v2"
+	)
+	assert MORAL_SENTIMENTALISM_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(MORAL_SENTIMENTALISM_CONTRACT.public_sources) >= 3
+	assert any("Hume" in source for source in MORAL_SENTIMENTALISM_CONTRACT.public_sources)
+
+
+def test_evaluate_case_is_derived_from_the_assessment() -> None:
+	"""One branch implementation: the base class derives the simple verdict."""
+	assert "evaluate_case" not in MoralSentimentalismEngine.__dict__
+	assert "assess_case" in MoralSentimentalismEngine.__dict__
 
 
 def test_every_reachable_verdict_member() -> None:
@@ -231,6 +255,186 @@ def test_the_verdict_inert_trait_description_is_not_bound() -> None:
 	assert MORAL_SENTIMENTALISM_TRAIT_DESCRIPTION.key not in {
 		binding.definition.key for binding in MORAL_SENTIMENTALISM_CONTRACT.bindings
 	}
+
+
+def test_each_branch_publishes_a_case_specific_explanation() -> None:
+	considered = tuple(binding.definition.key for binding in MORAL_SENTIMENTALISM_CONTRACT.bindings)
+	branches: tuple[tuple[str, dict[str, Any], str, str, str], ...] = (
+		(
+			"approved",
+			{},
+			"approving_features_only",
+			"sources of approval",
+			"useful_to_others",
+		),
+		(
+			"uncorrected",
+			{MORAL_SENTIMENTALISM_COMMON_POINT_OF_VIEW.key: False},
+			"uncorrected_common_point_of_view",
+			"partial or uncorrected",
+			"common_point_of_view",
+		),
+		(
+			"artificial",
+			{
+				MORAL_SENTIMENTALISM_ARTIFICIAL_VIRTUE.key: True,
+				MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.NEGATIVE,
+			},
+			"artificial_virtue_public_utility",
+			"public utility",
+			"artificial virtue",
+		),
+		(
+			"disapproved",
+			{
+				MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.NEGATIVE,
+				MORAL_SENTIMENTALISM_USEFUL_TO_OTHERS.key: FeatureQuality.NEGATIVE,
+			},
+			"only_disapproving_features",
+			"sources of disapproval",
+			"agreeable_to_others",
+		),
+		(
+			"mixed",
+			{MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.NEGATIVE},
+			"conflicting_features",
+			"no exchange rate",
+			"agreeable_to_others",
+		),
+		(
+			"no_feature",
+			{
+				MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.NEUTRAL,
+				MORAL_SENTIMENTALISM_USEFUL_TO_OTHERS.key: FeatureQuality.NEUTRAL,
+			},
+			"no_feature_established",
+			"every feature is NEUTRAL",
+			"agreeable_to_agent",
+		),
+	)
+	for label, overrides, expected_branch, expected_text, expected_premise in branches:
+		decision = _decision(**overrides)
+		assert decision.status is DecisionStatus.DETERMINED
+		assert decision.branch_id == expected_branch
+		assert decision.explanation is not None
+		assert expected_text in decision.explanation
+		assert expected_premise in decision.explanation
+		assert decision.decisive_premises
+		assert decision.considered_premises == considered
+		assert decision.sources
+		assert decision.limitations
+
+
+def test_every_bound_premise_carries_a_rule_distinction() -> None:
+	"""Each of the six bound premises can change a verdict; none is inert."""
+	assert _value(_entries()) is SentimentalistMoralValue.APPROVED
+	assert (
+		_value(_entries(**{MORAL_SENTIMENTALISM_COMMON_POINT_OF_VIEW.key: False}))
+		is SentimentalistMoralValue.UNDETERMINED
+	)
+	assert (
+		_value(
+			_entries(
+				**{
+					MORAL_SENTIMENTALISM_ARTIFICIAL_VIRTUE.key: True,
+					MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.NEGATIVE,
+				}
+			)
+		)
+		is SentimentalistMoralValue.APPROVED_AS_ARTIFICIAL
+	)
+	assert (
+		_value(
+			_entries(
+				**{
+					MORAL_SENTIMENTALISM_ARTIFICIAL_VIRTUE.key: False,
+					MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.NEGATIVE,
+				}
+			)
+		)
+		is SentimentalistMoralValue.MIXED
+	)
+
+	neutral_baseline = {
+		MORAL_SENTIMENTALISM_AGREEABLE_TO_AGENT.key: FeatureQuality.NEUTRAL,
+		MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.NEUTRAL,
+		MORAL_SENTIMENTALISM_USEFUL_TO_AGENT.key: FeatureQuality.NEUTRAL,
+		MORAL_SENTIMENTALISM_USEFUL_TO_OTHERS.key: FeatureQuality.NEUTRAL,
+	}
+	assert _value(_entries(**neutral_baseline)) is SentimentalistMoralValue.UNDETERMINED
+	assert (
+		_value(
+			_entries(
+				**{
+					**neutral_baseline,
+					MORAL_SENTIMENTALISM_AGREEABLE_TO_AGENT.key: FeatureQuality.POSITIVE,
+				}
+			)
+		)
+		is SentimentalistMoralValue.APPROVED
+	)
+	assert (
+		_value(
+			_entries(
+				**{
+					**neutral_baseline,
+					MORAL_SENTIMENTALISM_AGREEABLE_TO_OTHERS.key: FeatureQuality.POSITIVE,
+				}
+			)
+		)
+		is SentimentalistMoralValue.APPROVED
+	)
+	assert (
+		_value(
+			_entries(
+				**{
+					**neutral_baseline,
+					MORAL_SENTIMENTALISM_USEFUL_TO_AGENT.key: FeatureQuality.POSITIVE,
+				}
+			)
+		)
+		is SentimentalistMoralValue.APPROVED
+	)
+	assert (
+		_value(
+			_entries(
+				**{
+					**neutral_baseline,
+					MORAL_SENTIMENTALISM_USEFUL_TO_OTHERS.key: FeatureQuality.POSITIVE,
+				}
+			)
+		)
+		is SentimentalistMoralValue.APPROVED
+	)
+
+
+def test_an_uncorrected_subset_decides_the_verdict_from_the_gate() -> None:
+	entries = {
+		MORAL_SENTIMENTALISM_COMMON_POINT_OF_VIEW.key: Assessment.exact(False),
+	}
+	decision = _run(entries)
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is SentimentalistMoralValue.UNDETERMINED
+	assert decision.partial_basis is True
+	assert decision.branch_id == "uncorrected_common_point_of_view_sufficient_subset"
+	assert decision.decisive_premises == (MORAL_SENTIMENTALISM_COMMON_POINT_OF_VIEW.key,)
+	assert decision.missing
+
+
+def test_the_public_utility_subset_decides_the_artificial_virtue_branch() -> None:
+	entries = {
+		MORAL_SENTIMENTALISM_COMMON_POINT_OF_VIEW.key: Assessment.exact(True),
+		MORAL_SENTIMENTALISM_ARTIFICIAL_VIRTUE.key: Assessment.exact(True),
+		MORAL_SENTIMENTALISM_USEFUL_TO_OTHERS.key: Assessment.exact(FeatureQuality.POSITIVE),
+	}
+	decision = _run(entries)
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is SentimentalistMoralValue.APPROVED_AS_ARTIFICIAL
+	assert decision.partial_basis is True
+	assert decision.branch_id == "artificial_virtue_public_utility_sufficient_subset"
+	assert MORAL_SENTIMENTALISM_ARTIFICIAL_VIRTUE.key in decision.decisive_premises
+	assert MORAL_SENTIMENTALISM_USEFUL_TO_OTHERS.key in decision.decisive_premises
+	assert decision.missing
 
 
 def test_every_verdict_member_has_a_core_mapping_and_quality() -> None:

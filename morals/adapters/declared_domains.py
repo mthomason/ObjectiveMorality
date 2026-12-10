@@ -4,7 +4,7 @@
 
 """Explicit finite premise domains and clearly labelled research presets.
 
-The 0.7 analysis never invents a finite slice for an infinite contract domain.
+The analysis never invents a finite slice for an infinite contract domain.
 A caller may supply an :class:`FiniteDomainDeclaration` (``EXPLICIT_FINITE``), or
 choose a :class:`ResearchDomainPreset` returned by :func:`research_preset`
 (``EXPERIMENTAL_PRESET``). There is no implicit preset and no default bound.
@@ -20,15 +20,18 @@ materialising it. Explicit declarations hold caller-supplied tuples. The engine
 adapter charges the cumulative ledger before processing each value; the preset
 does not bypass that accounting.
 
-The research presets are the declared finite slices used by the accepted 0.7
-experiments. They are deliberately labelled, are never selected automatically,
-and make no claim beyond their declared values.
+Five research presets are registered for the corrected canonical contracts whose
+bindings are honestly finite: Kantian, Aristotelian, Buddhist, Nietzschean, and
+Rawlsian. Each is built from the current contract binding order, is labelled
+``EXPERIMENTAL_PRESET`` with a version and its declared completion count, and is
+never selected automatically. The Rawlsian preset declares both primary-goods
+indices as ``{0, 1, 2}`` and says so explicitly; larger integers remain outside
+the slice. No preset is registered for a contract with a text, list, or mapping
+leaf, because no honest generic slice exists for those leaves.
 """
 
 from __future__ import annotations
 
-import itertools
-import math
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from enum import Enum
@@ -36,17 +39,15 @@ from types import MappingProxyType
 from typing import FrozenSet, Optional, Protocol, Tuple, Type, runtime_checkable
 
 from ..computation import DomainStrategy
-from ..philosophy.contracts import builtin_engine_contract
-from ..philosophy.premises import (
-	AgentType,
-	DutyType,
-	ImpactSubject,
-	RelationshipImpact,
-	RelationshipType,
-	TimeHorizon,
-	Vice,
-	Virtue,
+from ..philosophy.contracts import (
+	BooleanType,
+	EnumType,
+	IntegerType,
+	PremiseDefinition,
+	builtin_engine_contract,
 )
+
+RESEARCH_PRESET_VERSION = "0.8-research-1"
 
 
 class InvalidDomainDeclaration(ValueError):
@@ -173,10 +174,13 @@ class FiniteDomainDeclaration:
 
 @dataclass(frozen=True, eq=False)
 class ResearchDomainPreset:
-	"""A labelled, lazy finite slice used by the accepted 0.7 experiments.
+	"""A labelled, lazy finite slice used by the accepted research experiments.
 
 	The iterator factories and cardinalities are computed without materialising
 	the slice. A preset is never selected unless the caller passes it explicitly.
+	``version`` identifies the preset definition, not the engine contract; a
+	preset is re-derived from the current contract bindings and its version must
+	be bumped when its declared coverage changes.
 	"""
 
 	engine_id: str
@@ -185,12 +189,15 @@ class ResearchDomainPreset:
 	leaves: Tuple[str, ...]
 	_factories: Mapping[str, Callable[[], Iterator[object]]]
 	_sizes: Mapping[str, int]
+	version: str = RESEARCH_PRESET_VERSION
 
 	def __post_init__(self) -> None:
 		if not isinstance(self.engine_id, str) or not self.engine_id:
 			raise InvalidDomainDeclaration("engine_id must be a non-empty string")
 		if not isinstance(self.note, str) or not self.note.strip():
 			raise InvalidDomainDeclaration("a research preset needs a provenance note")
+		if not isinstance(self.version, str) or not self.version.strip():
+			raise InvalidDomainDeclaration("a research preset needs a non-empty version")
 		if not isinstance(self.leaves, tuple) or not all(
 			isinstance(leaf, str) and leaf for leaf in self.leaves
 		):
@@ -239,6 +246,18 @@ class ResearchDomainPreset:
 	def size_for(self, leaf: str) -> Optional[int]:
 		return self._sizes.get(leaf)
 
+	@property
+	def sizes(self) -> Mapping[str, int]:
+		"""Return the declared cardinality of every covered leaf."""
+		return self._sizes
+
+	def total_size(self) -> int:
+		"""Return the number of completions the preset declares."""
+		total = 1
+		for size in self._sizes.values():
+			total *= size
+		return total
+
 
 def _bool_values() -> Iterator[object]:
 	yield False
@@ -250,40 +269,9 @@ def _enum_values(enum_type: Type[Enum]) -> Iterator[object]:
 		yield member
 
 
-def _range_values(start: int, stop: int) -> Iterator[object]:
-	for value in range(start, stop):
-		yield value
-
-
 def _literal_values(values: Tuple[object, ...]) -> Iterator[object]:
 	for value in values:
 		yield value
-
-
-def _multiset_values(alphabet: Tuple[object, ...], max_length: int) -> Iterator[object]:
-	yield ()
-	for length in range(1, max_length + 1):
-		for combination in itertools.combinations_with_replacement(alphabet, length):
-			yield combination
-
-
-def _subset_values(alphabet: Tuple[object, ...]) -> Iterator[object]:
-	yield ()
-	for length in range(1, len(alphabet) + 1):
-		for combination in itertools.combinations(alphabet, length):
-			yield combination
-
-
-def _sequence_values(alphabet: Tuple[object, ...], max_length: int) -> Iterator[object]:
-	yield ()
-	for length in range(1, max_length + 1):
-		for combination in itertools.product(alphabet, repeat=length):
-			yield combination
-
-
-def _impact_values() -> Iterator[object]:
-	yield {}
-	yield {ImpactSubject.CHILD: 1}
 
 
 def _bool_source() -> Tuple[Callable[[], Iterator[object]], int]:
@@ -296,47 +284,44 @@ def _enum_source(
 	return (lambda: _enum_values(enum_type)), len(tuple(enum_type))
 
 
-def _range_source(start: int, stop: int) -> Tuple[Callable[[], Iterator[object]], int]:
-	return (lambda: _range_values(start, stop)), stop - start
-
-
 def _literal_source(
 	values: Tuple[object, ...],
 ) -> Tuple[Callable[[], Iterator[object]], int]:
 	return (lambda: _literal_values(values)), len(values)
 
 
-def _multiset_source(
-	alphabet: Tuple[object, ...], max_length: int
+def _source_for_definition(
+	definition: PremiseDefinition,
+	*,
+	integer_values: Optional[Tuple[int, ...]],
 ) -> Tuple[Callable[[], Iterator[object]], int]:
-	size = sum(math.comb(len(alphabet) + length - 1, length) for length in range(max_length + 1))
-	return (lambda: _multiset_values(alphabet, max_length)), size
+	"""Return a lazy finite source for one real contract binding.
 
-
-def _subset_source(
-	alphabet: Tuple[object, ...],
-) -> Tuple[Callable[[], Iterator[object]], int]:
-	size = sum(math.comb(len(alphabet), length) for length in range(len(alphabet) + 1))
-	return (lambda: _subset_values(alphabet)), size
-
-
-def _sequence_source(
-	alphabet: Tuple[object, ...], max_length: int
-) -> Tuple[Callable[[], Iterator[object]], int]:
-	size = sum(len(alphabet) ** length for length in range(max_length + 1))
-	return (lambda: _sequence_values(alphabet, max_length)), size
-
-
-def _impact_source() -> Tuple[Callable[[], Iterator[object]], int]:
-	return _impact_values, 2
-
-
-def _leaf(engine_id: str, field_name: str) -> str:
-	"""Return the premise key bound to one engine field."""
-	for binding in builtin_engine_contract(engine_id).bindings:
-		if binding.field_name == field_name:
-			return binding.definition.key
-	raise KeyError(f"{engine_id!r} has no binding {field_name!r}")
+	A preset covers a binding only when its contract value type is finite:
+	Boolean, enum, or an integer slice this preset declares explicitly. Text,
+	list, and mapping leaves have no honest generic finite slice, so a preset
+	builder refuses them instead of inventing one.
+	"""
+	value_type = definition.value_type
+	if isinstance(value_type, BooleanType):
+		return _bool_source()
+	if isinstance(value_type, EnumType):
+		return _enum_source(value_type.enum_type)
+	if isinstance(value_type, IntegerType):
+		if integer_values is None:
+			raise InvalidDomainDeclaration(
+				f"{definition.key}: an integer binding needs an explicitly declared slice"
+			)
+		for value in integer_values:
+			errors = definition.validate_value(value, definition.key)
+			if errors:
+				raise InvalidDomainDeclaration("; ".join(errors))
+		return _literal_source(tuple(integer_values))
+	raise InvalidDomainDeclaration(
+		f"{definition.key}: a research preset is not honest for a "
+		f"{type(value_type).__name__} leaf; declare exactly what is covered, or "
+		"use an explicit finite declaration"
+	)
 
 
 def _preset(
@@ -358,7 +343,7 @@ def _preset(
 		factories[leaf] = factory
 		sizes[leaf] = size
 	label = (
-		"Experimental research preset: "
+		f"Experimental research preset (version {RESEARCH_PRESET_VERSION}): "
 		+ note
 		+ " Declared finite slice; not a claim over the full contract domain."
 	)
@@ -369,154 +354,117 @@ def _preset(
 		leaves=expected,
 		_factories=factories,
 		_sizes=sizes,
+		version=RESEARCH_PRESET_VERSION,
+	)
+
+
+def _preset_from_bindings(
+	engine_id: str,
+	description: str,
+	*,
+	integer_values: Optional[Tuple[int, ...]] = None,
+) -> ResearchDomainPreset:
+	"""Build a preset from the engine's current canonical binding order.
+
+	The builder reads each binding's real value type, so a contract change
+	cannot leave the preset pointing at a removed field. It states the total
+	declared cardinality in its note and exposes the per-leaf sizes.
+	"""
+	contract = builtin_engine_contract(engine_id)
+	sources: dict[str, Tuple[Callable[[], Iterator[object]], int]] = {}
+	total = 1
+	for binding in contract.bindings:
+		definition = binding.definition
+		factory, size = _source_for_definition(
+			definition,
+			integer_values=integer_values,
+		)
+		sources[definition.key] = (factory, size)
+		total *= size
+	return _preset(
+		engine_id,
+		f"{description} Declared completions: {total}.",
+		sources,
 	)
 
 
 def _kantian_preset() -> ResearchDomainPreset:
-	return _preset(
+	return _preset_from_bindings(
 		"kantian",
-		"two booleans; the full declared domain.",
-		{
-			_leaf("kantian", "self_collapse"): _bool_source(),
-			_leaf("kantian", "contradiction_in_will"): _bool_source(),
-		},
-	)
-
-
-def _rawlsian_preset() -> ResearchDomainPreset:
-	return _preset(
-		"rawlsian",
-		"trust change in [-3, 3]; the sign boundary 0 is included.",
-		{_leaf("rawlsian", "societal_trust_change"): _range_source(-3, 4)},
-	)
-
-
-def _contractualist_preset() -> ResearchDomainPreset:
-	return _preset(
-		"contractualist",
-		"breach bool x trust change in [-3, 3].",
-		{
-			_leaf("contractualist", "breach"): _bool_source(),
-			_leaf("contractualist", "societal_trust_change"): _range_source(-3, 4),
-		},
-	)
-
-
-def _utilitarian_preset() -> ResearchDomainPreset:
-	return _preset(
-		"utilitarian",
-		"net_utility in [-6, 6] (truncation band around 0) x 3 horizons x "
-		"net_flourishing in [-3, 3].",
-		{
-			_leaf("utilitarian", "net_utility"): _range_source(-6, 7),
-			_leaf("utilitarian", "time_horizon"): _enum_source(TimeHorizon),
-			_leaf("utilitarian", "net_flourishing"): _range_source(-3, 4),
-		},
+		"the corrected contract's five Boolean maxim tests and three-valued motive enum.",
 	)
 
 
 def _aristotelian_preset() -> ResearchDomainPreset:
-	return _preset(
+	return _preset_from_bindings(
 		"aristotelian",
-		"flourishing in [-2, 2] (sign/zero classes) x utility in [-3, 3] x "
-		"3 horizons x stable x virtue/vice lists up to length 1.",
-		{
-			_leaf("aristotelian", "net_flourishing"): _range_source(-2, 3),
-			_leaf("aristotelian", "net_utility"): _range_source(-3, 4),
-			_leaf("aristotelian", "time_horizon"): _enum_source(TimeHorizon),
-			_leaf("aristotelian", "stable"): _bool_source(),
-			_leaf("aristotelian", "virtues"): _multiset_source(tuple(Virtue), 1),
-			_leaf("aristotelian", "vices"): _multiset_source(tuple(Vice), 1),
-		},
+		"the corrected contract's Boolean conditions plus the action-mean and "
+		"desire-alignment enums.",
 	)
 
 
-def _rossian_preset() -> ResearchDomainPreset:
-	return _preset(
-		"rossian",
-		"duty lists up to length 1, net_utility straddling the -10 cut, trust change "
-		"straddling the -5 cut, relationships used only by length.",
-		{
-			_leaf("rossian", "duties_upheld"): _multiset_source(tuple(DutyType), 1),
-			_leaf("rossian", "duties_violated"): _multiset_source(tuple(DutyType), 1),
-			_leaf("rossian", "time_horizon"): _enum_source(TimeHorizon),
-			_leaf("rossian", "agent_type"): _enum_source(AgentType),
-			_leaf("rossian", "net_utility"): _literal_source((-12, -11, -10, 0, 10)),
-			_leaf("rossian", "societal_trust_change"): _literal_source((-6, -5, -4, 0, 5)),
-			_leaf("rossian", "relationships_affected"): _multiset_source(
-				tuple(RelationshipType), 1
-			),
-		},
+def _buddhist_preset() -> ResearchDomainPreset:
+	return _preset_from_bindings(
+		"buddhist",
+		"the corrected contract's ultimate-aim, act-intention, mental-root, "
+		"foreseeable-harm, and precept-relation bindings.",
 	)
 
 
 def _nietzschean_preset() -> ResearchDomainPreset:
-	return _preset(
+	return _preset_from_bindings(
 		"nietzschean",
-		"power at the 0/2/3/5 cuts, flourishing at 0/-5, trust at -3, lists by length.",
-		{
-			_leaf("nietzschean", "power_expression"): _literal_source((-1, 0, 1, 2, 3, 4, 5, 6)),
-			_leaf("nietzschean", "net_flourishing"): _literal_source((-6, -5, -1, 0, 1)),
-			_leaf("nietzschean", "societal_trust_change"): _literal_source((-4, -3, 0)),
-			_leaf("nietzschean", "stable"): _bool_source(),
-			_leaf("nietzschean", "breach"): _bool_source(),
-			_leaf("nietzschean", "virtues"): _multiset_source(tuple(Virtue), 1),
-			_leaf("nietzschean", "vices"): _multiset_source(tuple(Vice), 1),
-		},
+		"the corrected contract's indicator enums, four-valued rank order, and "
+		"appropriation indicator.",
 	)
 
 
-def _care_preset() -> ResearchDomainPreset:
-	return _preset(
-		"ethics_of_care",
-		"keyword presence (2) x impact-type subsets (64) x ordered relationship "
-		"sequences up to length 2 x vulnerable-positive (2) x flourishing sign (2).",
-		{
-			_leaf("ethics_of_care", "action_description"): _literal_source(
-				("an action that shows care", "a routine administrative filing")
-			),
-			_leaf("ethics_of_care", "impact_type"): _subset_source(tuple(RelationshipImpact)),
-			_leaf("ethics_of_care", "relationships_affected"): _sequence_source(
-				tuple(RelationshipType), 2
-			),
-			_leaf("ethics_of_care", "individual_impact"): _impact_source(),
-			_leaf("ethics_of_care", "net_flourishing"): _literal_source((0, 1)),
-		},
-		order_sensitive=frozenset({_leaf("ethics_of_care", "relationships_affected")}),
+def _rawlsian_preset() -> ResearchDomainPreset:
+	return _preset_from_bindings(
+		"rawlsian",
+		"the corrected contract's two Boolean principle findings plus both "
+		"primary-goods indices declared as {0, 1, 2}. Integer index values "
+		"outside this slice remain unsupported.",
+		integer_values=(0, 1, 2),
 	)
 
 
-# No research preset is registered after the 0.8 corrections. Every preset
-# below was written against a first-pass rule that the canonical engines no
-# longer implement; binding one to a corrected contract would silently analyse
-# the wrong premise fields. Callers supply an explicit finite declaration, or
-# the analysis reports UNSUPPORTED. The builders remain for inspection and for a
-# future audited preset, but none is selected by name.
-_PRESET_BUILDERS: Mapping[str, Callable[[], ResearchDomainPreset]] = MappingProxyType({})
+# The five registered presets follow the current canonical contract bindings
+# exactly. Each covers only finite Boolean, enum, or explicitly declared integer
+# values; no preset is registered for a rule with text, list, or mapping leaves.
+# Selection is always explicit through research_preset(engine_id).
+_PRESET_BUILDERS: Mapping[str, Callable[[], ResearchDomainPreset]] = MappingProxyType(
+	{
+		"kantian": _kantian_preset,
+		"aristotelian": _aristotelian_preset,
+		"buddhist": _buddhist_preset,
+		"nietzschean": _nietzschean_preset,
+		"rawlsian": _rawlsian_preset,
+	}
+)
 
 
 def research_preset(engine_id: str) -> ResearchDomainPreset:
 	"""Return the accepted research preset for one engine.
 
-	The result is an ``EXPERIMENTAL_PRESET`` with a provenance note. Callers must
-	pass it explicitly; no code path selects it by default.
+	The result is an ``EXPERIMENTAL_PRESET`` with a provenance note, a preset
+	version, per-leaf sizes, and its total declared cardinality. Callers must
+	pass it explicitly; no code path selects it by default. An engine with a
+	text, list, or mapping binding has no registered preset.
 	"""
 	try:
 		builder = _PRESET_BUILDERS[engine_id]
 	except KeyError:
-		if _PRESET_BUILDERS:
-			available = ", ".join(sorted(_PRESET_BUILDERS))
-			suffix = f"; available: {available}"
-		else:
-			suffix = (
-				"; no research preset is registered after the 0.8 corrections. "
-				"Supply an explicit finite declaration."
-			)
-		raise KeyError(f"no research preset for engine {engine_id!r}{suffix}") from None
+		available = ", ".join(sorted(_PRESET_BUILDERS))
+		raise KeyError(
+			f"no research preset for engine {engine_id!r}; available: {available}. "
+			"Supply an explicit finite declaration for an engine without a preset."
+		) from None
 	return builder()
 
 
 __all__ = [
+	"RESEARCH_PRESET_VERSION",
 	"FiniteDomainDeclaration",
 	"FiniteDomainSource",
 	"InvalidDomainDeclaration",

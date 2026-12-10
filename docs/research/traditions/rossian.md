@@ -15,6 +15,13 @@ not add weights, does not compare a score with a threshold, and does not treat a
 a moral dilemma. `NOT_OVERRIDDEN` and `PRIMA_FACIE_OVERRIDDEN` report prima facie status only;
 they do not assert Ross's all-things-considered actual duty. **Preliminary.**
 
+> **Status.** `CorrectedRossianEngine` and its local contract `CORRECTED_ROSSIAN_CONTRACT`
+> (version 3) are the canonical `rossian` registration; the published name `RossianEngine`
+> refers to the same class. The evaluand is one act's prima facie status. The contract
+> interpretation is `rossian.prima-facie-partial-order.v3`, maturity **defensible with
+> limitations**. `assess_case` returns the branch, case-specific explanation, decisive and
+> considered premises, sources, and limitations; `evaluate_case` derives from it.
+
 ## 1. Literature-supported claims
 
 A prima facie duty is not a duty proper. Ross introduces the term for "the characteristic
@@ -103,7 +110,8 @@ it reports where the partial order runs out. Whether that is an adequate answer 
 ## 3. Our computational interpretation
 
 The engine reads four premises. The duty lists are the existing Rossian inputs; the degree
-mappings are new in contract version 2. Every listed duty must have a degree.
+mappings were introduced in contract version 2 and are carried by the current version 3.
+Every listed duty must have a degree.
 
 | Premise | Type | Role |
 | --- | --- | --- |
@@ -122,7 +130,7 @@ cross-tradition display only.
 
 | Verdict | Core | What the implemented rule concluded |
 | --- | --- | --- |
-| `NOT_OVERRIDDEN` | GOOD | No listed violated duty outweighs the upheld duties. The act is prima facie right: prima facie required when a perfect obligation is honored and nothing is violated, otherwise prima facie permitted. It is not all-things-considered right. |
+| `NOT_OVERRIDDEN` | GOOD | No listed violated duty outweighs the upheld duties. The act is prima facie right: when a perfect obligation is honored and nothing is violated, the act includes a prima facie required component; otherwise it is prima facie permitted. The component does not make the whole act required. It is not all-things-considered right. |
 | `PRIMA_FACIE_OVERRIDDEN` | BAD | A listed violated duty outweighs the upheld duties, or no upheld duty is listed; the act is prima facie wrong, not necessarily blameworthy. |
 | `JUDGMENT_REQUIRED` | NEUTRAL | Both sides contain duties and the partial order cannot rank them; Rossian judgment about the particular case is required. |
 | `INSUFFICIENT_INFORMATION` | NEUTRAL | The duty lists or their degree mappings are missing or incomplete; no prima facie verdict can be derived. |
@@ -152,9 +160,11 @@ the same duty cancel across sides.
 
 The verdict enum is case-neutral, so `evaluate_rossian_case` returns a case-specific
 explanation. For `NOT_OVERRIDDEN` it distinguishes three cases: no violated duty and at least
-one perfect obligation upheld gives a prima facie **required** act; no violated duty otherwise
-gives a prima facie **permitted** act; and violations outweighed by upheld duties give a prima
-facie **permitted** act. The explanation never asserts all-things-considered actual duty.
+one perfect obligation upheld means the act **includes a prima facie required component**; no
+violated duty otherwise gives a prima facie **permitted** act; and violations outweighed by
+upheld duties give a prima facie **permitted** act. The required-component phrasing is
+deliberate: an act may keep a promise and do more, so honoring one perfect obligation does not
+make the whole act required. The explanation never asserts all-things-considered actual duty.
 
 The branch order is:
 
@@ -167,6 +177,19 @@ The branch order is:
 6. If every upheld tendency is weightier than every violated tendency, return
    `NOT_OVERRIDDEN`.
 7. Otherwise return `JUDGMENT_REQUIRED`.
+
+`assess_case` publishes this branch order as a stable execution record.
+
+| Branch ID | Condition | Verdict |
+| --- | --- | --- |
+| `incomplete_upheld_degrees` | A listed upheld duty lacks a degree | `INSUFFICIENT_INFORMATION` |
+| `incomplete_violated_degrees` | A listed violated duty lacks a degree | `INSUFFICIENT_INFORMATION` |
+| `no_duties_listed` | Both duty lists are empty | `INSUFFICIENT_INFORMATION` |
+| `no_duties_violated` | No violated duty is listed | `NOT_OVERRIDDEN` |
+| `no_duties_upheld` | No upheld duty is listed | `PRIMA_FACIE_OVERRIDDEN` |
+| `violated_tendencies_outweigh_upheld` | Every violated tendency is weightier | `PRIMA_FACIE_OVERRIDDEN` |
+| `upheld_tendencies_outweigh_violated` | Every upheld tendency is weightier | `NOT_OVERRIDDEN` |
+| `unranked_duties_require_judgment` | Both sides are nonempty and unranked | `JUDGMENT_REQUIRED` |
 
 ### Worked example: within-duty degrees and a degree-free cross-duty constraint
 
@@ -204,6 +227,11 @@ comparison. This is the corrected explanation of the old engine's threshold arti
   Presentation does not change a premise-based verdict.
 - **Every binding is required.** The runner treats a missing premise as undetermined. A supplied
   but incomplete degree mapping is handled by the engine as `INSUFFICIENT_INFORMATION`.
+- **A one-sided empty list is a negative assessment.** An exact empty `duties_upheld` or
+  `duties_violated` list is read as the assessor's finding that no duty falls on that side. The
+  premise vocabulary has no completeness flag, so the engine cannot distinguish that finding
+  from a side the assessor supplied empty without assessing. An absent list is the runner's
+  missing-premise case.
 - **One act, not alternatives.** The premises describe one act's prima facie profile. The engine
   cannot compare every act open to the agent, so it does not return actual duty.
 - **The seven-member `DutyType` is closed by project rule.** The engine cannot add veracity,
@@ -262,6 +290,10 @@ comparison. This is the corrected explanation of the old engine's threshold arti
 - **Empty lists are not neutrality.** An empty assessment returns `INSUFFICIENT_INFORMATION`,
   not `NOT_OVERRIDDEN` and not `JUDGMENT_REQUIRED`. The absence of a duty claim is not a claim
   that there is no duty.
+- **A one-sided empty list is a suppressed completeness question.** With one list nonempty and
+  the other empty, the engine returns a determinate verdict on the reading that the empty side
+  is a complete negative assessment. A case author who leaves a side empty without assessing it
+  cannot express that distinction, and the engine cannot detect it.
 - **A missing premise is not a verdict.** The runner returns an undetermined decision when a
   required binding is absent; the engine returns `INSUFFICIENT_INFORMATION` only when the
   premise is present but its duty facts are incomplete. The two states are distinct.

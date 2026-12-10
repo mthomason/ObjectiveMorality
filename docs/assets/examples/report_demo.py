@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Build one evaluation report and print all of its presentation forms.
+"""Build one evaluation report and print its presentation forms.
 
-The report is the authoritative structured evaluation. The summary text, full
-text, Markdown, and JSON below are all derived from that one report, so they
-cannot drift from each other.
+The report is the authoritative structured evaluation. The summary, standard,
+and verbose text, the Markdown, and the JSON below are all derived from that
+one report, so they cannot drift from each other. Standard is the default
+level; verbose reveals more detail without performing new reasoning.
 
 The case is illustrative. It supplies only the premises the selected engines
 read; the Confucian engine is deliberately left without premises so the report
@@ -84,12 +85,14 @@ def build_demo_report() -> EvaluationReport:
 
 
 def main() -> None:
-	"""Print the summary text, full text, Markdown, and JSON for one report."""
+	"""Print summary, standard, verbose, Markdown, and JSON for one report."""
 	report = build_demo_report()
 	print("=== Summary text ===")
 	print(render_text(report, "summary"))
+	print("=== Standard text (default) ===")
+	print(render_text(report, "standard"))
 	print("=== Full text ===")
-	print(render_text(report, "full"))
+	print(render_text(report, "verbose"))
 	print("=== Markdown (summary) ===")
 	print(render_markdown(report, "summary"))
 	print("=== JSON ===")

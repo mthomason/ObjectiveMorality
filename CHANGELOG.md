@@ -47,8 +47,74 @@ tags that are not releases.
   surface.
 - The audited symbolic manifest set is empty. No canonical engine matches the audited
   fragment, so symbolic requests return an honest `UNSUPPORTED`.
-- No research preset is registered. The first-pass presets described retired premise
-  fields; callers supply explicit finite declarations or receive `UNSUPPORTED`.
+- Five explicitly labelled experimental research presets are restored for the corrected
+  Aristotelian, Buddhist, Kantian, Nietzschean, and Rawlsian contracts. A preset is never
+  selected implicitly; callers pass `--preset research`, the document records the
+  `experimental_preset` strategy and its provenance note, and an engine without a preset
+  still requires an explicit finite declaration or returns `UNSUPPORTED`.
+- The judgment envelope: every decision carries a `JudgmentStatus` (`determinate`,
+  `inapplicable`, `insufficient_information`, `conflict`, or `undetermined`), and a
+  determined engine may publish a non-determinate judgment. Determinate-only projection
+  groups, comparison comparability, sweep transitions, batch distributions, and
+  `--require-determined` all use the judgment status, not merely the presence of a
+  verdict.
+- `EngineAssessment` with a stable branch id, case-specific explanation, decisive and
+  considered premises, sources, and limitations; all 28 canonical engines publish
+  execution-derived explanations, and 16 engines have a defensible `partial_judgment`
+  hook. Partial hooks are completion-checked: a partial verdict must equal the full rule
+  on every typed completion of its missing premises.
+- `EvaluationReport` schema 2 with `summary`, `standard` (default), and `verbose` text and
+  Markdown levels (`full` is an alias for verbose), a complete JSON document independent
+  of detail, per-engine judgment status and execution path, and judgment-status counts.
+- Fifteen 0.7 historical cases reconstructed as keyed documents, and a
+  `case-reconstruction` page that marks them as hypothetical reconstructions rather than
+  original evidence. The `suicide` reconstruction remains nonpublic.
+- Representative text, Markdown, and JSON outputs for every detail level and for
+  inapplicable, incomplete, conflict, and partial-basis outcomes, checked in under
+  `docs/research/reports/`.
+- Keyed document schemas: comparison, sweep, batch, and keyed audit are version 4;
+  profile result is version 2. The added fields are judgment status, outcome, partial
+  basis, branch, explanation, decisive and considered premises, sources, and
+  limitations. A version-3 keyed record is rejected rather than compared with a
+  different entry shape; regenerate records under the current schema.
+- Rights-based: a priority rule that selects an infringed right now returns
+  `RIGHTS_PRIORITIZED` (still an infringement) and never `RIGHTS_RESPECTED`; legal
+  authorization alone does not defeat a claim-right or protected liberty.
+- Buddhist: `buddhist.act_intention` separates a deliberate harmful or
+  precept-breaking act from a foreseen side effect. `DELIBERATE` with harm or a breach
+  is `UNSKILLFUL`; `FORESEEN_SIDE_EFFECT` remains `MIXED`; an unreported root or
+  act-intention is `UNDETERMINED`.
+- Divine Command: a non-binding branch now reports the supplied prior status
+  (`WRONG`, `OBLIGATORY`, or `SUPEREROGATORY`) instead of discarding it.
+- Ethics of Care: a responsive act that serves some cared-for persons while
+  established non-service harms another is `NEUTRAL`, not `CARING`.
+- Islamic: `RevealedRuling` and `EpistemicStrength` replace the combined text status; a
+  probable ruling is `OBLIGATORY`/`FORBIDDEN` with a ẓannī marker, and an opposing
+  reason is a limitation, not an interpretive conflict.
+- Jewish: a commanded act assessed to harm either perfection returns `CONFLICT`; the
+  body/soul rank is encoded in the verdict.
+- Existentialist: the Kierkegaardian sphere report is no longer a required contract
+  premise, so a complete Sartrean case is not made undetermined by it.
+- Capabilities: `INCOMPARABLE` is a separate insufficient-information finding; a known
+  below-threshold capability or unjustified choice restriction is decisive before the
+  completeness gate; `partial_judgment` requires a known affected population.
+- Discourse Ethics: a generalizable rejection is distinguished from a bare or
+  non-generalizable one; `consequences_preferred` makes the comparative clause
+  decisive; a defect in the discourse conditions is reported as an unmet test, not as
+  an unjustified norm.
+- Epicurean: detection risk is explicit; secret injustice without detection or fear is
+  `UNJUST_BUT_SECURE` rather than categorically unchoiceworthy.
+- Kantian: `IMPERMISSIBLE_IMPERFECT_DUTY` projects to `NEUTRAL` and is described as a
+  maxim-level failure, while a perfect-duty prohibition remains act-level `BAD`.
+- Utilitarian: a supplied better alternative is `SUBOPTIMAL` even when the comparison is
+  incomplete, provided the value theory and aggregation rule are supplied and supported.
+- Rawlsian: an opportunity violation is a partial basis only when equal basic liberties
+  are supplied `True`; otherwise an unassessed lexically prior violation could change
+  the verdict, so the case stays undetermined.
+- Confucian: `confucian.public_duty` makes the care order role-relative, so a magistrate
+  who favors kin can be reported as `PUBLIC_DUTY_VIOLATED`.
+- Mohist: `mohist.no_group_harmed` is the distribution check on the aggregate; a gain
+  that leaves a group worse off is `GROUP_HARM`, not benefit to all.
 
 ### Breaking changes
 
@@ -59,8 +125,9 @@ tags that are not releases.
 - The duplicate first-pass engine classes were removed. The published names
   (`KantianEngine`, `AristotelianEngine`, `RossianEngine`, `NietzscheanEngine`,
   `RawlsianEngine`, `EthicsOfCareEngineBasic`) are aliases to the one canonical class.
-- The CLI `run` document is now `evaluation-report`; the keyed comparison, sweep, batch,
-  and audit documents are schema version 3. Historical v1/v2 replay is marked
+- The CLI `run` document is now `evaluation-report` schema version 2; the keyed
+  comparison, sweep, batch, and audit documents are schema version 4, and the
+  profile-result document is schema version 2. Historical v1/v2 replay is marked
   `historical` and does not claim to reproduce an implementation that no longer exists.
 - The `rawlsian` engine ID is retained for compatibility; its implementation is now the
   institutional justice-as-fairness rule.

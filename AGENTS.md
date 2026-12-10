@@ -65,6 +65,43 @@ Consumers import from the package root, never from these internal paths. Each la
 has a README with a reading order; `morals/philosophy/README.md` is the place to send
 a philosophy student.
 
+## Judgment, explanations, and status
+
+A canonical engine implements `assess_case(action, premise_view) -> EngineAssessment`.
+The assessment carries the tradition's own verdict plus a stable branch id, a
+case-specific explanation of why this case reached this branch, the decisive and
+considered premise keys, public source strings, and limitations. The inherited
+`evaluate_case` returns the same assessment's verdict; engines must not keep a second
+rule implementation that can drift. An engine that still implements only
+`evaluate_case` is supported during migration, but its explanation is explicitly
+unavailable.
+
+`partial_judgment(action, supplied)` is an optional hook for a rule with a defensible
+early-conclusion structure (for example, a lexically prior Rawlsian principle whose
+violation is decisive). It must use the same branch logic as the full assessment. The
+runner marks such a result with `partial_basis=True` and records which supplied
+premises were decisive; unrelated missing premises are reported as not needed, never
+defaulted.
+
+`JudgmentStatus` classifies the outcome (`determinate`, `inapplicable`,
+`insufficient_information`, `conflict`, `undetermined`) without becoming a second
+moral verdict. Execution failure is separate. A determined engine may return a
+non-determinate judgment (for example, a Buddhist `UNDETERMINED` member or a Rossian
+`JUDGMENT_REQUIRED`); the report must not count that as a determinate moral conclusion
+or include it in the GOOD/BAD/NEUTRAL projection. Inapplicability, missing information,
+genuine conflict, neutrality, and error remain distinct throughout reports,
+comparisons, sweeps, batches, audits, and JSON.
+
+`EngineContract` metadata (`evaluand`, `question`, `interpretation_id`, `maturity`,
+`public_sources`) is part of the public interpretation scope. Fill it when adding or
+revising a tradition. Maturity is an internal, AI-assisted review label, not external
+peer review.
+
+The authoritative `EvaluationReport` has three presentation levels: `summary`,
+`standard` (the default), and `verbose`; `full` is accepted as an alias for verbose.
+Text, Markdown, and JSON derive from the same report. JSON is always the complete
+machine document. Detail changes presentation only, never reasoning or JSON content.
+
 ## Repository map
 
 - `morals/__init__.py` — the full public API.
@@ -99,8 +136,8 @@ a philosophy student.
 - `morals/data/cases_v2/` — the bundled keyed demonstration cases.
 - `morals/cli/main.py` — one-shot CLI; `reporting.py` — its presentation.
 - `morals/cli/demo.py` — the two-document canonical demo; `render.py` — its output.
-- `scripts/` — generators, checks, and the replay CLI. `build_versioned_docs.py` assembles the documentation versions; `check_site_links.py` verifies every internal link in the assembled site.
-- `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`. Its `_plugins/version_chrome.rb` injects the version selector at build time.
+- `scripts/` — generators, checks, and the replay CLI. `build_versioned_docs.py` assembles the documentation versions; `check_site_links.py` verifies every internal link in the assembled site; `generate_research_reports.py` regenerates the checked-in real command outputs under `docs/research/reports/` after a rule, presentation, or schema change.
+- `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`. Its `_plugins/version_chrome.rb` injects the version selector at build time. `docs/maturity.md` publishes the generated maturity inventory; `docs/research/case-reconstruction.md` maps the 0.7 cases to their keyed reconstructions; `docs/research/reports/` holds real CLI outputs, not hand-written samples.
 - `.github/workflows/pages.yml` — builds and deploys the versioned documentation; it is separate from release and publication.
 - `translations/` — Simplified Chinese and Spanish READMEs. Their generated blocks are maintained by `scripts.generate_docs`.
 - `tests/` — pytest suite, the historical version-1 verdict fixture, and the canonical profile fixture.
@@ -134,6 +171,7 @@ morals cases                          # list the public legacy cases and keyed d
 python3 -m pytest                     # run the tests
 python3 -m scripts.generate_docs      # refresh data, README blocks, examples, inventories
 python3 -m scripts.generate_docs --check  # fail if generated files are stale
+python3 -m scripts.generate_research_reports  # refresh the checked-in representative CLI outputs
 python3 -m scripts.build_versioned_docs --staging build/pages --check  # build root, /dev, /0.5, /0.6 and check them
 # add --migrate-unmarked-output once if build/pages or build/version-work predates the ownership markers
 python3 -m scripts.check_site_links build/pages  # check every internal link in the assembled site

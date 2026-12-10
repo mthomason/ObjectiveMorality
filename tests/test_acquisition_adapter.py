@@ -20,6 +20,7 @@ from morals import (
 	UTILITARIAN_CONTRACT,
 	AssessedCase,
 	Assessment,
+	ComplaintReasonableness,
 	ComplaintStanding,
 	EngineRegistration,
 	default_engine_registrations,
@@ -176,6 +177,9 @@ def test_contractualist_boolean_questions_are_acquired_last() -> None:
 			"contractualist.objection_burdens": Assessment.exact((0,)),
 			"contractualist.alternative_burdens": Assessment.exact((1,)),
 			"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+			"contractualist.objection_reasonableness": Assessment.exact(
+				(ComplaintReasonableness.REASONABLE_BASIS,)
+			),
 		},
 		CONTRACTUALIST_CONTRACT.may_read,
 	)
@@ -216,6 +220,9 @@ def test_contractualist_correlated_prior_gate_evidence() -> None:
 			"contractualist.objection_burdens": Assessment.exact((0,)),
 			"contractualist.alternative_burdens": Assessment.exact((1,)),
 			"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+			"contractualist.objection_reasonableness": Assessment.exact(
+				(ComplaintReasonableness.REASONABLE_BASIS,)
+			),
 		},
 		CONTRACTUALIST_CONTRACT.may_read,
 	)

@@ -313,7 +313,6 @@ from .philosophy import (
 	NATURAL_LAW_GOOD_AT_STAKE,
 	NATURAL_LAW_HARM_RELATION,
 	NATURAL_LAW_INTENDED_END,
-	NATURAL_LAW_LESS_HARMFUL_ALTERNATIVE,
 	NATURAL_LAW_OBJECT,
 	NATURAL_LAW_PROPORTIONATE_REASON,
 	NECESSITY,
@@ -343,6 +342,7 @@ from .philosophy import (
 	PREMISE_DUTIES_VIOLATED,
 	PREMISE_IMPACT_TYPE,
 	PREMISE_INDIVIDUAL_IMPACT,
+	PREMISE_LESS_HARMFUL_ALTERNATIVE_AVAILABLE,
 	PREMISE_NET_FLOURISHING,
 	PREMISE_NET_UTILITY,
 	PREMISE_POWER_EXPRESSION,
@@ -416,6 +416,7 @@ from .philosophy import (
 	BhagavadGitaEngine,
 	BhagavadGitaMoralValue,
 	BooleanType,
+	BuddhistActIntention,
 	BuddhistBrahmavihara,
 	BuddhistEngine,
 	BuddhistIntention,
@@ -465,6 +466,7 @@ from .philosophy import (
 	DutyAssessment,
 	DutyDegree,
 	DutyType,
+	EngineAssessment,
 	EngineContract,
 	EngineDecision,
 	EngineRegistration,
@@ -477,6 +479,7 @@ from .philosophy import (
 	EnvironmentalMoralValue,
 	EpicureanEngine,
 	EpicureanMoralValue,
+	EpistemicStrength,
 	EthicsOfCareEngine,
 	EthicsOfCareEngineBasic,
 	ExistenceSphere,
@@ -505,6 +508,7 @@ from .philosophy import (
 	IslamicMoralValue,
 	JainEngine,
 	JainMoralValue,
+	JudgmentStatus,
 	JustificationType,
 	KantianEngine,
 	KantianMoralValue,
@@ -549,6 +553,7 @@ from .philosophy import (
 	ProfileContract,
 	ProfilePremise,
 	ProfileResult,
+	PublicDuty,
 	RankOrder,
 	RawlsianEngine,
 	RawlsianInstitutionalVerdict,
@@ -755,6 +760,7 @@ __all__ = [
 	"EXPANDED_DISPLAY_NAMES",
 	"EXPANDED_ENGINE_IDS",
 	"EXPANDED_ENGINE_REGISTRY",
+	"EngineAssessment",
 	"EngineDecision",
 	"EngineRegistration",
 	"EngineRegistrationError",
@@ -783,6 +789,7 @@ __all__ = [
 	"BUDDHIST_PRECEPT_RELATION",
 	"BooleanType",
 	"BuddhistBrahmavihara",
+	"BuddhistActIntention",
 	"BuddhistEngine",
 	"BuddhistIntention",
 	"BuddhistMentalRoot",
@@ -792,6 +799,7 @@ __all__ = [
 	"CareOrder",
 	"ConfucianEngine",
 	"ConfucianMoralValue",
+	"PublicDuty",
 	"FilialConduct",
 	"CASE_DOCUMENT_FORMAT",
 	"CORRECTED_KANTIAN_CONTRACT",
@@ -837,6 +845,7 @@ __all__ = [
 	"NIETZSCHEAN_CONTRACT",
 	"PREMISE_ACTION_DESCRIPTION",
 	"PREMISE_AGENT_TYPE",
+	"PREMISE_LESS_HARMFUL_ALTERNATIVE_AVAILABLE",
 	"PREMISE_CONTRADICTION_IN_WILL",
 	"PREMISE_CONTRACT_VERSION",
 	"PREMISE_DEFINITIONS",
@@ -1154,7 +1163,6 @@ __all__ = [
 	"NATURAL_LAW_GOOD_AT_STAKE",
 	"NATURAL_LAW_HARM_RELATION",
 	"NATURAL_LAW_INTENDED_END",
-	"NATURAL_LAW_LESS_HARMFUL_ALTERNATIVE",
 	"NATURAL_LAW_OBJECT",
 	"NATURAL_LAW_PROPORTIONATE_REASON",
 	"NECESSITY",
@@ -1271,9 +1279,11 @@ __all__ = [
 	"IndividualHarm",
 	"IntendedEnd",
 	"Intentionality",
+	"EpistemicStrength",
 	"IslamicMoralValue",
 	"JainEngine",
 	"JainMoralValue",
+	"JudgmentStatus",
 	"JustificationType",
 	"LifeForm",
 	"MaimonideanEngine",
@@ -1350,3 +1360,32 @@ __all__ = [
 	"status_verdicts",
 	"validate_comparable_cases",
 ]
+
+
+def _export_canonical_enum_members() -> None:
+	"""Expose every canonical tradition's public enums from the package root.
+
+	Premise vocabularies are part of the public API even when they are defined
+	in a tradition module. The explicit root imports cover the engine classes,
+	verdicts, contracts, and shared definitions; this adds the remaining
+	tradition-local enum classes in one deterministic pass so a new premise enum
+	cannot silently become unimportable.
+	"""
+	from enum import Enum
+
+	from .philosophy.canonical import CANONICAL_ENGINE_REGISTRY
+
+	for registration in CANONICAL_ENGINE_REGISTRY:
+		module_path = registration.implementation_id.split(":", maxsplit=1)[0]
+		module = importlib.import_module(module_path)
+		for name in module.__all__:
+			value = getattr(module, name)
+			if isinstance(value, type) and issubclass(value, Enum):
+				if name not in globals():
+					globals()[name] = value
+				if name not in __all__:
+					__all__.append(name)
+
+
+_export_canonical_enum_members()
+del _export_canonical_enum_members

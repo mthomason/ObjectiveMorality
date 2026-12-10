@@ -29,7 +29,17 @@ greatest balance of prima facie rightness over prima facie wrongness (RG
 p. 41). The premises describe one act, not the alternatives, so this engine
 returns only prima facie status: ``NOT_OVERRIDDEN`` and
 ``PRIMA_FACIE_OVERRIDDEN`` do not assert all-things-considered actual duty.
-The public research page states this limitation.
+An act that honors a perfect obligation and violates nothing includes a
+prima facie required component; the engine does not thereby claim that the
+whole act is required, because the same act may honor further duties or do
+more. The public research page states these limitations.
+
+An exact empty duty list is read as the assessor's finding that no duty falls
+on that side: an empty violated list means no listed violated duty, not
+unknown duty facts. The premise vocabulary has no separate completeness flag,
+so the engine cannot distinguish a complete negative list from a side the
+assessor did not assess; an absent list is the runner's missing-premise case,
+and the public page records the residual limitation.
 
 ``CorrectedRossianEngine`` is the 0.8 implementation. The published name
 ``RossianEngine`` refers to the same class. The v1 fixed-weight rule is
@@ -50,7 +60,7 @@ from ..contracts import (
 	PremiseBinding,
 	PremiseDefinition,
 )
-from ..engine import MoralEngine
+from ..engine import EngineAssessment, MoralEngine
 from ..premises import DutyType
 from ..values import MoralValue, PhilosophicalMoralValue
 
@@ -109,7 +119,8 @@ class RossianMoralVerdict(PhilosophicalMoralValue):
 			return (
 				"No listed violated duty outweighs the upheld duties; the act is "
 				"prima facie right, not all-things-considered right. The case "
-				"explanation states whether it is prima facie permitted or required."
+				"explanation states whether it is prima facie permitted or includes a "
+				"prima facie required component."
 			)
 		if self is RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN:
 			return (
@@ -192,9 +203,21 @@ class RossianPremises:
 CORRECTED_ROSSIAN_CONTRACT = EngineContract(
 	engine_id="rossian",
 	display_name="Rossian",
-	version="2",
+	version="3",
 	verdict_type=RossianMoralVerdict,
 	premise_type=RossianPremises,
+	evaluand="one act's prima facie status",
+	question=(
+		"Which prima facie duties does the act honor and violate, and do the supplied "
+		"ordinal tendencies rank one side above the other?"
+	),
+	interpretation_id="rossian.prima-facie-partial-order.v3",
+	maturity="defensible-with-limitations",
+	public_sources=(
+		"Ross, The Right and the Good, ed. Stratton-Lake (1930; reprint 2002)",
+		"Murphy, 'William David Ross', Stanford Encyclopedia of Philosophy "
+		"(substantive revision 2022)",
+	),
 	bindings=(
 		PremiseBinding(
 			ROSSIAN_DUTIES_UPHELD,
@@ -287,24 +310,140 @@ def _duty_names(duties: tuple[DutyType, ...]) -> str:
 	return ", ".join(duty.name for duty in duties)
 
 
-def _evaluate_premises(premises: RossianPremises) -> RossianMoralVerdict:
-	"""Return the verdict the corrected prima facie comparison derives."""
+def _missing_degrees(
+	duties: tuple[DutyType, ...],
+	degrees: Mapping[DutyType, DutyDegree],
+) -> str:
+	"""Return the names of the listed duties that have no degree."""
+	return _duty_names(tuple(duty for duty in duties if duty not in degrees))
+
+
+_ROSSIAN_CONSIDERED_PREMISES: tuple[str, ...] = tuple(
+	definition.key for definition in ROSSIAN_CORRECTED_PREMISE_DEFINITIONS
+)
+
+_ROSSIAN_SOURCES: tuple[str, ...] = (
+	"Ross, The Right and the Good, ed. Stratton-Lake (1930; reprint 2002)",
+	"Murphy, 'William David Ross', Stanford Encyclopedia of Philosophy (substantive revision 2022)",
+)
+
+_ROSSIAN_LIMITATIONS: tuple[str, ...] = (
+	"The premises describe one act; actual duty requires comparing every act open to "
+	"the agent, which these premises do not supply (RG p. 41).",
+	"An exact empty duty list is read as the assessor's finding that no duty falls on "
+	"that side; the premise vocabulary has no completeness flag, so a side that was "
+	"not assessed but supplied empty cannot be distinguished from a genuine negative "
+	"assessment.",
+	"The three degrees are a coarse modeling device; Ross supplies no three-point scale "
+	"and denies general rules for comparative stringency (RG p. 41).",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _RossianBranch:
+	"""A prima facie verdict with the branch and explanation that produced it."""
+
+	branch_id: str
+	verdict: RossianMoralVerdict
+	explanation: str
+	decisive_premises: tuple[str, ...]
+
+
+def _incomplete_duty_facts(premises: RossianPremises) -> str:
+	"""Return a description of every listed duty that has no degree."""
+	missing_upheld = _missing_degrees(premises.duties_upheld, premises.upheld_degrees)
+	missing_violated = _missing_degrees(premises.duties_violated, premises.violated_degrees)
+	missing_parts: list[str] = []
+	if missing_upheld:
+		missing_parts.append(f"upheld duties without a degree: {missing_upheld}")
+	if missing_violated:
+		missing_parts.append(f"violated duties without a degree: {missing_violated}")
+	return "; ".join(missing_parts)
+
+
+def _classify(premises: RossianPremises) -> _RossianBranch:
+	"""Return the verdict and the branch the corrected comparison derives."""
 	# A duty without a degree is not a tendency with zero weight; it is a
 	# missing fact. Missing duty information is distinct from a conflict.
 	if not _degrees_are_complete(premises.duties_upheld, premises.upheld_degrees):
-		return RossianMoralVerdict.INSUFFICIENT_INFORMATION
+		return _RossianBranch(
+			branch_id="incomplete_upheld_degrees",
+			verdict=RossianMoralVerdict.INSUFFICIENT_INFORMATION,
+			explanation=(
+				"The duty facts are incomplete ("
+				+ _incomplete_duty_facts(premises)
+				+ "); no prima facie verdict can be derived."
+			),
+			decisive_premises=(ROSSIAN_UPHELD_DEGREES.key,),
+		)
 	if not _degrees_are_complete(premises.duties_violated, premises.violated_degrees):
-		return RossianMoralVerdict.INSUFFICIENT_INFORMATION
+		return _RossianBranch(
+			branch_id="incomplete_violated_degrees",
+			verdict=RossianMoralVerdict.INSUFFICIENT_INFORMATION,
+			explanation=(
+				"The duty facts are incomplete ("
+				+ _incomplete_duty_facts(premises)
+				+ "); no prima facie verdict can be derived."
+			),
+			decisive_premises=(ROSSIAN_VIOLATED_DEGREES.key,),
+		)
 
 	# No listed duties at all is an empty assessment, not a genuine
 	# conflict and not a neutral verdict.
 	if not premises.duties_upheld and not premises.duties_violated:
-		return RossianMoralVerdict.INSUFFICIENT_INFORMATION
+		return _RossianBranch(
+			branch_id="no_duties_listed",
+			verdict=RossianMoralVerdict.INSUFFICIENT_INFORMATION,
+			explanation=(
+				"No duties are listed on either side of the assessment, so no prima "
+				"facie verdict can be derived; this is missing information, not a "
+				"neutral verdict."
+			),
+			decisive_premises=(ROSSIAN_DUTIES_UPHELD.key, ROSSIAN_DUTIES_VIOLATED.key),
+		)
 
 	if not premises.duties_violated:
-		return RossianMoralVerdict.NOT_OVERRIDDEN
+		perfect_upheld = tuple(
+			duty for duty in premises.duties_upheld if duty in PERFECT_OBLIGATIONS
+		)
+		if perfect_upheld:
+			explanation = (
+				"The act honors "
+				+ _duty_names(premises.duties_upheld)
+				+ " and violates none. Because it includes "
+				+ _duty_names(perfect_upheld)
+				+ ", a duty of perfect obligation, the act includes a prima facie "
+				"required component; that does not make the whole act prima facie "
+				"required, since the same act may honor other duties or do more."
+			)
+		else:
+			explanation = (
+				"The act honors "
+				+ _duty_names(premises.duties_upheld)
+				+ " and violates none; it is prima facie permitted, though not shown to "
+				"include a required component."
+			)
+		return _RossianBranch(
+			branch_id="no_duties_violated",
+			verdict=RossianMoralVerdict.NOT_OVERRIDDEN,
+			explanation=explanation,
+			decisive_premises=(ROSSIAN_DUTIES_UPHELD.key, ROSSIAN_DUTIES_VIOLATED.key),
+		)
+
 	if not premises.duties_upheld:
-		return RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN
+		return _RossianBranch(
+			branch_id="no_duties_upheld",
+			verdict=RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN,
+			explanation=(
+				"The act violates "
+				+ _duty_names(premises.duties_violated)
+				+ "; no upheld duty is listed to set against it, so on the supplied duty "
+				"facts the act is prima facie wrong. An empty upheld list is read as the "
+				"assessor's finding that no upheld duty falls on this side; the engine "
+				"has no completeness premise to verify that reading."
+			),
+			decisive_premises=(ROSSIAN_DUTIES_UPHELD.key, ROSSIAN_DUTIES_VIOLATED.key),
+		)
 
 	# The violated side decides only when every violated tendency is
 	# weightier than every upheld tendency, and conversely. A single
@@ -331,97 +470,45 @@ def _evaluate_premises(premises: RossianPremises) -> RossianMoralVerdict:
 	)
 
 	if every_violated_tendency_weightier:
-		return RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN
-	if every_upheld_tendency_weightier:
-		return RossianMoralVerdict.NOT_OVERRIDDEN
-	return RossianMoralVerdict.JUDGMENT_REQUIRED
-
-
-def _missing_degrees(
-	duties: tuple[DutyType, ...],
-	degrees: Mapping[DutyType, DutyDegree],
-) -> str:
-	"""Return the names of the listed duties that have no degree."""
-	return _duty_names(tuple(duty for duty in duties if duty not in degrees))
-
-
-def _explain_verdict(premises: RossianPremises, verdict: RossianMoralVerdict) -> str:
-	"""Return the case-specific explanation for one prima facie verdict.
-
-	The verdict enum is case-neutral, so it cannot say whether a
-	``NOT_OVERRIDDEN`` act is permitted or required. This explanation reads
-	the duty lists and distinguishes the no-violation, permitted, and
-	required cases. It is not a claim about all-things-considered duty.
-	"""
-	if verdict is RossianMoralVerdict.INSUFFICIENT_INFORMATION:
-		if not premises.duties_upheld and not premises.duties_violated:
-			return (
-				"No duties are listed, so no prima facie verdict can be derived; "
-				"this is missing information, not a neutral verdict."
-			)
-		missing_upheld = _missing_degrees(premises.duties_upheld, premises.upheld_degrees)
-		missing_violated = _missing_degrees(premises.duties_violated, premises.violated_degrees)
-		missing_parts: list[str] = []
-		if missing_upheld:
-			missing_parts.append(f"upheld duties without a degree: {missing_upheld}")
-		if missing_violated:
-			missing_parts.append(f"violated duties without a degree: {missing_violated}")
-		return (
-			"The duty facts are incomplete ("
-			+ "; ".join(missing_parts)
-			+ "); no prima facie verdict can be derived."
+		return _RossianBranch(
+			branch_id="violated_tendencies_outweigh_upheld",
+			verdict=RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN,
+			explanation=(
+				"The violated side ("
+				+ _duty_names(premises.duties_violated)
+				+ ") outweighs the upheld side ("
+				+ _duty_names(premises.duties_upheld)
+				+ ") under the licensed partial order; the act is prima facie wrong, "
+				"not necessarily blameworthy."
+			),
+			decisive_premises=_ROSSIAN_CONSIDERED_PREMISES,
 		)
-
-	if verdict is RossianMoralVerdict.JUDGMENT_REQUIRED:
-		return (
+	if every_upheld_tendency_weightier:
+		return _RossianBranch(
+			branch_id="upheld_tendencies_outweigh_violated",
+			verdict=RossianMoralVerdict.NOT_OVERRIDDEN,
+			explanation=(
+				"The upheld side ("
+				+ _duty_names(premises.duties_upheld)
+				+ ") outweighs the violated side ("
+				+ _duty_names(premises.duties_violated)
+				+ ") under the licensed partial order; the act is prima facie permitted, "
+				"not shown to be required."
+			),
+			decisive_premises=_ROSSIAN_CONSIDERED_PREMISES,
+		)
+	return _RossianBranch(
+		branch_id="unranked_duties_require_judgment",
+		verdict=RossianMoralVerdict.JUDGMENT_REQUIRED,
+		explanation=(
 			"The listed upheld duties ("
 			+ _duty_names(premises.duties_upheld)
 			+ ") and violated duties ("
 			+ _duty_names(premises.duties_violated)
-			+ ") conflict, and no general rule ranks them; Rossian judgment about "
-			"the particular case is required."
-		)
-
-	if verdict is RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN:
-		if not premises.duties_upheld:
-			return (
-				"The act violates "
-				+ _duty_names(premises.duties_violated)
-				+ "; no upheld duty is listed to set against it, so the act is "
-				"prima facie wrong."
-			)
-		return (
-			"The violated side ("
-			+ _duty_names(premises.duties_violated)
-			+ ") outweighs the upheld side ("
-			+ _duty_names(premises.duties_upheld)
-			+ "); the act is prima facie wrong, not necessarily blameworthy."
-		)
-
-	# NOT_OVERRIDDEN: distinguish no violation, permission, and requirement.
-	if not premises.duties_violated:
-		perfect_upheld = tuple(
-			duty for duty in premises.duties_upheld if duty in PERFECT_OBLIGATIONS
-		)
-		if perfect_upheld:
-			return (
-				"The act honors "
-				+ _duty_names(premises.duties_upheld)
-				+ " and violates none; because it includes "
-				+ _duty_names(perfect_upheld)
-				+ ", a duty of perfect obligation, the act is prima facie required, "
-				"not merely permitted."
-			)
-		return (
-			"The act honors "
-			+ _duty_names(premises.duties_upheld)
-			+ " and violates none; it is prima facie permitted, though not shown to "
-			"be required."
-		)
-	return (
-		"The violated side is outweighed by the upheld side ("
-		+ _duty_names(premises.duties_upheld)
-		+ "); the act is prima facie permitted, not required."
+			+ ") conflict, and no general rule ranks them; Rossian judgment about the "
+			"particular case is required."
+		),
+		decisive_premises=_ROSSIAN_CONSIDERED_PREMISES,
 	)
 
 
@@ -444,12 +531,12 @@ def evaluate_rossian_case(premises: RossianPremises) -> RossianAssessment:
 
 	The explanation distinguishes an act that violates no duty, one that is
 	prima facie permitted because its violations are outweighed, and one that
-	is prima facie required because it honors a perfect obligation. It never
-	asserts all-things-considered actual duty, which would require comparing
-	every act open to the agent (RG p. 41).
+	includes a prima facie required component because it honors a perfect
+	obligation. It never asserts all-things-considered actual duty, which
+	would require comparing every act open to the agent (RG p. 41).
 	"""
-	verdict = _evaluate_premises(premises)
-	return RossianAssessment(verdict, _explain_verdict(premises, verdict))
+	branch = _classify(premises)
+	return RossianAssessment(branch.verdict, branch.explanation)
 
 
 class CorrectedRossianEngine(MoralEngine[RossianPremises, RossianMoralVerdict]):
@@ -460,14 +547,24 @@ class CorrectedRossianEngine(MoralEngine[RossianPremises, RossianMoralVerdict]):
 	status only; actual duty would require the comparison of every act open to
 	the agent, which these premises do not supply (RG p. 41).
 	:func:`evaluate_rossian_case` adds the case-specific explanation of
-	whether a ``NOT_OVERRIDDEN`` act is permitted or required.
+	whether a ``NOT_OVERRIDDEN`` act is permitted or includes a prima facie
+	required component.
 	"""
 
 	contract = CORRECTED_ROSSIAN_CONTRACT
 
-	def evaluate_case(self, action: str, premises: RossianPremises) -> RossianMoralVerdict:
-		"""Return the verdict the corrected prima facie comparison derives."""
-		return evaluate_rossian_case(premises).verdict
+	def assess_case(self, action: str, premises: RossianPremises) -> EngineAssessment:
+		"""Return the prima facie verdict and the branch that produced it."""
+		branch = _classify(premises)
+		return EngineAssessment(
+			verdict=branch.verdict,
+			branch_id=branch.branch_id,
+			explanation=branch.explanation,
+			decisive_premises=branch.decisive_premises,
+			considered_premises=_ROSSIAN_CONSIDERED_PREMISES,
+			sources=_ROSSIAN_SOURCES,
+			limitations=_ROSSIAN_LIMITATIONS,
+		)
 
 
 # The published class name refers to the one canonical implementation.

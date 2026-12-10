@@ -11,8 +11,8 @@ untranslated: true
 This page audits `morals/philosophy/traditions/epicurean.py` against the inspected
 Epicurean texts and scholarship. **Established** findings follow from the inspected text
 or code; **preliminary** findings are interpretive judgments of this workstream, not
-academic peer review. The engine is a first-pass implementation and is not yet in the
-default registry; the coordinator integrates it.
+academic peer review. The engine is registered in the canonical 0.8 profile.
+**Defensible with limitations.**
 
 > **Library status.** The library holds Diogenes Laertius Book X in C. D. Yonge's
 > public-domain translation, Lucretius in William Ellery Leonard's public-domain
@@ -140,6 +140,7 @@ with friendship as the greatest external good.
 | `epicurean.prudence` | boolean | Whether the choice is prudent in the agent's circumstances; the chief virtue selects |
 | `epicurean.friendship_effect` | `STRENGTHENS`, `WEAKENS`, `NEUTRAL`, `UNCERTAIN` | The tendency for the agent's friendships, the greatest external good |
 | `epicurean.justice` | boolean | Whether the choice keeps the covenant of mutual non-harm |
+| `epicurean.detection_risk` | `LOW`, `MODERATE`, `HIGH`, `UNDETERMINED` | How likely an unjust choice is to be detected and punished; read only when `justice` is false |
 | `epicurean.desire_type` | `NATURAL_NECESSARY`, `NATURAL_UNNECESSARY`, `EMPTY`, `MIXED`, `UNDETERMINED` | The kind of desire the choice serves |
 | `epicurean.fear_basis` | `DEATH`, `GODS`, `OTHER`, `NONE`, `UNDETERMINED` | The fear the choice expresses or relieves |
 
@@ -150,23 +151,29 @@ decision undetermined; it is not defaulted.
 
 | Order | Condition | Verdict | Reason |
 | --- | --- | --- | --- |
-| 1 | `justice` is false | `UNCHOICEWORTHY` | Injustice brings the fear of detection and disturbs the agent's tranquility (PD 5, 31-38) |
-| 2 | `desire_type` is `EMPTY` | `UNCHOICEWORTHY` | Empty desires are insatiable and produce disturbance (PD 15, 29-30) |
-| 3 | `fear_basis` is `DEATH` or `GODS` | `UNCHOICEWORTHY` | The choice rests on a false belief and a main disturbance (PD 1-2; Lucretius III) |
-| 4 | `prudence` is false | `UNCHOICEWORTHY` | Prudence is the chief virtue and the selection procedure (PD 5; *Letter*) |
-| 5 | `desire_type` is `MIXED` or `UNDETERMINED`, `fear_basis` is `UNDETERMINED`, `friendship_effect` is `UNCERTAIN`, or either settled effect is `UNCERTAIN` | `UNDETERMINED` | The remaining diagnostic or outcome premise is not settled |
-| 6 | Both settled effects are `DECREASES` | `UNCHOICEWORTHY` | The choice loses the goal on both dimensions |
-| 7 | One settled effect is `DECREASES` and the other is `NEUTRAL` | `UNCHOICEWORTHY` | A settled loss with no compensating gain |
-| 8 | One settled effect is `DECREASES` and the other is `INCREASES` | `NEUTRAL` | The texts give no common metric for ataraxia and aponia; the engine reports an unranked trade-off |
-| 9 | At least one settled effect is `INCREASES` | `CHOICEWORTHY`, unless `friendship_effect` is `WEAKENS`, which returns `NEUTRAL` | A gain toward the goal, qualified by the loss of the greatest external good |
-| 10 | Both settled effects are `NEUTRAL` | `CHOICEWORTHY` if friendship strengthens, otherwise `NEUTRAL` | A natural but unnecessary pleasure only diversifies the good (PD 18); friendship can still make the choice choiceworthy (PD 27) |
+| 1 | `justice` is false and `detection_risk` is `MODERATE` or `HIGH` | `UNCHOICEWORTHY` | Detection or punishment is a live prospect; the fear disturbs tranquility (PD 34-36) |
+| 2 | `justice` is false and `fear_basis` is `DEATH`, `GODS`, or `OTHER` | `UNCHOICEWORTHY` | The injustice is joined with an identified fear, which is itself a disturbance |
+| 3 | `justice` is false, `detection_risk` is `LOW`, and `fear_basis` is `NONE` | `UNJUST_BUT_SECURE` | No detection and no fear: the sensible-knave case, reported separately rather than categorically condemned |
+| 4 | `justice` is false and the exposure is unsettled | `UNDETERMINED` | The premises do not settle whether detection or fear is present |
+| 5 | `desire_type` is `EMPTY` | `UNCHOICEWORTHY` | Empty desires are insatiable and produce disturbance (PD 15, 29-30) |
+| 6 | `fear_basis` is `DEATH` or `GODS` | `UNCHOICEWORTHY` | The choice rests on a false belief and a main disturbance (PD 1-2; Lucretius III) |
+| 7 | `prudence` is false | `UNCHOICEWORTHY` | Prudence is the chief virtue and the selection procedure (PD 5; *Letter*) |
+| 8 | `desire_type` is `MIXED` or `UNDETERMINED`, `fear_basis` is `UNDETERMINED` or `OTHER`, `friendship_effect` is `UNCERTAIN`, or either settled effect is `UNCERTAIN` | `UNDETERMINED` | The remaining diagnostic or outcome premise is not settled; `OTHER` is no longer inert |
+| 9 | Both settled effects are `DECREASES` | `UNCHOICEWORTHY` | The choice loses the goal on both dimensions |
+| 10 | One settled effect is `DECREASES` and the other is `NEUTRAL` | `UNCHOICEWORTHY` | A settled loss with no compensating gain |
+| 11 | One settled effect is `DECREASES` and the other is `INCREASES` | `NEUTRAL` | The texts give no common metric for ataraxia and aponia; the engine reports an unranked trade-off |
+| 12 | At least one settled effect is `INCREASES` | `CHOICEWORTHY`, unless `friendship_effect` is `WEAKENS`, which returns `NEUTRAL` | A gain toward the goal, qualified by the loss of the greatest external good |
+| 13 | Both settled effects are `NEUTRAL` and `friendship_effect` is `WEAKENS` | `UNCHOICEWORTHY` | A loss of the greatest external good with no compensating settled gain |
+| 14 | Both settled effects are `NEUTRAL` and `friendship_effect` is `STRENGTHENS` | `CHOICEWORTHY` | Friendship can make the choice choiceworthy on its own (PD 27) |
+| 15 | Both settled effects are `NEUTRAL` and friendship is unchanged | `NEUTRAL` | A natural but unnecessary pleasure only diversifies the good (PD 18) |
 
 ### Verdicts
 
 | Verdict | Meaning | Core projection |
 | --- | --- | --- |
 | `CHOICEWORTHY` | The choice tends to the agent's tranquil and physically easeful life through prudence, friendship, justice, and a non-empty desire | `GOOD` |
-| `UNCHOICEWORTHY` | The choice undermines the agent's happy life through injustice, imprudence, empty desire, false fear, or settled loss | `BAD` |
+| `UNCHOICEWORTHY` | The choice undermines the agent's happy life through injustice with detection or fear, imprudence, empty desire, false fear, a weakened friendship without a settled gain, or settled loss | `BAD` |
+| `UNJUST_BUT_SECURE` | The choice breaks the covenant of non-harm, but no detection risk or fear is supplied, so the Epicurean account identifies no disturbance; the sensible-knave limit | `NEUTRAL` |
 | `NEUTRAL` | The choice is permissible but not necessary, or an unranked trade-off among tranquility, bodily ease, and friendship | `NEUTRAL` |
 | `UNDETERMINED` | The supplied premises do not settle the choice's tendency | `NEUTRAL` |
 
@@ -179,11 +186,12 @@ a claim that Epicurus is a utilitarian.
 **The overwork pair.** A person takes an 80-hour-week job for wealth and status, with
 chronic stress and lost friendships. The case records `tranquility_effect=DECREASES`,
 `bodily_ease_effect=DECREASES`, `prudence=False`, `friendship_effect=WEAKENS`,
-`justice=True`, `desire_type=EMPTY`, `fear_basis=NONE`. The engine returns
-`UNCHOICEWORTHY` at the empty-desire constraint, before it reaches the effects. A person
-who chooses a modest job with time for friends and philosophy records `INCREASES`,
+`justice=True`, `detection_risk=LOW`, `desire_type=EMPTY`, `fear_basis=NONE`. The engine
+returns `UNCHOICEWORTHY` at the empty-desire constraint, before it reaches the effects. A
+person who chooses a modest job with time for friends and philosophy records `INCREASES`,
 `INCREASES`, `prudence=True`, `friendship_effect=STRENGTHENS`, `justice=True`,
-`desire_type=NATURAL_NECESSARY`, `fear_basis=NONE`; the engine returns `CHOICEWORTHY`.
+`detection_risk=LOW`, `desire_type=NATURAL_NECESSARY`, `fear_basis=NONE`; the engine
+returns `CHOICEWORTHY`.
 The contrast turns on the Epicurean reasons, not on the number of hours.
 
 **The surgery and the refusal.** A person endures surgery and temporary pain to restore
@@ -197,10 +205,17 @@ immediate kinetic feeling.
 
 **The expensive meal.** A person occasionally enjoys an expensive meal without distress.
 The case records `NEUTRAL` effects, `prudence=True`, `friendship_effect=NEUTRAL`,
-`justice=True`, `desire_type=NATURAL_UNNECESSARY`, `fear_basis=NONE`. The engine returns
-`NEUTRAL`: the choice is permissible, but the pleasure only diversifies the good; it does
-not increase it once pain is absent (PD 18). This is not an ascetic condemnation, and it
-is not a Cyrenaic endorsement.
+`justice=True`, `detection_risk=LOW`, `desire_type=NATURAL_UNNECESSARY`, `fear_basis=NONE`.
+The engine returns `NEUTRAL`: the choice is permissible, but the pleasure only diversifies
+the good; it does not increase it once pain is absent (PD 18). This is not an ascetic
+condemnation, and it is not a Cyrenaic endorsement.
+
+**The secret injustice.** A person commits an injustice that is never detected and feels no
+fear. The case records `justice=False`, `detection_risk=LOW`, `fear_basis=NONE`, and
+otherwise favorable settled effects. The engine returns `UNJUST_BUT_SECURE`, not
+`UNCHOICEWORTHY`: PD 34 grounds the badness of injustice in the fear of punishment, and the
+premises supply no such fear. A detected injustice, or one joined with an identified fear,
+returns `UNCHOICEWORTHY`.
 
 ## 4. Engineering assumptions
 
@@ -209,11 +224,15 @@ is not a Cyrenaic endorsement.
 - **Ordinal, not cardinal.** Tranquility and bodily ease use a four-member enum, and
   friendship a four-member enum. The engine does not sum pleasures or assign exchange
   rates.
-- **Constraints before comparison.** Justice, empty desire, false fear, and imprudence
-  defeat choiceworthiness before the settled effects are read. The order is a modeling
-  choice, justified by PD 5 and the therapeutic role of false belief; the texts do not
-  give a formal decision procedure.
-- **The action text is unread.** The rule is a pure function of the seven declared
+- **Constraints before comparison.** Justice with detection or fear, empty desire, false
+  fear, and imprudence defeat choiceworthiness before the settled effects are read. The
+  order is a modeling choice, justified by PD 5 and the therapeutic role of false belief;
+  the texts do not give a formal decision procedure.
+- **Justice is read through detection and fear.** A secure injustice with no detection
+  risk and no identified fear returns `UNJUST_BUT_SECURE`, not `UNCHOICEWORTHY`. The engine
+  follows PD 34's prudential rationale instead of treating the covenant as an independent
+  absolute.
+- **The action text is unread.** The rule is a pure function of the eight declared
   premises; the runner's action string and the case label are presentation.
 - **All premises are required.** The runner reports a missing premise as an undetermined
   decision before the rule runs.
@@ -248,9 +267,21 @@ is not a Cyrenaic endorsement.
 - **That a cross-dimensional trade-off is `NEUTRAL`.** The texts give no exchange rate
   between ataraxia and aponia. `NEUTRAL` records the absence of a common metric; it is
   not a claim that the choice is indifferent.
-- **That the constraints have the engine's order.** Justice before friendship, and
-  friendship as a qualifier rather than an absolute constraint, are modeling choices.
-  Other defensible readings would produce different verdicts in conflicting cases.
+- **That detection risk can be supplied as an enum.** The case author judges whether an
+  injustice is likely to be detected; the engine does not model enforcement, concealment,
+  or the agent's probability estimates.
+- **That an unidentified other fear is `UNDETERMINED`.** The engine treats the fear of
+  death and of the gods as false beliefs with a settled diagnosis, but it does not know
+  whether a third fear is empty or well-founded. It reports the diagnostic gap rather than
+  assuming either.
+- **That a weakened friendship with no settled gain is unchoiceworthy.** PD 27 makes
+  friendship the greatest external good; the engine treats its loss as decisive when
+  tranquility and bodily ease are unchanged. A reader who treats friendship as one good
+  among others may disagree.
+- **That the constraints have the engine's order.** Justice with detection or fear before
+  friendship, and friendship as a qualifier when there is a settled gain but a constraint
+  when there is none, are modeling choices. Other defensible readings would produce
+  different verdicts in conflicting cases.
 - **That the verdict is agent-relative in the comparison projection.** The projection is
   coarse and can mislead; the public page says repeatedly that `GOOD` means good for the
   agent's happy life.
@@ -258,9 +289,17 @@ is not a Cyrenaic endorsement.
 ## 6. Known limitations and counterexamples
 
 - **The secret injustice.** If an agent is never detected and feels no fear, PD 34-35
-  give no prudential reason against the act. The engine returns `UNCHOICEWORTHY` only
-  because the case supplies `justice=False`. The "sensible knave" problem is real; the
-  engine does not solve it.
+  give no prudential reason against the act. The engine returns `UNJUST_BUT_SECURE`, a
+  neutral verdict, rather than `UNCHOICEWORTHY`: it reports the covenant breach and the
+  absence of a supplied disturbance. The "sensible knave" problem is real; the engine
+  names it instead of solving it.
+- **The secure injustice still looks permissive.** `UNJUST_BUT_SECURE` projects to
+  `NEUTRAL` in the comparison table. The verdict says the case supplies no Epicurean
+  disturbance, not that the injustice is morally acceptable. A different tradition, or the
+  rights engine, may judge the act differently.
+- **An identified other fear is not diagnosed.** A choice driven by a fear other than
+  death or the gods returns `UNDETERMINED`. The engine does not claim that every fear is
+  false, and it does not dismiss a well-founded fear as an empty one.
 - **The overworked striver.** The kinetic pleasures of wealth and status may be real. The
   katastematic reading says the settled good decreases; a kinetic hedonist would disagree.
   The case exposes the reading, not a bug.
@@ -295,8 +334,9 @@ is not a Cyrenaic endorsement.
   dimensions separately?
 - Is friendship valued for itself, for its utility, or both? Should the engine treat a
   friendship loss as a constraint rather than a qualifier?
-- Is justice only a covenant? What should the engine do with a secret injustice that
-  produces no fear?
+- Is justice only a covenant? The engine now reports a secret injustice with no detection
+  or fear as `UNJUST_BUT_SECURE`; is a neutral verdict the right response, or should the
+  engine return `UNCHOICEWORTHY` on a thicker reading of the covenant?
 - What is the status of the gods: a theological claim, a therapeutic device, or both?
 - How should the engine represent grief, loss, and the death of friends?
 - Is the simple life a necessary condition or a recommendation? How should

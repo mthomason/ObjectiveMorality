@@ -31,6 +31,12 @@ def main() -> None:
 	left = load_bundled_document_case(CASE_NAME)
 
 	document = case_document_from_input(normalize_keyed_case(left))
+	# The corrected contract reads the objection's reasonableness. The stored
+	# example predates that premise; supply it explicitly in both versions.
+	document["premises"]["contractualist.objection_reasonableness"] = {
+		"value": ["REASONABLE_BASIS"]
+	}
+	left = parse_case_document(document, runner.profile)
 	changed = copy.deepcopy(document)
 	changed["label"] = "contractualist_unforced_agreement"
 	changed["premises"][SWEPT_KEY] = {"value": True}
@@ -45,17 +51,17 @@ def main() -> None:
 	)
 	print("Premise differences:", len(comparison["premise_diff"]))
 	print("Verdicts changed:", comparison["summary"]["value_changed"])
+	print("Judgment statuses:", comparison["summary"]["non_determinate"])
 
 	sweep = build_keyed_sweep_document(left, SWEPT_KEY, [False, True], runner)
 	print("Sweep schema:", sweep["schema_version"])
 	print("Sweep points:", len(sweep["points"]))
-	print("Sweep transitions:", sweep["summary"]["value_transitions"])
-	transition = sweep["transitions"][0]
+	print("Sweep status transitions:", sweep["summary"]["status_transitions"])
 	print(
-		"Sweep transition:",
-		transition["from_verdict"],
-		"->",
-		transition["to_verdict"],
+		"Sweep judgment statuses:",
+		", ".join(
+			point["verdicts"]["Contractualist"]["judgment_status"] for point in sweep["points"]
+		),
 	)
 
 	batch = build_keyed_batch_document(
@@ -67,6 +73,10 @@ def main() -> None:
 	print("Batch evaluated:", batch["summary"]["evaluated"])
 	print("Batch groups:", batch["summary"]["groups"])
 	print("Batch determined:", batch["summary"]["determined"])
+	print(
+		"Batch non-determinate:",
+		batch["groups"][0]["engine_status"]["Contractualist"]["non_determinate"],
+	)
 
 
 if __name__ == "__main__":

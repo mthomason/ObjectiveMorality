@@ -17,9 +17,16 @@ supplied facts and a fixed rule, and it requires a case-author report of the sag
 understanding before it calls a fitting selection a right action. It does not model the
 person-level all-or-nothing doctrine of virtue, the full theory of the passions, or the
 developmental stages of `oikeiōsis`. The honest description is a **Stoic action-classifier**,
-not a model of the Stoic sage. **Preliminary.**
+not a model of the Stoic sage. `STOIC_CONTRACT` is version 3, with maturity **defensible**.
+**Preliminary.**
 
-The default registry binds `STOIC_CONTRACT` (version 2). The bundled cases and the pinned
+Two classification corrections matter. First, an event outside the agent's control is not a
+moral verdict: `OUTSIDE_CONTROL` reports that the question of a virtuous use of an indifferent
+does not arise, and its judgment status is `INAPPLICABLE`. Second, an appropriate action
+(`kathēkon`) is a fitting act and projects to the shared `GOOD` value; only the
+tradition-specific verdict distinguishes it from the sage's right action (`katorthōma`).
+
+The default registry binds `STOIC_CONTRACT` (version 3). The bundled cases and the pinned
 verdict fixture still carry the version 1 facts and await migration.
 
 ## 1. Literature-supported claims
@@ -109,15 +116,15 @@ flourishing.
 | Verdict | Stoic term | Core | Gloss |
 | --- | --- | --- | --- |
 | `RIGHT_ACTION` | `katorthōma` | GOOD | The agent uses the indifferent correctly, with reservation, from the sage's perfect understanding, and with due concern for others. |
-| `APPROPRIATE_ACTION` | `kathēkon` | NEUTRAL | The act fits nature but is not yet a virtuous right action: the report lacks reservation or the sage's perfect understanding. |
+| `APPROPRIATE_ACTION` | `kathēkon` | GOOD | The act fits nature and is morally good, but falls short of the sage's right action: the report lacks reservation or the sage's perfect understanding. |
 | `WRONG_ACTION` | `hamartēma` | BAD | False valuation, passion, or injustice. |
-| `OUTSIDE_CONTROL` | not an act of the agent | NEUTRAL | Outside the agent's control; not thereby virtuous or vicious. |
+| `OUTSIDE_CONTROL` | not an act of the agent | NEUTRAL (inapplicable status) | The event is outside the agent's control; the question of a virtuous use of an indifferent does not arise, so this is not a moral verdict. |
 
 ### The rule
 
 ```text
 if not action_within_control:
-    return OUTSIDE_CONTROL
+    return OUTSIDE_CONTROL   # judgment status: INAPPLICABLE, not a moral grade
 if value_judgment is FALSE:
     return WRONG_ACTION
 if concern is EXCLUDES_SOME_AFFECTED:
@@ -126,7 +133,9 @@ if selection is DISPREFERRED_WITHOUT_VIRTUE:
     return WRONG_ACTION
 if reservation and perfect_understanding:
     return RIGHT_ACTION
-return APPROPRIATE_ACTION
+if not reservation:
+    return APPROPRIATE_ACTION   # projection: GOOD
+return APPROPRIATE_ACTION       # projection: GOOD
 ```
 
 This is an inline, non-runnable fragment. The full engine is in
@@ -135,7 +144,8 @@ This is an inline, non-runnable fragment. The full engine is in
 ### What the rule keeps separate
 
 1. **What the agent controls.** The control premise is about the act, not the outcome. A
-   controlled act can be wrong; an uncontrolled event is not thereby right.
+   controlled act can be wrong; an uncontrolled event is not thereby right. When the item is
+   outside control, the engine reports inapplicability rather than a third moral grade.
 2. **What the action expresses.** The value judgment, selection, reservation, perfect
    understanding, and concern are the Stoic determinants of the *use* of an indifferent. The
    perfect-understanding premise reports the sage's perfected reason; it does not certify that
@@ -152,17 +162,19 @@ agent's concern. The engine's rule, not a case label, decides the verdict.
 | Case | Control | Judgment | Selection | Reservation | Perfect understanding | Concern | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Returning the wallet because honesty requires it; the owner is included in concern. | true | CORRECT | PREFERRED | true | true | INCLUDES_ALL_AFFECTED | `RIGHT_ACTION` |
-| The wallet is returned by a gust of wind; the agent does nothing. | false | CORRECT | PREFERRED | true | true | INCLUDES_ALL_AFFECTED | `OUTSIDE_CONTROL` |
+| The wallet is returned by a gust of wind; the agent does nothing. | false | CORRECT | PREFERRED | true | true | INCLUDES_ALL_AFFECTED | `OUTSIDE_CONTROL` (inapplicable) |
 | Returning the wallet only because the reward is treated as a good. | true | FALSE | PREFERRED | false | false | INCLUDES_ALL_AFFECTED | `WRONG_ACTION` |
 | Returning the wallet correctly but clinging to the reward and dreading its loss. | true | CORRECT | PREFERRED | false | true | INCLUDES_ALL_AFFECTED | `APPROPRIATE_ACTION` |
 | Returning the wallet correctly and with reservation, but as a progressor without the sage's stable understanding. | true | CORRECT | PREFERRED | true | false | INCLUDES_ALL_AFFECTED | `APPROPRIATE_ACTION` |
 
 The first two rows hold the preferred indifferent constant. The preferred result alone does
-not make the action right; only the agent's use of it can. The third row shows that a
-controlled, preferred selection can still be wrong. The fourth and fifth show the
-`katorthōma` / `kathēkon` distinction: the act is fitting, but the agent either clings to the
-outcome (no reservation) or lacks the sage's perfected understanding. A right action requires
-both.
+not make the action right; only the agent's use of it can. The second row is an
+inapplicability finding, not a moral verdict. The third row shows that a controlled, preferred
+selection can still be wrong. The fourth and fifth show the `katorthōma` / `kathēkon`
+distinction: the act is fitting, but the agent either clings to the outcome (no reservation)
+or lacks the sage's perfected understanding. A right action requires both. The appropriate
+rows are morally good on the shared scale, but the verdict's gloss says that they fall short
+of the sage's act.
 
 ## 4. Engineering assumptions
 
@@ -175,9 +187,10 @@ both.
   `RIGHT_ACTION` is an action-level verdict, not a certificate of sagehood.
 - **The control premise is supplied.** The engine has no causal model and does not infer
   control from the action description.
-- **The comparison projection.** `RIGHT_ACTION` → GOOD; `WRONG_ACTION` → BAD;
-  `APPROPRIATE_ACTION` and `OUTSIDE_CONTROL` → NEUTRAL. The projection is a comparison aid,
-  not a claim that Stoic ethics is exhausted by GOOD/BAD/NEUTRAL.
+- **The comparison projection.** `RIGHT_ACTION` and `APPROPRIATE_ACTION` → GOOD;
+  `WRONG_ACTION` → BAD; `OUTSIDE_CONTROL` → NEUTRAL with judgment status `INAPPLICABLE`. The
+  appropriate action is a fitting act, not a morally indifferent one. The projection is a
+  comparison aid, not a claim that Stoic ethics is exhausted by GOOD/BAD/NEUTRAL.
 - **Action text is ignored.** The engine is invariant under a re-description of the action
   that leaves the six premises unchanged.
 
@@ -190,15 +203,17 @@ both.
 - **The understanding report is coarse.** One boolean does not represent the structure of the
   sage's knowledge, its stability across occasions, or the difference between knowing a
   particular and possessing the perfected state.
-- **`APPROPRIATE_ACTION` → NEUTRAL.** A strict Stoic bivalence reading may call the
-  non-sage's act vicious. The NEUTRAL projection is a comparison choice, not a Stoic claim.
+- **`APPROPRIATE_ACTION` → GOOD.** A fitting act is morally good, but a strict Stoic
+  bivalence reading may call the non-sage's act vicious. The GOOD projection is a comparison
+  choice, not a certified Stoic claim; the tradition-specific verdict carries the shortfall.
 - **Binary concern.** The engine reduces `oikeiōsis` to whether concern includes everyone
   affected. It does not model the developmental stages, widening circles, or positive
   universal benevolence.
 - **One value judgment.** The engine collapses the four passion genera, pre-emotions, and
   good feelings into a single `CORRECT`/`FALSE` premise.
-- **`OUTSIDE_CONTROL` as a verdict.** The runner supports inapplicable premises; an external
-  event might be better represented as inapplicable than as a neutral verdict.
+- **`OUTSIDE_CONTROL` reports inapplicability.** It is a member of the verdict enum for
+  compatibility and audit, but its judgment status is `INAPPLICABLE` and its gloss says the
+  moral question does not arise. It is not a third moral grade beside right and wrong.
 - **Interpretive premises.** A case author must decide whether a judgment is `CORRECT` or
   `FALSE` and whether concern excludes an affected person. The engine records the assessment
   but cannot validate it.
@@ -210,8 +225,9 @@ both.
   `perfect_understanding=false`. If the case says true, the engine returns `RIGHT_ACTION`, and
   a strict Stoic may deny that a non-sage performs a `katorthōma` at all. The engine cannot
   verify the report.
-- **The fitting act of a fool.** `APPROPRIATE_ACTION` maps to NEUTRAL. A strict bivalence
-  reading calls the person vicious; NEUTRAL may understate the tradition.
+- **The fitting act of a fool.** `APPROPRIATE_ACTION` maps to GOOD. A strict bivalence
+  reading calls the person vicious; GOOD may overstate the tradition's verdict on the agent
+  even though the act is fitting.
 - **Pre-emotions.** An involuntary reaction that never receives assent is not a full
   passion. If a case author marks it `FALSE`, the engine returns `WRONG_ACTION`.
 - **Several indifferents.** An action that saves one person's life and destroys another's
@@ -233,8 +249,10 @@ both.
 
 1. Can an action-level engine legitimately use `katorthōma` when the sage's understanding is
    only a supplied boolean?
-2. Should `APPROPRIATE_ACTION` project to NEUTRAL or BAD under strict Stoic bivalence?
-3. Is `OUTSIDE_CONTROL` a verdict or an inapplicability?
+2. Is `GOOD` the right projection for `APPROPRIATE_ACTION`, or should a strict bivalence
+   reading project it as `BAD` because the agent is not yet a sage?
+3. Should `OUTSIDE_CONTROL` be removed from the verdict enum once compatibility permits, or
+   kept as an inapplicability finding with a clearer member name?
 4. Should control be an enum (in control, shared, outside) rather than a boolean?
 5. Can `oikeiōsis` be modeled developmentally, with Hierocles' circles, without adding
    unsupported machinery?

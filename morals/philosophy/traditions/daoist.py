@@ -27,8 +27,17 @@ The engine therefore diagnoses four modes:
 * ``COERCIVE_ACTION`` -- a fixed human purpose is imposed on persons or
   processes by force, deception, or manipulation.
 * ``PERSPECTIVE_UNDETERMINED`` -- the case declares its perspectives
-  incompatible, and the lens refuses to pretend to a view from nowhere
-  (Zhuangzi 2; SEP "Zhuangzi" §4.8).
+  incompatible on the diagnostic question, and the lens refuses to pretend to
+  a view from nowhere (Zhuangzi 2; SEP "Zhuangzi" §4.8).
+
+The perspective gate is reserved for genuinely incompatible diagnoses. When
+the case establishes that a fixed purpose is imposed, both perspectives can
+agree that the practice is coercive, and coercion is not the point on which
+they disagree. The engine then diagnoses ``COERCIVE_ACTION`` even under a
+``CONTESTED`` perspective rather than retreating to
+``PERSPECTIVE_UNDETERMINED``. A contested perspective still defers a case in
+which coercion is not established, because the parties may disagree about
+whether the mode is contrived or responsive.
 
 These are **diagnoses of practice, not permissions**. ``EFFORTLESS_RESPONSIVENESS``
 does not mean that an act is permitted, and the engine does not return a
@@ -46,6 +55,7 @@ action prose, and it has no scalar "naturalness" score.
 
 from dataclasses import dataclass
 from enum import auto
+from typing import Mapping, Optional
 
 from ..base import MoralEnumBase
 from ..contracts import (
@@ -55,7 +65,7 @@ from ..contracts import (
 	PremiseBinding,
 	PremiseDefinition,
 )
-from ..engine import MoralEngine
+from ..engine import EngineAssessment, MoralEngine
 from ..values import MoralValue, PhilosophicalMoralValue
 
 
@@ -64,8 +74,10 @@ class DaoistPerspective(MoralEnumBase):
 
 	``SETTLED`` means the case states the perspective from which the diagnosis
 	is made and the relevant facts are determinable from it. ``CONTESTED`` means
-	the affected parties or the traditions in conflict reach incompatible
-	diagnoses and the lens has no neutral standpoint above them.
+	the affected parties or the traditions in conflict reach genuinely
+	incompatible diagnoses of the mode and the lens has no neutral standpoint
+	above them. A contested perspective does not defer a coercion finding on
+	which the perspectives agree.
 	"""
 
 	SETTLED = auto()
@@ -114,7 +126,9 @@ class DaoistMoralValue(PhilosophicalMoralValue):
 				"Imposes a fixed human purpose on persons or processes by force, "
 				"deception, or manipulation"
 			)
-		return "The case's perspectives are incompatible; the lens cannot diagnose the mode"
+		return (
+			"The case's perspectives are genuinely incompatible; the lens cannot diagnose the mode"
+		)
 
 
 DAOIST_PERSPECTIVE = PremiseDefinition(
@@ -127,16 +141,20 @@ DAOIST_PERSPECTIVE = PremiseDefinition(
 	semantics=(
 		"SETTLED when the case states the perspective from which the diagnosis is "
 		"made and the relevant facts are determinable from it. CONTESTED when the "
-		"affected parties or the traditions in conflict reach incompatible "
-		"diagnoses and no perspective is privileged. The premise records the "
-		"Zhuangzian humility of the lens (Zhuangzi 2; SEP 'Zhuangzi' §4.8: 'There "
-		"is neither a view from nowhere nor from everywhere'). It is an input, "
-		"not a verdict."
+		"affected parties or the traditions in conflict reach genuinely "
+		"incompatible diagnoses of the mode and no perspective is privileged. The "
+		"gate is reserved for genuine incompatibility: if the case also "
+		"establishes that a fixed purpose is imposed, coercion is a shared finding "
+		"rather than the point of disagreement, and the engine diagnoses it. The "
+		"premise records the Zhuangzian humility of the lens (Zhuangzi 2; SEP "
+		"'Zhuangzi' §4.8: 'There is neither a view from nowhere nor from "
+		"everywhere'). It is an input, not a verdict."
 	),
-	semantics_id="daoist.perspective.v1",
+	semantics_id="daoist.perspective.v2",
 	owner="daoist",
 	value_type=EnumType(DaoistPerspective),
 	domain_note="SETTLED or CONTESTED.",
+	version="2",
 )
 
 
@@ -156,12 +174,15 @@ DAOIST_COERCIVE_IMPOSITION = PremiseDefinition(
 		"shows the paradigm in Shu and Hu, who bore seven openings into Hundun "
 		"and killed him (ch. 7), and in haltering horses and piercing oxen "
 		"(ch. 17). The premise is a case fact, not an inference from the action "
-		"prose."
+		"prose. A true finding is decisive even when the perspective is contested, "
+		"because the coercion is then a shared diagnosis rather than an "
+		"incompatible one."
 	),
-	semantics_id="daoist.coercive_imposition.v1",
+	semantics_id="daoist.coercive_imposition.v2",
 	owner="daoist",
 	value_type=BooleanType(),
 	domain_note="True or false.",
+	version="2",
 )
 
 
@@ -290,6 +311,17 @@ DAOIST_PREMISE_DEFINITIONS: tuple[PremiseDefinition, ...] = (
 	DAOIST_NON_CLAIMING,
 )
 
+_DAOIST_CONSIDERED_PREMISES: tuple[str, ...] = tuple(
+	definition.key for definition in DAOIST_PREMISE_DEFINITIONS
+)
+
+_DAOIST_SOURCES: tuple[str, ...] = (
+	"Daodejing, trans. James Legge, Sacred Books of the East 39 (1891)",
+	"Zhuangzi, trans. James Legge, Sacred Books of the East 39-40 (1891)",
+	"Hansen, 'Daoism', Stanford Encyclopedia of Philosophy (2025)",
+	"Hansen, 'Zhuangzi', Stanford Encyclopedia of Philosophy, rev. 2024",
+)
+
 
 @dataclass(frozen=True, slots=True)
 class DaoistPremises:
@@ -307,9 +339,22 @@ class DaoistPremises:
 DAOIST_CONTRACT = EngineContract(
 	engine_id="daoist",
 	display_name="Daoist (Wuwei/Ziran)",
-	version="1",
+	version="2",
 	verdict_type=DaoistMoralValue,
 	premise_type=DaoistPremises,
+	evaluand="the agent's mode of engagement or the structure of a practice",
+	question=(
+		"Does the practice impose a fixed purpose on persons or processes, or "
+		"respond without forcing and let the result stand?"
+	),
+	interpretation_id="daoist.wuwei-responsive-practice.v2",
+	maturity="defensible-with-limitations",
+	public_sources=(
+		"Daodejing, trans. James Legge, Sacred Books of the East 39 (1891)",
+		"Zhuangzi, trans. James Legge, Sacred Books of the East 39-40 (1891)",
+		"Hansen, 'Daoism', Stanford Encyclopedia of Philosophy (2025)",
+		"Hansen, 'Zhuangzi', Stanford Encyclopedia of Philosophy, rev. 2024",
+	),
 	bindings=(
 		PremiseBinding(
 			DAOIST_PERSPECTIVE,
@@ -355,58 +400,220 @@ class DaoistEngine(MoralEngine[DaoistPremises, DaoistMoralValue]):
 
 	The rule is a small decision tree over the case author's explicit premises.
 	It does not read the action text, does not infer naturalness from prose, and
-	does not return a permission.
+	does not return a permission. Coercion is diagnosed before the perspective
+	gate because a shared finding of coercive imposition is not one of the
+	genuinely incompatible diagnoses the gate exists to respect.
 	"""
 
 	contract = DAOIST_CONTRACT
 
-	def evaluate_case(self, action: str, premises: DaoistPremises) -> DaoistMoralValue:
+	def assess_case(self, action: str, premises: DaoistPremises) -> EngineAssessment:
 		"""Diagnose the mode of engagement described by the typed premises.
 
 		The action text is deliberately unread. The premises are the case
 		author's explicit description of how the agent engages the situation.
 		"""
-		# The perspective gate comes first. Zhuangzi's epistemic humility means
-		# the lens does not pretend to a view from nowhere; a case that declares
-		# its perspectives incompatible is not diagnosed by fiat.
-		if premises.perspective is DaoistPerspective.CONTESTED:
-			return DaoistMoralValue.PERSPECTIVE_UNDETERMINED
-
 		# Coercion is the paradigm defect. Imposing a fixed purpose on another's
 		# will or process by force, deception, or manipulation is what the
 		# Daodejing calls youwei in its political register (chs. 57, 75), and
 		# what the Hundun and ox-horse passages show in the Zhuangzi (chs. 7, 17).
+		# It is diagnosed before the perspective gate: when both perspectives
+		# can agree that the practice is coercive, that finding is not the
+		# incompatibility the gate is meant to respect.
 		if premises.coercive_imposition:
-			return DaoistMoralValue.COERCIVE_ACTION
+			return EngineAssessment(
+				verdict=DaoistMoralValue.COERCIVE_ACTION,
+				branch_id="coercive_imposition",
+				explanation=(
+					"The practice imposes a fixed human purpose on persons or processes "
+					"by force, deception, or manipulation. That coercion is the paradigm "
+					"defect the texts call youwei, and it is diagnosed even when the "
+					"case's perspectives are otherwise contested."
+				),
+				decisive_premises=(DAOIST_COERCIVE_IMPOSITION.key,),
+				considered_premises=_DAOIST_CONSIDERED_PREMISES,
+				sources=_DAOIST_SOURCES,
+				limitations=(
+					"The lens has no necessity or least-harm premise, so benevolent forcing "
+					"is still diagnosed as coercion.",
+				),
+			)
+
+		# The perspective gate now follows the coercion branch. Zhuangzi's
+		# epistemic humility means the lens does not pretend to a view from
+		# nowhere, but the gate is reserved for a genuinely incompatible
+		# diagnosis: with no established coercion, the parties may disagree about
+		# whether the mode is contrived or responsive.
+		if premises.perspective is DaoistPerspective.CONTESTED:
+			return EngineAssessment(
+				verdict=DaoistMoralValue.PERSPECTIVE_UNDETERMINED,
+				branch_id="contested_perspective_without_shared_coercion",
+				explanation=(
+					"The case's perspectives reach genuinely incompatible diagnoses of the "
+					"mode, and no coercive imposition is established on which they agree. "
+					"The lens has no view from nowhere, so it declines to pronounce."
+				),
+				decisive_premises=(DAOIST_PERSPECTIVE.key,),
+				considered_premises=_DAOIST_CONSIDERED_PREMISES,
+				sources=_DAOIST_SOURCES,
+				limitations=(
+					"The SETTLED and CONTESTED categories are the engine's, not Zhuangzi's.",
+				),
+			)
 
 		# Withdrawal is the counterfeit of wuwei. Emptiness waits for things and
 		# responds (Zhuangzi 4); it is not an excuse for inert non-response.
 		if premises.withdrawal:
-			return DaoistMoralValue.CONTRIVED_ACTION
+			return EngineAssessment(
+				verdict=DaoistMoralValue.CONTRIVED_ACTION,
+				branch_id="inert_withdrawal",
+				explanation=(
+					"The agent withholds action rather than responding to what the "
+					"situation calls for. Wuwei is not passivity: emptiness waits for "
+					"things and responds, so inert withdrawal is a contrived counterfeit."
+				),
+				decisive_premises=(DAOIST_WITHDRAWAL.key,),
+				considered_premises=_DAOIST_CONSIDERED_PREMISES,
+				sources=_DAOIST_SOURCES,
+			)
 
 		# Responsiveness is the positive core of wuwei: follow the grain of the
 		# particular situation rather than executing a fixed preconception.
 		if not premises.responsive_attention:
-			return DaoistMoralValue.CONTRIVED_ACTION
+			return EngineAssessment(
+				verdict=DaoistMoralValue.CONTRIVED_ACTION,
+				branch_id="unresponsive_fixed_preconception",
+				explanation=(
+					"The action executes a fixed preconception instead of attending to the "
+					"particular situation and those affected. That is the contrivance the "
+					"texts contrast with wuwei."
+				),
+				decisive_premises=(DAOIST_RESPONSIVE_ATTENTION.key,),
+				considered_premises=_DAOIST_CONSIDERED_PREMISES,
+				sources=_DAOIST_SOURCES,
+			)
 
 		# Ziran is self-so. A practice that replaces an existing process where a
 		# less intrusive path is available imposes the agent's model instead of
 		# assisting the thing's own course (Daodejing 64; Zhuangzi 3, 7, 17).
 		if not premises.natural_fit:
-			return DaoistMoralValue.CONTRIVED_ACTION
+			return EngineAssessment(
+				verdict=DaoistMoralValue.CONTRIVED_ACTION,
+				branch_id="narrow_natural_fit",
+				explanation=(
+					"The action replaces an existing constitution or process where a less "
+					"intrusive path was available. Ziran is self-so, and this practice "
+					"imposes the agent's model instead of assisting the thing's course."
+				),
+				decisive_premises=(DAOIST_NATURAL_FIT.key,),
+				considered_premises=_DAOIST_CONSIDERED_PREMISES,
+				sources=_DAOIST_SOURCES,
+			)
 
 		# Effortful striving and over-management are the defect the Daodejing
 		# asks the student to diminish (ch. 48) and the opposite of Cook Ding's
 		# spirit-led movement (Zhuangzi 3).
 		if premises.contrived_effort:
-			return DaoistMoralValue.CONTRIVED_ACTION
+			return EngineAssessment(
+				verdict=DaoistMoralValue.CONTRIVED_ACTION,
+				branch_id="contrived_effort",
+				explanation=(
+					"The encounter is carried by strain, striving, over-management, or a "
+					"fixed plan. The Daodejing asks the student to diminish effort until "
+					"non-forcing; this mode has not arrived there."
+				),
+				decisive_premises=(DAOIST_CONTRIVED_EFFORT.key,),
+				considered_premises=_DAOIST_CONSIDERED_PREMISES,
+				sources=_DAOIST_SOURCES,
+			)
 
 		# Claiming the result reintroduces the agent's fixed purpose. The sage
 		# completes the work and does not dwell in it (Daodejing 2, 81).
 		if not premises.non_claiming:
-			return DaoistMoralValue.CONTRIVED_ACTION
+			return EngineAssessment(
+				verdict=DaoistMoralValue.CONTRIVED_ACTION,
+				branch_id="claiming_the_result",
+				explanation=(
+					"The agent claims, possesses, or rests in the result as their own "
+					"achievement. Claiming the result reintroduces the fixed purpose and "
+					"turns a fitting practice into a contrivance."
+				),
+				decisive_premises=(DAOIST_NON_CLAIMING.key,),
+				considered_premises=_DAOIST_CONSIDERED_PREMISES,
+				sources=_DAOIST_SOURCES,
+			)
 
-		return DaoistMoralValue.EFFORTLESS_RESPONSIVENESS
+		return EngineAssessment(
+			verdict=DaoistMoralValue.EFFORTLESS_RESPONSIVENESS,
+			branch_id="effortless_responsiveness",
+			explanation=(
+				"The practice is responsive to the particular situation, works with an "
+				"existing process where a less intrusive path was available, is not "
+				"carried by contrived effort, and does not claim the result. It is "
+				"non-coercive, non-contrived wuwei."
+			),
+			decisive_premises=(
+				DAOIST_PERSPECTIVE.key,
+				DAOIST_RESPONSIVE_ATTENTION.key,
+				DAOIST_NATURAL_FIT.key,
+				DAOIST_CONTRIVED_EFFORT.key,
+				DAOIST_NON_CLAIMING.key,
+			),
+			considered_premises=_DAOIST_CONSIDERED_PREMISES,
+			sources=_DAOIST_SOURCES,
+			limitations=(
+				"Effortless responsiveness is a practice diagnosis, not a permission; the "
+				"lens does not assess the act's moral status.",
+			),
+		)
+
+	def partial_judgment(
+		self, action: str, supplied: Mapping[str, object]
+	) -> Optional[EngineAssessment]:
+		"""A coercive finding, or contested perspectives without coercion, decides.
+
+		Coercion is the rule's first branch and is diagnosed even under a
+		contested perspective. Contested perspectives are decisive only when the
+		supplied coercion premise is false, because a true coercion finding would
+		have taken the earlier branch.
+		"""
+		coercion = supplied.get(DAOIST_COERCIVE_IMPOSITION.key)
+		if coercion is True:
+			return EngineAssessment(
+				verdict=DaoistMoralValue.COERCIVE_ACTION,
+				branch_id="coercive_imposition_sufficient_subset",
+				explanation=(
+					"The case establishes that a fixed human purpose is imposed by force, "
+					"deception, or manipulation. Coercion is the first and decisive branch "
+					"of the diagnostic lens, so the remaining premises are not needed."
+				),
+				decisive_premises=(DAOIST_COERCIVE_IMPOSITION.key,),
+				considered_premises=(DAOIST_COERCIVE_IMPOSITION.key,),
+				sources=_DAOIST_SOURCES,
+				limitations=("The remaining premises were not supplied and were not assessed.",),
+			)
+		perspective = supplied.get(DAOIST_PERSPECTIVE.key)
+		if perspective is DaoistPerspective.CONTESTED and coercion is False:
+			return EngineAssessment(
+				verdict=DaoistMoralValue.PERSPECTIVE_UNDETERMINED,
+				branch_id="contested_perspective_without_coercion_sufficient_subset",
+				explanation=(
+					"The case's perspectives are genuinely incompatible and no coercive "
+					"imposition is established. The lens has no view from nowhere, so the "
+					"perspective finding is decisive without the remaining mode premises."
+				),
+				decisive_premises=(
+					DAOIST_PERSPECTIVE.key,
+					DAOIST_COERCIVE_IMPOSITION.key,
+				),
+				considered_premises=(
+					DAOIST_PERSPECTIVE.key,
+					DAOIST_COERCIVE_IMPOSITION.key,
+				),
+				sources=_DAOIST_SOURCES,
+				limitations=("The remaining premises were not supplied and were not assessed.",),
+			)
+		return None
 
 
 __all__ = [

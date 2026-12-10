@@ -31,6 +31,7 @@ from .keyed import (
 	case_document_from_input,
 	compatible_declared_profile,
 	evaluation_document,
+	is_determinate_verdict,
 	normalize_keyed_case,
 	readiness_document,
 	status_signature,
@@ -53,7 +54,7 @@ COMPARISON_SELECTION_SCHEMA_VERSION = "2"
 
 # Keyed cases compare per-engine statuses and authoritative verdicts. The
 # version-1 and version-2 shapes are unchanged for their existing callers.
-COMPARISON_KEYED_SCHEMA_VERSION = "3"
+COMPARISON_KEYED_SCHEMA_VERSION = "4"
 
 DiffOperation = Literal["changed", "added", "removed"]
 
@@ -411,10 +412,8 @@ def _keyed_verdict_comparison(
 	left_verdict: dict[str, Any],
 	right_verdict: dict[str, Any],
 ) -> KeyedVerdictComparison:
-	"""Build one side-by-side row without comparing an undetermined side."""
-	both_determined = (
-		left_verdict["status"] == "determined" and right_verdict["status"] == "determined"
-	)
+	"""Build one side-by-side row without comparing a non-determinate side."""
+	both_determined = is_determinate_verdict(left_verdict) and is_determinate_verdict(right_verdict)
 	value_changed: Optional[bool] = None
 	core_changed: Optional[bool] = None
 	if both_determined:
@@ -441,12 +440,25 @@ def _keyed_summary(verdicts: list[KeyedVerdictComparison]) -> dict[str, Any]:
 		1 for entry in comparable if entry["value_changed"] and not entry["core_changed"]
 	)
 	unchanged = sum(1 for entry in comparable if not entry["value_changed"])
-	undetermined_left = sum(1 for entry in verdicts if entry["left"]["status"] != "determined")
-	undetermined_right = sum(1 for entry in verdicts if entry["right"]["status"] != "determined")
+	undetermined_left = sum(1 for entry in verdicts if not is_determinate_verdict(entry["left"]))
+	undetermined_right = sum(1 for entry in verdicts if not is_determinate_verdict(entry["right"]))
+	non_determinate = sum(
+		1
+		for entry in verdicts
+		if (
+			entry["left"]["status"] == "determined"
+			and entry["left"].get("judgment_status") != "determinate"
+		)
+		or (
+			entry["right"]["status"] == "determined"
+			and entry["right"].get("judgment_status") != "determinate"
+		)
+	)
 	return {
 		"engines": len(verdicts),
 		"both_determined": len(comparable),
 		"either_undetermined": len(verdicts) - len(comparable),
+		"non_determinate": non_determinate,
 		"left_undetermined": undetermined_left,
 		"right_undetermined": undetermined_right,
 		"status_changed": sum(1 for entry in verdicts if entry["status_changed"]),
@@ -463,7 +475,7 @@ def build_keyed_comparison_document(
 	right: KeyedCaseSource,
 	runner: MoralEngineRunner,
 ) -> dict[str, Any]:
-	"""Build the version-3 comparison of two keyed-premise cases.
+	"""Build the version-4 comparison of two keyed-premise cases.
 
 	Both sides are evaluated through the selected runner's single
 	:meth:`MoralEngineRunner.run_case` core. Each engine row carries its

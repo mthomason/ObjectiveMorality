@@ -53,10 +53,10 @@ supplies the facts and an expert owns the judgment.
 ## What the current API supports
 
 - `MoralContext` carries explicit premises and validates their types.
-- `MoralEngineRunner` evaluates all eight engines by default. Its constructor accepts a custom
-  engine dictionary; the consistency checks read several default engine names, so at the time of
-  this analysis a strict subset raised `KeyError` (reproduced by the premise probe). Engine
-  selection was a future implementation task; milestone 3 below resolves it.
+- `MoralEngineRunner` evaluates the selected profile through `run_case`; the default profile is
+  the 28-engine canonical profile. The 0.7-era eight-engine default and the strict-subset
+  `KeyError` described below are historical; milestone 3 resolved the selection problem, and 0.8
+  replaced the default profile.
 - `build_result_document`, `compare_premises`, `build_sweep_document`, and
   `build_batch_document` (and the `morals sweep` and `morals batch` commands) provide reproducible
   outputs.

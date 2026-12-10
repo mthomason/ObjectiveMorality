@@ -119,7 +119,8 @@ def test_the_harness_makes_no_timing_or_memory_assertion() -> None:
 
 def test_the_canonical_workloads_do_not_use_the_retired_context_path() -> None:
 	source = _source()
-	assert "research_preset" not in source
+	# The restored presets are explicitly selected; the retired contexts are not.
+	assert "research_preset" in source
 	assert "MoralContext" not in source
 	assert "consequences.net_utility" not in source
 	assert "action_description" not in source
@@ -127,7 +128,23 @@ def test_the_canonical_workloads_do_not_use_the_retired_context_path() -> None:
 	assert "cooperative_outcome.societal_trust_change" not in source
 	assert "trust_impact.breach" not in source
 	assert "AssessedCase.from_entries" in source
-	assert "FiniteDomainDeclaration" in source
+
+
+def test_benchmark_presets_are_explicit_labelled_and_sized() -> None:
+	declarations = benchmark._declarations_for(benchmark.CANONICAL_FINITE_ENGINE_IDS)
+	assert set(declarations) == set(benchmark.CANONICAL_FINITE_ENGINE_IDS)
+	expected_sizes = {
+		"kantian": 96,
+		"aristotelian": 240,
+		"buddhist": 576,
+		"nietzschean": 2916,
+		"rawlsian": 36,
+	}
+	for engine_id, preset in declarations.items():
+		assert preset.engine_id == engine_id
+		assert preset.strategy.value == "experimental_preset"
+		assert "Experimental research preset" in preset.note
+		assert preset.total_size() == expected_sizes[engine_id]
 
 
 def test_analysis_workloads_run_and_record_an_outcome() -> None:

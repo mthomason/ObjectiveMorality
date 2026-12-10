@@ -18,8 +18,11 @@ from morals import (
 	MoralEngineRunner,
 	__version__,
 	build_audit_record,
+	case_document_from_input,
 	decide_release,
 	load_bundled_case,
+	load_bundled_document_case,
+	normalize_keyed_case,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,7 +98,7 @@ def test_run_json_markdown_and_output_file(tmp_path: Path) -> None:
 	json_result = _run(["run", "--case", "trolley_switch", "--format", "json"])
 	assert json_result.returncode == 0
 	document = json.loads(json_result.stdout)
-	assert document["schema_version"] == "1"
+	assert document["schema_version"] == "2"
 	assert document["document"] == "evaluation-report"
 	assert document["case"]["label"] == "trolley_switch"
 	assert document["engine"]["version"] == VERSION
@@ -105,11 +108,10 @@ def test_run_json_markdown_and_output_file(tmp_path: Path) -> None:
 
 	markdown = _run(["run", "--case", "trolley_switch", "--format", "markdown"])
 	assert markdown.returncode == 0
-	assert "| Engine | Status | Authoritative verdict | Meaning or unresolved premises |" in (
-		markdown.stdout
-	)
+	assert "| Engine | Status | Authoritative verdict | Meaning |" in markdown.stdout
 	assert f"Engine {VERSION}, revision `" in markdown.stdout
 	assert "### Verdicts" in markdown.stdout
+	assert "### Engine reasoning" in markdown.stdout
 	assert "undetermined" in markdown.stdout
 
 	output = tmp_path / "result.json"
@@ -230,6 +232,21 @@ def test_validate_valid_and_invalid(tmp_path: Path) -> None:
 	completed = _run(["validate", str(invalid)])
 	assert completed.returncode == 1
 	assert "invalid" in completed.stdout
+
+
+def test_validate_with_a_narrow_engine_selection_accepts_a_full_document(
+	tmp_path: Path,
+) -> None:
+	"""A selected engine controls readiness, not which premise keys are valid."""
+	source = load_bundled_document_case("trolley_multitradition")
+	document = case_document_from_input(normalize_keyed_case(source))
+	path = tmp_path / "trolley.json"
+	path.write_text(json.dumps(document), encoding="utf-8")
+	completed = _run(["validate", str(path), "--engine", "rawlsian", "--format", "json"])
+	assert completed.returncode == 0
+	report = json.loads(completed.stdout)
+	assert report["valid"] is True
+	assert set(report["readiness"]) == {"rawlsian"}
 
 
 def test_schema_is_a_valid_draft7_document() -> None:
@@ -461,7 +478,7 @@ def test_compare_bundled_cases_json(tmp_path: Path) -> None:
 	)
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert document["schema_version"] == "3"
+	assert document["schema_version"] == "4"
 	assert document["document"] == "keyed-comparison"
 	assert document["cases"]["left"]["case"]["label"] == "trolley_switch"
 	assert document["cases"]["right"]["case"]["label"] == "trolley_fat_man"
@@ -612,6 +629,7 @@ def _write_keyed_compare_cases(tmp_path: Path) -> tuple[Path, Path]:
 		"contractualist.objection_burdens": {"value": [0]},
 		"contractualist.alternative_burdens": {"value": [0]},
 		"contractualist.standing": {"value": ["PERSONAL_COMPLAINT"]},
+		"contractualist.objection_reasonableness": {"value": ["REASONABLE_BASIS"]},
 		"contractualist.informed": {"value": True},
 		"contractualist.unforced": {"value": True},
 		"contractualist.general": {"value": True},

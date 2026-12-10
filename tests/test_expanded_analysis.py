@@ -17,6 +17,7 @@ must stay a finite claim.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Mapping, Sequence
 from typing import Optional
 
@@ -31,6 +32,7 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	BooleanType,
+	BuddhistActIntention,
 	BuddhistEngine,
 	BuddhistIntention,
 	BuddhistMentalRoot,
@@ -63,11 +65,16 @@ from morals.adapters.engine_adapter import (
 	prove_engine_threshold,
 	resolve_symbolic_eligibility,
 )
-from morals.adapters.profile import ProfileAnalysisStatus, build_profile_analysis
+from morals.adapters.profile import (
+	ProfileAnalysis,
+	ProfileAnalysisStatus,
+	build_profile_analysis,
+)
 from morals.adapters.sufficiency import analyze_sufficiency
 from morals.adapters.sufficiency_document import build_sufficiency_document
 from morals.adapters.symbolic_manifest import ManifestStatus
 from morals.computation import (
+	BudgetLedger,
 	ClaimStrength,
 	Determination,
 	DomainStrategy,
@@ -75,6 +82,7 @@ from morals.computation import (
 	ProfileStatus,
 	ProofStatus,
 	RelevanceStatus,
+	ResourceBudget,
 	ScanStatus,
 )
 
@@ -187,6 +195,7 @@ def _first_definition_of_type(
 def _buddhist_exact_entries() -> dict[str, Assessment]:
 	return {
 		"buddhist.intention": Assessment.exact(BuddhistIntention.NON_HARMFUL),
+		"buddhist.act_intention": Assessment.exact(BuddhistActIntention.NO_HARM),
 		"buddhist.mental_root": Assessment.exact(BuddhistMentalRoot.NONE),
 		"buddhist.likely_harm": Assessment.exact(False),
 		"buddhist.precept_relation": Assessment.exact(BuddhistPreceptRelation.OBSERVED),
@@ -283,6 +292,7 @@ def test_buddhist_absent_boolean_and_enum_domains_enumerate_without_a_preset() -
 		"buddhist partial",
 		{
 			"buddhist.intention": Assessment.exact(BuddhistIntention.NON_HARMFUL),
+			"buddhist.act_intention": Assessment.exact(BuddhistActIntention.FORESEEN_SIDE_EFFECT),
 			"buddhist.mental_root": Assessment.exact(BuddhistMentalRoot.NONE),
 		},
 		(_BUDDHIST_REGISTRATION,),
@@ -428,6 +438,110 @@ def test_mixed_profile_uses_one_common_finite_domain_without_narrowing() -> None
 		result.status is ProfileComponentStatus.SUPPORTED for result in report.component_results
 	)
 	assert "consensus" in report.note
+
+
+def _profile_domain_vectors(
+	profile_analysis: ProfileAnalysis,
+) -> tuple[
+	set[tuple[tuple[str, str], ...]], dict[tuple[tuple[str, str], ...], Mapping[str, object]]
+]:
+	"""Enumerate every jointly successful vector in the common finite domain.
+
+	This is an independent oracle: it calls each component classifier directly
+	over the common domain rather than reading the profile report's evidence.
+	"""
+	common_domain = profile_analysis.common_domain
+	common_constraint = profile_analysis.common_constraint
+	assert common_domain is not None
+	assert common_constraint is not None
+	allowed = [
+		common_constraint.allowed.get(leaf, common_domain.values[leaf])
+		for leaf in common_domain.leaves
+	]
+	vectors: set[tuple[tuple[str, str], ...]] = set()
+	witnesses: dict[tuple[tuple[str, str], ...], Mapping[str, object]] = {}
+	for combination in itertools.product(*allowed):
+		assignment = dict(zip(common_domain.leaves, combination))
+		vector: list[tuple[str, str]] = []
+		for analysis in profile_analysis.analyses:
+			classifier = analysis.classifier
+			assert classifier is not None
+			result = classifier.evaluate(assignment)
+			if not result.ok:
+				break
+			assert result.value is not None
+			vector.append((analysis.engine_id, result.value))
+		else:
+			frozen_vector = tuple(vector)
+			vectors.add(frozen_vector)
+			witnesses.setdefault(frozen_vector, assignment)
+	return vectors, witnesses
+
+
+def test_mixed_preset_profile_agrees_with_an_independent_joint_oracle() -> None:
+	"""The profile claim is about jointly successful completions of its common domain."""
+	registrations = (
+		_CORRECTED_KANTIAN_REGISTRATION,
+		_BUDDHIST_REGISTRATION,
+		_RAWLSIAN_REGISTRATION,
+	)
+	entries: dict[str, Assessment] = {
+		"kantian.maxim_fails_conception": Assessment.exact(False),
+		"kantian.motive": Assessment.constrained(
+			ValueSet((KantianMotive.DUTY, KantianMotive.INCLINATION))
+		),
+		"buddhist.mental_root": Assessment.exact(BuddhistMentalRoot.NONE),
+		"buddhist.likely_harm": Assessment.exact(False),
+		"buddhist.precept_relation": Assessment.exact(BuddhistPreceptRelation.OBSERVED),
+	}
+	case = _case_for("mixed preset profile", entries, registrations)
+	declarations = {
+		engine_id: research_preset(engine_id) for engine_id in ("kantian", "buddhist", "rawlsian")
+	}
+	ledger = BudgetLedger(ResourceBudget(max_candidates=10_000))
+	profile_analysis = build_profile_analysis(
+		registrations,
+		"mixed preset profile",
+		case,
+		declarations=declarations,
+		ledger=ledger,
+	)
+	assert profile_analysis.status is ProfileAnalysisStatus.SUPPORTED
+	assert profile_analysis.common_domain is not None
+	assert profile_analysis.common_domain.strategy is DomainStrategy.EXPERIMENTAL_PRESET
+	for analysis in profile_analysis.analyses:
+		assert analysis.status is EngineAnalysisStatus.SUPPORTED
+		assert analysis.domain is not None
+		assert analysis.domain.strategy is DomainStrategy.EXPERIMENTAL_PRESET
+
+	report = profile_analysis.run()
+	oracle_vectors, _oracle_witnesses = _profile_domain_vectors(profile_analysis)
+	report_vectors = set(report.distinct_successful_vectors)
+	assert report_vectors <= oracle_vectors
+	for witness in report.successful_witnesses:
+		assert witness.vector in oracle_vectors
+		reproduced: list[tuple[str, str]] = []
+		for analysis in profile_analysis.analyses:
+			classifier = analysis.classifier
+			assert classifier is not None
+			result = classifier.evaluate(witness.assignment)
+			assert result.ok is True
+			assert result.value is not None
+			reproduced.append((analysis.engine_id, result.value))
+		assert tuple(reproduced) == witness.vector
+
+	if report.status is ProfileStatus.DETERMINED:
+		assert oracle_vectors == {report.successful_vector}
+	elif report.status is ProfileStatus.DETERMINED_CONDITIONAL:
+		assert len(oracle_vectors) == 1
+		assert oracle_vectors == report_vectors
+	elif report.status is ProfileStatus.NOT_DETERMINED:
+		assert len(oracle_vectors) >= 2
+		assert len(report_vectors) >= 2
+	elif report.status is ProfileStatus.NO_JOINT_SUCCESS:
+		assert oracle_vectors == set()
+	else:
+		pytest.fail(f"unexpected profile status over a small exhaustive domain: {report.status}")
 
 
 def _mixed_case_without_first_integer() -> AssessedCase:
@@ -716,6 +830,7 @@ def test_new_engines_are_refused_honestly_for_symbolic_proofs() -> None:
 
 def test_comparison_projection_is_not_reported_as_the_complete_judgment() -> None:
 	entries = _buddhist_exact_entries()
+	entries["buddhist.act_intention"] = Assessment.exact(BuddhistActIntention.FORESEEN_SIDE_EFFECT)
 	entries["buddhist.likely_harm"] = Assessment.exact(True)
 	entries["buddhist.precept_relation"] = Assessment.exact(BuddhistPreceptRelation.BROKEN)
 	case = _case_for("buddhist mixed", entries, (_BUDDHIST_REGISTRATION,))

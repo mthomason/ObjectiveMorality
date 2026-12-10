@@ -47,6 +47,7 @@ from .keyed import (
 	assessed_definitions_document,
 	case_document_from_input,
 	evaluation_document,
+	is_determinate_verdict,
 	normalize_keyed_case,
 	status_signature,
 )
@@ -68,7 +69,7 @@ SWEEP_SCHEMA_VERSION = "1"
 SWEEP_SELECTION_SCHEMA_VERSION = "2"
 
 # A keyed sweep varies one exact scalar premise of one assessed case.
-SWEEP_KEYED_SCHEMA_VERSION = "3"
+SWEEP_KEYED_SCHEMA_VERSION = "4"
 
 # A hard ceiling enforced inside the adapter, independent of any CLI cap. It
 # keeps a caller from building an unbounded number of evaluations by accident.
@@ -688,7 +689,7 @@ def build_keyed_sweep_document(
 	values: Sequence[Any],
 	runner: MoralEngineRunner,
 ) -> dict[str, Any]:
-	"""Build the version-3 sweep of one exact keyed premise.
+	"""Build the version-4 sweep of one exact keyed premise.
 
 	Every tested point keeps all other entries as assessed and replaces exactly
 	one key with an exact value, then evaluates through
@@ -759,15 +760,13 @@ def build_keyed_sweep_document(
 			previous = points[index - 1]["verdicts"][engine_name]
 			current = points[index]["verdicts"][engine_name]
 			status_changed = status_signature(previous) != status_signature(current)
+			previous_determined = is_determinate_verdict(previous)
+			current_determined = is_determinate_verdict(current)
 			value_changed = (
-				previous["status"] == "determined"
-				and current["status"] == "determined"
-				and previous["value"] != current["value"]
+				previous_determined and current_determined and previous["value"] != current["value"]
 			)
 			if not status_changed and not value_changed:
 				continue
-			previous_determined = previous["status"] == "determined"
-			current_determined = current["status"] == "determined"
 			transitions.append(
 				{
 					"engine": engine_name,
@@ -797,6 +796,7 @@ def build_keyed_sweep_document(
 			) != _keyed_run_state(points[start], engine_name)
 			if at_end or changed:
 				verdict = points[start]["verdicts"][engine_name]
+				determinate = is_determinate_verdict(verdict)
 				stable_runs.append(
 					{
 						"engine": engine_name,
@@ -806,10 +806,9 @@ def build_keyed_sweep_document(
 						"end_value": points[index - 1]["value"],
 						"count": index - start,
 						"status": verdict["status"],
-						"verdict": (
-							verdict["value"] if verdict["status"] == "determined" else None
-						),
-						"core": (verdict["core"] if verdict["status"] == "determined" else None),
+						"judgment_status": verdict.get("judgment_status", "undetermined"),
+						"verdict": verdict["value"] if determinate else None,
+						"core": verdict["core"] if determinate else None,
 					}
 				)
 				start = index

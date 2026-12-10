@@ -14,7 +14,10 @@ Python well. It contains no file I/O, no provider policy, and no command-line co
    constraints, inapplicability reasons, and the difference between unknown and
    neutral.
 4. **[`engine.py`](engine.py)** — the one method every tradition implements:
-   `evaluate_case(action, premise_view)`.
+   `assess_case(action, premise_view)`, which returns the verdict, branch,
+   explanation, decisive premises, sources, and limitations. The inherited
+   `evaluate_case` returns the same verdict; `partial_judgment` is the optional
+   decisive-subset hook.
 5. **[`traditions/`](traditions/)** — one file per ethical tradition. Start with the
    tradition you care about; each file contains the rule and the comments that
    explain it.

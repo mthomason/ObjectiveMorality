@@ -291,3 +291,14 @@ def test_premise_contracts_guide_uses_the_example() -> None:
 def test_todo_points_at_the_roadmap() -> None:
 	text = (ROOT / "TODO.md").read_text(encoding="utf-8")
 	assert "/roadmap/" in text
+
+
+def test_maturity_page_is_linked_and_publishes_the_generated_inventory() -> None:
+	"""The maturity page explains scope, includes the live inventory, and is linked."""
+	text = _read("maturity.md")
+	assert "permalink: /maturity/" in text
+	assert "untranslated: true" in text
+	assert "generated/maturity-inventory.md" in text
+	assert "not external academic peer review" in text
+	research_index = _read("research/index.md")
+	assert "'/maturity/' | relative_url" in research_index

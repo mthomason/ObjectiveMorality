@@ -107,8 +107,8 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	),
 	"cli_analyze.py": (
 		"Text exit code: 0",
-		"Text header: Moral sufficiency analysis: An employer requires an employee "
-		"to accept unpaid overtime as a condition of continued employment.",
+		"Text header: Moral sufficiency analysis: Historical reconstruction (hypothetical) "
+		"of the 0.7 bundled case 'trolley_switch'",
 		"Text reports unconditional determination: True",
 		"JSON exit code: 0",
 		"Document family: sufficiency",
@@ -117,7 +117,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"Reason families: 1",
 		"Strict --require-determined exit code: 0",
 		"Symbolic proof status: unsupported",
-		"Symbolic unsupported reason: engine 'contractualist' has no audited symbolic fragment",
+		"Symbolic unsupported reason: engine 'kantian' has no audited symbolic fragment",
 		"Soft-exhaustion exit code: 0",
 		"Soft-exhaustion terminated: True",
 		"Soft-exhaustion kind: soft",
@@ -127,30 +127,30 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	"cli_batch.py": (
 		"Export exit code: 0",
 		"Batch exit code: 0",
-		"Batch schema: 3",
+		"Batch schema: 4",
 		"Document family: keyed-batch",
 		"Evaluated cases: 2",
 		"Groups: 1",
 		"Determined in group: 2",
-		"Contractualist values: {'Not_Applicable': 1, 'Unjustifiable': 1}",
+		"Contractualist values: {'Unjustifiable': 1}",
 	),
 	"cli_compare.py": (
 		"Export exit code: 0",
 		"Compare exit code: 0",
-		"Text header: Keyed comparison (schema version 3)",
-		"Comparison schema: 3",
+		"Text header: Keyed comparison (schema version 4)",
+		"Comparison schema: 4",
 		"Document family: keyed-comparison",
 		"Left case: coerced",
 		"Right case: unforced",
 		"Premise differences: 1",
-		"Verdicts changed: 1",
+		"Verdicts changed: 0",
 		"Contractualist: Not_Applicable -> Unjustifiable",
 	),
 	"cli_run.py": (
 		"Validate: contractualist_coerced_agreement: valid",
 		"Validate exit code: 0",
 		"Run exit code: 0",
-		"Report schema: 1",
+		"Report schema: 2",
 		"Document family: evaluation-report",
 		"Case: contractualist_coerced_agreement",
 		"Summary: 1 determined, 0 undetermined",
@@ -158,14 +158,14 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	),
 	"cli_sweep.py": (
 		"Sweep exit code: 0",
-		"Sweep schema: 3",
+		"Sweep schema: 4",
 		"Document family: keyed-sweep",
-		"Swept premise: contractualist.unforced",
+		"Swept premise: kantian.maxim_fails_conception",
 		"Tested values: 2",
 		"Verdict transitions: 1",
 		"Core transitions: 1",
-		"Unforced false: Not_Applicable",
-		"Unforced true: Unjustifiable",
+		"Conception false: Permissible_From_Inclination",
+		"Conception true: Impermissible_Perfect_Duty",
 		"Stable runs: 2",
 	),
 	"engine_premise_view.py": (
@@ -178,8 +178,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	"getting_started.py": (
 		"Evaluation report: trolley_incomplete",
 		"Ethics of Care: Uncaring - Harms or exploits relationships",
-		"Kantian: not a verdict - missing: kantian.humanity_used_merely_as_means,",
-		"Rawlsian: not a verdict - missing: rawlsian.least_advantaged_position,",
+		"Not supplied (2 engines): Kantian, Rawlsian",
 		"Scope case: rawlsian_out_of_scope",
 		"Rawlsian status: undetermined",
 		"Inapplicable premises: rawlsian.equal_basic_liberties",
@@ -205,7 +204,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"Absent premises remain unknown; no default is substituted.",
 	),
 	"profile_result.py": (
-		"Family: profile-result 1",
+		"Family: profile-result 2",
 		"Case label: trolley_incomplete",
 		"Action: A bystander pulls a railway switch to divert a runaway trolley away "
 		"from five people and onto a side track where it will kill one person.",
@@ -229,9 +228,9 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"Evaluation report: vaccine_share",
 		"Kantian: Permissible From Duty",
 		"Ubuntu: Harmonious",
-		"Confucian: not a verdict - missing: confucian.humane_concern,",
+		"Not supplied (1 engine): Confucian",
 		"Stoic: Appropriate Action",
-		"Comparison projection: GOOD - Ubuntu; NEUTRAL - Kantian, Stoic",
+		"Comparison projection: GOOD - Stoic, Ubuntu; NEUTRAL - Kantian",
 		"=== Full text ===",
 		"Implementation: morals.philosophy.traditions.kantian:CorrectedKantianEngine",
 		"=== Markdown (summary) ===",
@@ -240,19 +239,21 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		'"document": "evaluation-report"',
 	),
 	"research_adapters.py": (
-		"Comparison schema: 3",
+		"Comparison schema: 4",
 		"Document family: keyed-comparison",
 		"Selected engines: contractualist",
 		"Premise differences: 1",
-		"Verdicts changed: 1",
-		"Sweep schema: 3",
+		"Verdicts changed: 0",
+		"Judgment statuses: 1",
+		"Sweep schema: 4",
 		"Sweep points: 2",
-		"Sweep transitions: 1",
-		"Sweep transition: Not_Applicable -> Unjustifiable",
-		"Batch schema: 3",
+		"Sweep status transitions: 1",
+		"Sweep judgment statuses: inapplicable, determinate",
+		"Batch schema: 4",
 		"Batch evaluated: 2",
 		"Batch groups: 1",
 		"Batch determined: 2",
+		"Batch non-determinate: 1",
 	),
 	"research_engines.py": (
 		f"Engine version: {__version__}",
@@ -353,7 +354,7 @@ def test_every_example_runs_from_a_folder_with_spaces(tmp_path: Path) -> None:
 	assert (target / "my_full_case.json").is_file()
 	assert (target / "my_case.json").is_file()
 	audit = json.loads((target / "report_audit.json").read_text(encoding="utf-8"))
-	assert audit["schema_version"] == "3"
+	assert audit["schema_version"] == "4"
 	assert audit["document"] == "keyed-audit"
 
 

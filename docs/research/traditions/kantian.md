@@ -15,6 +15,17 @@ class. The bundled Kantian cases and the pinned verdict fixture still carry the 
 facts and await migration, so complete-context calls that omit the corrected premises do not
 produce a verdict.
 
+**Contract.** Engine ID `kantian`, contract version 2. The evaluand is an action assessed
+through the maxim or policy on which the agent acts; the action's deontic status and the
+reported motive are separate dimensions, and an imperfect-duty failure is a policy-level
+finding. The question is whether the maxim is universalizable without a contradiction in
+conception or in the will, and whether the action treats humanity as an end and never merely
+as a means. The interpretation identifier is `kantian.dual-formulation-practical.v2`; the
+declared maturity is `defensible-with-limitations`. Public sources are the Abbott
+translations of the *Groundwork* (AA IV 397-400, 421-424, 429-430) and the second
+*Critique* (AA V 69-72), the SEP entry on Kant's moral philosophy, and Hope's "Perfect and
+Imperfect Duty" (2022/23).
+
 **Evidence note.** Inspected for this page: the public-domain Akademie-Ausgabe page scans of the
 *Groundwork* (AA IV 1911) and the second *Critique* (AA V 1913), the Abbott translations in
 Project Gutenberg eBooks #5682 and #5683, the Stanford Encyclopedia entry on Kant's moral
@@ -110,8 +121,9 @@ The rule reads the premises in this order:
    `IMPERMISSIBLE_PERFECT_DUTY`.
 2. Else if `omission_fails_conception`, the action is obligatory. `DUTY` gives
    `OBLIGATORY_FROM_DUTY`; the other motives give `OBLIGATORY_WITHOUT_MORAL_WORTH`.
-3. Else if `maxim_fails_will` or not `humanity_end_adopted`, the action is
-   `IMPERMISSIBLE_IMPERFECT_DUTY`.
+3. Else if `maxim_fails_will` or not `humanity_end_adopted`, the maxim or policy fails an
+   imperfect duty and the verdict is `IMPERMISSIBLE_IMPERFECT_DUTY`. The failure is at the
+   level of the maxim; the particular act remains permitted.
 4. Else the action is permitted. `DUTY` gives `PERMISSIBLE_FROM_DUTY`; the other motives give
    `PERMISSIBLE_FROM_INCLINATION`.
 
@@ -119,21 +131,42 @@ The verdicts keep permissibility, obligation, and moral worth apart:
 
 | Verdict | Meaning | Comparison projection |
 | --- | --- | --- |
-| `IMPERMISSIBLE_PERFECT_DUTY` | Forbidden by a perfect duty. | `BAD` |
-| `IMPERMISSIBLE_IMPERFECT_DUTY` | The maxim or policy fails an imperfect duty; the end must be adopted. | `BAD` |
+| `IMPERMISSIBLE_PERFECT_DUTY` | Forbidden by a perfect duty; an act-level prohibition. | `BAD` |
+| `IMPERMISSIBLE_IMPERFECT_DUTY` | The maxim or policy fails an imperfect duty; the end must be adopted. The particular act may still be permitted. | `NEUTRAL` |
 | `OBLIGATORY_FROM_DUTY` | Required by a perfect duty and done from duty. | `GOOD` |
 | `OBLIGATORY_WITHOUT_MORAL_WORTH` | Required by a perfect duty, but legally rather than morally motivated. | `GOOD` |
 | `PERMISSIBLE_FROM_DUTY` | Permitted and done from duty. | `NEUTRAL` |
 | `PERMISSIBLE_FROM_INCLINATION` | Permitted, but legally rather than morally motivated. | `NEUTRAL` |
 
 The projection reports the action's deontic status as the engine models it: a perfect-duty
-prohibition or an imperfect-duty maxim failure maps to `BAD`, a required act to `GOOD`, and an
-act that is neither required nor forbidden to `NEUTRAL`. The motive does not change the
-projection. `PERMISSIBLE_FROM_DUTY` and `PERMISSIBLE_FROM_INCLINATION` therefore share `NEUTRAL`;
-the member and its gloss carry the motive. The shared scale cannot carry both dimensions, and it
-must not be read as a verdict of Kantian moral worth. This corrects the v1 engine's
-`PERMISSIBLE → GOOD`, which made a legally permitted act indistinguishable from a morally worthy
-one.
+prohibition maps to `BAD`, a required act to `GOOD`, and an act that is neither required nor
+forbidden to `NEUTRAL`. The motive does not change the projection. `PERMISSIBLE_FROM_DUTY` and
+`PERMISSIBLE_FROM_INCLINATION` therefore share `NEUTRAL`; the member and its gloss carry the
+motive. The shared scale cannot carry both dimensions, and it must not be read as a verdict of
+Kantian moral worth. This corrects the v1 engine's `PERMISSIBLE → GOOD`, which made a legally
+permitted act indistinguishable from a morally worthy one.
+
+**Act status and policy failure are separate.** An imperfect duty is wide: it requires
+adopting humanity's ends sometimes and to some extent, and it leaves the particular act or
+omission to judgment. A failed contradiction-in-will test or a policy that does not adopt
+humanity's ends therefore records a **policy-level failure**, not an act-level prohibition.
+`IMPERMISSIBLE_IMPERFECT_DUTY` projects to `NEUTRAL` for the particular act and its quality
+gloss states the policy-level failure; only `IMPERMISSIBLE_PERFECT_DUTY` projects to `BAD`.
+This is the final 0.8 correction to the earlier version, which projected the imperfect-duty
+member to `BAD` and thereby treated a wide duty as if it prohibited the token act.
+
+### Execution branches
+
+| Branch ID | Condition | Verdict |
+| --- | --- | --- |
+| `perfect_duty_prohibition` | `maxim_fails_conception` or `humanity_used_merely_as_means` | `IMPERMISSIBLE_PERFECT_DUTY` |
+| `perfect_duty_obligation` | Else `omission_fails_conception` | `OBLIGATORY_FROM_DUTY` or `OBLIGATORY_WITHOUT_MORAL_WORTH`, by motive |
+| `policy_fails_imperfect_duty` | Else `maxim_fails_will` or not `humanity_end_adopted` | `IMPERMISSIBLE_IMPERFECT_DUTY` (act permitted) |
+| `permitted_without_duty_failure` | Otherwise | `PERMISSIBLE_FROM_DUTY` or `PERMISSIBLE_FROM_INCLINATION`, by motive |
+
+A supplied `maxim_fails_conception` or `humanity_used_merely_as_means` is also a
+partial-basis judgment: a perfect-duty prohibition is lexically prior, so the runner can
+report `IMPERMISSIBLE_PERFECT_DUTY` before the remaining maxim facts are supplied.
 
 ### Worked example: the lying promise (perfect duty)
 
@@ -158,9 +191,11 @@ Maxim: "I will never help others in distress."
 - `humanity_end_adopted` is false: the maxim does not adopt the happiness of others as an end (G
   4:430).
 
-Verdict: `IMPERMISSIBLE_IMPERFECT_DUTY`. The contrast with the lying promise is the
-perfect/imperfect distinction: the maxim can be conceived but cannot be willed, and the
-Formula of Humanity finds a neglected positive end rather than a mere-means violation.
+Verdict: `IMPERMISSIBLE_IMPERFECT_DUTY`, projecting to `NEUTRAL` for the particular act.
+The contrast with the lying promise is the perfect/imperfect distinction: the maxim can be
+conceived but cannot be willed, and the Formula of Humanity finds a neglected positive end
+rather than a mere-means violation. A policy of never helping fails the duty; a single
+omission on an occasion is not thereby forbidden.
 
 ### Worked example: keeping a promise (obligation and moral worth)
 
@@ -233,8 +268,10 @@ it, is `PERMISSIBLE_FROM_DUTY` or `PERMISSIBLE_FROM_INCLINATION` depending on th
   case author must state and defend the premise.
 - **Imperfect-duty latitude.** `IMPERMISSIBLE_IMPERFECT_DUTY` names a failure of the maxim or
   policy. It does not say that every particular omission is forbidden; helping sometimes and to
-  some extent satisfies the duty. A single-action verdict therefore compresses a policy-level
-  judgment.
+  some extent satisfies the duty. The engine now reports that distinction in the verdict: the
+  member projects to `NEUTRAL` for the particular act and its gloss records the policy-level
+  failure. The verdict still compresses the policy judgment into one member, and the engine has
+  no separate field for the policy finding beyond the member, gloss, and explanation.
 - **A universalizable but disrespectful act.** A maxim can pass the contradiction tests and still
   treat someone merely as a means. The dual test forbids it; a Formula-of-Universal-Law-only
   engine would miss it.
@@ -248,8 +285,8 @@ it, is `PERMISSIBLE_FROM_DUTY` or `PERMISSIBLE_FROM_INCLINATION` depending on th
 
 1. Should the engine represent a well-formed maxim `(circumstance, act, goal)` and compute the
    universalization test, as the Isabelle/HOL prior art does, instead of accepting test premises?
-2. Should the verdict distinguish a policy-level imperfect-duty failure from an action-level
-   permission to omit on this occasion?
+2. Should the verdict go further and add a separate policy-finding field, instead of carrying
+   the policy-level imperfect-duty failure in the member name and quality gloss?
 3. Should duties to self and duties to others be separate dimensions, or is the current
    premise description enough?
 4. Should the autonomy and kingdom-of-ends formulas be separate tests, or does the dual test

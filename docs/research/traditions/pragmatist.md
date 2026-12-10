@@ -8,14 +8,20 @@ untranslated: true
 
 # Pragmatist inquiry and practice
 
-The Pragmatist engine is a first-pass **assessment of inquiry and practice**, not a first-order
-verdict on an act. It asks whether an action is a warranted, experimental, fallible response to
+The Pragmatist engine is a corrected second-pass **assessment of inquiry and practice**, not a
+first-order verdict on an act. It asks whether an action is a warranted, experimental, fallible response to
 a genuinely problematic situation; whether the agent acted from unreflective habit or dogma;
 whether the action forecloses future inquiry; and whether it leaves a conflict of plural
 demands unresolved. It returns `WARRANTED_EXPERIMENT`, `UNREFLECTIVE_HABIT`,
 `DOGMATIC_FIXATION`, `INQUIRY_FORECLOSED`, `PLURAL_DEMANDS_UNRESOLVED`, `INQUIRY_INCOMPLETE`,
 or `NO_PROBLEM`. The engine is registered in the canonical registry as `pragmatist`; the
-coordinator maintains the shared indexes and vocabulary.
+coordinator maintains the shared indexes and vocabulary. **Maturity: defensible with
+limitations.**
+
+Observed consequences and adequate available evidence are distinct. A prospective decision can
+be warranted when inquiry has gathered and weighed the evidence available before acting, even
+though the action's own consequences remain unobserved. `INQUIRY_INCOMPLETE` is reserved for a
+decision that has neither observed consequences nor adequate evidence.
 
 > **Library status.** The local holdings contain Peirce's *Chance, Love, and Logic* (1923),
 > James's *The Will to Believe* (1897), *Pragmatism* (1907), and *A Pluralistic Universe*
@@ -153,10 +159,13 @@ tested, or not called for because there is no problem. The `moral_quality()` glo
 | `pragmatist.demand_conflict` | boolean | Conflicting demands of affected parties bear on the action. | James, pp. 205-206 |
 | `pragmatist.inclusive_resolution` | boolean | The action accommodates the conflicting demands as far as the situation allows. | James, p. 205 |
 | `pragmatist.consequences_tested` | boolean | The anticipated consequences were observed or tested, and the judgment corrected. | Anderson, §2.4; Dewey, p. 56 |
+| `pragmatist.adequate_evidence` | boolean | The evidence available before acting is adequate to warrant a prospective decision, even though this action's own consequences are not yet observed. | Peirce, p. 16; Anderson, §2.4 |
 
 Every premise is an input. The engine cannot verify that the agent actually deliberated,
 tested consequences, or remained open to revision. It has no causal model, no probability, and
-no aggregate demand score.
+no aggregate demand score. `adequate_evidence` is an assessor judgment about the sufficiency of
+the available evidence, not an observation of the action's results. The contract version is 2:
+a case written for version 1 must add the `pragmatist.adequate_evidence` entry.
 
 ### Rule
 
@@ -167,19 +176,20 @@ no aggregate demand score.
 | 3 | `fallibly_held` is false | `DOGMATIC_FIXATION` | Inquiry not held fallibly is dogmatic (Peirce, pp. 15-16; James, p. 184). |
 | 4 | `forecloses_future_inquiry` is true | `INQUIRY_FORECLOSED` | Dewey's growth requires revisability (Dewey, p. 56; Dewey and Tufts, p. 10). |
 | 5 | `demand_conflict` is true and `inclusive_resolution` is false | `PLURAL_DEMANDS_UNRESOLVED` | James's pluralism: report the conflict, do not sum it away (pp. 205-206). |
-| 6 | `consequences_tested` is false | `INQUIRY_INCOMPLETE` | An ongoing experiment is not yet warranted or unwarranted. |
-| 7 | otherwise | `WARRANTED_EXPERIMENT` | A fallible, tested, non-foreclosing, inclusively resolved response. |
+| 6 | `consequences_tested` is false and `adequate_evidence` is false | `INQUIRY_INCOMPLETE` | Neither the action's results nor the available evidence warrant acting yet. |
+| 7 | `consequences_tested` is true | `WARRANTED_EXPERIMENT` | A fallible, tested, non-foreclosing, inclusively resolved response. |
+| 8 | otherwise (`adequate_evidence` is true) | `WARRANTED_EXPERIMENT` | A prospective decision warranted by the available evidence; the action is the experiment that will test it. |
 
 ### Verdicts
 
 | Verdict | Meaning | Core projection |
 | --- | --- | --- |
-| `WARRANTED_EXPERIMENT` | A fallible, tested experimental response that leaves inquiry open and inclusively resolves plural demands. | `GOOD` |
+| `WARRANTED_EXPERIMENT` | A fallible experimental response that leaves inquiry open and inclusively resolves plural demands, with consequences tested or adequate available evidence for a prospective decision. | `GOOD` |
 | `UNREFLECTIVE_HABIT` | The action issues from habit or impulse without inquiry. | `BAD` |
 | `DOGMATIC_FIXATION` | The judgment is held dogmatically, without fallible revision. | `BAD` |
 | `INQUIRY_FORECLOSED` | The action prevents future inquiry, review, or growth. | `BAD` |
 | `PLURAL_DEMANDS_UNRESOLVED` | Conflicting demands are not accommodated; the conflict is reported, not summed. | `NEUTRAL` |
-| `INQUIRY_INCOMPLETE` | Inquiry is underway and fallibly held, but consequences are not yet testable. | `NEUTRAL` |
+| `INQUIRY_INCOMPLETE` | Inquiry is underway and fallibly held, but the consequences are not yet observed and the available evidence is not adequate to warrant acting. | `NEUTRAL` |
 | `NO_PROBLEM` | There is no problematic situation to assess. | `NEUTRAL` |
 
 The `BAD` projection is a claim about inquiry practice, not a claim that the act is immoral.
@@ -215,9 +225,17 @@ two-year review: `forecloses_future_inquiry=false` -> `WARRANTED_EXPERIMENT`.
 `problematic_situation=false` -> `NO_PROBLEM`. This is not a moral endorsement of the
 breakfast.
 
+**Prospectively warranted.** A public-health team must decide whether to adopt a policy before
+its local results exist. It has reviewed comparable programs, the best current evidence, and
+the results of its own pilot inquiry; the evidence is adequate to act provisionally.
+`consequences_tested=false`, `adequate_evidence=true` -> `WARRANTED_EXPERIMENT`. The action is
+the experiment; the judgment remains fallible and the results will be checked.
+
 **Inquiry incomplete.** A pilot program is designed through inquiry and held fallibly, but its
-outcomes will not be observable for a year: `consequences_tested=false` ->
-`INQUIRY_INCOMPLETE`.
+outcomes will not be observable for a year and the available evidence is too thin to warrant
+acting now: `consequences_tested=false`, `adequate_evidence=false` -> `INQUIRY_INCOMPLETE`.
+The correction matters: untested consequences alone no longer make a prospective decision
+unwarrantable.
 
 **A warranted failure.** A team runs a careful experiment, tests the consequences, and the
 intervention fails badly. The team revises and tries again. The premises are those of
@@ -232,6 +250,10 @@ method-assessment interpretation is the wrong choice.
 - **Consequences are not computed.** `consequences_tested` records whether the agent observed
   or tested consequences, not whether the action produced them. The engine has no causal model
   or counterfactual.
+- **Available evidence and observed consequences are separate.** `adequate_evidence` records
+  whether the evidence available before acting warrants a prospective decision. It does not
+  record the action's results, and it does not make the decision certain; the experiment
+  remains fallible and open to correction.
 - **Plural demands are a boolean, not a structure.** The engine does not represent how many
   demands there are, whose they are, how strong they are, or whether some are illegitimate.
 - **`forecloses_future_inquiry` is a proxy for growth.** It captures revisability, not positive
@@ -239,7 +261,8 @@ method-assessment interpretation is the wrong choice.
 - **The action text is unread.** Only the typed premises affect the verdict, so a change in
   presentation cannot change the assessment.
 - **The core mapping is a comparison projection.** A bad inquiry practice is not automatically
-  an immoral act.
+  an immoral act. The declared maturity is "defensible with limitations"; registry membership is
+  not a claim of scholarly completeness.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -254,6 +277,10 @@ method-assessment interpretation is the wrong choice.
   least cost.
 - **That `forecloses_future_inquiry` is a sufficient proxy for Dewey's growth.** It is one
   necessary condition, not the positive ideal.
+- **That `adequate_evidence` can be assessed without a standard of sufficiency.** The premise
+  is supplied by the case author. The engine does not say how much evidence is enough, whose
+  evidence counts, or whether the evidence was distorted by power; a provider could overstate
+  adequacy to license a prospective decision.
 - **That `NO_PROBLEM` should be a verdict rather than an applicability condition.** The runner
   has an applicability path; the engine chooses a verdict so that the absence of a problem is
   visible in the result.
@@ -284,6 +311,9 @@ method-assessment interpretation is the wrong choice.
   premise for the quality of the problem diagnosis.
 - **Moral luck.** Two agents run the same inquiry; one succeeds and one fails for reasons
   beyond control. The engine returns the same verdict.
+- **The overstated evidence base.** A provider claims that the available evidence is adequate
+  to warrant a prospective decision. The engine accepts the premise and returns
+  `WARRANTED_EXPERIMENT`; it cannot independently assess the evidence or its sufficiency.
 - **The verdict is not a moral verdict.** `WARRANTED_EXPERIMENT` means "warranted as an
   experimental response"; it does not mean "right." A reader who wants a moral verdict will be
   dissatisfied. This is the central product risk.

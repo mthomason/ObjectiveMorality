@@ -15,6 +15,7 @@ from morals import (
 	CASE_DOCUMENT_FORMAT,
 	CASE_DOCUMENT_VERSION,
 	MoralEngineRunner,
+	load_bundled_document_case,
 )
 from morals.adapters.case_document import LoadedCase, parse_case_document
 from morals.adapters.comparison import (
@@ -218,6 +219,7 @@ def test_keyed_comparison_uses_first_pass_tradition_premises() -> None:
 		"confucian.rightness_over_advantage": {"value": True},
 		"confucian.filial_conduct": {"value": "NOT_AT_ISSUE"},
 		"confucian.care_order": {"value": "KIN_FIRST"},
+		"confucian.public_duty": {"value": "NOT_AT_ISSUE"},
 	}
 	without_form = dict(base)
 	without_form["confucian.ritual_fit"] = {"value": False}
@@ -234,3 +236,30 @@ def test_keyed_comparison_uses_first_pass_tradition_premises() -> None:
 	assert row["right"]["value"] == "Exemplary"
 	assert row["left"]["core"] == "NEUTRAL"
 	assert row["right"]["core"] == "GOOD"
+
+
+def test_a_determined_conflict_is_not_a_comparable_value_change() -> None:
+	"""A Rossian conflict is a determined finding, not a moral verdict to compare.
+
+	Both bundled Rossian documents are evaluation-determined: one reports
+	JUDGMENT_REQUIRED (a conflict) and the other INSUFFICIENT_INFORMATION. The
+	comparison must not call that a comparable value change or treat either
+	side's NEUTRAL core as a moral conclusion.
+	"""
+	runner = MoralEngineRunner(select=["rossian"])
+	left = load_bundled_document_case("rossian_judgment_required", runner.profile)
+	right = load_bundled_document_case("rossian_insufficient_information", runner.profile)
+	document = build_keyed_comparison_document(left, right, runner)
+	row = document["verdicts"][0]
+	assert row["left"]["status"] == "determined"
+	assert row["right"]["status"] == "determined"
+	assert row["left"]["judgment_status"] == "conflict"
+	assert row["right"]["judgment_status"] == "insufficient_information"
+	assert row["comparable"] is False
+	assert row["value_changed"] is None
+	assert row["core_changed"] is None
+	assert row["status_changed"] is True
+	assert document["summary"]["both_determined"] == 0
+	assert document["summary"]["non_determinate"] == 1
+	assert document["summary"]["value_changed"] == 0
+	assert document["summary"]["core_changed"] == 0

@@ -158,6 +158,11 @@ def status_verdicts(result: ProfileResult) -> dict[str, dict[str, Any]]:
 				"engine_id": decision.engine_id,
 				"status": "undetermined",
 				"outcome": _unresolved_outcome(decision),
+				"judgment_status": (
+					decision.judgment_status.value
+					if decision.judgment_status is not None
+					else "undetermined"
+				),
 				"missing": list(decision.missing),
 				"constrained": list(decision.constrained),
 				"inapplicable": list(decision.inapplicable),
@@ -170,10 +175,26 @@ def status_verdicts(result: ProfileResult) -> dict[str, dict[str, Any]]:
 			"engine_id": decision.engine_id,
 			"status": "determined",
 			"outcome": "determined",
+			"judgment_status": decision.judgment_status.value
+			if decision.judgment_status is not None
+			else value.judgment_status().value,
+			"partial_basis": decision.partial_basis,
 			"value": str(value),
 			"core": value.to_core().name,
 			"quality": value.moral_quality(),
+			"decisive_premises": list(decision.decisive_premises),
+			"considered_premises": list(decision.considered_premises),
+			"sources": list(decision.sources),
+			"limitations": list(decision.limitations),
 		}
+		if decision.partial_basis:
+			verdicts[decision.display_name]["missing"] = list(decision.missing)
+			verdicts[decision.display_name]["constrained"] = list(decision.constrained)
+			verdicts[decision.display_name]["inapplicable"] = list(decision.inapplicable)
+		if decision.branch_id:
+			verdicts[decision.display_name]["branch_id"] = decision.branch_id
+		if decision.explanation:
+			verdicts[decision.display_name]["explanation"] = decision.explanation
 	return verdicts
 
 
@@ -189,6 +210,19 @@ def _unresolved_outcome(decision: EngineDecision) -> str:
 	raise ValueError(f"Undetermined decision {decision.engine_id!r} has no unresolved premise")
 
 
+def is_determinate_verdict(verdict: Mapping[str, Any]) -> bool:
+	"""Return whether an entry reports a determinate judgment.
+
+	The entry's ``status`` records whether the engine produced a verdict. A
+	determined engine can still publish a non-determinate judgment, such as a
+	Rossian conflict or a pragmatist incomplete inquiry. Comparisons, sweeps,
+	and batch distributions must use the judgment status, not the execution
+	status, so those findings are never counted as moral conclusions or
+	projected onto the GOOD/BAD/NEUTRAL scale.
+	"""
+	return verdict["status"] == "determined" and verdict.get("judgment_status") == "determinate"
+
+
 def status_signature(verdict: Mapping[str, Any]) -> tuple[Any, ...]:
 	"""Return the full status and readiness identity of one verdict entry.
 
@@ -199,6 +233,7 @@ def status_signature(verdict: Mapping[str, Any]) -> tuple[Any, ...]:
 	"""
 	return (
 		verdict["status"],
+		verdict.get("judgment_status"),
 		tuple(verdict.get("missing", ())),
 		tuple(verdict.get("constrained", ())),
 		tuple(verdict.get("inapplicable", ())),

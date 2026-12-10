@@ -24,6 +24,7 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	ComparisonCompleteness,
+	ComplaintReasonableness,
 	ComplaintStanding,
 	EngineContract,
 	EngineRegistration,
@@ -384,6 +385,9 @@ def test_contractualist_exact_text_and_list_assessments_remain_restricted() -> N
 		"contractualist.objection_burdens": Assessment.exact((0,)),
 		"contractualist.alternative_burdens": Assessment.exact((1,)),
 		"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+		"contractualist.objection_reasonableness": Assessment.exact(
+			(ComplaintReasonableness.REASONABLE_BASIS,)
+		),
 		"contractualist.informed": Assessment.exact(True),
 		"contractualist.unforced": Assessment.exact(True),
 		"contractualist.general": Assessment.exact(True),
@@ -406,6 +410,7 @@ def test_contractualist_exact_text_and_list_assessments_remain_restricted() -> N
 			"contractualist.objection_burdens",
 			"contractualist.alternative_burdens",
 			"contractualist.standing",
+			"contractualist.objection_reasonableness",
 		}
 	)
 	domain = resolution.domain

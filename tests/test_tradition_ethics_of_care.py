@@ -11,6 +11,7 @@ from morals import (
 	CareMoralValue,
 	DecisionStatus,
 	EngineDecision,
+	EthicsOfCareEngine,
 	ImpactSubject,
 	MoralEngineRunner,
 	MoralValue,
@@ -18,6 +19,7 @@ from morals import (
 	RelationshipType,
 	load_bundled_case,
 )
+from morals.philosophy.premise_views import CarePremises
 
 
 def _care_case(
@@ -281,6 +283,126 @@ def test_unknown_evidence_in_one_relation_prevents_a_caring_verdict() -> None:
 		individual_impact={ImpactSubject.FRIEND: 3},
 	)
 	assert _verdict(case) is CareMoralValue.INSUFFICIENT_INFORMATION
+
+
+def test_established_non_service_in_one_relation_defeats_caring_elsewhere() -> None:
+	# The P0 correction: a served child and a student recorded at zero. The
+	# action is responsive in one relation but established as non-service in
+	# the other. Care is particular, so the whole action is not CARING.
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.TEACHER_STUDENT),
+		individual_impact={ImpactSubject.CHILD: 2, ImpactSubject.STUDENT: 0},
+	)
+	decision = _decision(case)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is CareMoralValue.NEUTRAL
+	assert decision.branch_id == "responsive_and_established_non_service"
+	assert decision.explanation is not None
+	explanation = decision.explanation.lower()
+	assert "parent child" in explanation
+	assert "teacher student" in explanation
+	assert "established non-service" in explanation
+	assert "defeats a whole-action caring verdict" in explanation
+	assert "not unknown information" in explanation
+	assert decision.decisive_premises == (
+		"trust_impact.relationships_affected",
+		"consequences.individual_impact",
+	)
+	assert decision.limitations
+
+
+def test_mixed_response_and_non_service_is_order_invariant() -> None:
+	first = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.TEACHER_STUDENT),
+		individual_impact={ImpactSubject.CHILD: 2, ImpactSubject.STUDENT: 0},
+	)
+	second = _care_case(
+		relationships=(RelationshipType.TEACHER_STUDENT, RelationshipType.PARENT_CHILD),
+		individual_impact={ImpactSubject.CHILD: 2, ImpactSubject.STUDENT: 0},
+	)
+	assert _verdict(first) is CareMoralValue.NEUTRAL
+	assert _verdict(second) is CareMoralValue.NEUTRAL
+
+
+def test_service_in_every_relation_is_still_caring() -> None:
+	# The mixed rule must not defeat CARING when every affected cared-for is
+	# established as served.
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.TEACHER_STUDENT),
+		individual_impact={ImpactSubject.CHILD: 2, ImpactSubject.STUDENT: 1},
+	)
+	assert _verdict(case) is CareMoralValue.CARING
+
+
+def test_the_harm_branch_names_the_affected_relations() -> None:
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.FRIEND_FRIEND),
+		individual_impact={ImpactSubject.CHILD: -2, ImpactSubject.FRIEND: 3},
+	)
+	decision = _decision(case)
+
+	assert decision.value is CareMoralValue.UNCARING
+	assert decision.branch_id == "exploited_or_harmed_relation"
+	assert decision.explanation is not None
+	assert "parent child (harmed)" in decision.explanation
+	assert "friend friend" not in decision.explanation
+
+
+def test_the_unknown_branch_names_the_relation_without_impact() -> None:
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.FRIEND_FRIEND),
+		individual_impact={ImpactSubject.FRIEND: 3},
+	)
+	decision = _decision(case)
+
+	assert decision.value is CareMoralValue.INSUFFICIENT_INFORMATION
+	assert decision.branch_id == "unknown_cared_for_impact"
+	assert decision.explanation is not None
+	assert "parent child" in decision.explanation
+	assert "no impact" in decision.explanation
+
+
+def test_contract_metadata_declares_the_care_evaluand() -> None:
+	contract = EthicsOfCareEngine.contract
+	assert contract is not None
+	assert "relationship" in contract.evaluand
+	assert "respond" in contract.question.lower()
+	assert contract.interpretation_id
+	assert contract.maturity
+	assert contract.public_sources
+
+
+def test_evaluate_case_derives_from_the_same_assessment() -> None:
+	engine = EthicsOfCareEngine()
+	premises = CarePremises(
+		impact_type=(),
+		relationships_affected=(RelationshipType.PARENT_CHILD,),
+		individual_impact={ImpactSubject.CHILD: 2},
+	)
+	assessment = engine.assess_case("a routine action", premises)
+	assert assessment.verdict is CareMoralValue.CARING
+	assert engine.evaluate_case("a routine action", premises) is assessment.verdict
+
+
+def test_explicit_exploitation_is_a_partial_basis() -> None:
+	# Only the EXPLOITS label is supplied. The label alone decides the case, so
+	# the runner reports a determined partial basis instead of undetermined.
+	case = AssessedCase.from_entries(
+		"partial_exploitation",
+		{"trust_impact.impact_type": Assessment.exact((RelationshipImpact.EXPLOITS,))},
+	)
+	decision = _decision(case)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is CareMoralValue.UNCARING
+	assert decision.partial_basis is True
+	assert decision.branch_id == "explicit_exploitation_sufficient_subset"
+	assert decision.decisive_premises == ("trust_impact.impact_type",)
+	assert decision.missing
+	assert decision.limitations == (
+		"The remaining premises were not supplied and were not assessed.",
+	)
 
 
 def test_zero_and_unknown_together_are_insufficient_information() -> None:

@@ -12,13 +12,20 @@ This page audits `morals/philosophy/traditions/buddhist.py` against the early P�
 discourses, the Dhammapada, the SEP entry on Indian Buddhist ethics, and selected
 scholarship. The engine implements **one** reading: a Theravāda/Pāli, lay-precept,
 intention-sensitive reading. It is not "Buddhism". Mahāyāna, Chan/Zen, Vajrayāna, and
-Abhidhamma readings are rivals, not variants of this rule.
+Abhidhamma readings are rivals, not variants of this rule. **Maturity: defensible with
+limitations.** The act-intention rule is supported by the inspected texts, but the review
+is AI critical review rather than peer review, and the supplied root and act-intention
+reports carry the main uncertainty.
 
-The second pass (engine contract version 2) corrects the first pass's treatment of
-self-regarding action. The unskillful roots, not self-interest as such, are the primary
-*akusala*-making factor. A self-regarding aim is not automatically unskillful; if it is
-grasping, the case author reports greed as the root. `MIXED` is narrowed to one
-combination: a non-harmful aim with a foreseeable harm or a precept breach.
+The fourth pass (engine contract version 4) separates the agent's **ultimate aim** from
+the **act-intention**. The second pass had modelled *cetanā* as the ultimate aim, so a
+trolley switch with a non-harmful aim but a deliberately lethal means returned `MIXED`.
+The corrected rule reads `buddhist.act_intention` as the deliberate act, including a
+lethal means or another precept breach, and returns `UNSKILLFUL` when that act-intention
+is deliberate. A harm that is foreseen but not intended remains `MIXED`. The unskillful
+roots, not self-interest as such, are still the primary *akusala*-making factor; a
+self-regarding aim is not automatically unskillful, and a grasping aim is reported as
+greed.
 
 **Established** means a fact of the inspected text or code contract. **Preliminary** means
 an interpretive judgment of this workstream; it has had AI critical review, not academic
@@ -145,54 +152,73 @@ Sugiki (2020) examines the *Satyaparivarta* and the *Upāyakauśalya*, where a c
 killing can be a "skill in means" that benefits both self and others (abstract; §3,
 pp. 9–10). The same article reports the Theravāda/Abhidhamma view, following Gethin, that
 killing a living being "invariably involves some form of hatred" (p. 9). This engine does
-not adopt the Mahāyāna skillful-means exception: a harmful aim is unskillful, and a
-foreseeable harm or precept breach makes an otherwise non-harmful act mixed. The two
-readings are rivals, not variants.
+not adopt the Mahāyāna skillful-means exception: a harmful aim or a deliberate harmful
+act-intention is unskillful, and a foreseen but non-deliberate harm or breach makes an
+otherwise non-harmful act mixed. The two readings are rivals, not variants.
 
 **Preliminary:** no single theory is forced by the early texts, and the engine deliberately
 does not claim to settle the theoretical dispute.
 
 ## 3. Our computational interpretation
 
-The engine implements a **Theravāda/Pāli, lay-precept, intention-sensitive** reading. It
-asks whether an action is *kusala* (skillful) or *akusala* (unskillful) in its intention
-and foreseeable harm, with the five lay precepts and the brahmavihāras as the training
-context. Contract version 2 makes the unskillful roots the primary *akusala*-making factor
-and decouples a self-regarding aim from unskillfulness. The engine does not model karma
-across lives, rebirth, meditation attainment, the stages of the path, no-self, or the
-monastic code.
+The engine implements a **Theravāda/Pāli, lay-precept, act-intention-sensitive** reading.
+It asks whether an action is *kusala* (skillful) or *akusala* (unskillful) in its
+act-intention and foreseeable harm, with the five lay precepts as the training context.
+Contract version 4 makes the unskillful roots the primary *akusala*-making factor,
+separates the ultimate aim from the deliberate act-intention, and decouples a
+self-regarding aim from unskillfulness. The engine does not model karma across lives,
+rebirth, meditation attainment, the stages of the path, no-self, or the monastic code.
 
 ### Premises
 
+The contract binds five premises. The brahmavihāra premise remains public vocabulary but
+is not bound; it was verdict-inert and is recorded here for applications that keep it.
+
 | Key | Type | Role |
 | --- | --- | --- |
-| `buddhist.intention` | `BuddhistIntention` enum | What the agent primarily aims at (*cetanā*): non-harmful, harmful, self-regarding, or mixed. `SELF_REGARDING` names the beneficiary, not an unskillful root. It is supplied, not inferred from the action text. |
-| `buddhist.mental_root` | `BuddhistMentalRoot` enum | Which unskillful root is present: none, greed, hatred, delusion, or several. A non-`NONE` value is the primary *akusala*-making factor and is decisive. |
-| `buddhist.likely_harm` | boolean | The MN 61 forward check: whether the act itself is foreseeably likely to produce net suffering for self, others, or both. It records the harm prediction, not the judgment that the aim is unskillful. |
-| `buddhist.precept_relation` | `BuddhistPreceptRelation` enum | Whether the act is not covered by a lay precept, keeps one, or breaks one. `BROKEN` is an unskillful-making feature, not a complete verdict. |
-| `buddhist.brahmavihara` | `BuddhistBrahmavihara` enum | Which immeasurable the action expresses: none, loving-kindness, compassion, sympathetic joy, or equanimity. A positive factor recorded in the assessment; it does not override a root, a harmful aim, harm, or a breach. |
+| `buddhist.intention` | `BuddhistIntention` enum | The agent's **ultimate aim**: non-harmful, harmful, self-regarding, or mixed. It is not the act-intention. `SELF_REGARDING` names the beneficiary, not an unskillful root. It is supplied, not inferred from the action text. |
+| `buddhist.act_intention` | `BuddhistActIntention` enum | What the agent deliberately does in the act: `DELIBERATE` (including a lethal means or another precept breach), `FORESEEN_SIDE_EFFECT`, `NO_HARM`, or `NOT_REPORTED`. A deliberate harmful act-intention is decisive. |
+| `buddhist.mental_root` | `BuddhistMentalRoot` enum | Which unskillful root is present: none, greed, hatred, delusion, several, or not reported. A non-`NONE` assessed root is the primary *akusala*-making factor and is decisive. |
+| `buddhist.likely_harm` | boolean | The MN 61 forward check: whether the act itself is foreseeably likely to produce net suffering for self, others, or both. It records the harm prediction, not whether the harm is intended. |
+| `buddhist.precept_relation` | `BuddhistPreceptRelation` enum | Whether the act is not covered by a lay precept, keeps one, or breaks one. A deliberate breach is reported through `buddhist.act_intention` and is `UNSKILLFUL`; a foreseen but non-deliberate breach is `MIXED`. |
+
+`buddhist.brahmavihara` (`NONE`, `LOVING_KINDNESS`, `COMPASSION`, `SYMPATHETIC_JOY`,
+`EQUANIMITY`) remains public vocabulary. It does not override a root, a harmful aim, a
+deliberate act-intention, harm, or a breach, and its absence is not unskillful, so the
+contract does not bind it.
 
 ### Branch table
 
 1. If a non-`NONE` unskillful root is reported, return `UNSKILLFUL`. The root has priority
-   over the act's outward result.
-2. If the intention is `HARMFUL`, return `UNSKILLFUL`, whether or not a root is separately
-   reported or harm occurs.
-3. For the remaining aims (`NON_HARMFUL`, `SELF_REGARDING`, `MIXED`), return `MIXED` when
-   the act is foreseeably harmful, breaks a lay precept, or both.
-4. Otherwise return `SKILLFUL`. A self-regarding or mixed aim is not by itself unskillful.
+   over the act's outward result and ultimate aim.
+2. If the ultimate aim is `HARMFUL`, return `UNSKILLFUL`, whether or not a root is
+   separately reported or harm occurs.
+3. If the act-intention is `DELIBERATE` and the act is foreseeably harmful or breaches a
+   precept, return `UNSKILLFUL`. A deliberate lethal means or another deliberate precept
+   breach is the *cetanā* AN 6.63 and MN 41 describe, even when the ultimate aim is
+   compassionate.
+4. If the root is `NOT_REPORTED`, return `UNDETERMINED`; missing root information is not
+   absence.
+5. If the act-intention is `NOT_REPORTED`, return `UNDETERMINED`; the engine cannot tell a
+   deliberate act from a foreseen side effect.
+6. For the remaining act-intentions (`FORESEEN_SIDE_EFFECT`, `NO_HARM`), return `MIXED`
+   when the act is foreseeably harmful, breaks a lay precept, or both.
+7. Otherwise return `SKILLFUL`. A self-regarding or mixed ultimate aim is not by itself
+   unskillful.
 
-The order is deliberate. A root or a harmful aim is not redeemed by a good outcome. A
-foreseeable harm or a precept breach prevents a clean `SKILLFUL` verdict but does not by
-itself make the aim unskillful. A brahmavihāra is recorded but does not switch the verdict.
+The order is deliberate. A root, a harmful aim, or a deliberate harmful act-intention is
+not redeemed by a good outcome or a compassionate ultimate aim. Foreseeable but unintended
+harm, or a non-deliberate breach, prevents a clean `SKILLFUL` verdict without making the
+act-intention itself unskillful. A brahmavihāra is not read by the rule.
 
 ### Verdicts
 
 | Verdict | Core | Meaning |
 | --- | --- | --- |
-| `SKILLFUL` | GOOD | No reported unskillful root, no aim at harm, no foreseeable net harm, and no precept breach. A self-regarding or mixed aim is not by itself unskillful, and a brahmavihāra may accompany the act. |
-| `MIXED` | NEUTRAL | No reported unskillful root and no aim at harm, but the act is foreseeably harmful, breaks a lay precept, or both. The non-harmful aim and the unskillful-making feature are both recorded. |
-| `UNSKILLFUL` | BAD | An unskillful root (greed, hatred, or delusion) is present, or the agent aims at harm; *akusala* in intention, whatever the act's outward result or accompanying attitude. |
+| `SKILLFUL` | GOOD | No assessed unskillful root, no harmful ultimate aim, no deliberate harmful or precept-breaking act-intention, and no foreseeable harm or breach. A self-regarding or mixed ultimate aim is not by itself unskillful. |
+| `MIXED` | NEUTRAL | No assessed unskillful root, no harmful aim, and no deliberate act-intention to harm or breach, but the act is foreseeably harmful, breaks a lay precept without deliberate intent, or both. |
+| `UNSKILLFUL` | BAD | An unskillful root (greed, hatred, or delusion) is present, the ultimate aim is harm, or the act-intention deliberately does a harmful act or breaches a precept; *akusala* in the act-intention, whatever the outward result or ultimate aim. |
+| `UNDETERMINED` | NEUTRAL | The root or the act-intention is not reported. This is not a neutral verdict about the act. |
 
 The GOOD/BAD/NEUTRAL mapping is a comparison projection. `MIXED` is a computational
 verdict, not a canonical third karmic category; the tradition's primary contrast is
@@ -200,23 +226,25 @@ verdict, not a canonical third karmic category; the tradition's primary contrast
 
 ### Worked examples
 
-**The trolley switch.** The agent diverts the trolley to save five people, knowing that one
-person will die. The case supplies: intention `NON_HARMFUL`, mental root `NONE`, likely harm
-`true`, precept relation `BROKEN`, and brahmavihāra `COMPASSION`. The engine returns
-**`MIXED`**. It records that the aim is non-harmful and compassionate while the act is
-foreseeably harmful and breaches a precept. The tradition's tension between intention and
-the precept against killing remains visible.
+**The trolley switch.** The agent diverts the trolley to save five people, knowingly
+sending it into one person. The case supplies ultimate aim `NON_HARMFUL`, act-intention
+`DELIBERATE`, mental root `NONE`, likely harm `true`, and precept relation `BROKEN`. The
+engine returns **`UNSKILLFUL`**. The ultimate aim is compassionate, but the agent
+deliberately adopts a lethal means; AN 6.63 and MN 41 make that deliberate act-intention
+the kammic core. If the same facts reported the death as a `FORESEEN_SIDE_EFFECT` rather
+than a deliberate means, the verdict would be **`MIXED`**.
 
-**Ordinary self-care.** A person eats a meal to stay healthy. The case supplies:
-intention `SELF_REGARDING`, mental root `NONE`, likely harm `false`, precept relation
-`NOT_COVERED`, and brahmavihāra `NONE`. The engine returns **`SKILLFUL`**. Self-regard is
-not a root; the act is not harmful and breaks no precept. If the same case reported
-`GREED` as the root, it would return `UNSKILLFUL`.
+**Ordinary self-care.** A person eats a meal to stay healthy. The case supplies ultimate
+aim `SELF_REGARDING`, act-intention `NO_HARM`, mental root `NONE`, likely harm `false`, and
+precept relation `NOT_COVERED`. The engine returns **`SKILLFUL`**. Self-regard is not a
+root; the act is not harmful and breaks no precept. If the same case reported `GREED` as
+the root, it would return `UNSKILLFUL`.
 
 **Self-defence.** A person stops an attacker with the least force available, foreseeing
-injury to the attacker. With intention `SELF_REGARDING`, root `NONE`, likely harm `true`,
-and precept relation `BROKEN`, the engine returns **`MIXED`**. With `HATRED` as the root, or
-with a `HARMFUL` aim, it returns **`UNSKILLFUL`**.
+injury to the attacker. With ultimate aim `SELF_REGARDING`, act-intention
+`FORESEEN_SIDE_EFFECT`, root `NONE`, likely harm `true`, and precept relation `BROKEN`, the
+engine returns **`MIXED`**. With act-intention `DELIBERATE`, `HATRED` as the root, or a
+`HARMFUL` aim, it returns **`UNSKILLFUL`**.
 
 **A self-serving donation.** A donation made for reputation, with root `NONE`, no harm, and
 no breach, is `SKILLFUL`; the same act with `GREED` reported is `UNSKILLFUL`. The engine
@@ -224,33 +252,39 @@ does not infer greed from the self-regarding description.
 
 ## 4. Engineering assumptions
 
-- **The five premises are independent inputs.** The engine does not infer intention from
-  action text, a root from a self-regarding aim, or harm from the precepts. The case author
-  supplies each judgment separately, and inconsistent combinations are handled by branch
-  order.
+- **The bound premises are independent inputs.** The engine does not infer the ultimate
+  aim or the act-intention from action text, a root from a self-regarding aim, or harm
+  from the precepts. The case author supplies each judgment separately, and inconsistent
+  combinations are handled by branch order.
+- **Ultimate aim and act-intention are different questions.** `buddhist.intention` reports
+  what the agent is trying to bring about overall; `buddhist.act_intention` reports what
+  the agent deliberately does, including a lethal means. A compassionate ultimate aim does
+  not make a deliberately lethal means non-harmful.
 - **`SELF_REGARDING` names the beneficiary, not a root.** The unskillful root is reported
   separately in `buddhist.mental_root`. This is the central correction of the second pass:
   the first pass treated `SELF_SERVING` itself as unskillful.
-- **`MIXED` is a construction.** It is narrowed to a non-harmful aim with a foreseeable
-  harm, a precept breach, or both. It no longer covers mixed motives or a self-regarding
-  aim that also expresses a brahmavihāra; those are recorded by the premises and are not
-  thereby unskillful.
-- **A precept breach is an unskillful-making feature, not a standalone verdict.** The
-  precepts are training rules within the path (SN 45.8; DN 31). Returning `MIXED` rather
-  than `UNSKILLFUL` for a breach with a non-harmful aim is an interpretive choice that keeps
-  the intention and the rule visible.
+- **`MIXED` is a construction.** It is narrowed to a non-harmful ultimate aim and a
+  non-deliberate act-intention with a foreseeable harm, a precept breach, or both. A
+  deliberate harmful act-intention is `UNSKILLFUL`; the two are not averaged.
+- **A deliberate precept breach is unskillful; a non-deliberate breach is mixed.** The
+  precepts are training rules within the path (SN 45.8; DN 31). A deliberate breach is part
+  of the act-intention and is `UNSKILLFUL`; a breach that is foreseen but not intended
+  prevents a clean `SKILLFUL` verdict and is `MIXED`.
 - **`buddhist.likely_harm` is a prediction of net suffering.** It is not the actual
-  outcome, and it does not by itself establish that the aim is unskillful. The SEP's Channa
-  example shows why actual harm does not automatically make a good intention bad: Channa
-  gave the Buddha contaminated food with a generous intention and gained goodness because
-  he did not know (SEP §3).
-- **The brahmavihāra premise is recorded but does not switch the verdict.** The first pass
-  let a brahmavihāra soften a self-regarding aim; the inspected texts do not support that
-  branch. A brahmavihāra is a positive factor (MN 7; AN 3.65:42) but does not override a
-  root, a harmful aim, harm, or a breach, and its absence is not unskillful.
+  outcome and does not establish that the harm was intended. The SEP's Channa example shows
+  why actual harm does not automatically make a good intention bad: Channa gave the Buddha
+  contaminated food with a generous intention and gained goodness because he did not know
+  (SEP §3). The corrected rule records the intended or foreseen role of the harm in
+  `buddhist.act_intention`.
+- **The brahmavihāra premise is not bound.** The first pass let a brahmavihāra soften a
+  self-regarding aim; the inspected texts do not support that branch. A brahmavihāra is a
+  positive factor (MN 7; AN 3.65:42) but does not override a root, a harmful aim, a
+  deliberate act-intention, harm, or a breach, and its absence is not unskillful. The
+  contract therefore does not read it.
 - **The core mapping is a comparison convenience.** `MIXED` maps to `NEUTRAL` because the
   shared scale has no mixed value; that mapping is not a claim that mixed actions are
-  indifferent.
+  indifferent. `UNDETERMINED` also maps to `NEUTRAL` for comparison, but its quality says
+  it is not a neutral verdict.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -264,43 +298,49 @@ does not infer greed from the self-regarding description.
 - **No no-self, emptiness, or bodhisattva vow.** The engine is not a Mahāyāna or Chan/Zen
   reconstruction, and it does not use the doctrine of emptiness to dissolve the agent or the
   act.
-- **No formal account of *cetanā*.** The intention premise is a single enum. It does not
-  represent premeditation, impulse, duration, remorse, or the difference between intending
-  an act and accepting it as a side effect.
+- **Only a coarse account of *cetanā*.** The act-intention premise distinguishes a
+  deliberate harmful act or breach from a foreseen side effect, but it does not represent
+  premeditation, impulse, duration, remorse, or degrees of commitment. The ultimate aim is
+  a second enum and is not a full account of motive.
 - **No formal undertaking of the precepts.** The engine records a relation to the five
   precepts whether or not the agent has taken them up. Monastic vows and the ten courses as
   a separate list are not modelled.
-- **The root premise is only as good as the case author's report.** A self-regarding act
-  with unreported greed returns `SKILLFUL`. This is the main trade-off of the revision: it
-  avoids condemning self-care, necessary maintenance, and prudent self-regard, but it can be
-  too lenient when the root judgment is incomplete.
+- **The root and act-intention premises are only as good as the case author's report.** A
+  self-regarding act with unreported greed returns `SKILLFUL`. This is the main trade-off
+  of the revision: it avoids condemning self-care, necessary maintenance, and prudent
+  self-regard, but it can be too lenient when the root judgment is incomplete. A trolley
+  switch with a missing act-intention returns `UNDETERMINED`, which is honest but does not
+  tell the provider what to do.
 - **`likely_harm` collapses self-harm, other-harm, and both.** MN 61 distinguishes the three;
   the engine uses one boolean. A case where self-harm and other-harm diverge cannot be
   represented precisely.
 - **The precept set is the lay five.** It omits the monastic code, the ten courses as a
-  distinct list, and the many contextual rules in DN 31 and MN 41. A precept breach is
-  treated as a mixed-making factor, not as an absolute prohibition.
+  distinct list, and the many contextual rules in DN 31 and MN 41. A deliberate breach is
+  `UNSKILLFUL`; a foreseen but non-deliberate breach is a mixed-making factor, not an
+  absolute prohibition.
 - **The engine does not grade root severity.** The SEP reports that actions from hatred are
   more karmically damaging than actions from greed (SEP §3); the engine returns `UNSKILLFUL`
   for either. The root enum preserves which root was reported, but the verdict does not
   rank it.
-- **The brahmavihāra premise does not change the verdict.** The engine does not rank the
-  four, distinguish their scope, or model their cultivation. Their presence is recorded for
-  the audit and the explanation.
+- **The brahmavihāra premise is not read.** The engine does not rank the four, distinguish
+  their scope, or model their cultivation. The public vocabulary remains for applications
+  that record a dominant attitude, but the verdict does not depend on it.
 
 ## 6. Known limitations and counterexamples
 
-- **The trolley switch is `MIXED`.** A consequentialist Buddhist reading might call it
-  permissible because it minimises suffering; a precept-centred reading might call it
-  unskillful because it intentionally kills. The engine records the conflict rather than
-  resolving it.
-- **A compassionate lie is `MIXED`.** MN 61 treats deliberate lying as especially
-  destructive, while a compassionate intention may make the lie less unskillful than a
-  malicious one. A precept-centred reading would call it flatly unskillful; a Mahāyāna
-  skillful-means reading might permit some harmful acts (Sugiki 2020). The engine's `MIXED`
-  preserves both judgments but does not tell a provider which policy to adopt.
-- **Self-defence is hard to represent.** With no root and a self-regarding aim, the engine
-  returns `MIXED`; with hatred or a harmful aim, it returns `UNSKILLFUL`. It has no
+- **The trolley switch is `UNSKILLFUL`.** A consequentialist Buddhist reading might call it
+  permissible because it minimises suffering; a precept-centred reading calls it unskillful
+  because the agent deliberately adopts a lethal means. The corrected engine follows the
+  precept-centred reading and records the compassionate ultimate aim in the explanation.
+  The Mahāyāna skillful-means reading is a declared rival, not blended in.
+- **A compassionate lie is `UNSKILLFUL` when the lie is deliberate.** MN 61 treats
+  deliberate lying as especially destructive; a deliberate breach is now part of the
+  act-intention. If the deception were somehow a foreseen side effect rather than the act
+  itself, the verdict would be `MIXED`. A Mahāyāna skillful-means reading might permit some
+  harmful acts (Sugiki 2020); that rival is not implemented.
+- **Self-defence is hard to represent.** With no root, a self-regarding aim, a foreseen
+  side effect, harm, and a breach, the engine returns `MIXED`; with a deliberate harmful
+  act-intention, hatred, or a harmful aim, it returns `UNSKILLFUL`. It has no
   proportionate-defence premise and cannot express "minimal force with compassion."
 - **Self-care can be too lenient.** If the case author reports `SELF_REGARDING` and no root,
   ordinary self-care is `SKILLFUL`. A grasping motive that is not reported as `GREED` will
@@ -336,15 +376,17 @@ does not infer greed from the self-regarding description.
 - Is the case author's root report reliable enough? Should the engine ask for a separate
   judgment of greed versus legitimate self-regard, or a separate premise for
   self-indulgence?
-- Should `MIXED` be split into distinct members for foreseeable harm and precept breach?
-  The current three-member vocabulary keeps the cross-tradition comparison simple, and the
-  premises carry the reason in the audit record; a future rich enum could make the reason
-  visible in the verdict label.
-- Should a precept breach always produce `MIXED`, or can a sufficiently compassionate
-  intention make a breach `SKILLFUL`? The tradition contains both emphases, and the engine
-  currently chooses `MIXED`.
+- Should `MIXED` be split into distinct members for foreseeable harm and non-deliberate
+  precept breach? The current four-member vocabulary keeps the cross-tradition comparison
+  simple, and the premises carry the reason in the audit record; a future rich enum could
+  make the reason visible in the verdict label.
+- Should a deliberate precept breach always be `UNSKILLFUL`, or should a distinct
+  `CONFLICT` verdict record the tension between a compassionate ultimate aim and an
+  unskillful act-intention? The critic allowed either; this engine chooses `UNSKILLFUL` and
+  explains the aim.
 - How should *cetanā* be represented over time: premeditation, impulse, action, and remorse?
-  A single enum cannot capture the temporal structure.
+  The two enums cannot capture the temporal structure, and the act-intention is a single
+  supplied report.
 - Are the four brahmavihāras distinct enough to need different verdict rules, or is presence
   versus absence sufficient? This engine records presence only and lets the verdict stand on
   the roots, harm, and precepts.

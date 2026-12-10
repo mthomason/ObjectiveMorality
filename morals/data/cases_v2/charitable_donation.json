@@ -1,0 +1,324 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "charitable_donation",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'charitable_donation': a person donates a significant portion of income to effective charities helping the global poor, from a settled commitment to aid and a sense of having more than enough, rather than group pressure.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": false
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": false
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "consequences.net_utility": {
+      "value": 20
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        -5
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "aristotelian.action_mean": {
+      "value": "MEAN"
+    },
+    "aristotelian.knowledge": {
+      "value": true
+    },
+    "aristotelian.coercion": {
+      "value": false
+    },
+    "aristotelian.for_its_own_sake": {
+      "value": true
+    },
+    "aristotelian.stable_disposition": {
+      "value": true
+    },
+    "aristotelian.desire_alignment": {
+      "value": "ALIGNED"
+    },
+    "contractualist.principle": {
+      "value": "A principle permitting a person to donate a significant portion of income to effective charities."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle permitting a person to retain that income for personal use."
+    },
+    "contractualist.objection_burdens": {
+      "value": [
+        2,
+        0
+      ]
+    },
+    "contractualist.alternative_burdens": {
+      "value": [
+        0,
+        8
+      ]
+    },
+    "contractualist.standing": {
+      "value": [
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT"
+      ]
+    },
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "REASONABLE_BASIS",
+        "NOT_A_REASONABLE_BASIS"
+      ]
+    },
+    "contractualist.informed": {
+      "value": true
+    },
+    "contractualist.unforced": {
+      "value": true
+    },
+    "contractualist.general": {
+      "value": true
+    },
+    "duty_assessment.duties_upheld": {
+      "value": [
+        "BENEFICENCE",
+        "JUSTICE"
+      ]
+    },
+    "duty_assessment.duties_violated": {
+      "value": []
+    },
+    "rossian.upheld_degrees": {
+      "value": {
+        "BENEFICENCE": "MODERATE",
+        "JUSTICE": "MODERATE"
+      }
+    },
+    "rossian.violated_degrees": {
+      "value": {}
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "HUMAN_HUMAN"
+      ]
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "HUMANITY": 8,
+        "DONOR": -2
+      }
+    },
+    "rawlsian.equal_basic_liberties": {
+      "inapplicable": "An individual donation is not part of the basic structure of society."
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "inapplicable": "An individual donation is not part of the basic structure of society."
+    },
+    "rawlsian.least_advantaged_position": {
+      "inapplicable": "An individual donation is not part of the basic structure of society."
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "inapplicable": "An individual donation is not part of the basic structure of society."
+    },
+    "buddhist.intention": {
+      "value": "NON_HARMFUL"
+    },
+    "buddhist.act_intention": {
+      "value": "NO_HARM"
+    },
+    "buddhist.mental_root": {
+      "value": "NONE"
+    },
+    "buddhist.likely_harm": {
+      "value": false
+    },
+    "buddhist.precept_relation": {
+      "value": "NOT_COVERED"
+    },
+    "confucian.humane_concern": {
+      "value": true
+    },
+    "confucian.ritual_fit": {
+      "value": true
+    },
+    "confucian.rightness_over_advantage": {
+      "value": true
+    },
+    "confucian.filial_conduct": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "mohist.net_benefit_to_all": {
+      "value": 12
+    },
+    "mohist.no_group_harmed": {
+      "value": true
+    },
+    "mohist.scope_of_care": {
+      "value": "INCLUSIVE"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SUPPORTS"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "natural_law.object": {
+      "value": "BASIC_GOOD_ORIENTED"
+    },
+    "natural_law.intended_end": {
+      "value": "BASIC_GOOD"
+    },
+    "natural_law.harm_relation": {
+      "value": "NONE"
+    },
+    "natural_law.good_at_stake": {
+      "value": "LIFE_AND_HEALTH"
+    },
+    "natural_law.proportionate_reason": {
+      "value": true
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": false
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "CORRECT"
+    },
+    "stoic.selection": {
+      "value": "DISPREFERRED_FOR_VIRTUE"
+    },
+    "stoic.reservation": {
+      "value": true
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "INCLUDES_ALL_AFFECTED"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "STRENGTHENS"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "STRENGTHENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "SUPPORTS"
+    },
+    "nietzschean.self_reverence": {
+      "value": "PRESENT"
+    },
+    "nietzschean.creative_overflow": {
+      "value": "PRESENT"
+    },
+    "nietzschean.ressentiment": {
+      "value": "ABSENT"
+    },
+    "nietzschean.herd_conformity": {
+      "value": "ABSENT"
+    },
+    "nietzschean.life_denial": {
+      "value": "ABSENT"
+    },
+    "nietzschean.rank_order": {
+      "value": "INDIFFERENT"
+    },
+    "nietzschean.appropriation": {
+      "value": "ABSENT"
+    },
+    "gita.svadharma_status": {
+      "value": "UNIVERSAL_DUTY"
+    },
+    "gita.universal_dharma_conflict": {
+      "value": false
+    },
+    "gita.attachment_to_fruits": {
+      "value": "NONE"
+    },
+    "gita.egoistic_desire_aversion": {
+      "value": false
+    },
+    "gita.harm_disregard": {
+      "value": false
+    },
+    "gita.lokasangraha_orientation": {
+      "value": true
+    },
+    "pragmatist.problematic_situation": {
+      "value": true
+    },
+    "pragmatist.inquiry_conducted": {
+      "value": true
+    },
+    "pragmatist.fallibly_held": {
+      "value": true
+    },
+    "pragmatist.forecloses_future_inquiry": {
+      "value": false
+    },
+    "pragmatist.demand_conflict": {
+      "value": true
+    },
+    "pragmatist.inclusive_resolution": {
+      "value": true
+    },
+    "pragmatist.consequences_tested": {
+      "value": false
+    },
+    "pragmatist.adequate_evidence": {
+      "value": true
+    },
+    "moral_sentimentalism.agreeable_to_agent": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.agreeable_to_others": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.useful_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.useful_to_others": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.common_point_of_view": {
+      "value": true
+    },
+    "moral_sentimentalism.artificial_virtue": {
+      "value": false
+    }
+  }
+}

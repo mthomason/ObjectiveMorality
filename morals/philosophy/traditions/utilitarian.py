@@ -20,7 +20,11 @@ alternative exists.
 The engine does not measure utility, aggregate persons, or discover
 alternatives. The case author supplies the act's total net good and the total
 net good of each incompatible feasible alternative, measured on one common
-scale, and states whether that list is complete, partial, or unspecified.
+scale, and states whether that list is complete, partial, or unspecified. A
+nonempty supplied better alternative establishes ``SUBOPTIMAL`` before the
+completeness declaration is read: one supplied feasible alternative already
+proves that the act is not the maximizing choice, and completeness is needed
+only to establish that no better alternative exists.
 The value-theory and aggregation-rule premises declare what the integers mean:
 hedonistic, preference, or objective-list value, aggregated as a total or an
 average. The rule is the same comparison under any supported declaration, but
@@ -48,6 +52,7 @@ the pinned verdict fixture is integration work owned by the coordinator.
 
 from dataclasses import dataclass
 from enum import auto
+from typing import Mapping, Optional
 
 from ..base import MoralEnumBase
 from ..contracts import (
@@ -59,7 +64,7 @@ from ..contracts import (
 	PremiseBinding,
 	PremiseDefinition,
 )
-from ..engine import MoralEngine
+from ..engine import EngineAssessment, MoralEngine
 from ..values import MoralValue, PhilosophicalMoralValue
 
 
@@ -289,6 +294,22 @@ UTILITARIAN_CONTRACT = EngineContract(
 	version="2",
 	verdict_type=UtilitarianMoralValue,
 	premise_type=UtilitarianPremises,
+	evaluand=(
+		"an act compared with the complete set of incompatible feasible alternatives "
+		"available to the agent on the occasion"
+	),
+	question=(
+		"Does the act's net good equal or exceed the net good of every incompatible "
+		"feasible alternative, under the declared value theory and aggregation rule?"
+	),
+	interpretation_id="utilitarian.act-maximizing.v2",
+	maturity="defensible-with-limitations",
+	public_sources=(
+		"Mill, Utilitarianism, 7th ed. (1879), ch. 2",
+		"Sidgwick, The Methods of Ethics, 7th ed. (1907), IV.1 §2",
+		"Bentham, An Introduction to the Principles of Morals and Legislation (1823), ch. IV",
+		"Stanford Encyclopedia of Philosophy: 'Consequentialism', §1",
+	),
 	bindings=(
 		PremiseBinding(
 			ACT_UTILITY,
@@ -319,6 +340,18 @@ UTILITARIAN_CONTRACT = EngineContract(
 )
 
 
+_CONSIDERED_PREMISES: tuple[str, ...] = tuple(
+	binding.definition.key for binding in UTILITARIAN_CONTRACT.bindings
+)
+
+_UTILITARIAN_SOURCES: tuple[str, ...] = (
+	"Mill, Utilitarianism (7th ed., 1879), ch. 2",
+	"Sidgwick, The Methods of Ethics (7th ed., 1907), IV.1 §2",
+	"Bentham, An Introduction to the Principles of Morals and Legislation (1823), ch. IV",
+	"Stanford Encyclopedia of Philosophy: 'Consequentialism', §1",
+)
+
+
 class UtilitarianEngine(MoralEngine[UtilitarianPremises, UtilitarianMoralValue]):
 	"""The implemented comparative act-utilitarian reading.
 
@@ -333,8 +366,8 @@ class UtilitarianEngine(MoralEngine[UtilitarianPremises, UtilitarianMoralValue])
 
 	contract = UTILITARIAN_CONTRACT
 
-	def evaluate_case(self, action: str, premises: UtilitarianPremises) -> UtilitarianMoralValue:
-		"""Apply the maximizing comparison to one typed premise view.
+	def assess_case(self, action: str, premises: UtilitarianPremises) -> EngineAssessment:
+		"""Apply the maximizing comparison and explain the branch taken.
 
 		The action string is deliberately unread: the same declared premises
 		must yield the same verdict however the act is described.
@@ -343,17 +376,89 @@ class UtilitarianEngine(MoralEngine[UtilitarianPremises, UtilitarianMoralValue])
 		# engine can make. It returns UNDETERMINED rather than silently treating
 		# an unsupported theory or rule as hedonistic total utility.
 		if premises.value_theory is UtilitarianValueTheory.UNSUPPORTED:
-			return UtilitarianMoralValue.UNDETERMINED
+			return EngineAssessment(
+				verdict=UtilitarianMoralValue.UNDETERMINED,
+				branch_id="unsupported_value_theory",
+				explanation=(
+					"The case declares a value theory outside the implemented "
+					"hedonistic, preference, and objective-list theories. The engine "
+					"will not compare integers under a metric it cannot state."
+				),
+				decisive_premises=(VALUE_THEORY.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_UTILITARIAN_SOURCES,
+				limitations=(
+					"An unsupported declaration is not a verdict; it is a refusal to "
+					"substitute a supported metric silently.",
+				),
+			)
 		if premises.aggregation_rule is UtilitarianAggregationRule.UNSUPPORTED:
-			return UtilitarianMoralValue.UNDETERMINED
+			return EngineAssessment(
+				verdict=UtilitarianMoralValue.UNDETERMINED,
+				branch_id="unsupported_aggregation_rule",
+				explanation=(
+					"The case declares an aggregation rule outside total and average, "
+					"such as prioritarian weighting or limited aggregation. The engine "
+					"will not apply a rule it does not implement."
+				),
+				decisive_premises=(AGGREGATION_RULE.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_UTILITARIAN_SOURCES,
+				limitations=(
+					"An unsupported declaration is not a verdict; it is a refusal to "
+					"substitute total or average arithmetic silently.",
+				),
+			)
 
-		# An unspecified list is not a comparison set. The engine will not treat
-		# an unlabeled list as if it were the complete feasible set, and it will
-		# not infer optimality from absent alternatives. (The dossier's first
-		# branch withholds the comparison entirely; a case author who wants a
-		# partial comparison judged must say PARTIAL.)
+		# A supplied better alternative is decisive before the completeness
+		# gate. One supplied feasible alternative already proves that the act is
+		# not the maximizing choice, whatever else may exist. Completeness is
+		# needed only to establish that no better alternative exists.
+		if premises.alternative_utilities:
+			best_alternative: int = max(premises.alternative_utilities)
+			if premises.net_utility < best_alternative:
+				return EngineAssessment(
+					verdict=UtilitarianMoralValue.SUBOPTIMAL,
+					branch_id="supplied_better_alternative",
+					explanation=(
+						f"The act's net good is {premises.net_utility}, while a supplied "
+						f"feasible alternative has net good {best_alternative}. One "
+						"supplied better alternative is sufficient: the act is not the "
+						"maximizing choice even when the comparison set is marked "
+						"UNSPECIFIED, because completeness is needed only to establish "
+						"that no better alternative exists."
+					),
+					decisive_premises=(ACT_UTILITY.key, ALTERNATIVE_UTILITIES.key),
+					considered_premises=_CONSIDERED_PREMISES,
+					sources=_UTILITARIAN_SOURCES,
+					limitations=(
+						"The engine compares supplied integers and cannot verify that "
+						"they were measured on one scale or under one value theory.",
+					),
+				)
+
+		# An unspecified list with no supplied better alternative is not a
+		# comparison set. The engine will not treat an unlabeled list as if it
+		# were the complete feasible set, and it will not infer optimality from
+		# absent alternatives.
 		if premises.comparison_completeness is ComparisonCompleteness.UNSPECIFIED:
-			return UtilitarianMoralValue.UNDETERMINED
+			return EngineAssessment(
+				verdict=UtilitarianMoralValue.UNDETERMINED,
+				branch_id="unspecified_comparison",
+				explanation=(
+					"The case does not state whether the supplied alternative list is "
+					"complete, and no supplied alternative is better than the act. "
+					"Optimality is therefore not established: an unlisted alternative "
+					"could do better."
+				),
+				decisive_premises=(COMPARISON_COMPLETENESS.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_UTILITARIAN_SOURCES,
+				limitations=(
+					"The completeness flag is the case author's statement; the engine "
+					"cannot detect an omitted alternative.",
+				),
+			)
 
 		# No other alternative is supplied. If the author states that this is
 		# the complete feasible set, the act is the only feasible act and the
@@ -362,16 +467,46 @@ class UtilitarianEngine(MoralEngine[UtilitarianPremises, UtilitarianMoralValue])
 		# the utility may be negative.
 		if not premises.alternative_utilities:
 			if premises.comparison_completeness is ComparisonCompleteness.COMPLETE:
-				return UtilitarianMoralValue.TRIVIALLY_OPTIMAL
-			return UtilitarianMoralValue.UNDETERMINED
-
-		best_alternative: int = max(premises.alternative_utilities)
-
-		# A supplied better alternative is sufficient for suboptimality even in
-		# a partial list: the act is not the maximizing choice, whatever else
-		# may exist. Completeness is not needed to establish this branch.
-		if premises.net_utility < best_alternative:
-			return UtilitarianMoralValue.SUBOPTIMAL
+				return EngineAssessment(
+					verdict=UtilitarianMoralValue.TRIVIALLY_OPTIMAL,
+					branch_id="sole_feasible_act",
+					explanation=(
+						"No incompatible feasible alternative is supplied, and the list "
+						"is declared complete. The act is the only feasible act, so the "
+						"maximizing criterion selects it trivially. Its net good is "
+						f"{premises.net_utility}; the verdict does not claim that the "
+						"outcome is good."
+					),
+					decisive_premises=(
+						ALTERNATIVE_UTILITIES.key,
+						COMPARISON_COMPLETENESS.key,
+					),
+					considered_premises=_CONSIDERED_PREMISES,
+					sources=_UTILITARIAN_SOURCES,
+					limitations=(
+						"Trivial optimality records permission under the criterion, not "
+						"a good outcome or a praiseworthy agent.",
+					),
+				)
+			return EngineAssessment(
+				verdict=UtilitarianMoralValue.UNDETERMINED,
+				branch_id="partial_comparison_without_alternatives",
+				explanation=(
+					"No alternative is supplied, and the list is marked PARTIAL. A "
+					"partial list with no alternatives records no comparison at all, so "
+					"optimality is not established."
+				),
+				decisive_premises=(
+					ALTERNATIVE_UTILITIES.key,
+					COMPARISON_COMPLETENESS.key,
+				),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_UTILITARIAN_SOURCES,
+				limitations=(
+					"The completeness flag is the case author's statement; the engine "
+					"cannot detect an omitted alternative.",
+				),
+			)
 
 		# The act is at least as good as every supplied alternative. It is
 		# optimal only if no unlisted alternative could do better. A tie counts
@@ -379,13 +514,121 @@ class UtilitarianEngine(MoralEngine[UtilitarianPremises, UtilitarianMoralValue])
 		# acts tied for best.
 		if premises.comparison_completeness is ComparisonCompleteness.COMPLETE:
 			if premises.net_utility == best_alternative:
-				return UtilitarianMoralValue.TIED_OPTIMAL
-			return UtilitarianMoralValue.OPTIMAL
+				return EngineAssessment(
+					verdict=UtilitarianMoralValue.TIED_OPTIMAL,
+					branch_id="tied_optimal",
+					explanation=(
+						f"The act's net good is {premises.net_utility}, equal to the best "
+						"supplied alternative, and the list is declared complete. The act "
+						"is one of the acts tied for best, so it satisfies the maximizing "
+						"criterion."
+					),
+					decisive_premises=(ACT_UTILITY.key, ALTERNATIVE_UTILITIES.key),
+					considered_premises=_CONSIDERED_PREMISES,
+					sources=_UTILITARIAN_SOURCES,
+					limitations=(
+						"The verdict does not choose among tied acts; it records that "
+						"this act is permitted.",
+					),
+				)
+			return EngineAssessment(
+				verdict=UtilitarianMoralValue.OPTIMAL,
+				branch_id="strictly_optimal",
+				explanation=(
+					f"The act's net good is {premises.net_utility}, strictly above the "
+					f"best supplied alternative ({best_alternative}), and the list is "
+					"declared complete. No incompatible feasible alternative does better, "
+					"so the act maximizes net good."
+				),
+				decisive_premises=(ACT_UTILITY.key, ALTERNATIVE_UTILITIES.key),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_UTILITARIAN_SOURCES,
+				limitations=(
+					"The engine compares supplied integers and cannot verify that they "
+					"were measured on one scale or under one value theory.",
+				),
+			)
 
 		# PARTIAL and the act is at least as good as every supplied alternative:
 		# an unlisted alternative may still be better or tied, so optimality is
 		# not established.
-		return UtilitarianMoralValue.UNDETERMINED
+		return EngineAssessment(
+			verdict=UtilitarianMoralValue.UNDETERMINED,
+			branch_id="partial_comparison_not_decisive",
+			explanation=(
+				f"The act's net good is {premises.net_utility}, at least the best "
+				f"supplied alternative ({best_alternative}), but the list is marked "
+				"PARTIAL. An unlisted alternative may be better or tied, so optimality "
+				"is not established."
+			),
+			decisive_premises=(
+				ACT_UTILITY.key,
+				ALTERNATIVE_UTILITIES.key,
+				COMPARISON_COMPLETENESS.key,
+			),
+			considered_premises=_CONSIDERED_PREMISES,
+			sources=_UTILITARIAN_SOURCES,
+			limitations=(
+				"An unlisted alternative may exist; the engine does not discover alternatives.",
+			),
+		)
+
+	def partial_judgment(
+		self, action: str, supplied: Mapping[str, object]
+	) -> Optional[EngineAssessment]:
+		"""Return a suboptimality finding fixed by supplied numbers, if any.
+
+		One supplied feasible alternative with greater net good proves that the
+		act is not maximizing, whatever the completeness declaration and the
+		remaining premises would say. Both metric declarations must be supplied
+		and supported first: a missing or unsupported declaration could make the
+		full rule decline the comparison, so the suboptimality is not stable
+		until the integers' meaning is stated.
+		"""
+		value_theory = supplied.get(VALUE_THEORY.key)
+		if value_theory is None or value_theory is UtilitarianValueTheory.UNSUPPORTED:
+			return None
+		aggregation_rule = supplied.get(AGGREGATION_RULE.key)
+		if aggregation_rule is None or aggregation_rule is UtilitarianAggregationRule.UNSUPPORTED:
+			return None
+		net_utility = supplied.get(ACT_UTILITY.key)
+		alternatives = supplied.get(ALTERNATIVE_UTILITIES.key)
+		if isinstance(net_utility, bool) or not isinstance(net_utility, int):
+			return None
+		if not isinstance(alternatives, tuple) or not alternatives:
+			return None
+		for alternative in alternatives:
+			if isinstance(alternative, bool) or not isinstance(alternative, int):
+				return None
+		best_alternative = max(alternatives)
+		if net_utility >= best_alternative:
+			return None
+		considered: list[str] = [ACT_UTILITY.key, ALTERNATIVE_UTILITIES.key]
+		for key in (
+			COMPARISON_COMPLETENESS.key,
+			VALUE_THEORY.key,
+			AGGREGATION_RULE.key,
+		):
+			if key in supplied:
+				considered.append(key)
+		return EngineAssessment(
+			verdict=UtilitarianMoralValue.SUBOPTIMAL,
+			branch_id="supplied_better_alternative_sufficient_subset",
+			explanation=(
+				f"The supplied act utility is {net_utility}, below the supplied "
+				f"alternative of {best_alternative}. One supplied feasible alternative "
+				"with greater net good proves that the act is not maximizing; the "
+				"completeness declaration and the remaining premises cannot restore "
+				"optimality."
+			),
+			decisive_premises=(ACT_UTILITY.key, ALTERNATIVE_UTILITIES.key),
+			considered_premises=tuple(considered),
+			sources=_UTILITARIAN_SOURCES,
+			limitations=(
+				"The completeness declaration and the remaining premises were not "
+				"supplied and were not assessed.",
+			),
+		)
 
 
 __all__ = [

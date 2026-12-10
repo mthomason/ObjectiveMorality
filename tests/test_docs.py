@@ -35,9 +35,10 @@ def test_guide_offers_both_paths() -> None:
 def test_guide_includes_the_complete_keyed_walkthrough() -> None:
 	assert '"format": "objective-morality-case"' in GUIDE
 	assert '"version": "1"' in GUIDE
-	assert "python3 -m morals run library_shift.json --engine rossian --detail full" in GUIDE
+	assert "python3 -m morals run library_shift.json --engine rossian --detail verbose" in GUIDE
 	assert (
-		"python3 -m morals run library_shift_released.json --engine rossian --detail full" in GUIDE
+		"python3 -m morals run library_shift_released.json --engine rossian --detail verbose"
+		in GUIDE
 	)
 	assert "python3 -m morals run library_shift.json --engine rossian --format json" in GUIDE
 	assert "evaluation-report" in GUIDE

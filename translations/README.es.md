@@ -50,7 +50,7 @@ Un tranvía descontrolado se dirige hacia cinco personas. Tirar de una palanca l
 | Rawlsian | Not applicable | Not applicable |
 | Buddhist | Mixed | Unskillful |
 | Confucian | Unrefined | Unformed |
-| Mohist | Right | Right |
+| Mohist | Group Harm | Group Harm |
 | Natural Law | Licit Side Effect | Disordered Object |
 | Stoic | Appropriate Action | Wrong Action |
 | Ubuntu | Relationally Idle | Violates Recognition |
@@ -194,13 +194,14 @@ Salida heredada del caso completo, registrada por el generador:
 <!-- BEGIN GENERATED: first-case-output -->
 ```text
 Evaluation report: library_shift
-Schema: 1
+
 Action: I promised to cover a friend's library shift. I left to help a classmate study,
         without arranging cover.
 Profile: 1 engines: Rossian
 Supplied premises: 4
 
-Status: 1 determined, 0 undetermined.
+Outcome: all 1 engines returned a result.
+All-engine judgment statuses: 1 determinate.
 
 Verdicts:
   Rossian: Prima Facie Overridden - A listed violated duty outweighs the upheld duties,
@@ -212,10 +213,8 @@ Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradi
         own verdict. Equal core values do not show that engines agree, and different
         core values do not show that one engine is wrong. The authoritative verdict is
         the engine's own verdict.
-Divergence notes:
-  - Only one engine is determined; no cross-engine projection comparison is available.
 
-Engine: 0.7.0 (revision 461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138; built-in sources only; not an authentication signature)
+Engine: 0.7.0 (revision 9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 

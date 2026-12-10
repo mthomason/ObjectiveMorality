@@ -4,8 +4,8 @@
 """Sweep one keyed premise with ``morals sweep``.
 
 This example drives the installed command in a subprocess. It varies the
-Contractualist "unforced" premise from false to true. A transition is an
-observed difference between consecutive tested values, not a causal claim.
+Kantian contradiction-in-conception finding from false to true. A transition is
+an observed difference between consecutive tested values, not a causal claim.
 """
 
 from __future__ import annotations
@@ -31,11 +31,11 @@ def main() -> None:
 		[
 			"sweep",
 			"--document-case",
-			"contractualist_coerced_agreement",
+			"trolley_switch",
 			"--engine",
-			"contractualist",
+			"kantian",
 			"--premise",
-			"contractualist.unforced",
+			"kantian.maxim_fails_conception",
 			"--values",
 			"false,true",
 			"--format",
@@ -52,8 +52,8 @@ def main() -> None:
 	print("Core transitions:", document["summary"]["core_transitions"])
 
 	transition = document["transitions"][0]
-	print("Unforced false:", transition["from_verdict"])
-	print("Unforced true:", transition["to_verdict"])
+	print("Conception false:", transition["from_verdict"])
+	print("Conception true:", transition["to_verdict"])
 	print("Stable runs:", len(document["stable_runs"]))
 
 

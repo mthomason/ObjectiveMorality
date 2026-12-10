@@ -496,10 +496,16 @@ def test_declaration_can_cover_a_subset_of_the_engine_leaves() -> None:
 	assert analysis.domain.strategy is DomainStrategy.EXPLICIT_FINITE
 
 
-def test_no_research_preset_is_registered_after_the_canonical_corrections() -> None:
+def test_research_presets_cover_the_finite_canonical_contracts() -> None:
+	preset_engine_ids = {"kantian", "aristotelian", "buddhist", "nietzschean", "rawlsian"}
 	for engine_id in DEFAULT_ENGINE_IDS:
-		with pytest.raises(KeyError, match="no research preset"):
-			research_preset(engine_id)
+		if engine_id in preset_engine_ids:
+			preset = research_preset(engine_id)
+			assert preset.engine_id == engine_id
+			assert preset.strategy.value == "experimental_preset"
+		else:
+			with pytest.raises(KeyError, match="no research preset"):
+				research_preset(engine_id)
 
 
 def test_declaration_for_the_wrong_engine_is_invalid() -> None:

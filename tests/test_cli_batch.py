@@ -48,7 +48,7 @@ def test_batch_bundled_json_excludes_the_private_case() -> None:
 	# command evaluates them successfully but exits 1 for unresolved cases.
 	assert completed.returncode == 1, completed.stderr
 	document = json.loads(completed.stdout)
-	assert document["schema_version"] == "3"
+	assert document["schema_version"] == "4"
 	assert document["document"] == "keyed-batch"
 	assert document["engine"]["version"] == VERSION
 	assert document["summary"]["evaluated"] == 14

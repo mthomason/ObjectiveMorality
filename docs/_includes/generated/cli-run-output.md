@@ -2,7 +2,7 @@
 Validate: contractualist_coerced_agreement: valid
 Validate exit code: 0
 Run exit code: 0
-Report schema: 1
+Report schema: 2
 Document family: evaluation-report
 Case: contractualist_coerced_agreement
 Summary: 1 determined, 0 undetermined

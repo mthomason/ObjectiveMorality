@@ -166,7 +166,9 @@ jobs:
       - name: Install and exercise each format outside the repository
         run: |
           set -euo pipefail
+          trap 'status=$?; echo "::error::artifact smoke test failed (exit $status) at line $LINENO: $BASH_COMMAND" >&2' ERR
           for artifact in dist/*.whl dist/*.tar.gz; do
+            echo "::group::Smoke-testing $(basename "$artifact")"
             venv_dir="$(mktemp -d "$RUNNER_TEMP/om venv.XXXXXX")"
             work_dir="$(mktemp -d "$RUNNER_TEMP/om work.XXXXXX")"
             python -m venv "$venv_dir"
@@ -178,40 +180,311 @@ jobs:
             for command in demo run analyze validate schema replay engines requirements cases new compare sweep batch; do
               "$venv_dir/bin/morals" "$command" --help > /dev/null
             done
+
+            echo "Checking published inventories and schemas."
+            "$venv_dir/bin/morals" schema > "$work_dir/schema.json"
+            "$venv_dir/bin/morals" schema --document-format complete > "$work_dir/schema_complete.json"
+            "$venv_dir/bin/morals" engines -f json > "$work_dir/engines.json"
+            "$venv_dir/bin/morals" requirements -f json > "$work_dir/requirements_all.json"
+            "$venv_dir/bin/morals" requirements --engine rawlsian -f json > "$work_dir/requirements.json"
+            "$venv_dir/bin/morals" cases -f json > "$work_dir/cases.json"
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          schema = json.loads((directory / "schema.json").read_text(encoding="utf-8"))
+          assert schema["title"] == "Objective Morality case document", schema["title"]
+          complete = json.loads((directory / "schema_complete.json").read_text(encoding="utf-8"))
+          assert complete["title"] == "Objective Morality case input", complete["title"]
+          engines = json.loads((directory / "engines.json").read_text(encoding="utf-8"))["engines"]
+          assert len(engines) == 28, f"expected 28 canonical engines, got {len(engines)}"
+          assert all(engine["canonical"] is True for engine in engines)
+          engine_ids = {engine["id"] for engine in engines}
+          assert {"kantian", "rawlsian", "confucian", "natural_law"} <= engine_ids, engine_ids
+          requirements_all = json.loads(
+              (directory / "requirements_all.json").read_text(encoding="utf-8")
+          )
+          assert len(requirements_all["engine_ids"]) == 28, requirements_all["engine_ids"]
+          requirements = json.loads(
+              (directory / "requirements.json").read_text(encoding="utf-8")
+          )
+          assert requirements["engine_ids"] == ["rawlsian"], requirements["engine_ids"]
+          cases = json.loads((directory / "cases.json").read_text(encoding="utf-8"))
+          public_names = [entry["name"] for entry in cases["cases"]]
+          document_names = [entry["name"] for entry in cases["document_cases"]]
+          assert "trolley_switch" in public_names, public_names
+          assert "suicide" not in public_names, "suicide must stay out of public inventories"
+          assert "trolley_multitradition" in document_names, document_names
+          print("Inventories, schemas, and the public case catalog are current.")
+          PY
+
+            echo "Evaluating keyed and legacy cases."
             "$venv_dir/bin/morals" validate --case trolley_switch > /dev/null
-            "$venv_dir/bin/morals" schema > /dev/null
-            "$venv_dir/bin/morals" engines > /dev/null
-            "$venv_dir/bin/morals" requirements --engine rawlsian > /dev/null
-            "$venv_dir/bin/morals" cases > /dev/null
-            "$venv_dir/bin/morals" new -o "$work_dir/new_case.json"
-            "$venv_dir/bin/morals" run --case trolley_switch > /dev/null
-            "$venv_dir/bin/morals" analyze --case trolley_switch --engine kantian --reason -f json > /dev/null
-            "$venv_dir/bin/morals" analyze --case trolley_switch --engine kantian --require-determined > /dev/null
-            printf '%s' '{"format":"objective-morality-assessment","version":"1","label":"rawlsian_trust","premises":{"cooperative_outcome.societal_trust_change":{"value":1}}}' > "$work_dir/rawlsian.json"
-            printf '%s' '{"format":"objective-morality-assessment","version":"1","label":"kantian_promise","premises":{"universalized_result.self_collapse":{"value":false},"universalized_result.contradiction_in_will":{"value":false}}}' > "$work_dir/kantian.json"
-            "$venv_dir/bin/morals" validate "$work_dir/rawlsian.json" --engine rawlsian > /dev/null
-            "$venv_dir/bin/morals" run "$work_dir/rawlsian.json" --engine rawlsian > /dev/null
-            "$venv_dir/bin/morals" run "$work_dir/kantian.json" --engine kantian --engine rawlsian > /dev/null
-            "$venv_dir/bin/morals" compare --case trolley_switch --case trolley_fat_man > /dev/null
-            "$venv_dir/bin/morals" compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian > /dev/null
-            "$venv_dir/bin/morals" sweep --case trolley_switch --premise consequences.net_utility --values 0,1 > /dev/null
-            "$venv_dir/bin/morals" sweep --case trolley_switch --premise consequences.net_utility --values 0,1 --engine utilitarian > /dev/null
-            "$venv_dir/bin/morals" batch --bundled > /dev/null
-            "$venv_dir/bin/morals" batch --case trolley_switch --engine rawlsian > /dev/null
-            "$venv_dir/bin/python" -c "import sys; from morals import AuthorizationEvidence, AuthorizationStatus, MoralEngineRunner, build_audit_record, decide_release, load_bundled_case; case = load_bundled_case('report_authorized'); results = MoralEngineRunner().run_engines('report_authorized', case); evidence = AuthorizationEvidence(AuthorizationStatus.VERIFIED_AUTHORIZED, 'access-list', 'ext-1'); record = build_audit_record('REQ-1', '2026-01-01T00:00:00Z', case, results, evidence, decide_release(evidence)); record.to_json(sys.argv[1])" "$work_dir/report_audit.json"
-            "$venv_dir/bin/morals" replay "$work_dir/report_audit.json" > /dev/null
+            "$venv_dir/bin/morals" validate --document-case trolley_multitradition -f json > "$work_dir/validate_keyed.json"
+            "$venv_dir/bin/morals" run --case trolley_switch -f json > "$work_dir/run_legacy.json"
+            "$venv_dir/bin/morals" run --document-case trolley_multitradition -f json > "$work_dir/run_keyed.json"
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          validation = json.loads((directory / "validate_keyed.json").read_text(encoding="utf-8"))
+          assert validation["valid"] is True, validation
+          assert validation["document"] == "case-document", validation["document"]
+          for name in ("run_legacy.json", "run_keyed.json"):
+              report = json.loads((directory / name).read_text(encoding="utf-8"))
+              assert report["document"] == "evaluation-report", report["document"]
+              assert len(report["engines"]) == 28, len(report["engines"])
+              assert report["profile"]["engine_ids"][0] == "kantian", report["profile"]["engine_ids"]
+              assert report["case"]["label"], report["case"]
+          print("Both legacy and keyed documents evaluate into 28-engine reports.")
+          PY
+
+            echo "Exporting, validating, and running a generated case."
+            "$venv_dir/bin/morals" new -o "$work_dir/template.json"
+            "$venv_dir/bin/morals" new --document-case trolley_multitradition -o "$work_dir/keyed_multitradition.json"
+            "$venv_dir/bin/morals" new --document-case trolley_bridge_multitradition -o "$work_dir/keyed_bridge.json"
+            "$venv_dir/bin/morals" new --case trolley_switch --document-format complete -o "$work_dir/legacy_switch.json"
+            "$venv_dir/bin/morals" new --case trolley_fat_man --document-format complete -o "$work_dir/legacy_fat_man.json"
+            "$venv_dir/bin/morals" validate "$work_dir/template.json" > /dev/null
+            "$venv_dir/bin/morals" validate "$work_dir/keyed_multitradition.json" > /dev/null
+            "$venv_dir/bin/morals" run "$work_dir/keyed_multitradition.json" -f json > "$work_dir/run_exported_keyed.json"
+
+            echo "Comparing keyed and legacy cases."
+            "$venv_dir/bin/morals" compare --case trolley_switch --case trolley_fat_man -f json > "$work_dir/compare_legacy.json"
+            "$venv_dir/bin/morals" compare "$work_dir/legacy_switch.json" "$work_dir/legacy_fat_man.json" -f json > "$work_dir/compare_legacy_files.json"
+            "$venv_dir/bin/morals" compare "$work_dir/keyed_multitradition.json" "$work_dir/keyed_bridge.json" -f json > "$work_dir/compare_keyed.json"
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          for name in ("compare_legacy.json", "compare_legacy_files.json", "compare_keyed.json"):
+              document = json.loads((directory / name).read_text(encoding="utf-8"))
+              assert document["document"] == "keyed-comparison", document["document"]
+              assert document["schema_version"] == "3", document["schema_version"]
+              assert document["cases"]["left"]["case"]["label"], document["cases"]
+              assert document["cases"]["right"]["case"]["label"], document["cases"]
+          print("Keyed and legacy comparisons use the keyed comparison document.")
+          PY
+
+            echo "Sweeping canonical premises."
+            "$venv_dir/bin/morals" sweep --document-case trolley_multitradition --premise kantian.maxim_fails_conception --values false,true -f json > "$work_dir/sweep_keyed.json"
+            "$venv_dir/bin/morals" sweep --case trolley_switch --premise consequences.net_utility --values 1,2 -f json > "$work_dir/sweep_legacy.json"
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          keyed = json.loads((directory / "sweep_keyed.json").read_text(encoding="utf-8"))
+          assert keyed["document"] == "keyed-sweep", keyed["document"]
+          assert keyed["schema_version"] == "3", keyed["schema_version"]
+          assert keyed["swept"]["key"] == "kantian.maxim_fails_conception", keyed["swept"]
+          assert keyed["swept"]["kind"] == "boolean", keyed["swept"]
+          assert len(keyed["points"]) == 2, len(keyed["points"])
+          assert any(change["value_changed"] for change in keyed["transitions"]), keyed["transitions"]
+          legacy = json.loads((directory / "sweep_legacy.json").read_text(encoding="utf-8"))
+          assert legacy["swept"]["key"] == "consequences.net_utility", legacy["swept"]
+          assert legacy["swept"]["kind"] == "integer", legacy["swept"]
+          print("Canonical boolean and legacy integer sweeps produce keyed sweep documents.")
+          PY
+
+            echo "Batching the public cases."
+            # Batch exits 1 when a selected engine is undetermined, which is a
+            # valid documented result. Only an unexpected status is a smoke failure.
+            batch_status=0
+            "$venv_dir/bin/morals" batch --bundled -f json > "$work_dir/batch.json" || batch_status=$?
+            if [ "$batch_status" -ne 0 ] && [ "$batch_status" -ne 1 ]; then
+              echo "batch exited with unexpected status $batch_status" >&2
+              exit "$batch_status"
+            fi
+            "$venv_dir/bin/morals" batch --case trolley_switch --engine ethics_of_care > /dev/null
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          batch = json.loads((directory / "batch.json").read_text(encoding="utf-8"))
+          assert batch["document"] == "keyed-batch", batch["document"]
+          assert batch["schema_version"] == "3", batch["schema_version"]
+          assert len(batch["profile"]["engine_ids"]) == 28, batch["profile"]["engine_ids"]
+          summary = batch["summary"]
+          assert summary["errors"] == 0, summary
+          assert summary["total_cases"] == 14, summary
+          assert summary["total_cases"] == summary["evaluated"], summary
+          status_total = (
+              summary["determined"]
+              + summary["partial"]
+              + summary["undetermined"]
+              + summary["inapplicable"]
+              + summary["constrained"]
+          )
+          assert status_total == summary["total_cases"], summary
+          assert len(batch["cases"]) == summary["total_cases"], summary
+          assert len(batch["cases"][0]["verdicts"]) == 28, batch["cases"][0]
+          assert summary["verdict_distributions_scope"] == "grouped_not_pooled", summary
+          print("The public batch document aggregates 14 cases without errors.")
+          PY
+
+            echo "Analysing with an explicit finite domain and checking refusals."
+            printf '%s' '{"format":"objective-morality-domain","version":"1","values":{"kantian.maxim_fails_conception":[false,true],"kantian.maxim_fails_will":[false,true]},"note":"release smoke"}' > "$work_dir/domain.json"
+            "$venv_dir/bin/morals" analyze --document-case trolley_multitradition --engine kantian --domain "$work_dir/domain.json" --reason -f json > "$work_dir/analysis.json"
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          document = json.loads((directory / "analysis.json").read_text(encoding="utf-8"))
+          assert document["document"] == "sufficiency", document["document"]
+          assert document["schema_version"] == "1", document["schema_version"]
+          entry = {item["id"]: item for item in document["engines"]}["kantian"]
+          assert entry["status"] == "supported", entry
+          assert document["strict_determination"]["satisfied"] is True, document["strict_determination"]
+          print("The explicit finite domain produces a strictly determined supported analysis.")
+          PY
+            if "$venv_dir/bin/morals" analyze --case trolley_switch --engine utilitarian --reason --require-determined -f json > "$work_dir/analysis_unsupported.json" 2> "$work_dir/analysis_unsupported.err"; then
+              echo "an unsupported finite analysis unexpectedly satisfied --require-determined" >&2
+              exit 1
+            fi
+            if ! "$venv_dir/bin/morals" analyze --document-case trolley_multitradition --engine kantian --preset research --reason -f json > "$work_dir/analysis_preset.json" 2> "$work_dir/analysis_preset.err"; then
+              echo "the research preset analysis failed" >&2
+              cat "$work_dir/analysis_preset.err" >&2
+              exit 1
+            fi
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          document = json.loads((directory / "analysis_preset.json").read_text(encoding="utf-8"))
+          assert document["document"] == "sufficiency", document["document"]
+          assert document["domain"]["strategies"] == ["experimental_preset"], document["domain"]
+          declaration = document["domain"]["declarations"]["kantian"]
+          assert "Experimental research preset" in declaration["note"], declaration
+          entry = {item["id"]: item for item in document["engines"]}["kantian"]
+          assert entry["status"] == "supported", entry
+          print("The research preset is labelled experimental and produces a supported analysis.")
+            PY
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+          document = json.loads((directory / "analysis_unsupported.json").read_text(encoding="utf-8"))
+          entry = {item["id"]: item for item in document["engines"]}["utilitarian"]
+          assert entry["status"] == "unsupported", entry
+          assert "no enumerated finite domain" in entry["reason"], entry["reason"]
+          assert document["strict_determination"]["satisfied"] is False, document["strict_determination"]
+          print("The unsupported analysis is reported honestly and fails strict determination.")
+          PY
+
+            echo "Building and replaying a keyed audit record."
+            "$venv_dir/bin/python" - "$work_dir/keyed_audit.json" <<'PY'
+          import sys
+
+          from morals import (
+              AUDIT_KEYED_SCHEMA_VERSION,
+              MoralEngineRunner,
+              build_keyed_audit_record,
+              load_bundled_document_case,
+              replay_keyed_audit,
+          )
+
+          loaded = load_bundled_document_case("rossian_judgment_required")
+          runner = MoralEngineRunner(select=["rossian"])
+          result = runner.run_case(loaded.action, loaded.case)
+          record = build_keyed_audit_record("RELEASE-SMOKE", "2026-12-09T00:00:00Z", loaded, result)
+          document = record.to_dict()
+          assert document["schema_version"] == AUDIT_KEYED_SCHEMA_VERSION, document["schema_version"]
+          assert document["document"] == "keyed-audit", document["document"]
+          assert document["case"]["format"] == "objective-morality-case", document["case"]["format"]
+          assert document["profile"]["engine_ids"] == ["rossian"], document["profile"]["engine_ids"]
+          report = replay_keyed_audit(record)
+          assert report.exact_match, report
+          record.to_json(sys.argv[1])
+          print("Keyed audit record reproduces exactly.")
+          PY
+            "$venv_dir/bin/morals" replay "$work_dir/keyed_audit.json" > /dev/null
+
+            echo "Checking historical replay refusal."
             for historical in historical-audit/report_audit_v0.5.0.json historical-audit/report_audit_v0.6.0.json; do
               cp "$historical" "$work_dir/historical_audit.json"
-              if "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" > /dev/null; then
-                echo "historical audit record unexpectedly passed strict replay" >&2
+              if "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" > /dev/null 2>&1; then
+                echo "historical audit record unexpectedly passed strict replay: $historical" >&2
                 exit 1
               fi
-              "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" --allow-semantic-match > /dev/null 2>&1
+              if "$venv_dir/bin/morals" replay "$work_dir/historical_audit.json" --allow-semantic-match -f json > "$work_dir/historical_replay.json" 2> /dev/null; then
+                echo "historical audit record unexpectedly passed semantic replay: $historical" >&2
+                exit 1
+              fi
+              "$venv_dir/bin/python" - "$work_dir/historical_replay.json" "$historical" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          document = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert document["evaluation_era"] == "historical", document["evaluation_era"]
+          assert document["strict_match"] is False, document
+          assert document["semantic_match"] is False, "a corrected engine cannot reproduce the old verdicts"
+          assert document["differences"], "a failed replay must explain the differences"
+          print(f"{sys.argv[2]}: strict and semantic replay correctly refused.")
+          PY
             done
-            "$venv_dir/bin/python" -c "import morals; from morals import MoralEngineRunner, load_bundled_case; results = MoralEngineRunner().run_engines('trolley_switch', load_bundled_case('trolley_switch')); assert 'Kantian' in results; print(morals.__version__)"
-            "$venv_dir/bin/python" -c "from morals import AssessedCase, Assessment, analyze_sufficiency, build_sufficiency_document; case = AssessedCase.from_entries('kantian', {'universalized_result.self_collapse': Assessment.exact(True)}); result = analyze_sufficiency('release smoke', case, engine_ids=('kantian',)); document = build_sufficiency_document(result); assert document['document'] == 'sufficiency' and document['schema_version'] == '1'; print(result.strictly_determined)"
+
+            echo "Exercising the Python API."
+            "$venv_dir/bin/python" - "$work_dir" <<'PY'
+          import sys
+
+          from morals import (
+              BATCH_KEYED_SCHEMA_VERSION,
+              COMPARISON_KEYED_SCHEMA_VERSION,
+              REPORT_DOCUMENT_KIND,
+              SWEEP_KEYED_SCHEMA_VERSION,
+              EvaluationReport,
+              MoralEngineRunner,
+              build_evaluation_report,
+              build_keyed_batch_document,
+              build_keyed_comparison_document,
+              build_keyed_sweep_document,
+              load_bundled_document_case,
+              report_document,
+          )
+
+          runner = MoralEngineRunner(select=["kantian", "rawlsian"])
+          left = load_bundled_document_case("trolley_multitradition")
+          right = load_bundled_document_case("trolley_bridge_multitradition")
+          result = runner.run_case(left.action, left.case)
+          report = build_evaluation_report(result)
+          assert isinstance(report, EvaluationReport), type(report)
+          evaluation = report_document(report)
+          assert evaluation["document"] == REPORT_DOCUMENT_KIND, evaluation["document"]
+          assert evaluation["case"]["label"] == left.case.label, evaluation["case"]
+          comparison = build_keyed_comparison_document(left, right, runner)
+          assert comparison["document"] == "keyed-comparison", comparison["document"]
+          assert comparison["schema_version"] == COMPARISON_KEYED_SCHEMA_VERSION
+          sweep = build_keyed_sweep_document(
+              left, "kantian.maxim_fails_conception", [False, True], runner
+          )
+          assert sweep["document"] == "keyed-sweep", sweep["document"]
+          assert sweep["schema_version"] == SWEEP_KEYED_SCHEMA_VERSION
+          batch = build_keyed_batch_document([left, right], runner, sources=["left", "right"])
+          assert batch["document"] == "keyed-batch", batch["document"]
+          assert batch["schema_version"] == BATCH_KEYED_SCHEMA_VERSION
+          print("run_case, EvaluationReport, load_bundled_document_case, and keyed adapters agree.")
+          PY
+
             ( cd "$work_dir" && "$venv_dir/bin/morals" demo > /dev/null )
             rm -rf "$venv_dir" "$work_dir"
+            echo "::endgroup::"
           done
 
   attest:

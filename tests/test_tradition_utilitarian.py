@@ -315,13 +315,6 @@ def test_unsupported_metric_is_explicitly_undetermined() -> None:
 		),
 		(
 			{
-				ALTERNATIVE_UTILITIES.key: (100,),
-				COMPARISON_COMPLETENESS.key: ComparisonCompleteness.UNSPECIFIED,
-			},
-			UtilitarianMoralValue.UNDETERMINED,
-		),
-		(
-			{
 				ALTERNATIVE_UTILITIES.key: (),
 				COMPARISON_COMPLETENESS.key: ComparisonCompleteness.UNSPECIFIED,
 			},
@@ -333,7 +326,6 @@ def test_unsupported_metric_is_explicitly_undetermined() -> None:
 		"partial_supplied_tie",
 		"partial_supplied_better",
 		"partial_no_alternatives",
-		"unspecified_better_alternative",
 		"unspecified_no_alternatives",
 	],
 )
@@ -344,6 +336,161 @@ def test_partial_or_unspecified_comparison_is_undetermined(
 	runner = make_runner()
 	verdict = decide(runner, make_case(**overrides), "the action under test")
 	assert verdict is expected
+
+
+def test_unspecified_completeness_does_not_suppress_a_supplied_better_alternative() -> None:
+	# P1 correction: one supplied feasible alternative with greater net good
+	# already proves that the act is not maximizing. The completeness gate must
+	# not hide that finding.
+	runner = make_runner()
+	verdict = decide(
+		runner,
+		make_case(
+			label="unspecified_better_alternative",
+			**{
+				ALTERNATIVE_UTILITIES.key: (100,),
+				COMPARISON_COMPLETENESS.key: ComparisonCompleteness.UNSPECIFIED,
+			},
+		),
+		"the action under test",
+	)
+	assert verdict is UtilitarianMoralValue.SUBOPTIMAL
+
+
+def test_the_supplied_better_alternative_branch_explains_the_reordering() -> None:
+	runner = make_runner()
+	decision = runner.run_case(
+		"the action under test",
+		make_case(
+			label="better_alternative_explanation",
+			**{
+				ACT_UTILITY.key: 10,
+				ALTERNATIVE_UTILITIES.key: (100,),
+				COMPARISON_COMPLETENESS.key: ComparisonCompleteness.UNSPECIFIED,
+			},
+		),
+	).decision("utilitarian")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is UtilitarianMoralValue.SUBOPTIMAL
+	assert decision.branch_id == "supplied_better_alternative"
+	assert decision.explanation is not None
+	assert "100" in decision.explanation
+	assert "UNSPECIFIED" in decision.explanation
+	assert "completeness is needed only" in decision.explanation
+	assert decision.decisive_premises == (
+		ACT_UTILITY.key,
+		ALTERNATIVE_UTILITIES.key,
+	)
+
+
+def test_unsupported_metric_still_blocks_the_supplied_comparison() -> None:
+	# The engine will not state a comparison under a metric it cannot describe,
+	# even when a supplied alternative is numerically better.
+	runner = make_runner()
+	verdict = decide(
+		runner,
+		make_case(
+			label="unsupported_better_alternative",
+			**{
+				ALTERNATIVE_UTILITIES.key: (100,),
+				VALUE_THEORY.key: UtilitarianValueTheory.UNSUPPORTED,
+			},
+		),
+		"the action under test",
+	)
+	assert verdict is UtilitarianMoralValue.UNDETERMINED
+
+
+def test_a_supplied_better_alternative_is_a_partial_basis() -> None:
+	entries = {
+		ACT_UTILITY.key: Assessment.exact(10),
+		ALTERNATIVE_UTILITIES.key: Assessment.exact((100,)),
+		VALUE_THEORY.key: Assessment.exact(UtilitarianValueTheory.HEDONISTIC),
+		AGGREGATION_RULE.key: Assessment.exact(UtilitarianAggregationRule.TOTAL),
+	}
+	case = AssessedCase.from_entries(
+		"partial_utilitarian",
+		entries,
+		UTILITARIAN_PREMISE_DEFINITIONS,
+	)
+	decision = make_runner().run_case("the action under test", case).decision("utilitarian")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is UtilitarianMoralValue.SUBOPTIMAL
+	assert decision.partial_basis is True
+	assert decision.branch_id == "supplied_better_alternative_sufficient_subset"
+	assert decision.decisive_premises == (
+		ACT_UTILITY.key,
+		ALTERNATIVE_UTILITIES.key,
+	)
+	assert decision.missing == (COMPARISON_COMPLETENESS.key,)
+	assert decision.limitations == (
+		"The completeness declaration and the remaining premises were not "
+		"supplied and were not assessed.",
+	)
+
+
+def test_a_missing_metric_blocks_the_partial_basis() -> None:
+	# A missing declaration could make the full rule decline the comparison,
+	# so the supplied numbers alone do not establish suboptimality.
+	entries = {
+		ACT_UTILITY.key: Assessment.exact(10),
+		ALTERNATIVE_UTILITIES.key: Assessment.exact((100,)),
+	}
+	case = AssessedCase.from_entries(
+		"partial_missing_metric",
+		entries,
+		UTILITARIAN_PREMISE_DEFINITIONS,
+	)
+	decision = make_runner().run_case("the action under test", case).decision("utilitarian")
+
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
+	assert decision.partial_basis is False
+	assert COMPARISON_COMPLETENESS.key in decision.missing
+	assert VALUE_THEORY.key in decision.missing
+	assert AGGREGATION_RULE.key in decision.missing
+
+
+def test_an_unsupported_metric_blocks_the_partial_basis() -> None:
+	entries = {
+		ACT_UTILITY.key: Assessment.exact(10),
+		ALTERNATIVE_UTILITIES.key: Assessment.exact((100,)),
+		VALUE_THEORY.key: Assessment.exact(UtilitarianValueTheory.UNSUPPORTED),
+	}
+	case = AssessedCase.from_entries(
+		"partial_unsupported",
+		entries,
+		UTILITARIAN_PREMISE_DEFINITIONS,
+	)
+	decision = make_runner().run_case("the action under test", case).decision("utilitarian")
+
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
+
+
+def test_evaluate_case_derives_from_the_same_assessment() -> None:
+	engine = UtilitarianEngine()
+	premises = UtilitarianPremises(
+		net_utility=10,
+		alternative_utilities=(100,),
+		comparison_completeness=ComparisonCompleteness.UNSPECIFIED,
+		value_theory=UtilitarianValueTheory.HEDONISTIC,
+		aggregation_rule=UtilitarianAggregationRule.TOTAL,
+	)
+	assessment = engine.assess_case("the action under test", premises)
+	assert assessment.verdict is UtilitarianMoralValue.SUBOPTIMAL
+	assert engine.evaluate_case("the action under test", premises) is assessment.verdict
+
+
+def test_contract_metadata_declares_the_act_and_alternative_set() -> None:
+	assert "act" in UTILITARIAN_CONTRACT.evaluand
+	assert "feasible alternatives" in UTILITARIAN_CONTRACT.evaluand
+	assert UTILITARIAN_CONTRACT.question
+	assert UTILITARIAN_CONTRACT.interpretation_id == "utilitarian.act-maximizing.v2"
+	assert UTILITARIAN_CONTRACT.maturity == "defensible-with-limitations"
+	assert UTILITARIAN_CONTRACT.public_sources
 
 
 def test_rule_reads_the_alternative_maximum_not_the_list_order() -> None:
@@ -541,3 +688,44 @@ def test_core_projection_and_quality_glosses() -> None:
 	assert "greater net good" in UtilitarianMoralValue.SUBOPTIMAL.moral_quality()
 	assert "not established" in UtilitarianMoralValue.UNDETERMINED.moral_quality()
 	assert "unsupported" in UtilitarianMoralValue.UNDETERMINED.moral_quality()
+
+
+def test_every_partial_result_matches_every_full_completion() -> None:
+	"""A supplied better alternative is suboptimal under every completeness value."""
+
+	completeness_values = [
+		ComparisonCompleteness.COMPLETE,
+		ComparisonCompleteness.PARTIAL,
+		ComparisonCompleteness.UNSPECIFIED,
+	]
+	supplied = {
+		ACT_UTILITY.key: 10,
+		ALTERNATIVE_UTILITIES.key: (100,),
+		VALUE_THEORY.key: UtilitarianValueTheory.HEDONISTIC,
+		AGGREGATION_RULE.key: UtilitarianAggregationRule.TOTAL,
+	}
+	entries = {key: Assessment.exact(value) for key, value in supplied.items()}
+	partial = (
+		make_runner()
+		.run_case(
+			"partial",
+			AssessedCase.from_entries("partial", entries, UTILITARIAN_PREMISE_DEFINITIONS),
+		)
+		.decision("utilitarian")
+	)
+	assert partial.status is DecisionStatus.DETERMINED
+	assert partial.partial_basis is True
+	for completeness in completeness_values:
+		full_entries = dict(entries)
+		full_entries[COMPARISON_COMPLETENESS.key] = Assessment.exact(completeness)
+		full = (
+			make_runner()
+			.run_case(
+				"full",
+				AssessedCase.from_entries("full", full_entries, UTILITARIAN_PREMISE_DEFINITIONS),
+			)
+			.decision("utilitarian")
+		)
+		assert full.status is DecisionStatus.DETERMINED, completeness
+		assert full.value is UtilitarianMoralValue.SUBOPTIMAL, completeness
+		assert full.value is partial.value

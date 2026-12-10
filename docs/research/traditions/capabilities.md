@@ -9,12 +9,12 @@ untranslated: true
 # Capabilities (Nussbaum)
 
 The Capabilities engine returns `MEETS_THRESHOLD`, `FALLS_SHORT`, `PARTIALLY_MEETS`,
-`NOT_APPLICABLE`, or `UNDETERMINED`. It implements a threshold-first reading of
-Nussbaum's capability approach, with Sen's comparative capability-set change as a
-secondary field. The evaluand is a policy-like intervention on a specified
-population, not a token act. That is an extension: both authors treat the
+`INCOMPARABLE`, `NOT_APPLICABLE`, or `UNDETERMINED`. It implements a threshold-first
+reading of Nussbaum's capability approach, with Sen's comparative capability-set
+change as a secondary field. The evaluand is a policy-like intervention on a
+specified population, not a token act. That is an extension: both authors treat the
 capability approach as a framework for lives, policies, and institutions, not for
-isolated actions. **Preliminary.**
+isolated actions. **Defensible with limitations.**
 
 ## 1. Literature-supported claims
 
@@ -112,29 +112,31 @@ reduce rights to capabilities. **Preliminary.**
 
 ## 3. Our computational interpretation
 
-The engine reads six premises. It does not read the action text, a case label, or
+The engine reads five premises. It does not read the action text, a case label, or
 a pre-labelled verdict.
 
 | Premise | Type | Role |
 | --- | --- | --- |
 | `capabilities.persons_affected` | integer | The size of the affected population. Zero means the capability assessment does not arise. |
-| `capabilities.capability_status` | mapping from `CentralCapability` to `CapabilityStatus` | The worst-off affected person's status on each of the ten central capabilities. This is the multidimensional core: `AT_OR_ABOVE_THRESHOLD`, `BELOW_THRESHOLD`, `THREATENED`, or `NOT_ASSESSED`. |
+| `capabilities.capability_status` | mapping from `CentralCapability` to `CapabilityStatus` | The per-capability worst-off map: for each of the ten central capabilities, the status of the worst-off affected person **on that capability**. This is the multidimensional core: `AT_OR_ABOVE_THRESHOLD`, `BELOW_THRESHOLD`, `THREATENED`, or `NOT_ASSESSED`. |
 | `capabilities.choice_preserved` | boolean | Whether each affected person remains free to choose whether to realize the functioning. |
 | `capabilities.choice_restriction_justified` | boolean | Whether a restriction of choice is justified by protecting a central capability or preventing serious harm. |
 | `capabilities.comparison_status` | enum `CapabilitySetChange` | Sen's secondary field: `EXPANDED`, `CONTRACTED`, `UNCHANGED`, `INCOMPARABLE`, or `NOT_COMPARED`. |
 
 The status map is not a scalar. Each capability is judged on its own, and the
-engine never sums across capabilities or persons. The case author reports the
-worst-off affected person's status, not an average.
+engine never sums across capabilities or persons. The case author reports a
+per-capability worst-off judgment, not an average and not one person's whole
+profile: different capabilities may have different worst-off persons.
 
 The verdicts are a tradition-specific vocabulary, projected onto the shared
 comparison scale for cross-tradition display only.
 
 | Verdict | Core | What the implemented rule concluded |
 | --- | --- | --- |
-| `MEETS_THRESHOLD` | GOOD | Every affected person is at or above the threshold; no central capability is threatened; choice is preserved; the comparative field is not a contraction or an incomplete comparison. |
+| `MEETS_THRESHOLD` | GOOD | Every affected person is at or above the threshold; no central capability is threatened; choice is preserved; the comparative field is not a contraction or an incomparable comparison. |
 | `FALLS_SHORT` | BAD | At least one affected person is below threshold on a central capability, or a functioning is imposed without justification. |
-| `PARTIALLY_MEETS` | NEUTRAL | The threshold is met, but a central capability is threatened, a justified functioning is imposed, or the capability set contracts or cannot be compared. |
+| `PARTIALLY_MEETS` | NEUTRAL | The threshold is met, but a central capability is threatened, a justified functioning is imposed, or the capability set contracts. |
+| `INCOMPARABLE` | NEUTRAL | The threshold is met, but the comparative capability sets cannot be ranked. Incomparability is an epistemic limit, not partial compliance. |
 | `NOT_APPLICABLE` | NEUTRAL | No population is affected. |
 | `UNDETERMINED` | NEUTRAL | The per-capability status is incomplete or marked `NOT_ASSESSED`. |
 
@@ -146,8 +148,16 @@ The rule is a sequence, not a score:
 4. If choice is not preserved and the restriction is not justified, return `FALLS_SHORT`.
 5. If any status is `THREATENED`, return `PARTIALLY_MEETS`.
 6. If choice is not preserved but the restriction is justified, return `PARTIALLY_MEETS`.
-7. If the comparison is `CONTRACTED` or `INCOMPARABLE`, return `PARTIALLY_MEETS`.
-8. Otherwise return `MEETS_THRESHOLD`.
+7. If the comparison is `CONTRACTED`, return `PARTIALLY_MEETS`.
+8. If the comparison is `INCOMPARABLE`, return `INCOMPARABLE`.
+9. Otherwise return `MEETS_THRESHOLD`.
+
+An established threshold failure on a supplied capability is decisive even when
+other capabilities are unassessed: the engine reports it as a partial-basis
+judgment rather than withholding the verdict. The same holds for an unjustified
+choice restriction and for zero affected persons. A threatened capability or a
+justified restriction is not decisive on a partial basis, because a later
+threshold failure could outrank it.
 
 ### Worked example: the free bus pass
 
@@ -166,10 +176,14 @@ conversion obstacle is environmental (Sen 1980, p. 219; Robeyns 2017, pp. 43-44)
 | `comparison_status` | `EXPANDED` | `INCOMPARABLE` |
 | **Verdict** | **`MEETS_THRESHOLD`** | **`FALLS_SHORT`** |
 
-The engine reads the worst-off affected person's status, so the combined
-population returns `FALLS_SHORT`: the equal resource did not produce equal
-capability. The public `conversion_obstacle` vocabulary names a possible cause,
-but contract v2 does not bind it because it did not change the verdict.
+The engine reads each capability's per-capability worst-off status, so the
+combined population returns `FALLS_SHORT`: the equal resource did not produce
+equal capability. The wheelchair user's `INCOMPARABLE` comparison is not the
+deciding branch, because the threshold failure is decisive. A case that met every
+threshold but had incomparable capability sets would return `INCOMPARABLE`
+rather than `PARTIALLY_MEETS`. The public `conversion_obstacle` vocabulary names
+a possible cause, but contract v2 does not bind it because it did not change the
+verdict.
 
 ### Worked example: fasting and starving
 
@@ -194,10 +208,11 @@ engine must not infer capability from observed functioning.
   an intervention on a population's capability sets. This is the least misleading
   action-level adaptation of a framework whose primary evaluand is lives,
   institutions, and policies.
-- **The status map is supplied, not measured.** The case author reports whether
-  the worst-off affected person is at or above threshold, below it, or threatened.
-  The engine does not compute capability from resources, income, utilities, or
-  prose.
+- **The status map is supplied, not measured.** The case author reports, for each
+  capability, whether that capability's worst-off affected person is at or above
+  threshold, below it, or threatened. Different capabilities may have different
+  worst-off persons. The engine does not compute capability from resources,
+  income, utilities, or prose.
 - **The ten-capability list is fixed in code.** It is the 1997 list, confirmed by
   the 2007 appendix. The fixed enum is an engineering choice, not a claim that the
   list is final or universal.
@@ -205,15 +220,20 @@ engine must not infer capability from observed functioning.
   returns `FALLS_SHORT` before any other consideration. A threatened capability
   returns `PARTIALLY_MEETS` before a comparative gain can be reported.
 - **The comparison field is secondary.** It never cancels a threshold failure.
-  When the threshold is met, a contraction or an incomplete comparison downgrades
-  the verdict to `PARTIALLY_MEETS`, because the full assessment is not a complete
-  success.
+  When the threshold is met, a contraction downgrades the verdict to
+  `PARTIALLY_MEETS`. An incomparable comparison returns the separate
+  `INCOMPARABLE` verdict: the sets cannot be ranked, and the engine does not
+  treat that epistemic limit as partial compliance.
 - **Choice is a boolean plus a justification boolean.** This captures the
   fasting/starving contrast and a justified paternalistic restriction. It does not
   capture adaptive preferences or subtle coercion.
-- **Every premise is required.** The runner treats all bindings as required. A
-  case must supply all six premises, including the context-only conversion
-  obstacle.
+- **Every premise is required for a complete assessment.** The runner treats all
+  five bindings as required. A partial case can still yield a decisive
+  `FALLS_SHORT` or `NOT_APPLICABLE` through the partial-basis hook when a supplied
+  premise establishes it.
+- **The conversion-obstacle vocabulary is context, not a bound premise.** Version
+  2 does not bind `capabilities.conversion_obstacle` because it cannot change the
+  verdict.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -226,21 +246,27 @@ engine must not infer capability from observed functioning.
 - **That a boolean `choice_preserved` captures Nussbaum's distinction.** It
   captures the core case but not adaptive preferences, manipulation, or subtle
   coercion.
-- **That a worst-off status map is an adequate proxy for distribution.** It is
-  not. The engine cannot say how many people are below threshold, how severe each
-  deficit is, or how capabilities are distributed.
+- **That a per-capability worst-off map is an adequate proxy for distribution.**
+  It is not. The map can place different worst-off persons on different
+  capabilities, but it cannot say how many people are below threshold, how severe
+  each deficit is, or how capabilities are distributed.
 - **That `PARTIALLY_MEETS` is the right label for a comparative loss above
   threshold.** Nussbaum's threshold is met in that case; Sen's comparative field
   reports a loss. Combining them under one verdict is our interpretation.
+- **That `INCOMPARABLE` should be a separate verdict.** We treat an incomplete
+  ranking as an epistemic limit rather than partial compliance. A reader who
+  expects the comparison field to always return a moral verdict may disagree.
 - **That the ten capabilities are the right ones for the cases.** The list is a
   revisable political proposal, not a discovery. A fixed enum makes the
   disagreement sharper.
 
 ## 6. Known limitations and counterexamples
 
-- **The population is a count and a worst-off status map.** A policy that leaves
-  one person below threshold and a policy that leaves a thousand below threshold
-  can receive the same verdict. This is a serious limitation for a distributive
+- **The population is a count and a per-capability worst-off map.** A policy that
+  leaves one person below threshold and a policy that leaves a thousand below
+  threshold can receive the same verdict. The map may attribute different
+  capabilities to different worst-off persons, but it does not link them into a
+  person-by-capability matrix. This is a serious limitation for a distributive
   approach.
 - **Severity is not represented.** One below-threshold capability and five
   below-threshold capabilities produce the same `FALLS_SHORT`. The engine reports
@@ -280,16 +306,17 @@ engine must not infer capability from observed functioning.
    field can report a contraction but not rank it.
 3. Can capabilities be compared across persons without a common metric? Sen
    permits incomplete rankings; Nussbaum treats the central capabilities as
-   incommensurable. Is `PARTIALLY_MEETS` for an incomparable comparison a genuine
-   verdict or an evasion?
+   incommensurable. Is `INCOMPARABLE` a genuine verdict or an evasion?
 4. Is the ten-capability list a parochial imposition? The fixed enum makes the
    criticism sharper. The engine should invite disagreement, not foreclose it.
 5. Does the capability approach yield an act verdict at all? The evaluand is a
    policy-like intervention, which is still an extension of a framework for lives
    and institutions.
-6. Should the status map include a per-person distribution rather than a
-   worst-off status? A `MappingType` keyed by person or group would be more
-   faithful but would add a new shared vocabulary.
+6. Should the status map include a person-by-capability distribution rather than
+   a per-capability worst-off map? A `MappingType` keyed by person or group would
+   be more faithful but would add a new shared vocabulary. The current map can
+   name different worst-off persons for different capabilities but cannot link
+   them into one distribution.
 7. Should severity be a separate premise or a separate verdict dimension? A
    count of below-threshold capabilities would help, but it would invite a score.
 8. How should non-human animals, future generations, and collective capabilities

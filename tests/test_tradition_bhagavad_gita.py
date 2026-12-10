@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Tests for the Bhagavad Gītā (Nishkama Karma) engine.
+"""Public-behavior tests for the corrected Bhagavad Gītā engine.
 
-The engine is not yet exported from the package root; the coordinator adds
-the registration. Until then this test imports the module directly and
-exercises it through the public runner API.
+The engine is registered in the canonical registry; these tests select it by
+engine ID through the public runner API. The correction distinguishes a
+universal duty from another's vocational duty and derives the guṇa mode from
+the explicit markers instead of reading a verdict-label premise.
 """
 
 import ast
@@ -35,17 +36,13 @@ from morals.philosophy.traditions.bhagavad_gita import (
 	BhagavadGitaEngine,
 	BhagavadGitaMoralValue,
 	BhagavadGitaPremises,
-	GunaQuality,
 	SvadharmaStatus,
 )
 
 
 def make_runner() -> MoralEngineRunner:
-	"""Register the engine on its own runner and select it."""
-	runner = MoralEngineRunner()
-	runner.register_engine("Bhagavad Gītā (Nishkama Karma)", BhagavadGitaEngine())
-	runner.select(["bhagavad_gita"])
-	return runner
+	"""Select the canonically registered engine."""
+	return MoralEngineRunner(select=["bhagavad_gita"])
 
 
 def exact_entries(**overrides: Any) -> dict[str, Assessment]:
@@ -55,7 +52,6 @@ def exact_entries(**overrides: Any) -> dict[str, Assessment]:
 		UNIVERSAL_DHARMA_CONFLICT.key: False,
 		ATTACHMENT_TO_FRUITS.key: AttachmentToFruits.NONE,
 		EGOISTIC_DESIRE_AVERSION.key: False,
-		GUNA_QUALITY.key: GunaQuality.SATTVA,
 		HARM_DISREGARD.key: False,
 		LOKASANGRAHA_ORIENTATION.key: False,
 	}
@@ -82,26 +78,45 @@ def decide(runner: MoralEngineRunner, case: AssessedCase, action: str) -> Bhagav
 	return value
 
 
-def test_contract_declares_the_view_in_binding_order() -> None:
+def test_contract_declares_the_corrected_view_in_binding_order() -> None:
 	assert BHAGAVAD_GITA_CONTRACT.engine_id == "bhagavad_gita"
 	assert BHAGAVAD_GITA_CONTRACT.display_name == "Bhagavad Gītā (Nishkama Karma)"
+	assert BHAGAVAD_GITA_CONTRACT.version == "2"
 	assert BHAGAVAD_GITA_CONTRACT.premise_type is BhagavadGitaPremises
 	assert tuple(binding.field_name for binding in BHAGAVAD_GITA_CONTRACT.bindings) == (
 		"svadharma_status",
 		"universal_dharma_conflict",
 		"attachment_to_fruits",
 		"egoistic_desire_aversion",
-		"guna_quality",
 		"harm_disregard",
 		"lokasangraha_orientation",
 	)
 
 
+def test_contract_publishes_its_evaluand_question_and_maturity() -> None:
+	assert BHAGAVAD_GITA_CONTRACT.evaluand
+	assert "station, role, or universal duty" in BHAGAVAD_GITA_CONTRACT.evaluand
+	assert BHAGAVAD_GITA_CONTRACT.question
+	assert BHAGAVAD_GITA_CONTRACT.interpretation_id == ("gita.svadharma-nishkama-karma.v2")
+	assert BHAGAVAD_GITA_CONTRACT.maturity == "defensible-with-limitations"
+	assert BHAGAVAD_GITA_CONTRACT.public_sources
+	assert any("Telang" in source for source in BHAGAVAD_GITA_CONTRACT.public_sources)
+
+
 def test_the_contract_declares_only_namespaced_gita_premises() -> None:
-	"""All premises are Gītā-owned; no consequentialist quantity is bound."""
+	"""All bound premises are Gītā-owned; no consequentialist quantity is bound."""
 	keys = tuple(binding.definition.key for binding in BHAGAVAD_GITA_CONTRACT.bindings)
 	assert all(key.startswith("gita.") for key in keys)
 	assert all(not key.startswith("consequences.") for key in keys)
+
+
+def test_the_guna_quality_label_is_no_longer_a_premise_but_remains_public() -> None:
+	"""The derived mode replaces the verdict-label premise without breaking imports."""
+	assert GUNA_QUALITY.key == "gita.guna_quality"
+	assert GUNA_QUALITY not in GITA_PREMISE_DEFINITIONS
+	assert GUNA_QUALITY not in BHAGAVAD_GITA_CONTRACT.may_read
+	assert "guna_quality" not in {binding.field_name for binding in BHAGAVAD_GITA_CONTRACT.bindings}
+	assert not hasattr(BhagavadGitaPremises, "guna_quality")
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
@@ -110,18 +125,30 @@ def test_the_contract_declares_only_namespaced_gita_premises() -> None:
 		({}, BhagavadGitaMoralValue.DHARMA_FULFILLED),
 		({LOKASANGRAHA_ORIENTATION.key: True}, BhagavadGitaMoralValue.DHARMA_FULFILLED_FOR_WORLD),
 		(
+			{SVADHARMA_STATUS.key: SvadharmaStatus.UNIVERSAL_DUTY},
+			BhagavadGitaMoralValue.DHARMA_FULFILLED,
+		),
+		(
+			{
+				SVADHARMA_STATUS.key: SvadharmaStatus.UNIVERSAL_DUTY,
+				LOKASANGRAHA_ORIENTATION.key: True,
+			},
+			BhagavadGitaMoralValue.DHARMA_FULFILLED_FOR_WORLD,
+		),
+		(
 			{SVADHARMA_STATUS.key: SvadharmaStatus.OTHER_DUTY},
 			BhagavadGitaMoralValue.DHARMA_NEGLECTED,
 		),
 		({HARM_DISREGARD.key: True}, BhagavadGitaMoralValue.DHARMA_NEGLECTED),
-		({GUNA_QUALITY.key: GunaQuality.TAMAS}, BhagavadGitaMoralValue.DHARMA_NEGLECTED),
+		(
+			{SVADHARMA_STATUS.key: SvadharmaStatus.UNIVERSAL_DUTY, HARM_DISREGARD.key: True},
+			BhagavadGitaMoralValue.DHARMA_NEGLECTED,
+		),
 		(
 			{ATTACHMENT_TO_FRUITS.key: AttachmentToFruits.DOMINANT},
 			BhagavadGitaMoralValue.ATTACHED_ACTION,
 		),
 		({EGOISTIC_DESIRE_AVERSION.key: True}, BhagavadGitaMoralValue.ATTACHED_ACTION),
-		({GUNA_QUALITY.key: GunaQuality.RAJAS}, BhagavadGitaMoralValue.ATTACHED_ACTION),
-		({GUNA_QUALITY.key: GunaQuality.MIXED}, BhagavadGitaMoralValue.ATTACHED_ACTION),
 		({UNIVERSAL_DHARMA_CONFLICT.key: True}, BhagavadGitaMoralValue.DHARMA_CONFLICT),
 		(
 			{SVADHARMA_STATUS.key: SvadharmaStatus.NO_DUTY_SPECIFIED},
@@ -129,15 +156,15 @@ def test_the_contract_declares_only_namespaced_gita_premises() -> None:
 		),
 	],
 	ids=[
-		"dharma_fulfilled",
-		"dharma_fulfilled_for_world",
+		"own_duty_fulfilled",
+		"own_duty_fulfilled_for_world",
+		"universal_duty_fulfilled",
+		"universal_duty_fulfilled_for_world",
 		"paradharma",
 		"harm_disregard",
-		"tamasic",
+		"universal_duty_with_harm_disregard",
 		"attachment",
 		"egoistic_desire_aversion",
-		"rajasic",
-		"mixed",
 		"dharma_conflict",
 		"no_duty_specified",
 	],
@@ -149,6 +176,80 @@ def test_every_reachable_verdict_member(
 	runner = make_runner()
 	verdict = decide(runner, make_case(**overrides), "the action under test")
 	assert verdict is expected
+
+
+def test_a_universal_duty_is_not_another_vocational_duty() -> None:
+	"""The corrected status exempts a station-independent duty from paradharma.
+
+	The enum previously could only say OTHER_DUTY, so a universal duty such as
+	non-harm was penalized as someone else's vocational role. UNIVERSAL_DUTY
+	keeps the svadharma priority for vocational roles and leaves a universal
+	duty to be assessed on its performance and harm.
+	"""
+	runner = make_runner()
+	other = make_case(
+		label="other_vocational_duty",
+		**{SVADHARMA_STATUS.key: SvadharmaStatus.OTHER_DUTY},
+	)
+	universal = make_case(
+		label="universal_duty",
+		**{SVADHARMA_STATUS.key: SvadharmaStatus.UNIVERSAL_DUTY},
+	)
+
+	assert decide(runner, other, "the action under test") is (
+		BhagavadGitaMoralValue.DHARMA_NEGLECTED
+	)
+	assert decide(runner, universal, "the action under test") is (
+		BhagavadGitaMoralValue.DHARMA_FULFILLED
+	)
+
+	decision = runner.run_case("the action under test", universal).decision("bhagavad_gita")
+	assert decision.branch_id == "universal_duty_fulfilled"
+	assert decision.explanation is not None
+	assert "universal duty" in decision.explanation.lower()
+	assert "does not penalize it" in decision.explanation.lower()
+	assert decision.decisive_premises == (
+		SVADHARMA_STATUS.key,
+		ATTACHMENT_TO_FRUITS.key,
+		EGOISTIC_DESIRE_AVERSION.key,
+		HARM_DISREGARD.key,
+	)
+
+
+def test_the_derived_tamasic_mode_replaces_the_guna_label() -> None:
+	"""18.25: disregard for harm is the tāmasic marker, not a separate label."""
+	runner = make_runner()
+	case = make_case(
+		label="derived_tamas",
+		**{HARM_DISREGARD.key: True},
+	)
+	decision = runner.run_case("the action under test", case).decision("bhagavad_gita")
+
+	assert decision.value is BhagavadGitaMoralValue.DHARMA_NEGLECTED
+	assert decision.branch_id == "harm_disregard_derived_tamas"
+	assert decision.explanation is not None
+	assert "tāmasic" in decision.explanation
+	assert decision.decisive_premises == (HARM_DISREGARD.key,)
+
+
+def test_the_derived_rajasic_mode_covers_attachment_and_egoistic_motive() -> None:
+	"""18.24: desire and ego are the rajasic markers; either makes the act attached."""
+	runner = make_runner()
+	attached = make_case(
+		label="attached",
+		**{ATTACHMENT_TO_FRUITS.key: AttachmentToFruits.PARTIAL},
+	)
+	egoistic = make_case(
+		label="egoistic",
+		**{EGOISTIC_DESIRE_AVERSION.key: True},
+	)
+
+	attached_decision = runner.run_case("the action under test", attached).decision("bhagavad_gita")
+	egoistic_decision = runner.run_case("the action under test", egoistic).decision("bhagavad_gita")
+	assert attached_decision.value is BhagavadGitaMoralValue.ATTACHED_ACTION
+	assert attached_decision.branch_id == "attachment_to_fruits_derived_rajas"
+	assert egoistic_decision.value is BhagavadGitaMoralValue.ATTACHED_ACTION
+	assert egoistic_decision.branch_id == "egoistic_motive_derived_rajas"
 
 
 def test_arjuna_attached_action_contrasts_with_detached_svadharma() -> None:
@@ -163,14 +264,12 @@ def test_arjuna_attached_action_contrasts_with_detached_svadharma() -> None:
 		UNIVERSAL_DHARMA_CONFLICT.key: False,
 		ATTACHMENT_TO_FRUITS.key: AttachmentToFruits.DOMINANT,
 		EGOISTIC_DESIRE_AVERSION.key: True,
-		GUNA_QUALITY.key: GunaQuality.MIXED,
 		HARM_DISREGARD.key: False,
 		LOKASANGRAHA_ORIENTATION.key: True,
 	}
 	detached = dict(attached)
 	detached[ATTACHMENT_TO_FRUITS.key] = AttachmentToFruits.NONE
 	detached[EGOISTIC_DESIRE_AVERSION.key] = False
-	detached[GUNA_QUALITY.key] = GunaQuality.SATTVA
 
 	assert decide(runner, make_case(label="attached", **attached), "fight") is (
 		BhagavadGitaMoralValue.ATTACHED_ACTION
@@ -193,7 +292,6 @@ def test_arjuna_dharma_conflict_case_is_explicit() -> None:
 		UNIVERSAL_DHARMA_CONFLICT.key: False,
 		ATTACHMENT_TO_FRUITS.key: AttachmentToFruits.NONE,
 		EGOISTIC_DESIRE_AVERSION.key: False,
-		GUNA_QUALITY.key: GunaQuality.SATTVA,
 		HARM_DISREGARD.key: False,
 		LOKASANGRAHA_ORIENTATION.key: True,
 	}
@@ -221,6 +319,12 @@ def test_paradharma_is_neglected_even_when_well_performed() -> None:
 	assert decide(runner, other, "the action under test") is (
 		BhagavadGitaMoralValue.DHARMA_NEGLECTED
 	)
+
+	decision = runner.run_case("the action under test", other).decision("bhagavad_gita")
+	assert decision.branch_id == "paradharma_other_vocational_duty"
+	assert decision.explanation is not None
+	assert "another person's vocational duty" in decision.explanation
+	assert decision.decisive_premises == (SVADHARMA_STATUS.key,)
 
 
 def test_lokasangraha_is_a_secondary_orientation_not_a_maximand() -> None:
@@ -265,25 +369,76 @@ def test_attachment_changes_the_same_outward_duty() -> None:
 
 
 def test_dharmic_conflict_takes_precedence_over_quality_failures() -> None:
-	"""A universal-dharma conflict blocks even a tamasic claimed duty."""
+	"""A universal-dharma conflict blocks even a harm-disregarding claimed duty."""
 	runner = make_runner()
 	case = make_case(
-		label="conflicted_tamasic",
+		label="conflicted_disregard",
 		**{
 			UNIVERSAL_DHARMA_CONFLICT.key: True,
-			GUNA_QUALITY.key: GunaQuality.TAMAS,
 			HARM_DISREGARD.key: True,
 		},
 	)
 	assert decide(runner, case, "the action under test") is (BhagavadGitaMoralValue.DHARMA_CONFLICT)
 
 
-def test_a_missing_premise_leaves_the_engine_undetermined() -> None:
+def test_every_assessment_publishes_its_branch_and_basis() -> None:
+	runner = make_runner()
+	case = make_case(label="assessment")
+	decision = runner.run_case("the action under test", case).decision("bhagavad_gita")
+
+	assert decision.branch_id == "own_duty_fulfilled"
+	assert decision.explanation
+	assert decision.decisive_premises
+	assert decision.considered_premises == tuple(
+		definition.key for definition in GITA_PREMISE_DEFINITIONS
+	)
+	assert decision.sources
+	assert decision.limitations
+
+
+def test_a_partial_conflict_case_is_decided_without_the_mode() -> None:
+	"""A universal-dharma conflict outranks every performance-quality premise."""
+	runner = make_runner()
+	entries = {
+		SVADHARMA_STATUS.key: Assessment.exact(SvadharmaStatus.OWN_DUTY),
+		UNIVERSAL_DHARMA_CONFLICT.key: Assessment.exact(True),
+	}
+	case = AssessedCase.from_entries("partial_conflict", entries, GITA_PREMISE_DEFINITIONS)
+	decision = runner.run_case("the action under test", case).decision("bhagavad_gita")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is BhagavadGitaMoralValue.DHARMA_CONFLICT
+	assert decision.partial_basis is True
+	assert decision.branch_id == "universal_dharma_conflict_sufficient_subset"
+	assert set(decision.missing) == {
+		ATTACHMENT_TO_FRUITS.key,
+		EGOISTIC_DESIRE_AVERSION.key,
+		HARM_DISREGARD.key,
+		LOKASANGRAHA_ORIENTATION.key,
+	}
+
+
+def test_a_partial_paradharma_case_is_decided_without_the_mode() -> None:
+	runner = make_runner()
+	entries = {
+		SVADHARMA_STATUS.key: Assessment.exact(SvadharmaStatus.OTHER_DUTY),
+		UNIVERSAL_DHARMA_CONFLICT.key: Assessment.exact(False),
+	}
+	case = AssessedCase.from_entries("partial_paradharma", entries, GITA_PREMISE_DEFINITIONS)
+	decision = runner.run_case("the action under test", case).decision("bhagavad_gita")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is BhagavadGitaMoralValue.DHARMA_NEGLECTED
+	assert decision.partial_basis is True
+	assert decision.branch_id == "paradharma_sufficient_subset"
+
+
+def test_a_missing_premise_without_a_decisive_early_branch_is_undetermined() -> None:
 	runner = make_runner()
 	entries = exact_entries()
-	del entries[GUNA_QUALITY.key]
+	del entries[ATTACHMENT_TO_FRUITS.key]
 	case = AssessedCase.from_entries(
-		"missing_guna_quality",
+		"missing_attachment",
 		entries,
 		GITA_PREMISE_DEFINITIONS,
 	)
@@ -292,7 +447,7 @@ def test_a_missing_premise_leaves_the_engine_undetermined() -> None:
 	decision = result.decision("bhagavad_gita")
 	assert decision.status is DecisionStatus.UNDETERMINED
 	assert decision.value is None
-	assert GUNA_QUALITY.key in decision.missing
+	assert ATTACHMENT_TO_FRUITS.key in decision.missing
 
 
 def test_presentation_does_not_change_the_verdict() -> None:

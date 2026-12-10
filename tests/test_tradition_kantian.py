@@ -31,6 +31,7 @@ from morals.philosophy.traditions.kantian import (
 	CorrectedKantianEngine,
 	KantianMoralVerdict,
 	KantianMotive,
+	KantianPremises,
 )
 
 TEST_CONTRACT = replace(
@@ -76,6 +77,18 @@ def _run(
 	runner = MoralEngineRunner(registrations=[TEST_REGISTRATION])
 	result = runner.run_case(action, case)
 	return result.decision(TEST_CONTRACT.engine_id)
+
+
+def _run_partial(
+	entries: dict[str, Assessment], *, label: str = "partial_kantian"
+) -> EngineDecision:
+	case = AssessedCase.from_entries(
+		label,
+		entries,
+		CORRECTED_KANTIAN_PREMISE_DEFINITIONS,
+	)
+	runner = MoralEngineRunner(registrations=[TEST_REGISTRATION])
+	return runner.run_case("the case narrates a maxim", case).decision(TEST_CONTRACT.engine_id)
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
@@ -193,7 +206,7 @@ def test_motive_is_reported_without_changing_the_action_projection() -> None:
 def test_core_projection_tracks_action_status_not_reported_motive() -> None:
 	expected = {
 		KantianMoralVerdict.IMPERMISSIBLE_PERFECT_DUTY: MoralValue.BAD,
-		KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY: MoralValue.BAD,
+		KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY: MoralValue.NEUTRAL,
 		KantianMoralVerdict.OBLIGATORY_FROM_DUTY: MoralValue.GOOD,
 		KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH: MoralValue.GOOD,
 		KantianMoralVerdict.PERMISSIBLE_FROM_DUTY: MoralValue.NEUTRAL,
@@ -229,7 +242,116 @@ def test_quality_texts_report_motive_without_claiming_a_worth_verdict() -> None:
 def test_imperfect_duty_gloss_marks_the_maxim_level_limitation() -> None:
 	quality = KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY.moral_quality()
 	assert "level of the maxim" in quality
-	assert "particular omission may still be permitted" in quality
+	assert "particular act or omission may still be permitted" in quality
+	assert "not an act-level prohibition" in quality
+	assert KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY.to_core() is MoralValue.NEUTRAL
+
+
+def test_imperfect_duty_failure_is_a_policy_finding_not_an_act_prohibition() -> None:
+	# P1 correction: a contradiction in the will is a fact about the maxim or
+	# policy. An imperfect duty is wide, so this particular act is permitted.
+	decision = _run(_entries(**{"kantian.maxim_fails_will": True}))
+
+	assert decision.value is KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY
+	assert decision.value is not None
+	assert decision.value.to_core() is MoralValue.NEUTRAL
+	assert decision.branch_id == "policy_fails_imperfect_duty"
+	assert decision.explanation is not None
+	assert "policy-level failure" in decision.explanation
+	assert "not an act-level prohibition" in decision.explanation
+	assert "remains permitted" in decision.explanation
+	assert decision.limitations
+
+
+def test_the_perfect_duty_branch_names_the_failed_test() -> None:
+	decision = _run(_entries(**{"kantian.maxim_fails_conception": True}))
+
+	assert decision.value is KantianMoralVerdict.IMPERMISSIBLE_PERFECT_DUTY
+	assert decision.branch_id == "perfect_duty_prohibition"
+	assert decision.explanation is not None
+	assert "cannot be conceived as universal law" in decision.explanation
+	assert decision.decisive_premises == ("kantian.maxim_fails_conception",)
+
+
+def test_the_obligation_branch_reports_the_motive_separately() -> None:
+	decision = _run(
+		_entries(
+			**{
+				"kantian.omission_fails_conception": True,
+				"kantian.motive": KantianMotive.SELF_INTEREST,
+			}
+		)
+	)
+
+	assert decision.value is KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH
+	assert decision.branch_id == "perfect_duty_obligation"
+	assert decision.explanation is not None
+	assert "self-interest" in decision.explanation
+	assert "lacks moral worth" in decision.explanation
+
+
+def test_permitted_branch_reports_the_motive_without_a_worth_verdict() -> None:
+	decision = _run(_entries(**{"kantian.motive": KantianMotive.DUTY}))
+
+	assert decision.value is KantianMoralVerdict.PERMISSIBLE_FROM_DUTY
+	assert decision.branch_id == "permitted_without_duty_failure"
+	assert decision.explanation is not None
+	assert "neither required nor forbidden" in decision.explanation
+	assert "records only that the act is permitted" in decision.explanation
+
+
+def test_contract_metadata_declares_the_maxim_evaluand() -> None:
+	contract = CORRECTED_KANTIAN_CONTRACT
+	assert "maxim" in contract.evaluand
+	assert "policy-level" in contract.evaluand
+	assert contract.question
+	assert contract.interpretation_id == "kantian.dual-formulation-practical.v2"
+	assert contract.maturity == "defensible-with-limitations"
+	assert contract.public_sources
+
+
+def test_a_supplied_perfect_duty_failure_is_a_partial_basis() -> None:
+	decision = _run_partial({"kantian.maxim_fails_conception": Assessment.exact(True)})
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is KantianMoralVerdict.IMPERMISSIBLE_PERFECT_DUTY
+	assert decision.partial_basis is True
+	assert decision.branch_id == "perfect_duty_prohibition_sufficient_subset"
+	assert decision.decisive_premises == ("kantian.maxim_fails_conception",)
+	assert decision.missing
+
+
+def test_evaluate_case_derives_from_the_same_assessment() -> None:
+	engine = CorrectedKantianEngine()
+	premises = KantianPremises(
+		maxim_fails_conception=False,
+		maxim_fails_will=True,
+		omission_fails_conception=False,
+		humanity_used_merely_as_means=False,
+		humanity_end_adopted=True,
+		motive=KantianMotive.INCLINATION,
+	)
+	assessment = engine.assess_case("the case narrates a maxim", premises)
+	assert assessment.verdict is KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY
+	assert engine.evaluate_case("the case narrates a maxim", premises) is assessment.verdict
+
+
+def test_a_supplied_humanity_violation_is_a_partial_basis() -> None:
+	decision = _run_partial({"kantian.humanity_used_merely_as_means": Assessment.exact(True)})
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is KantianMoralVerdict.IMPERMISSIBLE_PERFECT_DUTY
+	assert decision.partial_basis is True
+	assert decision.decisive_premises == ("kantian.humanity_used_merely_as_means",)
+
+
+def test_a_lone_false_imperfect_duty_test_is_not_a_partial_basis() -> None:
+	# An imperfect-duty failure is not lexically prior: an absent perfect-duty
+	# test could still prohibit the act, so no early conclusion is sound.
+	decision = _run_partial({"kantian.maxim_fails_will": Assessment.exact(False)})
+
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
 
 
 def test_perfect_duty_has_priority_over_imperfect_duty() -> None:

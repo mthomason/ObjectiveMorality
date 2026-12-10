@@ -9,11 +9,11 @@ untranslated: true
 # Rights (Hohfeldian)
 
 The Rights engine returns `RIGHTS_RESPECTED`, `RIGHTS_INFRINGED_JUSTIFIED`,
-`RIGHTS_VIOLATED`, `RIGHTS_CONFLICT`, `NOT_APPLICABLE`, or `UNDETERMINED`. It
-implements a Hohfeldian claim-right respect analysis with an explicit
-conflict-and-justification layer. The engine assesses an asserted right; it does
-not decide which rights exist. Hohfeld's analysis is legal, and applying it to
-moral rights is an extension. **Preliminary.**
+`RIGHTS_VIOLATED`, `RIGHTS_CONFLICT`, `RIGHTS_PRIORITIZED`, `NOT_APPLICABLE`, or
+`UNDETERMINED`. It implements a Hohfeldian claim-right respect analysis with an
+explicit conflict-and-justification layer. The engine assesses an asserted right;
+it does not decide which rights exist. Hohfeld's analysis is legal, and applying
+it to moral rights is an extension. **Defensible with limitations.**
 
 ## 1. Literature-supported claims
 
@@ -110,7 +110,7 @@ rival justification and a rival conception of freedom. **Preliminary.**
 
 ## 3. Our computational interpretation
 
-The engine reads fourteen premises for one asserted incident. It does not read
+The engine reads thirteen premises for one asserted incident. It does not read
 the action text, a case label, or a pre-labelled verdict.
 
 | Premise | Type | Role |
@@ -120,10 +120,10 @@ the action text, a case label, or a pre-labelled verdict.
 | `rights.directed` | boolean | For a claim: whether the correlative duty is owed to the right-holder. |
 | `rights.duty_fulfilled` | boolean | For a claim: whether the correlative duty is fulfilled. |
 | `rights.infringed` | boolean | For a claim: whether the duty is not fulfilled or the right is otherwise interfered with. |
-| `rights.justification` | enum `JustificationType` | `NONE`, `COMPETING_RIGHT`, `NECESSITY`, `CONSENT`, `LEGAL_AUTHORIZATION`, or `SPECIFICATION`. |
+| `rights.justification` | enum `JustificationType` | `NONE`, `COMPETING_RIGHT`, `NECESSITY`, `CONSENT`, `LEGAL_AUTHORIZATION`, or `SPECIFICATION`. Legal authorization alone does not defeat a moral claim-right. |
 | `rights.conflict` | boolean | Whether another claim-right conflicts with the asserted right. |
-| `rights.priority_rule` | enum `PriorityRule` | `NONE`, `HIERARCHY`, `SPECIFICATION`, or `BALANCING`. |
-| `rights.asserted_right_prevails` | boolean | Whether the supplied priority rule resolves the conflict in favor of the asserted right. |
+| `rights.priority_rule` | enum `PriorityRule` | `NONE`, `HIERARCHY`, `SPECIFICATION`, or `BALANCING`. A priority rule selects a prevailing right; it does not erase an infringement. |
+| `rights.asserted_right_prevails` | boolean | Whether the supplied priority rule resolves the conflict in favor of the asserted right. If the right is still infringed, the verdict is `RIGHTS_PRIORITIZED`. |
 | `rights.liberty_interfered` | boolean | For a liberty: whether the action interferes with it. |
 | `rights.claim_right_against_interference` | boolean | For a liberty: whether a separate claim-right against the interference is asserted. |
 | `rights.power_removed` | boolean | For a power: whether the action removes or nullifies it. |
@@ -135,9 +135,10 @@ comparison scale for cross-tradition display only.
 | Verdict | Core | What the implemented rule concluded |
 | --- | --- | --- |
 | `RIGHTS_RESPECTED` | GOOD | The claim-right is fulfilled or the incident is not improperly affected. A bare liberty is not a claim-right against interference. |
-| `RIGHTS_INFRINGED_JUSTIFIED` | NEUTRAL | The right is infringed or overridden, but a supplied justification or priority rule defeats the violation. The right remains a pro tanto reason. |
-| `RIGHTS_VIOLATED` | BAD | The claim-right, power, or immunity is infringed without a supplied justification or priority rule. |
+| `RIGHTS_INFRINGED_JUSTIFIED` | NEUTRAL | The right is infringed or overridden, but a supplied justification, or a priority rule that overrides the asserted right, defeats the violation. The right remains a pro tanto reason. |
+| `RIGHTS_VIOLATED` | BAD | The claim-right, power, or immunity is infringed without a sufficient supplied justification or priority rule. |
 | `RIGHTS_CONFLICT` | NEUTRAL | Claim-rights conflict and no priority rule is supplied. The engine reports the conflict rather than balancing silently. |
+| `RIGHTS_PRIORITIZED` | NEUTRAL | A priority rule selects the asserted right as prevailing, but the asserted right is still infringed. Priority does not erase the infringement. |
 | `NOT_APPLICABLE` | NEUTRAL | No claim-right is asserted; the duty is undirected; or the asserted incident is a bare liberty. |
 | `UNDETERMINED` | NEUTRAL | The premise set is structurally inconsistent or incomplete. |
 
@@ -146,12 +147,15 @@ The rule is a sequence, not a score:
 1. If no right is asserted, return `NOT_APPLICABLE`.
 2. If the incident is a claim and the duty is undirected, return `NOT_APPLICABLE`.
 3. If a priority rule or a competing-right justification is supplied without a recorded conflict, return `UNDETERMINED`.
-4. For a liberty: if it is not interfered with, or if no separate claim-right against interference is asserted, return `RIGHTS_RESPECTED`.
-5. For a claim: if `duty_fulfilled` and `infringed` disagree, return `UNDETERMINED`.
+4. For a claim: if `duty_fulfilled` and `infringed` disagree, return `UNDETERMINED`. This check runs **before** the conflict and priority layer: an inconsistent claim cannot be rescued by a priority rule.
+5. For a liberty: if it is not interfered with, or if no separate claim-right against interference is asserted, return `RIGHTS_RESPECTED`.
 6. If a conflict is recorded and no priority rule is supplied, return `RIGHTS_CONFLICT`.
-7. If a conflict is recorded and a priority rule is supplied, return `RIGHTS_RESPECTED` when the asserted right prevails and `RIGHTS_INFRINGED_JUSTIFIED` when it is overridden.
+7. If a conflict is recorded and a priority rule is supplied:
+   - if the asserted incident is unaffected, return `RIGHTS_RESPECTED`;
+   - if the asserted right is still affected and the rule selects it, return `RIGHTS_PRIORITIZED`;
+   - if the rule overrides it, return `RIGHTS_INFRINGED_JUSTIFIED`.
 8. If the incident is not affected, return `RIGHTS_RESPECTED`.
-9. If the incident is affected, return `RIGHTS_INFRINGED_JUSTIFIED` for necessity, consent, legal authorization, or specification; otherwise return `RIGHTS_VIOLATED`.
+9. If the incident is affected, return `RIGHTS_INFRINGED_JUSTIFIED` for necessity, consent, or specification; for legal authorization, return `RIGHTS_INFRINGED_JUSTIFIED` only for a power or immunity, and `RIGHTS_VIOLATED` for a claim-right or protected liberty. Otherwise return `RIGHTS_VIOLATED`.
 
 ### Worked example: claim-right versus liberty
 
@@ -191,12 +195,15 @@ conflicts with a claim-right to life.
 | `conflict` | true | true | true |
 | `priority_rule` | `NONE` | `HIERARCHY` | `HIERARCHY` |
 | `asserted_right_prevails` | false | false | true |
-| **Verdict** | **`RIGHTS_CONFLICT`** | **`RIGHTS_INFRINGED_JUSTIFIED`** | **`RIGHTS_RESPECTED`** |
+| **Verdict** | **`RIGHTS_CONFLICT`** | **`RIGHTS_INFRINGED_JUSTIFIED`** | **`RIGHTS_PRIORITIZED`** |
 
 Without a priority rule, the engine reports the conflict. With a supplied rule,
 it applies the case author's resolution; it does not decide which right should
-prevail. The `RIGHTS_INFRINGED_JUSTIFIED` verdict records that the asserted right
-remains a pro tanto reason, not that the action was fully right.
+prevail. When the asserted right prevails but the duty remains unfulfilled, the
+verdict is `RIGHTS_PRIORITIZED`, not `RIGHTS_RESPECTED`: the priority rule
+records which right should prevail, but it cannot make the infringement
+disappear. The `RIGHTS_INFRINGED_JUSTIFIED` and `RIGHTS_PRIORITIZED` verdicts
+both record that the asserted right remains a pro tanto reason.
 
 ## 4. Engineering assumptions
 
@@ -217,9 +224,16 @@ remains a pro tanto reason, not that the action was fully right.
   unresolved conflict and applies a supplied priority rule. A `BALANCING` value
   records that the case author supplied a balance, not that the engine performed
   one.
+- **A priority rule does not erase an infringement.** When the asserted right
+  prevails but the duty remains unfulfilled, the engine returns
+  `RIGHTS_PRIORITIZED`. The rule records which right should prevail; it does not
+  convert the infringement into respect.
 - **Justification labels are supplied arguments.** The engine does not verify
-  that the necessity was real, the consent valid, the legal authorization
-  legitimate, or the specification plausible.
+  that the necessity was real, the consent valid, or the specification
+  plausible. It treats legal authorization differently: because the engine
+  assesses the incident as a moral claim, legal permission alone does not justify
+  infringing a claim-right or a protected liberty. It can justify altering a
+  power or immunity, where the incident is itself legal-structural.
 - **Every premise is required.** The runner treats all bindings as required.
   Premises for incidents not under evaluation are supplied and ignored on that
   branch.
@@ -272,6 +286,16 @@ remains a pro tanto reason, not that the action was fully right.
 - **The justified infringement with residue.** The engine returns
   `RIGHTS_INFRINGED_JUSTIFIED`, a neutral verdict. It does not model apology,
   compensation, or the full moral remainder.
+- **The prioritized but still-infringed right.** When a priority rule selects the
+  asserted right but the duty is still unfulfilled, the engine returns
+  `RIGHTS_PRIORITIZED`, a neutral verdict. It records the priority resolution and
+  the remaining infringement; it does not supply a remedy for the right that
+  should have prevailed.
+- **Legal permission is not moral justification.** A case that supplies only
+  `LEGAL_AUTHORIZATION` for infringing a moral claim-right returns
+  `RIGHTS_VIOLATED`. The engine cannot tell whether the asserted right is legal or
+  moral, and it does not read `RightType`; a legal-right case needs a different
+  engine or an explicit moral justification the current contract does not carry.
 - **The bare liberty may look permissive.** Returning `RIGHTS_RESPECTED` when a
   liberty is interfered with can be read as approving the interference. The
   engine is reporting only that no claim-right is infringed; a separate
@@ -291,10 +315,13 @@ remains a pro tanto reason, not that the action was fully right.
 3. Are human rights absolute? The SEP says high-priority but not absolute. Should
    the engine have a human-right flag or a lexical priority rule?
 4. When is an infringement justified? The engine reads a label. What makes a
-   necessity real, a consent valid, or a legal authorization legitimate?
+   necessity real, a consent valid, or a specification plausible? Should a
+   separate premise record an independent moral justification when the case
+   supplies legal authorization?
 5. How should conflicts be resolved? Specification, hierarchy, and balancing are
    rival approaches. The engine reports or applies a supplied rule; does that
-   defer the hard question?
+   defer the hard question? Should a prevailing right that remains infringed
+   return `RIGHTS_PRIORITIZED` or a violation?
 6. Can a right be directed to a group? The engine's subject is a single
    right-holder.
 7. What is the relation between legal and moral rights? Hohfeld analyses legal

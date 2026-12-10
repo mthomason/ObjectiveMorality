@@ -1,5 +1,5 @@
 ```text
-Family: profile-result 1
+Family: profile-result 2
 Case label: trolley_incomplete
 Action: A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.
 Ready (kantian): False

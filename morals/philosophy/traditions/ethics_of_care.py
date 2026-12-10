@@ -24,9 +24,12 @@ The verdict keeps unknown and established zero apart. When no harm or
 exploitation is established and at least one affected relation's cared-for
 impact is unknown, the verdict is ``INSUFFICIENT_INFORMATION`` rather than
 ``NEUTRAL``. A case whose every affected cared-for has a recorded zero, or that
-affects no relationship, is a determined ``NEUTRAL`` result. An impact entry
-marked not applicable is a distinct finding: the question does not arise for
-that party or test, whereas unknown means the case is silent.
+affects no relationship, is a determined ``NEUTRAL`` result. So is a mixed case
+in which one relation is responsive and another records established
+non-service: a served cared-for person in one relation does not establish care
+for a person another relation records as not served. An impact entry marked not
+applicable is a distinct finding: the question does not arise for that party or
+test, whereas unknown means the case is silent.
 
 The relation-level labels ``WEAKENS`` and ``BREACHES_TRUST`` are case-level
 findings. When several distinct relationship types are affected, the premise
@@ -35,6 +38,16 @@ attribute the label to any particular relation. That relation's particular
 evidence then stands on its own, and an absent entry remains unknown. An
 explicit ``EXPLOITS`` label is not subject to this limitation: it is an
 exploitation finding for the assessment as a whole.
+
+Established non-service defeats a whole-action ``CARING`` verdict. If one
+affected relation is responsive and another records an exact zero for its
+cared-for person, the engine does not call the action caring for the whole
+case. Care is particular and non-aggregative: service to one person does not
+answer the relation that records the other person as not served. The shared
+Care verdict has no mixed or partial-care member, so this branch returns
+``NEUTRAL`` and its explanation names the relations. That is a determined
+"whole-action care is not established" result, not unknown information and not
+harm.
 
 The version 1 label-only rule is preserved in the immutable 0.7.0 release.
 ``EthicsOfCareEngineBasic`` now refers to the corrected class rather than to a
@@ -46,8 +59,8 @@ from enum import Enum, auto
 from types import MappingProxyType
 from typing import Mapping, Optional
 
-from ..contracts import ETHICS_OF_CARE_CONTRACT
-from ..engine import MoralEngine
+from ..contracts import ETHICS_OF_CARE_CONTRACT, PREMISE_IMPACT_TYPE
+from ..engine import EngineAssessment, MoralEngine
 from ..premise_views import CarePremises
 from ..premises import ImpactSubject, RelationshipImpact, RelationshipType
 from ..values import CareMoralValue
@@ -192,6 +205,46 @@ _HARMFUL_RELATION_LABELS: tuple[RelationshipImpact, ...] = (
 	RelationshipImpact.BREACHES_TRUST,
 )
 
+# The premises this rule consults, in contract order. Every assessment reports
+# them as considered even when an earlier branch does not need all three.
+_CONSIDERED_PREMISES: tuple[str, ...] = tuple(
+	definition.key for definition in ETHICS_OF_CARE_CONTRACT.may_read
+)
+
+_RELATION_PROXY_LIMITATION = (
+	"The relationship type supplies direction, responsibility, and power; a recorded "
+	"impact is a proxy for responsiveness, not the cared-for person's expressed need "
+	"or response."
+)
+
+
+def _relation_label(relationship: RelationshipType) -> str:
+	"""Return a readable relationship name for an explanation."""
+	return relationship.name.replace("_", " ").lower()
+
+
+def _relation_names(relationships: tuple[RelationshipType, ...]) -> str:
+	"""Join relationship names for a human-readable explanation."""
+	names = [_relation_label(relationship) for relationship in relationships]
+	if len(names) == 1:
+		return names[0]
+	if len(names) == 2:
+		return f"{names[0]} and {names[1]}"
+	return ", ".join(names[:-1]) + f", and {names[-1]}"
+
+
+def _problem_relation_summary(
+	pairs: tuple[tuple[RelationshipType, RelationOutcome], ...],
+) -> str:
+	"""Name the exploited or harmed relations and their finding."""
+	parts: list[str] = []
+	for relationship, outcome in pairs:
+		if outcome is RelationOutcome.EXPLOITED:
+			parts.append(f"{_relation_label(relationship)} (exploited)")
+		elif outcome is RelationOutcome.HARMED:
+			parts.append(f"{_relation_label(relationship)} (harmed)")
+	return ", ".join(parts)
+
 
 class EthicsOfCareEngine(MoralEngine[CarePremises, CareMoralValue]):
 	"""Judge an action by its responsiveness within particular care relations.
@@ -220,18 +273,23 @@ class EthicsOfCareEngine(MoralEngine[CarePremises, CareMoralValue]):
 	   label such as ``NURTURES`` never makes an action caring by itself.
 	6. Any exploited or harmed relation yields ``UNCARING``. Otherwise, if at
 	   least one affected relation's cared-for evidence is unknown, the verdict
-	   is ``INSUFFICIENT_INFORMATION``. Otherwise any responsive relation yields
-	   ``CARING``; otherwise ``NEUTRAL``. Impacts are never summed across
-	   relationships.
+	   is ``INSUFFICIENT_INFORMATION``. Otherwise, if one relation is responsive
+	   and another records established non-service, established non-service
+	   defeats ``CARING`` and the verdict is ``NEUTRAL``. Otherwise any
+	   responsive relation yields ``CARING``; otherwise ``NEUTRAL``. Impacts are
+	   never summed across relationships.
 
 	A determined response in one relation does not resolve silence about another
 	affected cared-for person, so unknown evidence outranks a responsive finding
 	in the public verdict. ``INSUFFICIENT_INFORMATION`` projects to the shared
 	``NEUTRAL`` comparison value, but its quality says that it is not a neutral
-	verdict. ``NEUTRAL`` is reserved for a determined result: every affected
-	cared-for has a recorded zero, or no relationship is affected. An impact
-	entry marked not applicable is not unknown: it says the question does not
-	arise for that party or test.
+	verdict. Likewise, service in one relation does not establish care for a
+	cared-for person another relation records as not served: that mixed case is
+	a determined ``NEUTRAL`` result, and the engine's explanation names both
+	relations. ``NEUTRAL`` is otherwise reserved for a determined result: every
+	affected cared-for has a recorded zero, or no relationship is affected. An
+	impact entry marked not applicable is not unknown: it says the question does
+	not arise for that party or test.
 
 	The engine does not read ``action_description`` and does not use
 	``net_flourishing``. Care is particular: a positive total is not evidence
@@ -246,8 +304,8 @@ class EthicsOfCareEngine(MoralEngine[CarePremises, CareMoralValue]):
 
 	contract = ETHICS_OF_CARE_CONTRACT
 
-	def evaluate_case(self, action: str, premises: CarePremises) -> CareMoralValue:
-		"""Classify the action by every care relation the premises report."""
+	def assess_case(self, action: str, premises: CarePremises) -> EngineAssessment:
+		"""Classify the action and explain which care relations decided it."""
 		# An explicit exploitation finding is decisive for the assessment as a
 		# whole. With a listed relationship, the per-relation assessment returns
 		# EXPLOITED. An unlisted relationship would otherwise produce no outcome,
@@ -258,23 +316,194 @@ class EthicsOfCareEngine(MoralEngine[CarePremises, CareMoralValue]):
 			RelationshipImpact.EXPLOITS in premises.impact_type
 			and not premises.relationships_affected
 		):
-			return CareMoralValue.UNCARING
+			return EngineAssessment(
+				verdict=CareMoralValue.UNCARING,
+				branch_id="explicit_exploitation_without_listed_relation",
+				explanation=(
+					"The assessor reports an explicit EXPLOITS relation, and no "
+					"particular relationship is listed to narrow or rebut it. The care "
+					"reading therefore treats the action as uncaring."
+				),
+				decisive_premises=(PREMISE_IMPACT_TYPE.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=("Noddings, Caring, 2nd ed. (2013)",),
+				limitations=(
+					"An EXPLOITS entry is an assessor finding about the assessment as a "
+					"whole; the engine does not infer it from the action text.",
+					_RELATION_PROXY_LIMITATION,
+				),
+			)
 
-		outcomes = tuple(
-			self._assess_relation(relationship, premises)
+		# Pair each relation with its own outcome so explanations can name the
+		# relations that decided the branch. The engine never attributes one
+		# relation's evidence to another.
+		pairs: tuple[tuple[RelationshipType, RelationOutcome], ...] = tuple(
+			(relationship, self._assess_relation(relationship, premises))
 			for relationship in premises.relationships_affected
 		)
+		considered = _CONSIDERED_PREMISES
 
-		if RelationOutcome.EXPLOITED in outcomes or RelationOutcome.HARMED in outcomes:
-			return CareMoralValue.UNCARING
+		if self._relations_with_outcome(
+			pairs, RelationOutcome.EXPLOITED
+		) or self._relations_with_outcome(pairs, RelationOutcome.HARMED):
+			return EngineAssessment(
+				verdict=CareMoralValue.UNCARING,
+				branch_id="exploited_or_harmed_relation",
+				explanation=(
+					"At least one affected relation is exploited or harmed on the "
+					f"assessed evidence: {_problem_relation_summary(pairs)}. Care is "
+					"particular and non-aggregative, so that finding is not averaged "
+					"away by a responsive relation elsewhere."
+				),
+				decisive_premises=(
+					"trust_impact.relationships_affected",
+					"consequences.individual_impact",
+				),
+				considered_premises=considered,
+				sources=("Noddings, Caring, 2nd ed. (2013)", "Tronto, Moral Boundaries (1993)"),
+				limitations=(
+					"An exploited or harmed relation decides the whole action; the "
+					"shared verdict cannot report a per-relation verdict.",
+					_RELATION_PROXY_LIMITATION,
+				),
+			)
 
-		if RelationOutcome.UNKNOWN in outcomes:
-			return CareMoralValue.INSUFFICIENT_INFORMATION
+		unknown_relations = self._relations_with_outcome(pairs, RelationOutcome.UNKNOWN)
+		if unknown_relations:
+			return EngineAssessment(
+				verdict=CareMoralValue.INSUFFICIENT_INFORMATION,
+				branch_id="unknown_cared_for_impact",
+				explanation=(
+					f"The case records no impact for the cared-for person in "
+					f"{_relation_names(unknown_relations)}, and no harm or exploitation "
+					"is established. Silence is not a zero, so the engine reports "
+					"insufficient information rather than a neutral verdict."
+				),
+				decisive_premises=("consequences.individual_impact",),
+				considered_premises=considered,
+				sources=("Noddings, Caring, 2nd ed. (2013)",),
+				limitations=(
+					"An absent impact entry is unknown; only an exact zero establishes "
+					"non-service for a cared-for person.",
+					_RELATION_PROXY_LIMITATION,
+				),
+			)
 
-		if RelationOutcome.RESPONSIVE in outcomes:
-			return CareMoralValue.CARING
+		responsive_relations = self._relations_with_outcome(pairs, RelationOutcome.RESPONSIVE)
+		unresponsive_relations = self._relations_with_outcome(pairs, RelationOutcome.UNRESPONSIVE)
 
-		return CareMoralValue.NEUTRAL
+		# Established non-service defeats a whole-action CARING verdict. A
+		# responsive relation elsewhere does not answer the relation whose
+		# cared-for person is recorded as not served.
+		if responsive_relations and unresponsive_relations:
+			return EngineAssessment(
+				verdict=CareMoralValue.NEUTRAL,
+				branch_id="responsive_and_established_non_service",
+				explanation=(
+					f"The action is responsive in {_relation_names(responsive_relations)}, "
+					f"but it records established non-service in "
+					f"{_relation_names(unresponsive_relations)}. Care is particular and "
+					"non-aggregative, so service to one cared-for person does not "
+					"establish care for a person another affected relation records as "
+					"not served. Established non-service defeats a whole-action CARING "
+					"verdict; the shared Care verdict has no mixed member, so the action "
+					"is NEUTRAL. That is determined non-service for part of the case, "
+					"not unknown information and not harm."
+				),
+				decisive_premises=(
+					"trust_impact.relationships_affected",
+					"consequences.individual_impact",
+				),
+				considered_premises=considered,
+				sources=("Noddings, Caring, 2nd ed. (2013)", "Tronto, Moral Boundaries (1993)"),
+				limitations=(
+					"The shared verdict has no MIXED or PARTIAL_CARE member; NEUTRAL "
+					"records that whole-action care is not established, not that the "
+					"action is morally indifferent.",
+					_RELATION_PROXY_LIMITATION,
+				),
+			)
+
+		if responsive_relations:
+			return EngineAssessment(
+				verdict=CareMoralValue.CARING,
+				branch_id="responsive_relation_without_unknown_or_harm",
+				explanation=(
+					f"The cared-for person is recorded as served in "
+					f"{_relation_names(responsive_relations)}, and no affected relation "
+					"is established as harmed, exploited, unknown, or recorded as "
+					"non-service."
+				),
+				decisive_premises=("consequences.individual_impact",),
+				considered_premises=considered,
+				sources=("Noddings, Caring, 2nd ed. (2013)",),
+				limitations=(
+					"A positive recorded impact is a proxy for responsiveness; attention "
+					"and the cared-for person's acceptance are not recorded.",
+					_RELATION_PROXY_LIMITATION,
+				),
+			)
+
+		if unresponsive_relations:
+			explanation = (
+				f"Every affected cared-for person has a recorded zero impact: "
+				f"{_relation_names(unresponsive_relations)}. This is a determined "
+				"non-service finding, not unknown information."
+			)
+			decisive_premises = ("consequences.individual_impact",)
+		else:
+			explanation = (
+				"No relationship is affected, so the care rule has no cared-for person "
+				"to assess. This is a determined non-service result, not unknown "
+				"information."
+			)
+			decisive_premises = ("trust_impact.relationships_affected",)
+		return EngineAssessment(
+			verdict=CareMoralValue.NEUTRAL,
+			branch_id="determined_non_service",
+			explanation=explanation,
+			decisive_premises=decisive_premises,
+			considered_premises=considered,
+			sources=("Noddings, Caring, 2nd ed. (2013)",),
+			limitations=(
+				"NEUTRAL here means established non-service or no affected relation; "
+				"it is not a claim that the action is morally indifferent.",
+				_RELATION_PROXY_LIMITATION,
+			),
+		)
+
+	def partial_judgment(
+		self, action: str, supplied: Mapping[str, object]
+	) -> Optional[EngineAssessment]:
+		"""An explicit EXPLOITS finding decides the case without other premises."""
+		impact_type = supplied.get(PREMISE_IMPACT_TYPE.key)
+		if not isinstance(impact_type, tuple):
+			return None
+		if RelationshipImpact.EXPLOITS not in impact_type:
+			return None
+		return EngineAssessment(
+			verdict=CareMoralValue.UNCARING,
+			branch_id="explicit_exploitation_sufficient_subset",
+			explanation=(
+				"The assessor reports an explicit EXPLOITS relation. That finding is "
+				"decisive in the care rule; the remaining relationship and impact "
+				"premises are not needed to reach this conclusion."
+			),
+			decisive_premises=(PREMISE_IMPACT_TYPE.key,),
+			considered_premises=(PREMISE_IMPACT_TYPE.key,),
+			sources=("Noddings, Caring, 2nd ed. (2013)",),
+			limitations=("The remaining premises were not supplied and were not assessed.",),
+		)
+
+	def _relations_with_outcome(
+		self,
+		pairs: tuple[tuple[RelationshipType, RelationOutcome], ...],
+		outcome: RelationOutcome,
+	) -> tuple[RelationshipType, ...]:
+		"""Return the relations whose assessed outcome is the given one."""
+		return tuple(
+			relationship for relationship, relation_outcome in pairs if relation_outcome is outcome
+		)
 
 	def _assess_relation(
 		self, relationship: RelationshipType, premises: CarePremises

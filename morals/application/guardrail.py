@@ -62,7 +62,7 @@ AUDIT_SELECTED_SCHEMA_VERSION = "2"
 # A keyed audit record stores a keyed case document, a selected profile, each
 # engine's determined or undetermined status, the revision identities, and a
 # deterministic identity for the explanation basis.
-AUDIT_KEYED_SCHEMA_VERSION = "3"
+AUDIT_KEYED_SCHEMA_VERSION = "4"
 
 
 def _required_string(data: dict[str, Any], key: str, context: str) -> str:
@@ -1133,7 +1133,7 @@ def build_keyed_audit_record(
 	loaded: LoadedCase,
 	result: ProfileResult,
 ) -> KeyedAuditRecord:
-	"""Build a version-3 audit record for one keyed case and profile result.
+	"""Build a version-4 audit record for one keyed case and profile result.
 
 	The loaded case and the result must describe the same evaluation: the same
 	action, label, and assessed premises. The caller should pass the exact

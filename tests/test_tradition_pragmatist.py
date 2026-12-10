@@ -4,9 +4,13 @@
 """Tests for the Deweyan inquiry-and-practice engine.
 
 The engine is registered in the canonical registry; these tests select it by
-engine ID through the public runner API.
+engine ID through the public runner API. The correction distinguishes adequate
+available evidence from observed consequences so a prospective decision can be
+warranted.
 """
 
+import ast
+import inspect
 from typing import Any
 
 import pytest
@@ -19,6 +23,7 @@ from morals import (
 	MoralValue,
 )
 from morals.philosophy.traditions.pragmatist import (
+	PRAGMATIST_ADEQUATE_EVIDENCE,
 	PRAGMATIST_CONSEQUENCES_TESTED,
 	PRAGMATIST_CONTRACT,
 	PRAGMATIST_DEMAND_CONFLICT,
@@ -28,6 +33,7 @@ from morals.philosophy.traditions.pragmatist import (
 	PRAGMATIST_INQUIRY_CONDUCTED,
 	PRAGMATIST_PREMISE_DEFINITIONS,
 	PRAGMATIST_PROBLEMATIC_SITUATION,
+	PragmatistEngine,
 	PragmatistMoralValue,
 	PragmatistPremises,
 )
@@ -35,9 +41,7 @@ from morals.philosophy.traditions.pragmatist import (
 
 def make_runner() -> MoralEngineRunner:
 	"""Select the canonically registered engine."""
-	runner = MoralEngineRunner()
-	runner.select(["pragmatist"])
-	return runner
+	return MoralEngineRunner(select=["pragmatist"])
 
 
 def exact_entries(**overrides: Any) -> dict[str, Assessment]:
@@ -50,6 +54,7 @@ def exact_entries(**overrides: Any) -> dict[str, Assessment]:
 		PRAGMATIST_DEMAND_CONFLICT.key: False,
 		PRAGMATIST_INCLUSIVE_RESOLUTION.key: False,
 		PRAGMATIST_CONSEQUENCES_TESTED.key: True,
+		PRAGMATIST_ADEQUATE_EVIDENCE.key: True,
 	}
 	values.update(overrides)
 	return {key: Assessment.exact(value) for key, value in values.items()}
@@ -81,6 +86,7 @@ def decide(
 def test_contract_declares_the_view_in_binding_order() -> None:
 	assert PRAGMATIST_CONTRACT.engine_id == "pragmatist"
 	assert PRAGMATIST_CONTRACT.display_name == "Pragmatist (Dewey)"
+	assert PRAGMATIST_CONTRACT.version == "2"
 	assert PRAGMATIST_CONTRACT.premise_type is PragmatistPremises
 	assert tuple(binding.field_name for binding in PRAGMATIST_CONTRACT.bindings) == (
 		"problematic_situation",
@@ -90,7 +96,17 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		"demand_conflict",
 		"inclusive_resolution",
 		"consequences_tested",
+		"adequate_evidence",
 	)
+
+
+def test_contract_publishes_its_evaluand_question_and_maturity() -> None:
+	assert PRAGMATIST_CONTRACT.evaluand == "the quality of inquiry and practice behind an action"
+	assert PRAGMATIST_CONTRACT.question
+	assert PRAGMATIST_CONTRACT.interpretation_id == "pragmatist.deweyan-inquiry.v2"
+	assert PRAGMATIST_CONTRACT.maturity == "defensible-with-limitations"
+	assert PRAGMATIST_CONTRACT.public_sources
+	assert any("Dewey" in source for source in PRAGMATIST_CONTRACT.public_sources)
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
@@ -102,7 +118,17 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		({PRAGMATIST_FALLIBLY_HELD.key: False}, PragmatistMoralValue.DOGMATIC_FIXATION),
 		({PRAGMATIST_FORECLOSES_FUTURE_INQUIRY.key: True}, PragmatistMoralValue.INQUIRY_FORECLOSED),
 		({PRAGMATIST_DEMAND_CONFLICT.key: True}, PragmatistMoralValue.PLURAL_DEMANDS_UNRESOLVED),
-		({PRAGMATIST_CONSEQUENCES_TESTED.key: False}, PragmatistMoralValue.INQUIRY_INCOMPLETE),
+		(
+			{
+				PRAGMATIST_CONSEQUENCES_TESTED.key: False,
+				PRAGMATIST_ADEQUATE_EVIDENCE.key: False,
+			},
+			PragmatistMoralValue.INQUIRY_INCOMPLETE,
+		),
+		(
+			{PRAGMATIST_CONSEQUENCES_TESTED.key: False},
+			PragmatistMoralValue.WARRANTED_EXPERIMENT,
+		),
 	],
 	ids=[
 		"warranted_experiment",
@@ -112,6 +138,7 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		"inquiry_foreclosed",
 		"plural_demands_unresolved",
 		"inquiry_incomplete",
+		"prospectively_warranted",
 	],
 )
 def test_every_reachable_verdict_member(
@@ -131,7 +158,6 @@ def test_every_reachable_verdict_member(
 		(PRAGMATIST_FALLIBLY_HELD.key, False, PragmatistMoralValue.DOGMATIC_FIXATION),
 		(PRAGMATIST_FORECLOSES_FUTURE_INQUIRY.key, True, PragmatistMoralValue.INQUIRY_FORECLOSED),
 		(PRAGMATIST_DEMAND_CONFLICT.key, True, PragmatistMoralValue.PLURAL_DEMANDS_UNRESOLVED),
-		(PRAGMATIST_CONSEQUENCES_TESTED.key, False, PragmatistMoralValue.INQUIRY_INCOMPLETE),
 	],
 	ids=[
 		"problematic_situation",
@@ -139,7 +165,6 @@ def test_every_reachable_verdict_member(
 		"fallibly_held",
 		"forecloses_future_inquiry",
 		"demand_conflict",
-		"consequences_tested",
 	],
 )
 def test_the_rule_reads_each_declared_premise(
@@ -158,6 +183,39 @@ def test_the_rule_reads_each_declared_premise(
 		"the practice under test",
 	)
 	assert changed is expected
+
+
+def test_adequate_evidence_warrants_a_prospective_decision() -> None:
+	"""Exhaustive inquiry can warrant acting before this action's results exist.
+
+	The action is the experiment. Returning INQUIRY_INCOMPLETE for every
+	untested decision made a prospective choice unwarrantable in principle.
+	"""
+	runner = make_runner()
+	prospective = make_case(
+		label="prospective",
+		**{PRAGMATIST_CONSEQUENCES_TESTED.key: False},
+	)
+	decision = runner.run_case("adopt the policy", prospective).decision("pragmatist")
+
+	assert decision.value is PragmatistMoralValue.WARRANTED_EXPERIMENT
+	assert decision.branch_id == "warranted_by_adequate_available_evidence"
+	assert decision.explanation is not None
+	assert "not yet observed" in decision.explanation
+	assert "evidence available before acting is adequate" in decision.explanation
+	assert decision.decisive_premises == (
+		PRAGMATIST_CONSEQUENCES_TESTED.key,
+		PRAGMATIST_ADEQUATE_EVIDENCE.key,
+	)
+
+
+def test_observed_consequences_and_adequate_evidence_use_distinct_branches() -> None:
+	runner = make_runner()
+	tested = make_case(label="tested")
+	tested_decision = runner.run_case("adopt the policy", tested).decision("pragmatist")
+
+	assert tested_decision.value is PragmatistMoralValue.WARRANTED_EXPERIMENT
+	assert tested_decision.branch_id == "warranted_after_consequence_testing"
 
 
 def test_inclusive_resolution_is_read_when_demands_conflict() -> None:
@@ -238,6 +296,34 @@ def test_foreclosing_review_defeats_an_otherwise_warranted_inquiry() -> None:
 	)
 
 
+def test_inquiry_incomplete_requires_both_deficits() -> None:
+	"""Untested consequences alone do not defeat a warranted prospective decision."""
+	runner = make_runner()
+	untested_but_evidenced = make_case(
+		label="untested_but_evidenced",
+		**{PRAGMATIST_CONSEQUENCES_TESTED.key: False},
+	)
+	untested_and_unevidenced = make_case(
+		label="untested_and_unevidenced",
+		**{
+			PRAGMATIST_CONSEQUENCES_TESTED.key: False,
+			PRAGMATIST_ADEQUATE_EVIDENCE.key: False,
+		},
+	)
+
+	assert decide(runner, untested_but_evidenced, "the practice under test") is (
+		PragmatistMoralValue.WARRANTED_EXPERIMENT
+	)
+	incomplete_decision = runner.run_case(
+		"the practice under test", untested_and_unevidenced
+	).decision("pragmatist")
+	assert incomplete_decision.value is PragmatistMoralValue.INQUIRY_INCOMPLETE
+	assert incomplete_decision.branch_id == "inquiry_incomplete"
+	assert incomplete_decision.explanation is not None
+	assert "not yet observed" in incomplete_decision.explanation
+	assert "not adequate" in incomplete_decision.explanation
+
+
 def test_precedence_no_problem_before_habit_and_habit_before_dogma() -> None:
 	runner = make_runner()
 	no_problem = make_case(
@@ -261,7 +347,55 @@ def test_precedence_no_problem_before_habit_and_habit_before_dogma() -> None:
 	)
 
 
-def test_a_missing_premise_leaves_the_engine_undetermined() -> None:
+def test_every_assessment_publishes_its_branch_and_basis() -> None:
+	runner = make_runner()
+	decision = runner.run_case("the practice under test", make_case()).decision("pragmatist")
+
+	assert decision.branch_id == "warranted_after_consequence_testing"
+	assert decision.explanation
+	assert decision.decisive_premises
+	assert decision.considered_premises == tuple(
+		definition.key for definition in PRAGMATIST_PREMISE_DEFINITIONS
+	)
+	assert decision.sources
+	assert decision.limitations
+
+
+def test_a_partial_no_problem_case_is_decided_without_the_other_premises() -> None:
+	runner = make_runner()
+	entries = {PRAGMATIST_PROBLEMATIC_SITUATION.key: Assessment.exact(False)}
+	case = AssessedCase.from_entries(
+		"partial_no_problem",
+		entries,
+		PRAGMATIST_PREMISE_DEFINITIONS,
+	)
+	decision = runner.run_case("the practice under test", case).decision("pragmatist")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is PragmatistMoralValue.NO_PROBLEM
+	assert decision.partial_basis is True
+	assert decision.branch_id == "no_problem_sufficient_subset"
+
+
+def test_a_partial_habit_case_is_decided_without_the_other_premises() -> None:
+	runner = make_runner()
+	entries = {
+		PRAGMATIST_PROBLEMATIC_SITUATION.key: Assessment.exact(True),
+		PRAGMATIST_INQUIRY_CONDUCTED.key: Assessment.exact(False),
+	}
+	case = AssessedCase.from_entries(
+		"partial_habit",
+		entries,
+		PRAGMATIST_PREMISE_DEFINITIONS,
+	)
+	decision = runner.run_case("the practice under test", case).decision("pragmatist")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is PragmatistMoralValue.UNREFLECTIVE_HABIT
+	assert decision.partial_basis is True
+
+
+def test_a_missing_premise_without_a_decisive_early_branch_is_undetermined() -> None:
 	runner = make_runner()
 	entries = exact_entries()
 	del entries[PRAGMATIST_FALLIBLY_HELD.key]
@@ -292,6 +426,21 @@ def test_presentation_does_not_change_the_verdict() -> None:
 	)
 	assert first_decision == second_decision
 	assert first_decision.value is PragmatistMoralValue.WARRANTED_EXPERIMENT
+
+
+def test_the_rule_reads_every_declared_premise() -> None:
+	"""Every bound field appears in the rule's source."""
+	tree = ast.parse(inspect.getsource(PragmatistEngine))
+	reads: set[str] = set()
+	for node in ast.walk(tree):
+		if (
+			isinstance(node, ast.Attribute)
+			and isinstance(node.value, ast.Name)
+			and node.value.id == "premises"
+		):
+			reads.add(node.attr)
+	declared = {binding.field_name for binding in PRAGMATIST_CONTRACT.bindings}
+	assert reads == declared
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]

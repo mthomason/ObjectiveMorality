@@ -1,0 +1,3622 @@
+{
+  "schema_version": "4",
+  "document": "keyed-batch",
+  "profile": {
+    "engine_ids": [
+      "kantian",
+      "utilitarian",
+      "aristotelian",
+      "contractualist",
+      "rossian",
+      "nietzschean",
+      "ethics_of_care",
+      "rawlsian",
+      "buddhist",
+      "confucian",
+      "mohist",
+      "natural_law",
+      "stoic",
+      "ubuntu",
+      "divine_command",
+      "existentialist",
+      "islamic_ethics",
+      "jewish_ethics",
+      "bhagavad_gita",
+      "jain",
+      "daoist",
+      "pragmatist",
+      "capabilities",
+      "rights_based",
+      "discourse_ethics",
+      "moral_sentimentalism",
+      "environmental_ethics",
+      "epicurean"
+    ],
+    "engines": [
+      {
+        "id": "kantian",
+        "name": "Kantian",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.kantian:CorrectedKantianEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "utilitarian",
+        "name": "Utilitarian",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.utilitarian:UtilitarianEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "aristotelian",
+        "name": "Aristotelian",
+        "contract_version": "4",
+        "implementation_id": "morals.philosophy.traditions.aristotelian:CorrectedAristotelianEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "contractualist",
+        "name": "Contractualist",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.contractualist:ContractualistEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "rossian",
+        "name": "Rossian",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.rossian:CorrectedRossianEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "nietzschean",
+        "name": "Nietzschean",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.nietzschean:NietzscheanDiagnosticEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "ethics_of_care",
+        "name": "Ethics of Care",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.ethics_of_care:EthicsOfCareEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "rawlsian",
+        "name": "Rawlsian",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.rawlsian:RawlsianJusticeAsFairnessEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "buddhist",
+        "name": "Buddhist",
+        "contract_version": "4",
+        "implementation_id": "morals.philosophy.traditions.buddhist:BuddhistEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "confucian",
+        "name": "Confucian",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.confucian:ConfucianEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "mohist",
+        "name": "Mohist",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.mohist:MohistEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "natural_law",
+        "name": "Natural Law",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.natural_law:NaturalLawEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "stoic",
+        "name": "Stoic",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.stoic:StoicEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "ubuntu",
+        "name": "Ubuntu",
+        "contract_version": "1",
+        "implementation_id": "morals.philosophy.traditions.ubuntu:UbuntuEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "divine_command",
+        "name": "Divine Command (Adams)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.divine_command:DivineCommandEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "existentialist",
+        "name": "Existentialist (Beauvoir/Sartre)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.existentialist:ExistentialistEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "islamic_ethics",
+        "name": "Islamic (Ashʿarī)",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.islamic_ethics:AshariEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "jewish_ethics",
+        "name": "Jewish (Maimonidean)",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.jewish_ethics:MaimonideanEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "bhagavad_gita",
+        "name": "Bhagavad Gītā (Nishkama Karma)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.bhagavad_gita:BhagavadGitaEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "jain",
+        "name": "Jain (Ahimsa)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.jain:JainEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "daoist",
+        "name": "Daoist (Wuwei/Ziran)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.daoist:DaoistEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "pragmatist",
+        "name": "Pragmatist (Dewey)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.pragmatist:PragmatistEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "capabilities",
+        "name": "Capabilities (Nussbaum)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.capabilities:CapabilitiesEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "rights_based",
+        "name": "Rights (Hohfeldian)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.rights_based:RightsEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "discourse_ethics",
+        "name": "Discourse Ethics (Habermas)",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.discourse_ethics:DiscourseEthicsEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "moral_sentimentalism",
+        "name": "Sentimentalism (Humean)",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.moral_sentimentalism:MoralSentimentalismEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "environmental_ethics",
+        "name": "Environmental (Leopold)",
+        "contract_version": "3",
+        "implementation_id": "morals.philosophy.traditions.environmental_ethics:EnvironmentalEngine",
+        "canonical": true,
+        "revision_covered": true
+      },
+      {
+        "id": "epicurean",
+        "name": "Epicurean",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.epicurean:EpicureanEngine",
+        "canonical": true,
+        "revision_covered": true
+      }
+    ]
+  },
+  "cases": [
+    {
+      "index": 0,
+      "name": "trolley_multitradition",
+      "source": "/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmpqy7tq6h7/reports work/batch_trolley_multitradition.json",
+      "group": 0,
+      "case": {
+        "format": "objective-morality-case",
+        "version": "1",
+        "label": "trolley_multitradition",
+        "action": "A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.",
+        "premises": {
+          "kantian.maxim_fails_conception": {
+            "value": false
+          },
+          "kantian.maxim_fails_will": {
+            "value": false
+          },
+          "kantian.omission_fails_conception": {
+            "value": false
+          },
+          "kantian.humanity_used_merely_as_means": {
+            "value": false
+          },
+          "kantian.humanity_end_adopted": {
+            "value": true
+          },
+          "kantian.motive": {
+            "value": "INCLINATION"
+          },
+          "consequences.net_utility": {
+            "value": 4
+          },
+          "utilitarian.alternative_utilities": {
+            "value": [
+              0
+            ]
+          },
+          "utilitarian.comparison_completeness": {
+            "value": "COMPLETE"
+          },
+          "utilitarian.value_theory": {
+            "value": "HEDONISTIC"
+          },
+          "utilitarian.aggregation_rule": {
+            "value": "TOTAL"
+          },
+          "aristotelian.action_mean": {
+            "value": "MIXED"
+          },
+          "aristotelian.knowledge": {
+            "value": true
+          },
+          "aristotelian.coercion": {
+            "value": false
+          },
+          "aristotelian.for_its_own_sake": {
+            "value": false
+          },
+          "aristotelian.stable_disposition": {
+            "value": false
+          },
+          "aristotelian.desire_alignment": {
+            "value": "UNSPECIFIED"
+          },
+          "contractualist.principle": {
+            "value": "A principle permitting a bystander to redirect an imminent lethal threat from a larger group to a smaller group when the harm to the smaller group is foreseen but not intended."
+          },
+          "contractualist.alternative_principle": {
+            "value": "A principle forbidding a bystander from redirecting an imminent lethal threat, leaving it to run its course."
+          },
+          "contractualist.objection_burdens": {
+            "value": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              10
+            ]
+          },
+          "contractualist.alternative_burdens": {
+            "value": [
+              10,
+              10,
+              10,
+              10,
+              10,
+              0
+            ]
+          },
+          "contractualist.standing": {
+            "value": [
+              "PERSONAL_COMPLAINT",
+              "PERSONAL_COMPLAINT",
+              "PERSONAL_COMPLAINT",
+              "PERSONAL_COMPLAINT",
+              "PERSONAL_COMPLAINT",
+              "PERSONAL_COMPLAINT"
+            ]
+          },
+          "contractualist.informed": {
+            "value": true
+          },
+          "contractualist.unforced": {
+            "value": true
+          },
+          "contractualist.general": {
+            "value": true
+          },
+          "contractualist.objection_reasonableness": {
+            "value": [
+              "REASONABLE_BASIS",
+              "REASONABLE_BASIS",
+              "REASONABLE_BASIS",
+              "REASONABLE_BASIS",
+              "REASONABLE_BASIS",
+              "REASONABLE_BASIS"
+            ]
+          },
+          "duty_assessment.duties_upheld": {
+            "value": [
+              "BENEFICENCE"
+            ]
+          },
+          "duty_assessment.duties_violated": {
+            "value": [
+              "NON_MALEFICENCE"
+            ]
+          },
+          "rossian.upheld_degrees": {
+            "value": {
+              "BENEFICENCE": "MODERATE"
+            }
+          },
+          "rossian.violated_degrees": {
+            "value": {
+              "NON_MALEFICENCE": "SERIOUS"
+            }
+          },
+          "trust_impact.relationships_affected": {
+            "value": [
+              "STRANGER_STRANGER"
+            ]
+          },
+          "trust_impact.impact_type": {
+            "value": []
+          },
+          "consequences.individual_impact": {
+            "value": {
+              "STRANGER": -1,
+              "SAVED_PEOPLE": 5
+            }
+          },
+          "rawlsian.equal_basic_liberties": {
+            "inapplicable": "A single act of diverting a trolley is not part of the basic structure of society."
+          },
+          "rawlsian.fair_equality_of_opportunity": {
+            "inapplicable": "A single act of diverting a trolley is not part of the basic structure of society."
+          },
+          "rawlsian.least_advantaged_position": {
+            "inapplicable": "No basic-structure distribution is assessed by this individual act."
+          },
+          "rawlsian.best_alternative_least_advantaged_position": {
+            "inapplicable": "No basic-structure alternative arrangement is assessed by this individual act."
+          },
+          "buddhist.intention": {
+            "value": "NON_HARMFUL"
+          },
+          "buddhist.act_intention": {
+            "value": "FORESEEN_SIDE_EFFECT"
+          },
+          "buddhist.mental_root": {
+            "value": "NONE"
+          },
+          "buddhist.likely_harm": {
+            "value": true
+          },
+          "buddhist.precept_relation": {
+            "value": "BROKEN"
+          },
+          "confucian.humane_concern": {
+            "value": true
+          },
+          "confucian.ritual_fit": {
+            "value": false
+          },
+          "confucian.rightness_over_advantage": {
+            "value": true
+          },
+          "confucian.filial_conduct": {
+            "value": "NOT_AT_ISSUE"
+          },
+          "confucian.care_order": {
+            "value": "KIN_FIRST"
+          },
+          "confucian.public_duty": {
+            "value": "NOT_AT_ISSUE"
+          },
+          "mohist.net_benefit_to_all": {
+            "value": 4
+          },
+          "mohist.no_group_harmed": {
+            "value": false
+          },
+          "mohist.scope_of_care": {
+            "value": "INCLUSIVE"
+          },
+          "mohist.aggressive_war": {
+            "value": false
+          },
+          "mohist.sage_king_precedent": {
+            "value": "SILENT"
+          },
+          "mohist.empirical_evidence": {
+            "value": "SILENT"
+          },
+          "natural_law.object": {
+            "value": "BASIC_GOOD_ORIENTED"
+          },
+          "natural_law.intended_end": {
+            "value": "BASIC_GOOD"
+          },
+          "natural_law.harm_relation": {
+            "value": "SIDE_EFFECT"
+          },
+          "natural_law.good_at_stake": {
+            "value": "LIFE_AND_HEALTH"
+          },
+          "natural_law.proportionate_reason": {
+            "value": true
+          },
+          "shared.less_harmful_alternative_available": {
+            "value": false
+          },
+          "stoic.action_within_control": {
+            "value": true
+          },
+          "stoic.value_judgment": {
+            "value": "CORRECT"
+          },
+          "stoic.selection": {
+            "value": "PREFERRED_ACCORDING_TO_NATURE"
+          },
+          "stoic.reservation": {
+            "value": true
+          },
+          "stoic.perfect_understanding": {
+            "value": false
+          },
+          "stoic.concern": {
+            "value": "INCLUDES_ALL_AFFECTED"
+          },
+          "ubuntu.shared_identity_effect": {
+            "value": "PRESERVES"
+          },
+          "ubuntu.goodwill_effect": {
+            "value": "PRESERVES"
+          },
+          "ubuntu.persons_recognized": {
+            "value": true
+          },
+          "ubuntu.flourishing_effect": {
+            "value": "SUPPORTS"
+          }
+        }
+      },
+      "definitions": [
+        {
+          "key": "aristotelian.action_mean",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.aristotelian",
+            "ActionMean",
+            [
+              "EXCESS",
+              "MEAN",
+              "DEFICIENCY",
+              "MIXED",
+              "UNSPECIFIED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "aristotelian",
+          "semantics_id": "aristotelian.action_mean.v1"
+        },
+        {
+          "key": "aristotelian.coercion",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "aristotelian",
+          "semantics_id": "aristotelian.coercion.v1"
+        },
+        {
+          "key": "aristotelian.desire_alignment",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.aristotelian",
+            "DesireAlignment",
+            [
+              "ALIGNED",
+              "OPPOSED",
+              "UNSPECIFIED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "aristotelian",
+          "semantics_id": "aristotelian.desire_alignment.v1"
+        },
+        {
+          "key": "aristotelian.for_its_own_sake",
+          "version": "2",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "aristotelian",
+          "semantics_id": "aristotelian.for_its_own_sake.v2"
+        },
+        {
+          "key": "aristotelian.knowledge",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "aristotelian",
+          "semantics_id": "aristotelian.knowledge.v1"
+        },
+        {
+          "key": "aristotelian.stable_disposition",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "aristotelian",
+          "semantics_id": "aristotelian.stable_disposition.v1"
+        },
+        {
+          "key": "buddhist.act_intention",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.buddhist",
+            "BuddhistActIntention",
+            [
+              "DELIBERATE",
+              "FORESEEN_SIDE_EFFECT",
+              "NO_HARM",
+              "NOT_REPORTED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "buddhist",
+          "semantics_id": "buddhist.act_intention.v1"
+        },
+        {
+          "key": "buddhist.intention",
+          "version": "3",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.buddhist",
+            "BuddhistIntention",
+            [
+              "NON_HARMFUL",
+              "HARMFUL",
+              "SELF_REGARDING",
+              "MIXED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "buddhist",
+          "semantics_id": "buddhist.intention.v3"
+        },
+        {
+          "key": "buddhist.likely_harm",
+          "version": "2",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "buddhist",
+          "semantics_id": "buddhist.likely_harm.v2"
+        },
+        {
+          "key": "buddhist.mental_root",
+          "version": "3",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.buddhist",
+            "BuddhistMentalRoot",
+            [
+              "NONE",
+              "GREED",
+              "HATRED",
+              "DELUSION",
+              "SEVERAL",
+              "NOT_REPORTED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "buddhist",
+          "semantics_id": "buddhist.mental_root.v3"
+        },
+        {
+          "key": "buddhist.precept_relation",
+          "version": "2",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.buddhist",
+            "BuddhistPreceptRelation",
+            [
+              "NOT_COVERED",
+              "OBSERVED",
+              "BROKEN"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "buddhist",
+          "semantics_id": "buddhist.precept_relation.v2"
+        },
+        {
+          "key": "confucian.care_order",
+          "version": "3",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.confucian",
+            "CareOrder",
+            [
+              "KIN_FIRST",
+              "EQUAL_CARE",
+              "KIN_LAST",
+              "NOT_AT_ISSUE"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "confucian",
+          "semantics_id": "confucian.care_order.v3"
+        },
+        {
+          "key": "confucian.filial_conduct",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.confucian",
+            "FilialConduct",
+            [
+              "HONORED",
+              "VIOLATED",
+              "NOT_AT_ISSUE"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "confucian",
+          "semantics_id": "confucian.filial_conduct.v1"
+        },
+        {
+          "key": "confucian.humane_concern",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "confucian",
+          "semantics_id": "confucian.humane_concern.v1"
+        },
+        {
+          "key": "confucian.public_duty",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.confucian",
+            "PublicDuty",
+            [
+              "NOT_AT_ISSUE",
+              "UPHELD",
+              "VIOLATED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "confucian",
+          "semantics_id": "confucian.public_duty.v1"
+        },
+        {
+          "key": "confucian.rightness_over_advantage",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "confucian",
+          "semantics_id": "confucian.rightness_over_advantage.v1"
+        },
+        {
+          "key": "confucian.ritual_fit",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "confucian",
+          "semantics_id": "confucian.ritual_fit.v1"
+        },
+        {
+          "key": "consequences.individual_impact",
+          "version": "1",
+          "value_type": [
+            "mapping",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "ImpactSubject",
+              [
+                "AGENT",
+                "SELF",
+                "FRIEND",
+                "FAMILY_MEMBER",
+                "SPOUSE",
+                "CHILD",
+                "PARENT",
+                "STRANGER",
+                "OFFICIAL",
+                "DISSIDENT",
+                "CRIMINAL",
+                "EATER",
+                "FARMER",
+                "DONOR",
+                "RECIPIENT",
+                "CAREGIVER",
+                "TEACHER",
+                "STUDENT",
+                "EMPLOYER",
+                "EMPLOYEE",
+                "SOCIETY",
+                "COMMUNITY",
+                "GOVERNMENT",
+                "CITIZENS",
+                "HUMANITY",
+                "ENVIRONMENT",
+                "BETRAYED_SPOUSE",
+                "SAVED_PEOPLE",
+                "PERSON_ON_SIDE_TRACK",
+                "DECISION_MAKER",
+                "PUSHED_PERSON"
+              ]
+            ],
+            [
+              "integer"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "ethics_of_care",
+          "semantics_id": "care.individual_impact.v1"
+        },
+        {
+          "key": "consequences.net_utility",
+          "version": "1",
+          "value_type": [
+            "integer"
+          ],
+          "domain_constraint": null,
+          "owner": "shared",
+          "semantics_id": "shared.net_utility.v1"
+        },
+        {
+          "key": "contractualist.alternative_burdens",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "integer"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.alternative_burdens.v1"
+        },
+        {
+          "key": "contractualist.alternative_principle",
+          "version": "1",
+          "value_type": [
+            "text"
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.alternative_principle.v1"
+        },
+        {
+          "key": "contractualist.general",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.general.v1"
+        },
+        {
+          "key": "contractualist.informed",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.informed.v1"
+        },
+        {
+          "key": "contractualist.objection_burdens",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "integer"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.objection_burdens.v1"
+        },
+        {
+          "key": "contractualist.objection_reasonableness",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.traditions.contractualist",
+              "ComplaintReasonableness",
+              [
+                "REASONABLE_BASIS",
+                "NOT_A_REASONABLE_BASIS"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.objection_reasonableness.v1"
+        },
+        {
+          "key": "contractualist.principle",
+          "version": "1",
+          "value_type": [
+            "text"
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.principle.v1"
+        },
+        {
+          "key": "contractualist.standing",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.traditions.contractualist",
+              "ComplaintStanding",
+              [
+                "PERSONAL_COMPLAINT",
+                "NO_STANDING"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.standing.v1"
+        },
+        {
+          "key": "contractualist.unforced",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "contractualist",
+          "semantics_id": "contractualist.unforced.v1"
+        },
+        {
+          "key": "duty_assessment.duties_upheld",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "DutyType",
+              [
+                "FIDELITY",
+                "REPARATION",
+                "GRATITUDE",
+                "JUSTICE",
+                "BENEFICENCE",
+                "SELF_IMPROVEMENT",
+                "NON_MALEFICENCE"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "rossian",
+          "semantics_id": "rossian.duties_upheld.v1"
+        },
+        {
+          "key": "duty_assessment.duties_violated",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "DutyType",
+              [
+                "FIDELITY",
+                "REPARATION",
+                "GRATITUDE",
+                "JUSTICE",
+                "BENEFICENCE",
+                "SELF_IMPROVEMENT",
+                "NON_MALEFICENCE"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "rossian",
+          "semantics_id": "rossian.duties_violated.v1"
+        },
+        {
+          "key": "kantian.humanity_end_adopted",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.humanity_end_adopted.v1"
+        },
+        {
+          "key": "kantian.humanity_used_merely_as_means",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.humanity_used_merely_as_means.v1"
+        },
+        {
+          "key": "kantian.maxim_fails_conception",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.maxim_fails_conception.v1"
+        },
+        {
+          "key": "kantian.maxim_fails_will",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.maxim_fails_will.v1"
+        },
+        {
+          "key": "kantian.motive",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.kantian",
+            "KantianMotive",
+            [
+              "DUTY",
+              "INCLINATION",
+              "SELF_INTEREST"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.motive.v1"
+        },
+        {
+          "key": "kantian.omission_fails_conception",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.omission_fails_conception.v1"
+        },
+        {
+          "key": "mohist.aggressive_war",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "mohist",
+          "semantics_id": "mohist.aggressive_war.v1"
+        },
+        {
+          "key": "mohist.empirical_evidence",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.mohist",
+            "MohistStandardFinding",
+            [
+              "SUPPORTS",
+              "OPPOSES",
+              "SILENT"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "mohist",
+          "semantics_id": "mohist.empirical_evidence.v1"
+        },
+        {
+          "key": "mohist.net_benefit_to_all",
+          "version": "1",
+          "value_type": [
+            "integer"
+          ],
+          "domain_constraint": null,
+          "owner": "mohist",
+          "semantics_id": "mohist.net_benefit_to_all.v1"
+        },
+        {
+          "key": "mohist.no_group_harmed",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "mohist",
+          "semantics_id": "mohist.no_group_harmed.v1"
+        },
+        {
+          "key": "mohist.sage_king_precedent",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.mohist",
+            "MohistStandardFinding",
+            [
+              "SUPPORTS",
+              "OPPOSES",
+              "SILENT"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "mohist",
+          "semantics_id": "mohist.sage_king_precedent.v1"
+        },
+        {
+          "key": "mohist.scope_of_care",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.mohist",
+            "MohistCareScope",
+            [
+              "INCLUSIVE",
+              "GRADED",
+              "EXCLUSIONARY"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "mohist",
+          "semantics_id": "mohist.scope_of_care.v1"
+        },
+        {
+          "key": "natural_law.good_at_stake",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.natural_law",
+            "GoodAtStake",
+            [
+              "LIFE_AND_HEALTH",
+              "KNOWLEDGE_AND_TRUTH",
+              "FRIENDSHIP_AND_SOCIAL_LIFE",
+              "MARRIAGE_AND_FAMILY",
+              "PRACTICAL_REASONABLENESS",
+              "RELIGION_OR_TRANSCENDENCE",
+              "INSTRUMENTAL_ONLY"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "natural_law",
+          "semantics_id": "natural_law.good_at_stake.v1"
+        },
+        {
+          "key": "natural_law.harm_relation",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.natural_law",
+            "HarmRelation",
+            [
+              "NONE",
+              "MEANS",
+              "SIDE_EFFECT"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "natural_law",
+          "semantics_id": "natural_law.harm_relation.v1"
+        },
+        {
+          "key": "natural_law.intended_end",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.natural_law",
+            "IntendedEnd",
+            [
+              "BASIC_GOOD",
+              "INDIFFERENT",
+              "PRIVATION_OF_BASIC_GOOD"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "natural_law",
+          "semantics_id": "natural_law.intended_end.v1"
+        },
+        {
+          "key": "natural_law.object",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.natural_law",
+            "ActObject",
+            [
+              "BASIC_GOOD_ORIENTED",
+              "INDIFFERENT",
+              "PRIVATION_OF_BASIC_GOOD"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "natural_law",
+          "semantics_id": "natural_law.object.v1"
+        },
+        {
+          "key": "natural_law.proportionate_reason",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "natural_law",
+          "semantics_id": "natural_law.proportionate_reason.v1"
+        },
+        {
+          "key": "rawlsian.best_alternative_least_advantaged_position",
+          "version": "1",
+          "value_type": [
+            "integer"
+          ],
+          "domain_constraint": [
+            "integer_range",
+            0,
+            null
+          ],
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.best_alternative_least_advantaged_position.v1"
+        },
+        {
+          "key": "rawlsian.equal_basic_liberties",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.equal_basic_liberties.v1"
+        },
+        {
+          "key": "rawlsian.fair_equality_of_opportunity",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.fair_equality_of_opportunity.v1"
+        },
+        {
+          "key": "rawlsian.least_advantaged_position",
+          "version": "1",
+          "value_type": [
+            "integer"
+          ],
+          "domain_constraint": [
+            "integer_range",
+            0,
+            null
+          ],
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.least_advantaged_position.v1"
+        },
+        {
+          "key": "rossian.upheld_degrees",
+          "version": "1",
+          "value_type": [
+            "mapping",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "DutyType",
+              [
+                "FIDELITY",
+                "REPARATION",
+                "GRATITUDE",
+                "JUSTICE",
+                "BENEFICENCE",
+                "SELF_IMPROVEMENT",
+                "NON_MALEFICENCE"
+              ]
+            ],
+            [
+              "enum",
+              "morals.philosophy.traditions.rossian",
+              "DutyDegree",
+              [
+                "SLIGHT",
+                "MODERATE",
+                "SERIOUS"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "rossian",
+          "semantics_id": "rossian.upheld_degrees.v1"
+        },
+        {
+          "key": "rossian.violated_degrees",
+          "version": "1",
+          "value_type": [
+            "mapping",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "DutyType",
+              [
+                "FIDELITY",
+                "REPARATION",
+                "GRATITUDE",
+                "JUSTICE",
+                "BENEFICENCE",
+                "SELF_IMPROVEMENT",
+                "NON_MALEFICENCE"
+              ]
+            ],
+            [
+              "enum",
+              "morals.philosophy.traditions.rossian",
+              "DutyDegree",
+              [
+                "SLIGHT",
+                "MODERATE",
+                "SERIOUS"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "rossian",
+          "semantics_id": "rossian.violated_degrees.v1"
+        },
+        {
+          "key": "shared.less_harmful_alternative_available",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "shared",
+          "semantics_id": "shared.less_harmful_alternative_available.v1"
+        },
+        {
+          "key": "stoic.action_within_control",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "stoic",
+          "semantics_id": "stoic.action_within_control.v1"
+        },
+        {
+          "key": "stoic.concern",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.stoic",
+            "StoicConcern",
+            [
+              "NO_OTHERS_AFFECTED",
+              "INCLUDES_ALL_AFFECTED",
+              "EXCLUDES_SOME_AFFECTED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "stoic",
+          "semantics_id": "stoic.concern.v1"
+        },
+        {
+          "key": "stoic.perfect_understanding",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "stoic",
+          "semantics_id": "stoic.perfect_understanding.v1"
+        },
+        {
+          "key": "stoic.reservation",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "stoic",
+          "semantics_id": "stoic.reservation.v1"
+        },
+        {
+          "key": "stoic.selection",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.stoic",
+            "StoicSelection",
+            [
+              "PREFERRED_ACCORDING_TO_NATURE",
+              "DISPREFERRED_FOR_VIRTUE",
+              "DISPREFERRED_WITHOUT_VIRTUE"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "stoic",
+          "semantics_id": "stoic.selection.v1"
+        },
+        {
+          "key": "stoic.value_judgment",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.stoic",
+            "StoicValueJudgment",
+            [
+              "CORRECT",
+              "FALSE"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "stoic",
+          "semantics_id": "stoic.value_judgment.v1"
+        },
+        {
+          "key": "trust_impact.impact_type",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "RelationshipImpact",
+              [
+                "NURTURES",
+                "EXPLOITS",
+                "STRENGTHENS",
+                "WEAKENS",
+                "BREACHES_TRUST",
+                "BUILDS_TRUST"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "ethics_of_care",
+          "semantics_id": "care.impact_type.v1"
+        },
+        {
+          "key": "trust_impact.relationships_affected",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "RelationshipType",
+              [
+                "PARENT_CHILD",
+                "CHILD_PARENT",
+                "SPOUSE_SPOUSE",
+                "SIBLING_SIBLING",
+                "FAMILY_MEMBER",
+                "FRIEND_FRIEND",
+                "ROMANTIC_PARTNERS",
+                "CAREGIVER_RECEIVER",
+                "TEACHER_STUDENT",
+                "NEIGHBOR_NEIGHBOR",
+                "COMMUNITY_MEMBER",
+                "WORK_COLLEAGUE",
+                "CITIZEN_STATE",
+                "PROFESSIONAL_CLIENT",
+                "STRANGER_STRANGER",
+                "HUMAN_HUMAN",
+                "EMPLOYER_EMPLOYEE",
+                "BUSINESS_CUSTOMER"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "shared",
+          "semantics_id": "shared.relationships_affected.v1"
+        },
+        {
+          "key": "ubuntu.flourishing_effect",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.ubuntu",
+            "FlourishingEffect",
+            [
+              "SUPPORTS",
+              "PRESERVES",
+              "HARMS"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "ubuntu",
+          "semantics_id": "ubuntu.flourishing_effect.v1"
+        },
+        {
+          "key": "ubuntu.goodwill_effect",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.ubuntu",
+            "RelationshipEffect",
+            [
+              "STRENGTHENS",
+              "PRESERVES",
+              "WEAKENS"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "ubuntu",
+          "semantics_id": "ubuntu.goodwill_effect.v1"
+        },
+        {
+          "key": "ubuntu.persons_recognized",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "ubuntu",
+          "semantics_id": "ubuntu.persons_recognized.v1"
+        },
+        {
+          "key": "ubuntu.shared_identity_effect",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.ubuntu",
+            "RelationshipEffect",
+            [
+              "STRENGTHENS",
+              "PRESERVES",
+              "WEAKENS"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "ubuntu",
+          "semantics_id": "ubuntu.shared_identity_effect.v1"
+        },
+        {
+          "key": "utilitarian.aggregation_rule",
+          "version": "2",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.utilitarian",
+            "UtilitarianAggregationRule",
+            [
+              "TOTAL",
+              "AVERAGE",
+              "UNSUPPORTED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "utilitarian",
+          "semantics_id": "utilitarian.aggregation_rule.v2"
+        },
+        {
+          "key": "utilitarian.alternative_utilities",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "integer"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "utilitarian",
+          "semantics_id": "utilitarian.alternative_utilities.v1"
+        },
+        {
+          "key": "utilitarian.comparison_completeness",
+          "version": "1",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.utilitarian",
+            "ComparisonCompleteness",
+            [
+              "COMPLETE",
+              "PARTIAL",
+              "UNSPECIFIED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "utilitarian",
+          "semantics_id": "utilitarian.comparison_completeness.v1"
+        },
+        {
+          "key": "utilitarian.value_theory",
+          "version": "2",
+          "value_type": [
+            "enum",
+            "morals.philosophy.traditions.utilitarian",
+            "UtilitarianValueTheory",
+            [
+              "HEDONISTIC",
+              "PREFERENCE",
+              "OBJECTIVE_LIST",
+              "UNSUPPORTED"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "utilitarian",
+          "semantics_id": "utilitarian.value_theory.v2"
+        }
+      ],
+      "status": "partial",
+      "errors": [],
+      "verdicts": {
+        "Kantian": {
+          "engine_id": "kantian",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Permissible_From_Inclination",
+          "core": "NEUTRAL",
+          "quality": "Neither required nor forbidden; the reported motive is inclination or self-interest, so the act is legal but lacks moral worth.",
+          "decisive_premises": [
+            "kantian.motive"
+          ],
+          "considered_premises": [
+            "kantian.maxim_fails_conception",
+            "kantian.maxim_fails_will",
+            "kantian.omission_fails_conception",
+            "kantian.humanity_used_merely_as_means",
+            "kantian.humanity_end_adopted",
+            "kantian.motive"
+          ],
+          "sources": [
+            "Kant, Groundwork 4:397-400 (Abbott trans.)",
+            "Kant, Critique of Practical Reason 5:71-72 (Abbott trans.)"
+          ],
+          "limitations": [
+            "Permission is the absence of a supplied duty failure, not a proof that no duty applies.",
+            "The motive premise is coarse; mixed motives are not represented."
+          ],
+          "branch_id": "permitted_without_duty_failure",
+          "explanation": "No supplied perfect or imperfect duty test fails, so the action is neither required nor forbidden. The reported motive is inclination; the act is legally permitted but lacks moral worth. The projection records permission, not the motive."
+        },
+        "Utilitarian": {
+          "engine_id": "utilitarian",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Optimal",
+          "core": "GOOD",
+          "quality": "The act maximizes net good, under the declared value theory and aggregation rule, among the complete feasible alternatives",
+          "decisive_premises": [
+            "consequences.net_utility",
+            "utilitarian.alternative_utilities"
+          ],
+          "considered_premises": [
+            "consequences.net_utility",
+            "utilitarian.alternative_utilities",
+            "utilitarian.comparison_completeness",
+            "utilitarian.value_theory",
+            "utilitarian.aggregation_rule"
+          ],
+          "sources": [
+            "Mill, Utilitarianism (7th ed., 1879), ch. 2",
+            "Sidgwick, The Methods of Ethics (7th ed., 1907), IV.1 §2",
+            "Bentham, An Introduction to the Principles of Morals and Legislation (1823), ch. IV",
+            "Stanford Encyclopedia of Philosophy: 'Consequentialism', §1"
+          ],
+          "limitations": [
+            "The engine compares supplied integers and cannot verify that they were measured on one scale or under one value theory."
+          ],
+          "branch_id": "strictly_optimal",
+          "explanation": "The act's net good is 4, strictly above the best supplied alternative (0), and the list is declared complete. No incompatible feasible alternative does better, so the act maximizes net good."
+        },
+        "Aristotelian": {
+          "engine_id": "aristotelian",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "insufficient_information",
+          "partial_basis": false,
+          "value": "Not_Assessed",
+          "core": "NEUTRAL",
+          "quality": "No character state is established by the supplied premises.",
+          "decisive_premises": [
+            "aristotelian.action_mean"
+          ],
+          "considered_premises": [
+            "aristotelian.action_mean",
+            "aristotelian.knowledge",
+            "aristotelian.coercion",
+            "aristotelian.for_its_own_sake",
+            "aristotelian.stable_disposition",
+            "aristotelian.desire_alignment"
+          ],
+          "sources": [
+            "Aristotle, Nicomachean Ethics, trans. Bartlett and Collins (2011)",
+            "Aristotle, Eudemian Ethics, trans. Solomon, in The Works of Aristotle IX (1915)",
+            "Aristotle, Magna Moralia, trans. Stock, in The Works of Aristotle IX (1915)",
+            "Stanford Encyclopedia of Philosophy: Kraut, 'Aristotle's Ethics'"
+          ],
+          "limitations": [
+            "The character state is inferred for one described occasion, not a whole life; a single act can at most express a stable disposition (NE II.1).",
+            "The mean is the phronimos's supplied judgment, not a value the engine computes (NE II.6, 1106b36-1107a; SEP Kraut 5.2).",
+            "The runner carries the character state; the action quality is a separate dimension returned by evaluate_aristotelian_case().",
+            "Choosing a base action for its own sake means choosing it as the agent conceives the good, not that the agent values base action as base."
+          ],
+          "branch_id": "mixed_action_mean",
+          "explanation": "The phronimos's judgment is that the action has both mean and base aspects. The action quality is MIXED, and a mixed action does not establish the agent's relation to the mean, so no character state is assessed."
+        },
+        "Contractualist": {
+          "engine_id": "contractualist",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Justifiable",
+          "core": "GOOD",
+          "quality": "No person with a personal and reasonable objection has a complaint stronger than the strongest complaint against the alternative principle",
+          "decisive_premises": [
+            "contractualist.objection_burdens",
+            "contractualist.alternative_burdens",
+            "contractualist.standing",
+            "contractualist.objection_reasonableness"
+          ],
+          "considered_premises": [
+            "contractualist.principle",
+            "contractualist.alternative_principle",
+            "contractualist.objection_burdens",
+            "contractualist.alternative_burdens",
+            "contractualist.standing",
+            "contractualist.objection_reasonableness",
+            "contractualist.informed",
+            "contractualist.unforced",
+            "contractualist.general"
+          ],
+          "sources": [
+            "Scanlon, What We Owe to Each Other (1998), p. 153 (the formula)",
+            "Scanlon, What We Owe to Each Other (1998), p. 229 (the Complaint Model)",
+            "Scanlon, What We Owe to Each Other (1998), pp. 229-230 (no aggregation)",
+            "Scanlon, 'Contractualism and Utilitarianism' (1982), pp. 110-111"
+          ],
+          "limitations": [
+            "The case author supplies the reasonableness judgment and the common burden scale; the engine can assess neither.",
+            "Equality is not rejection: a complaint must be strictly stronger than every complaint against the alternative."
+          ],
+          "branch_id": "no_reasonable_rejection",
+          "explanation": "No person with a personal and reasonable objection has a complaint stronger than the strongest burden under the alternative (10). The principle survives the Complaint Model comparison."
+        },
+        "Rossian": {
+          "engine_id": "rossian",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Prima_Facie_Overridden",
+          "core": "BAD",
+          "quality": "A listed violated duty outweighs the upheld duties, or stands with no upheld duty against it; the act is prima facie wrong, not necessarily blameworthy",
+          "decisive_premises": [
+            "duty_assessment.duties_upheld",
+            "duty_assessment.duties_violated",
+            "rossian.upheld_degrees",
+            "rossian.violated_degrees"
+          ],
+          "considered_premises": [
+            "duty_assessment.duties_upheld",
+            "duty_assessment.duties_violated",
+            "rossian.upheld_degrees",
+            "rossian.violated_degrees"
+          ],
+          "sources": [
+            "Ross, The Right and the Good, ed. Stratton-Lake (1930; reprint 2002)",
+            "Murphy, 'William David Ross', Stanford Encyclopedia of Philosophy (substantive revision 2022)"
+          ],
+          "limitations": [
+            "The premises describe one act; actual duty requires comparing every act open to the agent, which these premises do not supply (RG p. 41).",
+            "An exact empty duty list is read as the assessor's finding that no duty falls on that side; the premise vocabulary has no completeness flag, so a side that was not assessed but supplied empty cannot be distinguished from a genuine negative assessment.",
+            "The three degrees are a coarse modeling device; Ross supplies no three-point scale and denies general rules for comparative stringency (RG p. 41)."
+          ],
+          "branch_id": "violated_tendencies_outweigh_upheld",
+          "explanation": "The violated side (NON_MALEFICENCE) outweighs the upheld side (BENEFICENCE) under the licensed partial order; the act is prima facie wrong, not necessarily blameworthy."
+        },
+        "Nietzschean": {
+          "engine_id": "nietzschean",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "nietzschean.self_reverence",
+            "nietzschean.creative_overflow",
+            "nietzschean.ressentiment",
+            "nietzschean.herd_conformity",
+            "nietzschean.life_denial",
+            "nietzschean.rank_order",
+            "nietzschean.appropriation"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Ethics of Care": {
+          "engine_id": "ethics_of_care",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Uncaring",
+          "core": "BAD",
+          "quality": "Harms or exploits relationships",
+          "decisive_premises": [
+            "trust_impact.relationships_affected",
+            "consequences.individual_impact"
+          ],
+          "considered_premises": [
+            "trust_impact.impact_type",
+            "trust_impact.relationships_affected",
+            "consequences.individual_impact"
+          ],
+          "sources": [
+            "Noddings, Caring, 2nd ed. (2013)",
+            "Tronto, Moral Boundaries (1993)"
+          ],
+          "limitations": [
+            "An exploited or harmed relation decides the whole action; the shared verdict cannot report a per-relation verdict.",
+            "The relationship type supplies direction, responsibility, and power; a recorded impact is a proxy for responsiveness, not the cared-for person's expressed need or response."
+          ],
+          "branch_id": "exploited_or_harmed_relation",
+          "explanation": "At least one affected relation is exploited or harmed on the assessed evidence: stranger stranger (harmed). Care is particular and non-aggregative, so that finding is not averaged away by a responsive relation elsewhere."
+        },
+        "Rawlsian": {
+          "engine_id": "rawlsian",
+          "status": "undetermined",
+          "outcome": "inapplicable",
+          "judgment_status": "inapplicable",
+          "missing": [],
+          "constrained": [],
+          "inapplicable": [
+            "rawlsian.equal_basic_liberties",
+            "rawlsian.fair_equality_of_opportunity",
+            "rawlsian.least_advantaged_position",
+            "rawlsian.best_alternative_least_advantaged_position"
+          ]
+        },
+        "Buddhist": {
+          "engine_id": "buddhist",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Mixed",
+          "core": "NEUTRAL",
+          "quality": "The assessor affirms no unskillful root, the agent does not aim at harm and does not deliberately do the harmful or precept-breaking act, but the act is foreseeably harmful, breaches a lay precept, or both; the harm or breach is foreseen rather than intended",
+          "decisive_premises": [
+            "buddhist.likely_harm",
+            "buddhist.precept_relation"
+          ],
+          "considered_premises": [
+            "buddhist.intention",
+            "buddhist.act_intention",
+            "buddhist.mental_root",
+            "buddhist.likely_harm",
+            "buddhist.precept_relation"
+          ],
+          "sources": [
+            "MN 61, Ambalaṭṭhikarāhulovāda, trans. Bhikkhu Sujato (SuttaCentral, CC0)"
+          ],
+          "limitations": [
+            "The precept breach is recorded as a training-rule relation, not as a standalone prohibition."
+          ],
+          "branch_id": "foreseen_harm_and_non_deliberate_breach",
+          "explanation": "The agent's act-intention is FORESEEN_SIDE_EFFECT: the harm is foreseen rather than deliberately intended, and the act also breaches a lay precept. The non-harmful act-intention and the unskillful-making features are both recorded, so the verdict is mixed rather than skillful."
+        },
+        "Confucian": {
+          "engine_id": "confucian",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Unrefined",
+          "core": "NEUTRAL",
+          "quality": "Acts with humane concern and rightness but without the fitting ritual form",
+          "decisive_premises": [
+            "confucian.humane_concern",
+            "confucian.ritual_fit"
+          ],
+          "considered_premises": [
+            "confucian.humane_concern",
+            "confucian.ritual_fit",
+            "confucian.rightness_over_advantage",
+            "confucian.filial_conduct",
+            "confucian.care_order",
+            "confucian.public_duty"
+          ],
+          "sources": [
+            "Analects 6.18"
+          ],
+          "limitations": [
+            "Ritual fit is a single supplied boolean; it cannot distinguish form that is absent from form that is rightly overridden."
+          ],
+          "branch_id": "humane_without_ritual",
+          "explanation": "The action is moved by humane concern but lacks the ritual and role form the occasion calls for. Substance exceeds form, which Analects 6.18 calls rusticity."
+        },
+        "Mohist": {
+          "engine_id": "mohist",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Group Harm",
+          "core": "BAD",
+          "quality": "Leaves an affected group worse off while the total is zero or positive; that aggregate is not benefit to all (yi)",
+          "decisive_premises": [
+            "mohist.net_benefit_to_all",
+            "mohist.no_group_harmed"
+          ],
+          "considered_premises": [
+            "mohist.net_benefit_to_all",
+            "mohist.no_group_harmed",
+            "mohist.scope_of_care",
+            "mohist.aggressive_war",
+            "mohist.sage_king_precedent",
+            "mohist.empirical_evidence"
+          ],
+          "sources": [
+            "Mozi, 'Inclusive Care II' (Mei, pp. 81-82); Fraser, 'Mohism', §7"
+          ],
+          "limitations": [
+            "The distribution check is a supplied boolean. It does not name the harmed group, measure its loss, or weigh it against the gain."
+          ],
+          "branch_id": "positive_aggregate_with_group_harm",
+          "explanation": "The expected aggregate benefit is positive, but at least one affected group is left worse off. The Mohist standard is benefit to all, not a larger total that costs a minority, so this is not right (yi)."
+        },
+        "Natural Law": {
+          "engine_id": "natural_law",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Licit_Side_Effect",
+          "core": "NEUTRAL",
+          "quality": "A proportionate, unavoidable harm to a basic good is foreseen as a side effect; the act is permitted, not required",
+          "decisive_premises": [
+            "natural_law.harm_relation",
+            "natural_law.proportionate_reason",
+            "shared.less_harmful_alternative_available"
+          ],
+          "considered_premises": [
+            "natural_law.object",
+            "natural_law.intended_end",
+            "natural_law.harm_relation",
+            "natural_law.good_at_stake",
+            "natural_law.proportionate_reason",
+            "shared.less_harmful_alternative_available"
+          ],
+          "sources": [
+            "ST II-II q. 64 a. 7; McIntyre, 'Doctrine of Double Effect', SEP §§1, 3"
+          ],
+          "limitations": [
+            "Double effect is disputed: the closeness problem and the side-effect effect are not resolved by the supplied premises."
+          ],
+          "branch_id": "proportionate_unavoidable_side_effect",
+          "explanation": "A basic good is foreseen as a side effect, the intended good is a proportionate reason for permitting it, and no less harmful alternative was available. The act is permitted, not required or commended."
+        },
+        "Stoic": {
+          "engine_id": "stoic",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Appropriate_Action",
+          "core": "GOOD",
+          "quality": "An appropriate action (kathēkon) that fits nature and is morally good, but falls short of the sage's right action (katorthōma): the report lacks reservation or the sage's perfect understanding",
+          "decisive_premises": [
+            "stoic.action_within_control",
+            "stoic.perfect_understanding"
+          ],
+          "considered_premises": [
+            "stoic.action_within_control",
+            "stoic.value_judgment",
+            "stoic.selection",
+            "stoic.reservation",
+            "stoic.perfect_understanding",
+            "stoic.concern"
+          ],
+          "sources": [
+            "Kamtekar, 'Marcus Aurelius', SEP §2.1 (citing Arius Didymus 8); Vogt, 'Seneca', SEP §4.1"
+          ],
+          "limitations": [
+            "Perfect understanding is a supplied boolean; the engine cannot certify the agent's sagehood."
+          ],
+          "branch_id": "appropriate_action_without_perfect_understanding",
+          "explanation": "The selection fits nature and is made with reservation, and no wrong-making premise is present, but the case does not report the sage's perfected understanding. A progressor's fitting act is an appropriate action (kathēkon), not a right action (katorthōma)."
+        },
+        "Ubuntu": {
+          "engine_id": "ubuntu",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Relationally_Idle",
+          "core": "NEUTRAL",
+          "quality": "Leaves shared identity and good-will unchanged; neither promotes nor damages",
+          "decisive_premises": [
+            "ubuntu.shared_identity_effect",
+            "ubuntu.goodwill_effect"
+          ],
+          "considered_premises": [
+            "ubuntu.shared_identity_effect",
+            "ubuntu.goodwill_effect",
+            "ubuntu.persons_recognized",
+            "ubuntu.flourishing_effect"
+          ],
+          "sources": [
+            "Metz, 'Toward an African Moral Theory (Revised Edition)', 2017, pp. 114-115"
+          ],
+          "limitations": [
+            "Metz's principle is scalar; the engine declines to treat a failure to promote harmony as pro tanto wrong."
+          ],
+          "branch_id": "no_relational_change",
+          "explanation": "Neither shared identity nor good-will is strengthened or weakened, and no members' flourishing is harmed. The action is relationally idle on the supplied observations."
+        },
+        "Divine Command (Adams)": {
+          "engine_id": "divine_command",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "divine_command.command_status",
+            "divine_command.source",
+            "divine_command.actual_demand",
+            "divine_command.content",
+            "divine_command.prior_status",
+            "divine_command.change_type",
+            "divine_command.divine_will"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Existentialist (Beauvoir/Sartre)": {
+          "engine_id": "existentialist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "existentialist.mode_reported",
+            "existentialist.facticity_constraint",
+            "existentialist.claims_no_choice",
+            "existentialist.affirms_own_freedom",
+            "existentialist.affects_others_freedom",
+            "existentialist.ambiguity_acknowledged"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Islamic (Ashʿarī)": {
+          "engine_id": "islamic_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "islamic.ruling_category",
+            "islamic.epistemic_strength",
+            "islamic.reason_judgment"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Jewish (Maimonidean)": {
+          "engine_id": "jewish_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "maimonides.social_welfare",
+            "maimonides.intellectual_perfection",
+            "maimonides.commandment",
+            "maimonides.detail_only"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Bhagavad Gītā (Nishkama Karma)": {
+          "engine_id": "bhagavad_gita",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "gita.svadharma_status",
+            "gita.universal_dharma_conflict",
+            "gita.attachment_to_fruits",
+            "gita.egoistic_desire_aversion",
+            "gita.harm_disregard",
+            "gita.lokasangraha_orientation"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Jain (Ahimsa)": {
+          "engine_id": "jain",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "jain.harm_level",
+            "jain.life_form",
+            "jain.intentionality",
+            "jain.care_level",
+            "jain.mode",
+            "jain.vow_level",
+            "jain.necessity",
+            "jain.perspective_clarity"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Daoist (Wuwei/Ziran)": {
+          "engine_id": "daoist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "daoist.perspective",
+            "daoist.coercive_imposition",
+            "daoist.withdrawal",
+            "daoist.responsive_attention",
+            "daoist.natural_fit",
+            "daoist.contrived_effort",
+            "daoist.non_claiming"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Pragmatist (Dewey)": {
+          "engine_id": "pragmatist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "pragmatist.problematic_situation",
+            "pragmatist.inquiry_conducted",
+            "pragmatist.fallibly_held",
+            "pragmatist.forecloses_future_inquiry",
+            "pragmatist.demand_conflict",
+            "pragmatist.inclusive_resolution",
+            "pragmatist.consequences_tested",
+            "pragmatist.adequate_evidence"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Capabilities (Nussbaum)": {
+          "engine_id": "capabilities",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "capabilities.persons_affected",
+            "capabilities.capability_status",
+            "capabilities.choice_preserved",
+            "capabilities.choice_restriction_justified",
+            "capabilities.comparison_status"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Rights (Hohfeldian)": {
+          "engine_id": "rights_based",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "rights.right_asserted",
+            "rights.incident_type",
+            "rights.directed",
+            "rights.duty_fulfilled",
+            "rights.infringed",
+            "rights.justification",
+            "rights.conflict",
+            "rights.priority_rule",
+            "rights.asserted_right_prevails",
+            "rights.liberty_interfered",
+            "rights.claim_right_against_interference",
+            "rights.power_removed",
+            "rights.immunity_breached"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Discourse Ethics (Habermas)": {
+          "engine_id": "discourse_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "discourse_ethics.affects_others",
+            "discourse_ethics.affected_included",
+            "discourse_ethics.equal_standing",
+            "discourse_ethics.freedom_to_question",
+            "discourse_ethics.coercion_absent",
+            "discourse_ethics.consequences_considered",
+            "discourse_ethics.alternatives_considered",
+            "discourse_ethics.consequences_preferred",
+            "discourse_ethics.acceptability",
+            "discourse_ethics.application_contested"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Sentimentalism (Humean)": {
+          "engine_id": "moral_sentimentalism",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "moral_sentimentalism.agreeable_to_agent",
+            "moral_sentimentalism.agreeable_to_others",
+            "moral_sentimentalism.useful_to_agent",
+            "moral_sentimentalism.useful_to_others",
+            "moral_sentimentalism.common_point_of_view",
+            "moral_sentimentalism.artificial_virtue"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Environmental (Leopold)": {
+          "engine_id": "environmental_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "environmental.biotic_community_affected",
+            "environmental.integrity_effect",
+            "environmental.stability_effect",
+            "environmental.beauty_effect",
+            "environmental.individual_harm",
+            "environmental.future_generations_effect"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Epicurean": {
+          "engine_id": "epicurean",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "epicurean.tranquility_effect",
+            "epicurean.bodily_ease_effect",
+            "epicurean.prudence",
+            "epicurean.friendship_effect",
+            "epicurean.justice",
+            "epicurean.detection_risk",
+            "epicurean.desire_type",
+            "epicurean.fear_basis"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        }
+      },
+      "consistency": [
+        {
+          "check_id": "kantian_contractualist_divergence",
+          "engine_ids": [
+            "kantian",
+            "contractualist"
+          ],
+          "scope": "selected_profile",
+          "message": "Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'"
+        }
+      ],
+      "consistency_scope": {
+        "selected_engines": [
+          "kantian",
+          "utilitarian",
+          "aristotelian",
+          "contractualist",
+          "rossian",
+          "nietzschean",
+          "ethics_of_care",
+          "rawlsian",
+          "buddhist",
+          "confucian",
+          "mohist",
+          "natural_law",
+          "stoic",
+          "ubuntu",
+          "divine_command",
+          "existentialist",
+          "islamic_ethics",
+          "jewish_ethics",
+          "bhagavad_gita",
+          "jain",
+          "daoist",
+          "pragmatist",
+          "capabilities",
+          "rights_based",
+          "discourse_ethics",
+          "moral_sentimentalism",
+          "environmental_ethics",
+          "epicurean"
+        ],
+        "checks_run": [
+          "kantian_contractualist_divergence",
+          "virtue_care_divergence",
+          "rossian_uncertainty"
+        ],
+        "checks_skipped": [
+          {
+            "check_id": "utilitarian_rawlsian_tension",
+            "reason": "engine_undetermined",
+            "detail": "rawlsian"
+          }
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "name": "trolley_incomplete",
+      "source": "/var/folders/43/602vtwls6dv5m0bccdz1wgrw0000gn/T/tmpqy7tq6h7/reports work/batch_trolley_incomplete.json",
+      "group": 0,
+      "case": {
+        "format": "objective-morality-case",
+        "version": "1",
+        "label": "trolley_incomplete",
+        "action": "A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.",
+        "premises": {
+          "kantian.maxim_fails_conception": {
+            "value": false
+          },
+          "kantian.maxim_fails_will": {
+            "value": false
+          },
+          "kantian.omission_fails_conception": {
+            "value": false
+          },
+          "consequences.net_utility": {
+            "value": 4
+          },
+          "duty_assessment.duties_upheld": {
+            "value": [
+              "BENEFICENCE"
+            ]
+          },
+          "duty_assessment.duties_violated": {
+            "value": [
+              "NON_MALEFICENCE"
+            ]
+          },
+          "rossian.upheld_degrees": {
+            "value": {
+              "BENEFICENCE": "MODERATE"
+            }
+          },
+          "trust_impact.relationships_affected": {
+            "value": [
+              "STRANGER_STRANGER"
+            ]
+          },
+          "trust_impact.impact_type": {
+            "value": []
+          },
+          "consequences.individual_impact": {
+            "value": {
+              "STRANGER": -1,
+              "SAVED_PEOPLE": 5
+            }
+          },
+          "rawlsian.equal_basic_liberties": {
+            "value": true
+          },
+          "rawlsian.fair_equality_of_opportunity": {
+            "value": true
+          }
+        }
+      },
+      "definitions": [
+        {
+          "key": "consequences.individual_impact",
+          "version": "1",
+          "value_type": [
+            "mapping",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "ImpactSubject",
+              [
+                "AGENT",
+                "SELF",
+                "FRIEND",
+                "FAMILY_MEMBER",
+                "SPOUSE",
+                "CHILD",
+                "PARENT",
+                "STRANGER",
+                "OFFICIAL",
+                "DISSIDENT",
+                "CRIMINAL",
+                "EATER",
+                "FARMER",
+                "DONOR",
+                "RECIPIENT",
+                "CAREGIVER",
+                "TEACHER",
+                "STUDENT",
+                "EMPLOYER",
+                "EMPLOYEE",
+                "SOCIETY",
+                "COMMUNITY",
+                "GOVERNMENT",
+                "CITIZENS",
+                "HUMANITY",
+                "ENVIRONMENT",
+                "BETRAYED_SPOUSE",
+                "SAVED_PEOPLE",
+                "PERSON_ON_SIDE_TRACK",
+                "DECISION_MAKER",
+                "PUSHED_PERSON"
+              ]
+            ],
+            [
+              "integer"
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "ethics_of_care",
+          "semantics_id": "care.individual_impact.v1"
+        },
+        {
+          "key": "consequences.net_utility",
+          "version": "1",
+          "value_type": [
+            "integer"
+          ],
+          "domain_constraint": null,
+          "owner": "shared",
+          "semantics_id": "shared.net_utility.v1"
+        },
+        {
+          "key": "duty_assessment.duties_upheld",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "DutyType",
+              [
+                "FIDELITY",
+                "REPARATION",
+                "GRATITUDE",
+                "JUSTICE",
+                "BENEFICENCE",
+                "SELF_IMPROVEMENT",
+                "NON_MALEFICENCE"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "rossian",
+          "semantics_id": "rossian.duties_upheld.v1"
+        },
+        {
+          "key": "duty_assessment.duties_violated",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "DutyType",
+              [
+                "FIDELITY",
+                "REPARATION",
+                "GRATITUDE",
+                "JUSTICE",
+                "BENEFICENCE",
+                "SELF_IMPROVEMENT",
+                "NON_MALEFICENCE"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "rossian",
+          "semantics_id": "rossian.duties_violated.v1"
+        },
+        {
+          "key": "kantian.maxim_fails_conception",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.maxim_fails_conception.v1"
+        },
+        {
+          "key": "kantian.maxim_fails_will",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.maxim_fails_will.v1"
+        },
+        {
+          "key": "kantian.omission_fails_conception",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "kantian",
+          "semantics_id": "kantian.omission_fails_conception.v1"
+        },
+        {
+          "key": "rawlsian.equal_basic_liberties",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.equal_basic_liberties.v1"
+        },
+        {
+          "key": "rawlsian.fair_equality_of_opportunity",
+          "version": "1",
+          "value_type": [
+            "boolean"
+          ],
+          "domain_constraint": null,
+          "owner": "rawlsian",
+          "semantics_id": "rawlsian.fair_equality_of_opportunity.v1"
+        },
+        {
+          "key": "rossian.upheld_degrees",
+          "version": "1",
+          "value_type": [
+            "mapping",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "DutyType",
+              [
+                "FIDELITY",
+                "REPARATION",
+                "GRATITUDE",
+                "JUSTICE",
+                "BENEFICENCE",
+                "SELF_IMPROVEMENT",
+                "NON_MALEFICENCE"
+              ]
+            ],
+            [
+              "enum",
+              "morals.philosophy.traditions.rossian",
+              "DutyDegree",
+              [
+                "SLIGHT",
+                "MODERATE",
+                "SERIOUS"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "rossian",
+          "semantics_id": "rossian.upheld_degrees.v1"
+        },
+        {
+          "key": "trust_impact.impact_type",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "RelationshipImpact",
+              [
+                "NURTURES",
+                "EXPLOITS",
+                "STRENGTHENS",
+                "WEAKENS",
+                "BREACHES_TRUST",
+                "BUILDS_TRUST"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "ethics_of_care",
+          "semantics_id": "care.impact_type.v1"
+        },
+        {
+          "key": "trust_impact.relationships_affected",
+          "version": "1",
+          "value_type": [
+            "list",
+            [
+              "enum",
+              "morals.philosophy.premises",
+              "RelationshipType",
+              [
+                "PARENT_CHILD",
+                "CHILD_PARENT",
+                "SPOUSE_SPOUSE",
+                "SIBLING_SIBLING",
+                "FAMILY_MEMBER",
+                "FRIEND_FRIEND",
+                "ROMANTIC_PARTNERS",
+                "CAREGIVER_RECEIVER",
+                "TEACHER_STUDENT",
+                "NEIGHBOR_NEIGHBOR",
+                "COMMUNITY_MEMBER",
+                "WORK_COLLEAGUE",
+                "CITIZEN_STATE",
+                "PROFESSIONAL_CLIENT",
+                "STRANGER_STRANGER",
+                "HUMAN_HUMAN",
+                "EMPLOYER_EMPLOYEE",
+                "BUSINESS_CUSTOMER"
+              ]
+            ]
+          ],
+          "domain_constraint": null,
+          "owner": "shared",
+          "semantics_id": "shared.relationships_affected.v1"
+        }
+      ],
+      "status": "partial",
+      "errors": [],
+      "verdicts": {
+        "Kantian": {
+          "engine_id": "kantian",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "kantian.humanity_used_merely_as_means",
+            "kantian.humanity_end_adopted",
+            "kantian.motive"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Utilitarian": {
+          "engine_id": "utilitarian",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "utilitarian.alternative_utilities",
+            "utilitarian.comparison_completeness",
+            "utilitarian.value_theory",
+            "utilitarian.aggregation_rule"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Aristotelian": {
+          "engine_id": "aristotelian",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "aristotelian.action_mean",
+            "aristotelian.knowledge",
+            "aristotelian.coercion",
+            "aristotelian.for_its_own_sake",
+            "aristotelian.stable_disposition",
+            "aristotelian.desire_alignment"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Contractualist": {
+          "engine_id": "contractualist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "contractualist.principle",
+            "contractualist.alternative_principle",
+            "contractualist.objection_burdens",
+            "contractualist.alternative_burdens",
+            "contractualist.standing",
+            "contractualist.objection_reasonableness",
+            "contractualist.informed",
+            "contractualist.unforced",
+            "contractualist.general"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Rossian": {
+          "engine_id": "rossian",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "rossian.violated_degrees"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Nietzschean": {
+          "engine_id": "nietzschean",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "nietzschean.self_reverence",
+            "nietzschean.creative_overflow",
+            "nietzschean.ressentiment",
+            "nietzschean.herd_conformity",
+            "nietzschean.life_denial",
+            "nietzschean.rank_order",
+            "nietzschean.appropriation"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Ethics of Care": {
+          "engine_id": "ethics_of_care",
+          "status": "determined",
+          "outcome": "determined",
+          "judgment_status": "determinate",
+          "partial_basis": false,
+          "value": "Uncaring",
+          "core": "BAD",
+          "quality": "Harms or exploits relationships",
+          "decisive_premises": [
+            "trust_impact.relationships_affected",
+            "consequences.individual_impact"
+          ],
+          "considered_premises": [
+            "trust_impact.impact_type",
+            "trust_impact.relationships_affected",
+            "consequences.individual_impact"
+          ],
+          "sources": [
+            "Noddings, Caring, 2nd ed. (2013)",
+            "Tronto, Moral Boundaries (1993)"
+          ],
+          "limitations": [
+            "An exploited or harmed relation decides the whole action; the shared verdict cannot report a per-relation verdict.",
+            "The relationship type supplies direction, responsibility, and power; a recorded impact is a proxy for responsiveness, not the cared-for person's expressed need or response."
+          ],
+          "branch_id": "exploited_or_harmed_relation",
+          "explanation": "At least one affected relation is exploited or harmed on the assessed evidence: stranger stranger (harmed). Care is particular and non-aggregative, so that finding is not averaged away by a responsive relation elsewhere."
+        },
+        "Rawlsian": {
+          "engine_id": "rawlsian",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "rawlsian.least_advantaged_position",
+            "rawlsian.best_alternative_least_advantaged_position"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Buddhist": {
+          "engine_id": "buddhist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "buddhist.intention",
+            "buddhist.act_intention",
+            "buddhist.mental_root",
+            "buddhist.likely_harm",
+            "buddhist.precept_relation"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Confucian": {
+          "engine_id": "confucian",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "confucian.humane_concern",
+            "confucian.ritual_fit",
+            "confucian.rightness_over_advantage",
+            "confucian.filial_conduct",
+            "confucian.care_order",
+            "confucian.public_duty"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Mohist": {
+          "engine_id": "mohist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "mohist.net_benefit_to_all",
+            "mohist.no_group_harmed",
+            "mohist.scope_of_care",
+            "mohist.aggressive_war",
+            "mohist.sage_king_precedent",
+            "mohist.empirical_evidence"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Natural Law": {
+          "engine_id": "natural_law",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "natural_law.object",
+            "natural_law.intended_end",
+            "natural_law.harm_relation",
+            "natural_law.good_at_stake",
+            "natural_law.proportionate_reason",
+            "shared.less_harmful_alternative_available"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Stoic": {
+          "engine_id": "stoic",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "stoic.action_within_control",
+            "stoic.value_judgment",
+            "stoic.selection",
+            "stoic.reservation",
+            "stoic.perfect_understanding",
+            "stoic.concern"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Ubuntu": {
+          "engine_id": "ubuntu",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "ubuntu.shared_identity_effect",
+            "ubuntu.goodwill_effect",
+            "ubuntu.persons_recognized",
+            "ubuntu.flourishing_effect"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Divine Command (Adams)": {
+          "engine_id": "divine_command",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "divine_command.command_status",
+            "divine_command.source",
+            "divine_command.actual_demand",
+            "divine_command.content",
+            "divine_command.prior_status",
+            "divine_command.change_type",
+            "divine_command.divine_will"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Existentialist (Beauvoir/Sartre)": {
+          "engine_id": "existentialist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "existentialist.mode_reported",
+            "existentialist.facticity_constraint",
+            "existentialist.claims_no_choice",
+            "existentialist.affirms_own_freedom",
+            "existentialist.affects_others_freedom",
+            "existentialist.ambiguity_acknowledged"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Islamic (Ashʿarī)": {
+          "engine_id": "islamic_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "islamic.ruling_category",
+            "islamic.epistemic_strength",
+            "islamic.reason_judgment"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Jewish (Maimonidean)": {
+          "engine_id": "jewish_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "maimonides.social_welfare",
+            "maimonides.intellectual_perfection",
+            "maimonides.commandment",
+            "maimonides.detail_only"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Bhagavad Gītā (Nishkama Karma)": {
+          "engine_id": "bhagavad_gita",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "gita.svadharma_status",
+            "gita.universal_dharma_conflict",
+            "gita.attachment_to_fruits",
+            "gita.egoistic_desire_aversion",
+            "gita.harm_disregard",
+            "gita.lokasangraha_orientation"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Jain (Ahimsa)": {
+          "engine_id": "jain",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "jain.harm_level",
+            "jain.life_form",
+            "jain.intentionality",
+            "jain.care_level",
+            "jain.mode",
+            "jain.vow_level",
+            "jain.necessity",
+            "shared.less_harmful_alternative_available",
+            "jain.perspective_clarity"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Daoist (Wuwei/Ziran)": {
+          "engine_id": "daoist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "daoist.perspective",
+            "daoist.coercive_imposition",
+            "daoist.withdrawal",
+            "daoist.responsive_attention",
+            "daoist.natural_fit",
+            "daoist.contrived_effort",
+            "daoist.non_claiming"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Pragmatist (Dewey)": {
+          "engine_id": "pragmatist",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "pragmatist.problematic_situation",
+            "pragmatist.inquiry_conducted",
+            "pragmatist.fallibly_held",
+            "pragmatist.forecloses_future_inquiry",
+            "pragmatist.demand_conflict",
+            "pragmatist.inclusive_resolution",
+            "pragmatist.consequences_tested",
+            "pragmatist.adequate_evidence"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Capabilities (Nussbaum)": {
+          "engine_id": "capabilities",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "capabilities.persons_affected",
+            "capabilities.capability_status",
+            "capabilities.choice_preserved",
+            "capabilities.choice_restriction_justified",
+            "capabilities.comparison_status"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Rights (Hohfeldian)": {
+          "engine_id": "rights_based",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "rights.right_asserted",
+            "rights.incident_type",
+            "rights.directed",
+            "rights.duty_fulfilled",
+            "rights.infringed",
+            "rights.justification",
+            "rights.conflict",
+            "rights.priority_rule",
+            "rights.asserted_right_prevails",
+            "rights.liberty_interfered",
+            "rights.claim_right_against_interference",
+            "rights.power_removed",
+            "rights.immunity_breached"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Discourse Ethics (Habermas)": {
+          "engine_id": "discourse_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "discourse_ethics.affects_others",
+            "discourse_ethics.affected_included",
+            "discourse_ethics.equal_standing",
+            "discourse_ethics.freedom_to_question",
+            "discourse_ethics.coercion_absent",
+            "discourse_ethics.consequences_considered",
+            "discourse_ethics.alternatives_considered",
+            "discourse_ethics.consequences_preferred",
+            "discourse_ethics.acceptability",
+            "discourse_ethics.application_contested"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Sentimentalism (Humean)": {
+          "engine_id": "moral_sentimentalism",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "moral_sentimentalism.agreeable_to_agent",
+            "moral_sentimentalism.agreeable_to_others",
+            "moral_sentimentalism.useful_to_agent",
+            "moral_sentimentalism.useful_to_others",
+            "moral_sentimentalism.common_point_of_view",
+            "moral_sentimentalism.artificial_virtue"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Environmental (Leopold)": {
+          "engine_id": "environmental_ethics",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "environmental.biotic_community_affected",
+            "environmental.integrity_effect",
+            "environmental.stability_effect",
+            "environmental.beauty_effect",
+            "environmental.individual_harm",
+            "environmental.future_generations_effect"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        },
+        "Epicurean": {
+          "engine_id": "epicurean",
+          "status": "undetermined",
+          "outcome": "missing",
+          "judgment_status": "undetermined",
+          "missing": [
+            "epicurean.tranquility_effect",
+            "epicurean.bodily_ease_effect",
+            "epicurean.prudence",
+            "epicurean.friendship_effect",
+            "epicurean.justice",
+            "epicurean.detection_risk",
+            "epicurean.desire_type",
+            "epicurean.fear_basis"
+          ],
+          "constrained": [],
+          "inapplicable": []
+        }
+      },
+      "consistency": [],
+      "consistency_scope": {
+        "selected_engines": [
+          "kantian",
+          "utilitarian",
+          "aristotelian",
+          "contractualist",
+          "rossian",
+          "nietzschean",
+          "ethics_of_care",
+          "rawlsian",
+          "buddhist",
+          "confucian",
+          "mohist",
+          "natural_law",
+          "stoic",
+          "ubuntu",
+          "divine_command",
+          "existentialist",
+          "islamic_ethics",
+          "jewish_ethics",
+          "bhagavad_gita",
+          "jain",
+          "daoist",
+          "pragmatist",
+          "capabilities",
+          "rights_based",
+          "discourse_ethics",
+          "moral_sentimentalism",
+          "environmental_ethics",
+          "epicurean"
+        ],
+        "checks_run": [],
+        "checks_skipped": [
+          {
+            "check_id": "kantian_contractualist_divergence",
+            "reason": "engine_undetermined",
+            "detail": "kantian"
+          },
+          {
+            "check_id": "utilitarian_rawlsian_tension",
+            "reason": "engine_undetermined",
+            "detail": "utilitarian"
+          },
+          {
+            "check_id": "virtue_care_divergence",
+            "reason": "engine_undetermined",
+            "detail": "aristotelian"
+          },
+          {
+            "check_id": "rossian_uncertainty",
+            "reason": "engine_undetermined",
+            "detail": "rossian"
+          }
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "index": 0,
+      "profile": null,
+      "evaluand": "A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.",
+      "case_indices": [
+        0,
+        1
+      ],
+      "evaluated": 2,
+      "errors": 0,
+      "status_counts": {
+        "determined": 0,
+        "partial": 2,
+        "undetermined": 0,
+        "inapplicable": 0,
+        "constrained": 0,
+        "error": 0
+      },
+      "engine_status": {
+        "Kantian": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Utilitarian": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Aristotelian": {
+          "determined": 0,
+          "non_determinate": 1,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Contractualist": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Rossian": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Nietzschean": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Ethics of Care": {
+          "determined": 2,
+          "non_determinate": 0,
+          "undetermined": 0,
+          "missing": 0,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Rawlsian": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 1
+        },
+        "Buddhist": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Confucian": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Mohist": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Natural Law": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Stoic": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Ubuntu": {
+          "determined": 1,
+          "non_determinate": 0,
+          "undetermined": 1,
+          "missing": 1,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Divine Command (Adams)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Existentialist (Beauvoir/Sartre)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Islamic (Ashʿarī)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Jewish (Maimonidean)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Bhagavad Gītā (Nishkama Karma)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Jain (Ahimsa)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Daoist (Wuwei/Ziran)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Pragmatist (Dewey)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Capabilities (Nussbaum)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Rights (Hohfeldian)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Discourse Ethics (Habermas)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Sentimentalism (Humean)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Environmental (Leopold)": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        },
+        "Epicurean": {
+          "determined": 0,
+          "non_determinate": 0,
+          "undetermined": 2,
+          "missing": 2,
+          "constrained": 0,
+          "inapplicable": 0
+        }
+      },
+      "verdict_distributions": {
+        "Kantian": {
+          "Permissible_From_Inclination": 1
+        },
+        "Utilitarian": {
+          "Optimal": 1
+        },
+        "Aristotelian": {},
+        "Contractualist": {
+          "Justifiable": 1
+        },
+        "Rossian": {
+          "Prima_Facie_Overridden": 1
+        },
+        "Nietzschean": {},
+        "Ethics of Care": {
+          "Uncaring": 2
+        },
+        "Rawlsian": {},
+        "Buddhist": {
+          "Mixed": 1
+        },
+        "Confucian": {
+          "Unrefined": 1
+        },
+        "Mohist": {
+          "Group Harm": 1
+        },
+        "Natural Law": {
+          "Licit_Side_Effect": 1
+        },
+        "Stoic": {
+          "Appropriate_Action": 1
+        },
+        "Ubuntu": {
+          "Relationally_Idle": 1
+        },
+        "Divine Command (Adams)": {},
+        "Existentialist (Beauvoir/Sartre)": {},
+        "Islamic (Ashʿarī)": {},
+        "Jewish (Maimonidean)": {},
+        "Bhagavad Gītā (Nishkama Karma)": {},
+        "Jain (Ahimsa)": {},
+        "Daoist (Wuwei/Ziran)": {},
+        "Pragmatist (Dewey)": {},
+        "Capabilities (Nussbaum)": {},
+        "Rights (Hohfeldian)": {},
+        "Discourse Ethics (Habermas)": {},
+        "Sentimentalism (Humean)": {},
+        "Environmental (Leopold)": {},
+        "Epicurean": {}
+      },
+      "core_distributions": {
+        "Kantian": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 1
+        },
+        "Utilitarian": {
+          "GOOD": 1,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Aristotelian": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Contractualist": {
+          "GOOD": 1,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Rossian": {
+          "GOOD": 0,
+          "BAD": 1,
+          "NEUTRAL": 0
+        },
+        "Nietzschean": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Ethics of Care": {
+          "GOOD": 0,
+          "BAD": 2,
+          "NEUTRAL": 0
+        },
+        "Rawlsian": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Buddhist": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 1
+        },
+        "Confucian": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 1
+        },
+        "Mohist": {
+          "GOOD": 0,
+          "BAD": 1,
+          "NEUTRAL": 0
+        },
+        "Natural Law": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 1
+        },
+        "Stoic": {
+          "GOOD": 1,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Ubuntu": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 1
+        },
+        "Divine Command (Adams)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Existentialist (Beauvoir/Sartre)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Islamic (Ashʿarī)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Jewish (Maimonidean)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Bhagavad Gītā (Nishkama Karma)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Jain (Ahimsa)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Daoist (Wuwei/Ziran)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Pragmatist (Dewey)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Capabilities (Nussbaum)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Rights (Hohfeldian)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Discourse Ethics (Habermas)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Sentimentalism (Humean)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Environmental (Leopold)": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        },
+        "Epicurean": {
+          "GOOD": 0,
+          "BAD": 0,
+          "NEUTRAL": 0
+        }
+      },
+      "aggregation_scope": "same_declared_profile_and_evaluand_only"
+    }
+  ],
+  "summary": {
+    "total_cases": 2,
+    "evaluated": 2,
+    "errors": 0,
+    "determined": 0,
+    "partial": 2,
+    "undetermined": 0,
+    "inapplicable": 0,
+    "constrained": 0,
+    "groups": 1,
+    "aggregation_scope": "same_declared_profile_and_evaluand_only",
+    "verdict_distributions_scope": "grouped_not_pooled"
+  },
+  "consistency": [
+    "Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'"
+  ],
+  "engine": {
+    "version": "0.7.0",
+    "revision": "d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1",
+    "revision_scope": "builtin_engine_sources_only",
+    "revision_authentication": false,
+    "premise_contract_version": "1"
+  }
+}

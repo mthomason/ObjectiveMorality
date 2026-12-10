@@ -220,6 +220,25 @@ def render_engine_inventory() -> str:
 	return "\n".join(lines) + "\n"
 
 
+def render_maturity_inventory() -> str:
+	"""Render each canonical interpretation's evaluand, scope, and maturity."""
+	lines = [
+		"| Engine | Evaluand | Interpretation | Maturity | Public sources |",
+		"| --- | --- | --- | --- | --- |",
+	]
+	for registration in DEFAULT_ENGINE_REGISTRY:
+		contract = registration.contract
+		evaluand = contract.evaluand.replace("|", "\\|")
+		interpretation = contract.interpretation_id.replace("|", "\\|") or "not declared"
+		maturity = contract.maturity.replace("|", "\\|") or "preview"
+		sources = "; ".join(contract.public_sources).replace("|", "\\|")
+		lines.append(
+			f"| {contract.display_name} | {evaluand} | `{interpretation}` | "
+			f"{maturity} | {sources or 'not declared'} |"
+		)
+	return "\n".join(lines) + "\n"
+
+
 def render_premise_inventory() -> str:
 	"""Render each selected-profile premise definition and its readers."""
 	lines = [
@@ -331,6 +350,7 @@ def write_generated(check: bool) -> list[str]:
 	outputs[GENERATED_DIR / "value-table.es.md"] = render_value_table("es-419")
 	outputs[GENERATED_DIR / "case-inventory.md"] = render_case_inventory()
 	outputs[GENERATED_DIR / "engine-inventory.md"] = render_engine_inventory()
+	outputs[GENERATED_DIR / "maturity-inventory.md"] = render_maturity_inventory()
 	outputs[GENERATED_DIR / "premise-inventory.md"] = render_premise_inventory()
 
 	example_outputs: dict[str, str] = {}

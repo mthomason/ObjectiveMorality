@@ -39,11 +39,14 @@ def main() -> None:
 					"format": "objective-morality-domain",
 					"version": "1",
 					"values": {
-						"contractualist.informed": [False, True],
-						"contractualist.unforced": [False, True],
-						"contractualist.general": [False, True],
+						"kantian.maxim_fails_conception": [False, True],
+						"kantian.maxim_fails_will": [False, True],
+						"kantian.omission_fails_conception": [False, True],
+						"kantian.humanity_used_merely_as_means": [False, True],
+						"kantian.humanity_end_adopted": [False, True],
+						"kantian.motive": ["DUTY", "INCLINATION", "SELF_INTEREST"],
 					},
-					"note": "explicit boolean domain for the example",
+					"note": "explicit Kantian finite domain for the example",
 				}
 			),
 			encoding="utf-8",
@@ -51,9 +54,9 @@ def main() -> None:
 		case_arguments = [
 			"analyze",
 			"--document-case",
-			"contractualist_coerced_agreement",
+			"trolley_switch",
 			"--engine",
-			"contractualist",
+			"kantian",
 		]
 
 		text = run_cli(
@@ -87,7 +90,16 @@ def main() -> None:
 		print("Reason families:", len(engine["sufficient_reasons"]))
 
 		strict = run_cli(
-			[*case_arguments, "--require-determined", "--format", "json"],
+			[
+				"analyze",
+				"--document-case",
+				"trolley_switch",
+				"--engine",
+				"kantian",
+				"--require-determined",
+				"--format",
+				"json",
+			],
 			directory,
 		)
 		strict_document = json.loads(strict.stdout)

@@ -31,6 +31,7 @@ from morals import (
 	build_profile_result_document,
 	build_result_document,
 	load_bundled_case,
+	load_bundled_document_case,
 )
 
 SCORE_DEFINITION = PremiseDefinition(
@@ -93,7 +94,7 @@ def _kantian_contractualist_case() -> AssessedCase:
 			if contract.engine_id == "contractualist"
 		).may_read
 	)
-	from morals import ComplaintStanding, KantianMotive
+	from morals import ComplaintReasonableness, ComplaintStanding, KantianMotive
 
 	return AssessedCase.from_entries(
 		"promise",
@@ -109,6 +110,9 @@ def _kantian_contractualist_case() -> AssessedCase:
 			"contractualist.objection_burdens": Assessment.exact((0,)),
 			"contractualist.alternative_burdens": Assessment.exact((0,)),
 			"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+			"contractualist.objection_reasonableness": Assessment.exact(
+				(ComplaintReasonableness.REASONABLE_BASIS,)
+			),
 			"contractualist.informed": Assessment.exact(True),
 			"contractualist.unforced": Assessment.exact(True),
 			"contractualist.general": Assessment.exact(True),
@@ -426,3 +430,35 @@ def test_complete_result_document_is_rejected_for_a_selected_profile() -> None:
 	}
 	with pytest.raises(ValueError, match="legacy complete-context profile"):
 		build_result_document("trolley_switch", context, selected, [])
+
+
+def test_a_non_determinate_judgment_is_recorded_with_its_execution_path() -> None:
+	"""A determined engine may publish a finding that is not a moral verdict."""
+	runner = MoralEngineRunner(select=["rossian"])
+	loaded = load_bundled_document_case("rossian_insufficient_information", runner.profile)
+	document = build_profile_result_document(runner.run_case(loaded.action, loaded.case))
+	entry = document["verdicts"]["Rossian"]
+	assert entry["status"] == "determined"
+	assert entry["judgment_status"] == "insufficient_information"
+	assert entry["branch_id"]
+	assert entry["explanation"]
+	assert entry["decisive_premises"]
+	assert isinstance(entry["sources"], list)
+	assert isinstance(entry["limitations"], list)
+
+
+def test_a_partial_basis_records_the_unresolved_premises() -> None:
+	"""A partial judgment names what was decisive and what stayed unknown."""
+	runner = MoralEngineRunner(select=["rawlsian"])
+	loaded = load_bundled_document_case("rawlsian_out_of_scope", runner.profile)
+	document = build_profile_result_document(runner.run_case(loaded.action, loaded.case))
+	entry = document["verdicts"]["Rawlsian"]
+	assert entry["status"] == "undetermined"
+	assert entry["outcome"] == "inapplicable"
+	assert entry["judgment_status"] == "inapplicable"
+	assert set(entry["inapplicable"]) == {
+		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_equality_of_opportunity",
+		"rawlsian.least_advantaged_position",
+		"rawlsian.best_alternative_least_advantaged_position",
+	}

@@ -13,7 +13,9 @@ Muʿtazilī kalām, falsafa, Sufi virtue ethics, and jurisprudential reasoning
 (fiqh and uṣūl al-fiqh), with the Māturīdī school as a middle position. This
 engine implements **one school**: an early Ashʿarī divine-command reading of an
 act's deontic status, using the five jurisprudential categories. It is not "the
-Islamic view," and a verdict is not a fatwa. **Preliminary and literature-thin.**
+Islamic view," and a verdict is not a fatwa. **Maturity: preview.** The primary
+kalām and uṣūl al-fiqh texts are not held, and the category-to-verdict mapping is
+a modelling construction.
 
 > **Library status.** The Qur'an in Rodwell's translation, al-Ghazālī's
 > *Alchemy of Happiness* in Field's abridged translation, Ibn Rushd's *Decisive
@@ -124,74 +126,93 @@ Islamic view," and a verdict is not a fatwa. **Preliminary and literature-thin.*
 
 **Declared interpretation.** The engine implements one declared reading: an early
 Ashʿarī divine-command classification of an act under five jurisprudential
-categories. The revealed assessment determines the category; reason does not
-independently obligate. The Muʿtazilī rationalist contrast is declared and left
-unimplemented.
+categories. The revealed ruling category determines the category; the epistemic
+strength of the evidence qualifies its confidence; reason does not independently
+obligate. The Muʿtazilī rationalist contrast is declared and left unimplemented.
 
-The engine reads three premises and returns one tradition-specific verdict:
+The engine reads three premises (contract version 3) and returns one
+tradition-specific verdict:
 
 | Key | Type | Role |
 | --- | --- | --- |
-| `islamic.text_status` | `DEFINITIVE_COMMAND`, `DEFINITIVE_PROHIBITION`, `PROBABLE_COMMAND`, `PROBABLE_PROHIBITION`, `EXPLICIT_PERMISSION`, `SILENT`, `UNKNOWN` | The application's juristic assessment of the revealed text. |
-| `islamic.reason_judgment` | `CONFIRMS`, `OPPOSES`, `SILENT`, `UNKNOWN` | What unaided reason is assessed to deliver. It does not ground or remove an obligation; it is read only to flag a definitive conflict. |
+| `islamic.ruling_category` | `OBLIGATORY`, `RECOMMENDED`, `PERMITTED`, `DISAPPROVED`, `FORBIDDEN`, `SILENT`, `UNKNOWN` | The application's juristic assessment of the category the revealed evidence establishes. |
+| `islamic.epistemic_strength` | `DEFINITIVE`, `PROBABLE`, `UNKNOWN` | The assessed strength of the evidence (*qaṭʿī* or *ẓannī*). Strength qualifies confidence; it does not change the category. |
+| `islamic.reason_judgment` | `CONFIRMS`, `OPPOSES`, `SILENT`, `UNKNOWN` | What unaided reason is assessed to deliver. It neither grounds nor removes an obligation, and it does not create an interpretive conflict on this school. |
+
+The combined `islamic.text_status` and the provenance premise `islamic.text_source`
+remain public vocabulary but are not bound. The combined status encouraged the
+first-pass error of equating probable transmission with recommendation; the
+corrected contract reads the category and the strength separately.
 
 | Verdict | Core | What the implemented rule concluded |
 | --- | --- | --- |
-| `OBLIGATORY` | GOOD | Required by a definitive revealed command (*farḍ/wājib*). |
-| `RECOMMENDED` | GOOD | Recommended by a probable revealed command; not required (*mustaḥabb*). |
+| `OBLIGATORY` | GOOD | Required by the assessed revealed ruling (*farḍ/wājib*); the confidence is reported separately. |
+| `RECOMMENDED` | GOOD | Recommended by the assessed revealed ruling; not required (*mustaḥabb*), whatever the strength of the evidence. |
 | `PERMITTED` | NEUTRAL | Explicitly allowed, or left permitted because no revealed ruling applies (*mubāḥ*). |
-| `DISAPPROVED` | NEUTRAL | Disapproved by a probable revealed prohibition; not forbidden (*makrūh*). |
-| `FORBIDDEN` | BAD | Forbidden by a definitive revealed prohibition (*ḥarām*). |
-| `INTERPRETIVE_CONFLICT` | NEUTRAL | A definitive text and an opposing reason judgment are both supplied; the engine cannot reconcile them. |
-| `UNDETERMINED` | NEUTRAL | The textual status is unknown; the engine does not substitute a default. |
+| `DISAPPROVED` | NEUTRAL | Disapproved by the assessed revealed ruling; not forbidden (*makrūh*). |
+| `FORBIDDEN` | BAD | Forbidden by the assessed revealed ruling (*ḥarām*); the confidence is reported separately. |
+| `INTERPRETIVE_CONFLICT` | NEUTRAL | Retained public vocabulary. The corrected rule does not produce it: an opposing reason judgment does not create an interpretive conflict on the declared Ashʿarī reading. |
+| `UNDETERMINED` | NEUTRAL | The ruling category or the epistemic strength is unknown; the engine does not substitute a default. |
 
 The rule is a short ordered sequence:
 
-1. If `islamic.text_status` is `UNKNOWN`, return `UNDETERMINED`.
-2. If a **definitive** command or prohibition is paired with
-   `reason_judgment = OPPOSES`, return `INTERPRETIVE_CONFLICT`. The school would
-   resolve the case in favor of revelation, but the engine cannot perform the
-   *taʾwīl* or juristic reasoning that would reconcile the apparent conflict, so
-   it marks the case as outside its interpretive scope.
-3. A definitive command yields `OBLIGATORY`; a definitive prohibition,
-   `FORBIDDEN`.
-4. A probable command yields `RECOMMENDED`; a probable prohibition,
-   `DISAPPROVED`.
-5. Explicit permission and silence both yield `PERMITTED`. They are not the same
-   ruling: silence is the absence of a revealed ruling, and on the Ashʿarī view it
-   cannot generate an obligation (Q 17:15). The shared verdict keeps the
-   five-category vocabulary; the gloss records the difference.
+1. If `islamic.ruling_category` is `UNKNOWN`, return `UNDETERMINED`.
+2. `SILENT` yields `PERMITTED`. Silence is the absence of a revealed ruling, not
+   a probable command, and it creates no obligation (Q 17:15). It does not depend
+   on the strength assessment.
+3. `PERMITTED` yields `PERMITTED`. Permission is not obligation, whatever the
+   strength of the evidence.
+4. For the remaining categories, an `UNKNOWN` epistemic strength yields
+   `UNDETERMINED`; the engine does not assume definitive evidence.
+5. `OBLIGATORY`, `RECOMMENDED`, `DISAPPROVED`, and `FORBIDDEN` yield their
+   matching verdicts. The explanation reports the strength as definitive (qaṭʿī)
+   or probable (ẓannī). A probable command is still `OBLIGATORY`, not
+   `RECOMMENDED`.
+6. An opposing reason judgment never changes the category. The explanation notes
+   the tension and the limitation states that *taʾwīl* or juristic reasoning is
+   outside the engine.
 
 ### Worked example: returning a trust
 
 Q 4:58 commands returning trusts and judging fairly. Suppose the application
-assesses the act as a definitive command from the Qur'an, and reason concurs.
+assesses the revealed ruling as obligatory on probable evidence, and reason
+concurs.
 
 | Premise | Value |
 | --- | --- |
-| `islamic.text_status` | `DEFINITIVE_COMMAND` |
+| `islamic.ruling_category` | `OBLIGATORY` |
+| `islamic.epistemic_strength` | `PROBABLE` |
 | `islamic.reason_judgment` | `CONFIRMS` |
 | **Verdict** | **`OBLIGATORY`** |
 
-Changing one premise shows the declared contrast. If the text were assessed as
-`SILENT`, the Ashʿarī engine returns `PERMITTED` even when reason is assessed as
-`CONFIRMS` or `OPPOSES`: reason does not obligate. The Muʿtazilī rival would treat
-reason's judgment as binding; the engine declares that rival and does not blend
-it in. If the text is definitively assessed as a command while reason is assessed
-as `OPPOSES`, the engine returns `INTERPRETIVE_CONFLICT` rather than choose.
+The probable strength is not a recommendation: the category is obligation, and
+the explanation reports probable (*ẓannī*) confidence. Changing the ruling to
+`RECOMMENDED` yields `RECOMMENDED` even with definitive evidence; changing the
+evidence to `PROBABLE` does not change the category. If the ruling is `SILENT`,
+the engine returns `PERMITTED` even when reason is assessed as `CONFIRMS` or
+`OPPOSES`: reason does not obligate. If a definitive obligation meets an
+opposing reason judgment, the engine still returns `OBLIGATORY` and records the
+apparent tension rather than inventing an Ashʿarī interpretive conflict.
 
 ## 4. Engineering assumptions
 
-- **The textual assessment is an input.** `islamic.text_status` is the result of
-  juristic reasoning, not the text itself. The engine takes it as given.
-- **The source is not a bound premise.** The earlier contract v1 bound
-  `islamic.text_source` as provenance, but it did not change the verdict or
-  explanation. Contract v2 removes the dead binding; the enum and definition
-  stay public vocabulary, and the route by which an assessment was reached is
+- **The ruling and strength are inputs.** `islamic.ruling_category` and
+  `islamic.epistemic_strength` are results of juristic reasoning, not the text
+  itself. The engine takes both as given and does not derive one from the other.
+- **Category and strength are separate.** The third-pass contract replaces the
+  combined `islamic.text_status` with a ruling category and an epistemic
+  strength. A probable command is `OBLIGATORY` with probable confidence, not
+  `RECOMMENDED`. The combined status and `islamic.text_source` remain public
+  vocabulary but are not bound.
+- **The source is not a bound premise.** Contract v2 removed
+  `islamic.text_source` because it did not change the verdict or explanation;
+  contract v3 keeps it unbound. The route by which an assessment was reached is
   documented outside the rule rather than silently recorded as a premise.
 - **Reason is not a second source of obligation.** It is read only for the
-  definitive-conflict scope branch. This is faithful to the declared early
-  Ashʿarī position, not to Muʿtazilism or to later Ashʿarism.
+  explanation and limitation. An opposing reason judgment does not overturn the
+  revealed category and does not create an interpretive conflict. This is
+  faithful to the declared early Ashʿarī position, not to Muʿtazilism or to
+  later Ashʿarism.
 - **The five-category vocabulary is jurisprudential.** The five *aḥkām* are the
   verdict vocabulary, not a claim that the Qur'an is a code. The engine does not
   derive them.
@@ -201,15 +222,15 @@ as `OPPOSES`, the engine returns `INTERPRETIVE_CONFLICT` rather than choose.
   allowed and the other is disapproved.
 - **The action text is unread.** The engine receives the action string but does
   not parse it. Presentation should not change a premise-based verdict.
-- **Every premise is required.** The runner's current contract treats all
-  bindings as required. A case must supply a reason judgment even though the
-  Ashʿarī rule does not use it to obligate; `UNKNOWN` is available when the
-  application has no assessment.
+- **Every bound premise is required.** The runner's contract treats all bindings
+  as required. A case must supply a reason judgment even though the Ashʿarī rule
+  does not use it to obligate; `UNKNOWN` is available when the application has no
+  assessment.
 - **No ijtihād, ḥadīth grading, abrogation, madhhab, or maṣlaḥa.** These remain
   external. The engine is not a muftī and a verdict is not a fatwa.
-- **`INTERPRETIVE_CONFLICT` is a scope marker, not a sixth category.** It says
-  the premises present a conflict the engine cannot resolve, not that the act is
-  neutral.
+- **`INTERPRETIVE_CONFLICT` is retained, not produced.** The member remains in
+  the public enum for compatibility, but the corrected rule never returns it. An
+  opposing reason judgment is recorded in the explanation and limitations.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -217,24 +238,27 @@ as `OPPOSES`, the engine returns `INTERPRETIVE_CONFLICT` rather than choose.
   primary kalām texts (al-Ashʿarī, al-Bāqillānī, al-Juwaynī, al-Ghazālī's
   *al-Iqtiṣād*) were not inspected. The engine relies on SAET's report.
 - **The branch table is a modelling construction.** No inspected source states
-  it in this form. Mapping definitive/probable command and prohibition to the
-  five categories is this workstream's simplification.
+  it in this form. Mapping a supplied ruling category and epistemic strength to
+  the five verdicts is this workstream's simplification, not a juristic
+  derivation.
 - **The five-category enumeration was not verified in an uṣūl al-fiqh manual.**
   The five *aḥkām* are standard jurisprudential vocabulary, but the inspected
   SAET and SEP passages do not enumerate them. Hallaq's *History of Islamic Legal
   Theories* is the acquisition request.
 - **The definitive/probable distinction is binary.** Real uṣūl al-fiqh weighs
   transmission, context, abrogation, specification, consensus, and analogy. The
-  engine has no probability or confidence scale, and a false precision would be
-  worse than the discrete categories.
+  engine has one ordinal strength premise and no probability scale; a false
+  precision would be worse than the discrete label.
 - **`reason_judgment` is a supplied assessment, not a faculty.** It records what
   the application takes reason to deliver; it is not a claim that there is a
-  universal moral faculty or that the Muʿtazilī theory has been modeled.
+  universal moral faculty or that the Muʿtazilī theory has been modeled. It also
+  does not create an interpretive conflict: the school's revealed category
+  stands, and the engine notes the tension.
 - **The content constraint is external.** Q 7:28 says God does not command
   indecency, but the engine does not verify the content of a supplied
-  `DEFINITIVE_COMMAND`. A case could supply a definitive command to do an
+  `OBLIGATORY` ruling. A case could supply an obligatory ruling to do an
   indecent act and receive `OBLIGATORY`; the application must apply the
-  scriptural constraint when it assesses the text.
+  scriptural constraint when it assesses the ruling.
 - **The Ashʿarī position invites the Euthyphro objection.** If God could command
   otherwise, the good is contingent on the divine will. The engine makes the
   contingency explicit: the verdict depends on the supplied revealed assessment,
@@ -259,12 +283,16 @@ as `OPPOSES`, the engine returns `INTERPRETIVE_CONFLICT` rather than choose.
   gradings, the consensus, or the jurist's reasoning.
 - **The same act can receive different rulings under different schools.** The
   engine cannot adjudicate among them; the application supplies one assessment.
-- **A misclassified text status passes through.** A definitive command from a
-  weak report, or a probable command from a strong one, receives the category the
-  application supplies. The engine cannot grade the report.
-- **A "definitive command" to an indecent act returns `OBLIGATORY`.** The
-  content filter Q 7:28 is not implemented as a premise. This is a deliberate
-  scope choice, not a claim that the act is good.
+- **A misclassified ruling or strength passes through.** An obligation from a
+  weak report, or a recommendation from a strong one, receives the category and
+  strength the application supplies. The engine cannot grade the report.
+- **A probable command is still an obligation.** If the application supplies
+  `OBLIGATORY` with `PROBABLE` strength, the verdict is `OBLIGATORY` with a
+  confidence note. A reader who treats probable confidence as permission is
+  misusing the verdict.
+- **An `OBLIGATORY` ruling to an indecent act returns `OBLIGATORY`.** The content
+  filter Q 7:28 is not implemented as a premise. This is a deliberate scope
+  choice, not a claim that the act is good.
 - **The engine cannot judge intention or character.** A `FORBIDDEN` verdict does
   not mean the agent is wicked; a `RECOMMENDED` verdict does not mean the agent
   is virtuous. Sufi ethics evaluates the heart, which the engine cannot see.
@@ -300,7 +328,9 @@ as `OPPOSES`, the engine returns `INTERPRETIVE_CONFLICT` rather than choose.
    engine should refuse to rank them without a juristic theory.
 7. Should the ḥadīth grading (mutawātir/āḥād) be a premise, audit metadata, or a
    separate confidence dimension? The public `text_source` vocabulary records
-   provenance but does not grade it, and contract v2 does not bind it.
+   provenance but does not grade it, and contract v3 does not bind it. The
+   `islamic.epistemic_strength` premise records the assessed confidence, not the
+   transmission route that produced it.
 8. What would count as evidence of fidelity? Not a test suite and not a
    benchmark. Expert review that reports disagreement, plus a transparent source
    trace, is the best available evidence. This page is a first step, not that

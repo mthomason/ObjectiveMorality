@@ -119,6 +119,7 @@ def test_keyed_batch_groups_by_profile_and_evaluand_without_pooling() -> None:
 	assert document["groups"][0]["engine_status"]["Kantian"] == {
 		"determined": 2,
 		"undetermined": 1,
+		"non_determinate": 0,
 		"missing": 1,
 		"constrained": 0,
 		"inapplicable": 0,

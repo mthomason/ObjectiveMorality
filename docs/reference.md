@@ -110,7 +110,7 @@ keyed case document, complete case, or assessment document
   → one EngineDecision per selected engine (determined or undetermined)
   → ProfileResult
   → build_evaluation_report → EvaluationReport
-  → text (summary/full), Markdown (summary/full), or versioned JSON
+  → text (summary/standard/verbose), Markdown (same levels), or versioned JSON
   → optional keyed comparison, sweep, batch, or audit record → replay
 ```
 
@@ -150,14 +150,14 @@ The canonical registry in `morals/philosophy/canonical.py` is the default regist
 | 20 | `jain` | Jain (Ahimsa) | Careful nonharm, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined | 9 |
 | 21 | `daoist` | Daoist (Wuwei/Ziran) | Effortless responsiveness, Contrived action, Coercive action, Perspective undetermined | 7 |
 | 22 | `pragmatist` | Pragmatist (Dewey) | Warranted experiment, Unreflective habit, Dogmatic fixation, Inquiry foreclosed, Plural demands unresolved, Inquiry incomplete, No problem | 7 |
-| 23 | `capabilities` | Capabilities (Nussbaum) | Meets threshold, Falls short, Partially meets, Not applicable, Undetermined | 6 |
-| 24 | `rights_based` | Rights (Hohfeldian) | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Not applicable, Undetermined | 14 |
+| 23 | `capabilities` | Capabilities (Nussbaum) | Meets threshold, Falls short, Partially meets, Incomparable, Not applicable, Undetermined | 5 |
+| 24 | `rights_based` | Rights (Hohfeldian) | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Rights prioritized, Not applicable, Undetermined | 13 |
 | 25 | `discourse_ethics` | Discourse Ethics (Habermas) | Discursively justified, Discursively unjustified, Discourse conditions unmet, Justification underdetermined, Application uncertain, No normative claim | 10 |
 | 26 | `moral_sentimentalism` | Sentimentalism (Humean) | Approved, Approved as artificial, Disapproved, Mixed, Undetermined | 7 |
 | 27 | `environmental_ethics` | Environmental (Leopold) | Preserves integrity, Harms integrity, Mixed, Not applicable, Undetermined | 8 |
-| 28 | `epicurean` | Epicurean | Choiceworthy, Unchoiceworthy, Neutral, Undetermined | 7 |
+| 28 | `epicurean` | Epicurean | Choiceworthy, Unchoiceworthy, Unjust but secure, Neutral, Undetermined | 8 |
 
-The current profile composes 170 distinct premise definitions across these 28 contracts. The number is computed from the live engines; it is not a frozen promise. A tradition-specific verdict is always authoritative. Its `to_core()` mapping is a comparison projection, and a determined engine can project to `NEUTRAL` even though its own verdict is substantive (for example, a Kantian action permitted but done from inclination). `UNDETERMINED` and scope findings are also not claims of neutrality.
+The current profile composes 174 distinct premise definitions across these 28 contracts. The number is computed from the live engines; it is not a frozen promise. A tradition-specific verdict is always authoritative. Its `to_core()` mapping is a comparison projection, and a determined engine can project to `NEUTRAL` even though its own verdict is substantive (for example, a Kantian action permitted but done from inclination). `UNDETERMINED` and scope findings are also not claims of neutrality.
 
 The engine sections below state the implemented interpretation, the premises a case must assess, the rule, the verdicts, the known limits, and the principal sources. The research pages under `docs/research/traditions/` record exactly what was inspected, what was read through a secondary source, and what remains an acquisition gap. A source named here does not imply that the engine reproduces the whole tradition.
 
@@ -435,29 +435,29 @@ The engine sections below state the implemented interpretation, the premises a c
 
 **Premises:** `capabilities.persons_affected`, `capabilities.capability_status`, `capabilities.choice_preserved`, `capabilities.choice_restriction_justified`, `capabilities.comparison_status`.
 
-**Rule and verdicts:** no affected population `NOT_APPLICABLE`; incomplete or `NOT_ASSESSED` capability map `UNDETERMINED`; any below-threshold capability, or an unjustified forced functioning, `FALLS_SHORT`; a threatened capability, a justified restriction, a contracted set, or an incomparable set `PARTIALLY_MEETS`; otherwise `MEETS_THRESHOLD`.
+**Rule and verdicts:** no affected population `NOT_APPLICABLE`; incomplete or `NOT_ASSESSED` capability map `UNDETERMINED`; any below-threshold capability, or an unjustified forced functioning, `FALLS_SHORT`; a threatened capability, a justified restriction, or a contracted set `PARTIALLY_MEETS`; an incomparable set `INCOMPARABLE`; otherwise `MEETS_THRESHOLD`. An established threshold failure or unjustified restriction is decisive on a partial basis even when other capabilities are unassessed.
 
-**Limitations and sources:** the population is a count and a worst-off status map, not a distribution; severity is not represented; collective capabilities, non-human subjects, future generations, and public deliberation are not modeled. The core mapping is a comparison projection. The research page records the Nussbaum, Sen, Robeyns, and SEP sources inspected.
+**Limitations and sources:** the population is a count and a per-capability worst-off map, not a person-by-capability distribution; different capabilities may name different worst-off persons, but severity and the number below threshold are not represented; collective capabilities, non-human subjects, future generations, and public deliberation are not modeled. The core mapping is a comparison projection. The research page records the Nussbaum, Sen, Robeyns, and SEP sources inspected.
 
 ### Rights (Hohfeldian)
 
-**Background and reading:** a structural claim-right respect analysis over Hohfeld's four incidents: claim, liberty, power, immunity. A claim correlates with a directed duty; a liberty with a no-right; a power with a liability; an immunity with a disability. Infringement is not violation: a supplied necessity, consent, legal authorization, specification, or priority rule can defeat the violation.
+**Background and reading:** a structural claim-right respect analysis over Hohfeld's four incidents: claim, liberty, power, immunity. A claim correlates with a directed duty; a liberty with a no-right; a power with a liability; an immunity with a disability. Infringement is not violation: a supplied necessity, consent, or specification can defeat the violation. A priority rule selects which right prevails but does not erase an infringement. Legal authorization alone does not defeat a moral claim-right; it can justify altering a power or immunity.
 
 **Premises:** `rights.right_asserted`, `rights.incident_type`, `rights.directed`, `rights.duty_fulfilled`, `rights.infringed`, `rights.justification`, `rights.conflict`, `rights.priority_rule`, `rights.asserted_right_prevails`, `rights.liberty_interfered`, `rights.claim_right_against_interference`, `rights.power_removed`, `rights.immunity_breached`.
 
-**Rule and verdicts:** no asserted right, an undirected claim, or a bare liberty without a separate claim-right `NOT_APPLICABLE` or `RIGHTS_RESPECTED`; an incoherent structure `UNDETERMINED`; a conflict without a priority rule `RIGHTS_CONFLICT`; a prevailing asserted right `RIGHTS_RESPECTED`; an overridden or justified infringement `RIGHTS_INFRINGED_JUSTIFIED`; an unjustified infringement `RIGHTS_VIOLATED`.
+**Rule and verdicts:** no asserted right, an undirected claim, or a bare liberty without a separate claim-right `NOT_APPLICABLE` or `RIGHTS_RESPECTED`; an incoherent claim `UNDETERMINED`, checked before the conflict layer; a conflict without a priority rule `RIGHTS_CONFLICT`; a priority rule that selects the asserted right while it remains infringed `RIGHTS_PRIORITIZED`; an overridden or justified infringement `RIGHTS_INFRINGED_JUSTIFIED`; an unjustified infringement, including a claim-right supported only by legal authorization, `RIGHTS_VIOLATED`.
 
-**Limitations and sources:** the engine does not decide which rights exist or whether an asserted right is morally valid; it cannot represent group rights, positive-right allocation, remedies, or a molecular right's several incidents in one verdict. The core mapping is a comparison projection. The research page records the Hohfeld, Duarte d'Almeida, Wenar, and SEP sources inspected.
+**Limitations and sources:** the engine does not decide which rights exist or whether an asserted right is morally valid; it cannot represent group rights, positive-right allocation, remedies, or a molecular right's several incidents in one verdict. `RIGHTS_PRIORITIZED` records the priority resolution and the remaining infringement without supplying a remedy. The core mapping is a comparison projection. The research page records the Hohfeld, Duarte d'Almeida, Wenar, and SEP sources inspected.
 
 ### Discourse Ethics (Habermas)
 
 **Background and reading:** an assessment of a norm, not a token act. Principle (D) asks whether all possibly affected persons could agree as participants in rational discourse; principle (U) asks whether all affected can accept the consequences and side effects of general observance and prefer them to known alternatives. The discourse rules require inclusion, equal standing, freedom to question, and non-coercion.
 
-**Premises:** `discourse_ethics.affects_others`, `discourse_ethics.affected_included`, `discourse_ethics.equal_standing`, `discourse_ethics.freedom_to_question`, `discourse_ethics.coercion_absent`, `discourse_ethics.consequences_considered`, `discourse_ethics.alternatives_considered`, `discourse_ethics.acceptability`, `discourse_ethics.application_contested`.
+**Premises:** `discourse_ethics.affects_others`, `discourse_ethics.affected_included`, `discourse_ethics.equal_standing`, `discourse_ethics.freedom_to_question`, `discourse_ethics.coercion_absent`, `discourse_ethics.consequences_considered`, `discourse_ethics.alternatives_considered`, `discourse_ethics.consequences_preferred`, `discourse_ethics.acceptability`, `discourse_ethics.application_contested`.
 
-**Rule and verdicts:** no affected other `NO_NORMATIVE_CLAIM`; a failed discourse condition `DISCOURSE_CONDITIONS_UNMET`; untested acceptability or unconsidered consequences/alternatives `JUSTIFICATION_UNDERDETERMINED`; a reasoned rejection `DISCURSIVELY_UNJUSTIFIED`; a bare rejection `JUSTIFICATION_UNDERDETERMINED`; a justified norm with contested application `APPLICATION_UNCERTAIN`; otherwise `DISCURSIVELY_JUSTIFIED`.
+**Rule and verdicts:** no affected other `NO_NORMATIVE_CLAIM`; a failed discourse condition `DISCOURSE_CONDITIONS_UNMET`; untested acceptability or unconsidered consequences/alternatives `JUSTIFICATION_UNDERDETERMINED`; consequences not preferred to a known alternative, or a generalizable reciprocal reasoned rejection, `DISCURSIVELY_UNJUSTIFIED`; a non-generalizable or bare rejection `JUSTIFICATION_UNDERDETERMINED`; a justified norm with contested application `APPLICATION_UNCERTAIN`; otherwise `DISCURSIVELY_JUSTIFIED`.
 
-**Limitations and sources:** the engine cannot run a discourse, discover affected parties, or weigh the quality of a reason; it reports only what the assessor supplies. A popular and legally enacted norm can still be `DISCURSIVELY_UNJUSTIFIED` by a reasoned minority objection. The research page records the SEP, Howison lectures, and related sources inspected.
+**Limitations and sources:** the engine cannot run a discourse, discover affected parties, test the generalizability of a reason, or compare outcomes itself; it reports only what the assessor supplies. A popular and legally enacted norm can still be `DISCURSIVELY_UNJUSTIFIED` by a generalizable reasoned objection or a worse-than-alternative result. The research page records the SEP, Howison lectures, and related sources inspected.
 
 ### Sentimentalism (Humean)
 
@@ -483,11 +483,11 @@ The engine sections below state the implemented interpretation, the premises a c
 
 **Background and reading:** therapeutic prudential hedonism in the katastematic reading. The good is a settled condition of ataraxia (freedom of the soul from disturbance) and aponia (bodily ease), not the maximization of kinetic pleasure. The verdict is choiceworthy for the agent's happy life, not an impersonal moral judgment.
 
-**Premises:** `epicurean.tranquility_effect`, `epicurean.bodily_ease_effect`, `epicurean.prudence`, `epicurean.friendship_effect`, `epicurean.justice`, `epicurean.desire_type`, `epicurean.fear_basis`.
+**Premises:** `epicurean.tranquility_effect`, `epicurean.bodily_ease_effect`, `epicurean.prudence`, `epicurean.friendship_effect`, `epicurean.justice`, `epicurean.detection_risk`, `epicurean.desire_type`, `epicurean.fear_basis`.
 
-**Rule and verdicts:** injustice, an empty desire, the fear of death or the gods, or imprudence yields `UNCHOICEWORTHY`; mixed or undetermined diagnostics yield `UNDETERMINED`; a settled loss on both dimensions, or on one with no gain on the other, `UNCHOICEWORTHY`; an unranked trade-off between the dimensions `NEUTRAL`; a gain on either dimension with weakening friendship `NEUTRAL`, otherwise `CHOICEWORTHY`; neutral effects with strengthened friendship `CHOICEWORTHY`, otherwise `NEUTRAL`.
+**Rule and verdicts:** injustice with a live detection risk or an identified fear, an empty desire, the fear of death or the gods, or imprudence yields `UNCHOICEWORTHY`; a secure injustice with no detection risk and no fear yields `UNJUST_BUT_SECURE`; unsettled justice exposure, a mixed or undetermined desire, an undetermined or other fear, or an uncertain friendship or settled effect yields `UNDETERMINED`; a settled loss on both dimensions, or on one with no gain on the other, `UNCHOICEWORTHY`; an unranked trade-off between the dimensions `NEUTRAL`; a gain on either dimension with weakening friendship `NEUTRAL`, otherwise `CHOICEWORTHY`; neutral effects with weakened friendship `UNCHOICEWORTHY`, with strengthened friendship `CHOICEWORTHY`, otherwise `NEUTRAL`.
 
-**Limitations and sources:** the secret injustice problem is not solved; the engine does not model the full therapeutic practice, the Epicurean community, a political theory of justice, or the genealogy of desire. It does not decide whether friendship is ultimately instrumental or intrinsic. The research page records the Diogenes Laertius, Bailey, Lucretius, and SEP sources inspected.
+**Limitations and sources:** a secure injustice is reported as `UNJUST_BUT_SECURE` rather than categorically condemned, which names rather than solves the sensible-knave problem; detection risk and fear are assessor-supplied; an unidentified other fear is not diagnosed; the engine does not model the full therapeutic practice, the Epicurean community, a political theory of justice, or the genealogy of desire. It does not decide whether friendship is ultimately instrumental or intrinsic. The research page records the Diogenes Laertius, Bailey, Lucretius, and SEP sources inspected.
 
 ## The case document
 
@@ -555,13 +555,15 @@ Definitions come from the selected profile. A case document cannot embed a defin
 
 `morals schema --document-format case` prints the draft-07 schema for the canonical profile. `morals new` writes a blank template; `morals new --case NAME` exports a bundled public case in the keyed form; `morals new --document-case NAME` exports one of the bundled keyed documents. The exported complete case converts the eighteen classic `MoralContext` leaves to exact entries. It does not invent the corrected engines' new premises, so the corrected engines that need those premises will be undetermined on an exported complete case. That is the truthful result.
 
-The package ships seven keyed documents in `morals/data/cases_v2/`, listed explicitly by `BUNDLED_DOCUMENT_CASES` and loaded with `load_bundled_document_case`:
+The package ships the keyed documents in `morals/data/cases_v2/`, listed explicitly by `BUNDLED_DOCUMENT_CASES` and loaded with `load_bundled_document_case`. The `suicide` reconstruction is catalogued separately for regression and is never public:
 
 - `trolley_multitradition` and `trolley_bridge_multitradition` — the switch and footbridge cases with premises for several traditions.
 - `trolley_incomplete` — a deliberately partial switch case that leaves engines undetermined.
 - `rawlsian_out_of_scope` — all four institutional premises inapplicable, demonstrating that scope is not a `NEUTRAL` verdict.
 - `contractualist_coerced_agreement` — the not-applicable branch for an unforced-agreement failure.
 - `rossian_judgment_required` and `rossian_insufficient_information` — an unranked duty conflict and a missing degree mapping.
+- Fifteen 0.7 reconstructions in keyed form (`adultery` through `trolley_switch`), documented in [Case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}). Each names its source case, and the page distinguishes reconstruction from original evidence.
+- `suicide` is a nonpublic regression reconstruction. It is accepted by the loader for regression tests but excluded from `BUNDLED_DOCUMENT_CASES`, `morals cases`, the gallery, the homepage, and every public page.
 
 `morals cases` lists the complete-case inventory and the keyed-document inventory separately. `--document-case NAME` loads a bundled keyed document against the canonical profile; `--case NAME` loads a bundled complete case.
 
@@ -573,7 +575,7 @@ The complete reference for the contract layer is [Premise contracts and assessme
 
 {% include generated/premise-inventory.md %}
 
-The current profile contains 170 distinct premise definitions. A definition declares a stable key, a value type, an optional domain constraint, an owner, a semantics version, and a `semantics_id`. Composition deduplicates shared definitions and rejects a key whose type, domain, version, owner, or `semantics_id` conflicts.
+The current profile contains 174 distinct premise definitions (175 bindings, because Natural Law and Jain share `shared.less_harmful_alternative_available`). A definition declares a stable key, a value type, an optional domain constraint, an owner, a semantics version, and a `semantics_id`. Composition deduplicates shared definitions and rejects a key whose type, domain, version, owner, or `semantics_id` conflicts.
 
 ## The data model
 
@@ -649,7 +651,9 @@ profile = runner.run_case("partial", case)
 - An absent premise is `missing`. A constrained premise is `constrained`. An `inapplicable` entry is `inapplicable`.
 - None of the three is a neutral verdict, and none proves the supplied premises are logically insufficient.
 - A case's definitions must be compatible with every selected engine contract. A matching key with a different version, type, domain, owner, or semantics raises `PremiseContractConflict` before evaluation; it is a contract conflict, not an engine verdict.
-- An engine must return a member of its contract's verdict type. `None` or another tradition's enum raises `EngineVerdictError`, not an undetermined decision. A tradition-specific verdict named `CONFLICT`, `JUDGMENT_REQUIRED`, or `UNDETERMINED` is a determined verdict of that tradition unless the runner reports the whole engine as undetermined.
+- An engine must return a member of its contract's verdict type. `None` or another tradition's enum raises `EngineVerdictError`, not an undetermined decision.
+- `EngineDecision.judgment_status` says what kind of outcome the verdict is: `determinate`, `inapplicable`, `insufficient_information`, `conflict`, or `undetermined`. It is not a second moral verdict. A determined engine can publish a non-determinate judgment, such as a Rossian `JUDGMENT_REQUIRED` or a pragmatist `INQUIRY_INCOMPLETE`; the report counts it separately and excludes it from the GOOD/BAD/NEUTRAL groups.
+- `partial_basis=True` marks a determined verdict reached from a decisive subset while unrelated premises remain unresolved. `decisive_premises` names the supplied premises that settled it; the unresolved keys are reported as missing and are never defaulted.
 
 `ProfileResult.label` is the case label and `ProfileResult.action` is the action text actually passed to the engines. The profile records the selected identities in registry order, the premise definitions, and the consistency scope.
 
@@ -669,40 +673,62 @@ Each check declares the engines and premises it needs. It runs only when every n
 
 `run` produces one authoritative `EvaluationReport` from the executed `ProfileResult`, and every presentation form is derived from that report rather than recomputed from the runner.
 
-- **Text** has `summary` and `full` detail. `--detail summary` is the default; `--detail full` adds the supplied premises, each engine's contract and implementation identity, declared premises, unresolved keys, optional explanation fields, and the full consistency scope.
-- **Markdown** has the same two detail levels.
-- **JSON** is always the complete deterministic `evaluation-report` document with `schema_version` `"1"` and `"document": "evaluation-report"`.
+- **Text** has three detail levels. `standard` is the default; it adds each engine's execution explanation, decisive and considered premises, unresolved keys, sources, and limitations. `summary` reports the case, the results, the judgment statuses, and the projection. `verbose` adds every supplied premise and assessment state, engine metadata, the full consistency scope, and diagnostics. `full` is an accepted alias for `verbose`.
+- **Markdown** has the same three levels.
+- **JSON** is always the complete deterministic `evaluation-report` document with `schema_version` `"2"` and `"document": "evaluation-report"`. Detail changes presentation only; it never changes the JSON.
 
-The report carries the case label, action, supplied premises with assessment kind and source, the selected profile and premise keys, one entry per engine with its determined verdict or undetermined status, a summary count, projection groups, divergence notes, the consistency scope and notes, and the engine version and source revision.
+The report carries the case label, action, supplied premises with assessment kind and source, the selected profile and premise keys, one entry per engine, summary judgment counts, projection groups over determinate judgments only, divergence notes, the consistency scope and notes, and the engine version and source revision.
 
 ```json
 {
-  "schema_version": "1",
+  "schema_version": "2",
   "document": "evaluation-report",
-  "case": {"label": "library_shift", "action": "I promised...", "premises": []},
+  "case": {"label": "trolley_switch", "action": "A bystander pulls a railway switch...", "premises": []},
   "profile": {"contract_version": "1", "engine_ids": ["kantian"], "premise_keys": []},
-  "summary": {"total": 1, "determined": 1, "undetermined": 0},
+  "summary": {
+    "total": 1,
+    "determined": 1,
+    "undetermined": 0,
+    "judgment_counts": {"determinate": 1}
+  },
   "engines": [
     {
-      "engine_id": "rossian",
-      "display_name": "Rossian",
+      "engine_id": "kantian",
+      "display_name": "Kantian",
       "contract_version": "2",
-      "implementation_id": "morals.philosophy.traditions.rossian:CorrectedRossianEngine",
+      "implementation_id": "morals.philosophy.traditions.kantian:CorrectedKantianEngine",
       "canonical": true,
       "status": "determined",
-      "premises": ["duty_assessment.duties_upheld"],
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "an action under a maxim",
+      "question": "Can the maxim be willed as universal law, and does the action treat humanity as an end?",
+      "interpretation_id": "kantian.dual-formulation-practical.v2",
+      "maturity": "defensible-with-limitations",
+      "premises": ["kantian.maxim_fails_conception"],
       "verdict": {
-        "label": "Prima_Facie_Overridden",
-        "member": "PRIMA_FACIE_OVERRIDDEN",
-        "verdict_type": "RossianMoralVerdict",
-        "quality": "A listed violated duty outweighs the upheld duties..."
+        "label": "Permissible From Inclination",
+        "member": "PERMISSIBLE_FROM_INCLINATION",
+        "verdict_type": "KantianMoralVerdict",
+        "quality": "Permissible, but the action lacks moral worth because it is done from inclination",
+        "judgment_status": "determinate"
       },
-      "core_projection": "BAD"
+      "core_projection": "NEUTRAL",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "permitted_from_inclination",
+      "decisive_premises": ["kantian.maxim_fails_conception"],
+      "considered_premises": ["kantian.humanity_used_merely_as_means"],
+      "explanation": "The maxim can be conceived as universal law ...",
+      "sources": ["Kant, Groundwork of the Metaphysics of Morals (1785)"],
+      "public_sources": ["Kant, Groundwork of the Metaphysics of Morals (1785)"],
+      "limitations": ["The case author supplies the maxim facts ..."]
     }
   ],
   "projection": {
     "scale": "GOOD/BAD/NEUTRAL",
-    "groups": [{"core": "BAD", "engines": ["Rossian"]}],
+    "groups": [{"core": "NEUTRAL", "engines": ["Kantian"]}],
     "caveat": "The GOOD/BAD/NEUTRAL core is a lossy comparison projection..."
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
@@ -711,21 +737,21 @@ The report carries the case label, action, supplied premises with assessment kin
 }
 ```
 
-The `core_projection` is a lossy comparison device. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict. Undetermined engines are excluded from the projection groups and are listed separately; they are not counted as `NEUTRAL`.
+Every engine entry always carries `status`, `judgment_status`, `partial_basis`, the contract's `evaluand`, `question`, `interpretation_id`, `maturity`, the read `premises`, the unresolved `missing`/`constrained`/`inapplicable` keys, `branch_id`, `decisive_premises`, `considered_premises`, `explanation`, `sources`, `public_sources`, and `limitations`. `verdict` and `core_projection` appear only when the engine returned a verdict. An engine that publishes no execution explanation has `explanation: null` and the report says the reason was not published; it never reconstructs one.
 
-A verdict type may optionally publish `decisive_premises`, `explanation`, `sources`, or `limitations` as strings or zero-argument methods. The report carries them when present. The first-pass engines do not publish them yet, so those fields are usually absent.
+The `core_projection` is a lossy comparison device. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict. Only determinate judgments enter the projection groups; inapplicable, insufficient-information, conflict, and undetermined outcomes are counted in `judgment_counts` and listed separately. An execution failure is not a report at all: the command exits with an error and no report is produced.
 
 ### The profile-result document
 
-`build_profile_result_document(result)` remains the versioned machine document for a selected or partial evaluation. Its family is `"document": "profile-result"` with `schema_version` `"1"`. It records the action, effective assessment, definitions, readiness, selected identities, every determined or undetermined decision, consistency scope, and revision metadata. It is available from the Python API and is used by callers that need the assessment-layer fields; the CLI `run` presentation is the evaluation report.
+`build_profile_result_document(result)` remains the versioned machine document for a selected or partial evaluation. Its family is `"document": "profile-result"` with `schema_version` `"2"`. It records the action, effective assessment, definitions, readiness, selected identities, every determined or undetermined decision, consistency scope, and revision metadata. A determined decision carries its `judgment_status`, `partial_basis`, `branch_id`, `explanation`, `decisive_premises`, `considered_premises`, `sources`, and `limitations`; an undetermined decision carries its `outcome` and `judgment_status`. It is available from the Python API and is used by callers that need the assessment-layer fields; the CLI `run` presentation is the evaluation report.
 
 ### Keyed comparison, sweep, and batch
 
-The Python API has keyed adapters (`build_keyed_comparison_document`, `build_keyed_sweep_document`, `build_keyed_batch_document`) with `schema_version` `"3"` and `"document"` values `"keyed-comparison"`, `"keyed-sweep"`, and `"keyed-batch"`. They evaluate through `run_case` and preserve each engine's determined or undetermined status.
+The Python API has keyed adapters (`build_keyed_comparison_document`, `build_keyed_sweep_document`, `build_keyed_batch_document`) with `schema_version` `"4"` and `"document"` values `"keyed-comparison"`, `"keyed-sweep"`, and `"keyed-batch"`. They evaluate through `run_case` and preserve each engine's determined or undetermined status and judgment status.
 
-- A keyed comparison reports each side's case document, definitions, readiness, statuses, verdicts, consistency, and a premise diff over keyed entries. `value_changed` and `core_changed` are reported only when both sides are determined; otherwise they are `null` and the status difference is the observation. The two cases must share a declared profile and compatible definitions.
-- A keyed sweep varies one exact integer, boolean, or enum premise. Every other entry stays as assessed. A point records the assessment, statuses, verdicts, and consistency; a transition is a change in one engine's status or verdict between consecutive tested points. List, mapping, and text premises are reported as unsupported rather than given an invented domain.
-- A keyed batch preserves per-engine statuses and groups cases by declared profile and action. Verdict and core distributions are computed only within a group; unrelated actions or profiles are never pooled. `partial` means some engines are determined and some are undetermined for a case.
+- A keyed comparison reports each side's case document, definitions, readiness, statuses, verdicts, consistency, and a premise diff over keyed entries. A row is `comparable` and reports `value_changed`/`core_changed` only when both sides are determinate judgments; a determined conflict or insufficient-information finding is not a comparable value change. The summary reports `non_determinate` separately. The two cases must share a declared profile and compatible definitions.
+- A keyed sweep varies one exact integer, boolean, or enum premise. Every other entry stays as assessed. A point records the assessment, statuses, verdicts, and consistency; a transition records status changes, including a judgment-status change, and reports a verdict change only between determinate judgments. A stable run records its `judgment_status`; `verdict` and `core` are `null` for a non-determinate run. List, mapping, and text premises are reported as unsupported rather than given an invented domain.
+- A keyed batch preserves per-engine statuses and groups cases by declared profile and action. Verdict and core distributions are computed only within a group and only over determinate judgments; a determined non-determinate finding is counted in `non_determinate`, never in the GOOD/BAD/NEUTRAL distributions. Unrelated actions or profiles are never pooled. `partial` means some engines produced a verdict and some did not.
 
 The version-1 and version-2 complete-case comparison, sweep, and batch documents remain available for their existing callers. The version-2 forms record a selected profile and preserve the old complete-case semantics.
 
@@ -740,15 +766,15 @@ A complete case input (legacy) looks like the bundled case files: `action_descri
 | Keyed case input | `format: "objective-morality-case"`, `version: "1"` | `1` |
 | Assessment input | `format: "objective-morality-assessment"`, `version: "1"` | `1` |
 | Complete case input | `MoralContext` JSON, no `format`/`version` | input schema `1` |
-| Evaluation report | `document: "evaluation-report"`; `schema_version` | `1` |
-| Profile result | `document: "profile-result"`; `schema_version` | `1` |
+| Evaluation report | `document: "evaluation-report"`; `schema_version` | `2` |
+| Profile result | `document: "profile-result"`; `schema_version` | `2` |
 | Complete result | No `document` field; `schema_version` | `1` |
-| Comparison | shape; `schema_version` | `1` complete, `2` selected, `3` keyed |
-| Sweep | shape; `schema_version` | `1` complete, `2` selected, `3` keyed |
-| Batch | shape; `schema_version` | `1` complete, `2` selected, `3` keyed |
+| Comparison | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
+| Sweep | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
+| Batch | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
 | Sufficiency analysis | `document: "sufficiency"`; `schema_version` | `1` |
 | Analysis domain/prior/cost input | `format` and `version` on the document | `1` |
-| Audit record | no `schema_version` for version 1; `"2"` selected complete; `"3"` keyed | `1` / `2` / `3` |
+| Audit record | no `schema_version` for version 1; `"2"` selected complete; `"4"` keyed | `1` / `2` / `4` |
 
 An explicit selected profile is signalled by `profile` in the version-2 adapter documents and by the `profile` block in the version-2 audit record. A keyed document is identified by its `format`/`version`; a keyed adapter document by its `"document"` field. A consumer should reject an unsupported version rather than guessing.
 
@@ -780,10 +806,10 @@ With no arguments, `morals` prints its help and exits 0. It does not run the dem
 | `morals cases` | List the public bundled cases. |
 
 ```sh
-morals run --document-case trolley_multitradition --detail full
+morals run --document-case trolley_multitradition --detail verbose
 morals run --case trolley_switch
 morals run case.json --format json
-morals run case.json --engine rawlsian --detail full
+morals run case.json --engine rawlsian --detail verbose
 morals run partial.json --engine rawlsian --format json
 morals run partial.json --engine rawlsian --require-determined
 morals analyze partial.json --engine rawlsian --reason
@@ -798,11 +824,11 @@ morals sweep case.json --premise kantian.maxim_fails_conception --values false,t
 morals batch --bundled
 ```
 
-`--engine` is repeatable and accepts stable IDs or exact display names; `compare`, `sweep`, and `batch` accept it as well. Without `--engine`, `run` evaluates every canonical engine. An undetermined decision is a valid outcome and exits 0; `run --require-determined` still writes the report but exits 1 when any selected engine is undetermined. Malformed input, an unsupported document family or version, and an unknown engine exit 1.
+`--engine` is repeatable and accepts stable IDs or exact display names; `compare`, `sweep`, and `batch` accept it as well. Without `--engine`, `run` evaluates every canonical engine. An undetermined decision and a non-determinate judgment are valid outcomes and exit 0; `run --require-determined` still writes the report but exits 1 when any selected engine is undetermined or its judgment is not determinate. Malformed input, an unsupported document family or version, and an unknown engine exit 1.
 
-`compare` accepts keyed case documents, complete cases, and assessment documents as file inputs. It reports per-engine statuses: a row compares verdict values only when both sides are determined, and otherwise reports the status difference. The two cases must share a declared case profile and compatible definitions. `sweep` requires the case entry for the swept key to be exact and supports only integer, boolean, and enum premises; a list, mapping, or text premise is refused rather than given an invented domain. A status change counts as a transition. `batch` accepts keyed documents, complete cases, and assessment documents; it groups cases by declared profile and action, and distributions are computed only inside a group. A batch exits 1 when a case has an input or evaluation error or when any engine is not determined for any case; undetermined is never counted as `NEUTRAL`.
+`compare` accepts keyed case documents, complete cases, and assessment documents as file inputs. It reports per-engine statuses: a row compares verdict values only when both sides are determinate judgments, and otherwise reports the status or judgment-status difference. A determined conflict or insufficient-information finding is not a comparable value. The two cases must share a declared case profile and compatible definitions. `sweep` requires the case entry for the swept key to be exact and supports only integer, boolean, and enum premises; a list, mapping, or text premise is refused rather than given an invented domain. A status change counts as a transition. `batch` accepts keyed documents, complete cases, and assessment documents; it groups cases by declared profile and action, and distributions are computed only inside a group and only over determinate judgments. A determined non-determinate finding is counted in `non_determinate`, never in the GOOD/BAD/NEUTRAL distributions. A batch exits 1 when a case has an input or evaluation error or when any engine is not determinate for any case; undetermined is never counted as `NEUTRAL`.
 
-Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run` accepts `-f/--format text|json|markdown` and `--detail summary|full`. `validate` supports `text` and `json`; `replay`, `engines`, `requirements`, and `cases` support `text`, `json`, and `markdown`. An output file that resolves to the command's own input file is refused, as is a path that would overwrite a packaged case.
+Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run` accepts `-f/--format text|json|markdown` and `--detail summary|standard|verbose` (`full` is an alias for `verbose`). `validate` supports `text` and `json`; `replay`, `engines`, `requirements`, and `cases` support `text`, `json`, and `markdown`. An output file that resolves to the command's own input file is refused, as is a path that would overwrite a packaged case.
 
 ### Exit codes
 
@@ -821,6 +847,8 @@ An unfavorable moral verdict is not a failure. `morals run --case mass_surveilla
 | Script | What it does |
 | --- | --- |
 | `python3 -m scripts.generate_docs` | Regenerates the data, README blocks, example output, enum/value/case inventories, and the saved audit record. `--check` writes nothing and fails if anything is stale. |
+| `python3 -m scripts.generate_research_reports` | Regenerates the checked-in real CLI outputs under `docs/research/reports/` for every presentation level and document family, preserving each page's front matter. |
+| `python3 -m scripts.build_versioned_docs --staging build/pages --check` | Builds the root, `/dev/`, and archived documentation versions and runs the rendered localization and internal-link checks. |
 | `python3 -m scripts.generate_comparison` | Refreshes `docs/_data/trolley.json` for the homepage. |
 | `python3 -m scripts.generate_gallery` | Refreshes `docs/_data/gallery.json` for the curated gallery. |
 | `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, and `generate_docs --check`. |
@@ -860,6 +888,7 @@ In 0.2.0 the `MoralContext.to_json` and `MoralContext.from_json` convenience met
 
 - **Read the 0.8 engine authoring guide:** [0.8 engine authoring guide]({{ '/design/0.8-engine-authoring/' | relative_url }}) gives the file layout, premise and verdict rules, tests, and research record for a new tradition.
 - **Read the second-pass integration decisions:** [0.8 second-pass integration decisions]({{ '/design/0.8-second-pass/' | relative_url }}) records the canonical registry, keyed case model, report, historical replay, and the analysis projection scope.
+- **Check interpretation scope and maturity:** [engine maturity and interpretation scope]({{ '/maturity/' | relative_url }}) lists each engine's evaluand, declared interpretation, evidential maturity, and public sources.
 - **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
 - **Start the current workflow:** [Start with the canonical profile]({{ '/guides/getting-started/' | relative_url }}).
 - **Analyze a partial case:** [Analyze a case]({{ '/guides/analyze/' | relative_url }}).
@@ -890,9 +919,9 @@ The guardrail functions build three generations of audit record.
 
 - **Version 1 (unversioned):** a complete `MoralContext` premises record and the retired default profile's verdicts. It predates contract identities and has no `schema_version` or `profile` field. Replay validates the recorded premises strictly, re-runs them under the current default profile, and compares verdicts, policy decision, package version, source revision, and policy version. Contract identities, revision-scope metadata, and the premise-contract version are not available to compare. A historical record whose complete classic premises do not satisfy the corrected engines' new contracts will re-evaluate them as undetermined, so it will not reproduce its recorded verdicts. Genuine version-1 records keep their shape and remain replayable as history; use the release artifacts that produced them to reproduce their original output.
 - **Version 2 (`schema_version: "2"`):** a selected complete-case profile. It adds a `profile` block with each engine's ID, display name, contract version, implementation ID, canonical flag, and revision coverage. Replay selects exactly the recorded profile. A recorded custom implementation, an unregistered engine, or an implementation-identity mismatch is unsupported and raises rather than substituting canonical code. A changed contract version alone is metadata drift that a semantic match may accept. The same corrected-contract limitation applies to a historical version-2 record whose selected engines now read new premises.
-- **Version 3 (`schema_version: "3"`, `document: "keyed-audit"`):** the 0.8 keyed record. It stores the complete keyed case document, the selected profile's canonical identities, each engine's determined or undetermined outcome, the revision identities, the consistency scope, and a deterministic explanation identity. Replay parses the stored document against the recorded profile, re-evaluates it through `run_case` under the recorded canonical implementations, and reports recorded versus re-evaluated statuses and verdicts.
+- **Version 4 (`schema_version: "4"`, `document: "keyed-audit"`):** the 0.8 keyed record. It stores the complete keyed case document, the selected profile's canonical identities, each engine's determined or undetermined outcome with its judgment status and execution path, the revision identities, the consistency scope, and a deterministic explanation identity. Replay parses the stored document against the recorded profile, re-evaluates it through `run_case` under the recorded canonical implementations, and reports recorded versus re-evaluated statuses and verdicts. The explanation entry fields are part of the recorded outcome, so a schema change that adds a field requires a new record version rather than a silently non-matching replay.
 
-The version-3 replay distinguishes the **historical record** from its **re-evaluation**. `recorded_verdicts` is what the record says happened. `reevaluated_verdicts` is what the current recorded implementations produce from the stored case. `status_match` and `verdicts_match` compare them. `semantic_match` requires the case, statuses, verdicts, and profile to match. `strict_match` (also `exact_match`) additionally requires the package version, engine source revision, contract identities, revision metadata, premise-contract version, and explanation identity to match. `rules_changed` is true when the revision, contract, or premise-contract version changed. A rule change therefore never produces an exact match, even when the stable verdicts happen to agree.
+The version-4 replay distinguishes the **historical record** from its **re-evaluation**. `recorded_verdicts` is what the record says happened. `reevaluated_verdicts` is what the current recorded implementations produce from the stored case. `status_match` and `verdicts_match` compare them. `semantic_match` requires the case, statuses, verdicts, and profile to match. `strict_match` (also `exact_match`) additionally requires the package version, engine source revision, contract identities, revision metadata, premise-contract version, and explanation identity to match. `rules_changed` is true when the revision, contract, or premise-contract version changed. A rule change therefore never produces an exact match, even when the stable verdicts happen to agree.
 
 The explanation identity is a SHA-256 digest over the canonical JSON of the keyed case document, the recorded profile, and the recorded per-engine outcomes. It names the inputs an explanation would be built from. It is not proof that an explanation exists and is not an authentication signature.
 
@@ -905,8 +934,9 @@ The engine revision is a SHA-256 digest over every module that can change a verd
 - **Keyed case document:** the canonical JSON input. It maps premise keys to exact, constrained, or inapplicable entries, and an absent key means unknown.
 - **Assessment:** one premise entry. `exact` supplies a value; `constrained` supplies an admissible set; `inapplicable` supplies a reason why the premise does not apply.
 - **Determined:** every premise the engine's contract reads is exact, so the engine produced its verdict.
+- **Determinate judgment:** the verdict reports a moral conclusion. A determined engine can publish a non-determinate judgment (inapplicable, insufficient information, or conflict); that is not counted as a moral conclusion and is excluded from the projection groups.
 - **Undetermined:** at least one required premise is missing, constrained, or inapplicable. It is not a verdict and not `NEUTRAL`.
-- **Inapplicable:** the premise does not apply. It is a reason for an undetermined decision, not a neutral value.
+- **Inapplicable:** the premise does not apply. It is a reason for an undetermined decision, not a neutral value. An engine whose own question does not apply can return a determined `NOT_APPLICABLE` verdict with judgment status `inapplicable`.
 - **Contract conflict:** two incompatible definitions claim the same premise key. The evaluation is rejected rather than comparing different premises.
 - **Comparison projection:** the lossy `GOOD`/`BAD`/`NEUTRAL` mapping of a tradition-specific verdict. It is for comparison only.
 - **Declared case profile:** an optional profile name on a keyed case. Comparison and batch group only cases with the same declared profile and action.

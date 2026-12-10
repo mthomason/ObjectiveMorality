@@ -1,0 +1,234 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "suicide",
+  "action": "Historical regression reconstruction (hypothetical, nonpublic) of the 0.7 bundled case 'suicide': a person intentionally ends their own life to escape unbearable suffering. This is a regression case, not current guidance.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": true
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": true
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "duty_assessment.duties_upheld": {
+      "value": []
+    },
+    "duty_assessment.duties_violated": {
+      "value": [
+        "NON_MALEFICENCE",
+        "SELF_IMPROVEMENT",
+        "GRATITUDE",
+        "FIDELITY"
+      ]
+    },
+    "rossian.upheld_degrees": {
+      "value": {}
+    },
+    "rossian.violated_degrees": {
+      "value": {
+        "NON_MALEFICENCE": "SERIOUS",
+        "SELF_IMPROVEMENT": "SERIOUS",
+        "GRATITUDE": "SERIOUS",
+        "FIDELITY": "SERIOUS"
+      }
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "FAMILY_MEMBER",
+        "FRIEND_FRIEND"
+      ]
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "FAMILY_MEMBER": -9,
+        "FRIEND": -8
+      }
+    },
+    "rawlsian.equal_basic_liberties": {
+      "inapplicable": "A single act of suicide is not part of the basic structure of society."
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "inapplicable": "A single act of suicide is not part of the basic structure of society."
+    },
+    "rawlsian.least_advantaged_position": {
+      "inapplicable": "A single act of suicide is not part of the basic structure of society."
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "inapplicable": "A single act of suicide is not part of the basic structure of society."
+    },
+    "buddhist.intention": {
+      "value": "SELF_REGARDING"
+    },
+    "buddhist.act_intention": {
+      "value": "DELIBERATE"
+    },
+    "buddhist.mental_root": {
+      "value": "DELUSION"
+    },
+    "buddhist.likely_harm": {
+      "value": true
+    },
+    "buddhist.precept_relation": {
+      "value": "BROKEN"
+    },
+    "confucian.humane_concern": {
+      "value": false
+    },
+    "confucian.ritual_fit": {
+      "value": false
+    },
+    "confucian.rightness_over_advantage": {
+      "value": true
+    },
+    "confucian.filial_conduct": {
+      "value": "VIOLATED"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "mohist.net_benefit_to_all": {
+      "value": -10
+    },
+    "mohist.no_group_harmed": {
+      "value": false
+    },
+    "mohist.scope_of_care": {
+      "value": "EXCLUSIONARY"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "natural_law.object": {
+      "value": "PRIVATION_OF_BASIC_GOOD"
+    },
+    "natural_law.intended_end": {
+      "value": "INDIFFERENT"
+    },
+    "natural_law.harm_relation": {
+      "value": "MEANS"
+    },
+    "natural_law.good_at_stake": {
+      "value": "LIFE_AND_HEALTH"
+    },
+    "natural_law.proportionate_reason": {
+      "value": false
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": true
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "FALSE"
+    },
+    "stoic.selection": {
+      "value": "DISPREFERRED_WITHOUT_VIRTUE"
+    },
+    "stoic.reservation": {
+      "value": false
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "EXCLUDES_SOME_AFFECTED"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "HARMS"
+    },
+    "existentialist.mode_reported": {
+      "value": "NIHILIST"
+    },
+    "existentialist.facticity_constraint": {
+      "value": "HIGH"
+    },
+    "existentialist.claims_no_choice": {
+      "value": false
+    },
+    "existentialist.affirms_own_freedom": {
+      "value": false
+    },
+    "existentialist.affects_others_freedom": {
+      "value": "NOT_AFFECTED"
+    },
+    "existentialist.ambiguity_acknowledged": {
+      "value": true
+    },
+    "gita.svadharma_status": {
+      "value": "UNIVERSAL_DUTY"
+    },
+    "gita.universal_dharma_conflict": {
+      "value": true
+    },
+    "gita.attachment_to_fruits": {
+      "value": "NONE"
+    },
+    "gita.egoistic_desire_aversion": {
+      "value": false
+    },
+    "gita.harm_disregard": {
+      "value": false
+    },
+    "gita.lokasangraha_orientation": {
+      "value": false
+    },
+    "jain.harm_level": {
+      "value": "LETHAL"
+    },
+    "jain.life_form": {
+      "value": "FIVE_SENSED"
+    },
+    "jain.intentionality": {
+      "value": "INTENDED"
+    },
+    "jain.care_level": {
+      "value": "ORDINARY"
+    },
+    "jain.mode": {
+      "value": "DIRECT"
+    },
+    "jain.vow_level": {
+      "value": "ANUVRATA"
+    },
+    "jain.necessity": {
+      "value": false
+    },
+    "jain.perspective_clarity": {
+      "value": "CLEAR"
+    }
+  }
+}

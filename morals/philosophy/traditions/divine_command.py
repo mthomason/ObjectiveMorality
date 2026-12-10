@@ -23,6 +23,22 @@ Four things stay separate:
   cruelty for its own sake, but it is not a theory of love and does not settle
   hard cases.
 
+**A non-binding command does not erase the prior status.** The second pass
+fixed a first-pass error in which a human authority's purported command to
+murder returned ``NOT_BINDING`` and projected to neutral, while the same act
+with no command returned ``WRONG``. The corrected rule reports the supplied
+prior status whenever the purported command does not bind: a known prior
+prohibition remains ``WRONG``, a known prior requirement remains
+``OBLIGATORY``, and a prior supererogatory status remains ``SUPEREROGATORY``.
+``NOT_BINDING`` is now reserved for the cases in which the prior status is
+permitted (the act remains permitted) or unknown (the engine declines to
+infer permission from silence).
+
+``PERMITTED`` projects to the shared ``NEUTRAL`` comparison value. A permitted
+act is not a good act in this engine; it is an act the obligation-family rule
+leaves free. The projection keeps the permitted result comparable with the
+other traditions' neutral results.
+
 The engine also reads the act's prior status, the kind of normative change the
 command is claimed to make, and whether God wills the act without commanding
 it. The last premise lets the engine distinguish supererogation from
@@ -40,6 +56,7 @@ metaphysics.
 
 from dataclasses import dataclass
 from enum import auto
+from typing import Mapping, Optional
 
 from ..base import MoralEnumBase
 from ..contracts import (
@@ -49,7 +66,7 @@ from ..contracts import (
 	PremiseBinding,
 	PremiseDefinition,
 )
-from ..engine import MoralEngine
+from ..engine import EngineAssessment, MoralEngine
 from ..values import MoralValue, PhilosophicalMoralValue
 
 
@@ -126,7 +143,8 @@ class DivineCommandMoralValue(PhilosophicalMoralValue):
 	def to_core(self) -> MoralValue:
 		"""Project the obligation verdict onto the shared comparison scale.
 
-		The projection is coarse on purpose. ``NOT_BINDING``, ``CONFLICT``, and
+		The projection is coarse on purpose. ``PERMITTED`` is neutral because
+		permission is not goodness. ``NOT_BINDING``, ``CONFLICT``, and
 		``UNDETERMINED`` are verdicts about what the supplied premises establish,
 		not claims that the act is morally neutral.
 		"""
@@ -135,7 +153,7 @@ class DivineCommandMoralValue(PhilosophicalMoralValue):
 		if self is DivineCommandMoralValue.WRONG:
 			return MoralValue.BAD
 		if self is DivineCommandMoralValue.PERMITTED:
-			return MoralValue.GOOD
+			return MoralValue.NEUTRAL
 		if self is DivineCommandMoralValue.SUPEREROGATORY:
 			return MoralValue.GOOD
 		if self is DivineCommandMoralValue.NOT_BINDING:
@@ -156,22 +174,25 @@ class DivineCommandMoralValue(PhilosophicalMoralValue):
 		if self is DivineCommandMoralValue.WRONG:
 			return (
 				"An authoritative, love-consistent, actually addressed command "
-				"forbids this act, conditional on the supplied theological premises"
+				"forbids this act, or a non-binding command leaves a known prior "
+				"prohibition in place"
 			)
 		if self is DivineCommandMoralValue.PERMITTED:
 			return (
 				"No binding divine command bears on this act; the supplied prior "
-				"status is permitted"
+				"status is permitted, which is neutral for comparison rather than good"
 			)
 		if self is DivineCommandMoralValue.SUPEREROGATORY:
 			return (
-				"God wills the act without commanding it; doing it is beyond "
+				"God wills the act without commanding it, or a non-binding command "
+				"leaves a prior supererogatory status in place; doing it is beyond "
 				"obligation on the supplied premises"
 			)
 		if self is DivineCommandMoralValue.NOT_BINDING:
 			return (
-				"The purported command does not create an obligation on the supplied "
-				"premises; this verdict does not determine the act's prior status"
+				"The purported command does not create an obligation and the supplied "
+				"prior status is permitted or unknown; the verdict does not make the "
+				"act good"
 			)
 		if self is DivineCommandMoralValue.CONFLICT:
 			return (
@@ -278,13 +299,15 @@ DIVINE_COMMAND_PRIOR_STATUS = PremiseDefinition(
 		"application from considerations independent of the purported command; "
 		"UNKNOWN when those considerations are contested or absent. The value is "
 		"not a default: UNKNOWN is not permission. The engine uses it to report the "
-		"independent status when no command binds, to detect a conflict with a "
-		"command, and to interpret an informational command."
+		"independent status when no command binds, to preserve a known prohibition "
+		"when a purported command is not binding, to detect a conflict with a "
+		"binding command, and to interpret an informational command."
 	),
-	semantics_id="divine_command.prior_status.v1",
+	semantics_id="divine_command.prior_status.v2",
 	owner="divine_command",
 	value_type=EnumType(PriorStatus),
 	domain_note="REQUIRED, PERMITTED, FORBIDDEN, SUPEREROGATORY, or UNKNOWN.",
+	version="2",
 )
 
 
@@ -359,9 +382,29 @@ class DivineCommandPremises:
 DIVINE_COMMAND_CONTRACT = EngineContract(
 	engine_id="divine_command",
 	display_name="Divine Command (Adams)",
-	version="1",
+	version="2",
 	verdict_type=DivineCommandMoralValue,
 	premise_type=DivineCommandPremises,
+	evaluand="an action's obligation-family status under a purported divine command",
+	question=(
+		"Does an authoritative, love-consistent, actually addressed command of a "
+		"loving God require or forbid the act, and if no command binds, what is "
+		"the act's supplied prior status?"
+	),
+	interpretation_id="divine_command.adams-restricted-command.v2",
+	maturity="preview",
+	public_sources=(
+		"Plato, Euthyphro, trans. Benjamin Jowett (Project Gutenberg #1642)",
+		(
+			"Mark C. Murphy, 'Theological Voluntarism', Stanford Encyclopedia of "
+			"Philosophy (rev. 2025)"
+		),
+		("Joseph Shaw, 'The Application of Divine Commands', Religious Studies 35 (1999): 307-321"),
+		(
+			"Robert Merrihew Adams, Finite and Infinite Goods (Oxford, 1999), as "
+			"reported in Murphy's SEP entry"
+		),
+	),
 	bindings=(
 		PremiseBinding(
 			DIVINE_COMMAND_COMMAND_STATUS,
@@ -401,58 +444,156 @@ DIVINE_COMMAND_CONTRACT = EngineContract(
 	),
 )
 
+_CONSIDERED_PREMISES: tuple[str, ...] = tuple(
+	binding.definition.key for binding in DIVINE_COMMAND_CONTRACT.bindings
+)
+
+_CORE_SOURCES: tuple[str, ...] = (
+	("Mark C. Murphy, 'Theological Voluntarism', Stanford Encyclopedia of Philosophy (rev. 2025)"),
+	(
+		"Robert Merrihew Adams, Finite and Infinite Goods (Oxford, 1999), as "
+		"reported in Murphy's SEP entry"
+	),
+)
+
+_AUTHORITY_SOURCES: tuple[str, ...] = (
+	("Joseph Shaw, 'The Application of Divine Commands', Religious Studies 35 (1999): 307-321"),
+	("Mark C. Murphy, 'Theological Voluntarism', Stanford Encyclopedia of Philosophy (rev. 2025)"),
+)
+
+_LOVE_SOURCES: tuple[str, ...] = (
+	("Mark C. Murphy, 'Theological Voluntarism', Stanford Encyclopedia of Philosophy (rev. 2025)"),
+)
+
 
 class DivineCommandEngine(MoralEngine[DivineCommandPremises, DivineCommandMoralValue]):
 	"""Apply the implemented restricted modified divine-command reading.
 
 	The rule is a small ordered decision tree. The action text is deliberately
 	unread: the case author carries the command, authority, love-consistency,
-	prior status, and change mechanism in the premises.
+	prior status, and change mechanism in the premises. When a purported
+	command is not binding, the rule reports the supplied prior status instead
+	of discarding it.
 	"""
 
 	contract = DIVINE_COMMAND_CONTRACT
 
-	def evaluate_case(
-		self, action: str, premises: DivineCommandPremises
-	) -> DivineCommandMoralValue:
+	def assess_case(self, action: str, premises: DivineCommandPremises) -> EngineAssessment:
 		"""Return the obligation-family verdict for the supplied premises."""
 		if premises.command_status is CommandStatus.UNKNOWN:
-			return DivineCommandMoralValue.UNDETERMINED
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.UNDETERMINED,
+				branch_id="unknown_command_status",
+				explanation=(
+					"The application does not report whether the act is purported to "
+					"be commanded, forbidden, or neither. The engine cannot apply the "
+					"rule without the command content."
+				),
+				decisive_premises=(DIVINE_COMMAND_COMMAND_STATUS.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_CORE_SOURCES,
+				limitations=("Unknown command content is not permission.",),
+			)
 
 		# No purported command. Report the supplied independent status, and let
 		# a divine will that is not a command make an otherwise permitted act
 		# supererogatory (Adams's command/will distinction).
 		if premises.command_status is CommandStatus.NEITHER:
-			return self._verdict_without_command(premises)
+			return self._assessment_without_command(premises)
 
 		# A purported command needs an identifiable authority. The engine cannot
 		# verify the application's claim, but it can refuse to treat an
 		# unauthorized, human, or missing source as a divine command.
 		if premises.source is CommandSource.UNKNOWN:
-			return DivineCommandMoralValue.UNDETERMINED
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.UNDETERMINED,
+				branch_id="unknown_command_source",
+				explanation=(
+					"A purported command is reported, but the application does not "
+					"identify the authority claimed for it. The engine cannot decide "
+					"whether a divine demand is at issue."
+				),
+				decisive_premises=(DIVINE_COMMAND_SOURCE.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_AUTHORITY_SOURCES,
+				limitations=("The engine cannot verify a revelation or a prophet.",),
+			)
 		if premises.source is not CommandSource.LOVING_GOD:
-			return DivineCommandMoralValue.NOT_BINDING
+			return self._not_binding_assessment(
+				premises,
+				reason=(
+					f"the claimed source is {premises.source.name}, not a stipulated "
+					"demand of a loving God"
+				),
+				branch_id="non_divine_source",
+			)
 
 		# Adams: an unexpressed wish is not an actual demand, so it does not
 		# create an obligation for the addressee.
 		if not premises.actual_demand:
-			return DivineCommandMoralValue.NOT_BINDING
+			return self._not_binding_assessment(
+				premises,
+				reason="the demand is not reported as actually addressed to the addressee",
+				branch_id="no_actual_demand",
+			)
 
 		# The love filter is a supplied defeater, not a love calculus. Unknown
 		# content cannot certify a command of a loving God; cruelty for its own
 		# sake is not treated as such a command.
 		if premises.content is CommandContent.UNKNOWN:
-			return DivineCommandMoralValue.UNDETERMINED
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.UNDETERMINED,
+				branch_id="unknown_love_consistency",
+				explanation=(
+					"The application cannot say whether the purported command's "
+					"content is consistent with the love of God. The engine will not "
+					"certify a command through an unknown love filter."
+				),
+				decisive_premises=(DIVINE_COMMAND_CONTENT.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_LOVE_SOURCES,
+				limitations=("The love filter is a supplied judgment, not a theory of love.",),
+			)
 		if premises.content is CommandContent.CRUEL_FOR_ITS_OWN_SAKE:
-			return DivineCommandMoralValue.NOT_BINDING
+			return self._not_binding_assessment(
+				premises,
+				reason=(
+					"the purported command's content is cruelty for its own sake, "
+					"which the love filter refuses to treat as a command of a loving God"
+				),
+				branch_id="cruel_content",
+			)
 
 		# The claimed change mechanism must be identifiable. Information leaves
 		# the objective status alone; a constitutive command is the pure
 		# divine-command branch.
 		if premises.change_type is ChangeType.UNKNOWN:
-			return DivineCommandMoralValue.UNDETERMINED
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.UNDETERMINED,
+				branch_id="unknown_change_type",
+				explanation=(
+					"A binding purported command is reported, but the application "
+					"does not identify how it is claimed to change the act's status. "
+					"The engine cannot tell information from constitution."
+				),
+				decisive_premises=(DIVINE_COMMAND_CHANGE_TYPE.key,),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_CORE_SOURCES,
+				limitations=(
+					"The change mechanism is supplied by the application; the engine "
+					"does not derive it from the command.",
+				),
+			)
 		if premises.change_type is ChangeType.INFORMATION:
-			return self._verdict_for_prior_status(premises.prior_status)
+			return self._assessment_for_prior_status(
+				premises,
+				branch_prefix="informational_command",
+				reason=(
+					"The command is claimed to inform or remind the agent of a "
+					"status that already obtains, so it changes belief or blame, not "
+					"the objective status."
+				),
+			)
 
 		if premises.command_status is CommandStatus.COMMANDED:
 			# A bare constitutive command does not silently override a known
@@ -462,8 +603,52 @@ class DivineCommandEngine(MoralEngine[DivineCommandPremises, DivineCommandMoralV
 				premises.prior_status is PriorStatus.FORBIDDEN
 				and premises.change_type is ChangeType.CONSTITUTIVE
 			):
-				return DivineCommandMoralValue.CONFLICT
-			return DivineCommandMoralValue.OBLIGATORY
+				return EngineAssessment(
+					verdict=DivineCommandMoralValue.CONFLICT,
+					branch_id="constitutive_command_conflicts_with_prohibition",
+					explanation=(
+						"A binding command is claimed to constitute an obligation to "
+						"do an act that the supplied independent considerations mark "
+						"as FORBIDDEN. A bare constitutive command names no recognized "
+						"mechanism for reversing the prohibition, so the model refuses "
+						"to rank the command and the prior obligation."
+					),
+					decisive_premises=(
+						DIVINE_COMMAND_COMMAND_STATUS.key,
+						DIVINE_COMMAND_PRIOR_STATUS.key,
+						DIVINE_COMMAND_CHANGE_TYPE.key,
+					),
+					considered_premises=_CONSIDERED_PREMISES,
+					sources=_CORE_SOURCES,
+					limitations=(
+						"The conflict is a modelling limit; the engine does not "
+						"decide whether the command or the prior prohibition wins.",
+					),
+				)
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.OBLIGATORY,
+				branch_id="binding_command_obligates",
+				explanation=(
+					"A stipulated command of a loving God is actually addressed to "
+					"the addressee, passes the supplied love filter, and is claimed "
+					f"to change the act's status by {premises.change_type.name}. The "
+					"supplied prior status is "
+					f"{premises.prior_status.name}. On these conditional premises the "
+					"act is obligatory."
+				),
+				decisive_premises=(
+					DIVINE_COMMAND_SOURCE.key,
+					DIVINE_COMMAND_ACTUAL_DEMAND.key,
+					DIVINE_COMMAND_CONTENT.key,
+					DIVINE_COMMAND_CHANGE_TYPE.key,
+				),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_CORE_SOURCES,
+				limitations=(
+					"The command's authority and content are supplied; the engine "
+					"does not verify them.",
+				),
+			)
 
 		# The remaining command status is FORBIDDEN. The symmetric conflict
 		# case is a bare prohibition of an act that is independently required.
@@ -471,35 +656,337 @@ class DivineCommandEngine(MoralEngine[DivineCommandPremises, DivineCommandMoralV
 			premises.prior_status is PriorStatus.REQUIRED
 			and premises.change_type is ChangeType.CONSTITUTIVE
 		):
-			return DivineCommandMoralValue.CONFLICT
-		return DivineCommandMoralValue.WRONG
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.CONFLICT,
+				branch_id="constitutive_prohibition_conflicts_with_requirement",
+				explanation=(
+					"A binding command is claimed to constitute a prohibition of an "
+					"act that the supplied independent considerations mark as "
+					"REQUIRED. A bare constitutive prohibition names no recognized "
+					"mechanism for reversing the requirement, so the model refuses to "
+					"rank the prohibition and the prior obligation."
+				),
+				decisive_premises=(
+					DIVINE_COMMAND_COMMAND_STATUS.key,
+					DIVINE_COMMAND_PRIOR_STATUS.key,
+					DIVINE_COMMAND_CHANGE_TYPE.key,
+				),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_CORE_SOURCES,
+				limitations=(
+					"The conflict is a modelling limit; the engine does not decide "
+					"whether the prohibition or the prior requirement wins.",
+				),
+			)
+		return EngineAssessment(
+			verdict=DivineCommandMoralValue.WRONG,
+			branch_id="binding_prohibition_forbids",
+			explanation=(
+				"A stipulated command of a loving God is actually addressed to the "
+				"addressee, passes the supplied love filter, and is claimed to "
+				f"change the act's status by {premises.change_type.name}. The act is "
+				"forbidden on these conditional premises."
+			),
+			decisive_premises=(
+				DIVINE_COMMAND_SOURCE.key,
+				DIVINE_COMMAND_ACTUAL_DEMAND.key,
+				DIVINE_COMMAND_CONTENT.key,
+				DIVINE_COMMAND_CHANGE_TYPE.key,
+			),
+			considered_premises=_CONSIDERED_PREMISES,
+			sources=_CORE_SOURCES,
+			limitations=(
+				"The command's authority and content are supplied; the engine does "
+				"not verify them.",
+			),
+		)
 
-	def _verdict_without_command(self, premises: DivineCommandPremises) -> DivineCommandMoralValue:
+	def _assessment_without_command(self, premises: DivineCommandPremises) -> EngineAssessment:
 		"""Return the status when no purported command is reported.
 
 		A divine will that is not a command does not obligate. It can make an
 		otherwise permitted act supererogatory, following Adams's distinction
 		between command and will.
 		"""
-		if premises.divine_will is DivineWill.WILLED:
-			if premises.prior_status is PriorStatus.PERMITTED:
-				return DivineCommandMoralValue.SUPEREROGATORY
-			if premises.prior_status is PriorStatus.UNKNOWN:
-				return DivineCommandMoralValue.UNDETERMINED
-		return self._verdict_for_prior_status(premises.prior_status)
+		if (
+			premises.divine_will is DivineWill.WILLED
+			and premises.prior_status is PriorStatus.PERMITTED
+		):
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.SUPEREROGATORY,
+				branch_id="no_command_divine_will_supererogatory",
+				explanation=(
+					"No purported command is reported, but the application stipulates "
+					"that God wills the act without commanding it. The supplied prior "
+					"status is PERMITTED, so doing the act is good beyond obligation "
+					"on Adams's command/will distinction."
+				),
+				decisive_premises=(
+					DIVINE_COMMAND_COMMAND_STATUS.key,
+					DIVINE_COMMAND_DIVINE_WILL.key,
+					DIVINE_COMMAND_PRIOR_STATUS.key,
+				),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_CORE_SOURCES,
+				limitations=("An unexpressed divine will is not treated as an obligation.",),
+			)
+		return self._assessment_for_prior_status(
+			premises,
+			branch_prefix="no_command",
+			reason=(
+				"No purported command is reported, so the act's supplied independent status stands."
+			),
+		)
 
-	@staticmethod
-	def _verdict_for_prior_status(prior_status: PriorStatus) -> DivineCommandMoralValue:
-		"""Project a supplied independent status onto the obligation verdicts."""
-		if prior_status is PriorStatus.REQUIRED:
-			return DivineCommandMoralValue.OBLIGATORY
-		if prior_status is PriorStatus.PERMITTED:
-			return DivineCommandMoralValue.PERMITTED
+	def _not_binding_assessment(
+		self,
+		premises: DivineCommandPremises,
+		*,
+		reason: str,
+		branch_id: str,
+	) -> EngineAssessment:
+		"""Report the prior status when a purported command does not bind.
+
+		The second pass found that discarding ``prior_status`` let a human
+		command to do a forbidden act return ``NOT_BINDING``, which projects to
+		neutral, while the same act without a command returned ``WRONG``. The
+		non-binding conclusion therefore reports the known prior status.
+		"""
+		if premises.prior_status is PriorStatus.FORBIDDEN:
+			verdict = DivineCommandMoralValue.WRONG
+			consequence = (
+				"Because the supplied prior status is FORBIDDEN, the known "
+				"prohibition remains in force; the non-binding command does not make "
+				"the act neutral."
+			)
+		elif premises.prior_status is PriorStatus.REQUIRED:
+			verdict = DivineCommandMoralValue.OBLIGATORY
+			consequence = (
+				"Because the supplied prior status is REQUIRED, the act remains "
+				"obligatory on the independent considerations; the non-binding "
+				"command adds nothing."
+			)
+		elif premises.prior_status is PriorStatus.SUPEREROGATORY:
+			verdict = DivineCommandMoralValue.SUPEREROGATORY
+			consequence = (
+				"Because the supplied prior status is SUPEREROGATORY, the act "
+				"remains beyond obligation on the independent considerations."
+			)
+		elif premises.prior_status is PriorStatus.PERMITTED:
+			verdict = DivineCommandMoralValue.NOT_BINDING
+			consequence = (
+				"Because the supplied prior status is PERMITTED, the act remains "
+				"permitted and the non-binding command creates no obligation. The "
+				"permitted result is neutral for comparison, not good."
+			)
+		else:
+			verdict = DivineCommandMoralValue.NOT_BINDING
+			consequence = (
+				"The supplied prior status is UNKNOWN, so this verdict does not "
+				"determine whether the act is permitted; unknown is not permission."
+			)
+		return EngineAssessment(
+			verdict=verdict,
+			branch_id=branch_id,
+			explanation=(f"The purported command does not bind because {reason}. {consequence}"),
+			decisive_premises=(
+				DIVINE_COMMAND_SOURCE.key,
+				DIVINE_COMMAND_PRIOR_STATUS.key,
+			),
+			considered_premises=_CONSIDERED_PREMISES,
+			sources=_AUTHORITY_SOURCES,
+			limitations=(
+				"The engine cannot verify whether the claimed source has authority; "
+				"it only records that the supplied source does not bind here.",
+			),
+		)
+
+	def _assessment_for_prior_status(
+		self,
+		premises: DivineCommandPremises,
+		*,
+		branch_prefix: str,
+		reason: str,
+	) -> EngineAssessment:
+		"""Project the supplied independent status onto the verdicts."""
+		if premises.prior_status is PriorStatus.REQUIRED:
+			verdict = DivineCommandMoralValue.OBLIGATORY
+		elif premises.prior_status is PriorStatus.PERMITTED:
+			verdict = DivineCommandMoralValue.PERMITTED
+		elif premises.prior_status is PriorStatus.FORBIDDEN:
+			verdict = DivineCommandMoralValue.WRONG
+		elif premises.prior_status is PriorStatus.SUPEREROGATORY:
+			verdict = DivineCommandMoralValue.SUPEREROGATORY
+		else:
+			return EngineAssessment(
+				verdict=DivineCommandMoralValue.UNDETERMINED,
+				branch_id=f"{branch_prefix}_unknown_prior_status",
+				explanation=(
+					f"{reason} The supplied prior status is UNKNOWN, so the engine "
+					"cannot determine the act's obligation-family status; unknown is "
+					"not permission."
+				),
+				decisive_premises=(
+					DIVINE_COMMAND_COMMAND_STATUS.key,
+					DIVINE_COMMAND_PRIOR_STATUS.key,
+				),
+				considered_premises=_CONSIDERED_PREMISES,
+				sources=_CORE_SOURCES,
+				limitations=("The prior status is a supplied assessment, not a derivation.",),
+			)
+		return EngineAssessment(
+			verdict=verdict,
+			branch_id=f"{branch_prefix}_{premises.prior_status.name.lower()}",
+			explanation=(
+				f"{reason} The supplied prior status is "
+				f"{premises.prior_status.name}, so the act's obligation-family "
+				"status is unchanged."
+			),
+			decisive_premises=(
+				DIVINE_COMMAND_COMMAND_STATUS.key,
+				DIVINE_COMMAND_PRIOR_STATUS.key,
+			),
+			considered_premises=_CONSIDERED_PREMISES,
+			sources=_CORE_SOURCES,
+			limitations=("The prior status is a supplied assessment, not a derivation.",),
+		)
+
+	def partial_judgment(
+		self, action: str, supplied: Mapping[str, object]
+	) -> Optional[EngineAssessment]:
+		"""Return a verdict when a supplied subset already decides the case."""
+		command_status = supplied.get(DIVINE_COMMAND_COMMAND_STATUS.key)
+		prior_status = supplied.get(DIVINE_COMMAND_PRIOR_STATUS.key)
+		if not isinstance(prior_status, PriorStatus):
+			return None
+		if command_status is CommandStatus.NEITHER:
+			divine_will = supplied.get(DIVINE_COMMAND_DIVINE_WILL.key)
+			if prior_status is PriorStatus.PERMITTED:
+				# Without the divine-will premise the missing value could be
+				# WILLED, which would make the act supererogatory, so the subset
+				# is not yet sufficient.
+				if not isinstance(divine_will, DivineWill):
+					return None
+				if divine_will is DivineWill.WILLED:
+					return EngineAssessment(
+						verdict=DivineCommandMoralValue.SUPEREROGATORY,
+						branch_id="no_command_divine_will_sufficient_subset",
+						explanation=(
+							"No purported command is supplied, the supplied prior "
+							"status is PERMITTED, and the supplied divine will is "
+							"WILLED. On Adams's command/will distinction the act is "
+							"good beyond obligation."
+						),
+						decisive_premises=(
+							DIVINE_COMMAND_COMMAND_STATUS.key,
+							DIVINE_COMMAND_DIVINE_WILL.key,
+							DIVINE_COMMAND_PRIOR_STATUS.key,
+						),
+						considered_premises=tuple(
+							key for key in _CONSIDERED_PREMISES if key in supplied
+						),
+						sources=_CORE_SOURCES,
+						limitations=(
+							"The remaining premises were not supplied and were not assessed.",
+						),
+					)
+				return EngineAssessment(
+					verdict=DivineCommandMoralValue.PERMITTED,
+					branch_id="no_command_prior_permitted_sufficient_subset",
+					explanation=(
+						"No purported command is supplied, the supplied prior status "
+						"is PERMITTED, and the supplied divine will is "
+						f"{divine_will.name}. The act is permitted on the independent "
+						"considerations."
+					),
+					decisive_premises=(
+						DIVINE_COMMAND_COMMAND_STATUS.key,
+						DIVINE_COMMAND_DIVINE_WILL.key,
+						DIVINE_COMMAND_PRIOR_STATUS.key,
+					),
+					considered_premises=tuple(
+						key for key in _CONSIDERED_PREMISES if key in supplied
+					),
+					sources=_CORE_SOURCES,
+					limitations=(
+						"The remaining premises were not supplied and were not assessed.",
+					),
+				)
+			if prior_status is PriorStatus.REQUIRED:
+				return self._partial_prior_status(
+					verdict=DivineCommandMoralValue.OBLIGATORY,
+					prior_status=prior_status,
+				)
+			if prior_status is PriorStatus.FORBIDDEN:
+				return self._partial_prior_status(
+					verdict=DivineCommandMoralValue.WRONG,
+					prior_status=prior_status,
+				)
+			if prior_status is PriorStatus.SUPEREROGATORY:
+				return self._partial_prior_status(
+					verdict=DivineCommandMoralValue.SUPEREROGATORY,
+					prior_status=prior_status,
+				)
+			return None
+		if command_status not in (CommandStatus.COMMANDED, CommandStatus.FORBIDDEN):
+			return None
+		source = supplied.get(DIVINE_COMMAND_SOURCE.key)
+		if not isinstance(source, CommandSource) or source is CommandSource.UNKNOWN:
+			return None
+		if source is CommandSource.LOVING_GOD:
+			return None
 		if prior_status is PriorStatus.FORBIDDEN:
-			return DivineCommandMoralValue.WRONG
-		if prior_status is PriorStatus.SUPEREROGATORY:
-			return DivineCommandMoralValue.SUPEREROGATORY
-		return DivineCommandMoralValue.UNDETERMINED
+			verdict = DivineCommandMoralValue.WRONG
+		elif prior_status is PriorStatus.REQUIRED:
+			verdict = DivineCommandMoralValue.OBLIGATORY
+		elif prior_status is PriorStatus.SUPEREROGATORY:
+			verdict = DivineCommandMoralValue.SUPEREROGATORY
+		else:
+			verdict = DivineCommandMoralValue.NOT_BINDING
+		return EngineAssessment(
+			verdict=verdict,
+			branch_id="non_divine_source_sufficient_subset",
+			explanation=(
+				f"The supplied source is {source.name}, which cannot bind under this "
+				f"contract. The supplied prior status is {prior_status.name}; the "
+				"engine therefore reports that independent status rather than "
+				"discarding it."
+			),
+			decisive_premises=(
+				DIVINE_COMMAND_SOURCE.key,
+				DIVINE_COMMAND_PRIOR_STATUS.key,
+			),
+			considered_premises=tuple(key for key in _CONSIDERED_PREMISES if key in supplied),
+			sources=_AUTHORITY_SOURCES,
+			limitations=("The remaining premises were not supplied and were not assessed.",),
+		)
+
+	def _partial_prior_status(
+		self,
+		*,
+		verdict: DivineCommandMoralValue,
+		prior_status: PriorStatus,
+	) -> EngineAssessment:
+		"""Return a no-command partial assessment for a known prior status."""
+		return EngineAssessment(
+			verdict=verdict,
+			branch_id="no_command_sufficient_subset",
+			explanation=(
+				"No purported command is supplied, and the supplied prior status is "
+				f"{prior_status.name}. The act's status therefore follows the "
+				"independent considerations."
+			),
+			decisive_premises=(
+				DIVINE_COMMAND_COMMAND_STATUS.key,
+				DIVINE_COMMAND_PRIOR_STATUS.key,
+			),
+			considered_premises=(
+				DIVINE_COMMAND_COMMAND_STATUS.key,
+				DIVINE_COMMAND_PRIOR_STATUS.key,
+			),
+			sources=_CORE_SOURCES,
+			limitations=("The remaining premises were not supplied and were not assessed.",),
+		)
 
 
 __all__ = [

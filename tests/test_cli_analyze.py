@@ -319,7 +319,7 @@ def test_explicit_domain_is_recorded_in_the_document(tmp_path: Path) -> None:
 	assert "Declared finite values:" in text.stdout
 
 
-def test_research_preset_is_refused_after_the_corrections(tmp_path: Path) -> None:
+def test_research_preset_is_selected_explicitly(tmp_path: Path) -> None:
 	assessment = _partial_kantian(tmp_path)
 	completed = _run(
 		[
@@ -327,6 +327,30 @@ def test_research_preset_is_refused_after_the_corrections(tmp_path: Path) -> Non
 			str(assessment),
 			"--engine",
 			"kantian",
+			"--preset",
+			"research",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	engine = json.loads(completed.stdout)["engines"][0]
+	assert engine["domain"]["strategy"] == "experimental_preset"
+	assert "Experimental research preset" in engine["domain"]["note"]
+	assert engine["domain"]["values"] is None
+	assert engine["domain"]["sizes"][_SELF_COLLAPSE] == 2
+	assert engine["domain"]["sizes"]["kantian.motive"] == 3
+	assert engine["determination"] == "unconditional"
+
+
+def test_research_preset_is_refused_for_an_engine_without_one() -> None:
+	completed = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_switch",
+			"--engine",
+			"ethics_of_care",
 			"--preset",
 			"research",
 			"-f",

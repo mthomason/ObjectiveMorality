@@ -21,6 +21,7 @@ from .contracts import (
 	PremiseConstraint,
 	PremiseContractConflict,
 	PremiseDefinition,
+	builtin_engine_contracts,
 	definition_mapping,
 )
 from .premises import MoralContext
@@ -283,11 +284,27 @@ class AssessedCase:
 		entries: Mapping[str, Assessment],
 		definitions: Optional[Sequence[PremiseDefinition] | Mapping[str, PremiseDefinition]] = None,
 	) -> "AssessedCase":
-		"""Build a case from explicit entries and a definition set."""
+		"""Build a case from explicit entries and a definition set.
+
+		With no definition source, accept every built-in canonical definition
+		plus the legacy complete-context definitions. This makes a direct
+		canonical case callable without restating the contract list; an unknown
+		key is still rejected.
+		"""
+		if definitions is None:
+			by_key: dict[str, PremiseDefinition] = dict(PREMISE_DEFINITIONS)
+			for contract in builtin_engine_contracts():
+				for binding in contract.bindings:
+					by_key.setdefault(binding.definition.key, binding.definition)
+			definition_source: Sequence[PremiseDefinition] | Mapping[str, PremiseDefinition] = (
+				tuple(by_key.values())
+			)
+		else:
+			definition_source = definitions
 		return cls(
 			label=label,
 			entries=entries,
-			definitions=definition_mapping(definitions),
+			definitions=definition_mapping(definition_source),
 		)
 
 	@classmethod

@@ -48,6 +48,12 @@ def main() -> None:
 		print("Export exit code:", created.returncode)
 
 		document = json.loads(coerced.read_text(encoding="utf-8"))
+		# The corrected contract reads the objection's reasonableness. The stored
+		# example predates that premise; supply it explicitly in both versions.
+		document["premises"]["contractualist.objection_reasonableness"] = {
+			"value": ["REASONABLE_BASIS"]
+		}
+		coerced.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 		document["label"] = "unforced_agreement"
 		document["premises"]["contractualist.unforced"] = {"value": True}
 		unforced = directory / "unforced.json"
@@ -80,7 +86,9 @@ def main() -> None:
 		print("Premise differences:", len(comparison["premise_diff"]))
 		print("Verdicts changed:", comparison["summary"]["value_changed"])
 		row = comparison["verdicts"][0]
-		print(f"{row['engine']}: {row['left']['value']} -> {row['right']['value']}")
+		left_value = row["left"].get("value", "not determined")
+		right_value = row["right"].get("value", "not determined")
+		print(f"{row['engine']}: {left_value} -> {right_value}")
 
 
 if __name__ == "__main__":

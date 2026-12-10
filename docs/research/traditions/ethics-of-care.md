@@ -13,9 +13,12 @@ Tronto: a caring action responds to the need of a **particular cared-for person*
 **particular relationship**, under a **power structure**, and is not established by a
 care-related word or a good total. The second pass adds one evidential correction: an
 absent impact entry is **unknown**, not a recorded zero, and neither an absent entry nor a
-benefit to the powerful party is by itself a finding of exploitation. **Established**
-findings follow from an inspected text; **preliminary** findings are interpretive or
-engineering judgments that have not had academic peer review.
+benefit to the powerful party is by itself a finding of exploitation. The final 0.8
+refinement adds a mixed-case correction: established non-service in one relation defeats a
+whole-action `CARING` verdict even when another relation is responsive, because service to
+one cared-for person does not establish care for another. **Established** findings follow
+from an inspected text; **preliminary** findings are interpretive or engineering judgments
+that have not had academic peer review.
 
 > **Library status.** The relational core is grounded in inspected texts: Noddings 2012
 > (full article), Noddings 2019 (three interviews), Gilligan's 1977 article in the 2024
@@ -25,6 +28,16 @@ engineering judgments that have not had academic peer review.
 > Boundaries* — are still absent. The public page states what the available texts support and
 > what only the books could settle. Acquisition requests are recorded in the private dossier;
 > the canonical Care books remain essential requests E12-E15.
+
+**Contract.** Engine ID `ethics_of_care`, contract version 2. The evaluand is an action
+within particular care relationships; the question is whether the action responds to the
+needs of the particular cared-for person in each affected relationship. The interpretation
+identifier is `care.relational-noddings-tranto.v2`, and the public sources are Noddings,
+*Caring* (2nd ed., 2013), Tronto, *Moral Boundaries* (1993), and Held, *The Ethics of
+Care* (2006). The contract declares maturity `defensible-with-limitations`; the independent
+0.8 review rates this reading `preview`, because the canonical books are still unheld and
+the shared premises have no structured per-relation record. The stricter review rating is
+the one to use when deciding whether to rely on the engine.
 
 ## 1. Literature-supported claims
 
@@ -99,8 +112,9 @@ The engine assesses each affected relationship separately. It does not sum impac
 action description, or substitute a net total. For each
 relationship type it uses an explicit table that names the **cared-for subject**, the
 **carer** (the party the type casts as responsible for responding), and, where the relation
-is asymmetrical, the **power holder**. It then reads only that cared-for subject's recorded
-impact.
+is asymmetrical, the **power holder**. It reads that cared-for subject's recorded impact,
+and, for the structural exploitation inference only, the recorded benefit of the carer or
+power holder.
 
 ### Evidence states
 
@@ -126,25 +140,58 @@ relation's cared-for subject.
 
 | Order | Test | Outcome |
 | --- | --- | --- |
-| 1 | An explicit `EXPLOITS` label, and the cared-for is not established as benefited | `EXPLOITED` |
+| 1 | An explicit `EXPLOITS` label | `EXPLOITED` |
 | 2 | In an asymmetrical relation, established harm to the cared-for and established benefit to the carer or power holder | `EXPLOITED` |
 | 3 | Established harm to the cared-for | `HARMED` |
 | 4 | Established benefit to the cared-for | `RESPONSIVE` |
-| 5 | No positive or negative cared-for impact, and `impact_type` reports `WEAKENS` or `BREACHES_TRUST` | `HARMED` |
+| 5 | No positive or negative cared-for impact, and `impact_type` reports `WEAKENS` or `BREACHES_TRUST` while exactly one distinct relationship type is affected | `HARMED` |
 | 6 | Established zero for the cared-for | `UNRESPONSIVE` |
 | 7 | Unknown cared-for impact | `UNKNOWN` |
 
-Positive particular evidence outranks a relation-level label: a served cared-for is
-`RESPONSIVE` even if the same relation is labelled `EXPLOITS`, `WEAKENS`, or
-`BREACHES_TRUST`. The engine treats concrete service as better evidence than a label that
-already sounds like a verdict.
+An explicit `EXPLOITS` label is decisive for the whole assessment, even when the same
+relation records a positive impact for the cared-for. The label is an assessor finding,
+not an inference the engine draws from the numbers. A positive particular impact does
+outrank the fallback labels `WEAKENS` and `BREACHES_TRUST`: concrete service is better
+evidence than a label that already sounds like a verdict. Those two labels are used only
+when the cared-for has no positive or negative impact and the case affects a single
+distinct relationship type.
 
-Any `EXPLOITED` or `HARMED` relation yields `UNCARING`; otherwise any `RESPONSIVE`
-relation yields `CARING`; otherwise `NEUTRAL`. The projection is non-compensatory: a
-benefit in one relation does not cancel harm in another. `UNKNOWN` and `UNRESPONSIVE` both
-project to `NEUTRAL` because the shared verdict enum has no unknown member. In this engine
-`NEUTRAL` means that the supplied premises do not establish care or harm; it is not a claim
-that the action is morally indifferent.
+The whole-action rule is:
+
+1. Any `EXPLOITED` or `HARMED` relation yields `UNCARING`.
+2. Otherwise, any `UNKNOWN` relation yields `INSUFFICIENT_INFORMATION`. Silence about one
+   cared-for person is not resolved by a response in another relation.
+3. Otherwise, a `RESPONSIVE` relation together with an `UNRESPONSIVE` relation yields
+   `NEUTRAL`. Established non-service defeats a whole-action `CARING` verdict: service to
+   one cared-for person does not establish care for a person another relation records as
+   not served.
+4. Otherwise, any `RESPONSIVE` relation yields `CARING`.
+5. Otherwise, every affected cared-for has a recorded zero, or no relationship is
+   affected, and the verdict is a determined `NEUTRAL`.
+
+The projection is non-compensatory: a benefit in one relation does not cancel harm in
+another. `INSUFFICIENT_INFORMATION` and `NEUTRAL` both project to the shared `NEUTRAL`
+comparison value because the shared scale has no unknown member; the Care verdict and its
+quality gloss keep them apart. The shared Care enum has no `MIXED` or `PARTIAL_CARE`
+member, so a mixed responsive/non-service case is reported as `NEUTRAL` with an
+explanation that names the relations. That is a determined "whole-action care is not
+established" result, not a claim that the action is morally indifferent.
+
+### Execution branches
+
+| Branch ID | Condition | Verdict |
+| --- | --- | --- |
+| `explicit_exploitation_without_listed_relation` | `EXPLOITS` is supplied and no relationship is listed | `UNCARING` |
+| `exploited_or_harmed_relation` | At least one relation is `EXPLOITED` or `HARMED` | `UNCARING` |
+| `unknown_cared_for_impact` | At least one relation is `UNKNOWN` and none is exploited or harmed | `INSUFFICIENT_INFORMATION` |
+| `responsive_and_established_non_service` | At least one relation is `RESPONSIVE` and at least one is `UNRESPONSIVE` | `NEUTRAL` |
+| `responsive_relation_without_unknown_or_harm` | At least one relation is `RESPONSIVE` and none is unknown or unresponsive | `CARING` |
+| `determined_non_service` | Every relation is `UNRESPONSIVE`, or no relationship is affected | `NEUTRAL` |
+
+Each branch reports its decisive and considered premises, a source, and its limitations.
+An explicit `EXPLOITS` premise alone is also a partial-basis judgment: the runner can
+return `UNCARING` before the other Care premises are supplied, because the label is
+decisive in the full rule.
 
 ### What the correction changes
 
@@ -161,6 +208,14 @@ that the action is morally indifferent.
   together with established benefit to the carer or power holder. The second route is a
   structural inference: the responsible or stronger party gains while the dependent party
   is harmed.
+- **An explicit exploitation finding is decisive.** A positive impact recorded for the
+  cared-for does not erase an explicit `EXPLOITS` label. The label is an assessor finding
+  about the assessment as a whole; the engine does not treat it as a prediction to be
+  overridden by the numbers.
+- **Established non-service defeats a whole-action `CARING` verdict.** A responsive
+  relation and a relation recording an exact zero cannot together establish that the
+  action is caring for the whole case. The engine returns `NEUTRAL` and names both
+  relations in its explanation.
 - **Responsibility is named.** Each asymmetrical relation now names the carer as well as
   the power holder. A child caring for a parent bears responsibility for the parent even
   though the engine declines to say who holds power (see the table below).
@@ -200,20 +255,23 @@ are documented rather than hidden.
 | Case | Premises | Verdict | Reason |
 | --- | --- | --- | --- |
 | Parent feeds the child | `PARENT_CHILD`, `{CHILD: 2}` | `CARING` | The cared-for is established as served. |
-| Parent benefits, child's impact unknown | `PARENT_CHILD`, `{PARENT: 3}` | `NEUTRAL` | The child's service is unknown; power benefit alone is not exploitation. |
+| Parent benefits, child's impact unknown | `PARENT_CHILD`, `{PARENT: 3}` | `INSUFFICIENT_INFORMATION` | The child's service is unknown; power benefit alone is not exploitation. |
 | Parent benefits, child recorded at zero | `PARENT_CHILD`, `{PARENT: 3, CHILD: 0}` | `NEUTRAL` | Established non-service, but no established harm. |
 | Parent benefits, child harmed | `PARENT_CHILD`, `{PARENT: 3, CHILD: -2}` | `UNCARING` | Established harm with established carer benefit. |
-| Nurturing label, no impact | `PARENT_CHILD`, `NURTURES`, `{}` | `NEUTRAL` | A positive relation label is not evidence of service. |
+| Child served, student recorded at zero | `PARENT_CHILD`, `TEACHER_STUDENT`, `{CHILD: 2, STUDENT: 0}` | `NEUTRAL` | Mixed responsiveness and established non-service; non-service defeats `CARING`. |
+| Nurturing label, no impact | `PARENT_CHILD`, `NURTURES`, `{}` | `INSUFFICIENT_INFORMATION` | A positive relation label is not evidence of service, and silence is not a zero. |
 | Breach label, no impact | `PARENT_CHILD`, `BREACHES_TRUST`, `{}` | `UNCARING` | Explicit relational harm, not an inference from silence. |
-| Agent benefits in a friendship | `FRIEND_FRIEND`, `{AGENT: 3}` | `NEUTRAL` | Symmetrical relation, no type-level power test. |
-| Explicit exploitation in a friendship | `FRIEND_FRIEND`, `EXPLOITS`, `{}` | `UNCARING` | The label is an explicit relation-level finding. |
+| Agent benefits in a friendship | `FRIEND_FRIEND`, `{AGENT: 3}` | `INSUFFICIENT_INFORMATION` | Symmetrical relation, no type-level power test, and the friend's impact is absent. |
+| Explicit exploitation in a friendship | `FRIEND_FRIEND`, `EXPLOITS`, `{}` | `UNCARING` | The label is an explicit relation-level finding and is decisive. |
 
-**Bundled behavior.** `tell_a_lie` remains `Uncaring`. The friend is served, but the
-citizen-state relation carries an explicit `BREACHES_TRUST` label, which is relational harm
-and is not outweighed under the declared harm-dominant projection. The agent's benefit and
-the absence of a `CITIZENS` entry are not used as exploitation evidence. `mass_surveillance`
-and `suicide` are unchanged: each records established harm to the cared-for and an explicit
-`EXPLOITS` label.
+**Bundled behavior.** `tell_a_lie` reports `INSUFFICIENT_INFORMATION`. The friend is
+served, but the case also affects the citizen-state relation and records no `CITIZENS`
+impact. Because more than one distinct relationship type is affected, the global
+`BREACHES_TRUST` label is not assigned to the citizen-state cared-for, so the absent entry
+stays unknown. The agent's benefit and the absent entry are not used as exploitation
+evidence. `mass_surveillance` and `suicide` remain `UNCARING`: each records established
+harm to a cared-for person and an explicit `EXPLOITS` label. Exploitation is decisive even
+where another relation is responsive.
 
 ## 4. Engineering assumptions
 
@@ -240,8 +298,11 @@ and `suicide` are unchanged: each records established harm to the cared-for and 
   relationship they describe.
 - The engine uses exact integers and set-style membership, so relationship order cannot
   change the verdict. Duplicates are harmless.
-- One enum must represent an action that may be caring in one relation and harmful in
-  another. The engine projects harm-dominance onto that single verdict.
+- One enum must represent an action that may be caring in one relation and harmful,
+  unknown, or unresponsive in another. The engine projects harm first, then unknown, then
+  established non-service over responsiveness onto that single verdict. The shared Care
+  enum has no mixed member, so a responsive-and-unresponsive case is `NEUTRAL` with an
+  explanation that names the relations.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -276,21 +337,27 @@ and `suicide` are unchanged: each records established harm to the cared-for and 
 ## 6. Known limitations and counterexamples
 
 - **Accidental benefit.** Meeting a need by accident returns `CARING`.
-- **Exploitation with a recorded benefit.** If the cared-for is recorded as served, a
-  contrary `EXPLOITS` label does not override it. The engine trusts the particular impact;
-  a case where exploitation and benefit coexist is not represented.
+- **Explicit exploitation over a recorded benefit.** An `EXPLOITS` label is decisive even
+  when the cared-for is recorded as served. The engine cannot represent a nuanced case in
+  which exploitation and genuine benefit coexist; the explicit label wins.
 - **Exploitation without a recorded benefit.** Harm to the cared-for plus benefit to the
   carer is read as exploitation. Harm without a recorded carer benefit is read as harm.
   Both are `UNCARING`, but the engine cannot distinguish an exploitative arrangement from
   an unrelated harm when the benefit entry is missing.
-- **Unknown projects to neutral.** An all-unknown case returns `NEUTRAL`. That is a
-  limitation of the shared three-member verdict, not a moral judgment that nothing matters.
+- **Unknown is not neutral.** An all-unknown case returns `INSUFFICIENT_INFORMATION`,
+  whose quality gloss says it is not a neutral verdict. It projects to the shared
+  `NEUTRAL` scale value only because the shared scale has no unknown member.
+- **Mixed cases collapse to `NEUTRAL`.** The shared Care enum has no `MIXED` or
+  `PARTIAL_CARE` member. A case that is responsive in one relation and established as
+  non-service in another loses that detail in the verdict; the explanation names the
+  relations and the quality string describes only determined non-service.
 - **The carer's cost.** In `CHILD_PARENT` with `PARENT: 3` and the child agent at `-2`, the
   cared-for is served and the engine returns `CARING`. Unidirectional care can exploit the
   carer; this engine does not weigh that cost. The SEP records the critique.
 - **Symmetric exploitation.** In a friendship, an agent who benefits while the friend is
-  unserved is `NEUTRAL` unless the case supplies an explicit `EXPLOITS` label. The table
-  names no power holder between equals, so the structural inference is unavailable.
+  unserved is `INSUFFICIENT_INFORMATION` unless the case supplies an explicit `EXPLOITS`
+  label. The table names no power holder between equals, so the structural inference is
+  unavailable, and an absent friend entry stays unknown.
 - **No response or reception.** Noddings makes the cared-for's response constitutive. The
   engine records an impact, not acceptance, refusal, or silence.
 - **No competence, attention, or dialogue.** These are central to Noddings 2012 and 2019;
@@ -301,9 +368,10 @@ and `suicide` are unchanged: each records established harm to the cared-for and 
   not the social distribution of care, care chains, or who bears the labor. Those are
   central to Tronto and remain outside the rule.
 - **Diachrony.** The engine has no history, continuity, or repair over time.
-- **Flat label lists.** A harmful label in `impact_type` is applied to every relationship
-  that lacks positive or negative particular evidence, because the shared premise does not
-  pair labels with relationships.
+- **Flat label lists.** A harmful label in `impact_type` is used as fallback evidence only
+  when the case affects one distinct relationship type. With several types the engine
+  cannot tell which cared-for person the label concerns, so it does not attribute the
+  label to any of them. The shared premise does not pair labels with relationships.
 
 ## 7. Open questions
 
@@ -317,6 +385,9 @@ and `suicide` are unchanged: each records established harm to the cared-for and 
 - How should the cared-for's response, refusal, or inability to respond be represented?
 - How should the carer's own need and cost, and the risk of exploitative self-sacrifice,
   be weighed?
+- Should the shared `CareMoralValue` add `MIXED` or `PARTIAL_CARE` so a responsive and
+  established-non-service case does not have to project to `NEUTRAL`? That is shared
+  verdict-enum work, not an engine edit.
 - Should the verdict be multidimensional (per relation) rather than one enum?
 - How should institutional and global care chains enter a rule that still begins from a
   particular relation?

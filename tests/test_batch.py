@@ -13,6 +13,7 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	BooleanType,
+	ComplaintReasonableness,
 	ComplaintStanding,
 	EnumType,
 	IntegerType,
@@ -81,6 +82,9 @@ def _diverging_case(label: str) -> AssessedCase:
 			"contractualist.objection_burdens": Assessment.exact((0,)),
 			"contractualist.alternative_burdens": Assessment.exact((0,)),
 			"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+			"contractualist.objection_reasonableness": Assessment.exact(
+				(ComplaintReasonableness.REASONABLE_BASIS,)
+			),
 			"contractualist.informed": Assessment.exact(True),
 			"contractualist.unforced": Assessment.exact(True),
 			"contractualist.general": Assessment.exact(True),

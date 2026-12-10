@@ -122,7 +122,8 @@ proposed restriction. The rivals remain live:
 U6 principle, where harmony is the combination of shared identity and good-will, plus a
 recognition side constraint drawn from his unfinished deontological restriction. It is
 not "the African view," not a description of what Africans believe, and not an account
-of ubuntu as a whole worldview.
+of ubuntu as a whole worldview. `UBUNTU_CONTRACT` is version 1, with maturity **defensible
+with limitations**.
 
 The rule reads four premises and returns one tradition-specific verdict:
 
@@ -146,12 +147,24 @@ Branch order (`morals/philosophy/traditions/ubuntu.py`):
 | 7 | Shared identity strengthens without good-will | `IDENTITY_WITHOUT_GOODWILL` |
 | 8 | Neither component strengthens or weakens | `RELATIONALLY_IDLE` |
 
+Recognition is a decisive early branch: a case that supplies only
+`persons_recognized=false` is decided as `VIOLATES_RECOGNITION` without the other three
+premises. The engine also publishes the branch identity and explanation for every determined
+verdict, so a reader can see which premise decided the case.
+
 The comparison projection maps `HARMONIOUS` and `GOODWILL_WITHOUT_IDENTITY` to `GOOD`;
 `IDENTITY_WITHOUT_GOODWILL` and `RELATIONALLY_IDLE` to `NEUTRAL`; and `COSTLY_HARMONY`,
 `HARMS_FLOURISHING`, `DISCORDANT`, and `VIOLATES_RECOGNITION` to `BAD`. The projection is for
 comparison, not a claim that Metz's theory is exhausted by three values. The two harm verdicts
 are distinct: `COSTLY_HARMONY` names a strengthened bond that costs members' flourishing, while
 `HARMS_FLOURISHING` names material harm with no strengthened bond to offset it.
+
+The asymmetry between good-will alone and identity alone is **explicitly sourced**. Metz argues
+that good-will without shared identity is morally more valuable than shared identity without
+good-will, while the fullest harmony includes both (Metz 2017, pp. 114-115). The engine encodes
+that comparative ranking as `GOOD` for good-will alone and `NEUTRAL` for identity alone. It is a
+coarse use of the shared scale, not a lexical rule, and the branch assessments say so in their
+limitations.
 
 ## 4. Engineering assumptions
 
@@ -162,8 +175,9 @@ are distinct: `COSTLY_HARMONY` names a strengthened bond that costs members' flo
   comparability the texts do not supply.
 - **Lexical precedence.** Recognition defeats relational gain; any weakening defeats a
   harmony claim; material harm defeats a strengthening claim, and material harm with no
-  strengthened bond is its own verdict. This is a modelling choice, not a derivation from a
-  completed Metzian decision procedure.
+  strengthened bond is its own verdict. Recognition is also the engine's decisive partial
+  branch: a supplied denial decides the case alone. This is a modelling choice, not a
+  derivation from a completed Metzian decision procedure.
 - **Binary recognition.** Recognition is one boolean, not a graded or directed relation.
 - **One verdict enum.** The engine returns a single member; the separate dimensions live
   in the premises and in the verdict's gloss, not in a multi-field record.
@@ -194,9 +208,12 @@ are distinct: `COSTLY_HARMONY` names a strengthened bond that costs members' flo
   critic may say the second branch imports welfarism through the back door; the branch is a
   deliberate correction so that material harm is reported rather than treated as relational
   idleness.
-- That good-will alone is `GOOD` while identity alone is `NEUTRAL`. Metz says good-will
-  without identity is usually more valuable than the converse, but he does not give the
-  lexical ranking the engine encodes.
+- That good-will alone is `GOOD` while identity alone is `NEUTRAL`. This asymmetry is sourced
+  in Metz's comparative claim that good-will without identity is morally more valuable than
+  the converse (Metz 2017, pp. 114-115), but the source is comparative and hedged, not a
+  lexical rule. The engine's three-valued scale cannot express "less valuable but still pro
+  tanto good", so the `GOOD`/`NEUTRAL` split is a coarse encoding and the verdict glosses
+  carry the rest.
 - That `RELATIONALLY_IDLE` is neutral rather than wrong. Metz's principle is scalar
   ("right just insofar as it promotes"), and a strict reading might count a failure to
   promote harmony as pro tanto wrong; the engine declines to condemn relational inaction.
@@ -270,4 +287,6 @@ are distinct: `COSTLY_HARMONY` names a strengthened bond that costs members' flo
 
 The engine's worked example is executable in `tests/test_tradition_ubuntu.py`: a
 neighbour harvest that strengthens both components, recognizes everyone, and supports
-flourishing is `HARMONIOUS`; changing only good-will to `WEAKENS` makes it `DISCORDANT`.
+flourishing is `HARMONIOUS`; changing only good-will to `WEAKENS` makes it `DISCORDANT`. The
+test file also pins the branch identities, the decisive early recognition branch, and the
+explicit Metz citation for the good-will/identity projection asymmetry.

@@ -42,6 +42,22 @@ class MoralValue(Enum):
 		return self.name.title()
 
 
+class JudgmentStatus(Enum):
+	"""What kind of outcome a verdict represents.
+
+	This is not a second moral verdict. It records whether the tradition's own
+	vocabulary reports a determine judgment, an inapplicability finding,
+	insufficient information, a genuine conflict, or an undetermined result.
+	Execution failure is separate and belongs to the runner.
+	"""
+
+	DETERMINATE = "determinate"
+	INAPPLICABLE = "inapplicable"
+	INSUFFICIENT_INFORMATION = "insufficient_information"
+	CONFLICT = "conflict"
+	UNDETERMINED = "undetermined"
+
+
 class PhilosophicalMoralValue(ABC, Enum, metaclass=AbcEnumMeta):
 	"""
 	Abstract base class for all philosophical moral value enum types.
@@ -55,6 +71,35 @@ class PhilosophicalMoralValue(ABC, Enum, metaclass=AbcEnumMeta):
 	@abstractmethod
 	def moral_quality(self) -> str:
 		pass
+
+	def judgment_status(self) -> JudgmentStatus:
+		"""Classify the verdict without inventing a second moral judgment.
+
+		The convention is visible in the member name so a reader can audit it:
+		``NOT_APPLICABLE`` is inapplicability; ``INSUFFICIENT_INFORMATION`` and
+		``NOT_ASSESSED`` are insufficient information; ``JUDGMENT_REQUIRED`` and
+		``CONFLICT`` members report genuine conflict; ``UNDETERMINED``,
+		``UNDIAGNOSED``, ``UNESTABLISHED``, and ``UNSPECIFIED`` report no
+		established judgment. An engine may override this method when its own
+		vocabulary needs a different classification.
+		"""
+		name = self.name
+		if "NOT_APPLICABLE" in name:
+			return JudgmentStatus.INAPPLICABLE
+		if "INSUFFICIENT_INFORMATION" in name or "NOT_ASSESSED" in name:
+			return JudgmentStatus.INSUFFICIENT_INFORMATION
+		if "JUDGMENT_REQUIRED" in name or "CONFLICT" in name:
+			return JudgmentStatus.CONFLICT
+		if any(
+			marker in name
+			for marker in ("UNDETERMINED", "UNDIAGNOSED", "UNESTABLISHED", "UNSPECIFIED", "UNKNOWN")
+		):
+			return JudgmentStatus.UNDETERMINED
+		return JudgmentStatus.DETERMINATE
+
+	def is_determinate(self) -> bool:
+		"""Return whether this verdict reports a determinate judgment."""
+		return self.judgment_status() is JudgmentStatus.DETERMINATE
 
 	def __str__(self) -> str:
 		"""Pretty print value."""

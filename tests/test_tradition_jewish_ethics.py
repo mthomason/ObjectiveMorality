@@ -17,6 +17,7 @@ from morals import (
 	Assessment,
 	DecisionStatus,
 	EngineDecision,
+	JudgmentStatus,
 	MoralEngineRunner,
 	MoralValue,
 )
@@ -29,6 +30,7 @@ from morals.philosophy.traditions.jewish_ethics import (
 	SOCIAL_WELFARE,
 	CommandmentClass,
 	CommandmentStatus,
+	MaimonideanEngine,
 	MaimonideanMoralValue,
 	MaimonideanPremises,
 	PerfectionEffect,
@@ -73,7 +75,7 @@ def _value(entries: dict[str, Assessment]) -> MaimonideanMoralValue:
 def test_contract_declares_the_identity_and_binding_order() -> None:
 	assert JEWISH_ETHICS_CONTRACT.engine_id == "jewish_ethics"
 	assert JEWISH_ETHICS_CONTRACT.display_name == "Jewish (Maimonidean)"
-	assert JEWISH_ETHICS_CONTRACT.version == "2"
+	assert JEWISH_ETHICS_CONTRACT.version == "3"
 	assert JEWISH_ETHICS_CONTRACT.premise_type is MaimonideanPremises
 	assert tuple(binding.field_name for binding in JEWISH_ETHICS_CONTRACT.bindings) == (
 		"social_welfare",
@@ -81,6 +83,18 @@ def test_contract_declares_the_identity_and_binding_order() -> None:
 		"commandment",
 		"detail_only",
 	)
+
+
+def test_contract_metadata_is_complete_and_public() -> None:
+	assert JEWISH_ETHICS_CONTRACT.evaluand
+	assert JEWISH_ETHICS_CONTRACT.question
+	assert JEWISH_ETHICS_CONTRACT.interpretation_id == "maimonides.twofold-perfection.v3"
+	assert JEWISH_ETHICS_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(JEWISH_ETHICS_CONTRACT.public_sources) >= 3
+	for source in JEWISH_ETHICS_CONTRACT.public_sources:
+		assert source.strip()
+		assert "/Users/" not in source
+		assert ".md" not in source
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
@@ -129,6 +143,14 @@ def test_contract_declares_the_identity_and_binding_order() -> None:
 			MaimonideanMoralValue.VIOLATES_PROHIBITION,
 		),
 		(
+			{
+				COMMANDMENT.key: CommandmentStatus.COMMANDED,
+				SOCIAL_WELFARE.key: PerfectionEffect.HARMS,
+				INTELLECTUAL_PERFECTION.key: PerfectionEffect.HARMS,
+			},
+			MaimonideanMoralValue.CONFLICT,
+		),
+		(
 			{SOCIAL_WELFARE.key: PerfectionEffect.UNKNOWN},
 			MaimonideanMoralValue.UNDETERMINED,
 		),
@@ -143,6 +165,7 @@ def test_contract_declares_the_identity_and_binding_order() -> None:
 		"harmful",
 		"conventional_detail",
 		"violates_prohibition",
+		"commanded_but_harmful",
 		"unknown_premise_undetermined",
 	],
 )
@@ -211,7 +234,73 @@ def test_the_twofold_perfection_profile_turns_on_one_premise() -> None:
 	assert body_with_neutral_soul is MaimonideanMoralValue.BODY_ONLY
 	assert body_against_soul is MaimonideanMoralValue.BODY_AGAINST_SOUL
 	assert body_with_neutral_soul.to_core() is MoralValue.GOOD
-	assert body_against_soul.to_core() is MoralValue.NEUTRAL
+	assert body_against_soul.to_core() is MoralValue.BAD
+
+
+def test_the_soul_rank_is_encoded_in_the_projection() -> None:
+	"""Guide III.27 ranks the soul superior; the two conflicts are not symmetric."""
+	body_against_soul = _value(_entries(**{INTELLECTUAL_PERFECTION.key: PerfectionEffect.HARMS}))
+	soul_against_body = _value(_entries(**{SOCIAL_WELFARE.key: PerfectionEffect.HARMS}))
+	assert body_against_soul is MaimonideanMoralValue.BODY_AGAINST_SOUL
+	assert soul_against_body is MaimonideanMoralValue.SOUL_AGAINST_BODY
+	assert body_against_soul.to_core() is MoralValue.BAD
+	assert soul_against_body.to_core() is MoralValue.GOOD
+
+
+def test_the_rank_is_reported_in_the_quality_descriptions() -> None:
+	body_against_soul = MaimonideanMoralValue.BODY_AGAINST_SOUL.moral_quality().lower()
+	soul_against_body = MaimonideanMoralValue.SOUL_AGAINST_BODY.moral_quality().lower()
+	assert "superior" in body_against_soul
+	assert "inferior" in body_against_soul
+	assert "superior" in soul_against_body
+	assert "inferior" in soul_against_body
+	assert "guide iii.27" in body_against_soul
+
+
+def test_a_commanded_act_that_harms_a_perfection_is_a_conflict() -> None:
+	"""The critic's case: COMMANDED plus both perfections HARMS is not HARMFUL/BAD."""
+	decision = _run(
+		_entries(
+			**{
+				COMMANDMENT.key: CommandmentStatus.COMMANDED,
+				SOCIAL_WELFARE.key: PerfectionEffect.HARMS,
+				INTELLECTUAL_PERFECTION.key: PerfectionEffect.HARMS,
+			}
+		)
+	)
+	assert decision.value is MaimonideanMoralValue.CONFLICT
+	assert decision.branch_id == "commanded_act_harms_a_perfection"
+	assert "contradict" in (decision.explanation or "")
+	assert decision.value.to_core() is MoralValue.NEUTRAL
+
+
+def test_class_level_detail_does_not_ignore_reported_harm() -> None:
+	"""detail_only explains the detail; it cannot erase a reported harm."""
+	decision = _run(
+		_entries(
+			**{
+				COMMANDMENT.key: CommandmentStatus.COMMANDED,
+				DETAIL_ONLY.key: True,
+				INTELLECTUAL_PERFECTION.key: PerfectionEffect.HARMS,
+			}
+		)
+	)
+	assert decision.value is MaimonideanMoralValue.CONFLICT
+	assert "cannot ignore" in (decision.explanation or "")
+
+
+def test_a_known_prohibition_is_an_explicit_resolution_not_a_conflict() -> None:
+	decision = _run(
+		_entries(
+			**{
+				COMMANDMENT.key: CommandmentStatus.FORBIDDEN,
+				SOCIAL_WELFARE.key: PerfectionEffect.PROMOTES,
+				INTELLECTUAL_PERFECTION.key: PerfectionEffect.PROMOTES,
+			}
+		)
+	)
+	assert decision.value is MaimonideanMoralValue.VIOLATES_PROHIBITION
+	assert decision.branch_id == "known_prohibition"
 
 
 def test_the_class_detail_distinction_changes_the_verdict() -> None:
@@ -292,3 +381,103 @@ def test_every_verdict_member_has_a_core_mapping_and_quality() -> None:
 	for member in MaimonideanMoralValue:
 		assert isinstance(member.to_core(), MoralValue)
 		assert member.moral_quality().strip()
+
+
+def test_the_conflict_verdict_reports_its_judgment_status() -> None:
+	assert MaimonideanMoralValue.CONFLICT.judgment_status() is JudgmentStatus.CONFLICT
+	assert MaimonideanMoralValue.CONFLICT.to_core() is MoralValue.NEUTRAL
+
+
+def test_the_assessment_explains_the_commanded_harm_conflict() -> None:
+	engine = MaimonideanEngine()
+	assessment = engine.assess_case(
+		"a commanded act that damages both ends",
+		MaimonideanPremises(
+			social_welfare=PerfectionEffect.HARMS,
+			intellectual_perfection=PerfectionEffect.HARMS,
+			commandment=CommandmentStatus.COMMANDED,
+			detail_only=False,
+		),
+	)
+	assert assessment.verdict is MaimonideanMoralValue.CONFLICT
+	assert assessment.branch_id == "commanded_act_harms_a_perfection"
+	assert "COMMANDED" in assessment.explanation
+	assert "HARMS" in assessment.explanation
+	assert "contradict" in assessment.explanation
+	assert assessment.decisive_premises == (
+		COMMANDMENT.key,
+		SOCIAL_WELFARE.key,
+		INTELLECTUAL_PERFECTION.key,
+	)
+	assert DETAIL_ONLY.key in assessment.considered_premises
+	assert "III.27" in assessment.sources[0]
+	assert assessment.limitations
+
+
+def test_assessment_explanations_are_case_specific() -> None:
+	engine = MaimonideanEngine()
+	body_and_soul = engine.assess_case(
+		"act",
+		MaimonideanPremises(
+			social_welfare=PerfectionEffect.PROMOTES,
+			intellectual_perfection=PerfectionEffect.PROMOTES,
+			commandment=CommandmentStatus.PERMITTED,
+			detail_only=False,
+		),
+	)
+	soul_only = engine.assess_case(
+		"act",
+		MaimonideanPremises(
+			social_welfare=PerfectionEffect.NEUTRAL,
+			intellectual_perfection=PerfectionEffect.PROMOTES,
+			commandment=CommandmentStatus.PERMITTED,
+			detail_only=False,
+		),
+	)
+	assert body_and_soul.branch_id == "body_and_soul_promoted"
+	assert "both" in body_and_soul.explanation.lower()
+	assert soul_only.branch_id == "soul_only_promoted"
+	assert "superior" in soul_only.explanation.lower()
+	assert body_and_soul.explanation != soul_only.explanation
+
+
+def test_a_known_prohibition_subset_returns_a_partial_basis_decision() -> None:
+	entries = {COMMANDMENT.key: Assessment.exact(CommandmentStatus.FORBIDDEN)}
+	case = AssessedCase.from_entries("partial_prohibition", entries, DEFINITIONS)
+	runner = MoralEngineRunner(select=["jewish_ethics"])
+	decision = runner.run_case("act", case).decision("jewish_ethics")
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is MaimonideanMoralValue.VIOLATES_PROHIBITION
+	assert decision.partial_basis is True
+	assert decision.branch_id == "known_prohibition_sufficient_subset"
+	assert SOCIAL_WELFARE.key in decision.missing
+	assert COMMANDMENT.key not in decision.missing
+
+
+def test_a_commanded_harm_subset_returns_a_partial_conflict() -> None:
+	entries = {
+		COMMANDMENT.key: Assessment.exact(CommandmentStatus.COMMANDED),
+		SOCIAL_WELFARE.key: Assessment.exact(PerfectionEffect.HARMS),
+		INTELLECTUAL_PERFECTION.key: Assessment.exact(PerfectionEffect.NEUTRAL),
+	}
+	case = AssessedCase.from_entries("partial_conflict", entries, DEFINITIONS)
+	runner = MoralEngineRunner(select=["jewish_ethics"])
+	decision = runner.run_case("act", case).decision("jewish_ethics")
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is MaimonideanMoralValue.CONFLICT
+	assert decision.partial_basis is True
+	assert decision.branch_id == "commanded_act_harms_a_perfection_sufficient_subset"
+
+
+def test_a_commanded_harm_subset_with_an_unknown_perfection_is_undetermined() -> None:
+	"""The missing effect could be UNKNOWN, which preempts the conflict branch."""
+	entries = {
+		COMMANDMENT.key: Assessment.exact(CommandmentStatus.COMMANDED),
+		SOCIAL_WELFARE.key: Assessment.exact(PerfectionEffect.HARMS),
+	}
+	case = AssessedCase.from_entries("partial_conflict_missing", entries, DEFINITIONS)
+	runner = MoralEngineRunner(select=["jewish_ethics"])
+	decision = runner.run_case("act", case).decision("jewish_ethics")
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
+	assert INTELLECTUAL_PERFECTION.key in decision.missing

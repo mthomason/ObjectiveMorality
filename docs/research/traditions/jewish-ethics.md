@@ -13,7 +13,10 @@ Maimonidean perfection ethics, covenantal halakhic ethics, and the relational
 ethics of Buber and Levinas. This engine implements **one medieval philosophical
 reading**: Maimonides' twofold perfection of the body and the soul, with the
 legal status of an act supplied as a premise. It is not "Judaism," it is not
-halakhah, and it is not a posek. **Preliminary and literature-thin.**
+halakhah, and it is not a posek. **Maturity: defensible with limitations.** The
+textual reading is supported by the inspected *Guide* passages, but the supplied
+assessments and the conflict rule are modelling choices and the primary legal
+texts are not held.
 
 > **Library status.** Maimonides' *Guide of the Perplexed* in Friedländer's
 > 1910 translation, Buber's *Ich und Du* in the 1923 German original, SAET's
@@ -142,7 +145,8 @@ Maimonidean classification of an act's contribution to the twofold end of the
 Law, with the act's legal status supplied as a premise. It is not a halakhic
 decisor. Buber and Levinas are declared rivals, not blended in.
 
-The engine reads five premises and returns one tradition-specific verdict:
+The engine reads four premises (contract version 3) and returns one
+tradition-specific verdict:
 
 | Key | Type | Role |
 | --- | --- | --- |
@@ -152,23 +156,25 @@ The engine reads five premises and returns one tradition-specific verdict:
 | `maimonides.detail_only` | boolean | True when the commandment's rationale is only at the class level, not in the detail. |
 
 The public `commandment_class` vocabulary records whether the commandment's
-general reason is evident (*mishpat*) or not (*chok*). Contract v2 removes it
+general reason is evident (*mishpat*) or not (*chok*). Contract v2 removed it
 from the bound premises because it did not change the verdict or the
-explanation; the definition and enum remain public. `EDUT` (testimony) is a
-standard third class in Maimonides' broader taxonomy, but the inspected III.26
-passage does not name it, so the engine does not offer it.
+explanation; contract v3 keeps it unbound, and the definition and enum remain
+public. `EDUT` (testimony) is a standard third class in Maimonides' broader
+taxonomy, but the inspected III.26 passage does not name it, so the engine does
+not offer it.
 
 | Verdict | Core | What the implemented rule concluded |
 | --- | --- | --- |
-| `BODY_AND_SOUL` | GOOD | Promotes both the well-being of the body and the well-being of the soul. |
-| `BODY_ONLY` | GOOD | Promotes the body; neither promotes nor harms the soul. |
-| `SOUL_ONLY` | GOOD | Promotes the soul; neither promotes nor harms the body. |
-| `BODY_AGAINST_SOUL` | NEUTRAL | Promotes the body while harming the soul; the engine does not rank the ends. |
-| `SOUL_AGAINST_BODY` | NEUTRAL | Promotes the soul while harming the body; the engine does not rank the ends. |
+| `BODY_AND_SOUL` | GOOD | Promotes both the well-being of the body and the well-being of the soul, the twofold object of the Law; the soul is superior in rank. |
+| `BODY_ONLY` | GOOD | Promotes the body, which is anterior in time but inferior in rank; neither promotes nor harms the soul. |
+| `SOUL_ONLY` | GOOD | Promotes the soul, which *Guide* III.27 ranks superior; neither promotes nor harms the body. |
+| `BODY_AGAINST_SOUL` | BAD | Promotes the inferior body while harming the superior soul; the rank makes this a bad trade. |
+| `SOUL_AGAINST_BODY` | GOOD | Promotes the superior soul while harming the inferior body; the rank makes this a good trade. |
 | `NEITHER` | NEUTRAL | Promotes neither perfection and harms neither; the act is not directed to the Law's twofold end. |
 | `HARMFUL` | BAD | Promotes neither perfection and harms at least one; the act is contrary to the Law's twofold end. |
-| `CONVENTIONAL_DETAIL` | NEUTRAL | A commanded detail whose rationale is only at the class level; obedience binds, but the detail is not independently rational. |
+| `CONVENTIONAL_DETAIL` | NEUTRAL | A commanded detail whose rationale is only at the class level, with no reported harm; obedience binds, but the detail is not independently rational. |
 | `VIOLATES_PROHIBITION` | BAD | Violates a known prohibition; the perfection calculus does not override it. |
+| `CONFLICT` | NEUTRAL | The supplied legal status and the perfection profile contradict, because a commanded act is assessed to harm a perfection; the engine reports the conflict rather than overrule either. |
 | `UNDETERMINED` | NEUTRAL | A required premise is unknown; the engine does not substitute a default. |
 
 The rule is a short ordered sequence:
@@ -177,12 +183,17 @@ The rule is a short ordered sequence:
    A known prohibition defeats any perfection gain; the Law is not a case-by-case
    utilitarian calculus (*Guide* III.34). This branch is first so a known
    prohibition remains decisive even when the perfection assessments are unknown.
+   It is an explicit resolution, not an unacknowledged conflict.
 2. If the legal status, social welfare, or intellectual perfection is `UNKNOWN`,
    return `UNDETERMINED`. A missing assessment is not a neutral assessment.
-3. If the act is `COMMANDED` and `detail_only` is true, return
+3. If the act is `COMMANDED` and either perfection is `HARMS`, return
+   `CONFLICT`. The legal status requires the act while the profile says it harms
+   an end; the engine reports the contradiction. `detail_only` cannot suppress
+   this branch: a class-level rationale does not erase a reported harm.
+4. If the act is `COMMANDED` and `detail_only` is true, return
    `CONVENTIONAL_DETAIL`. The detail's rationale is only at the class level; the
-   act is not thereby optional, and the legal status remains `COMMANDED`.
-4. Otherwise report the twofold profile: both promoted, `BODY_AND_SOUL`; body
+   act is not thereby optional, and no harm is reported.
+5. Otherwise report the twofold profile: both promoted, `BODY_AND_SOUL`; body
    promoted with the soul neutral, `BODY_ONLY`; body promoted with the soul
    harmed, `BODY_AGAINST_SOUL`; soul promoted with the body neutral, `SOUL_ONLY`;
    soul promoted with the body harmed, `SOUL_AGAINST_BODY`; neither promoted and
@@ -204,12 +215,17 @@ general reason is evident. The detail is not merely conventional.
 | `maimonides.detail_only` | false |
 | **Verdict** | **`BODY_AND_SOUL`** |
 
-Changing one premise shows the twofold profile. If the same act promoted the
-body but harmed the soul, the verdict would be `BODY_AGAINST_SOUL`; the engine
-reports the conflict and does not rank the ends. If a known prohibition applied,
-the verdict would be `VIOLATES_PROHIBITION`, even if the act promoted both
-perfections. If the act were a commanded detail whose rationale is only at the
-class level (Maimonides' example of the precise form of slaughtering an animal),
+Changing one premise shows the twofold profile. If the same act were permitted
+rather than commanded, promoted the body, and harmed the soul, the verdict would
+be `BODY_AGAINST_SOUL` and project to `BAD`: *Guide* III.27 ranks the soul
+superior, so trading it for the body is bad. The reverse trade, soul promoted and
+body harmed, would be `SOUL_AGAINST_BODY` and project to `GOOD`. If the act were
+`COMMANDED` and either perfection were `HARMS`, the verdict would be `CONFLICT`:
+the legal status and the profile contradict, so the engine reports the conflict
+instead of overruling one. If a known prohibition applied, the verdict would be
+`VIOLATES_PROHIBITION`, even if the act promoted both perfections. If the act
+were a commanded detail whose rationale is only at the class level (Maimonides'
+example of the precise form of slaughtering an animal) and no harm were reported,
 the verdict would be `CONVENTIONAL_DETAIL`: the detail is not independently
 rational, but obedience still binds.
 
@@ -217,26 +233,32 @@ rational, but obedience still binds.
 
 - **The twofold perfection is a profile, not a score.** Body and soul are separate
   premises because Maimonides orders them (body anterior in time, soul superior
-  in rank) without giving a trade-off rule. The engine does not compute a sum.
-  An act that harms an end without promoting either is `HARMFUL`; an act that
-  merely leaves both unchanged is `NEITHER`.
+  in rank) without giving a full trade-off rule. The engine does not compute a
+  sum, but it does encode the rank when the ends conflict: body against soul is
+  `BAD`, soul against body is `GOOD`. An act that harms an end without promoting
+  either is `HARMFUL`; an act that merely leaves both unchanged is `NEITHER`.
 - **The legal status is a premise.** `maimonides.commandment` is the
   application's halakhic assessment, not a derivation. The engine does not read
   the Talmud, apply the *Shulḥan Arukh*, consult responsa, or resolve disputes.
+- **A commanded harm is a conflict.** If the application says the act is
+  `COMMANDED` while a perfection is `HARMS`, the legal status and the profile
+  contradict. The engine returns `CONFLICT`; it does not silently return
+  `HARMFUL` (as the second pass did) or let `detail_only` suppress the harm.
 - **The class/detail distinction is a premise.** `maimonides.detail_only` encodes
   Maimonides' claim that a commandment's general reason does not always reach its
   details (*Guide* III.26). It is a philosophical interpretation, not a legal
-  fact.
+  fact, and it applies only when no harm is reported.
 - **The prohibition defeater is first.** A known prohibition defeats the
   perfection calculus. This keeps the engine from becoming a utilitarian
-  calculator and preserves the Law's priority (*Guide* III.34).
+  calculator and preserves the Law's priority (*Guide* III.34). It is an explicit
+  resolution, so it is not reported as a `CONFLICT`.
 - **Unknown is not neutral.** An `UNKNOWN` perfection or legal status yields
   `UNDETERMINED`; the engine does not default to `NEITHER` or `PERMITTED`.
 - **The action text is unread.** The engine receives the action string but does
   not parse it. Presentation should not change a premise-based verdict.
-- **Every premise is required.** The runner's current contract treats all
-  bindings as required. A case must supply the commandment class even when no
-  commandment applies; `NONE` is available.
+- **Every bound premise is required.** The runner's contract treats all bindings
+  as required. The bound set no longer includes the commandment class; a case
+  supplies the four premises above.
 - **Buber and Levinas are not implemented.** The engine evaluates an act's
   perfection-contribution, not the mode of relation. A relational analyzer would
   need a different output contract.
@@ -252,7 +274,12 @@ rational, but obedience still binds.
   translation could shift the emphasis.
 - **The branch table is a modelling construction.** No inspected source states it
   in this form. Maimonides gives the ends and the class/detail distinction; the
-  ordering and the `CONVENTIONAL_DETAIL` branch are this workstream's choices.
+  ordering, the `CONVENTIONAL_DETAIL` branch, and the `CONFLICT` verdict are this
+  workstream's choices.
+- **The rank-to-core mapping is an interpretation.** *Guide* III.27 ranks the
+  soul superior, but Maimonides does not give a numerical trade-off rule. Mapping
+  `SOUL_AGAINST_BODY` to `GOOD` and `BODY_AGAINST_SOUL` to `BAD` encodes the rank
+  for comparison; it is not a claim that every such trade has the same weight.
 - **The surface text is treated as the doctrine.** The *Guide* is esoteric;
   Maimonides says an author may need to contradict himself (SEP Maimonides §7).
   A deeper reading may change the relation of moral to intellectual perfection.
@@ -270,7 +297,7 @@ rational, but obedience still binds.
   `social_welfare` premise is universal. The engine does not resolve the tension,
   and it does not model the Noahide laws or a non-Jewish agent.
 - **`commandment_class` is not bound.** The *mishpat*/*chok* distinction is
-  public vocabulary, but contract v2 does not read it: the engine uses
+  public vocabulary, but contract v3 does not read it: the engine uses
   `detail_only` for the operative branch. Binding it only for audit would leave
   a premise that cannot change the verdict.
 - **The prohibition defeater assumes a known, correct prohibition.** The engine
@@ -296,15 +323,20 @@ rational, but obedience still binds.
 - **A misclassified legal status passes through.** The engine cannot check
   whether the act is really commanded, permitted, or forbidden.
 - **The twofold perfection can conflict.** `BODY_AGAINST_SOUL` and
-  `SOUL_AGAINST_BODY` report the conflict without ranking the ends. A user who
-  wants a single answer will not get one.
+  `SOUL_AGAINST_BODY` report the profile and project the rank: body against soul
+  is `BAD`, soul against body is `GOOD`. The projection still does not say how
+  much worse one harm is than another.
+- **A commanded harm is reported as `CONFLICT`.** If the legal status is
+  `COMMANDED` and either perfection is `HARMS`, the engine refuses to return
+  `HARMFUL` or a clean profile. The user must inspect the supplied assessments;
+  the engine does not decide which is mistaken.
 - **`HARMFUL` and `NEITHER` do not rank the ends.** `HARMFUL` says at least one
   perfection is harmed and neither is promoted; it does not say which harm is
   worse. `NEITHER` says both are unchanged. A user who wants a single scale will
   not get one.
 - **`CONVENTIONAL_DETAIL` is not "optional."** The act may be commanded; the
-  verdict says the detail's rationale is only at the class level. Presenting the
-  verdict as a permission would be a misuse.
+  verdict says the detail's rationale is only at the class level and no harm is
+  reported. Presenting the verdict as a permission would be a misuse.
 - **A known prohibition always wins.** The engine does not permit violating the
   Law for a good end, even when the case author believes the prohibition is
   unjust. This is the Maimonidean reading, not a neutral result.
@@ -322,9 +354,9 @@ rational, but obedience still binds.
 1. Should the engine use a single enum or a two-field profile (perfection plus
    legal status)? The single enum is more readable; the two-field profile is more
    faithful.
-2. Should a conflict between the two perfections return `UNDETERMINED` rather
-   than a conflict profile? The current engine reports the profile without
-   ranking; a stricter reading might refuse a verdict.
+2. Should a legal status and perfection contradiction return `CONFLICT` or
+   `UNDETERMINED`? The current engine reports `CONFLICT` when a commanded act
+   harms a perfection; a stricter reading might refuse a verdict entirely.
 3. Should *lifnim meshurat ha-din* be a premise, a verdict, or a separate
    supererogation dimension? The engine currently leaves it out.
 4. Should the Noahide laws and a non-Jewish agent have a different contract? The

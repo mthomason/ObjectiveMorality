@@ -14,6 +14,7 @@ from morals import (
 	Assessment,
 	DecisionStatus,
 	EngineDecision,
+	JudgmentStatus,
 	MoralEngineRunner,
 	MoralValue,
 )
@@ -82,21 +83,45 @@ def test_contract_uses_namespaced_stoic_premises() -> None:
 	"""The engine identity and premise keys are stable and namespaced."""
 	assert STOIC_CONTRACT.engine_id == "stoic"
 	assert STOIC_CONTRACT.display_name == "Stoic"
-	assert STOIC_CONTRACT.version == "2"
+	assert STOIC_CONTRACT.version == "3"
 	declared_keys = tuple(binding.definition.key for binding in STOIC_CONTRACT.bindings)
 	expected_keys = tuple(definition.key for definition in STOIC_PREMISE_DEFINITIONS)
 	assert declared_keys == expected_keys
 	assert all(key.startswith("stoic.") for key in declared_keys)
 
 
+def test_contract_metadata_is_complete() -> None:
+	assert STOIC_CONTRACT.evaluand
+	assert STOIC_CONTRACT.question
+	assert STOIC_CONTRACT.interpretation_id == "stoic.dichotomy-of-control-katorthoma.v3"
+	assert STOIC_CONTRACT.maturity == "defensible"
+	assert STOIC_CONTRACT.public_sources
+	assert all(source for source in STOIC_CONTRACT.public_sources)
+
+
 def test_every_verdict_member_projects_to_the_core_scale() -> None:
-	"""Every reachable verdict has a deliberate comparison projection."""
+	"""Every reachable verdict has a deliberate comparison projection.
+
+	An appropriate action is a fitting act, so it projects to GOOD; only the
+	tradition-specific verdict distinguishes it from the sage's right action.
+	"""
 	assert StoicMoralValue.RIGHT_ACTION.to_core() is MoralValue.GOOD
-	assert StoicMoralValue.APPROPRIATE_ACTION.to_core() is MoralValue.NEUTRAL
+	assert StoicMoralValue.APPROPRIATE_ACTION.to_core() is MoralValue.GOOD
 	assert StoicMoralValue.WRONG_ACTION.to_core() is MoralValue.BAD
 	assert StoicMoralValue.OUTSIDE_CONTROL.to_core() is MoralValue.NEUTRAL
 	for value in StoicMoralValue:
 		assert value.moral_quality()
+
+
+def test_outside_control_is_an_inapplicability_not_a_moral_verdict() -> None:
+	"""The event is outside the agent's use of an indifferent, so it is not graded."""
+	assert StoicMoralValue.OUTSIDE_CONTROL.judgment_status() is JudgmentStatus.INAPPLICABLE
+	for value in (
+		StoicMoralValue.RIGHT_ACTION,
+		StoicMoralValue.APPROPRIATE_ACTION,
+		StoicMoralValue.WRONG_ACTION,
+	):
+		assert value.judgment_status() is JudgmentStatus.DETERMINATE
 
 
 def test_right_action_for_a_preferred_indifferent() -> None:
@@ -132,7 +157,7 @@ def test_appropriate_action_without_reservation() -> None:
 	assert decision.value is StoicMoralValue.APPROPRIATE_ACTION
 	value = decision.value
 	assert value is not None
-	assert value.to_core() is MoralValue.NEUTRAL
+	assert value.to_core() is MoralValue.GOOD
 
 
 def test_wrong_action_from_false_value_judgment() -> None:
@@ -170,7 +195,12 @@ def test_wrong_action_from_dispreferred_selection_without_virtue() -> None:
 
 
 def test_outside_control_is_not_virtuous() -> None:
-	"""An event outside the agent's control is not a right action."""
+	"""An event outside the agent's control is reported as inapplicable.
+
+	It remains a determined execution result so the explanation and branch can
+	be audited, but its judgment status is INAPPLICABLE rather than a moral
+	grade.
+	"""
 	decision = _evaluate(
 		_case(
 			action_within_control=False,
@@ -179,9 +209,11 @@ def test_outside_control_is_not_virtuous() -> None:
 	)
 	assert decision.status is DecisionStatus.DETERMINED
 	assert decision.value is StoicMoralValue.OUTSIDE_CONTROL
+	assert decision.judgment_status is JudgmentStatus.INAPPLICABLE
 	value = decision.value
 	assert value is not None
 	assert value.to_core() is MoralValue.NEUTRAL
+	assert "does not arise" in value.moral_quality()
 
 
 def test_control_contrast_holds_the_preferred_indifferent_constant() -> None:
@@ -234,8 +266,8 @@ def test_non_sage_with_correct_valuation_and_reservation_is_appropriate() -> Non
 
 	progressor_value = progressor.value
 	assert progressor_value is not None
-	assert "katorthōma" not in progressor_value.moral_quality()
 	assert "kathēkon" in progressor_value.moral_quality()
+	assert "falls short" in progressor_value.moral_quality()
 
 
 def test_right_action_requires_reservation_and_understanding_together() -> None:
@@ -336,6 +368,86 @@ def test_missing_required_premise_is_undetermined() -> None:
 	assert decision.status is DecisionStatus.UNDETERMINED
 	assert decision.value is None
 	assert decision.missing == ("stoic.reservation",)
+
+
+def test_expected_branch_ids_and_explanations() -> None:
+	"""Every branch publishes a stable identity and a case explanation."""
+	cases: tuple[tuple[str, AssessedCase], ...] = (
+		("event_outside_control", _case(action_within_control=False)),
+		("false_value_judgment", _case(value_judgment=StoicValueJudgment.FALSE)),
+		("concern_excludes_affected", _case(concern=StoicConcern.EXCLUDES_SOME_AFFECTED)),
+		(
+			"dispreferred_selection_without_virtue",
+			_case(selection=StoicSelection.DISPREFERRED_WITHOUT_VIRTUE),
+		),
+		("right_action_from_understanding", _case()),
+		("appropriate_action_without_reservation", _case(reservation=False)),
+		(
+			"appropriate_action_without_perfect_understanding",
+			_case(perfect_understanding=False),
+		),
+	)
+	for expected_branch, case in cases:
+		decision = _evaluate(case)
+		assert decision.status is DecisionStatus.DETERMINED
+		assert decision.branch_id == expected_branch
+		assert decision.explanation
+		assert decision.explanation != "This engine does not publish an execution explanation."
+		assert decision.decisive_premises
+		assert decision.considered_premises
+
+
+def test_outside_control_alone_is_a_partial_judgment() -> None:
+	"""The control gate decides the case without the other five premises."""
+	case = AssessedCase.from_entries(
+		"partial_outside_control",
+		{"stoic.action_within_control": Assessment.exact(False)},
+		STOIC_PREMISE_DEFINITIONS,
+	)
+	decision = _evaluate(case)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.partial_basis is True
+	assert decision.value is StoicMoralValue.OUTSIDE_CONTROL
+	assert decision.judgment_status is JudgmentStatus.INAPPLICABLE
+	assert decision.decisive_premises == ("stoic.action_within_control",)
+	assert decision.missing
+	assert decision.explanation
+
+
+def test_false_value_judgment_with_control_is_a_partial_judgment() -> None:
+	"""Once control is affirmed, a false value judgment is wrong-making."""
+	case = AssessedCase.from_entries(
+		"partial_false_valuation",
+		{
+			"stoic.action_within_control": Assessment.exact(True),
+			"stoic.value_judgment": Assessment.exact(StoicValueJudgment.FALSE),
+		},
+		STOIC_PREMISE_DEFINITIONS,
+	)
+	decision = _evaluate(case)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.partial_basis is True
+	assert decision.value is StoicMoralValue.WRONG_ACTION
+	assert decision.decisive_premises == (
+		"stoic.action_within_control",
+		"stoic.value_judgment",
+	)
+
+
+def test_false_value_judgment_without_control_is_not_a_partial_judgment() -> None:
+	"""An outside-control finding could still come first, so control is needed."""
+	case = AssessedCase.from_entries(
+		"partial_false_valuation_without_control",
+		{"stoic.value_judgment": Assessment.exact(StoicValueJudgment.FALSE)},
+		STOIC_PREMISE_DEFINITIONS,
+	)
+	decision = _evaluate(case)
+
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.partial_basis is False
+	assert decision.value is None
 
 
 def test_presentation_invariance() -> None:

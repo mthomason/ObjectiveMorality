@@ -15,7 +15,7 @@ truth in ethics ("The Moral Philosopher and the Moral Life," p. 184), while his
 pluralism treats demands as many and conflicting rather than as a single sum
 (pp. 205-206).
 
-The engine follows the inquiry through seven supplied premises:
+The engine follows the inquiry through eight supplied premises:
 
 * Is there a genuine problematic situation?
 * Did the agent conduct inquiry rather than act from unreflective habit?
@@ -23,7 +23,15 @@ The engine follows the inquiry through seven supplied premises:
 * Does the action foreclose future inquiry or growth?
 * Does the action face a conflict of plural demands?
 * Does it resolve that conflict inclusively?
-* Have the consequences been tested?
+* Have the consequences been observed or tested?
+* Is the evidence available before acting adequate to warrant the decision?
+
+Observed consequences and adequate available evidence are distinct. A
+prospective decision can be warranted when inquiry has gathered and weighed
+the evidence that is available now, even though the action's own consequences
+remain unobserved; the action is then the experiment that will test the
+judgment. ``INQUIRY_INCOMPLETE`` is reserved for a decision that has neither
+observed consequences nor adequate evidence for acting yet.
 
 The verdict describes the practice. ``WARRANTED_EXPERIMENT`` means "a
 warranted experimental response", not "a morally right act". A carefully tested
@@ -42,6 +50,7 @@ actually inquired.
 
 from dataclasses import dataclass
 from enum import auto
+from typing import Mapping, Optional
 
 from ..contracts import (
 	BooleanType,
@@ -49,8 +58,8 @@ from ..contracts import (
 	PremiseBinding,
 	PremiseDefinition,
 )
-from ..engine import MoralEngine
-from ..values import MoralValue, PhilosophicalMoralValue
+from ..engine import EngineAssessment, MoralEngine
+from ..values import JudgmentStatus, MoralValue, PhilosophicalMoralValue
 
 
 class PragmatistMoralValue(PhilosophicalMoralValue):
@@ -63,6 +72,22 @@ class PragmatistMoralValue(PhilosophicalMoralValue):
 	PLURAL_DEMANDS_UNRESOLVED = auto()
 	INQUIRY_INCOMPLETE = auto()
 	NO_PROBLEM = auto()
+
+	def judgment_status(self) -> JudgmentStatus:
+		"""Classify the inquiry verdict without treating every outcome as a finding.
+
+		NO_PROBLEM is a non-application of the inquiry rule, not a moral
+		endorsement. INQUIRY_INCOMPLETE reports that the evidence is not yet
+		adequate, and PLURAL_DEMANDS_UNRESOLVED reports a conflict that the
+		engine declines to sum.
+		"""
+		if self is PragmatistMoralValue.NO_PROBLEM:
+			return JudgmentStatus.INAPPLICABLE
+		if self is PragmatistMoralValue.INQUIRY_INCOMPLETE:
+			return JudgmentStatus.INSUFFICIENT_INFORMATION
+		if self is PragmatistMoralValue.PLURAL_DEMANDS_UNRESOLVED:
+			return JudgmentStatus.CONFLICT
+		return JudgmentStatus.DETERMINATE
 
 	def to_core(self) -> MoralValue:
 		"""Project the inquiry verdict onto the shared comparison scale.
@@ -85,8 +110,9 @@ class PragmatistMoralValue(PhilosophicalMoralValue):
 		"""Return a one-sentence public gloss for this inquiry verdict."""
 		if self is PragmatistMoralValue.WARRANTED_EXPERIMENT:
 			return (
-				"A fallible, tested experimental response to a problematic situation "
-				"that leaves inquiry open and inclusively resolves plural demands"
+				"A fallible, warranted experimental response to a problematic situation "
+				"that leaves inquiry open and inclusively resolves plural demands, with "
+				"consequences tested or adequate available evidence for acting"
 			)
 		if self is PragmatistMoralValue.UNREFLECTIVE_HABIT:
 			return "Acts from unreflective habit or impulse without conducting inquiry"
@@ -106,7 +132,10 @@ class PragmatistMoralValue(PhilosophicalMoralValue):
 				"conflict is reported, not summed"
 			)
 		if self is PragmatistMoralValue.INQUIRY_INCOMPLETE:
-			return "Inquiry is underway and fallibly held, but its consequences are not yet tested"
+			return (
+				"Inquiry is underway and fallibly held, but the consequences are not yet "
+				"observed and the available evidence is not adequate to warrant acting"
+			)
 		return "No problematic situation calls for inquiry; the engine has nothing to assess"
 
 
@@ -254,9 +283,37 @@ PRAGMATIST_CONSEQUENCES_TESTED = PremiseDefinition(
 		"judgment. Dewey says value judgments are tested 'by acting on them and "
 		"seeing if we value the consequences in the way the judgment predicted' "
 		"(SEP, 'Dewey's Moral Philosophy,' §2.4). The engine does not compute "
-		"consequences; the case author supplies the test status."
+		"consequences; the case author supplies the test status. This premise "
+		"records observation of the action's own results, not the adequacy of the "
+		"evidence available before acting."
 	),
 	semantics_id="pragmatist.consequences_tested.v1",
+	owner="pragmatist",
+	value_type=BooleanType(),
+	domain_note="True or false.",
+)
+
+
+PRAGMATIST_ADEQUATE_EVIDENCE = PremiseDefinition(
+	key="pragmatist.adequate_evidence",
+	title="Adequate available evidence",
+	description=(
+		"Whether the evidence available before acting is adequate to warrant a "
+		"prospective decision, even though the action's own consequences are not "
+		"yet observed."
+	),
+	semantics=(
+		"True when inquiry has gathered and weighed the evidence that is available "
+		"now -- comparable cases, the best current understanding, and the results "
+		"of the inquiry so far -- and that evidence is adequate to act "
+		"provisionally. False when the evidence is too thin, contested, or "
+		"unavailable to warrant acting yet. The premise is distinct from "
+		"consequences_tested: it records the epistemic warrant for a prospective "
+		"decision, not observation of this action's results. Dewey's judgment "
+		"remains fallible and experimental; acting on adequate evidence is how the "
+		"experiment begins."
+	),
+	semantics_id="pragmatist.adequate_evidence.v1",
 	owner="pragmatist",
 	value_type=BooleanType(),
 	domain_note="True or false.",
@@ -271,6 +328,18 @@ PRAGMATIST_PREMISE_DEFINITIONS: tuple[PremiseDefinition, ...] = (
 	PRAGMATIST_DEMAND_CONFLICT,
 	PRAGMATIST_INCLUSIVE_RESOLUTION,
 	PRAGMATIST_CONSEQUENCES_TESTED,
+	PRAGMATIST_ADEQUATE_EVIDENCE,
+)
+
+_PRAGMATIST_CONSIDERED_PREMISES: tuple[str, ...] = tuple(
+	definition.key for definition in PRAGMATIST_PREMISE_DEFINITIONS
+)
+
+_PRAGMATIST_SOURCES: tuple[str, ...] = (
+	"Peirce, 'The Fixation of Belief', in Chance, Love, and Logic (1923)",
+	"James, 'The Moral Philosopher and the Moral Life', in The Will to Believe (1897)",
+	"Dewey, Human Nature and Conduct (1922)",
+	"Anderson, 'Dewey's Moral Philosophy', Stanford Encyclopedia of Philosophy, rev. 2023",
 )
 
 
@@ -285,14 +354,28 @@ class PragmatistPremises:
 	demand_conflict: bool
 	inclusive_resolution: bool
 	consequences_tested: bool
+	adequate_evidence: bool
 
 
 PRAGMATIST_CONTRACT = EngineContract(
 	engine_id="pragmatist",
 	display_name="Pragmatist (Dewey)",
-	version="1",
+	version="2",
 	verdict_type=PragmatistMoralValue,
 	premise_type=PragmatistPremises,
+	evaluand="the quality of inquiry and practice behind an action",
+	question=(
+		"Is the action a fallible, adequately evidenced response to a problematic "
+		"situation that remains open to review?"
+	),
+	interpretation_id="pragmatist.deweyan-inquiry.v2",
+	maturity="defensible-with-limitations",
+	public_sources=(
+		"Peirce, 'The Fixation of Belief', in Chance, Love, and Logic (1923)",
+		"James, 'The Moral Philosopher and the Moral Life', in The Will to Believe (1897)",
+		"Dewey, Human Nature and Conduct (1922)",
+		"Anderson, 'Dewey's Moral Philosophy', Stanford Encyclopedia of Philosophy, rev. 2023",
+	),
 	bindings=(
 		PremiseBinding(
 			PRAGMATIST_PROBLEMATIC_SITUATION,
@@ -329,6 +412,11 @@ PRAGMATIST_CONTRACT = EngineContract(
 			"consequences_tested",
 			"Anticipated consequences were observed or tested.",
 		),
+		PremiseBinding(
+			PRAGMATIST_ADEQUATE_EVIDENCE,
+			"adequate_evidence",
+			"The available evidence is adequate to warrant a prospective decision.",
+		),
 	),
 )
 
@@ -339,12 +427,13 @@ class PragmatistEngine(MoralEngine[PragmatistPremises, PragmatistMoralValue]):
 	The rule checks the conditions in the order in which a pragmatist failure
 	defeats the claim to warranted inquiry. It does not weigh consequences,
 	compare the magnitude of demands, or decide whether the act is morally
-	right.
+	right. Observed consequences and adequate available evidence are separate
+	paths to a warranted prospective decision.
 	"""
 
 	contract = PRAGMATIST_CONTRACT
 
-	def evaluate_case(self, action: str, premises: PragmatistPremises) -> PragmatistMoralValue:
+	def assess_case(self, action: str, premises: PragmatistPremises) -> EngineAssessment:
 		"""Assess the practice described by the typed premises.
 
 		The action text is deliberately unread. The premises record the case
@@ -353,41 +442,211 @@ class PragmatistEngine(MoralEngine[PragmatistPremises, PragmatistMoralValue]):
 		# Without a problem there is no inquiry to assess. NO_PROBLEM is a
 		# neutral non-applicability verdict, not a moral endorsement.
 		if not premises.problematic_situation:
-			return PragmatistMoralValue.NO_PROBLEM
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.NO_PROBLEM,
+				branch_id="no_problematic_situation",
+				explanation=(
+					"The case supplies no genuine doubt, obstacle, or indeterminate "
+					"situation. There is no inquiry for the pragmatist rule to assess; "
+					"this is non-applicability, not a moral endorsement."
+				),
+				decisive_premises=(PRAGMATIST_PROBLEMATIC_SITUATION.key,),
+				considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+				sources=_PRAGMATIST_SOURCES,
+			)
 
 		# Habit without inquiry is the first pragmatist failure: the agent has
 		# not struggled with doubt at all (Peirce, p. 16; Dewey and Tufts,
 		# Ethics, pp. 8-10).
 		if not premises.inquiry_conducted:
-			return PragmatistMoralValue.UNREFLECTIVE_HABIT
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.UNREFLECTIVE_HABIT,
+				branch_id="unreflective_habit",
+				explanation=(
+					"The action issues from unreflective habit or impulse. The agent has "
+					"not conducted inquiry into the problematic situation, so the response "
+					"is not a deliberated experiment."
+				),
+				decisive_premises=(
+					PRAGMATIST_PROBLEMATIC_SITUATION.key,
+					PRAGMATIST_INQUIRY_CONDUCTED.key,
+				),
+				considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+				sources=_PRAGMATIST_SOURCES,
+			)
 
 		# Inquiry that is not held fallibly is dogmatic. This is Peirce's
 		# authority and a priori fixation and James's "dogmatically made up in
 		# advance" (James, p. 184; Peirce, pp. 15-16).
 		if not premises.fallibly_held:
-			return PragmatistMoralValue.DOGMATIC_FIXATION
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.DOGMATIC_FIXATION,
+				branch_id="dogmatic_fixation",
+				explanation=(
+					"Inquiry was conducted, but the judgment is held dogmatically rather "
+					"than as a working hypothesis open to revision. The fallibility "
+					"condition of the pragmatist rule fails."
+				),
+				decisive_premises=(
+					PRAGMATIST_INQUIRY_CONDUCTED.key,
+					PRAGMATIST_FALLIBLY_HELD.key,
+				),
+				considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+				sources=_PRAGMATIST_SOURCES,
+			)
 
 		# An action that forecloses future inquiry is a failure even if it
 		# resolves the immediate problem; Dewey's growth requires revisability
 		# (Human Nature and Conduct, p. 56; Dewey and Tufts, Ethics, p. 10).
 		if premises.forecloses_future_inquiry:
-			return PragmatistMoralValue.INQUIRY_FORECLOSED
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.INQUIRY_FORECLOSED,
+				branch_id="forecloses_future_inquiry",
+				explanation=(
+					"The action prevents future inquiry, review, or growth. Dewey's "
+					"growth requires revisability, so resolving the immediate problem "
+					"does not make a foreclosing action a warranted experiment."
+				),
+				decisive_premises=(PRAGMATIST_FORECLOSES_FUTURE_INQUIRY.key,),
+				considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+				sources=_PRAGMATIST_SOURCES,
+			)
 
 		# James's pluralism: conflicting demands that are not inclusively
 		# resolved are reported as unresolved, not summed into a balance.
 		if premises.demand_conflict and not premises.inclusive_resolution:
-			return PragmatistMoralValue.PLURAL_DEMANDS_UNRESOLVED
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.PLURAL_DEMANDS_UNRESOLVED,
+				branch_id="plural_demands_unresolved",
+				explanation=(
+					"The action faces a conflict among the demands of affected parties "
+					"and does not accommodate them inclusively. James's pluralism reports "
+					"the unresolved conflict rather than summing the demands into a "
+					"balance."
+				),
+				decisive_premises=(
+					PRAGMATIST_DEMAND_CONFLICT.key,
+					PRAGMATIST_INCLUSIVE_RESOLUTION.key,
+				),
+				considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+				sources=_PRAGMATIST_SOURCES,
+			)
 
-		# Inquiry that is still open, with consequences not yet testable, is
-		# incomplete rather than warranted. This is the honest verdict for a
-		# pilot program or an ongoing experiment (Dewey, p. 56).
-		if not premises.consequences_tested:
-			return PragmatistMoralValue.INQUIRY_INCOMPLETE
+		# A decision with neither observed consequences nor adequate available
+		# evidence is not yet warranted. This is the honest verdict for a pilot
+		# whose outcomes cannot be observed and whose evidence base is too thin.
+		if not premises.consequences_tested and not premises.adequate_evidence:
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.INQUIRY_INCOMPLETE,
+				branch_id="inquiry_incomplete",
+				explanation=(
+					"Inquiry is underway and held fallibly, but the action's consequences "
+					"are not yet observed and the evidence available before acting is not "
+					"adequate to warrant the prospective decision. The inquiry remains "
+					"incomplete rather than warranted or unwarranted."
+				),
+				decisive_premises=(
+					PRAGMATIST_CONSEQUENCES_TESTED.key,
+					PRAGMATIST_ADEQUATE_EVIDENCE.key,
+				),
+				considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+				sources=_PRAGMATIST_SOURCES,
+			)
 
-		return PragmatistMoralValue.WARRANTED_EXPERIMENT
+		# The action's own consequences were observed or tested. This is the
+		# paradigm warranted experiment.
+		if premises.consequences_tested:
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.WARRANTED_EXPERIMENT,
+				branch_id="warranted_after_consequence_testing",
+				explanation=(
+					"The action is a fallible response to a problematic situation that "
+					"stays open to review, and its consequences were observed or tested. "
+					"The judgment is warranted as an experiment and remains provisional."
+				),
+				decisive_premises=(PRAGMATIST_CONSEQUENCES_TESTED.key,),
+				considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+				sources=_PRAGMATIST_SOURCES,
+				limitations=(
+					"A warranted experiment can fail badly; the verdict assesses inquiry "
+					"quality, not the outcome.",
+				),
+			)
+
+		# The action's own consequences are not observed, but the evidence
+		# available before acting is adequate. A prospective decision can be
+		# warranted as the experiment that will test it.
+		return EngineAssessment(
+			verdict=PragmatistMoralValue.WARRANTED_EXPERIMENT,
+			branch_id="warranted_by_adequate_available_evidence",
+			explanation=(
+				"The action is a fallible response to a problematic situation that "
+				"stays open to review. Its own consequences are not yet observed, but "
+				"the evidence available before acting is adequate to warrant the "
+				"prospective decision; acting is the experiment that will test it."
+			),
+			decisive_premises=(
+				PRAGMATIST_CONSEQUENCES_TESTED.key,
+				PRAGMATIST_ADEQUATE_EVIDENCE.key,
+			),
+			considered_premises=_PRAGMATIST_CONSIDERED_PREMISES,
+			sources=_PRAGMATIST_SOURCES,
+			limitations=(
+				"The sufficiency of the evidence is assessor-supplied; the engine has no "
+				"probability model or independent verification.",
+			),
+		)
+
+	def partial_judgment(
+		self, action: str, supplied: Mapping[str, object]
+	) -> Optional[EngineAssessment]:
+		"""The absence of a problem or of inquiry decides the early branches.
+
+		Both findings are lexically prior to every later condition. The habit
+		branch also needs a supplied problematic situation, because a case with
+		no problem takes the earlier ``NO_PROBLEM`` branch.
+		"""
+		problem = supplied.get(PRAGMATIST_PROBLEMATIC_SITUATION.key)
+		if problem is False:
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.NO_PROBLEM,
+				branch_id="no_problem_sufficient_subset",
+				explanation=(
+					"The case states that no problematic situation calls for inquiry. "
+					"That finding is the first branch of the pragmatist rule; the "
+					"remaining premises are not needed."
+				),
+				decisive_premises=(PRAGMATIST_PROBLEMATIC_SITUATION.key,),
+				considered_premises=(PRAGMATIST_PROBLEMATIC_SITUATION.key,),
+				sources=_PRAGMATIST_SOURCES,
+				limitations=("The remaining premises were not supplied and were not assessed.",),
+			)
+		inquiry = supplied.get(PRAGMATIST_INQUIRY_CONDUCTED.key)
+		if problem is True and inquiry is False:
+			return EngineAssessment(
+				verdict=PragmatistMoralValue.UNREFLECTIVE_HABIT,
+				branch_id="unreflective_habit_sufficient_subset",
+				explanation=(
+					"The case states a genuine problematic situation and no inquiry by "
+					"the agent. Habit without inquiry is the first pragmatist failure, so "
+					"the finding is decisive without the remaining premises."
+				),
+				decisive_premises=(
+					PRAGMATIST_PROBLEMATIC_SITUATION.key,
+					PRAGMATIST_INQUIRY_CONDUCTED.key,
+				),
+				considered_premises=(
+					PRAGMATIST_PROBLEMATIC_SITUATION.key,
+					PRAGMATIST_INQUIRY_CONDUCTED.key,
+				),
+				sources=_PRAGMATIST_SOURCES,
+				limitations=("The remaining premises were not supplied and were not assessed.",),
+			)
+		return None
 
 
 __all__ = [
+	"PRAGMATIST_ADEQUATE_EVIDENCE",
 	"PRAGMATIST_CONSEQUENCES_TESTED",
 	"PRAGMATIST_CONTRACT",
 	"PRAGMATIST_DEMAND_CONFLICT",

@@ -13,8 +13,10 @@ The Natural Law engine returns `ORDINATE`, `INDIFFERENT`, `LICIT_SIDE_EFFECT`,
 `DISORDERED_CIRCUMSTANCES`. It implements a Thomistic reading of the order of practical
 reason: the act's object is judged before its end and consequences, a basic-good harm used
 as a means is never licensed by a good end, and a proportionate, unavoidable side effect
-may be. That is a defensible reading of Aquinas, not the only natural-law reading.
-**Preliminary.**
+may be. The double-effect conditions apply only when a basic human good is at stake; a merely
+instrumental loss is not governed by them. That is a defensible reading of Aquinas, not the
+only natural-law reading. `NATURAL_LAW_CONTRACT` is version 2, with maturity **defensible
+with limitations**. **Preliminary.**
 
 ## 1. Literature-supported claims
 
@@ -105,7 +107,7 @@ action text, a case label, or a pre-labelled verdict.
 | `natural_law.harm_relation` | enum `HarmRelation` | No harm, harm used as the means, or harm beside the intention as a side effect. The double-effect means test. |
 | `natural_law.good_at_stake` | enum `GoodAtStake` | Which basic good is at stake, or `INSTRUMENTAL_ONLY` for property, money, or convenience. |
 | `natural_law.proportionate_reason` | boolean | Whether the good end is a proportionate reason for the foreseen harm. Supplied, not computed. |
-| `natural_law.less_harmful_alternative_available` | boolean | Whether a less harmful alternative could have achieved the same good. The post-classical minimize-harm condition. |
+| `shared.less_harmful_alternative_available` | boolean | Whether the same intended end could have been achieved with less harm. The post-classical minimize-harm condition. The key was previously `natural_law.less_harmful_alternative_available`; it is now the shared definition the Jain engine also reads, and the field name is unchanged. |
 
 The verdicts are a tradition-specific vocabulary, projected onto the shared comparison scale
 for cross-tradition display only. `LICIT_SIDE_EFFECT` projects to `NEUTRAL`, not `GOOD`: the act
@@ -128,13 +130,20 @@ The rule is a sequence, not a score:
 2. If the intended end is a privation of a basic good, return `DISORDERED_INTENTION`.
 3. If no harm is foreseen, return `INDIFFERENT` when object and end are indifferent and only
    an instrumental good is at stake; otherwise return `ORDINATE`.
-4. If a basic-good harm is used as the means, return `DISORDERED_MEANS`. This branch is not
+4. If only an instrumental good is at stake, return `ORDINATE`. The double-effect
+   proportionality and minimize-harm conditions protect basic goods, so they are not applied
+   to property, money, or convenience.
+5. If a basic-good harm is used as the means, return `DISORDERED_MEANS`. This branch is not
    rescued by a proportionate reason or a good end.
-5. If the foreseen harm is disproportionate, return `DISORDERED_CIRCUMSTANCES`.
-6. If a less harmful alternative was available, return `DISORDERED_CIRCUMSTANCES`.
-7. If the harm is a side effect on a basic good, return `LICIT_SIDE_EFFECT`.
-8. Otherwise return `ORDINATE`; an instrumental harm used as a means neither disorders the act
-   by itself nor requires the side-effect verdict.
+6. If the foreseen basic-good harm is disproportionate, return `DISORDERED_CIRCUMSTANCES`.
+7. If a less harmful alternative could have achieved the same end, return
+   `DISORDERED_CIRCUMSTANCES`.
+8. If the harm is a side effect on a basic good, return `LICIT_SIDE_EFFECT`.
+
+The correction is step 4. The earlier rule ran the proportionality and minimize-harm checks on
+instrumental losses too, which applied a double-effect condition to a good the doctrine does
+not protect. An instrumental loss used as a means, or foreseen as a side effect, is now
+`ORDINATE` if the object and end branches have cleared the act.
 
 ### Worked example: the trolley loop and the trolley switch
 
@@ -150,7 +159,7 @@ five people.
 | `natural_law.harm_relation` | `MEANS` | `SIDE_EFFECT` |
 | `natural_law.good_at_stake` | `LIFE_AND_HEALTH` | `LIFE_AND_HEALTH` |
 | `natural_law.proportionate_reason` | true | true |
-| `natural_law.less_harmful_alternative_available` | false | false |
+| `shared.less_harmful_alternative_available` | false | false |
 | **Verdict** | **`DISORDERED_MEANS`** | **`LICIT_SIDE_EFFECT`** |
 
 The loop case uses the one person's death to stop the trolley; the switch case foresees it
@@ -169,7 +178,12 @@ effect.
   a maximizing calculus, but it also means the two boolean premises do the hardest normative
   work. The proportionality condition belongs to the later four-condition formulation of double
   effect; the minimize-harm condition is post-classical and is not attributed to the inspected
-  portion of q. 64 a. 7.
+  portion of q. 64 a. 7. Both are applied only when a basic good is at stake. For a merely
+  instrumental loss they are not read, because they are double-effect conditions rather than a
+  general test of every foreseen loss.
+- **The minimize premise is shared, not local.** `shared.less_harmful_alternative_available`
+  records the same operational fact for Natural Law and Jain. The two traditions assign it
+  different significance through their other premises and verdicts.
 - **One verdict enum.** The engine does not return a multidimensional record of object,
   intention, and circumstances. The judgment model workstream is the place for that.
 - **No action-text premise.** The engine receives the action string but does not read it.
@@ -240,16 +254,19 @@ effect.
   attack, not as killing the aggressor. If the object premise says "killing," the object
   branch returns `DISORDERED_OBJECT` before the side-effect analysis. The engine cannot infer
   the right description from the facts.
-- **Property and necessity are crude.** An instrumental harm used as a means can be
-  `ORDINATE` when proportionate and unavoidable, which may be too permissive for a developed
-  account of property, theft, and extreme necessity. The engine has no separate necessity
-  premise.
+- **Property and necessity are crude.** An instrumental harm used as a means or foreseen as a
+  side effect now returns `ORDINATE` whenever the object and end branches clear the act,
+  without reading proportionality or minimization. This fixes the category error of applying
+  double effect to instrumental goods, but it may be too permissive for a developed account of
+  property, theft, and extreme necessity. The engine has no separate necessity or property
+  premise, and the correction does not say when an instrumental loss is itself unjust.
 - **`INDIFFERENT` can be abused.** Marking object and end indifferent and the good at stake
   instrumental is a way to avoid a judgment. The engine does not require an argument that the
   act is genuinely indifferent.
-- **No partial verdicts.** A constrained premise produces an undetermined decision rather
-  than a range of admissible verdicts. The engine is total only when all six premises are
-  exact.
+- **Partial judgments are limited.** A supplied disordered object decides the case, and so does
+  a disordered intended end once the object is supplied and cleared. No other subset decides
+  the verdict: a constrained or missing premise otherwise produces an undetermined decision
+  rather than a range of admissible verdicts.
 - **No character judgment.** A good act done for an indifferent end is `ORDINATE`, not fully
   virtuous; the engine does not distinguish the two. Aquinas's account of full goodness
   requires the end as well as the object (ST I-II q. 18 a. 4).

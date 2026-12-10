@@ -46,6 +46,13 @@ def main() -> None:
 		print("Export exit code:", created.returncode)
 
 		document = json.loads(coerced.read_text(encoding="utf-8"))
+		# The corrected contract reads the objection's reasonableness. The stored
+		# example predates that premise; supply it explicitly rather than relying
+		# on a default the contract does not have.
+		document["premises"]["contractualist.objection_reasonableness"] = {
+			"value": ["REASONABLE_BASIS"]
+		}
+		coerced.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 		document["label"] = "unforced_agreement"
 		document["premises"]["contractualist.unforced"] = {"value": True}
 		unforced = directory / "unforced.json"

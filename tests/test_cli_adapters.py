@@ -85,7 +85,7 @@ def test_compare_sweep_and_batch_accept_a_selected_profile() -> None:
 	)
 	assert comparison.returncode == 0
 	document = json.loads(comparison.stdout)
-	assert document["schema_version"] == "3"
+	assert document["schema_version"] == "4"
 	assert document["profile"]["engine_ids"] == ["kantian", "rawlsian"]
 	assert [entry["engine"] for entry in document["verdicts"]] == ["Kantian", "Rawlsian"]
 
@@ -110,7 +110,7 @@ def test_compare_sweep_and_batch_accept_a_selected_profile() -> None:
 	)
 	assert sweep.returncode == 0
 	document = json.loads(sweep.stdout)
-	assert document["schema_version"] == "3"
+	assert document["schema_version"] == "4"
 	assert document["profile"]["engine_ids"] == ["utilitarian"]
 	assert all(list(point["verdicts"]) == ["Utilitarian"] for point in document["points"])
 
@@ -131,7 +131,7 @@ def test_compare_sweep_and_batch_accept_a_selected_profile() -> None:
 	# the batch is evaluated successfully but exits 1 for unresolved cases.
 	assert batch.returncode == 1
 	document = json.loads(batch.stdout)
-	assert document["schema_version"] == "3"
+	assert document["schema_version"] == "4"
 	assert document["summary"]["undetermined"] == 2
 	assert list(document["groups"][0]["verdict_distributions"]) == ["Kantian"]
 	assert all("case" in case for case in document["cases"])
@@ -142,7 +142,7 @@ def test_default_adapter_commands_emit_the_keyed_documents() -> None:
 		["compare", "--case", "trolley_switch", "--case", "trolley_fat_man", "-f", "json"]
 	)
 	assert comparison.returncode == 0
-	assert json.loads(comparison.stdout)["schema_version"] == "3"
+	assert json.loads(comparison.stdout)["schema_version"] == "4"
 	sweep = _run(
 		[
 			"sweep",
@@ -161,10 +161,10 @@ def test_default_adapter_commands_emit_the_keyed_documents() -> None:
 		]
 	)
 	assert sweep.returncode == 0
-	assert json.loads(sweep.stdout)["schema_version"] == "3"
+	assert json.loads(sweep.stdout)["schema_version"] == "4"
 	batch = _run(["batch", "--case", "trolley_switch", "-f", "json"])
 	assert batch.returncode == 1
-	assert json.loads(batch.stdout)["schema_version"] == "3"
+	assert json.loads(batch.stdout)["schema_version"] == "4"
 
 
 def test_selected_adapter_errors_are_reported() -> None:
@@ -208,7 +208,7 @@ def test_the_shipped_keyed_audit_example_replays_exactly() -> None:
 	example = ROOT / "docs" / "assets" / "examples" / "report_audit.json"
 	strict = _run(["replay", str(example)])
 	assert strict.returncode == 0
-	assert "Keyed audit replay (schema version 3)" in strict.stdout
+	assert "Keyed audit replay (schema version 4)" in strict.stdout
 	assert "Semantic match: True" in strict.stdout
 	assert "Exact match: True" in strict.stdout
 	assert "warning:" not in strict.stderr

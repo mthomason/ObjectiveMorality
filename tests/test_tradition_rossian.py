@@ -18,6 +18,7 @@ from morals import (
 	Assessment,
 	DecisionStatus,
 	DutyType,
+	EngineAssessment,
 	EngineDecision,
 	EngineRegistration,
 	MoralEngineRunner,
@@ -86,7 +87,7 @@ def _value(entries: dict[str, Assessment]) -> RossianMoralVerdict:
 def test_contract_declares_the_corrected_identity_and_view() -> None:
 	assert CONTRACT.engine_id == "rossian"
 	assert CONTRACT.display_name == "Rossian"
-	assert CONTRACT.version == "2"
+	assert CONTRACT.version == "3"
 	assert CONTRACT.premise_type is RossianPremises
 	assert tuple(binding.field_name for binding in CONTRACT.bindings) == (
 		"duties_upheld",
@@ -94,6 +95,15 @@ def test_contract_declares_the_corrected_identity_and_view() -> None:
 		"upheld_degrees",
 		"violated_degrees",
 	)
+
+
+def test_contract_declares_the_prima_facie_act_evaluand_and_public_metadata() -> None:
+	assert CONTRACT.evaluand == "one act's prima facie status"
+	assert "prima facie" in CONTRACT.question.lower()
+	assert CONTRACT.interpretation_id == "rossian.prima-facie-partial-order.v3"
+	assert CONTRACT.maturity == "defensible-with-limitations"
+	assert CONTRACT.public_sources
+	assert any("The Right and the Good" in source for source in CONTRACT.public_sources)
 
 
 def test_the_verdict_vocabulary_has_no_legacy_conflict_member() -> None:
@@ -522,9 +532,9 @@ def _assessment(
 	)
 
 
-def test_not_overridden_explanation_distinguishes_required_from_permitted() -> None:
-	"""Keeping a promise is not optional; helping is not shown to be required."""
-	required = _assessment(
+def test_not_overridden_explanation_distinguishes_a_required_component_from_permission() -> None:
+	"""An act may keep a promise and do more; the component is not the whole act."""
+	required_component = _assessment(
 		upheld=(DutyType.FIDELITY,),
 		upheld_degrees={DutyType.FIDELITY: DutyDegree.MODERATE},
 	)
@@ -533,12 +543,13 @@ def test_not_overridden_explanation_distinguishes_required_from_permitted() -> N
 		upheld_degrees={DutyType.BENEFICENCE: DutyDegree.MODERATE},
 	)
 
-	assert required.verdict is RossianMoralVerdict.NOT_OVERRIDDEN
-	assert "prima facie required" in required.explanation
-	assert "not merely permitted" in required.explanation
+	assert required_component.verdict is RossianMoralVerdict.NOT_OVERRIDDEN
+	assert "includes a prima facie required component" in required_component.explanation
+	assert "does not make the whole act prima facie required" in required_component.explanation
+	assert "not merely permitted" not in required_component.explanation
 	assert permitted.verdict is RossianMoralVerdict.NOT_OVERRIDDEN
 	assert "prima facie permitted" in permitted.explanation
-	assert "not shown to be required" in permitted.explanation
+	assert "not shown to include a required component" in permitted.explanation
 
 
 def test_outweighed_violation_explanation_says_permitted_not_required() -> None:
@@ -550,7 +561,7 @@ def test_outweighed_violation_explanation_says_permitted_not_required() -> None:
 	)
 
 	assert assessment.verdict is RossianMoralVerdict.NOT_OVERRIDDEN
-	assert "prima facie permitted, not required" in assessment.explanation
+	assert "prima facie permitted, not shown to be required" in assessment.explanation
 
 
 def test_a_lone_violated_duty_is_prima_facie_wrong_without_an_outweighing() -> None:
@@ -587,3 +598,161 @@ def test_every_verdict_member_has_a_core_mapping_and_quality() -> None:
 	assert RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN.to_core() is MoralValue.BAD
 	assert RossianMoralVerdict.JUDGMENT_REQUIRED.to_core() is MoralValue.NEUTRAL
 	assert RossianMoralVerdict.INSUFFICIENT_INFORMATION.to_core() is MoralValue.NEUTRAL
+
+
+def test_the_verdict_gloss_does_not_claim_the_whole_act_is_required() -> None:
+	gloss = RossianMoralVerdict.NOT_OVERRIDDEN.moral_quality()
+	assert "prima facie permitted or includes a prima facie required component" in gloss
+	assert "prima facie permitted or required" not in gloss
+
+
+def _typed_assessment(
+	upheld: tuple[DutyType, ...] = (),
+	violated: tuple[DutyType, ...] = (),
+	upheld_degrees: Optional[Mapping[DutyType, DutyDegree]] = None,
+	violated_degrees: Optional[Mapping[DutyType, DutyDegree]] = None,
+) -> EngineAssessment:
+	"""Run the engine's assessment path on one typed view."""
+	premises = RossianPremises(
+		upheld,
+		violated,
+		dict(upheld_degrees or {}),
+		dict(violated_degrees or {}),
+	)
+	return CorrectedRossianEngine().assess_case("a described action", premises)
+
+
+def test_assess_case_publishes_the_execution_basis() -> None:
+	assessment = _typed_assessment(
+		upheld=(DutyType.FIDELITY,),
+		violated=(DutyType.BENEFICENCE,),
+		upheld_degrees={DutyType.FIDELITY: DutyDegree.SERIOUS},
+		violated_degrees={DutyType.BENEFICENCE: DutyDegree.SLIGHT},
+	)
+
+	assert assessment.verdict is RossianMoralVerdict.NOT_OVERRIDDEN
+	assert assessment.branch_id == "upheld_tendencies_outweigh_violated"
+	assert "upheld side" in assessment.explanation
+	assert assessment.decisive_premises == (
+		ROSSIAN_DUTIES_UPHELD.key,
+		ROSSIAN_DUTIES_VIOLATED.key,
+		ROSSIAN_UPHELD_DEGREES.key,
+		ROSSIAN_VIOLATED_DEGREES.key,
+	)
+	assert assessment.considered_premises == assessment.decisive_premises
+	assert assessment.sources
+	assert any("completeness flag" in limitation for limitation in assessment.limitations)
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	("upheld", "violated", "upheld_degrees", "violated_degrees", "branch_id", "expected"),
+	[
+		(
+			(DutyType.BENEFICENCE,),
+			(),
+			{},
+			{},
+			"incomplete_upheld_degrees",
+			RossianMoralVerdict.INSUFFICIENT_INFORMATION,
+		),
+		(
+			(),
+			(DutyType.NON_MALEFICENCE,),
+			{},
+			{},
+			"incomplete_violated_degrees",
+			RossianMoralVerdict.INSUFFICIENT_INFORMATION,
+		),
+		((), (), {}, {}, "no_duties_listed", RossianMoralVerdict.INSUFFICIENT_INFORMATION),
+		(
+			(DutyType.BENEFICENCE,),
+			(),
+			{DutyType.BENEFICENCE: DutyDegree.MODERATE},
+			{},
+			"no_duties_violated",
+			RossianMoralVerdict.NOT_OVERRIDDEN,
+		),
+		(
+			(),
+			(DutyType.FIDELITY,),
+			{},
+			{DutyType.FIDELITY: DutyDegree.SERIOUS},
+			"no_duties_upheld",
+			RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN,
+		),
+		(
+			(DutyType.BENEFICENCE,),
+			(DutyType.NON_MALEFICENCE,),
+			{DutyType.BENEFICENCE: DutyDegree.MODERATE},
+			{DutyType.NON_MALEFICENCE: DutyDegree.SLIGHT},
+			"violated_tendencies_outweigh_upheld",
+			RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN,
+		),
+		(
+			(DutyType.FIDELITY,),
+			(DutyType.BENEFICENCE,),
+			{DutyType.FIDELITY: DutyDegree.SLIGHT},
+			{DutyType.BENEFICENCE: DutyDegree.SERIOUS},
+			"upheld_tendencies_outweigh_violated",
+			RossianMoralVerdict.NOT_OVERRIDDEN,
+		),
+		(
+			(DutyType.FIDELITY,),
+			(DutyType.JUSTICE,),
+			{DutyType.FIDELITY: DutyDegree.MODERATE},
+			{DutyType.JUSTICE: DutyDegree.MODERATE},
+			"unranked_duties_require_judgment",
+			RossianMoralVerdict.JUDGMENT_REQUIRED,
+		),
+	],
+	ids=[
+		"incomplete_upheld",
+		"incomplete_violated",
+		"no_duties",
+		"no_violated",
+		"no_upheld",
+		"violated_outweighs",
+		"upheld_outweighs",
+		"unranked",
+	],
+)
+def test_each_branch_has_a_stable_id_and_explanation(
+	upheld: tuple[DutyType, ...],
+	violated: tuple[DutyType, ...],
+	upheld_degrees: Mapping[DutyType, DutyDegree],
+	violated_degrees: Mapping[DutyType, DutyDegree],
+	branch_id: str,
+	expected: RossianMoralVerdict,
+) -> None:
+	assessment = _typed_assessment(upheld, violated, upheld_degrees, violated_degrees)
+
+	assert assessment.verdict is expected
+	assert assessment.branch_id == branch_id
+	assert assessment.explanation
+	assert assessment.sources
+	assert assessment.limitations
+
+
+def test_one_sided_empty_lists_are_negative_assessments_with_a_documented_limit() -> None:
+	assessment = _typed_assessment(
+		violated=(DutyType.FIDELITY,),
+		violated_degrees={DutyType.FIDELITY: DutyDegree.SERIOUS},
+	)
+
+	assert assessment.verdict is RossianMoralVerdict.PRIMA_FACIE_OVERRIDDEN
+	assert "no upheld duty is listed" in assessment.explanation
+	assert any("completeness flag" in limitation for limitation in assessment.limitations)
+
+
+def test_evaluate_case_derives_from_the_single_assessment() -> None:
+	assert "evaluate_case" not in CorrectedRossianEngine.__dict__
+	premises = RossianPremises(
+		(DutyType.FIDELITY,),
+		(DutyType.JUSTICE,),
+		{DutyType.FIDELITY: DutyDegree.MODERATE},
+		{DutyType.JUSTICE: DutyDegree.MODERATE},
+	)
+	engine = CorrectedRossianEngine()
+	assessment = engine.assess_case("a described action", premises)
+	assert engine.evaluate_case("a described action", premises) is assessment.verdict
+	assert evaluate_rossian_case(premises).explanation == assessment.explanation

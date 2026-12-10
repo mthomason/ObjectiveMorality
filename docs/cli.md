@@ -50,25 +50,31 @@ derived from it.
 
 ```sh
 morals run --document-case trolley_multitradition --detail summary
-morals run --document-case trolley_multitradition --detail full
+morals run --document-case trolley_multitradition --detail standard
+morals run --document-case trolley_multitradition --detail verbose
 morals run --document-case trolley_multitradition --format json
-morals run --document-case trolley_multitradition --format markdown --detail full
+morals run --document-case trolley_multitradition --format markdown --detail verbose
 ```
 
-The text and Markdown summary show the case, the profile, the determined and undetermined engine
-counts, each determined engine's own verdict and meaning, each undetermined engine's unresolved
-premises, the lossy GOOD/BAD/NEUTRAL projection, divergence notes, and the consistency scope.
-`--detail full` adds the supplied premises and each engine's contract, implementation identity,
-declared premises, and unresolved keys.
+The text and Markdown `summary` shows the case, the profile, the determined and undetermined
+engine counts, each determined engine's own verdict and meaning, each undetermined engine's
+unresolved premises, the judgment-status counts, the lossy GOOD/BAD/NEUTRAL projection, divergence
+notes, and the consistency scope. `standard` is the default; it adds each engine's execution
+explanation, decisive and considered premises, sources, and limitations. `verbose` adds every
+supplied premise and assessment state, engine metadata, and the full consistency scope. `full` is
+an accepted alias for `verbose`.
 
 The JSON form is always the complete versioned `evaluation-report` document. It identifies the
-case, action, supplied premises, selected profile, per-engine statuses and verdicts, projection
-groups, divergence notes, consistency data, and the engine version and source revision.
+case, action, supplied premises, selected profile, per-engine statuses, judgment statuses,
+execution paths, verdicts, projection groups, divergence notes, consistency data, and the engine
+version and source revision. Detail changes presentation only; it never changes the JSON.
 
 An **undetermined** engine is not a neutral verdict. It means at least one premise the engine reads
 is absent, constrained, or inapplicable. The report lists which. `run` exits 0 for a valid partial
 evaluation. Add `--require-determined` for a strict gate: the report is still written, but the
-command exits 1 when any selected engine is undetermined.
+command exits 1 when any selected engine is undetermined or its judgment is not determinate. A
+determined conflict or insufficient-information finding therefore fails the gate; a produced
+verdict alone is not enough.
 
 The `suicide` case remains part of the regression tests, but it is never listed by `morals cases`
 and cannot be loaded with `--case`. The current demo uses the two keyed trolley documents instead.
@@ -123,7 +129,7 @@ comma-separated list:
 ```sh
 morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
 morals run library_shift.json --engine rossian
-morals run library_shift.json --engine rossian --detail full
+morals run library_shift.json --engine rossian --detail verbose
 morals requirements --engine rossian --engine kantian
 morals validate library_shift.json --engine rossian --require-determined
 ```
@@ -141,7 +147,7 @@ It is not a ninth verdict and not an aggregate moral answer.
 
 ```sh
 morals analyze partial.json --engine kantian --reason
-morals analyze partial.json --engine rossian --preset research --reason
+morals analyze partial.json --engine kantian --preset research --reason
 morals analyze partial.json --engine rossian --domain domain.json
 morals analyze partial.json --engine rossian --prior prior.json --costs costs.json
 morals analyze partial.json --engine rossian --require-determined -f json
@@ -298,7 +304,7 @@ package, revision, or contract metadata drift, prints a warning, and exits 0. A 
 implementation, unregistered engine, or implementation-identity mismatch is unsupported and is
 never replaced with canonical code.
 
-For a version-3 keyed record, replay parses the stored case document against the recorded profile,
+For a version-4 keyed record, replay parses the stored case document against the recorded profile,
 re-evaluates it through `run_case` under the recorded canonical implementations, and reports the
 recorded and re-evaluated statuses and verdicts separately. A rule change never produces an exact
 match, even when the stable verdicts happen to agree. `rules_changed` reports whether the revision,
@@ -321,7 +327,7 @@ will not silently wait on standard input.
 morals run case.json
 cat case.json | morals run -
 morals run --case trolley_switch --format json --output report.json
-morals run --document-case trolley_multitradition --format markdown --detail full
+morals run --document-case trolley_multitradition --format markdown --detail verbose
 ```
 
 Output defaults to standard output. `-o/--output FILE` writes to a file and refuses to overwrite
@@ -330,8 +336,9 @@ existing output file without a prompt or backup. `new` is deliberately different
 exclusively and refuses an existing file unless `--force` is given.
 
 Formats are `text` (the default), `json`, and `markdown` for `run`, `analyze`, `replay`, `engines`,
-and `cases`; `validate` supports `text` and `json`. `run` also accepts `--detail summary|full` for
-text and Markdown; JSON is always the complete machine document.
+and `cases`; `validate` supports `text` and `json`. `run` also accepts
+`--detail summary|standard|verbose` (`full` is an alias for `verbose`) for text and Markdown; JSON
+is always the complete machine document.
 
 An unfavorable verdict or an undetermined decision still exits 0. A runtime problem, malformed
 input, or unsupported document family exits 1. A usage problem exits 2. With `--format json`, a
@@ -360,18 +367,35 @@ The JSON report is a versioned document:
 
 ```json
 {
-  "schema_version": "1",
+  "schema_version": "2",
   "document": "evaluation-report",
   "case": {"label": "library_shift", "action": "I promised...", "premises": []},
   "profile": {"contract_version": "1", "engine_ids": ["rossian"], "premise_keys": []},
-  "summary": {"total": 1, "determined": 1, "undetermined": 0},
+  "summary": {"total": 1, "determined": 1, "undetermined": 0, "judgment_counts": {"determinate": 1}},
   "engines": [
     {
       "engine_id": "rossian",
       "display_name": "Rossian",
       "status": "determined",
-      "verdict": {"label": "Prima Facie Overridden", "member": "PRIMA_FACIE_OVERRIDDEN", "verdict_type": "RossianMoralVerdict", "quality": "..."},
-      "core_projection": "BAD"
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "one act's prima facie status",
+      "question": "Which prima facie duties does the act honor and violate?",
+      "interpretation_id": "rossian.prima-facie-partial-order.v3",
+      "maturity": "defensible-with-limitations",
+      "premises": ["duty_assessment.duties_upheld"],
+      "verdict": {"label": "Prima Facie Overridden", "member": "PRIMA_FACIE_OVERRIDDEN", "verdict_type": "RossianMoralVerdict", "quality": "...", "judgment_status": "determinate"},
+      "core_projection": "BAD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "violated_duty_outweighs_upheld",
+      "decisive_premises": ["rossian.violated_degrees"],
+      "considered_premises": ["duty_assessment.duties_upheld"],
+      "explanation": "The strongly violated duty outweighs ...",
+      "sources": ["Ross, The Right and the Good (1930; reprint 2002)"],
+      "public_sources": ["Ross, The Right and the Good (1930; reprint 2002)"],
+      "limitations": ["The case supplies one act's prima facie assessment ..."]
     }
   ],
   "projection": {"scale": "GOOD/BAD/NEUTRAL", "groups": [{"core": "BAD", "engines": ["Rossian"]}], "caveat": "..."},

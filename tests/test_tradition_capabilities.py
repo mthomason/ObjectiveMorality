@@ -16,6 +16,8 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	DecisionStatus,
+	EngineDecision,
+	JudgmentStatus,
 	MoralEngineRunner,
 	MoralValue,
 )
@@ -98,12 +100,23 @@ def decide(
 	action: str = "the intervention under test",
 ) -> CapabilitiesMoralValue:
 	"""Run one case and return the determined capability verdict."""
-	result = runner.run_case(action, case)
-	decision = result.decision("capabilities")
-	assert decision.status is DecisionStatus.DETERMINED
+	decision = decide_decision(runner, case, action)
 	value = decision.value
 	assert isinstance(value, CapabilitiesMoralValue)
 	return value
+
+
+def decide_decision(
+	runner: MoralEngineRunner,
+	case: AssessedCase,
+	action: str = "the intervention under test",
+) -> EngineDecision:
+	"""Run one case and return the determined engine decision."""
+	result = runner.run_case(action, case)
+	decision = result.decision("capabilities")
+	assert decision.status is DecisionStatus.DETERMINED
+	assert isinstance(decision.value, CapabilitiesMoralValue)
+	return decision
 
 
 def test_contract_declares_the_view_in_binding_order() -> None:
@@ -146,6 +159,10 @@ def test_the_ten_central_capabilities_are_the_declared_list() -> None:
 			{CAPABILITY_STATUS.key: statuses_with(AFFILIATION=CapabilityStatus.THREATENED)},
 			CapabilitiesMoralValue.PARTIALLY_MEETS,
 		),
+		(
+			{COMPARISON_STATUS.key: CapabilitySetChange.INCOMPARABLE},
+			CapabilitiesMoralValue.INCOMPARABLE,
+		),
 		({PERSONS_AFFECTED.key: 0}, CapabilitiesMoralValue.NOT_APPLICABLE),
 		(
 			{
@@ -162,6 +179,7 @@ def test_the_ten_central_capabilities_are_the_declared_list() -> None:
 		"meets_threshold",
 		"falls_short",
 		"partially_meets",
+		"incomparable",
 		"not_applicable",
 		"undetermined_missing_capability",
 	],
@@ -303,10 +321,128 @@ def test_threshold_and_comparison_are_distinct_judgments() -> None:
 	assert decide(runner, contracting) is CapabilitiesMoralValue.PARTIALLY_MEETS
 
 
-def test_incomparable_comparison_downgrades_a_threshold_meeting() -> None:
+def test_incomparable_comparison_is_reported_separately() -> None:
+	"""Incomparability is an epistemic limit, not partial compliance."""
 	runner = make_runner()
 	case = make_case(overrides={COMPARISON_STATUS.key: CapabilitySetChange.INCOMPARABLE})
-	assert decide(runner, case) is CapabilitiesMoralValue.PARTIALLY_MEETS
+	decision = decide_decision(runner, case)
+
+	assert decision.value is CapabilitiesMoralValue.INCOMPARABLE
+	assert decision.branch_id == "capability_sets_incomparable"
+	assert decision.explanation is not None
+	assert "epistemic" in decision.explanation
+	assert decision.value.to_core() is MoralValue.NEUTRAL
+	assert decision.value.judgment_status() is JudgmentStatus.INSUFFICIENT_INFORMATION
+
+
+def test_contract_declares_public_metadata() -> None:
+	assert CAPABILITIES_CONTRACT.evaluand
+	assert CAPABILITIES_CONTRACT.question
+	assert CAPABILITIES_CONTRACT.interpretation_id
+	assert CAPABILITIES_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(CAPABILITIES_CONTRACT.public_sources) >= 3
+
+
+def test_capability_status_is_a_per_capability_worst_off_map() -> None:
+	"""Different capabilities may have different worst-off affected persons."""
+	title = CAPABILITY_STATUS.title.lower()
+	assert "per-capability worst-off" in title
+	expression = CAPABILITY_STATUS.semantics
+	assert "different capabilities may have different worst-off persons" in expression
+	assert CAPABILITY_STATUS.semantics_id.endswith(".v2")
+
+
+def test_assess_case_reports_branch_and_decisive_premises() -> None:
+	runner = make_runner()
+	decision = decide_decision(runner, make_case())
+
+	assert decision.branch_id == "threshold_met"
+	assert decision.explanation
+	assert CAPABILITY_STATUS.key in decision.decisive_premises
+	assert decision.considered_premises
+	assert decision.sources
+	assert decision.limitations
+
+
+def test_partial_threshold_failure_is_decisive_without_other_premises() -> None:
+	"""A below-threshold status is decisive even when other capabilities are unassessed."""
+	runner = make_runner()
+	statuses = statuses_with(LIFE=CapabilityStatus.BELOW_THRESHOLD)
+	entries = {
+		PERSONS_AFFECTED.key: Assessment.exact(10),
+		CAPABILITY_STATUS.key: Assessment.exact(statuses),
+	}
+	case = AssessedCase.from_entries(
+		"partial_threshold_failure",
+		entries,
+		CAPABILITIES_PREMISE_DEFINITIONS,
+	)
+
+	decision = runner.run_case("the intervention", case).decision("capabilities")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is CapabilitiesMoralValue.FALLS_SHORT
+	assert decision.partial_basis is True
+	assert decision.branch_id == "capability_below_threshold_sufficient_subset"
+	assert CAPABILITY_STATUS.key in decision.decisive_premises
+	assert "not supplied" in decision.limitations[0]
+
+
+def test_partial_unjustified_restriction_is_decisive() -> None:
+	runner = make_runner()
+	entries = {
+		PERSONS_AFFECTED.key: Assessment.exact(10),
+		CHOICE_PRESERVED.key: Assessment.exact(False),
+		CHOICE_RESTRICTION_JUSTIFIED.key: Assessment.exact(False),
+	}
+	case = AssessedCase.from_entries(
+		"partial_unjustified_restriction",
+		entries,
+		CAPABILITIES_PREMISE_DEFINITIONS,
+	)
+
+	decision = runner.run_case("the intervention", case).decision("capabilities")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is CapabilitiesMoralValue.FALLS_SHORT
+	assert decision.partial_basis is True
+	assert decision.branch_id == "unjustified_choice_restriction_sufficient_subset"
+	assert CHOICE_PRESERVED.key in decision.decisive_premises
+
+
+def test_partial_no_affected_population_is_decisive() -> None:
+	runner = make_runner()
+	entries = {PERSONS_AFFECTED.key: Assessment.exact(0)}
+	case = AssessedCase.from_entries(
+		"partial_no_affected_population",
+		entries,
+		CAPABILITIES_PREMISE_DEFINITIONS,
+	)
+
+	decision = runner.run_case("the intervention", case).decision("capabilities")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is CapabilitiesMoralValue.NOT_APPLICABLE
+	assert decision.partial_basis is True
+	assert decision.branch_id == "no_affected_population_sufficient_subset"
+
+
+def test_partial_threatened_status_alone_is_not_decisive() -> None:
+	"""A threatened capability does not settle the verdict without the other premises."""
+	runner = make_runner()
+	statuses = statuses_with(PLAY=CapabilityStatus.THREATENED)
+	entries = {CAPABILITY_STATUS.key: Assessment.exact(statuses)}
+	case = AssessedCase.from_entries(
+		"partial_threatened",
+		entries,
+		CAPABILITIES_PREMISE_DEFINITIONS,
+	)
+
+	decision = runner.run_case("the intervention", case).decision("capabilities")
+
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
+	assert decision.partial_basis is False
 
 
 def test_a_justified_choice_restriction_leaves_residue() -> None:
@@ -378,3 +514,94 @@ def test_every_verdict_has_a_core_projection_and_a_gloss(
 	core = value.to_core()
 	assert isinstance(core, MoralValue)
 	assert value.moral_quality()
+
+
+def _run_partial(entries: dict[str, Any]) -> EngineDecision:
+	return (
+		make_runner()
+		.run_case(
+			"partial",
+			AssessedCase.from_entries(
+				"partial",
+				{key: Assessment.exact(value) for key, value in entries.items()},
+				CAPABILITIES_PREMISE_DEFINITIONS,
+			),
+		)
+		.decision("capabilities")
+	)
+
+
+def test_every_partial_result_matches_its_full_completions() -> None:
+	"""A threshold or choice failure is decisive on every typed completion."""
+	status_maps = [
+		all_at_threshold(),
+		{capability: CapabilityStatus.AT_OR_ABOVE_THRESHOLD for capability in CentralCapability}
+		| {
+			CentralCapability.EMOTIONS: CapabilityStatus.BELOW_THRESHOLD,
+			CentralCapability.PRACTICAL_REASON: CapabilityStatus.NOT_ASSESSED,
+		},
+		{CentralCapability.EMOTIONS: CapabilityStatus.BELOW_THRESHOLD},
+		{CentralCapability.EMOTIONS: CapabilityStatus.NOT_ASSESSED},
+	]
+	completions: dict[str, list[Any]] = {
+		PERSONS_AFFECTED.key: [0, 10],
+		CAPABILITY_STATUS.key: status_maps,
+		CHOICE_PRESERVED.key: [True, False],
+		CHOICE_RESTRICTION_JUSTIFIED.key: [True, False],
+		COMPARISON_STATUS.key: list(CapabilitySetChange),
+	}
+
+	partial_inputs: list[dict[str, Any]] = [
+		{PERSONS_AFFECTED.key: 0},
+		{
+			PERSONS_AFFECTED.key: 10,
+			CAPABILITY_STATUS.key: {CentralCapability.EMOTIONS: CapabilityStatus.BELOW_THRESHOLD},
+		},
+		{
+			PERSONS_AFFECTED.key: 10,
+			CHOICE_PRESERVED.key: False,
+			CHOICE_RESTRICTION_JUSTIFIED.key: False,
+		},
+	]
+	for supplied in partial_inputs:
+		partial = _run_partial(supplied)
+		assert partial.status is DecisionStatus.DETERMINED
+		assert partial.partial_basis is True, supplied
+		missing = [key for key in completions if key not in supplied]
+		for combination in _product([completions[key] for key in missing]):
+			entries = dict(supplied)
+			entries.update(dict(zip(missing, combination)))
+			full = (
+				make_runner()
+				.run_case(
+					"full",
+					AssessedCase.from_entries(
+						"full",
+						{key: Assessment.exact(value) for key, value in entries.items()},
+						CAPABILITIES_PREMISE_DEFINITIONS,
+					),
+				)
+				.decision("capabilities")
+			)
+			assert full.status is DecisionStatus.DETERMINED, (supplied, combination)
+			assert full.value is partial.value, (supplied, combination)
+
+
+def _product(sequences: list[list[Any]]) -> list[tuple[Any, ...]]:
+	"""Return the Cartesian product without importing itertools at module scope."""
+	import itertools
+
+	return list(itertools.product(*sequences))
+
+
+def test_a_missing_population_count_blocks_a_choice_finding() -> None:
+	"""An unknown population could be zero, which would make the rule not apply."""
+	decision = _run_partial(
+		{
+			CHOICE_PRESERVED.key: False,
+			CHOICE_RESTRICTION_JUSTIFIED.key: False,
+		}
+	)
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.partial_basis is False
+	assert PERSONS_AFFECTED.key in decision.missing

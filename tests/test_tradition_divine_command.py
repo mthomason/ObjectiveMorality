@@ -32,6 +32,7 @@ from morals.philosophy.traditions.divine_command import (
 	CommandStatus,
 	DivineCommandEngine,
 	DivineCommandMoralValue,
+	DivineCommandPremises,
 	DivineWill,
 	PriorStatus,
 )
@@ -155,6 +156,217 @@ def test_the_love_filter_blocks_a_cruel_command() -> None:
 	assert cruel.value is DivineCommandMoralValue.NOT_BINDING
 	assert consistent.value.to_core() is MoralValue.GOOD
 	assert cruel.value.to_core() is MoralValue.NEUTRAL
+
+
+def test_permitted_projects_to_neutral_not_good() -> None:
+	"""Permission is not goodness; the comparison projection says so."""
+	assert DivineCommandMoralValue.PERMITTED.to_core() is MoralValue.NEUTRAL
+	assert DivineCommandMoralValue.NOT_BINDING.to_core() is MoralValue.NEUTRAL
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	("overrides", "expected"),
+	[
+		(
+			{DIVINE_COMMAND_SOURCE.key: CommandSource.HUMAN_AUTHORITY},
+			DivineCommandMoralValue.WRONG,
+		),
+		(
+			{DIVINE_COMMAND_SOURCE.key: CommandSource.UNAUTHORIZED},
+			DivineCommandMoralValue.WRONG,
+		),
+		(
+			{DIVINE_COMMAND_ACTUAL_DEMAND.key: False},
+			DivineCommandMoralValue.WRONG,
+		),
+		(
+			{DIVINE_COMMAND_CONTENT.key: CommandContent.CRUEL_FOR_ITS_OWN_SAKE},
+			DivineCommandMoralValue.WRONG,
+		),
+	],
+	ids=["human_source", "unauthorized_source", "no_actual_demand", "cruel_content"],
+)
+def test_a_non_binding_command_preserves_a_prior_prohibition(
+	overrides: dict[str, Any], expected: DivineCommandMoralValue
+) -> None:
+	"""The first-pass error: a human command to murder must not become neutral."""
+	case = _case(
+		"prior_prohibition",
+		**{
+			DIVINE_COMMAND_PRIOR_STATUS.key: PriorStatus.FORBIDDEN,
+			**overrides,
+		},
+	)
+	decision = _decision(case)
+	assert decision.value is expected
+	assert decision.value.to_core() is MoralValue.BAD
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	("prior_status", "expected"),
+	[
+		(PriorStatus.REQUIRED, DivineCommandMoralValue.OBLIGATORY),
+		(PriorStatus.SUPEREROGATORY, DivineCommandMoralValue.SUPEREROGATORY),
+		(PriorStatus.PERMITTED, DivineCommandMoralValue.NOT_BINDING),
+		(PriorStatus.UNKNOWN, DivineCommandMoralValue.NOT_BINDING),
+	],
+)
+def test_a_human_command_reports_the_known_prior_status(
+	prior_status: PriorStatus, expected: DivineCommandMoralValue
+) -> None:
+	decision = _decision(
+		_case(
+			"human_source_prior",
+			**{
+				DIVINE_COMMAND_SOURCE.key: CommandSource.HUMAN_AUTHORITY,
+				DIVINE_COMMAND_PRIOR_STATUS.key: prior_status,
+			},
+		)
+	)
+	assert decision.value is expected
+
+
+def test_the_prior_status_is_reported_rather_than_discarded() -> None:
+	"""The same act with no command and with a human command keeps its status."""
+	with_command = _decision(
+		_case(
+			"human_command_to_murder",
+			**{
+				DIVINE_COMMAND_SOURCE.key: CommandSource.HUMAN_AUTHORITY,
+				DIVINE_COMMAND_PRIOR_STATUS.key: PriorStatus.FORBIDDEN,
+			},
+		)
+	)
+	without_command = _decision(
+		_case(
+			"no_command_to_murder",
+			**{
+				DIVINE_COMMAND_COMMAND_STATUS.key: CommandStatus.NEITHER,
+				DIVINE_COMMAND_PRIOR_STATUS.key: PriorStatus.FORBIDDEN,
+			},
+		)
+	)
+	assert with_command.value is DivineCommandMoralValue.WRONG
+	assert without_command.value is DivineCommandMoralValue.WRONG
+
+
+def test_an_unknown_prior_status_is_not_treated_as_permission() -> None:
+	decision = _decision(
+		_case(
+			"unknown_prior",
+			**{
+				DIVINE_COMMAND_SOURCE.key: CommandSource.HUMAN_AUTHORITY,
+				DIVINE_COMMAND_PRIOR_STATUS.key: PriorStatus.UNKNOWN,
+			},
+		)
+	)
+	assert decision.value is DivineCommandMoralValue.NOT_BINDING
+	assert "unknown is not permission" in (decision.explanation or "").lower()
+
+
+def test_contract_metadata_is_complete_and_public() -> None:
+	assert DIVINE_COMMAND_CONTRACT.version == "2"
+	assert DIVINE_COMMAND_CONTRACT.evaluand
+	assert DIVINE_COMMAND_CONTRACT.question
+	assert DIVINE_COMMAND_CONTRACT.interpretation_id == (
+		"divine_command.adams-restricted-command.v2"
+	)
+	assert DIVINE_COMMAND_CONTRACT.maturity == "preview"
+	assert len(DIVINE_COMMAND_CONTRACT.public_sources) >= 4
+	for source in DIVINE_COMMAND_CONTRACT.public_sources:
+		assert source.strip()
+		assert "/Users/" not in source
+		assert ".md" not in source
+
+
+def test_the_assessment_explains_which_source_failed_to_bind() -> None:
+	engine = DivineCommandEngine()
+	assessment = engine.assess_case(
+		"the command to injure a neighbour",
+		DivineCommandPremises(
+			command_status=CommandStatus.COMMANDED,
+			source=CommandSource.HUMAN_AUTHORITY,
+			actual_demand=True,
+			content=CommandContent.CONSISTENT_WITH_LOVE,
+			prior_status=PriorStatus.FORBIDDEN,
+			change_type=ChangeType.RIGHTS_TRANSFER,
+			divine_will=DivineWill.NOT_WILLED,
+		),
+	)
+	assert assessment.verdict is DivineCommandMoralValue.WRONG
+	assert assessment.branch_id == "non_divine_source"
+	assert "HUMAN_AUTHORITY" in assessment.explanation
+	assert "FORBIDDEN" in assessment.explanation
+	assert "known prohibition remains in force" in assessment.explanation
+	assert assessment.decisive_premises == (
+		DIVINE_COMMAND_SOURCE.key,
+		DIVINE_COMMAND_PRIOR_STATUS.key,
+	)
+	assert DIVINE_COMMAND_CONTENT.key in assessment.considered_premises
+	assert assessment.sources
+	assert assessment.limitations
+
+
+def test_assessment_explanations_are_case_specific() -> None:
+	engine = DivineCommandEngine()
+	commanded = engine.assess_case(
+		"act",
+		DivineCommandPremises(
+			command_status=CommandStatus.COMMANDED,
+			source=CommandSource.LOVING_GOD,
+			actual_demand=True,
+			content=CommandContent.CONSISTENT_WITH_LOVE,
+			prior_status=PriorStatus.PERMITTED,
+			change_type=ChangeType.COORDINATION,
+			divine_will=DivineWill.NOT_WILLED,
+		),
+	)
+	forbidden = engine.assess_case(
+		"act",
+		DivineCommandPremises(
+			command_status=CommandStatus.FORBIDDEN,
+			source=CommandSource.LOVING_GOD,
+			actual_demand=True,
+			content=CommandContent.CONSISTENT_WITH_LOVE,
+			prior_status=PriorStatus.PERMITTED,
+			change_type=ChangeType.COORDINATION,
+			divine_will=DivineWill.NOT_WILLED,
+		),
+	)
+	assert commanded.branch_id == "binding_command_obligates"
+	assert "COORDINATION" in commanded.explanation
+	assert forbidden.branch_id == "binding_prohibition_forbids"
+	assert "COORDINATION" in forbidden.explanation
+	assert commanded.explanation != forbidden.explanation
+
+
+def test_a_permitted_subset_without_the_divine_will_is_not_sufficient() -> None:
+	"""A missing WILLED finding could make the permitted act supererogatory."""
+	entries = {
+		DIVINE_COMMAND_COMMAND_STATUS.key: Assessment.exact(CommandStatus.NEITHER),
+		DIVINE_COMMAND_PRIOR_STATUS.key: Assessment.exact(PriorStatus.PERMITTED),
+	}
+	case = AssessedCase.from_entries("partial_no_will", entries, DEFINITIONS)
+	decision = _decision(case)
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
+	assert DIVINE_COMMAND_DIVINE_WILL.key in decision.missing
+
+
+def test_a_decisive_subset_returns_a_partial_basis_decision() -> None:
+	entries = {
+		DIVINE_COMMAND_COMMAND_STATUS.key: Assessment.exact(CommandStatus.COMMANDED),
+		DIVINE_COMMAND_SOURCE.key: Assessment.exact(CommandSource.HUMAN_AUTHORITY),
+		DIVINE_COMMAND_PRIOR_STATUS.key: Assessment.exact(PriorStatus.FORBIDDEN),
+	}
+	case = AssessedCase.from_entries("partial_non_binding", entries, DEFINITIONS)
+	decision = _decision(case)
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is DivineCommandMoralValue.WRONG
+	assert decision.partial_basis is True
+	assert decision.branch_id == "non_divine_source_sufficient_subset"
+	assert DIVINE_COMMAND_CONTENT.key in decision.missing
+	assert DIVINE_COMMAND_PRIOR_STATUS.key not in decision.missing
 
 
 def test_a_prior_prohibition_requires_a_recognized_change_type() -> None:

@@ -73,10 +73,15 @@ premises that were evaluated, so the numerical failure can be reproduced on its 
 ## `declared_domains.py`
 
 `FiniteDomainDeclaration` is a caller-supplied explicit finite domain;
-`research_preset(engine_id)` returns the labelled finite slice used by the accepted
-0.7 experiments. A preset is lazy (`values_for` returns a fresh iterator) and
-reports its cardinality without materialising it. It is always an
-`EXPERIMENTAL_PRESET` with a provenance note and is never selected automatically.
+`research_preset(engine_id)` returns a labelled finite slice for one of the five
+corrected contracts whose bindings are honestly finite: Kantian (96 declared
+completions), Aristotelian (240), Buddhist (576), Nietzschean (2916), and Rawlsian
+(36; both primary-goods indices explicitly `{0, 1, 2}`). A preset is lazy
+(`values_for` returns a fresh iterator), reports per-leaf and total cardinality
+without materialising it, follows the current contract binding order, and carries
+the `0.8-research-1` preset version. It is always an `EXPERIMENTAL_PRESET` with a
+provenance note and is never selected automatically. No preset is registered for
+a contract with a text, list, or mapping leaf.
 
 There is no implicit finite slice for an integer, text, list, or mapping leaf.
 The adapter accepts a full Boolean/enum contract domain, a finite definition

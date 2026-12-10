@@ -139,19 +139,49 @@ def test_runtime_checks_use_the_same_artifacts_on_the_minimum_and_current_python
 	script = runtime["run"]
 	for command in (
 		"demo run analyze validate schema replay engines requirements cases new compare sweep batch",
+		"run --document-case trolley_multitradition",
+		"run --case trolley_switch",
+		"validate --document-case trolley_multitradition",
+		"validate --case trolley_switch",
+		"schema --document-format complete",
+		"engines -f json",
+		"requirements -f json",
 		"requirements --engine rawlsian",
-		'validate "$work_dir/rawlsian.json" --engine rawlsian',
-		"compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian",
-		"sweep --case trolley_switch --premise consequences.net_utility --values 0,1 --engine utilitarian",
-		"batch --case trolley_switch --engine rawlsian",
+		"cases -f json",
+		"new --document-case trolley_multitradition",
+		"new --case trolley_switch --document-format complete",
+		"compare --case trolley_switch --case trolley_fat_man",
+		'compare "$work_dir/legacy_switch.json" "$work_dir/legacy_fat_man.json"',
+		'compare "$work_dir/keyed_multitradition.json" "$work_dir/keyed_bridge.json"',
+		"sweep --document-case trolley_multitradition --premise kantian.maxim_fails_conception",
+		"batch --bundled -f json",
+		"batch --case trolley_switch --engine ethics_of_care",
+		"analyze --document-case trolley_multitradition --engine kantian",
+		"--preset research",
+		"build_keyed_audit_record",
+		"keyed_audit.json",
 		"report_audit_v0.5.0.json",
 		"report_audit_v0.6.0.json",
 		"--allow-semantic-match",
-		"analyze --case trolley_switch --engine kantian",
-		"analyze_sufficiency",
-		"build_sufficiency_document",
+		"semantic_match",
+		"run_case",
+		"EvaluationReport",
+		"load_bundled_document_case",
+		"build_keyed_comparison_document",
+		"build_keyed_sweep_document",
+		"build_keyed_batch_document",
 	):
 		assert command in script
+	# The retired 0.7 complete-context interfaces are not restored for smoke tests.
+	for retired in (
+		"run_engines",
+		"AssessedCase.from_entries",
+		"build_audit_record(",
+		"cooperative_outcome.societal_trust_change",
+		"universalized_result.self_collapse",
+		"objective-morality-assessment",
+	):
+		assert retired not in script
 
 
 def test_release_notes_and_checksums_are_generated_in_the_build_job() -> None:

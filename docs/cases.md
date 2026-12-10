@@ -13,10 +13,10 @@ The current evaluation surface is the bundled **keyed case documents** in `moral
 
 ## Current keyed documents
 
-Run any of these with `morals run --document-case NAME`, optionally with `--engine` and `--detail full`:
+Run any of these with `morals run --document-case NAME`, optionally with `--engine` and `--detail verbose`:
 
 ```sh
-morals run --document-case trolley_multitradition --detail full
+morals run --document-case trolley_multitradition --detail verbose
 morals run --document-case trolley_incomplete
 morals run --document-case rawlsian_out_of_scope --engine rawlsian
 ```

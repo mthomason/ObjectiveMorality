@@ -20,19 +20,25 @@ interpretive assessment that has not been peer-reviewed.
 ## Implementation status
 
 The corrected rule is `RawlsianJusticeAsFairnessEngine` in
-`morals/philosophy/traditions/rawlsian.py`. Its contract has version 2 and four premises.
-The canonical 0.8 registry binds it under the engine ID `rawlsian_justice_as_fairness` with
-the display name "Rawlsian justice as fairness". The older `RawlsianEngine`, a trust-sign
-proxy, remains exported for historical replay and the symbolic-eligibility audit; it is not
-the corrected judgment and is not the canonical binding.
+`morals/philosophy/traditions/rawlsian.py`. Its contract has version 3 and four premises. The
+canonical 0.8 registry binds it under the engine ID `rawlsian` with the display name
+"Rawlsian". The published name `RawlsianEngine` is an alias for the corrected class, not a
+second trust-sign proxy. The legacy `RawlsianMoralValue` enum remains exported for
+compatibility, but the canonical engine returns `RawlsianInstitutionalVerdict`. The v1
+trust-sign rule is preserved in the immutable 0.7.0 release.
+
+The evaluand is a basic-structure institution or policy arrangement. The contract
+interpretation is `rawlsian.institutional-lexical-maximin.v3`, maturity **preview**.
+`assess_case` returns the branch, case-specific explanation, decisive and considered
+premises, sources, and limitations; `evaluate_case` derives from it.
 
 The first-pass `OUTSIDE_BASIC_STRUCTURE` verdict member has been removed. An object outside
 the basic structure is now represented by inapplicable assessments, and the runner returns
 an undetermined decision with the inapplicable premise keys and no value. The engine no
-longer projects scope onto the shared `NEUTRAL` comparison value. The generated enum and
-value tables, the shared registry premise assertion, the complete-context fixture decision,
-and the pinned engine revision still need the coordinator's regeneration; this page and the
-engine's tests are current.
+longer projects scope onto the shared `NEUTRAL` comparison value. The generated enum, value,
+engine, and premise inventories; the shared registry premise assertion; the complete-context
+fixture decision; and the pinned engine revision still need the coordinator's regeneration;
+this page and the engine's tests are current.
 
 ## 1. Literature-supported claims
 
@@ -171,6 +177,25 @@ lexical order. The integer premises are one ordinal index, not a monetary measur
 The order is the philosophical content: first principle, fair opportunity, difference
 principle. The rule never trades a prior principle for a better distributional comparison.
 
+### Partial judgment (conditional readiness)
+
+The first two principles have an early-conclusion structure: a supplied violation of either is
+decisive on its own. The engine therefore publishes `partial_judgment`. When the case is not
+fully ready, the runner passes it the exact supplied premises, and an exact false finding for
+equal basic liberties or fair equality of opportunity yields a determined verdict with
+`partial_basis=true`, the decisive premise keys, and the unrelated facts marked absent.
+
+| Supplied exact facts | Verdict | Basis and limitation |
+| --- | --- | --- |
+| `equal_basic_liberties=false` | `VIOLATES_EQUAL_BASIC_LIBERTIES` | The first principle is lexically decisive. Opportunity and distribution facts are not assessed. |
+| `equal_basic_liberties=true`, `fair_equality_of_opportunity=false` | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` | The opportunity violation is prior to the difference principle. The distribution facts are not assessed. |
+| `fair_equality_of_opportunity=false`, first principle absent | `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` | The verdict names the highest **established** violation; if the first principle were also violated, the lexically prior verdict would be `VIOLATES_EQUAL_BASIC_LIBERTIES`. |
+| First two principles true, distribution facts missing | undetermined | The difference principle has no early-conclusion structure; it requires both indices and the prior principles. |
+
+A partial decision is not a scope finding and not a neutral verdict. The runner records the
+unrelated premise keys as missing, and the verdict remains the principle violation the supplied
+facts establish.
+
 ### Worked example
 
 A constitutional order secures the same basic liberties for every citizen. Fair equality of
@@ -184,7 +209,10 @@ prior principles are still satisfied, but a feasible alternative does better for
 advantaged, so the verdict is `VIOLATES_DIFFERENCE_PRINCIPLE`. Change only equal basic
 liberties to false and keep the least-advantaged index at 99 with the best alternative at 0.
 The first principle is violated, and the favorable distribution cannot offset it, so the
-verdict is `VIOLATES_EQUAL_BASIC_LIBERTIES`.
+verdict is `VIOLATES_EQUAL_BASIC_LIBERTIES`. If the two distribution facts are omitted while
+equal basic liberties are false, the partial judgment still returns
+`VIOLATES_EQUAL_BASIC_LIBERTIES` with `partial_basis=true`; the missing distribution facts are
+recorded, not defaulted.
 
 ### What the engine does and does not assess
 
@@ -199,7 +227,7 @@ verdict is `VIOLATES_EQUAL_BASIC_LIBERTIES`.
 | Does the best alternative satisfy the prior principles? | The assessor. The engine cannot verify it. |
 | Does the assessed institution satisfy the prior principles? | The engine applies the supplied booleans in lexical order. |
 | Does an assessed institution at least match the best alternative for the least advantaged? | The engine compares the two supplied integers. |
-| Which principle failed? | The engine, when the required premises are exact. |
+| Which principle failed? | The engine, from the exact premises or from a decisive prior-principle partial finding. |
 | Is the institution legitimate, or are its public reasons acceptable? | Neither the assessor nor the engine: public reason and legitimacy are outside this rule. |
 
 The engine is therefore a small decision rule at the end of a large assessor judgment. It
@@ -230,11 +258,13 @@ page states this so that a verdict is not mistaken for a measurement.
 - **Scope is expressed by assessment kinds.** An out-of-scope object is marked inapplicable,
   not given a determined neutral verdict. If the assessor supplies exact dimension facts for
   an object that is not a basic-structure institution, the engine cannot detect the error.
-- **Readiness is all-or-nothing in the current runner.** Every contract binding must be exact
-  or inapplicable before the rule runs. Conditional bindings are not implemented, so a
-  first-principle violation still requires the difference-principle premises to be present or
-  inapplicable. The engine's rule short-circuits correctly, but the runner cannot skip the
-  unrelated premises. This is a shared-infrastructure limitation, not a philosophical claim.
+- **Conditional readiness is expressed through `partial_judgment`, not conditional bindings.**
+  A conventional full evaluation still requires all four premises to be exact. When readiness
+  fails, the runner offers the exact supplied subset to the engine's `partial_judgment`; an
+  exact false first-principle or opportunity finding returns the violation verdict with
+  `partial_basis=true`, decisive premises, and the unrelated facts marked absent. The
+  difference principle has no partial hook and still requires full readiness. This is a
+  deliberate early-conclusion structure, not a general relaxation of readiness.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -262,8 +292,9 @@ page states this so that a verdict is not mistaken for a measurement.
   **Established** (implementation).
 - Property-owning democracy is not a premise or a regime check. The engine can evaluate
   arrangements that realize it, but it does not require that form. **Preliminary.**
-- The canonical 0.8 registry binds the corrected rule. The legacy trust-sign class remains
-  exported for historical replay; it is not the corrected judgment. **Established**
+- The canonical 0.8 registry binds the corrected rule under the engine ID `rawlsian`, and
+  `RawlsianEngine` is an alias for `RawlsianJusticeAsFairnessEngine`. The v1 trust-sign rule
+  exists only in the immutable 0.7.0 release; it is not the corrected judgment. **Established**
   (implementation).
 
 ## 6. Known limitations and counterexamples
@@ -300,6 +331,14 @@ page states this so that a verdict is not mistaken for a measurement.
   conditional bindings, an out-of-scope case reports all four premise keys as inapplicable.
   No institutional or economic values are required, but the assessor must mark each binding.
   A future binding condition or a scope-gate engine would reduce this to one marker.
+- **A partial-basis verdict names the highest established violation, not necessarily the
+  highest that obtains.** When the opportunity finding is false and the first principle is
+  unassessed, the engine returns `VIOLATES_FAIR_EQUALITY_OF_OPPORTUNITY` and records the first
+  principle as missing. A lexically prior liberty violation may also obtain, but it was not
+  supplied.
+- **The partial hook covers two principles only.** It does not decide the difference principle
+  from one index, and it does not infer a principle violation from a distribution fact. Those
+  conclusions still require the exact premises.
 
 ## 7. Open questions
 
@@ -308,9 +347,9 @@ page states this so that a verdict is not mistaken for a measurement.
   not modeled in this pass.
 - Who identifies the feasible alternatives and their compliance with the prior principles,
   and how are contested feasibility assumptions audited?
-- Should the runner support conditional bindings or a scope gate, so that a first-principle
-  violation does not require the difference-principle premises and an out-of-scope object
-  needs one inapplicability marker rather than four?
+- Is the `partial_judgment` hook sufficient for lexically prior violations, or should
+  readiness itself become conditional? Should a scope gate reduce an out-of-scope object to
+  one inapplicability marker rather than four?
 - Should the verdict record more detail, such as which specific liberty or opportunity
   dimension failed, or is one member per principle the right granularity?
 - Should property-owning democracy or liberal democratic socialism be modeled as an

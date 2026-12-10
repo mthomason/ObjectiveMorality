@@ -12,7 +12,8 @@ This audits `morals/philosophy/traditions/jain.py` against the *Ācārāṅga S�
 Sūtra*, the *Uttarādhyayana* and *Sūtrakṛtāṅga*, the *Tattvārthasūtra*, and the secondary
 literature. **Established** findings follow from the inspected text or code; **preliminary**
 findings are interpretive judgments of this workstream, not academic peer review. The engine is
-a first-pass implementation registered in the canonical 0.8 profile under `jain`.
+a corrected second-pass implementation registered in the canonical 0.8 profile under `jain`.
+**Maturity: preview.**
 
 > **Library status.** The local holdings contain Jacobi's 1884 SBE 22 (*Ācārāṅga* and *Kalpa*),
 > Jacobi's 1895 SBE 45 (*Uttarādhyayana* and *Sūtrakṛtāṅga*), Jaini's 1920 *Tattvārthādhigama
@@ -118,6 +119,12 @@ Harm is graded by life-form, level, mode, vow level, necessity, and available al
 Anekāntavāda is an epistemic premise; karma is the mechanism, not a score. The engine returns a
 moral-quality verdict, not a karmic quantity.
 
+The lay *aṇuvrata* permits the necessary, careful residue of harm to one-sensed life; it does
+not permit a foreseen or negligent killing of a mobile two-to-four- or five-sensed being. The
+monastic *mahāvrata* is stricter still. A careless or negligent act that completes no injury is
+`CARELESS_ACTION`, not `CAREFUL_NONHARM`, because the tradition's standard is the mode of the
+act and not only its result.
+
 ### Premises
 
 | Key | Type | What the case author records | Textual anchor |
@@ -129,7 +136,7 @@ moral-quality verdict, not a karmic quantity.
 | `jain.mode` | enum: `DIRECT`, `CAUSED`, `APPROVED` | Whether the agent does, causes, or approves harm. | Ācārāṅga I.1.3–4; Sūtrakṛtāṅga 1.1.1.3 |
 | `jain.vow_level` | enum: `ANUVRATA`, `MAHAVRATA` | The lay or full vow standard. | TS 7.2, 7.20; Howard 2023 |
 | `jain.necessity` | boolean | Whether the harm is necessary for a legitimate end. | Howard 2023; Donaldson 2019 |
-| `jain.less_harmful_alternative_available` | boolean | Whether a less harmful alternative existed. | Donaldson 2019 |
+| `shared.less_harmful_alternative_available` | boolean | Whether the same intended end could have been achieved with less harm. | Donaldson 2019; shared with Natural Law |
 | `jain.perspective_clarity` | enum: `CLEAR`, `UNRESOLVED` | Whether the harm classification is settled. | TS 1.3, 1.6; SEP |
 
 Each premise is an input, not a conclusion. `care_level` must be judged from independent
@@ -138,33 +145,44 @@ indirect harm, and ongoing effort to reduce harm. The engine does not infer it f
 `harm_level` and `life_form` are coarse; they do not encode the full one-sensed to five-sensed
 taxonomy or the earth/water/fire/air/plant/animal bodies.
 
+`shared.less_harmful_alternative_available` is the shared definition also read by Natural Law's
+double-effect condition. The operational fact is the same -- another feasible means to the same
+end would have caused less harm -- while the two traditions assign it different moral
+significance. The former `jain.less_harmful_alternative_available` key is retained only as a
+compatibility alias in the module, not as the contract's key.
+
 ### Rule
 
 | Order | Condition | Verdict | Reason |
 | ---: | --- | --- | --- |
 | 1 | `intentionality = INTENDED` or `mode = APPROVED` | `VIOLENT_INTENTION` | Intended harm is the paradigm violation; approving another's harm is consent to it. Neither care nor perspective excuses it. |
-| 2 | `harm_level = NONE` | `CAREFUL_NONHARM` | No harm means no violation of ahiṃsā. |
-| 3 | `vow_level = MAHAVRATA` and harm to a two-to-four- or five-sensed being, or significant or lethal harm, or an avoidable or unnecessary harm | `VOW_VIOLATION` | The full vow requires abstention; only the minimal unavoidable one-sensed residue falls through. |
-| 4 | `intentionality = NEGLIGENT` or `care_level` is not `CAREFUL` | `CARELESS_HARM` | TS 7.13: passional or careless activity is injury; ignorance does not excuse violence. |
-| 5 | `perspective_clarity = UNRESOLVED` | `PERSPECTIVE_UNDETERMINED` | Anekāntavāda defers only the otherwise careful, non-intentional case. |
-| 6 | `intentionality = NONE` | `CAREFUL_NONHARM` | A careful agent who neither intended nor foresaw the harm has not violated the care standard. |
-| 7 | `necessity` is false or a less harmful alternative was available | `CARELESS_HARM` | The applied carefulness condition requires minimizing harm within the context. |
-| 8 | otherwise | `GRADED_HARM` | A foreseen, necessary, carefully minimized harm under the lay standard, or the monastic one-sensed residue. |
+| 2 | `harm_level = NONE` and care/intention are negligent or careless | `CARELESS_ACTION` | No injury is completed, but the act fails *apramatta*. The no-harm branch is gated on care and intentionality. |
+| 3 | `harm_level = NONE` and care is careful with no negligence | `CAREFUL_NONHARM` | No injury and no failure of carefulness: the act does not violate ahiṃsā. |
+| 4 | `vow_level = MAHAVRATA` and harm to a two-to-four- or five-sensed being, or significant or lethal harm, or an avoidable or unnecessary harm | `VOW_VIOLATION` | The full vow requires abstention; only the minimal unavoidable one-sensed residue falls through. |
+| 5 | `vow_level = ANUVRATA`, lethal harm to a mobile being, and a foreseen or negligent death | `VOW_VIOLATION` | The lay vow permits one-sensed residue, not the killing of a mobile being. |
+| 6 | `intentionality = NEGLIGENT` or `care_level` is not `CAREFUL` | `CARELESS_HARM` | TS 7.13: passional or careless activity is injury; ignorance does not excuse violence. |
+| 7 | `perspective_clarity = UNRESOLVED` | `PERSPECTIVE_UNDETERMINED` | Anekāntavāda defers only the otherwise careful, non-intentional case. |
+| 8 | `intentionality = NONE` | `CAREFUL_NONHARM` | A careful agent who neither intended nor foresaw the harm has not violated the care standard. |
+| 9 | `necessity` is false or a less harmful alternative was available | `CARELESS_HARM` | The applied carefulness condition requires minimizing harm within the context. |
+| 10 | otherwise | `GRADED_HARM` | A foreseen, necessary, carefully minimized harm under the lay standard, or the monastic one-sensed residue. |
 
 ### Verdicts
 
 | Verdict | Meaning | Core projection |
 | --- | --- | --- |
 | `CAREFUL_NONHARM` | No harm, or harm neither intended nor foreseen under careful action. | `GOOD` |
+| `CARELESS_ACTION` | The act fails carefulness through negligence or insufficient care, although no injury was completed. | `BAD` |
 | `GRADED_HARM` | A foreseen, necessary, carefully minimized, non-intended harm; permitted under the lay standard, still karmically imperfect. | `NEUTRAL` |
 | `CARELESS_HARM` | Harm through negligence, insufficient care, unnecessary action, or an available alternative. | `BAD` |
 | `VIOLENT_INTENTION` | The agent intends the harm, or consents to it by approving it. | `BAD` |
-| `VOW_VIOLATION` | A harm foreseen under the full vows, even when carefully performed. | `BAD` |
+| `VOW_VIOLATION` | A harm that violates the undertaken vow: under the full vow, sentient or significant or avoidable harm; under the lay vow, a foreseen or negligent killing of a mobile being. | `BAD` |
 | `PERSPECTIVE_UNDETERMINED` | The harm classification depends on an unresolved perspective. | `NEUTRAL` |
 
 The `NEUTRAL` projection of `GRADED_HARM` is coarse: the act is permitted under the lay
 standard but is not pure, and the tradition would still regard it as karmically imperfect. The
 `NEUTRAL` projection of `PERSPECTIVE_UNDETERMINED` records an epistemic limit, not a permission.
+`CARELESS_ACTION` projects to `BAD`: it names a real failure of the care standard even when no
+injury follows.
 
 ### Worked example: boiling water
 
@@ -177,22 +195,35 @@ residue of careful embodied action, the engine returns `GRADED_HARM`. The first 
 role-differentiated standard; the second is the engine's modeling choice about the unavoidable
 ascetic residue.
 
+### Worked contrast: lay killing and the careless near-miss
+
+A layperson foresees that an act will kill a five-sensed animal and performs it carefully and
+necessarily. The engine returns `VOW_VIOLATION`, not `GRADED_HARM`: the lay vow permits the
+residue of one-sensed harm, not a foreseen killing of a mobile being. A wholly unforeseen,
+careful killing does not reach that branch and is assessed under the care standard. Separately,
+a driver who looks away from the road and completes no injury returns `CARELESS_ACTION`, not
+`CAREFUL_NONHARM`; a careful driver in the same near-miss returns `CAREFUL_NONHARM`.
+
 ## 4. Engineering assumptions
 
 - **Thick premises are supplied, not derived.** The engine cannot inspect the agent's care, the
   beings affected, or the perspective. The case author bears the interpretive burden.
 - **Precedence is lexicographic.** The texts give no decision procedure. The engine checks
-  intention and approval, then no-harm, then the full vow, then carelessness, then perspective,
-  then unforeseeability, then necessity and alternatives, then graded harm. A test pins the
-  order.
+  intention and approval, then no-harm with its care gate, then the full vow, then the lay
+  mobile-killing bar, then carelessness, then perspective, then unforeseeability, then
+  necessity and alternatives, then graded harm. A test pins the order.
 - **The lay/monastic distinction is ideal-typical.** Real Jain communities have multiple stages
   of lay and monastic discipline (the *pratimās*, the *guṇasthānas*). The engine uses two vow
-  levels.
+  levels and models the lay vow as barring mobile-being killing rather than as a general
+  permission for necessary harm.
 - **The one-sensed residue branch is a modeling choice.** The dossier's Rule J1 treats every
   harm under the *mahāvrata* as a violation. The engine follows Donaldson's account of graded
   ascetic restraint (ĀS I.4.4.1: ahiṃsā restraints of "low, high, and highest degree") and
   treats the minimal unavoidable one-sensed harm as the residue of carefulness, not as a
   permission. The stricter reading is a genuine rival.
+- **The less-harmful-alternative premise is shared.** It is the same operational fact as
+  Natural Law's double-effect condition, not a Jain-owned quantity. The traditions differ in
+  what they infer from it.
 - **Anekāntavāda is a perspective premise, not a verdict or a permission.** The engine defers
   only the otherwise careful, non-intentional case. It cannot validate a claimed perspective.
 - **Karma is not modeled.** The engine returns a moral-quality verdict; it does not compute
@@ -201,8 +232,9 @@ ascetic residue.
   own soteriological labels; `to_core()` is a coarse mapping.
 - **The corpus is Śvetāmbara-leaning.** The engine does not represent the Digambara canon or
   the full Jain tradition.
-- **The engine is registered, not canonical in maturity.** It is in the canonical 0.8 profile
-  under `jain`; that registry membership is not a claim of scholarly completeness.
+- **The engine's declared maturity is "preview."** It is in the canonical 0.8 profile under
+  `jain`; that registry membership is not a claim of scholarly completeness. The thin corpus
+  and the unresolved lay/monastic modeling questions are why it remains a preview.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -213,7 +245,9 @@ ascetic residue.
   grades one-sensed to five-sensed beings and earth-, water-, fire-, air-, plant-, and
   animal-bodies; the engine loses that detail.
 - That the lay *aṇuvratas* are a distinct standard rather than a concession. Howard 2023
-  presents a distinct lay ethics; a stricter reading sees a compromise.
+  presents a distinct lay ethics; a stricter reading sees a compromise. The engine now treats
+  the lay vow as barring foreseen or negligent mobile-being killing, which is narrower than the
+  earlier "necessary, careful harm" reading but still broader than strict pacifism.
 - That the one-sensed residue branch is faithful. The earliest canon prohibits medicine for
   monks; later practice permits it under carefulness. The engine's residue branch is a
   reconstruction, not a settled textual rule.
@@ -222,7 +256,7 @@ ascetic residue.
   the engine too permissive.
 - That a Śvetāmbara-leaning corpus can speak for "Jain" ethics. The Digambara canon and the
   *Ratnakāraṇḍa Śrāvakācāra* were not inspected.
-- That the five-verdict vocabulary captures the tradition's soteriology. The ultimate aim is
+- That the seven-verdict vocabulary captures the tradition's soteriology. The ultimate aim is
   liberation, not moral rightness; the engine's verdicts are action-quality labels.
 
 ## 6. Known limitations and counterexamples
@@ -235,8 +269,13 @@ ascetic residue.
   permits it under carefulness (Donaldson 2019). The engine treats significant medical harm to a
   monk as `VOW_VIOLATION`, so the later practice is a known failure of the rule.
 - **The careless benefactor.** A person who tries to help but harms through ignorance is
-  classified as `CARELESS_HARM`, even if the intention was good. This is the Jain position, but
-  it conflicts with common moral intuitions.
+  classified as `CARELESS_HARM`, even if the intention was good. A careless near-miss with no
+  injury is `CARELESS_ACTION`. This is the Jain position, but it conflicts with common moral
+  intuitions.
+- **The lay killing bar.** A layperson's foreseen, careful, necessary killing of a mobile being
+  is `VOW_VIOLATION`, not `GRADED_HARM`. The rule still depends on the supplied life-form and
+  harm-level premises, and it does not distinguish killing a human from killing an animal within
+  the five-sensed class.
 - **The careful killer.** A person who kills with full care and no passion but still intends
   death is blocked by the `INTENDED` branch. The rule depends entirely on the intention premise,
   which the case supplies.

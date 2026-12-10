@@ -16,6 +16,7 @@ from morals.philosophy.traditions.ubuntu import (
 	GOODWILL_EFFECT,
 	PERSONS_RECOGNIZED,
 	SHARED_IDENTITY_EFFECT,
+	UBUNTU_CONTRACT,
 	FlourishingEffect,
 	RelationshipEffect,
 	UbuntuEngine,
@@ -74,6 +75,16 @@ def _verdict(
 	assert decision.status is DecisionStatus.DETERMINED
 	assert isinstance(decision.value, UbuntuMoralValue)
 	return decision.value
+
+
+def test_contract_metadata_is_complete() -> None:
+	assert UBUNTU_CONTRACT.version == "1"
+	assert UBUNTU_CONTRACT.evaluand
+	assert UBUNTU_CONTRACT.question
+	assert UBUNTU_CONTRACT.interpretation_id == "ubuntu.metz-relational-harmony.v1"
+	assert UBUNTU_CONTRACT.maturity == "defensible-with-limitations"
+	assert UBUNTU_CONTRACT.public_sources
+	assert all(source for source in UBUNTU_CONTRACT.public_sources)
 
 
 def test_every_reachable_verdict_member() -> None:
@@ -303,6 +314,149 @@ def test_absent_premise_is_undetermined() -> None:
 	assert decision.status is DecisionStatus.UNDETERMINED
 	assert decision.value is None
 	assert decision.missing == ("ubuntu.flourishing_effect",)
+
+
+def test_expected_branch_ids_and_explanations() -> None:
+	"""Every branch publishes a stable identity and a case explanation."""
+	cases: tuple[tuple[str, EngineDecision], ...] = (
+		(
+			"recognition_violated",
+			_decision(
+				"recognition_violated",
+				shared_identity_effect=RelationshipEffect.STRENGTHENS,
+				goodwill_effect=RelationshipEffect.STRENGTHENS,
+				persons_recognized=False,
+				flourishing_effect=FlourishingEffect.SUPPORTS,
+			),
+		),
+		(
+			"relationship_component_weakens",
+			_decision(
+				"relationship_component_weakens",
+				shared_identity_effect=RelationshipEffect.WEAKENS,
+				goodwill_effect=RelationshipEffect.PRESERVES,
+				persons_recognized=True,
+				flourishing_effect=FlourishingEffect.PRESERVES,
+			),
+		),
+		(
+			"strengthened_bond_with_harm",
+			_decision(
+				"strengthened_bond_with_harm",
+				shared_identity_effect=RelationshipEffect.STRENGTHENS,
+				goodwill_effect=RelationshipEffect.STRENGTHENS,
+				persons_recognized=True,
+				flourishing_effect=FlourishingEffect.HARMS,
+			),
+		),
+		(
+			"material_harm_without_strengthened_bond",
+			_decision(
+				"material_harm_without_strengthened_bond",
+				shared_identity_effect=RelationshipEffect.PRESERVES,
+				goodwill_effect=RelationshipEffect.PRESERVES,
+				persons_recognized=True,
+				flourishing_effect=FlourishingEffect.HARMS,
+			),
+		),
+		(
+			"identity_and_goodwill_strengthen",
+			_decision(
+				"identity_and_goodwill_strengthen",
+				shared_identity_effect=RelationshipEffect.STRENGTHENS,
+				goodwill_effect=RelationshipEffect.STRENGTHENS,
+				persons_recognized=True,
+				flourishing_effect=FlourishingEffect.SUPPORTS,
+			),
+		),
+		(
+			"goodwill_strengthens_without_identity",
+			_decision(
+				"goodwill_strengthens_without_identity",
+				shared_identity_effect=RelationshipEffect.PRESERVES,
+				goodwill_effect=RelationshipEffect.STRENGTHENS,
+				persons_recognized=True,
+				flourishing_effect=FlourishingEffect.PRESERVES,
+			),
+		),
+		(
+			"identity_strengthens_without_goodwill",
+			_decision(
+				"identity_strengthens_without_goodwill",
+				shared_identity_effect=RelationshipEffect.STRENGTHENS,
+				goodwill_effect=RelationshipEffect.PRESERVES,
+				persons_recognized=True,
+				flourishing_effect=FlourishingEffect.PRESERVES,
+			),
+		),
+		(
+			"no_relational_change",
+			_decision(
+				"no_relational_change",
+				shared_identity_effect=RelationshipEffect.PRESERVES,
+				goodwill_effect=RelationshipEffect.PRESERVES,
+				persons_recognized=True,
+				flourishing_effect=FlourishingEffect.PRESERVES,
+			),
+		),
+	)
+	for expected_branch, decision in cases:
+		assert decision.status is DecisionStatus.DETERMINED
+		assert decision.branch_id == expected_branch
+		assert decision.explanation
+		assert decision.explanation != "This engine does not publish an execution explanation."
+		assert decision.decisive_premises
+		assert decision.considered_premises
+
+
+def test_the_projection_asymmetry_is_explicitly_sourced() -> None:
+	"""Both partial-harmony branches cite Metz's comparative ranking.
+
+	The GOOD / NEUTRAL asymmetry is not an unsourced invention: Metz argues
+	that good-will without identity is more valuable than the converse. The
+	verdicts keep the ranking and the assessments state its limits.
+	"""
+	goodwill_alone = _decision(
+		"anonymous_aid",
+		shared_identity_effect=RelationshipEffect.PRESERVES,
+		goodwill_effect=RelationshipEffect.STRENGTHENS,
+		persons_recognized=True,
+		flourishing_effect=FlourishingEffect.PRESERVES,
+	)
+	identity_alone = _decision(
+		"club_loyalty",
+		shared_identity_effect=RelationshipEffect.STRENGTHENS,
+		goodwill_effect=RelationshipEffect.PRESERVES,
+		persons_recognized=True,
+		flourishing_effect=FlourishingEffect.PRESERVES,
+	)
+
+	assert goodwill_alone.value is UbuntuMoralValue.GOODWILL_WITHOUT_IDENTITY
+	assert identity_alone.value is UbuntuMoralValue.IDENTITY_WITHOUT_GOODWILL
+	assert any("pp. 114-115" in source for source in goodwill_alone.sources)
+	assert any("pp. 114-115" in source for source in identity_alone.sources)
+	assert any("comparative" in text for text in goodwill_alone.limitations)
+	assert any("ranks good-will above" in text for text in identity_alone.limitations)
+
+
+def test_denied_recognition_alone_is_a_partial_judgment() -> None:
+	"""The side constraint decides the case without the other three premises."""
+	case = AssessedCase.from_entries(
+		"partial_recognition",
+		{PERSONS_RECOGNIZED.key: Assessment.exact(False)},
+		DEFINITIONS,
+	)
+	runner = MoralEngineRunner()
+	runner.register_engine("Ubuntu", UbuntuEngine())
+	runner.select(["ubuntu"])
+	decision = runner.run_case("the action", case).decision("ubuntu")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.partial_basis is True
+	assert decision.value is UbuntuMoralValue.VIOLATES_RECOGNITION
+	assert decision.decisive_premises == (PERSONS_RECOGNIZED.key,)
+	assert decision.missing
+	assert decision.explanation
 
 
 def test_presentation_invariance() -> None:

@@ -115,6 +115,7 @@ def test_keyed_sweep_reports_points_transitions_and_stable_runs() -> None:
 			"end_value": False,
 			"count": 1,
 			"status": "determined",
+			"judgment_status": "determinate",
 			"verdict": left_verdict["value"],
 			"core": left_verdict["core"],
 		},
@@ -126,6 +127,7 @@ def test_keyed_sweep_reports_points_transitions_and_stable_runs() -> None:
 			"end_value": True,
 			"count": 1,
 			"status": "determined",
+			"judgment_status": "determinate",
 			"verdict": right_verdict["value"],
 			"core": right_verdict["core"],
 		},
@@ -146,7 +148,7 @@ def test_keyed_sweep_reports_points_transitions_and_stable_runs() -> None:
 	)
 
 
-def test_keyed_sweep_reports_undetermined_points_without_a_verdict() -> None:
+def test_keyed_sweep_reports_partial_basis_and_undetermined_points() -> None:
 	runner = MoralEngineRunner(select=["kantian"])
 	base = _loaded(runner, _kantian_premises(include_will=False))
 	document = build_keyed_sweep_document(
@@ -157,28 +159,27 @@ def test_keyed_sweep_reports_undetermined_points_without_a_verdict() -> None:
 	)
 	assert [point["status"] for point in document["points"]] == [
 		"undetermined",
-		"undetermined",
+		"determined",
 	]
-	for point in document["points"]:
-		verdict = point["verdicts"]["Kantian"]
-		assert verdict["status"] == "undetermined"
-		assert verdict["missing"] == ["kantian.maxim_fails_will"]
-		assert "value" not in verdict
-	assert document["transitions"] == []
-	assert document["stable_runs"] == [
-		{
-			"engine": "Kantian",
-			"start_index": 0,
-			"end_index": 1,
-			"start_value": False,
-			"end_value": True,
-			"count": 2,
-			"status": "undetermined",
-			"verdict": None,
-			"core": None,
-		}
-	]
-	assert document["summary"]["points_with_undetermined_engines"] == 2
+	undetermined = document["points"][0]["verdicts"]["Kantian"]
+	assert undetermined["status"] == "undetermined"
+	assert undetermined["missing"] == ["kantian.maxim_fails_will"]
+	assert "value" not in undetermined
+
+	# A true perfect-duty failure is decisive without the missing maxim fact;
+	# the sweep reports the partial basis instead of inventing a full assessment.
+	partial = document["points"][1]["verdicts"]["Kantian"]
+	assert partial["status"] == "determined"
+	assert partial["partial_basis"] is True
+	assert partial["value"] == "Impermissible_Perfect_Duty"
+	assert partial["decisive_premises"] == ["kantian.maxim_fails_conception"]
+	assert partial["missing"] == ["kantian.maxim_fails_will"]
+
+	assert len(document["transitions"]) == 1
+	assert document["transitions"][0]["status_changed"] is True
+	assert document["transitions"][0]["from_status"] == "undetermined"
+	assert document["transitions"][0]["to_status"] == "determined"
+	assert document["summary"]["points_with_undetermined_engines"] == 1
 
 
 def test_keyed_sweep_does_not_mutate_the_base_case() -> None:

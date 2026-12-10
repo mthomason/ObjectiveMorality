@@ -121,7 +121,7 @@ def _premises(
 def test_contract_is_the_corrected_local_contract() -> None:
 	assert CORRECTED_ARISTOTELIAN_CONTRACT.engine_id == "aristotelian"
 	assert CORRECTED_ARISTOTELIAN_CONTRACT.display_name == "Aristotelian"
-	assert CORRECTED_ARISTOTELIAN_CONTRACT.version == "3"
+	assert CORRECTED_ARISTOTELIAN_CONTRACT.version == "4"
 	assert CORRECTED_ARISTOTELIAN_CONTRACT.premise_type is AristotelianPremises
 	assert CORRECTED_ARISTOTELIAN_CONTRACT.verdict_type is AristotelianCharacterState
 	assert tuple(binding.field_name for binding in CORRECTED_ARISTOTELIAN_CONTRACT.bindings) == (
@@ -132,6 +132,53 @@ def test_contract_is_the_corrected_local_contract() -> None:
 		"stable_disposition",
 		"desire_alignment",
 	)
+
+
+def test_contract_declares_the_character_evaluand_and_public_metadata() -> None:
+	assert CORRECTED_ARISTOTELIAN_CONTRACT.evaluand == (
+		"an agent's character as expressed on one occasion; action quality is a separate dimension"
+	)
+	assert "character" in CORRECTED_ARISTOTELIAN_CONTRACT.question.lower()
+	assert CORRECTED_ARISTOTELIAN_CONTRACT.interpretation_id == (
+		"aristotelian.character-on-an-occasion.v4"
+	)
+	assert CORRECTED_ARISTOTELIAN_CONTRACT.maturity == "defensible-with-limitations"
+	assert CORRECTED_ARISTOTELIAN_CONTRACT.public_sources
+	assert any(
+		"Nicomachean Ethics" in source for source in CORRECTED_ARISTOTELIAN_CONTRACT.public_sources
+	)
+
+
+def test_action_quality_is_declared_as_a_separate_dimension() -> None:
+	# The evaluand is character on an occasion; the action quality is reported
+	# alongside it by evaluate_aristotelian_case, not folded into the character
+	# verdict. The evaluand string says what the separate dimension is.
+	assert "character" in CORRECTED_ARISTOTELIAN_CONTRACT.evaluand
+	assert "action quality is a separate dimension" in CORRECTED_ARISTOTELIAN_CONTRACT.evaluand
+
+
+def test_for_its_own_sake_reports_the_agent_s_conception_of_value() -> None:
+	"""The premise must be usable for a base act, or VICIOUS is unreachable."""
+	semantics = ARISTOTELIAN_FOR_ITS_OWN_SAKE.semantics.lower()
+	assert ARISTOTELIAN_FOR_ITS_OWN_SAKE.version == "2"
+	assert ARISTOTELIAN_FOR_ITS_OWN_SAKE.semantics_id == "aristotelian.for_its_own_sake.v2"
+	assert "conception" in semantics
+	assert "vicious" in semantics
+	assert "corrupted" in semantics
+	assert "not the action's actual value" in semantics
+
+	# A base action chosen for its own sake under the agent's conception of
+	# value is VICIOUS, not unreachable.
+	verdict = evaluate_aristotelian_case(
+		_premises(
+			action_mean=ActionMean.EXCESS,
+			for_its_own_sake=True,
+			stable_disposition=True,
+			desire_alignment=DesireAlignment.ALIGNED,
+		)
+	)
+	assert verdict.character is AristotelianCharacterState.VICIOUS
+	assert "conceives the good" in AristotelianCharacterState.VICIOUS.moral_quality()
 
 
 def test_contract_reads_no_outcome_stability_or_trait_list_premise() -> None:
@@ -458,3 +505,121 @@ def test_an_empty_context_is_not_continent() -> None:
 	)
 	assert verdict.action is AristotelianActionQuality.UNDETERMINED
 	assert verdict.character is AristotelianCharacterState.NOT_ASSESSED
+
+
+def test_assess_case_publishes_the_execution_basis() -> None:
+	assessment = CorrectedAristotelianEngine().assess_case("the action narrative", _premises())
+
+	assert assessment.verdict is AristotelianCharacterState.VIRTUOUS
+	assert assessment.branch_id == "noble_action_chosen_for_its_own_sake"
+	assert "in the mean" in assessment.explanation
+	assert "VIRTUOUS" in assessment.explanation
+	assert assessment.decisive_premises == (
+		ARISTOTELIAN_ACTION_MEAN.key,
+		ARISTOTELIAN_KNOWLEDGE.key,
+		ARISTOTELIAN_COERCION.key,
+		ARISTOTELIAN_FOR_ITS_OWN_SAKE.key,
+		ARISTOTELIAN_STABLE_DISPOSITION.key,
+		ARISTOTELIAN_DESIRE_ALIGNMENT.key,
+	)
+	assert assessment.considered_premises == assessment.decisive_premises
+	assert assessment.sources
+	assert assessment.limitations
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	("premises", "branch_id", "expected"),
+	[
+		(
+			_premises(action_mean=ActionMean.MIXED),
+			"mixed_action_mean",
+			AristotelianCharacterState.NOT_ASSESSED,
+		),
+		(
+			_premises(action_mean=ActionMean.UNSPECIFIED),
+			"unspecified_action_mean",
+			AristotelianCharacterState.NOT_ASSESSED,
+		),
+		(
+			_premises(knowledge=False),
+			"unknown_particulars",
+			AristotelianCharacterState.NOT_ASSESSED,
+		),
+		(
+			_premises(coercion=True),
+			"compelled_action",
+			AristotelianCharacterState.NOT_ASSESSED,
+		),
+		(
+			_premises(desire_alignment=DesireAlignment.UNSPECIFIED),
+			"desire_alignment_unspecified",
+			AristotelianCharacterState.NOT_ASSESSED,
+		),
+		(
+			_premises(desire_alignment=DesireAlignment.OPPOSED),
+			"noble_action_opposed_desire",
+			AristotelianCharacterState.CONTINENT,
+		),
+		(
+			_premises(stable_disposition=False),
+			"noble_action_without_stable_choice",
+			AristotelianCharacterState.NOT_ASSESSED,
+		),
+		(
+			_premises(action_mean=ActionMean.DEFICIENCY),
+			"base_action_chosen_for_its_own_sake",
+			AristotelianCharacterState.VICIOUS,
+		),
+		(
+			_premises(action_mean=ActionMean.EXCESS, for_its_own_sake=False),
+			"base_action_without_stable_choice",
+			AristotelianCharacterState.NOT_ASSESSED,
+		),
+	],
+	ids=[
+		"mixed",
+		"unspecified",
+		"unknown_particulars",
+		"compelled",
+		"desire_unspecified",
+		"continent",
+		"noble_without_stable_choice",
+		"vicious",
+		"base_without_stable_choice",
+	],
+)
+def test_each_branch_has_a_stable_id_and_case_specific_explanation(
+	premises: AristotelianPremises,
+	branch_id: str,
+	expected: AristotelianCharacterState,
+) -> None:
+	assessment = CorrectedAristotelianEngine().assess_case("the action narrative", premises)
+
+	assert assessment.verdict is expected
+	assert assessment.branch_id == branch_id
+	assert assessment.explanation
+	assert assessment.sources
+	assert assessment.limitations
+
+
+def test_evaluate_case_derives_from_the_single_assessment() -> None:
+	assert "evaluate_case" not in CorrectedAristotelianEngine.__dict__
+	engine = CorrectedAristotelianEngine()
+	premises = _premises(action_mean=ActionMean.EXCESS)
+	assert (
+		engine.evaluate_case("the action narrative", premises)
+		is engine.assess_case("the action narrative", premises).verdict
+	)
+
+
+def test_the_two_dimensional_record_agrees_with_the_assessment() -> None:
+	premises = _premises(
+		action_mean=ActionMean.EXCESS,
+		desire_alignment=DesireAlignment.OPPOSED,
+	)
+	record = evaluate_aristotelian_case(premises)
+	assessment = CorrectedAristotelianEngine().assess_case("the action narrative", premises)
+
+	assert record.action is AristotelianActionQuality.BASE
+	assert record.character is assessment.verdict
+	assert record.character is AristotelianCharacterState.INCONTINENT

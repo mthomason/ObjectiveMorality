@@ -14,10 +14,13 @@ open-access scholarship. **Established** findings follow from the inspected text
 **preliminary** findings are this workstream's interpretive judgments, not peer review.
 
 > **Status.** `CorrectedAristotelianEngine` and its local contract
-> `CORRECTED_ARISTOTELIAN_CONTRACT` (version 3) are the canonical `aristotelian` registration;
-> the published name `AristotelianEngine` refers to the same class. The bundled cases and the
-> pinned verdict fixture still carry the version 1 outcome facts and await migration. The old
-> outcome branches are not part of the corrected reading.
+> `CORRECTED_ARISTOTELIAN_CONTRACT` (version 4) are the canonical `aristotelian` registration;
+> the published name `AristotelianEngine` refers to the same class. The evaluand is an agent's
+> character as expressed on one occasion; action quality is reported as a separate dimension.
+> The contract interpretation is `aristotelian.character-on-an-occasion.v4`, maturity
+> **defensible with limitations**. The bundled cases and the pinned verdict fixture still carry
+> the version 1 outcome facts and await migration. The old outcome branches are not part of the
+> corrected reading.
 
 ## Source table
 
@@ -135,15 +138,19 @@ The corrected reading judges **two dimensions of one described occasion**:
 2. **Character state** expressed on the occasion: `VIRTUOUS`, `CONTINENT`, `INCONTINENT`,
    `VICIOUS`, or `NOT_ASSESSED`.
 
-The case author supplies the phronimos's judgment of the action's relation to the mean and
-the agent's cognitive, volitional, and dispositional relation to the action. The engine does
-not compute the mean, *phronesis*, or habituation, and it does not read the action prose.
+The evaluand is the second dimension: the agent's character as expressed on this occasion. The
+action quality is a separate dimension, not part of the evaluand and not folded into the
+runner's verdict. The case author supplies the phronimos's judgment of the action's relation
+to the mean and the agent's cognitive, volitional, and dispositional relation to the action.
+The engine does not compute the mean, *phronesis*, or habituation, and it does not read the
+action prose.
 
 The runner carries one `PhilosophicalMoralValue` per engine, so
-`CorrectedAristotelianEngine.evaluate_case` returns the character state.
-`evaluate_aristotelian_case` returns the full frozen `AristotelianVerdict` with both fields.
-The split is a limitation of the current shared runner, not a philosophical claim that the
-action dimension is dispensable.
+`CorrectedAristotelianEngine.evaluate_case` returns the character state. `assess_case` returns
+the same verdict with the branch, explanation, decisive and considered premises, sources, and
+limitations; `evaluate_case` derives from it. `evaluate_aristotelian_case` returns the full
+frozen `AristotelianVerdict` with both fields. The split is a limitation of the current shared
+runner, not a philosophical claim that the action dimension is dispensable.
 
 ### Premises
 
@@ -152,7 +159,7 @@ action dimension is dispensable.
 | `aristotelian.action_mean` | enum: `EXCESS`, `MEAN`, `DEFICIENCY`, `MIXED`, `UNSPECIFIED` | The phronimos's judgment that the action is in the mean, outside it, mixed, or not specified relative to this agent and situation. This is an expert-judgment input, not a measured fact. | NE II.6, 1106a36-1107a; NE 1113a32-3; SEP Kraut 5.1-5.2 |
 | `aristotelian.knowledge` | boolean | The agent knows the relevant particulars of what he is doing, to whom, and in what circumstances, not necessarily the moral truth of the act. | NE II.4, 1105a28-b; NE VII.8, 1151a |
 | `aristotelian.coercion` | boolean | The action is compelled by an external threat or force that leaves no adequate alternative, so it is not the agent's own choice. | NE III.1, 1109b30-1111b3; NE II.4, 1105a28-b |
-| `aristotelian.for_its_own_sake` | boolean | The agent chooses the action for its own sake, because it is noble, not merely as a means or under pressure. | NE II.4, 1105a31-32; NE III.2 |
+| `aristotelian.for_its_own_sake` | boolean | The agent chooses the action for its own sake, as he conceives it to be good or noble, not merely as a means. The premise reports the structure of the agent's choice, not the action's actual value; the vicious agent chooses a base action under a corrupted conception of the end. | NE II.4, 1105a31-32; NE III.2; NE III.4; NE VII.8, 1151a |
 | `aristotelian.stable_disposition` | boolean | The action flows from a steady and unwavering state of character, not a momentary impulse. | NE II.4, 1105a33-b; NE II.6, 1106b36-1107a |
 | `aristotelian.desire_alignment` | enum: `ALIGNED`, `OPPOSED`, `UNSPECIFIED` | Whether desire supports the action without inner conflict, or the agent acts against an opposing desire or choice. The premise reports conflict, not the moral quality of the desire. | NE VII.1, 1145b; NE VII.8, 1151a |
 
@@ -182,10 +189,28 @@ while the second records inner conflict about an act the agent still chooses.
 | 4 | `desire_alignment` is `UNSPECIFIED` | `NOT_ASSESSED` | Without a report of inner conflict, virtue and vice cannot be separated from continence and incontinence. |
 | 5 | `MEAN`, desire `OPPOSED` | `CONTINENT` | The agent does the noble action against an opposing desire (NE VII.1, 1145b). |
 | 6 | `MEAN`, desire `ALIGNED`, chosen for its own sake, stable | `VIRTUOUS` | All the NE II.4 conditions are present. |
-| 7 | `MEAN`, otherwise | `NOT_ASSESSED` | A noble act without stable choice or aligned desire may be natural virtue, habituation, or luck (NE II.4; VI.13). |
+| 7 | `MEAN`, otherwise | `NOT_ASSESSED` | A noble act without a stable choice for its own sake may be natural virtue, habituation, or luck (NE II.4; VI.13). |
 | 8 | `EXCESS` or `DEFICIENCY`, desire `OPPOSED` | `INCONTINENT` | The agent knows the act is base and acts against his choice (NE VII.8, 1151a). |
-| 9 | `EXCESS` or `DEFICIENCY`, desire `ALIGNED`, chosen for its own sake, stable | `VICIOUS` | The base action is chosen from a stable disposition without inner conflict (NE VII.1; VII.8). |
+| 9 | `EXCESS` or `DEFICIENCY`, desire `ALIGNED`, chosen for its own sake, stable | `VICIOUS` | The base action is chosen from a stable disposition without inner conflict, as the agent conceives the good (NE VII.1; VII.8). |
 | 10 | `EXCESS` or `DEFICIENCY`, otherwise | `NOT_ASSESSED` | The premises do not establish a stable vicious choice or an incontinent conflict. |
+
+The branch order above is implemented as a stable execution record. `assess_case` returns the
+branch ID with the verdict, a case-specific explanation, the decisive and considered premise
+keys, the inspected sources, and the engine's limitations.
+
+| Branch ID | Condition | Character verdict |
+| --- | --- | --- |
+| `mixed_action_mean` | `action_mean` is `MIXED` | `NOT_ASSESSED` |
+| `unspecified_action_mean` | `action_mean` is `UNSPECIFIED` | `NOT_ASSESSED` |
+| `unknown_particulars` | `knowledge` is false | `NOT_ASSESSED` |
+| `compelled_action` | `coercion` is true | `NOT_ASSESSED` |
+| `desire_alignment_unspecified` | `desire_alignment` is `UNSPECIFIED` | `NOT_ASSESSED` |
+| `noble_action_opposed_desire` | `MEAN` and desire `OPPOSED` | `CONTINENT` |
+| `noble_action_chosen_for_its_own_sake` | `MEAN`, desire `ALIGNED`, own sake, stable | `VIRTUOUS` |
+| `noble_action_without_stable_choice` | `MEAN`, desire `ALIGNED`, otherwise | `NOT_ASSESSED` |
+| `base_action_opposed_desire` | `EXCESS` or `DEFICIENCY`, desire `OPPOSED` | `INCONTINENT` |
+| `base_action_chosen_for_its_own_sake` | `EXCESS` or `DEFICIENCY`, desire `ALIGNED`, own sake, stable | `VICIOUS` |
+| `base_action_without_stable_choice` | `EXCESS` or `DEFICIENCY`, desire `ALIGNED`, otherwise | `NOT_ASSESSED` |
 
 ### Verdicts
 
@@ -194,7 +219,7 @@ while the second records inner conflict about an act the agent still chooses.
 | `VIRTUOUS` | The noble action is known, chosen for its own sake, stable, and desired without conflict. | `GOOD` |
 | `CONTINENT` | The noble action is known and done against an opposing desire; praiseworthy self-control. | `GOOD` |
 | `INCONTINENT` | The base action is known and done against the agent's choice; blameworthy weakness of will. | `BAD` |
-| `VICIOUS` | The base action is known, chosen for its own sake, stable, and desired without conflict. | `BAD` |
+| `VICIOUS` | The base action is known, chosen for its own sake as the agent conceives the good, stable, and desired without conflict. | `BAD` |
 | `NOT_ASSESSED` | The premises do not establish a character state. This is not continence and not a moral status. | `NEUTRAL` |
 
 The projections are coarse on purpose. `CONTINENT` shares `GOOD` with `VIRTUOUS` and
@@ -221,7 +246,9 @@ accord with choice, and incontinence, which is contrary to it.
 stable and the outcome is beneficial. The corrected case sets
 `action_mean=EXCESS`, `knowledge=true`, `for_its_own_sake=true`,
 `stable_disposition=true`, and `desire_alignment=ALIGNED`. The verdict is action `BASE`,
-character `VICIOUS`. Positive flourishing and stable cooperation are not premises of the
+character `VICIOUS`. Here `for_its_own_sake=true` records that the agent chooses the
+exploitation for its own sake under his corrupted conception of value; it does not claim that
+the exploitation is noble. Positive flourishing and stable cooperation are not premises of the
 corrected contract, so they cannot turn exploitation into virtue.
 
 **Absence of evidence.** With every character premise `UNSPECIFIED` or false, the verdict is
@@ -252,7 +279,13 @@ express the agent's own choice or character.
   change in the action description or case label cannot change the verdict.
 - **The two dimensions are split across the runner boundary.** The shared runner carries one
   verdict enum, so `evaluate_case` returns character and `evaluate_aristotelian_case` returns
-  the record. The coordinator may expose the record when the runner supports it.
+  the record. `assess_case` publishes the execution basis for the character verdict;
+  `evaluate_case` derives from it, so the two cannot drift.
+- **The contract declares its evaluand.** `evaluand` is "an agent's character as expressed on
+  one occasion", the question asks what character state the occasion expresses, the
+  interpretation ID is `aristotelian.character-on-an-occasion.v4`, maturity is
+  **defensible with limitations**, and the public sources are the inspected Aristotle
+  translations and the SEP entry.
 - **The published class name is an alias.** `AristotelianEngine` refers to
   `CorrectedAristotelianEngine`; there is no second rule in the module. The package root still
   exports the legacy `AristotelianMoralValue` enum for compatibility, but the canonical engine
@@ -273,10 +306,11 @@ express the agent's own choice or character.
   character assessment. Aristotle's discussion of mixed actions and pressures is more gradual
   (NE III.1); the boolean cannot distinguish a threat that removes choice from one that merely
   makes the choice difficult.
-- **That the vicious person chooses the base "for its own sake."** The engine reads
-  `for_its_own_sake=true` for vice. Aristotle's vicious person pursues what appears good under
-  a corrupted conception of the end; the phrase is a simplification, not a claim that the
-  vicious agent values base action as base.
+- **That one boolean captures the apparent good.** `for_its_own_sake=true` now means that the
+  agent chooses the action under his own conception of value, including a corrupted one. It
+  still does not represent the content, origin, or stability of that conception, and the engine
+  cannot verify it. The corrected premise keeps `VICIOUS` reachable for a base act chosen for
+  its own sake, but it does not model Aristotle's full account of the apparent good (NE III.4).
 - **That the five verdicts exhaust the relevant states.** The engine omits brutishness,
   superhuman virtue, natural virtue as a distinct state, and degrees of virtue and vice.
 - **That `BASE` is one kind of action.** The enum groups excess, deficiency, and acts base in

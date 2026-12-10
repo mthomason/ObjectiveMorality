@@ -13,7 +13,7 @@ The engine returns `OBLIGATORY`, `WRONG`, `PERMITTED`, `SUPEREROGATORY`,
 divine command theory of obligation: obligation-family status depends on an actual
 demand of a loving God, filtered for love-consistency. It does not judge goodness,
 virtue, or the whole of morality, and it does not claim to know God's will.
-**Preliminary.**
+**Maturity: preview.** The rule is a first-pass model whose primary texts are not held.
 
 > **Library status.** Plato's *Euthyphro* (Jowett), the SEP entry "Theological
 > Voluntarism" (Murphy, rev. 2025), Shaw's "The Application of Divine Commands"
@@ -138,8 +138,8 @@ drifts. The engine represents it with `change_type = INFORMATION`. **Preliminary
 
 ## 3. Our computational interpretation
 
-The engine reads seven premises. It does not read the action text; the case author
-carries the ethically relevant description in the premises.
+The engine reads seven premises (contract version 2). It does not read the action
+text; the case author carries the ethically relevant description in the premises.
 
 | Premise key | Type | Domain | Role |
 | --- | --- | --- | --- |
@@ -158,16 +158,23 @@ The rule is ordered. The first matching branch wins:
 | 1 | `command_status` is `UNKNOWN` | `UNDETERMINED` |
 | 2 | `command_status` is `NEITHER` | The supplied prior status; `SUPEREROGATORY` if God wills a permitted act without commanding it; otherwise `UNDETERMINED` if the prior status is unknown. |
 | 3 | `source` is `UNKNOWN` | `UNDETERMINED` |
-| 4 | `source` is not `LOVING_GOD` | `NOT_BINDING` |
-| 5 | `actual_demand` is false | `NOT_BINDING` |
+| 4 | `source` is not `LOVING_GOD` | The supplied prior status; `NOT_BINDING` only when it is `PERMITTED` or `UNKNOWN`. |
+| 5 | `actual_demand` is false | The supplied prior status; `NOT_BINDING` only when it is `PERMITTED` or `UNKNOWN`. |
 | 6 | `content` is `UNKNOWN` | `UNDETERMINED` |
-| 7 | `content` is `CRUEL_FOR_ITS_OWN_SAKE` | `NOT_BINDING` |
+| 7 | `content` is `CRUEL_FOR_ITS_OWN_SAKE` | The supplied prior status; `NOT_BINDING` only when it is `PERMITTED` or `UNKNOWN`. |
 | 8 | `change_type` is `UNKNOWN` | `UNDETERMINED` |
 | 9 | `change_type` is `INFORMATION` | The supplied prior status unchanged. |
 | 10 | `COMMANDED` and prior `FORBIDDEN` and `change_type` is `CONSTITUTIVE` | `CONFLICT` |
 | 11 | `COMMANDED` | `OBLIGATORY` |
 | 12 | `FORBIDDEN` and prior `REQUIRED` and `change_type` is `CONSTITUTIVE` | `CONFLICT` |
 | 13 | `FORBIDDEN` | `WRONG` |
+
+A non-binding purported command does not discard the prior status. When the prior status
+is `FORBIDDEN`, the result is `WRONG`; when it is `REQUIRED`, `OBLIGATORY`; when it is
+`SUPEREROGATORY`, `SUPEREROGATORY`. `NOT_BINDING` is reserved for a permitted prior status
+(the act remains permitted) or an unknown one (the engine does not infer permission from
+silence). `PERMITTED` projects to the shared `NEUTRAL` value, because permission is not
+goodness.
 
 Four things remain external to the engine, and the audit record must say so:
 
@@ -198,15 +205,17 @@ forbidden, and the command is claimed to transfer a right.
 | `prior_status` | `FORBIDDEN` | `FORBIDDEN` |
 | `change_type` | `RIGHTS_TRANSFER` | `RIGHTS_TRANSFER` |
 | `divine_will` | `NOT_WILLED` | `NOT_WILLED` |
-| Result | `OBLIGATORY` | `NOT_BINDING` |
+| Result | `OBLIGATORY` | `WRONG` |
 
 Case A is the engine's conditional claim: if the premises are true, the command
 creates an obligation. Case B shows that the same command content and the same change
 mechanism do not bind under this contract when the claimed source is human. The engine
 is not saying that human authority never obligates; it is saying that this engine is
-not the contract for it. A second contrast holds the source fixed and changes
-`change_type` from `RIGHTS_TRANSFER` to `CONSTITUTIVE`; the result becomes `CONFLICT`,
-because a bare constitutive command does not silently override a known prohibition.
+not the contract for it. Because the prior status is `FORBIDDEN`, the corrected rule
+reports `WRONG` rather than `NOT_BINDING`: the human command cannot erase the known
+prohibition. A second contrast holds the source fixed and changes `change_type` from
+`RIGHTS_TRANSFER` to `CONSTITUTIVE`; the result becomes `CONFLICT`, because a bare
+constitutive command does not silently override a known prohibition.
 
 ## 4. Engineering assumptions
 
@@ -226,9 +235,12 @@ because a bare constitutive command does not silently override a known prohibiti
   requires a recognized change mechanism and returns `CONFLICT` otherwise.
 - The verdict is act-centred. It does not judge the agent's faith, love, repentance,
   character, or salvation.
-- `to_core()` is a comparison projection. `NOT_BINDING`, `CONFLICT`, and
-  `UNDETERMINED` map to `NEUTRAL` because they are verdicts about what the premises
-  establish, not claims that the act is morally neutral.
+- A non-binding command reports the supplied prior status. The first-pass rule returned
+  `NOT_BINDING` for a human command to do a forbidden act, which projected to neutral;
+  the corrected rule returns `WRONG` and keeps the prohibition visible.
+- `to_core()` is a comparison projection. `PERMITTED`, `NOT_BINDING`, `CONFLICT`, and
+  `UNDETERMINED` map to `NEUTRAL` because permission and these procedural verdicts are
+  not claims that the act is morally good.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -265,9 +277,11 @@ settle whether the command was genuine, whether God's love is consistent with it
 whether Abraham's response was correct. Kierkegaard's *Fear and Trembling* stages the
 collision rather than resolving it.
 
-**The horrendous command.** With `content = CRUEL_FOR_ITS_OWN_SAKE`, the engine
-returns `NOT_BINDING`. A pure voluntarist engine would return `OBLIGATORY`. The
-difference is the engine's central philosophical commitment, not a neutral feature.
+**The horrendous command.** With `content = CRUEL_FOR_ITS_OWN_SAKE`, the engine does not
+treat the command as binding. It reports the supplied prior status: `WRONG` for a known
+prior prohibition, `NOT_BINDING` for a permitted or unknown prior status. A pure
+voluntarist engine would return `OBLIGATORY`. The difference is the engine's central
+philosophical commitment, not a neutral feature.
 
 **The Euthyphro fork.** `INFORMATION` represents the natural-law horn: the command
 tells the agent what was already required. `CONSTITUTIVE` represents the divine-command
@@ -276,9 +290,10 @@ solve the dilemma.
 
 **The plunder of the Egyptians.** A command with `prior_status = FORBIDDEN` and
 `change_type = RIGHTS_TRANSFER` returns `OBLIGATORY`; the same taking without a
-command returns `WRONG`; the same command from a human authority returns
-`NOT_BINDING`. The narrative is brief and its legal background is contested; the case
-illustrates the model, not the biblical text's verdict.
+command returns `WRONG`; the same command from a human authority returns `WRONG`, because
+the non-binding command leaves the known prohibition in place. The narrative is brief and
+its legal background is contested; the case illustrates the model, not the biblical
+text's verdict.
 
 **The Sabbath as coordination.** A command with `change_type = COORDINATION` and a
 permitted prior status returns `OBLIGATORY`. Without the command, any day is
@@ -289,13 +304,15 @@ permitted. The coordination reading is Shaw's, not the only reading of the text.
 grammatical form with a special-authority change type can have a different normative
 effect.
 
-**The unexpressed wish.** With `actual_demand = false`, the engine returns
-`NOT_BINDING`. This is Adams's condition: an unexpressed divine wish does not create
-guilt.
+**The unexpressed wish.** With `actual_demand = false`, the engine reports the supplied
+prior status; `NOT_BINDING` appears only when that status is permitted or unknown. This
+is Adams's condition: an unexpressed divine wish does not create guilt. If the act was
+already forbidden, the prohibition remains.
 
-**The unauthorised voice.** With `source = UNAUTHORIZED`, the engine returns
-`NOT_BINDING`. The engine cannot tell whether a claimed source is genuine; the
-application owns that risk.
+**The unauthorised voice.** With `source = UNAUTHORIZED`, the engine reports the supplied
+prior status: `WRONG` for a known prohibition, `OBLIGATORY` for a known requirement, and
+`NOT_BINDING` for a permitted or unknown status. The engine cannot tell whether a claimed
+source is genuine; the application owns that risk.
 
 **Pluralism.** The engine does not adjudicate between Christian, Jewish, Islamic, or
 other claimed revelations. A provider that presents its output as "God's answer" is
@@ -316,8 +333,9 @@ overclaiming.
    substantive moral claim?
 6. Should `change_type` be a set rather than a single enum? Shaw says a command can
    combine categories.
-7. Should the engine return the prior status with `NOT_BINDING`, or keep the current
-   two-verdict approach?
+7. Should the audit record carry a separate non-binding marker alongside the reported
+   prior status, so a reader can distinguish an independent obligation from one created
+   by a binding command?
 8. How should the audit record carry the application's theological assumptions? The
    result document has no dedicated field for the claim that a command is from a
    loving God; this is an infrastructure question for the coordinator.

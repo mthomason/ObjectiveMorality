@@ -1,11 +1,11 @@
 {
-  "schema_version": "3",
+  "schema_version": "4",
   "document": "keyed-audit",
   "request_id": "RPT-002",
   "timestamp": "2026-12-06T00:00:01Z",
   "engine": {
     "version": "0.7.0",
-    "revision": "461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138",
+    "revision": "9602272b5fb508f1e69611f6ade6a4a1959000b048c8645e2ffdbb86b433337c",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"
@@ -42,7 +42,7 @@
       {
         "id": "rossian",
         "name": "Rossian",
-        "contract_version": "2",
+        "contract_version": "3",
         "implementation_id": "morals.philosophy.traditions.rossian:CorrectedRossianEngine",
         "canonical": true,
         "revision_covered": true
@@ -54,13 +54,36 @@
       "engine_id": "rossian",
       "status": "determined",
       "outcome": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
       "value": "Prima_Facie_Overridden",
       "core": "BAD",
-      "quality": "A listed violated duty outweighs the upheld duties, or stands with no upheld duty against it; the act is prima facie wrong, not necessarily blameworthy"
+      "quality": "A listed violated duty outweighs the upheld duties, or stands with no upheld duty against it; the act is prima facie wrong, not necessarily blameworthy",
+      "decisive_premises": [
+        "duty_assessment.duties_upheld",
+        "duty_assessment.duties_violated"
+      ],
+      "considered_premises": [
+        "duty_assessment.duties_upheld",
+        "duty_assessment.duties_violated",
+        "rossian.upheld_degrees",
+        "rossian.violated_degrees"
+      ],
+      "sources": [
+        "Ross, The Right and the Good, ed. Stratton-Lake (1930; reprint 2002)",
+        "Murphy, 'William David Ross', Stanford Encyclopedia of Philosophy (substantive revision 2022)"
+      ],
+      "limitations": [
+        "The premises describe one act; actual duty requires comparing every act open to the agent, which these premises do not supply (RG p. 41).",
+        "An exact empty duty list is read as the assessor's finding that no duty falls on that side; the premise vocabulary has no completeness flag, so a side that was not assessed but supplied empty cannot be distinguished from a genuine negative assessment.",
+        "The three degrees are a coarse modeling device; Ross supplies no three-point scale and denies general rules for comparative stringency (RG p. 41)."
+      ],
+      "branch_id": "no_duties_upheld",
+      "explanation": "The act violates NON_MALEFICENCE; no upheld duty is listed to set against it, so on the supplied duty facts the act is prima facie wrong. An empty upheld list is read as the assessor's finding that no upheld duty falls on this side; the engine has no completeness premise to verify that reading."
     }
   },
   "explanation": {
-    "identity": "sha256:23b022565750cfb77a73ac0e1e3780e862c0ed60549ddfef354418c65ef1a0a8",
+    "identity": "sha256:c830b8d4e71752dec0411dddde26e820249d7bb181489a54f42486980d0358cd",
     "algorithm": "sha256",
     "basis": "case_document+profile+verdicts"
   },

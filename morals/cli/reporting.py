@@ -10,6 +10,7 @@ or JSON, so the CLI and the library share one source of truth.
 
 import inspect
 import json
+import textwrap
 from contextlib import redirect_stdout
 from io import StringIO
 from typing import Any, Optional, Sequence, cast
@@ -32,23 +33,66 @@ from .render import RULE_SCOPE_NOTE, display_consistency_report, display_results
 
 FORMATS: tuple[str, ...] = ("text", "json", "markdown")
 
+# A text table is a terminal presentation, not a data serialization. Capping a
+# column keeps a 28-engine comparison readable instead of one very long row.
+TEXT_TABLE_MAX_COLUMN_WIDTH = 48
+
 
 def render_json(document: Any) -> str:
 	"""Serialize a document as indented JSON with a trailing newline."""
 	return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
+def _text_table_cell_lines(cell: str, width: int) -> list[str]:
+	"""Wrap one table cell to a column width without breaking a premise key."""
+	if not cell:
+		return [""]
+	lines = textwrap.wrap(
+		cell,
+		width=width,
+		break_long_words=False,
+		break_on_hyphens=False,
+	)
+	return lines or [""]
+
+
 def _text_table(headers: tuple[str, ...], rows: Sequence[Sequence[str]]) -> str:
-	"""Render an aligned plain-text table."""
-	widths = [len(header) for header in headers]
+	"""Render an aligned plain-text table with capped, wrapped columns."""
+	natural_widths = [len(header) for header in headers]
 	for row in rows:
 		for index, cell in enumerate(row):
-			widths[index] = max(widths[index], len(cell))
-	lines = [" | ".join(header.ljust(widths[index]) for index, header in enumerate(headers))]
-	lines.append("-+-".join("-" * width for width in widths))
-	for row in rows:
-		lines.append(" | ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)))
-	return "\n".join(line.rstrip() for line in lines) + "\n"
+			natural_widths[index] = max(natural_widths[index], len(cell))
+	column_limits = [min(width, TEXT_TABLE_MAX_COLUMN_WIDTH) for width in natural_widths]
+	header_cells = [
+		_text_table_cell_lines(header, column_limits[index]) for index, header in enumerate(headers)
+	]
+	row_cells = [
+		[_text_table_cell_lines(cell, column_limits[index]) for index, cell in enumerate(row)]
+		for row in rows
+	]
+	column_widths: list[int] = []
+	for index in range(len(headers)):
+		segments = list(header_cells[index])
+		for cells in row_cells:
+			segments.extend(cells[index])
+		column_widths.append(max(len(segment) for segment in segments))
+
+	def render_cells(cells: Sequence[list[str]]) -> list[str]:
+		height = max(len(cell_lines) for cell_lines in cells)
+		rendered: list[str] = []
+		for line_index in range(height):
+			parts: list[str] = []
+			for column_index, cell_lines in enumerate(cells):
+				text = cell_lines[line_index] if line_index < len(cell_lines) else ""
+				parts.append(text.ljust(column_widths[column_index]))
+			rendered.append(" | ".join(parts).rstrip())
+		return rendered
+
+	lines = render_cells(header_cells)
+	lines.append("-+-".join("-" * width for width in column_widths))
+	for cells in row_cells:
+		lines.extend(render_cells(cells))
+	return "\n".join(lines) + "\n"
 
 
 def _markdown_table(headers: tuple[str, ...], rows: Sequence[Sequence[str]]) -> str:
@@ -2918,7 +2962,7 @@ def render_keyed_replay(report: KeyedReplayReport, output_format: str) -> str:
 
 def _render_keyed_replay_text(report: KeyedReplayReport) -> str:
 	"""Render a keyed audit replay as plain text."""
-	lines = ["Keyed audit replay (schema version 3)", ""]
+	lines = ["Keyed audit replay (schema version 4)", ""]
 	lines.extend(_keyed_replay_lines(report))
 	lines.append("Differences:")
 	if report.differences:
@@ -2937,7 +2981,7 @@ def _render_keyed_replay_text(report: KeyedReplayReport) -> str:
 
 def _render_keyed_replay_markdown(report: KeyedReplayReport) -> str:
 	"""Render a keyed audit replay as Markdown."""
-	lines = ["## Keyed audit replay (schema version 3)", ""]
+	lines = ["## Keyed audit replay (schema version 4)", ""]
 	lines.extend(f"- {line}" for line in _keyed_replay_lines(report))
 	lines.extend(["", "### Differences", ""])
 	if report.differences:

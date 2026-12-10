@@ -12,7 +12,7 @@ Discourse ethics asks whether a norm could be accepted by all who are affected b
 conditions that make rational agreement possible. The engine implements one declared
 reconstruction of Jürgen Habermas's principles (D) and (U) and of the discourse rules of
 inclusion, equal standing, freedom to question, and non-coercion. It assesses a **norm**, not
-a token act, and it does not simulate a discourse.
+a token act, and it does not simulate a discourse. **Defensible with limitations.**
 
 > **Library status.** Habermas's canonical books — *Moral Consciousness and Communicative
 > Action* (1990), *Justification and Application* (1993), and *Between Facts and Norms*
@@ -123,7 +123,8 @@ The engine reads ten premises:
 | `discourse_ethics.coercion_absent` | boolean | Discourse rule (3): no internal or external coercion |
 | `discourse_ethics.consequences_considered` | boolean | Principle (U): consequences of general observance considered |
 | `discourse_ethics.alternatives_considered` | boolean | Principle (U): known alternatives considered |
-| `discourse_ethics.acceptability` | `ALL_ACCEPT`, `SOME_REJECT_WITH_REASON`, `SOME_REJECT_NO_REASON`, `UNTESTED` | The assessor's acceptability judgment, not a vote count |
+| `discourse_ethics.consequences_preferred` | boolean | Principle (U): the consequences of general observance are preferred to those of known alternatives |
+| `discourse_ethics.acceptability` | `ALL_ACCEPT`, `SOME_REJECT_WITH_GENERALIZABLE_REASON`, `SOME_REJECT_WITH_REASON`, `SOME_REJECT_NO_REASON`, `UNTESTED` | The assessor's acceptability judgment, not a vote count |
 | `discourse_ethics.application_contested` | boolean | Is applying the justified norm to this situation contested? |
 
 Branch order (`morals/philosophy/traditions/discourse_ethics.py`):
@@ -133,10 +134,12 @@ Branch order (`morals/philosophy/traditions/discourse_ethics.py`):
 | 1 | The norm affects no one else | `NO_NORMATIVE_CLAIM` |
 | 2 | Inclusion, equal standing, freedom to question, or non-coercion is absent | `DISCOURSE_CONDITIONS_UNMET` |
 | 3 | Acceptability is untested, or consequences or alternatives were not considered | `JUSTIFICATION_UNDERDETERMINED` |
-| 4 | A valid test yields a reasoned rejection | `DISCURSIVELY_UNJUSTIFIED` |
-| 5 | A valid test yields a bare rejection | `JUSTIFICATION_UNDERDETERMINED` |
-| 6 | The norm is justified but its application here is contested | `APPLICATION_UNCERTAIN` |
-| 7 | All affected could accept, conditions met, consequences and alternatives considered | `DISCURSIVELY_JUSTIFIED` |
+| 4 | The consequences of general observance are not preferred to a known alternative | `DISCURSIVELY_UNJUSTIFIED` |
+| 5 | A valid test yields a generalizable, reciprocal reasoned rejection | `DISCURSIVELY_UNJUSTIFIED` |
+| 6 | A valid test yields a reasoned rejection not shown to be generalizable | `JUSTIFICATION_UNDERDETERMINED` |
+| 7 | A valid test yields a bare rejection | `JUSTIFICATION_UNDERDETERMINED` |
+| 8 | The norm is justified but its application here is contested | `APPLICATION_UNCERTAIN` |
+| 9 | All affected could accept, conditions met, consequences preferred to known alternatives | `DISCURSIVELY_JUSTIFIED` |
 
 The comparison projection maps `DISCURSIVELY_JUSTIFIED` to `GOOD`, `DISCURSIVELY_UNJUSTIFIED`
 to `BAD`, and the four non-verdict-of-the-norm outcomes to `NEUTRAL`. The projection is for
@@ -151,9 +154,17 @@ comparison, not a claim that a norm's justification is exhausted by three values
 - *Coerced consent.* A policy is "accepted" after managers threaten to fire anyone who
   objects. `acceptability` is `ALL_ACCEPT` and `coercion_absent` is false. The verdict is
   `DISCOURSE_CONDITIONS_UNMET`, not `DISCURSIVELY_JUSTIFIED`.
-- *Reasoned rejection.* A norm benefits a majority but imposes a non-generalizable burden on
-  a minority, which rejects it with reasons. Conditions are met; the verdict is
-  `DISCURSIVELY_UNJUSTIFIED`.
+- *Generalizable rejection.* A norm imposes a burden that the minority can show applies to
+  everyone affected, and the minority rejects it with that generalizable, reciprocal reason.
+  Conditions are met; the verdict is `DISCURSIVELY_UNJUSTIFIED`.
+- *Self-serving rejection.* A single affected person rejects the norm with a reason that
+  exempts that person or imposes a non-generalizable burden on others. The verdict is
+  `JUSTIFICATION_UNDERDETERMINED`: (U) asks whether all affected could accept, and one
+  self-serving objection is not a discursive defeat.
+- *Worse than an alternative.* Everyone affected could accept the norm, but the assessor
+  records that the consequences of a known alternative are preferred. The verdict is
+  `DISCURSIVELY_UNJUSTIFIED`: universal acceptance alone does not satisfy (U)'s comparative
+  clause.
 - *Bare rejection.* The same minority rejects the norm but gives no articulated reason. The
   verdict is `JUSTIFICATION_UNDERDETERMINED`: the engine will not treat an unreasoned
   objection as a decisive discursive defeat.
@@ -176,8 +187,13 @@ comparison, not a claim that a norm's justification is exhausted by three values
 - **`affects_others` is a verdict member, not an applicability path.** The runner's
   inapplicability mechanism could carry it, but the engine returns a neutral verdict so that
   the case remains auditable as a norm with no affected others.
-- **`acceptability` is a four-member enum, not a count.** A majority preference is not a
-  consensus; a reasoned minority rejection blocks the claim that all could accept.
+- **`acceptability` is a five-member enum, not a count.** A majority preference is not a
+  consensus. A reasoned minority rejection blocks the claim that all could accept only when
+  its reason is generalizable and reciprocal; a single self-serving objection does not.
+- **The comparative clause is a separate premise.** `consequences_preferred` records whether
+  the consequences of general observance are preferred to those of known alternatives. The
+  checklist premises (`consequences_considered`, `alternatives_considered`) record only that
+  the comparison was made; they do not settle its result.
 - **The norm description is public vocabulary, not a bound premise.** Contract v2 removed
   `norm_description` because the rule did not read it; a premise that cannot change the
   verdict is not bound. The definition and enum remain public.
@@ -195,11 +211,11 @@ comparison, not a claim that a norm's justification is exhausted by three values
 - **Booleans cannot represent degree.** Inclusion, equal standing, freedom to question, and
   non-coercion are graded in practice. A participant can be partly included, or coerced by
   structural dependence rather than a threat. The engine reads a binary assessment.
-- **Any reasoned rejection blocks.** The engine does not test whether the reason is
-  generalizable or reciprocal. Forst's reciprocity criterion would distinguish a
-  self-serving rejection from a generalizable one; Habermas's (U) may or may not. This is a
-  genuine interpretive question, and the first pass treats any articulated reason as
-  blocking.
+- **The generalizability judgment is supplied, not tested.** The engine reads an
+  `acceptability` member that says whether the rejection's reason is generalizable and
+  reciprocal; it does not examine the reason. Forst's reciprocity criterion is the
+  interpretive basis, and Habermas's (U) may or may not require it. A case author can
+  misclassify a self-serving objection as generalizable.
 - **A bare rejection is underdetermined.** A Habermasian might say that an actual rejection
   still blocks actual consensus, even if no reason has been articulated. The engine chooses
   to distinguish actual rejection from a reasoned discursive objection; that choice is ours,
@@ -233,10 +249,10 @@ comparison, not a claim that a norm's justification is exhausted by three values
   fault is in the assessment, but the engine offers no independent check.
 - **Exclusion can be invisible.** If `affected_included` is supplied as true while a
   stakeholder group was excluded, the engine cannot detect the exclusion.
-- **A reasoned rejection can be mistaken or parochial.** The engine treats any articulated
-  reason as blocking, including a reason that a critic would call non-generalizable. It does
-  not weigh the reason's quality.
-- **A majority cannot legitimate a norm over a reasoned minority objection.** This is a
+- **A generalizability label can be mistaken or parochial.** A case author can describe a
+  self-serving objection as generalizable, or a generalizable objection as self-serving. The
+  engine does not weigh the reason's quality; it reads the supplied classification.
+- **A majority cannot legitimate a norm over a generalizable reasoned objection.** This is a
   feature, not a bug, but it means the engine can return `DISCURSIVELY_UNJUSTIFIED` for a
   norm that is popular and legally enacted.
 - **Justified norms can be misapplied.** `APPLICATION_UNCERTAIN` flags the problem but does
@@ -244,8 +260,9 @@ comparison, not a claim that a norm's justification is exhausted by three values
 - **The verdict is about a norm, not an act.** A user who asks "was this act right?" will
   receive an answer about the norm under which the act falls. That is the intended
   Habermasian structure, but it is easy to misread.
-- **No consequences are weighed.** The engine only asks whether consequences and
-  alternatives were considered. It does not compare outcomes or aggregate interests.
+- **The comparative preference is supplied, not computed.** The engine reads whether the
+  assessor judges the norm's consequences preferable to known alternatives. It does not
+  compare outcomes itself or aggregate interests.
 - **No power analysis beyond the coercion premise.** Structural injustice, background
   inequality, and ideological distortion are not modeled except as they appear in the
   assessor's judgments.
@@ -255,8 +272,11 @@ comparison, not a claim that a norm's justification is exhausted by three values
 ## 7. Open questions
 
 - Should the four discourse conditions be graded rather than binary?
-- Should a reasoned rejection be tested for reciprocity and generality before it blocks
-  acceptability?
+- Is the generalizable/self-serving distinction the right reconstruction of (U), or should
+  the engine test a rejection's reason more directly? The current rule reads the assessor's
+  classification.
+- Should the comparative-preference judgment be a boolean, or should it report which
+  alternative is preferred and by whom?
 - Should the engine distinguish actual, possible, and hypothetical acceptance?
 - Should `affects_others` be handled by the runner's applicability path instead of a verdict
   member?
@@ -290,6 +310,8 @@ comparison, not a claim that a norm's justification is exhausted by three values
 | Rehg, William | *Insight and Solidarity* | University of California Press, 1994 | Not inspected | **Not held**; the sympathetic reconstruction of the derivation is reported through the SEP |
 
 The engine's worked examples are executable in `tests/test_tradition_discourse_ethics.py`:
-an inclusive norm accepted by all is `DISCURSIVELY_JUSTIFIED`; excluding an affected group,
-or coercing the agreement, returns `DISCOURSE_CONDITIONS_UNMET`; a reasoned rejection returns
-`DISCURSIVELY_UNJUSTIFIED`.
+an inclusive norm accepted by all, with consequences preferred to known alternatives, is
+`DISCURSIVELY_JUSTIFIED`; excluding an affected group, or coercing the agreement, returns
+`DISCOURSE_CONDITIONS_UNMET`; a generalizable reasoned rejection, or a norm whose
+consequences are worse than a known alternative, returns `DISCURSIVELY_UNJUSTIFIED`; a
+self-serving or bare rejection returns `JUSTIFICATION_UNDERDETERMINED`.

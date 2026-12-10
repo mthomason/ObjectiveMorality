@@ -31,9 +31,13 @@ assessment the cited material does not settle.
 
 The corrected rule is `NietzscheanDiagnosticEngine` in
 `morals/philosophy/traditions/nietzschean.py`. It defines its own premise contract
-(`NIETZSCHEAN_DIAGNOSTIC_CONTRACT`, version 2), typed view, and verdict enum. The engine ID
+(`NIETZSCHEAN_DIAGNOSTIC_CONTRACT`, version 3), typed view, and verdict enum. The engine ID
 `nietzschean` and display name `Nietzschean` are preserved, and the corrected engine is the
-canonical `nietzschean` registration in `CANONICAL_ENGINE_REGISTRY`.
+canonical `nietzschean` registration in `CANONICAL_ENGINE_REGISTRY`. The evaluand is a
+valuation, practice, or mode of valuing expressed by the assessed action. The contract
+interpretation is `nietzschean.valuation-diagnostic.v3`, maturity **defensible with
+limitations**. `assess_case` returns the branch, case-specific explanation, decisive and
+considered premises, sources, and limitations; `evaluate_case` derives from it.
 
 The published name `NietzscheanEngine` refers to `NietzscheanDiagnosticEngine`. The package root
 exports `NietzscheanValuation`, `NietzscheanLifeAffirmation`, and `NietzscheanDiagnosis` alongside
@@ -178,7 +182,7 @@ unassessed indicator into evidence for a slave diagnosis.
 | `nietzschean.ressentiment` | `PRESENT` / `ABSENT` / `UNSPECIFIED` | The valuation's purpose is imaginary revenge, compensation, leveling, or making the strong weak. | GM I:10; GM I:13; BGE 219 |
 | `nietzschean.herd_conformity` | `PRESENT` / `ABSENT` / `UNSPECIFIED` | The valuation adopts the herd's "good" because it is approved or safe, or from fear of the neighbor. | BGE 260; GM I:13 |
 | `nietzschean.life_denial` | `PRESENT` / `ABSENT` / `UNSPECIFIED` | The valuation condemns life, suffering, the body, or the highest types; it expresses the ascetic ideal or a will to the denial of life. | BGE 259; GM Preface 6; *Zarathustra*, "The Despisers of the Body" |
-| `nietzschean.rank_order` | `AFFIRMS_RANK` / `DENIES_RANK` / `INDIFFERENT` / `UNSPECIFIED` | Whether the valuation expresses an order of rank among persons and values. | BGE 260; BGE 219; *Twilight*, "Morality as Anti-Nature" |
+| `nietzschean.rank_order` | `AFFIRMS_RANK` / `DENIES_RANK` / `INDIFFERENT` / `UNSPECIFIED` | Whether the valuation expresses an order of rank among persons and values. A rank order that contradicts a complete pattern leaves the valuation undiagnosed. | BGE 260; BGE 219; *Twilight*, "Morality as Anti-Nature" |
 | `nietzschean.appropriation` | `PRESENT` / `ABSENT` / `UNSPECIFIED` | Whether the act appropriates, incorporates, conquers, or exploits. Descriptive, not a defect. | BGE 259 |
 
 The engine does **not** bind `consequences.power_expression`, `consequences.net_flourishing`,
@@ -190,19 +194,39 @@ Aristotelian virtue count cannot make a valuation noble.
 
 1. If any core indicator is `UNSPECIFIED`, return `UNDIAGNOSED`.
 2. If the **full noble pattern** is present—self-reverence `PRESENT`, creative overflow
-   `PRESENT`, and ressentiment, herd conformity, and life-denial all `ABSENT`—return
-   `NOBLE_VALUATION`. Rank order does not flip the type.
+   `PRESENT`, and ressentiment, herd conformity, and life-denial all `ABSENT`—and the rank order
+   is `DENIES_RANK`, return `UNDIAGNOSED` as a rank tension.
 3. If the **full slave pattern** is present—self-reverence and creative overflow `ABSENT`,
-   ressentiment, herd conformity, and life-denial `PRESENT`—return `SLAVE_VALUATION`. Rank order
-   does not flip the type.
-4. If noble evidence and slave evidence are both present, return `MIXED_VALUATION`.
-5. Otherwise return `UNDIAGNOSED`.
+   ressentiment, herd conformity, and life-denial `PRESENT`—and the rank order is
+   `AFFIRMS_RANK`, return `UNDIAGNOSED` as a rank tension.
+4. If the **full noble pattern** is present and the rank order is consistent, indifferent, or
+   unassessed, return `NOBLE_VALUATION`.
+5. If the **full slave pattern** is present and the rank order is consistent, indifferent, or
+   unassessed, return `SLAVE_VALUATION`.
+6. If noble evidence and slave evidence are both present without either full pattern, return
+   `MIXED_VALUATION`.
+7. Otherwise return `UNDIAGNOSED`.
 
-Rank order and appropriation are **reported evidence, not type-flips**. A full noble pattern with
-`DENIES_RANK` remains `NOBLE_VALUATION`; the denial is visible in the returned `rank_order` field
-as a tension, not converted into `MIXED_VALUATION`, which would claim slave elements the case does
-not supply. The same holds for appropriation: BGE 259 treats it as compatible with noble and
-slave valuations.
+Rank order is **internal to the type**, not a decorative field. BGE 260 makes the order of rank
+internal to noble valuation, and slave morality denies rank. A full noble pattern with
+`DENIES_RANK`, or a full slave pattern with `AFFIRMS_RANK`, therefore supplies conflicting
+evidence about a constitutive feature: the engine returns `UNDIAGNOSED` with a rank-tension
+branch rather than naming the opposite type or a `MIXED_VALUATION` label that would claim
+elements the case does not supply. An `INDIFFERENT` or `UNSPECIFIED` rank order does not
+contradict a full pattern. Appropriation remains reported evidence: BGE 259 treats it as
+compatible with noble and slave valuations.
+
+`assess_case` publishes the branch order as a stable execution record.
+
+| Branch ID | Condition | Verdict |
+| --- | --- | --- |
+| `core_indicator_unspecified` | At least one core indicator is `UNSPECIFIED` | `UNDIAGNOSED` |
+| `noble_pattern_with_rank_denial` | Full noble pattern and rank `DENIES_RANK` | `UNDIAGNOSED` |
+| `slave_pattern_with_rank_affirmation` | Full slave pattern and rank `AFFIRMS_RANK` | `UNDIAGNOSED` |
+| `full_noble_pattern` | Full noble pattern and no rank contradiction | `NOBLE_VALUATION` |
+| `full_slave_pattern` | Full slave pattern and no rank contradiction | `SLAVE_VALUATION` |
+| `noble_and_slave_elements` | Both kinds of evidence but neither full pattern | `MIXED_VALUATION` |
+| `partial_evidence_only` | Neither full pattern and only one kind of evidence | `UNDIAGNOSED` |
 
 The full-pattern requirement is deliberate. A single resentful act does not establish a slave
 valuation, and a single self-reverent act does not establish a noble one. `UNDIAGNOSED` is a real
@@ -254,17 +278,18 @@ assessed mode of valuing changes.
 | A | present | present | absent | absent | absent | affirms | present | `NOBLE_VALUATION` | `AFFIRMING` |
 | B | absent | present | present | absent | absent | indifferent | present | `MIXED_VALUATION` | `AMBIVALENT` |
 | C | absent | absent | present | present | present | denies | present | `SLAVE_VALUATION` | `DENYING` |
-| D | present | present | absent | absent | absent | denies | present | `NOBLE_VALUATION` | `AFFIRMING` |
+| D | present | present | absent | absent | absent | denies | present | `UNDIAGNOSED` | `AFFIRMING` |
 
 Case A creates from abundance and gives. Case B is creative but its purpose is to humiliate a
 rival: noble evidence (overflow) and slave evidence (ressentiment) are both present, so the
 valuation is mixed and the life dimension is ambivalent. Case C is the full reactive pattern: its
-"no" is its creative deed. Case D is the rank-tension case: the full noble pattern is present, so
-the valuation remains noble even though the reported rank order denies rank; the denial is
-recorded in the diagnosis's rank field rather than turning the type mixed. The same deed can
-therefore express different valuations; BGE 260 applies value terms to persons and valuations
-before actions. The projection is `GOOD`, `NEUTRAL`, `BAD`, `GOOD` respectively, and is not a
-deontic judgment.
+"no" is its creative deed. Case D is the rank-tension case: the full noble pattern is present,
+but the reported rank order denies the order of rank that BGE 260 makes internal to noble
+valuation. The indicators conflict on a constitutive feature, so the valuation is `UNDIAGNOSED`;
+the rank field preserves the supplied denial. The life-affirmation dimension is still
+`AFFIRMING`, because rank does not enter that dimension. The same deed can therefore express
+different valuations; BGE 260 applies value terms to persons and valuations before actions. The
+projection is `GOOD`, `NEUTRAL`, `BAD`, `NEUTRAL` respectively, and is not a deontic judgment.
 
 ## 4. Engineering assumptions
 
@@ -281,6 +306,13 @@ deontic judgment.
   dimensions through the runner's result shape is future integration work.
 - **No third-party dependencies, no mutable state.** The rule is a pure function of the typed
   view, following the 0.8 engine-authoring guide.
+- **The execution record is explicit.** `assess_case` returns the branch ID, a case-specific
+  explanation, the decisive and considered premise keys, the inspected sources, and the
+  engine's limitations. `evaluate_case` derives from the same assessment.
+- **The contract declares its evaluand.** `evaluand` is "a valuation, practice, or mode of
+  valuing expressed by the assessed action", the interpretation ID is
+  `nietzschean.valuation-diagnostic.v3`, maturity is **defensible with limitations**, and the
+  public sources are the inspected Nietzsche translations and the SEP entry.
 - **Published name.** `NietzscheanEngine` refers to `NietzscheanDiagnosticEngine`. The legacy
   `NietzscheanMoralValue` enum remains exported for compatibility but is not the diagnostic's
   verdict type.
@@ -295,11 +327,12 @@ deontic judgment.
   ingredients of the noble and slave patterns; they do not specify that all ingredients must be
   present before a type is named. Requiring the full pattern is a defensible hedge against
   over-diagnosis, not a textual rule.
-- **Rank is reported, not decisive.** BGE 260 makes rank internal to noble valuation, but a
-  denial of rank is not slave evidence. The engine reports the rank order alongside the type and
-  does not convert a full noble pattern into `MIXED` on rank alone. A rival reading could treat the
-  denial as a genuine mixture; the engine's choice keeps the diagnosis from claiming slave
-  elements the other indicators do not supply.
+- **Rank is internal and can block a type.** BGE 260 makes rank internal to noble valuation,
+  and slave morality denies rank. The engine treats a full noble pattern with `DENIES_RANK`, or
+  a full slave pattern with `AFFIRMS_RANK`, as conflicting evidence about a constitutive feature
+  and returns `UNDIAGNOSED`. A rival reading could call the contradiction a genuine mixture; the
+  engine's choice avoids claiming elements the other indicators do not supply. The cost is that
+  a rank-tension case receives no positive type label.
 - **Appropriation is deliberately non-decisive.** BGE 259 supports treating appropriation as
   compatible with active life, but the boolean does not distinguish active incorporation from
   reactive exploitation. The engine reports it and refuses to let it alone decide.
@@ -334,7 +367,8 @@ deontic judgment.
   engine.
 - **Rank order is coarse.** The enum does not represent a political order, and Nietzsche's remarks
   on rank and slavery are not a political philosophy (the SEP says there are no grounds for
-  ascribing one).
+  ascribing one). A contradiction between the supplied rank and a complete pattern produces
+  `UNDIAGNOSED`, so a case that is noble except for its rank report receives no noble label.
 - **Appropriation can be misread.** Because BGE 259 treats exploitation as a condition of life,
   the engine can return a noble diagnosis for an appropriating act. That is the intended reading,
   not a moral endorsement.

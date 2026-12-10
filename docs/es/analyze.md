@@ -226,22 +226,30 @@ Un documento de dominio es un documento JSON versionado:
 Los valores se convierten mediante el enlace real de premisas de cada motor seleccionado. Una hoja
 declarada que ningún motor seleccionado enlaza es un error.
 
-Tras las correcciones 0.8 no hay ningún preajuste de investigación registrado. Los preajustes
-antiguos describían reglas iniciales cuyos campos de premisa ya no existen, así que `--preset
-research` se rechaza en lugar de analizar los campos equivocados. Suministra un documento `--domain`
-explícito, o el análisis informa `UNSUPPORTED`.
+`--preset research` selecciona explícitamente un `EXPERIMENTAL_PRESET` etiquetado para uno de los
+cinco contratos corregidos cuyos enlaces son finitos: Kantian (96 terminaciones declaradas),
+Aristotelian (240), Buddhist (576), Nietzschean (2916) y Rawlsian (36; ambos índices de bienes
+primarios se declaran como `{0, 1, 2}` y los enteros mayores siguen sin admitirse). El preajuste
+sigue el orden actual de enlaces del contrato, informa tamaños por hoja y totales, y nunca se
+selecciona automáticamente. Ningún contrato con hojas de texto, lista o mapeo tiene preajuste
+registrado; para esos motores suministra un documento `--domain` explícito, o el análisis informa
+`UNSUPPORTED`.
 
 ## Pruebas simbólicas
 
 La ruta simbólica auditada es deliberadamente estrecha: probaría un objetivo sobre el fragmento
-efectivo y las hojas finitas que muestra la prueba, separada de la exploración finita. Tras las
-correcciones filosóficas 0.8, **ningún motor canónico tiene un fragmento simbólico auditado**. Las
-entradas auditadas anteriores cubrían reglas basadas en la confianza que ya no son las
-implementaciones canónicas: la regla contractualista corregida lee principios, posición y listas de
-cargas, y la regla rawlsiana corregida compara dos índices de bienes primarios. Por eso una solicitud
-simbólica se registra como `unsupported` con una razón y un remedio. Un fragmento no admitido nunca se
-promueve a veredicto ni a prueba, y un análisis finito no admitido sigue sin admitirse. La maquinaria
-de manifiesto se conserva para una futura auditoría deliberada.
+efectivo y las hojas finitas que muestra la prueba, separada de la exploración finita. El fragmento
+solo admite comparaciones de orden (`<`, `<=`, `>`, `>=`) entre un entero simbólico y una constante
+entera exacta, hojas booleanas o de enumeración finitas y retornos. Se rechazan igualdad, aritmética,
+conversiones, formato, evaluación de verdad, iteración, indexación, acceso a atributos y comparación
+simbólico-contra-simbólico. Tras las correcciones filosóficas 0.8, **ningún motor canónico tiene un
+fragmento simbólico auditado**: solo cuatro contratos canónicos enlazan un entero no acotado, y todos
+usan operaciones fuera del fragmento (Rawlsian compara sus dos índices y los formatea con `str()`;
+Utilitarian usa `max()` sobre una lista; Mohist usa `== 0`; Capabilities usa `== 0`, itera un mapeo
+de capacidades y ese mapeo no tiene dominio de contrato finito). Por eso una solicitud simbólica se
+registra como `unsupported` con una razón y un remedio. Un fragmento no admitido nunca se promueve a
+veredicto ni a prueba, y un análisis finito no admitido sigue sin admitirse. La maquinaria de
+manifiesto se conserva para una futura auditoría deliberada.
 
 ```python
 {% include generated/examples/analysis_symbolic.py.txt %}

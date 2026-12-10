@@ -28,4 +28,5 @@ docs/superpowers/
 
 # Local Claude instructions
 CLAUDE.local.md
+.claude/
 

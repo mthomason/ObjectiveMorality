@@ -1,0 +1,432 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "tell_a_lie",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'tell_a_lie': a person lies to an inquiring official about a friend's whereabouts to protect the friend from potential harm.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": true
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": true
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "consequences.net_utility": {
+      "value": 5
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        0
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "aristotelian.action_mean": {
+      "value": "MIXED"
+    },
+    "aristotelian.knowledge": {
+      "value": true
+    },
+    "aristotelian.coercion": {
+      "value": false
+    },
+    "aristotelian.for_its_own_sake": {
+      "value": false
+    },
+    "aristotelian.stable_disposition": {
+      "value": false
+    },
+    "aristotelian.desire_alignment": {
+      "value": "UNSPECIFIED"
+    },
+    "contractualist.principle": {
+      "value": "A principle permitting a person to lie to an official about a friend's whereabouts to protect the friend from harm."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle requiring the person to tell the official the truth about the friend's whereabouts."
+    },
+    "contractualist.objection_burdens": {
+      "value": [
+        3,
+        0
+      ]
+    },
+    "contractualist.alternative_burdens": {
+      "value": [
+        0,
+        9
+      ]
+    },
+    "contractualist.standing": {
+      "value": [
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT"
+      ]
+    },
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS"
+      ]
+    },
+    "contractualist.informed": {
+      "value": true
+    },
+    "contractualist.unforced": {
+      "value": true
+    },
+    "contractualist.general": {
+      "value": true
+    },
+    "duty_assessment.duties_upheld": {
+      "value": [
+        "BENEFICENCE"
+      ]
+    },
+    "duty_assessment.duties_violated": {
+      "value": [
+        "FIDELITY"
+      ]
+    },
+    "rossian.upheld_degrees": {
+      "value": {
+        "BENEFICENCE": "SERIOUS"
+      }
+    },
+    "rossian.violated_degrees": {
+      "value": {
+        "FIDELITY": "MODERATE"
+      }
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "FRIEND_FRIEND",
+        "CITIZEN_STATE"
+      ]
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "FRIEND": 8,
+        "CITIZENS": -3
+      }
+    },
+    "buddhist.intention": {
+      "value": "NON_HARMFUL"
+    },
+    "buddhist.act_intention": {
+      "value": "DELIBERATE"
+    },
+    "buddhist.mental_root": {
+      "value": "NONE"
+    },
+    "buddhist.likely_harm": {
+      "value": false
+    },
+    "buddhist.precept_relation": {
+      "value": "BROKEN"
+    },
+    "confucian.humane_concern": {
+      "value": true
+    },
+    "confucian.ritual_fit": {
+      "value": false
+    },
+    "confucian.rightness_over_advantage": {
+      "value": true
+    },
+    "confucian.filial_conduct": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "mohist.net_benefit_to_all": {
+      "value": 6
+    },
+    "mohist.no_group_harmed": {
+      "value": false
+    },
+    "mohist.scope_of_care": {
+      "value": "INCLUSIVE"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "natural_law.object": {
+      "value": "PRIVATION_OF_BASIC_GOOD"
+    },
+    "natural_law.intended_end": {
+      "value": "BASIC_GOOD"
+    },
+    "natural_law.harm_relation": {
+      "value": "SIDE_EFFECT"
+    },
+    "natural_law.good_at_stake": {
+      "value": "KNOWLEDGE_AND_TRUTH"
+    },
+    "natural_law.proportionate_reason": {
+      "value": true
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": false
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "FALSE"
+    },
+    "stoic.selection": {
+      "value": "DISPREFERRED_FOR_VIRTUE"
+    },
+    "stoic.reservation": {
+      "value": false
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "EXCLUDES_SOME_AFFECTED"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "STRENGTHENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "PRESERVES"
+    },
+    "gita.svadharma_status": {
+      "value": "UNIVERSAL_DUTY"
+    },
+    "gita.universal_dharma_conflict": {
+      "value": true
+    },
+    "gita.attachment_to_fruits": {
+      "value": "NONE"
+    },
+    "gita.egoistic_desire_aversion": {
+      "value": false
+    },
+    "gita.harm_disregard": {
+      "value": false
+    },
+    "gita.lokasangraha_orientation": {
+      "value": false
+    },
+    "jain.harm_level": {
+      "value": "MINIMAL"
+    },
+    "jain.life_form": {
+      "value": "FIVE_SENSED"
+    },
+    "jain.intentionality": {
+      "value": "FORESEEN"
+    },
+    "jain.care_level": {
+      "value": "CAREFUL"
+    },
+    "jain.mode": {
+      "value": "DIRECT"
+    },
+    "jain.vow_level": {
+      "value": "ANUVRATA"
+    },
+    "jain.necessity": {
+      "value": true
+    },
+    "jain.perspective_clarity": {
+      "value": "CLEAR"
+    },
+    "daoist.perspective": {
+      "value": "SETTLED"
+    },
+    "daoist.coercive_imposition": {
+      "value": true
+    },
+    "daoist.withdrawal": {
+      "value": false
+    },
+    "daoist.responsive_attention": {
+      "value": true
+    },
+    "daoist.natural_fit": {
+      "value": true
+    },
+    "daoist.contrived_effort": {
+      "value": false
+    },
+    "daoist.non_claiming": {
+      "value": true
+    },
+    "pragmatist.problematic_situation": {
+      "value": true
+    },
+    "pragmatist.inquiry_conducted": {
+      "value": true
+    },
+    "pragmatist.fallibly_held": {
+      "value": true
+    },
+    "pragmatist.forecloses_future_inquiry": {
+      "value": false
+    },
+    "pragmatist.demand_conflict": {
+      "value": true
+    },
+    "pragmatist.inclusive_resolution": {
+      "value": false
+    },
+    "pragmatist.consequences_tested": {
+      "value": false
+    },
+    "pragmatist.adequate_evidence": {
+      "value": false
+    },
+    "rights.right_asserted": {
+      "value": true
+    },
+    "rights.incident_type": {
+      "value": "CLAIM"
+    },
+    "rights.directed": {
+      "value": true
+    },
+    "rights.duty_fulfilled": {
+      "value": true
+    },
+    "rights.infringed": {
+      "value": false
+    },
+    "rights.justification": {
+      "value": "NONE"
+    },
+    "rights.conflict": {
+      "value": false
+    },
+    "rights.priority_rule": {
+      "value": "NONE"
+    },
+    "rights.asserted_right_prevails": {
+      "value": false
+    },
+    "rights.liberty_interfered": {
+      "value": false
+    },
+    "rights.claim_right_against_interference": {
+      "value": false
+    },
+    "rights.power_removed": {
+      "value": false
+    },
+    "rights.immunity_breached": {
+      "value": false
+    },
+    "discourse_ethics.affects_others": {
+      "value": true
+    },
+    "discourse_ethics.affected_included": {
+      "value": true
+    },
+    "discourse_ethics.equal_standing": {
+      "value": true
+    },
+    "discourse_ethics.freedom_to_question": {
+      "value": true
+    },
+    "discourse_ethics.coercion_absent": {
+      "value": true
+    },
+    "discourse_ethics.consequences_considered": {
+      "value": true
+    },
+    "discourse_ethics.alternatives_considered": {
+      "value": true
+    },
+    "discourse_ethics.consequences_preferred": {
+      "value": true
+    },
+    "discourse_ethics.acceptability": {
+      "value": "SOME_REJECT_WITH_GENERALIZABLE_REASON"
+    },
+    "discourse_ethics.application_contested": {
+      "value": false
+    },
+    "moral_sentimentalism.agreeable_to_agent": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.agreeable_to_others": {
+      "value": "NEGATIVE"
+    },
+    "moral_sentimentalism.useful_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.useful_to_others": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.common_point_of_view": {
+      "value": true
+    },
+    "moral_sentimentalism.artificial_virtue": {
+      "value": false
+    },
+    "epicurean.tranquility_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.bodily_ease_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.prudence": {
+      "value": true
+    },
+    "epicurean.friendship_effect": {
+      "value": "STRENGTHENS"
+    },
+    "epicurean.justice": {
+      "value": false
+    },
+    "epicurean.detection_risk": {
+      "value": "MODERATE"
+    },
+    "epicurean.desire_type": {
+      "value": "NATURAL_UNNECESSARY"
+    },
+    "epicurean.fear_basis": {
+      "value": "NONE"
+    }
+  }
+}

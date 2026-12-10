@@ -17,7 +17,9 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	DecisionStatus,
+	EngineDecision,
 	EngineSelectionError,
+	JudgmentStatus,
 	MoralEngineRunner,
 	MoralValue,
 )
@@ -75,13 +77,22 @@ def make_case(label: str = "environmental_case", **overrides: Any) -> AssessedCa
 	return AssessedCase.from_entries(label, exact_entries(**overrides), DEFINITIONS)
 
 
+def run_decision(
+	runner: MoralEngineRunner,
+	case: AssessedCase,
+	action: str,
+) -> EngineDecision:
+	"""Run one case and return the environmental decision."""
+	return runner.run_case(action, case).decision("environmental_ethics")
+
+
 def decide(
 	runner: MoralEngineRunner,
 	case: AssessedCase,
 	action: str,
 ) -> EnvironmentalMoralValue:
 	"""Run one case and return the determined environmental verdict."""
-	decision = runner.run_case(action, case).decision("environmental_ethics")
+	decision = run_decision(runner, case, action)
 	assert decision.status is DecisionStatus.DETERMINED
 	value = decision.value
 	assert isinstance(value, EnvironmentalMoralValue)
@@ -91,7 +102,7 @@ def decide(
 def test_contract_declares_the_view_in_binding_order() -> None:
 	assert ENVIRONMENTAL_CONTRACT.engine_id == "environmental_ethics"
 	assert ENVIRONMENTAL_CONTRACT.display_name == "Environmental (Leopold)"
-	assert ENVIRONMENTAL_CONTRACT.version == "2"
+	assert ENVIRONMENTAL_CONTRACT.version == "3"
 	assert ENVIRONMENTAL_CONTRACT.premise_type is EnvironmentalPremises
 	assert tuple(binding.field_name for binding in ENVIRONMENTAL_CONTRACT.bindings) == (
 		"biotic_community_affected",
@@ -103,10 +114,33 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 	)
 
 
+def test_contract_declares_its_evaluand_interpretation_and_sources() -> None:
+	assert "integrity, stability, and beauty" in ENVIRONMENTAL_CONTRACT.evaluand
+	assert ENVIRONMENTAL_CONTRACT.question.endswith("?")
+	assert "biotic community" in ENVIRONMENTAL_CONTRACT.question
+	assert ENVIRONMENTAL_CONTRACT.interpretation_id == "environmental.leopold-land-ethic.v3"
+	assert ENVIRONMENTAL_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(ENVIRONMENTAL_CONTRACT.public_sources) >= 3
+	assert any("Leopold" in source for source in ENVIRONMENTAL_CONTRACT.public_sources)
+
+
+def test_evaluate_case_is_derived_from_the_assessment() -> None:
+	"""One branch implementation: the base class derives the simple verdict."""
+	assert "evaluate_case" not in EnvironmentalEngine.__dict__
+	assert "assess_case" in EnvironmentalEngine.__dict__
+
+
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
 	("overrides", "expected"),
 	[
 		({}, EnvironmentalMoralValue.PRESERVES_INTEGRITY),
+		(
+			{
+				STABILITY_EFFECT.key: CommunityEffect.NEUTRAL,
+				BEAUTY_EFFECT.key: CommunityEffect.NEUTRAL,
+			},
+			EnvironmentalMoralValue.PARTIALLY_PRESERVES,
+		),
 		(
 			{
 				INTEGRITY_EFFECT.key: CommunityEffect.DEGRADES,
@@ -157,6 +191,7 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 	],
 	ids=[
 		"preserves_integrity",
+		"partially_preserves_one_good",
 		"harms_integrity",
 		"mixed_community_goods",
 		"mixed_individual_harm",
@@ -198,7 +233,7 @@ def test_preserve_and_degrade_contrast_turns_on_the_three_goods() -> None:
 	assert degraded.to_core() is MoralValue.BAD
 
 
-def test_high_individual_harm_qualifies_a_preserving_verdict() -> None:
+def test_individual_harm_above_low_qualifies_a_preserving_verdict() -> None:
 	"""The environmental-fascism safeguard: a community gain is not all-things-considered."""
 	runner = make_runner()
 	low_harm = decide(
@@ -206,13 +241,145 @@ def test_high_individual_harm_qualifies_a_preserving_verdict() -> None:
 		make_case(label="low_harm", **{INDIVIDUAL_ORGANISM_HARM.key: IndividualHarm.LOW}),
 		"restore the wetland",
 	)
+	moderate_harm = decide(
+		runner,
+		make_case(
+			label="moderate_harm",
+			**{INDIVIDUAL_ORGANISM_HARM.key: IndividualHarm.MODERATE},
+		),
+		"relocate the village to restore the wetland",
+	)
 	high_harm = decide(
 		runner,
 		make_case(label="high_harm", **{INDIVIDUAL_ORGANISM_HARM.key: IndividualHarm.HIGH}),
 		"relocate the village to restore the wetland",
 	)
 	assert low_harm is EnvironmentalMoralValue.PRESERVES_INTEGRITY
+	assert moderate_harm is EnvironmentalMoralValue.MIXED
 	assert high_harm is EnvironmentalMoralValue.MIXED
+
+
+def test_moderate_individual_harm_no_longer_receives_full_good() -> None:
+	"""The displaced-village case: moderate human harm cannot be full approval."""
+	runner = make_runner()
+	decision = run_decision(
+		runner,
+		make_case(
+			label="displaced_village",
+			**{INDIVIDUAL_ORGANISM_HARM.key: IndividualHarm.MODERATE},
+		),
+		"relocate the village to restore the wetland",
+	)
+	assert decision.value is EnvironmentalMoralValue.MIXED
+	assert decision.value.to_core() is MoralValue.NEUTRAL
+	assert decision.branch_id == "preservation_qualified_by_individual_harm"
+	assert decision.explanation is not None
+	assert "MODERATE" in decision.explanation
+	assert "not become an all-things-considered approval" in decision.explanation
+
+
+def test_a_single_preserved_good_is_only_partial_preservation() -> None:
+	"""The maxim names all three goods; one preserved good is not full approval."""
+	runner = make_runner()
+	decision = run_decision(
+		runner,
+		make_case(
+			label="beauty_only",
+			**{
+				INTEGRITY_EFFECT.key: CommunityEffect.NEUTRAL,
+				STABILITY_EFFECT.key: CommunityEffect.NEUTRAL,
+			},
+		),
+		"paint the hillside",
+	)
+	assert decision.value is EnvironmentalMoralValue.PARTIALLY_PRESERVES
+	assert decision.value.to_core() is MoralValue.NEUTRAL
+	assert decision.branch_id == "partial_community_preservation"
+	assert decision.explanation is not None
+	assert "all preserved" in decision.explanation
+	assert "not all" in decision.explanation
+
+
+def test_all_three_preserved_goods_are_needed_for_full_preservation() -> None:
+	runner = make_runner()
+	two_of_three = decide(
+		runner,
+		make_case(label="two_of_three", **{BEAUTY_EFFECT.key: CommunityEffect.NEUTRAL}),
+		"restore most of the wetland",
+	)
+	all_three = decide(runner, make_case(label="all_three"), "restore the wetland")
+	assert two_of_three is EnvironmentalMoralValue.PARTIALLY_PRESERVES
+	assert all_three is EnvironmentalMoralValue.PRESERVES_INTEGRITY
+
+
+def test_each_branch_publishes_a_case_specific_explanation() -> None:
+	runner = make_runner()
+	cases: tuple[tuple[str, dict[str, Any], str, str], ...] = (
+		(
+			"full",
+			{},
+			"all_three_community_goods_preserved",
+			"All three community goods are PRESERVES",
+		),
+		(
+			"conflict",
+			{STABILITY_EFFECT.key: CommunityEffect.DEGRADES},
+			"conflicting_community_goods",
+			"stability is DEGRADES",
+		),
+		(
+			"uncertain",
+			{INTEGRITY_EFFECT.key: CommunityEffect.UNCERTAIN},
+			"uncertain_community_good",
+			"integrity=UNCERTAIN",
+		),
+		(
+			"future_loss",
+			{FUTURE_GENERATIONS_EFFECT.key: FutureEffect.DEGRADES},
+			"preservation_qualified_by_degrading_future",
+			"future_generations_effect is DEGRADES",
+		),
+		(
+			"degraded",
+			{
+				INTEGRITY_EFFECT.key: CommunityEffect.DEGRADES,
+				STABILITY_EFFECT.key: CommunityEffect.DEGRADES,
+				BEAUTY_EFFECT.key: CommunityEffect.DEGRADES,
+			},
+			"community_good_degraded",
+			"no community good is preserved",
+		),
+		(
+			"not_applicable",
+			{BIOTIC_COMMUNITY_AFFECTED.key: False},
+			"no_biotic_community_affected",
+			"Leopold's maxim does not apply",
+		),
+	)
+	for label, overrides, expected_branch, expected_text in cases:
+		decision = run_decision(runner, make_case(label=label, **overrides), label)
+		assert decision.status is DecisionStatus.DETERMINED
+		assert decision.branch_id == expected_branch
+		assert decision.explanation is not None
+		assert expected_text in decision.explanation
+		assert decision.decisive_premises
+		assert decision.considered_premises == tuple(
+			binding.definition.key for binding in ENVIRONMENTAL_CONTRACT.bindings
+		)
+		assert decision.sources
+		assert decision.limitations
+
+
+def test_inapplicability_is_decided_from_a_sufficient_subset() -> None:
+	entries = {BIOTIC_COMMUNITY_AFFECTED.key: Assessment.exact(False)}
+	case = AssessedCase.from_entries("inapplicable_subset", entries, DEFINITIONS)
+	decision = run_decision(make_runner(), case, "a purely social policy")
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is EnvironmentalMoralValue.NOT_APPLICABLE
+	assert decision.partial_basis is True
+	assert decision.branch_id == "no_biotic_community_affected_sufficient_subset"
+	assert decision.decisive_premises == (BIOTIC_COMMUNITY_AFFECTED.key,)
+	assert decision.missing
 
 
 def test_future_degradation_qualifies_a_present_preserving_verdict() -> None:
@@ -280,3 +447,11 @@ def test_every_verdict_has_a_core_projection_and_a_gloss(
 	core = value.to_core()
 	assert isinstance(core, MoralValue)
 	assert value.moral_quality()
+
+
+def test_partial_preservation_is_a_determinate_finding() -> None:
+	"""A partial tendency is a settled finding, not an unsettled one."""
+	assert (
+		EnvironmentalMoralValue.PARTIALLY_PRESERVES.judgment_status() is JudgmentStatus.DETERMINATE
+	)
+	assert EnvironmentalMoralValue.PARTIALLY_PRESERVES.to_core() is MoralValue.NEUTRAL

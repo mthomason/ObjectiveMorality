@@ -5,7 +5,7 @@
 """Engine identities, the immutable default registry, and selection rules.
 
 A registration is a descriptor, not a live engine. The default registry holds
-the eight canonical traditions in registry order. A runner creates its own
+the twenty-eight canonical traditions in public profile order. A runner creates its own
 instances from the factories, so state cannot leak between runners. Custom
 engines are registered on one runner and never mutate the default registry.
 """

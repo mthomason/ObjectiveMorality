@@ -112,6 +112,7 @@ def _contractualist_point_entries() -> dict[str, Assessment]:
 		"contractualist.alternative_principle": Assessment.exact("a forbidding principle"),
 		"contractualist.objection_burdens": Assessment.exact((0,)),
 		"contractualist.alternative_burdens": Assessment.exact((1,)),
+		"contractualist.objection_reasonableness": Assessment.exact(()),
 		"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
 		"contractualist.informed": Assessment.exact(True),
 		"contractualist.unforced": Assessment.exact(True),
@@ -284,11 +285,22 @@ def test_explicit_declaration_is_snapshotted() -> None:
 	assert snapshot.sizes is None
 
 
-def test_no_research_preset_is_registered_after_0_8() -> None:
+def test_research_presets_are_built_explicitly_and_refused_honestly() -> None:
 	from morals.adapters.sufficiency_inputs import build_research_preset_declarations
 
+	declarations = build_research_preset_declarations(
+		["kantian", "aristotelian", "buddhist", "nietzschean", "rawlsian"]
+	)
+	assert set(declarations) == {
+		"kantian",
+		"aristotelian",
+		"buddhist",
+		"nietzschean",
+		"rawlsian",
+	}
+	assert declarations["rawlsian"].total_size() == 36
 	with pytest.raises(ValueError, match="no research preset"):
-		build_research_preset_declarations(["kantian"])
+		build_research_preset_declarations(["ethics_of_care"])
 
 
 class _CustomPrior:

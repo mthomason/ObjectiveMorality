@@ -13,6 +13,7 @@
     "contractualist.objection_burdens": {"value": [7]},
     "contractualist.alternative_burdens": {"value": [3]},
     "contractualist.standing": {"value": ["PERSONAL_COMPLAINT"]},
+    "contractualist.objection_reasonableness": {"value": ["REASONABLE_BASIS"]},
     "contractualist.informed": {"value": true},
     "contractualist.unforced": {"value": false},
     "contractualist.general": {"value": true}

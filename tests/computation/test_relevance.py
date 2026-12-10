@@ -883,7 +883,7 @@ def test_kantian_contextual_relevance() -> None:
 	assert false_report.evaluations == 19
 
 
-def test_nietzschean_reported_context_leaves_are_verdict_irrelevant() -> None:
+def test_nietzschean_rank_tension_is_relevant_and_appropriation_is_not() -> None:
 	registration = _registration("nietzschean")
 	analysis = build_engine_analysis(
 		registration,
@@ -895,7 +895,10 @@ def test_nietzschean_reported_context_leaves_are_verdict_irrelevant() -> None:
 	# The full contract domain is finite and needs no preset or declaration.
 	assert analysis.domain.strategy is DomainStrategy.CONTRACT_DOMAIN
 	report = _assert_relevance_matches_oracle(analysis)
-	assert report.per_leaf["nietzschean.rank_order"].status is (RelevanceStatus.IRRELEVANT_PROVEN)
+	# A complete noble or slave pattern plus a contradictory rank order is
+	# UNDIAGNOSED, so rank_order can change the verdict. Appropriation is
+	# reported but is not read by the corrected diagnosis.
+	assert report.per_leaf["nietzschean.rank_order"].status is RelevanceStatus.RELEVANT
 	assert report.per_leaf["nietzschean.appropriation"].status is (
 		RelevanceStatus.IRRELEVANT_PROVEN
 	)
@@ -905,11 +908,11 @@ def test_nietzschean_reported_context_leaves_are_verdict_irrelevant() -> None:
 		"nietzschean.ressentiment": "relevant",
 		"nietzschean.herd_conformity": "relevant",
 		"nietzschean.life_denial": "relevant",
-		"nietzschean.rank_order": "irrelevant_proven",
+		"nietzschean.rank_order": "relevant",
 		"nietzschean.appropriation": "irrelevant_proven",
 	}
 	assert report.failures == {}
-	assert report.evaluations == 5847
+	assert report.evaluations == 3089
 
 
 def test_care_declared_list_orderings_are_verdict_irrelevant() -> None:

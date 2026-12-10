@@ -62,12 +62,12 @@ morals run --document-case trolley_multitradition --detail summary
 El informe de texto muestra la etiqueta y la acción del caso, el perfil seleccionado, cuántos
 motores están determinados e indeterminados, el veredicto y el significado propios de cada motor
 determinado, las claves de premisa sin resolver de cada motor indeterminado, la proyección lossy
-GOOD/BAD/NEUTRAL, las notas de divergencia y el alcance de consistencia. Añade `--detail full` para
+GOOD/BAD/NEUTRAL, las notas de divergencia y el alcance de consistencia. Añade `--detail verbose` para
 ver cada premisa aportada y el contrato, la identidad de implementación, las premisas declaradas y
 las claves sin resolver de cada motor:
 
 ```sh
-morals run --document-case trolley_multitradition --detail full
+morals run --document-case trolley_multitradition --detail verbose
 ```
 
 La forma JSON es siempre el documento versionado completo `evaluation-report`:
@@ -105,7 +105,7 @@ Valídalo y ejecútalo con el motor Rossian:
 
 ```sh
 morals validate library_shift.json --engine rossian
-morals run library_shift.json --engine rossian --detail full
+morals run library_shift.json --engine rossian --detail verbose
 ```
 
 La regla rossiana compara deberes prima facie mediante un orden parcial ordinal. La fidelidad es un

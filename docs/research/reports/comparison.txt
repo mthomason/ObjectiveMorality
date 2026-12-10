@@ -1,0 +1,141 @@
+Keyed comparison (schema version 4)
+Group: declared profile none; selected engines: 28
+Left: trolley_multitradition - A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person. (partial)
+Right: trolley_multitradition_lower_utility - A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person. (partial)
+
+Premise differences:
+  - consequences.net_utility: changed from {"value": 4} to {"value": -2}
+
+Verdicts:
+Engine                           | Left                                                | Right                                               | Comparison
+---------------------------------+-----------------------------------------------------+-----------------------------------------------------+-----------------------------------------
+Kantian                          | Permissible From Inclination [NEUTRAL]              | Permissible From Inclination [NEUTRAL]              | verdict unchanged
+Utilitarian                      | Optimal [GOOD]                                      | Suboptimal [BAD]                                    | verdict changed; core projection changed
+Aristotelian                     | Not Assessed [NEUTRAL]                              | Not Assessed [NEUTRAL]                              | not compared; undetermined side
+Contractualist                   | Justifiable [GOOD]                                  | Justifiable [GOOD]                                  | verdict unchanged
+Rossian                          | Prima Facie Overridden [BAD]                        | Prima Facie Overridden [BAD]                        | verdict unchanged
+Nietzschean                      | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | nietzschean.self_reverence,                         | nietzschean.self_reverence,                         |
+                                 | nietzschean.creative_overflow,                      | nietzschean.creative_overflow,                      |
+                                 | nietzschean.ressentiment,                           | nietzschean.ressentiment,                           |
+                                 | nietzschean.herd_conformity,                        | nietzschean.herd_conformity,                        |
+                                 | nietzschean.life_denial, nietzschean.rank_order,    | nietzschean.life_denial, nietzschean.rank_order,    |
+                                 | nietzschean.appropriation                           | nietzschean.appropriation                           |
+Ethics of Care                   | Uncaring [BAD]                                      | Uncaring [BAD]                                      | verdict unchanged
+Rawlsian                         | undetermined (not a verdict) - inapplicable:        | undetermined (not a verdict) - inapplicable:        | not compared; undetermined side
+                                 | rawlsian.equal_basic_liberties,                     | rawlsian.equal_basic_liberties,                     |
+                                 | rawlsian.fair_equality_of_opportunity,              | rawlsian.fair_equality_of_opportunity,              |
+                                 | rawlsian.least_advantaged_position,                 | rawlsian.least_advantaged_position,                 |
+                                 | rawlsian.best_alternative_least_advantaged_position | rawlsian.best_alternative_least_advantaged_position |
+Buddhist                         | Mixed [NEUTRAL]                                     | Mixed [NEUTRAL]                                     | verdict unchanged
+Confucian                        | Unrefined [NEUTRAL]                                 | Unrefined [NEUTRAL]                                 | verdict unchanged
+Mohist                           | Group Harm [BAD]                                    | Group Harm [BAD]                                    | verdict unchanged
+Natural Law                      | Licit Side Effect [NEUTRAL]                         | Licit Side Effect [NEUTRAL]                         | verdict unchanged
+Stoic                            | Appropriate Action [GOOD]                           | Appropriate Action [GOOD]                           | verdict unchanged
+Ubuntu                           | Relationally Idle [NEUTRAL]                         | Relationally Idle [NEUTRAL]                         | verdict unchanged
+Divine Command (Adams)           | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | divine_command.command_status,                      | divine_command.command_status,                      |
+                                 | divine_command.source,                              | divine_command.source,                              |
+                                 | divine_command.actual_demand,                       | divine_command.actual_demand,                       |
+                                 | divine_command.content,                             | divine_command.content,                             |
+                                 | divine_command.prior_status,                        | divine_command.prior_status,                        |
+                                 | divine_command.change_type,                         | divine_command.change_type,                         |
+                                 | divine_command.divine_will                          | divine_command.divine_will                          |
+Existentialist (Beauvoir/Sartre) | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | existentialist.mode_reported,                       | existentialist.mode_reported,                       |
+                                 | existentialist.facticity_constraint,                | existentialist.facticity_constraint,                |
+                                 | existentialist.claims_no_choice,                    | existentialist.claims_no_choice,                    |
+                                 | existentialist.affirms_own_freedom,                 | existentialist.affirms_own_freedom,                 |
+                                 | existentialist.affects_others_freedom,              | existentialist.affects_others_freedom,              |
+                                 | existentialist.ambiguity_acknowledged               | existentialist.ambiguity_acknowledged               |
+Islamic (Ashʿarī)                | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | islamic.ruling_category,                            | islamic.ruling_category,                            |
+                                 | islamic.epistemic_strength,                         | islamic.epistemic_strength,                         |
+                                 | islamic.reason_judgment                             | islamic.reason_judgment                             |
+Jewish (Maimonidean)             | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | maimonides.social_welfare,                          | maimonides.social_welfare,                          |
+                                 | maimonides.intellectual_perfection,                 | maimonides.intellectual_perfection,                 |
+                                 | maimonides.commandment, maimonides.detail_only      | maimonides.commandment, maimonides.detail_only      |
+Bhagavad Gītā (Nishkama Karma)   | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | gita.svadharma_status,                              | gita.svadharma_status,                              |
+                                 | gita.universal_dharma_conflict,                     | gita.universal_dharma_conflict,                     |
+                                 | gita.attachment_to_fruits,                          | gita.attachment_to_fruits,                          |
+                                 | gita.egoistic_desire_aversion,                      | gita.egoistic_desire_aversion,                      |
+                                 | gita.harm_disregard,                                | gita.harm_disregard,                                |
+                                 | gita.lokasangraha_orientation                       | gita.lokasangraha_orientation                       |
+Jain (Ahimsa)                    | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | jain.harm_level, jain.life_form,                    | jain.harm_level, jain.life_form,                    |
+                                 | jain.intentionality, jain.care_level, jain.mode,    | jain.intentionality, jain.care_level, jain.mode,    |
+                                 | jain.vow_level, jain.necessity,                     | jain.vow_level, jain.necessity,                     |
+                                 | jain.perspective_clarity                            | jain.perspective_clarity                            |
+Daoist (Wuwei/Ziran)             | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | daoist.perspective, daoist.coercive_imposition,     | daoist.perspective, daoist.coercive_imposition,     |
+                                 | daoist.withdrawal, daoist.responsive_attention,     | daoist.withdrawal, daoist.responsive_attention,     |
+                                 | daoist.natural_fit, daoist.contrived_effort,        | daoist.natural_fit, daoist.contrived_effort,        |
+                                 | daoist.non_claiming                                 | daoist.non_claiming                                 |
+Pragmatist (Dewey)               | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | pragmatist.problematic_situation,                   | pragmatist.problematic_situation,                   |
+                                 | pragmatist.inquiry_conducted,                       | pragmatist.inquiry_conducted,                       |
+                                 | pragmatist.fallibly_held,                           | pragmatist.fallibly_held,                           |
+                                 | pragmatist.forecloses_future_inquiry,               | pragmatist.forecloses_future_inquiry,               |
+                                 | pragmatist.demand_conflict,                         | pragmatist.demand_conflict,                         |
+                                 | pragmatist.inclusive_resolution,                    | pragmatist.inclusive_resolution,                    |
+                                 | pragmatist.consequences_tested,                     | pragmatist.consequences_tested,                     |
+                                 | pragmatist.adequate_evidence                        | pragmatist.adequate_evidence                        |
+Capabilities (Nussbaum)          | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | capabilities.persons_affected,                      | capabilities.persons_affected,                      |
+                                 | capabilities.capability_status,                     | capabilities.capability_status,                     |
+                                 | capabilities.choice_preserved,                      | capabilities.choice_preserved,                      |
+                                 | capabilities.choice_restriction_justified,          | capabilities.choice_restriction_justified,          |
+                                 | capabilities.comparison_status                      | capabilities.comparison_status                      |
+Rights (Hohfeldian)              | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | rights.right_asserted, rights.incident_type,        | rights.right_asserted, rights.incident_type,        |
+                                 | rights.directed, rights.duty_fulfilled,             | rights.directed, rights.duty_fulfilled,             |
+                                 | rights.infringed, rights.justification,             | rights.infringed, rights.justification,             |
+                                 | rights.conflict, rights.priority_rule,              | rights.conflict, rights.priority_rule,              |
+                                 | rights.asserted_right_prevails,                     | rights.asserted_right_prevails,                     |
+                                 | rights.liberty_interfered,                          | rights.liberty_interfered,                          |
+                                 | rights.claim_right_against_interference,            | rights.claim_right_against_interference,            |
+                                 | rights.power_removed, rights.immunity_breached      | rights.power_removed, rights.immunity_breached      |
+Discourse Ethics (Habermas)      | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | discourse_ethics.affects_others,                    | discourse_ethics.affects_others,                    |
+                                 | discourse_ethics.affected_included,                 | discourse_ethics.affected_included,                 |
+                                 | discourse_ethics.equal_standing,                    | discourse_ethics.equal_standing,                    |
+                                 | discourse_ethics.freedom_to_question,               | discourse_ethics.freedom_to_question,               |
+                                 | discourse_ethics.coercion_absent,                   | discourse_ethics.coercion_absent,                   |
+                                 | discourse_ethics.consequences_considered,           | discourse_ethics.consequences_considered,           |
+                                 | discourse_ethics.alternatives_considered,           | discourse_ethics.alternatives_considered,           |
+                                 | discourse_ethics.consequences_preferred,            | discourse_ethics.consequences_preferred,            |
+                                 | discourse_ethics.acceptability,                     | discourse_ethics.acceptability,                     |
+                                 | discourse_ethics.application_contested              | discourse_ethics.application_contested              |
+Sentimentalism (Humean)          | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | moral_sentimentalism.agreeable_to_agent,            | moral_sentimentalism.agreeable_to_agent,            |
+                                 | moral_sentimentalism.agreeable_to_others,           | moral_sentimentalism.agreeable_to_others,           |
+                                 | moral_sentimentalism.useful_to_agent,               | moral_sentimentalism.useful_to_agent,               |
+                                 | moral_sentimentalism.useful_to_others,              | moral_sentimentalism.useful_to_others,              |
+                                 | moral_sentimentalism.common_point_of_view,          | moral_sentimentalism.common_point_of_view,          |
+                                 | moral_sentimentalism.artificial_virtue              | moral_sentimentalism.artificial_virtue              |
+Environmental (Leopold)          | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | environmental.biotic_community_affected,            | environmental.biotic_community_affected,            |
+                                 | environmental.integrity_effect,                     | environmental.integrity_effect,                     |
+                                 | environmental.stability_effect,                     | environmental.stability_effect,                     |
+                                 | environmental.beauty_effect,                        | environmental.beauty_effect,                        |
+                                 | environmental.individual_harm,                      | environmental.individual_harm,                      |
+                                 | environmental.future_generations_effect             | environmental.future_generations_effect             |
+Epicurean                        | undetermined (not a verdict) - missing:             | undetermined (not a verdict) - missing:             | not compared; undetermined side
+                                 | epicurean.tranquility_effect,                       | epicurean.tranquility_effect,                       |
+                                 | epicurean.bodily_ease_effect,                       | epicurean.bodily_ease_effect,                       |
+                                 | epicurean.prudence, epicurean.friendship_effect,    | epicurean.prudence, epicurean.friendship_effect,    |
+                                 | epicurean.justice, epicurean.detection_risk,        | epicurean.justice, epicurean.detection_risk,        |
+                                 | epicurean.desire_type, epicurean.fear_basis         | epicurean.desire_type, epicurean.fear_basis         |
+
+Summary: 28 engines; 11 comparable; 1 verdict changes; 1 core changes; 0 status changes; 17 with an undetermined side.
+
+Undetermined is not a neutral verdict: it records that the engine's required premises are missing, constrained, or inapplicable. No verdict is invented for that engine.
+
+The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict.
+Consistency notes (left):
+  - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
+Consistency notes (right):
+  - Kantian-Contractualist divergence: NEUTRAL vs GOOD for action 'A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.'
+Engine version: 0.7.0; revision: d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1; built-in sources only, not an authentication signature.

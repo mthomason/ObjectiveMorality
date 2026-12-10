@@ -230,23 +230,37 @@ A domain document is a versioned JSON document:
 Values are converted through each selected engine's real premise binding. A
 declared leaf that no selected engine binds is an error.
 
-After the 0.8 corrections, no research preset is registered. The old presets
-described first-pass rules whose premise fields no longer exist, so
-`--preset research` refuses rather than analysing the wrong fields. Supply an
-explicit `--domain` document, or the analysis reports `UNSUPPORTED`.
+`--preset research` explicitly selects a labelled `EXPERIMENTAL_PRESET` for one
+of the five corrected contracts whose bindings are finite: Kantian (96 declared
+completions), Aristotelian (240), Buddhist (576), Nietzschean (2916), and
+Rawlsian (36; both primary-goods indices are declared as `{0, 1, 2}`, and larger
+integers remain unsupported). A preset follows the current contract binding
+order, reports its per-leaf and total sizes, and is never selected
+automatically. No preset is registered for a contract with a text, list, or
+mapping leaf; for those engines supply an explicit `--domain` document, or the
+analysis reports `UNSUPPORTED`.
 
 ## Symbolic proofs
 
 The audited symbolic path is deliberately narrow: it would prove a target over
 the effective fragment and finite leaves shown in the proof, separately from the
-finite scan. After the 0.8 philosophical corrections, **no canonical engine has
-an audited symbolic fragment**. The former audited entries covered trust-based
-rules that are no longer the canonical implementations: the corrected
-Contractualist rule reads principles, standing, and burden lists, and the
-corrected Rawlsian rule compares two primary-goods indices. A symbolic request
-is therefore recorded as `unsupported` with a reason and a remedy. An
-unsupported fragment is never promoted to a verdict or a proof, and an
-unsupported finite analysis stays unsupported. The manifest machinery is
+finite scan. The fragment admits only ordering comparisons (`<`, `<=`, `>`,
+`>=`) between one symbolic integer and an exact integer constant, finite
+boolean and enum leaves, and returns. Equality, arithmetic, conversions,
+formatting, truthiness, iteration, indexing, attribute access, and
+symbolic-versus-symbolic comparison are refused.
+
+After the 0.8 philosophical corrections, **no canonical engine has an audited
+symbolic fragment**. Only four canonical contracts bind an unbounded integer,
+and each fails the fragment: the corrected Rawlsian rule compares its two
+primary-goods indices with each other and formats them with `str()`; the
+Utilitarian rule compares its act utility with `max()` over a list leaf and
+formats it; the Mohist rule tests `== 0`; the Capabilities rule tests
+`persons_affected == 0`, iterates a capability mapping, and has no finite
+contract domain for that mapping. Every other contract has no symbolic leaf.
+A symbolic request is therefore recorded as `unsupported` with a reason and a
+remedy. An unsupported fragment is never promoted to a verdict or a proof, and
+an unsupported finite analysis stays unsupported. The manifest machinery is
 retained for a future deliberate audit.
 
 ```python

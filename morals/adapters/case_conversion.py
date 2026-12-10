@@ -54,8 +54,15 @@ def case_document_from_context(
 	if not isinstance(action_text, str) or not action_text.strip():
 		raise TypeError("action must be a non-empty string")
 	assessed = AssessedCase.from_context(context, label=label)
+	declared = _canonical_premise_keys()
 	premises: dict[str, dict[str, Any]] = {}
 	for key in assessed.assessed_keys():
+		if key not in declared:
+			# A classic context carries leaves no canonical engine reads, such
+			# as action_description. Exporting them would produce a document
+			# the canonical profile rejects; the action field already carries
+			# the action text.
+			continue
 		assessment = assessed.entries[key]
 		if assessment.kind is not AssessmentKind.EXACT:
 			raise CaseDocumentError(f"{key}: a complete context must convert to an exact value")
@@ -102,12 +109,7 @@ def case_document_from_bundled_case(
 	claims a canonical engine can read.
 	"""
 	context = load_bundled_case(name)
-	document = case_document_from_context(context, label=name, profile=profile)
-	declared = _canonical_premise_keys()
-	document["premises"] = {
-		key: entry for key, entry in document["premises"].items() if key in declared
-	}
-	return document
+	return case_document_from_context(context, label=name, profile=profile)
 
 
 def write_case_document(filepath: str, document: Mapping[str, Any]) -> None:

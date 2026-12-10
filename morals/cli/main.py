@@ -88,11 +88,12 @@ from ..data.document_cases import (
 )
 from ..philosophy.assessment import AssessedCase
 from ..philosophy.contracts import EngineContract
-from ..philosophy.engine import DecisionStatus
+from ..philosophy.engine import DecisionStatus, EngineVerdictError
 from ..philosophy.expanded_registry import expanded_runner
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import EngineSelectionError
 from ..philosophy.runner import MoralEngineRunner
+from ..philosophy.values import JudgmentStatus
 from . import reporting
 from .demo import main as demo_main
 
@@ -217,12 +218,12 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 	run_parser.add_argument(
 		"--detail",
-		choices=("summary", "full"),
-		default="summary",
+		choices=("summary", "standard", "verbose", "full"),
+		default="standard",
 		help=(
-			"Presentation detail for text and Markdown: summary (default) or full "
-			"engine, premise, and consistency detail. JSON is always the complete "
-			"machine document."
+			"Presentation detail for text and Markdown: summary, standard (default), "
+			"or verbose. 'full' is accepted as an alias for verbose. JSON is always "
+			"the complete machine document."
 		),
 	)
 	_add_format_option(run_parser, reporting.FORMATS)
@@ -767,13 +768,21 @@ def _contracts_for_selected(
 
 
 def _result_exit_code(args: argparse.Namespace, result: Any) -> int:
-	"""Return 1 only when strict determination was requested and is unmet."""
+	"""Return 1 only when strict determination was requested and is unmet.
+
+	Strict determination asks for a determinate judgment, not merely a
+	produced verdict. A Rossian conflict or an insufficient-information finding
+	is a determined engine result and still fails ``--require-determined``.
+	"""
 	if not args.require_determined:
 		return 0
 	undetermined = [
 		decision.display_name
 		for decision in result.decisions
-		if decision.status is DecisionStatus.UNDETERMINED
+		if (
+			decision.status is DecisionStatus.UNDETERMINED
+			or decision.judgment_status is not JudgmentStatus.DETERMINATE
+		)
 	]
 	return 1 if undetermined else 0
 
@@ -837,6 +846,10 @@ def _command_run(args: argparse.Namespace) -> int:
 		label = actual_label
 	try:
 		result = runner.run_case(action, case)
+	except EngineVerdictError as error:
+		# An engine failed to produce a verdict its contract permits. This is an
+		# execution failure, not an undetermined result: no report is produced.
+		raise CommandError(f"The evaluation failed: {error}") from error
 	except ArithmeticError as error:
 		raise CommandError(f"The case could not be evaluated: {error}") from error
 	report = build_evaluation_report(result)
@@ -1032,10 +1045,14 @@ def _command_validate(args: argparse.Namespace) -> int:
 			document_label if isinstance(document_label, str) and document_label else label
 		)
 		document_family = "assessment"
+	# The selected engines control the readiness report, not which premise keys
+	# are valid. Validating against the selected profile alone would reject
+	# every other tradition's premises as unexpected, so use the full canonical
+	# document profile and report readiness for the selected engines only.
 	report = validate_assessment_for(
 		document,
 		list(runner.selected_engine_ids),
-		contracts=runner.profile,
+		contracts=CANONICAL_DOCUMENT_PROFILE,
 	)
 	errors = report["errors"]
 	text = reporting.render_validation(

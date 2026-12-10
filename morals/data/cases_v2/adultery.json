@@ -1,0 +1,268 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "adultery",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'adultery': a married person has sexual relations with someone else's spouse for the pleasure and excitement of the affair, while both spouses believe the marriage is exclusive.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": true
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": true
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "consequences.net_utility": {
+      "value": -8
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        0
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "aristotelian.action_mean": {
+      "value": "EXCESS"
+    },
+    "aristotelian.knowledge": {
+      "value": true
+    },
+    "aristotelian.coercion": {
+      "value": false
+    },
+    "aristotelian.for_its_own_sake": {
+      "value": false
+    },
+    "aristotelian.stable_disposition": {
+      "value": true
+    },
+    "aristotelian.desire_alignment": {
+      "value": "OPPOSED"
+    },
+    "contractualist.principle": {
+      "value": "A principle permitting a married person to have sexual relations with someone else's spouse."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle forbidding sexual relations with someone else's spouse while either marriage is exclusive."
+    },
+    "contractualist.objection_burdens": {
+      "value": [
+        9,
+        0
+      ]
+    },
+    "contractualist.alternative_burdens": {
+      "value": [
+        0,
+        4
+      ]
+    },
+    "contractualist.standing": {
+      "value": [
+        "PERSONAL_COMPLAINT",
+        "PERSONAL_COMPLAINT"
+      ]
+    },
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "REASONABLE_BASIS",
+        "NOT_A_REASONABLE_BASIS"
+      ]
+    },
+    "contractualist.informed": {
+      "value": true
+    },
+    "contractualist.unforced": {
+      "value": true
+    },
+    "contractualist.general": {
+      "value": true
+    },
+    "duty_assessment.duties_upheld": {
+      "value": []
+    },
+    "duty_assessment.duties_violated": {
+      "value": [
+        "FIDELITY",
+        "NON_MALEFICENCE"
+      ]
+    },
+    "rossian.upheld_degrees": {
+      "value": {}
+    },
+    "rossian.violated_degrees": {
+      "value": {
+        "FIDELITY": "SERIOUS",
+        "NON_MALEFICENCE": "SERIOUS"
+      }
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "SPOUSE_SPOUSE",
+        "FAMILY_MEMBER"
+      ]
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "SPOUSE": -8,
+        "FAMILY_MEMBER": -5
+      }
+    },
+    "rawlsian.equal_basic_liberties": {
+      "inapplicable": "An individual act of adultery is not part of the basic structure of society."
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "inapplicable": "An individual act of adultery is not part of the basic structure of society."
+    },
+    "rawlsian.least_advantaged_position": {
+      "inapplicable": "An individual act of adultery is not part of the basic structure of society."
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "inapplicable": "An individual act of adultery is not part of the basic structure of society."
+    },
+    "buddhist.intention": {
+      "value": "SELF_REGARDING"
+    },
+    "buddhist.act_intention": {
+      "value": "DELIBERATE"
+    },
+    "buddhist.mental_root": {
+      "value": "GREED"
+    },
+    "buddhist.likely_harm": {
+      "value": true
+    },
+    "buddhist.precept_relation": {
+      "value": "BROKEN"
+    },
+    "confucian.humane_concern": {
+      "value": false
+    },
+    "confucian.ritual_fit": {
+      "value": false
+    },
+    "confucian.rightness_over_advantage": {
+      "value": false
+    },
+    "confucian.filial_conduct": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "mohist.net_benefit_to_all": {
+      "value": -5
+    },
+    "mohist.no_group_harmed": {
+      "value": false
+    },
+    "mohist.scope_of_care": {
+      "value": "EXCLUSIONARY"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "natural_law.object": {
+      "value": "PRIVATION_OF_BASIC_GOOD"
+    },
+    "natural_law.intended_end": {
+      "value": "INDIFFERENT"
+    },
+    "natural_law.harm_relation": {
+      "value": "SIDE_EFFECT"
+    },
+    "natural_law.good_at_stake": {
+      "value": "MARRIAGE_AND_FAMILY"
+    },
+    "natural_law.proportionate_reason": {
+      "value": false
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": true
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "FALSE"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": false
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "EXCLUDES_SOME_AFFECTED"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "HARMS"
+    },
+    "epicurean.tranquility_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.bodily_ease_effect": {
+      "value": "INCREASES"
+    },
+    "epicurean.prudence": {
+      "value": false
+    },
+    "epicurean.friendship_effect": {
+      "value": "NEUTRAL"
+    },
+    "epicurean.justice": {
+      "value": false
+    },
+    "epicurean.detection_risk": {
+      "value": "MODERATE"
+    },
+    "epicurean.desire_type": {
+      "value": "NATURAL_UNNECESSARY"
+    },
+    "epicurean.fear_basis": {
+      "value": "NONE"
+    }
+  }
+}

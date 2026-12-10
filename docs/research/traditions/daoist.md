@@ -8,14 +8,19 @@ untranslated: true
 
 # Daoist wuwei and ziran
 
-The Daoist engine is a first-pass **diagnostic lens on a mode of engagement or a practice**,
+The Daoist engine is a corrected second-pass **diagnostic lens on a mode of engagement or a practice**,
 not a classifier of isolated acts. It asks whether an agent responds without forcing
 (*wuwei* 無為) and lets things realize their own course (*ziran* 自然), or whether the agent
 imposes a fixed purpose through coercion or contrivance. It returns
 `EFFORTLESS_RESPONSIVENESS`, `CONTRIVED_ACTION`, `COERCIVE_ACTION`, or
 `PERSPECTIVE_UNDETERMINED`. None of these is a permission or a prohibition. The engine is
 registered in the canonical registry as `daoist`; the coordinator maintains the shared
-indexes and vocabulary.
+indexes and vocabulary. **Maturity: defensible with limitations.**
+
+The perspective gate is reserved for genuinely incompatible diagnoses. When the case
+establishes that a fixed purpose is imposed, both perspectives can agree that the practice is
+coercive; coercion is then not the point of disagreement, and the engine diagnoses
+`COERCIVE_ACTION` instead of retreating to `PERSPECTIVE_UNDETERMINED`.
 
 > **Library status.** The local holdings contain the Chinese *Daodejing* (Daozang base text,
 > Wikisource transcription, 81 chapters) and *Zhuangzi* (Wikisource, 33 chapters), Legge's
@@ -125,7 +130,7 @@ difference is the mode, not the act-description.
 
 | Key | Type | What the case author records | Textual anchor |
 | --- | --- | --- | --- |
-| `daoist.perspective` | enum: `SETTLED`, `CONTESTED` | Whether a perspective is supplied from which the mode can be diagnosed without claiming a view from nowhere. | Zhuangzi 2; Hansen 2024, §4.8 |
+| `daoist.perspective` | enum: `SETTLED`, `CONTESTED` | Whether a perspective is supplied from which the mode can be diagnosed without claiming a view from nowhere. `CONTESTED` is reserved for a genuine incompatibility of diagnoses. | Zhuangzi 2; Hansen 2024, §4.8 |
 | `daoist.coercive_imposition` | boolean | A fixed human purpose is imposed on persons or processes by force, deception, or manipulation. | *Daodejing* 57, 75; Zhuangzi 7, 17 |
 | `daoist.withdrawal` | boolean | The agent withholds action rather than responding; the counterfeit *wuwei*. | Zhuangzi 4; *Daodejing* 37, 48 |
 | `daoist.responsive_attention` | boolean | The action responds to the particular situation rather than executing a fixed preconception. | Zhuangzi 3, 4; *Daodejing* 64 |
@@ -142,8 +147,8 @@ derives from the action prose.
 
 | Order | Condition | Verdict | Reason |
 | ---: | --- | --- | --- |
-| 1 | `perspective` is `CONTESTED` | `PERSPECTIVE_UNDETERMINED` | The lens has no view from nowhere (Zhuangzi 2; Hansen 2024, §4.8). |
-| 2 | `coercive_imposition` is true | `COERCIVE_ACTION` | Imposing a fixed purpose by force, deception, or manipulation is the paradigm *youwei* (DDJ 57, 75; Zhuangzi 7, 17). |
+| 1 | `coercive_imposition` is true | `COERCIVE_ACTION` | Imposing a fixed purpose by force, deception, or manipulation is the paradigm *youwei* (DDJ 57, 75; Zhuangzi 7, 17). A shared finding of coercion is not deferred by a contested perspective. |
+| 2 | `perspective` is `CONTESTED` | `PERSPECTIVE_UNDETERMINED` | With no established coercion, the parties' diagnoses of the mode are genuinely incompatible and the lens has no view from nowhere (Zhuangzi 2; Hansen 2024, §4.8). |
 | 3 | `withdrawal` is true | `CONTRIVED_ACTION` | Inert non-response is not *wuwei*; emptiness waits for things and responds (Zhuangzi 4). |
 | 4 | `responsive_attention` is false | `CONTRIVED_ACTION` | The agent executes a preconception instead of following the grain (Zhuangzi 3). |
 | 5 | `natural_fit` is false | `CONTRIVED_ACTION` | The agent replaces an existing process where a less intrusive path is available (DDJ 64; Zhuangzi 17). |
@@ -158,7 +163,7 @@ derives from the action prose.
 | `EFFORTLESS_RESPONSIVENESS` | Non-coercive, non-contrived responsiveness that works with the situation's grain and does not claim the result. | `GOOD` |
 | `CONTRIVED_ACTION` | A forced mode: strain, over-management, fixed preconception, staged withdrawal, or claiming the result. | `NEUTRAL` |
 | `COERCIVE_ACTION` | A fixed human purpose imposed on persons or processes by force, deception, or manipulation. | `BAD` |
-| `PERSPECTIVE_UNDETERMINED` | The case's perspectives are incompatible; the lens cannot diagnose the mode. | `NEUTRAL` |
+| `PERSPECTIVE_UNDETERMINED` | The case's perspectives reach genuinely incompatible diagnoses of the mode and no shared coercion finding decides it. | `NEUTRAL` |
 
 The `NEUTRAL` projection is not a claim that contrivance is morally indifferent. It records
 that the diagnostic lens has not asserted a harm, unlike coercion, which overrides another's
@@ -180,9 +185,14 @@ and Hundun's constitution. Left alone -> `EFFORTLESS_RESPONSIVENESS`. Shu and Hu
 openings: `coercive_imposition=true`, `responsive_attention=false`, `natural_fit=false`,
 `contrived_effort=true` -> `COERCIVE_ACTION`. Good intentions do not make forcing *wuwei*.
 
-**A contested perspective.** A practice that both the affected community and an outside
-observer describe as coercive, with no neutral description available: `perspective=CONTESTED`
--> `PERSPECTIVE_UNDETERMINED`. The engine records the limit of its own standpoint rather than
+**A contested perspective that agrees on coercion.** A practice that both the affected
+community and an outside observer describe as coercive, with no neutral description available:
+`perspective=CONTESTED`, `coercive_imposition=true` -> `COERCIVE_ACTION`. Coercion is the shared
+finding, not the point on which the perspectives disagree; the gate does not erase it.
+
+**A genuinely incompatible perspective.** If the perspectives disagree about whether the mode
+is contrived or responsive and no coercion is established, `perspective=CONTESTED` ->
+`PERSPECTIVE_UNDETERMINED`. The engine records the limit of its own standpoint rather than
 converting one perspective into the verdict.
 
 ## 4. Engineering assumptions
@@ -192,10 +202,14 @@ converting one perspective into the verdict.
   bears the interpretive burden.
 - **The action text is unread.** Only the typed premises affect the verdict, so a change in
   presentation cannot change the diagnosis.
-- **Precedence is lexicographic.** The texts give no decision order. The engine checks the
-  perspective, then coercion, then withdrawal, then responsiveness, fit, effort, and
-  non-claiming. Other orders would decide conflicting cases differently. A test pins the
+- **Precedence is lexicographic.** The texts give no decision order. The engine checks
+  coercion, then the perspective gate, then withdrawal, then responsiveness, fit, effort, and
+  non-claiming. Coercion precedes the gate because a shared coercion finding is not a genuine
+  incompatibility. Other orders would decide conflicting cases differently. A test pins the
   chosen order.
+- **The perspective gate is not a blanket abstention.** `CONTESTED` defers only a case in
+  which no coercion is established. A case that establishes coercion is diagnosed even under a
+  contested perspective.
 - **One lens, not a life.** The engine assesses a described mode of engagement, not a whole
   life of cultivation, a political order, or a collective agent.
 - **No scalar naturalness.** A numeric "naturalness score" would suggest a measurability the
@@ -235,7 +249,12 @@ converting one perspective into the verdict.
   as "morally good because natural."
 - **Zhuangzi's perspectivism undermines cross-perspective criticism.** If every this/not-this
   judgment is perspective-dependent, the lens's own verdicts are local. The perspective
-  premise records this but does not resolve it.
+  premise records this but does not resolve it. The corrected gate diagnoses a shared coercion
+  finding; it still cannot adjudicate a genuine disagreement about whether a non-coercive mode
+  is contrived or responsive.
+- **The shared-coercion shortcut.** The engine treats a supplied `coercive_imposition=true`
+  as a shared finding. A case author could report coercion as a fact while the parties would
+  actually dispute it; the gate then cannot correct the premise.
 - **Benevolent forcing.** A parent forcing a child to take medicine, or a clinician restraining
   a patient, may be justified. The engine has no necessity or least-harm premise, so it
   diagnoses coercion unless the case supplies a responsiveness or necessity account. This is a

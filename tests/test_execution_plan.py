@@ -16,6 +16,7 @@ import pytest
 from morals import (
 	AssessedCase,
 	Assessment,
+	ComplaintReasonableness,
 	ComplaintStanding,
 	DecisionStatus,
 	EngineContract,
@@ -342,6 +343,9 @@ def _kantian_contractualist_case() -> AssessedCase:
 			"contractualist.objection_burdens": Assessment.exact((0,)),
 			"contractualist.alternative_burdens": Assessment.exact((0,)),
 			"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+			"contractualist.objection_reasonableness": Assessment.exact(
+				(ComplaintReasonableness.REASONABLE_BASIS,)
+			),
 			"contractualist.informed": Assessment.exact(True),
 			"contractualist.unforced": Assessment.exact(True),
 			"contractualist.general": Assessment.exact(True),
@@ -363,7 +367,7 @@ def test_the_assessed_plan_clears_the_consistency_log_before_a_failure(
 	def fail(action: str, premises: Any) -> Any:
 		raise RuntimeError("engine failed after the log was cleared")
 
-	monkeypatch.setattr(engine, "evaluate_case", fail)
+	monkeypatch.setattr(engine, "assess_case", fail)
 	with pytest.raises(RuntimeError, match="engine failed"):
 		runner.run_case("failure", _kantian_contractualist_case())
 	assert runner.consistency_log == []

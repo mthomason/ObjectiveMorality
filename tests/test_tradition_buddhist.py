@@ -3,6 +3,8 @@
 
 """Tests for the Buddhist tradition engine."""
 
+from typing import Any
+
 import pytest
 
 from morals import (
@@ -20,23 +22,30 @@ from morals import (
 	MoralEngineRunner,
 	MoralValue,
 )
+from morals.philosophy.traditions.buddhist import (
+	BuddhistActIntention,
+	BuddhistPremises,
+)
 
 DEFINITIONS = BUDDHIST_CONTRACT.may_read
 
 
 def _entries(
 	intention: BuddhistIntention = BuddhistIntention.NON_HARMFUL,
+	act_intention: BuddhistActIntention = BuddhistActIntention.NO_HARM,
 	mental_root: BuddhistMentalRoot = BuddhistMentalRoot.NONE,
 	likely_harm: bool = False,
 	precept_relation: BuddhistPreceptRelation = BuddhistPreceptRelation.NOT_COVERED,
 ) -> dict[str, Assessment]:
-	"""Build a complete assessment for the four declared premises.
+	"""Build a complete assessment for the five declared premises.
 
-	The defaults report an affirmative finding of no unwholesome root. Tests
-	that need missing root information pass ``NOT_REPORTED`` explicitly.
+	The defaults report an affirmative finding of no unwholesome root and no
+	harmful act-intention. Tests that need missing information pass
+	``NOT_REPORTED`` explicitly.
 	"""
 	return {
 		"buddhist.intention": Assessment.exact(intention),
+		"buddhist.act_intention": Assessment.exact(act_intention),
 		"buddhist.mental_root": Assessment.exact(mental_root),
 		"buddhist.likely_harm": Assessment.exact(likely_harm),
 		"buddhist.precept_relation": Assessment.exact(precept_relation),
@@ -54,23 +63,54 @@ def _decision(
 	return runner.run_case(action, case).decision("buddhist")
 
 
-def test_contract_declares_the_four_read_premises() -> None:
+def _premises(
+	intention: BuddhistIntention = BuddhistIntention.NON_HARMFUL,
+	act_intention: BuddhistActIntention = BuddhistActIntention.NO_HARM,
+	mental_root: BuddhistMentalRoot = BuddhistMentalRoot.NONE,
+	likely_harm: bool = False,
+	precept_relation: BuddhistPreceptRelation = BuddhistPreceptRelation.NOT_COVERED,
+) -> BuddhistPremises:
+	"""Build the typed view for a direct assessment test."""
+	return BuddhistPremises(
+		intention=intention,
+		act_intention=act_intention,
+		mental_root=mental_root,
+		likely_harm=likely_harm,
+		precept_relation=precept_relation,
+	)
+
+
+def test_contract_declares_the_five_read_premises() -> None:
 	keys = tuple(binding.definition.key for binding in BUDDHIST_CONTRACT.bindings)
 	assert keys == (
 		"buddhist.intention",
+		"buddhist.act_intention",
 		"buddhist.mental_root",
 		"buddhist.likely_harm",
 		"buddhist.precept_relation",
 	)
 
 
-def test_contract_records_the_third_pass_and_removes_the_inert_binding() -> None:
-	assert BUDDHIST_CONTRACT.version == "3"
+def test_contract_records_the_fourth_pass_and_separates_act_intention() -> None:
+	assert BUDDHIST_CONTRACT.version == "4"
 	binding_keys = {binding.definition.key for binding in BUDDHIST_CONTRACT.bindings}
 	assert "buddhist.brahmavihara" not in binding_keys
+	assert "buddhist.act_intention" in binding_keys
 	assert "buddhist.mental_root" in binding_keys
 	for binding in BUDDHIST_CONTRACT.bindings:
-		assert binding.definition.version in {"2", "3"}
+		assert binding.definition.version in {"1", "2", "3"}
+
+
+def test_contract_metadata_is_complete_and_public() -> None:
+	assert BUDDHIST_CONTRACT.evaluand
+	assert BUDDHIST_CONTRACT.question
+	assert BUDDHIST_CONTRACT.interpretation_id == ("buddhist.theravada-precepts-act-intention.v4")
+	assert BUDDHIST_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(BUDDHIST_CONTRACT.public_sources) >= 8
+	for source in BUDDHIST_CONTRACT.public_sources:
+		assert source.strip()
+		assert "/Users/" not in source
+		assert ".md" not in source
 
 
 def test_the_canonical_runner_uses_this_engine() -> None:
@@ -92,6 +132,7 @@ def test_verdicts_project_to_the_shared_scale() -> None:
 		pytest.param(
 			_entries(
 				intention=BuddhistIntention.NON_HARMFUL,
+				act_intention=BuddhistActIntention.NO_HARM,
 				mental_root=BuddhistMentalRoot.NONE,
 				likely_harm=False,
 				precept_relation=BuddhistPreceptRelation.OBSERVED,
@@ -102,6 +143,7 @@ def test_verdicts_project_to_the_shared_scale() -> None:
 		pytest.param(
 			_entries(
 				intention=BuddhistIntention.NON_HARMFUL,
+				act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
 				mental_root=BuddhistMentalRoot.NONE,
 				likely_harm=True,
 				precept_relation=BuddhistPreceptRelation.NOT_COVERED,
@@ -122,7 +164,8 @@ def test_verdicts_project_to_the_shared_scale() -> None:
 		pytest.param(
 			_entries(
 				intention=BuddhistIntention.NON_HARMFUL,
-				mental_root=BuddhistMentalRoot.NOT_REPORTED,
+				act_intention=BuddhistActIntention.NOT_REPORTED,
+				mental_root=BuddhistMentalRoot.NONE,
 				likely_harm=False,
 				precept_relation=BuddhistPreceptRelation.NOT_COVERED,
 			),
@@ -146,18 +189,18 @@ def test_the_implemented_branches_have_no_unreachable_verdict() -> None:
 		).value,
 		_decision(
 			"mixed",
-			_entries(intention=BuddhistIntention.NON_HARMFUL, likely_harm=True),
-		).value,
-		_decision(
-			"unskillful",
 			_entries(
-				intention=BuddhistIntention.HARMFUL,
-				mental_root=BuddhistMentalRoot.NONE,
+				act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
+				likely_harm=True,
 			),
 		).value,
 		_decision(
+			"unskillful",
+			_entries(mental_root=BuddhistMentalRoot.GREED),
+		).value,
+		_decision(
 			"undetermined",
-			_entries(mental_root=BuddhistMentalRoot.NOT_REPORTED),
+			_entries(act_intention=BuddhistActIntention.NOT_REPORTED),
 		).value,
 	}
 	assert observed == set(BuddhistMoralValue)
@@ -174,10 +217,51 @@ def test_the_implemented_branches_have_no_unreachable_verdict() -> None:
 		pytest.param(BuddhistIntention.MIXED, BuddhistMoralValue.SKILLFUL, id="mixed_aim"),
 	],
 )
-def test_every_intention_value_is_exercised(
+def test_every_ultimate_aim_value_is_exercised(
 	intention: BuddhistIntention, expected: BuddhistMoralValue
 ) -> None:
 	assert _decision("intention", _entries(intention=intention)).value is expected
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	("act_intention", "likely_harm", "expected"),
+	[
+		pytest.param(
+			BuddhistActIntention.DELIBERATE,
+			True,
+			BuddhistMoralValue.UNSKILLFUL,
+			id="deliberate",
+		),
+		pytest.param(
+			BuddhistActIntention.FORESEEN_SIDE_EFFECT,
+			False,
+			BuddhistMoralValue.SKILLFUL,
+			id="foreseen_without_harm",
+		),
+		pytest.param(
+			BuddhistActIntention.NO_HARM,
+			False,
+			BuddhistMoralValue.SKILLFUL,
+			id="no_harm",
+		),
+		pytest.param(
+			BuddhistActIntention.NOT_REPORTED,
+			False,
+			BuddhistMoralValue.UNDETERMINED,
+			id="not_reported",
+		),
+	],
+)
+def test_every_act_intention_value_is_exercised(
+	act_intention: BuddhistActIntention,
+	likely_harm: bool,
+	expected: BuddhistMoralValue,
+) -> None:
+	decision = _decision(
+		"act_intention",
+		_entries(act_intention=act_intention, likely_harm=likely_harm),
+	)
+	assert decision.value is expected
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
@@ -245,12 +329,20 @@ def test_an_unreported_root_never_becomes_skillful() -> None:
 			assert decision.value is BuddhistMoralValue.UNDETERMINED
 
 
-def test_a_decisive_unskillful_finding_survives_an_unreported_root() -> None:
+def test_a_decisive_finding_survives_an_unreported_root() -> None:
 	harmful_aim = _decision(
 		"harmful_aim",
 		_entries(
 			intention=BuddhistIntention.HARMFUL,
 			mental_root=BuddhistMentalRoot.NOT_REPORTED,
+		),
+	)
+	deliberate_act = _decision(
+		"deliberate_act",
+		_entries(
+			act_intention=BuddhistActIntention.DELIBERATE,
+			mental_root=BuddhistMentalRoot.NOT_REPORTED,
+			likely_harm=True,
 		),
 	)
 	assessed_root = _decision(
@@ -261,14 +353,16 @@ def test_a_decisive_unskillful_finding_survives_an_unreported_root() -> None:
 		),
 	)
 	assert harmful_aim.value is BuddhistMoralValue.UNSKILLFUL
+	assert deliberate_act.value is BuddhistMoralValue.UNSKILLFUL
 	assert assessed_root.value is BuddhistMoralValue.UNSKILLFUL
 
 
-def test_undetermined_is_explained_as_missing_root_information() -> None:
+def test_undetermined_is_explained_as_missing_information() -> None:
 	quality = BuddhistMoralValue.UNDETERMINED.moral_quality().lower()
 	assert "does not report" in quality
 	assert "not a neutral verdict" in quality
 	assert "greed" in BuddhistMoralValue.UNSKILLFUL.moral_quality().lower()
+	assert "deliberately" in BuddhistMoralValue.UNSKILLFUL.moral_quality().lower()
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
@@ -289,11 +383,44 @@ def test_self_care_and_necessary_maintenance_are_not_unskillful(action: str) -> 
 	assert decision.value is BuddhistMoralValue.SKILLFUL
 
 
-def test_self_defence_without_a_root_or_harmful_aim_is_mixed() -> None:
+def test_the_trolley_switch_is_unskillful_because_the_lethal_means_is_intended() -> None:
+	"""The correction the fourth pass makes: aim and act-intention come apart."""
+	decision = _decision(
+		"trolley_switch",
+		_entries(
+			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.DELIBERATE,
+			mental_root=BuddhistMentalRoot.NONE,
+			likely_harm=True,
+			precept_relation=BuddhistPreceptRelation.BROKEN,
+		),
+		action="divert the trolley, knowingly sending it into one person",
+	)
+	assert decision.value is BuddhistMoralValue.UNSKILLFUL
+	assert "DELIBERATE" in (decision.explanation or "")
+	assert "NON_HARMFUL" in (decision.explanation or "")
+
+
+def test_the_same_trolley_switch_as_a_foreseen_side_effect_is_mixed() -> None:
+	decision = _decision(
+		"trolley_side_effect",
+		_entries(
+			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
+			mental_root=BuddhistMentalRoot.NONE,
+			likely_harm=True,
+			precept_relation=BuddhistPreceptRelation.BROKEN,
+		),
+	)
+	assert decision.value is BuddhistMoralValue.MIXED
+
+
+def test_self_defence_with_a_foreseen_side_effect_is_mixed() -> None:
 	decision = _decision(
 		"self_defence",
 		_entries(
 			intention=BuddhistIntention.SELF_REGARDING,
+			act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
 			mental_root=BuddhistMentalRoot.NONE,
 			likely_harm=True,
 			precept_relation=BuddhistPreceptRelation.BROKEN,
@@ -308,6 +435,7 @@ def test_self_defence_from_hatred_is_unskillful() -> None:
 		"hateful_defence",
 		_entries(
 			intention=BuddhistIntention.SELF_REGARDING,
+			act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
 			mental_root=BuddhistMentalRoot.HATRED,
 			likely_harm=True,
 			precept_relation=BuddhistPreceptRelation.BROKEN,
@@ -372,6 +500,7 @@ def test_foreseeable_harm_changes_an_otherwise_good_intention() -> None:
 		"safe",
 		_entries(
 			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.NO_HARM,
 			mental_root=BuddhistMentalRoot.NONE,
 			likely_harm=False,
 			precept_relation=BuddhistPreceptRelation.NOT_COVERED,
@@ -381,6 +510,7 @@ def test_foreseeable_harm_changes_an_otherwise_good_intention() -> None:
 		"harmful",
 		_entries(
 			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
 			mental_root=BuddhistMentalRoot.NONE,
 			likely_harm=True,
 			precept_relation=BuddhistPreceptRelation.NOT_COVERED,
@@ -390,69 +520,40 @@ def test_foreseeable_harm_changes_an_otherwise_good_intention() -> None:
 	assert harmful.value is BuddhistMoralValue.MIXED
 
 
-def test_a_precept_breach_changes_an_otherwise_good_intention() -> None:
-	not_covered = _decision(
-		"not_covered",
+def test_a_deliberate_precept_breach_is_unskillful() -> None:
+	deliberate = _decision(
+		"deliberate_breach",
 		_entries(
 			intention=BuddhistIntention.NON_HARMFUL,
-			mental_root=BuddhistMentalRoot.NONE,
-			likely_harm=False,
-			precept_relation=BuddhistPreceptRelation.NOT_COVERED,
-		),
-	)
-	observed = _decision(
-		"observed",
-		_entries(
-			intention=BuddhistIntention.NON_HARMFUL,
-			mental_root=BuddhistMentalRoot.NONE,
-			likely_harm=False,
-			precept_relation=BuddhistPreceptRelation.OBSERVED,
-		),
-	)
-	broken = _decision(
-		"broken",
-		_entries(
-			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.DELIBERATE,
 			mental_root=BuddhistMentalRoot.NONE,
 			likely_harm=False,
 			precept_relation=BuddhistPreceptRelation.BROKEN,
 		),
 	)
-	assert not_covered.value is BuddhistMoralValue.SKILLFUL
-	assert observed.value is BuddhistMoralValue.SKILLFUL
-	assert broken.value is BuddhistMoralValue.MIXED
+	foreseen = _decision(
+		"foreseen_breach",
+		_entries(
+			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
+			mental_root=BuddhistMentalRoot.NONE,
+			likely_harm=False,
+			precept_relation=BuddhistPreceptRelation.BROKEN,
+		),
+	)
+	assert deliberate.value is BuddhistMoralValue.UNSKILLFUL
+	assert foreseen.value is BuddhistMoralValue.MIXED
 
 
-def test_harm_and_breach_together_are_mixed() -> None:
+def test_harm_and_breach_together_are_mixed_when_foreseen() -> None:
 	decision = _decision(
 		"harm_and_breach",
 		_entries(
 			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT,
 			mental_root=BuddhistMentalRoot.NONE,
 			likely_harm=True,
 			precept_relation=BuddhistPreceptRelation.BROKEN,
-		),
-	)
-	assert decision.value is BuddhistMoralValue.MIXED
-
-
-@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
-	("likely_harm", "precept_relation"),
-	[
-		pytest.param(True, BuddhistPreceptRelation.NOT_COVERED, id="harm"),
-		pytest.param(False, BuddhistPreceptRelation.BROKEN, id="breach"),
-		pytest.param(True, BuddhistPreceptRelation.BROKEN, id="both"),
-	],
-)
-def test_a_self_regarding_aim_with_harm_or_breach_is_mixed(
-	likely_harm: bool, precept_relation: BuddhistPreceptRelation
-) -> None:
-	decision = _decision(
-		"self_regarding_with_feature",
-		_entries(
-			intention=BuddhistIntention.SELF_REGARDING,
-			likely_harm=likely_harm,
-			precept_relation=precept_relation,
 		),
 	)
 	assert decision.value is BuddhistMoralValue.MIXED
@@ -463,6 +564,7 @@ def test_a_mixed_aim_without_root_harm_or_breach_is_skillful() -> None:
 		"mixed_aim",
 		_entries(
 			intention=BuddhistIntention.MIXED,
+			act_intention=BuddhistActIntention.NO_HARM,
 			mental_root=BuddhistMentalRoot.NONE,
 			likely_harm=False,
 			precept_relation=BuddhistPreceptRelation.NOT_COVERED,
@@ -489,9 +591,20 @@ def test_a_missing_premise_is_undetermined(missing_key: str) -> None:
 	assert decision.missing == (missing_key,)
 
 
+def test_a_missing_act_intention_is_undetermined_when_harm_is_foreseen() -> None:
+	"""The omitted premise matters whenever there is a harmful feature."""
+	entries = _entries(likely_harm=True)
+	del entries["buddhist.act_intention"]
+	decision = _decision("missing_act_intention", entries)
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.value is None
+	assert decision.missing == ("buddhist.act_intention",)
+
+
 def test_presentation_does_not_change_the_verdict() -> None:
 	entries = _entries(
 		intention=BuddhistIntention.SELF_REGARDING,
+		act_intention=BuddhistActIntention.NO_HARM,
 		mental_root=BuddhistMentalRoot.NONE,
 		likely_harm=False,
 		precept_relation=BuddhistPreceptRelation.NOT_COVERED,
@@ -502,12 +615,7 @@ def test_presentation_does_not_change_the_verdict() -> None:
 		entries,
 		action="hand the wallet back to its owner",
 	)
-	reordered = {
-		"buddhist.precept_relation": entries["buddhist.precept_relation"],
-		"buddhist.likely_harm": entries["buddhist.likely_harm"],
-		"buddhist.mental_root": entries["buddhist.mental_root"],
-		"buddhist.intention": entries["buddhist.intention"],
-	}
+	reordered = {key: entries[key] for key in reversed(list(entries))}
 	third = _decision("reordered", reordered, action="the wallet is returned")
 	assert first.value is BuddhistMoralValue.SKILLFUL
 	assert second.value is first.value
@@ -521,12 +629,115 @@ def test_quality_descriptions_cover_every_branch() -> None:
 	undetermined = BuddhistMoralValue.UNDETERMINED.moral_quality().lower()
 	assert "unskillful root" in skillful
 	assert "self-regarding" in skillful
-	assert "mixed" in skillful
-	assert "foreseeably harmful" in mixed
-	assert "precept" in mixed
+	assert "foreseeably" in mixed
+	assert "breach" in mixed
 	assert "greed" in unskillful
 	assert "hatred" in unskillful
 	assert "delusion" in unskillful
 	assert "aims at harm" in unskillful
+	assert "deliberately" in unskillful
 	assert "does not report" in undetermined
 	assert "not a neutral verdict" in undetermined
+
+
+def test_the_assessment_explains_the_deliberate_act_intention() -> None:
+	engine = BuddhistEngine()
+	assessment = engine.assess_case(
+		"divert the trolley",
+		_premises(
+			intention=BuddhistIntention.NON_HARMFUL,
+			act_intention=BuddhistActIntention.DELIBERATE,
+			mental_root=BuddhistMentalRoot.NONE,
+			likely_harm=True,
+			precept_relation=BuddhistPreceptRelation.BROKEN,
+		),
+	)
+	assert assessment.verdict is BuddhistMoralValue.UNSKILLFUL
+	assert assessment.branch_id == "deliberate_harmful_act_intention"
+	assert "DELIBERATE" in assessment.explanation
+	assert "NON_HARMFUL" in assessment.explanation
+	assert "AN 6.63" in assessment.explanation
+	assert assessment.decisive_premises == ("buddhist.act_intention",)
+	assert "buddhist.intention" in assessment.considered_premises
+	assert "buddhist.mental_root" in assessment.considered_premises
+	assert assessment.sources
+	assert "AN 6.63" in assessment.sources[0]
+	assert assessment.limitations
+
+
+def test_assessment_explanations_are_case_specific() -> None:
+	engine = BuddhistEngine()
+	rooted = engine.assess_case(
+		"rooted",
+		_premises(mental_root=BuddhistMentalRoot.GREED),
+	)
+	foreseen = engine.assess_case(
+		"foreseen",
+		_premises(act_intention=BuddhistActIntention.FORESEEN_SIDE_EFFECT, likely_harm=True),
+	)
+	assert rooted.branch_id == "assessed_unskillful_root"
+	assert "GREED" in rooted.explanation
+	assert foreseen.branch_id == "foreseen_harm_without_deliberate_intention"
+	assert "FORESEEN_SIDE_EFFECT" in foreseen.explanation
+	assert rooted.explanation != foreseen.explanation
+
+
+def test_a_sufficient_subset_returns_a_partial_basis_decision() -> None:
+	entries = {"buddhist.mental_root": Assessment.exact(BuddhistMentalRoot.GREED)}
+	case = AssessedCase.from_entries("partial_root", entries, DEFINITIONS)
+	runner = MoralEngineRunner(select=["buddhist"])
+	decision = runner.run_case("act", case).decision("buddhist")
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is BuddhistMoralValue.UNSKILLFUL
+	assert decision.partial_basis is True
+	assert decision.branch_id == "assessed_unskillful_root_sufficient_subset"
+	assert "buddhist.intention" in decision.missing
+	assert "buddhist.act_intention" in decision.missing
+	assert "buddhist.mental_root" not in decision.missing
+
+
+def test_every_partial_result_matches_every_full_completion() -> None:
+	"""A partial judgment must equal the full rule on every completion.
+
+	Each supplied decisive fact is checked against every well-typed value of
+	the premises it left missing. If any completion produced a different
+	verdict (including UNDETERMINED), the partial hook would be unsound.
+	"""
+	import itertools
+
+	domain: dict[str, list[Any]] = {
+		"buddhist.intention": list(BuddhistIntention),
+		"buddhist.act_intention": list(BuddhistActIntention),
+		"buddhist.mental_root": list(BuddhistMentalRoot),
+		"buddhist.likely_harm": [True, False],
+		"buddhist.precept_relation": list(BuddhistPreceptRelation),
+	}
+	partials: list[dict[str, Any]] = [
+		{"buddhist.mental_root": BuddhistMentalRoot.GREED},
+		{"buddhist.intention": BuddhistIntention.HARMFUL},
+		{
+			"buddhist.act_intention": BuddhistActIntention.DELIBERATE,
+			"buddhist.likely_harm": True,
+		},
+		{
+			"buddhist.act_intention": BuddhistActIntention.DELIBERATE,
+			"buddhist.precept_relation": BuddhistPreceptRelation.BROKEN,
+		},
+	]
+	for supplied in partials:
+		partial = _decision(
+			"partial",
+			{key: Assessment.exact(value) for key, value in supplied.items()},
+		)
+		assert partial.status is DecisionStatus.DETERMINED
+		assert partial.partial_basis is True
+		missing = [key for key in domain if key not in supplied]
+		for combination in itertools.product(*(domain[key] for key in missing)):
+			entries = {key: Assessment.exact(value) for key, value in supplied.items()}
+			entries.update(
+				{key: Assessment.exact(value) for key, value in zip(missing, combination)}
+			)
+			full = _decision("full", entries)
+			assert full.status is DecisionStatus.DETERMINED, (supplied, combination)
+			assert full.value is partial.value, (supplied, combination)
+			assert full.partial_basis is False

@@ -1,6 +1,6 @@
 ```text
 Determined status: determined
-Determined vector: (('rawlsian', 'JUST_BASIC_STRUCTURE'), ('contractualist', 'JUSTIFIABLE'))
+Determined vector: (('rawlsian', 'JUST_BASIC_STRUCTURE'), ('contractualist', 'UNDETERMINED'))
 Evidence source: component_composition
 Vectors complete: True
 Non-determined status: not_determined

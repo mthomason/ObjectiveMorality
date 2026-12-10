@@ -5,11 +5,13 @@
 """Read the bundled 0.8 keyed-premise case documents.
 
 The documents live at ``morals/data/cases_v2`` and travel with an installed
-wheel. Every name is listed explicitly in :data:`BUNDLED_DOCUMENT_CASES`; the
-loader never globs the directory, so adding a document is a deliberate
-editorial decision. A name is checked against the catalog and a strict
-snake-case pattern before any resource is opened, so a caller cannot use the
-loader to read an arbitrary file or traverse out of the package.
+wheel. Every public name is listed explicitly in
+:data:`BUNDLED_DOCUMENT_CASES`, and the regression-only suicide reconstruction
+is listed separately in :data:`NONPUBLIC_DOCUMENT_CASES`; the loader never
+globs the directory, so adding a document is a deliberate editorial decision.
+A name is checked against those catalogs and a strict snake-case pattern before
+any resource is opened, so a caller cannot use the loader to read an arbitrary
+file or traverse out of the package.
 
 The canonical profile is composed from :data:`CANONICAL_ENGINE_REGISTRY`.
 A case document supplies only assessed premises; an absent premise remains
@@ -31,7 +33,8 @@ DOCUMENT_CASE_SUFFIX: Final[str] = ".json"
 # dots, absolute paths, and traversal before the name is used to build a path.
 DOCUMENT_CASE_NAME_PATTERN: Final[re.Pattern[str]] = re.compile(r"\A[a-z][a-z0-9_]*\Z")
 
-# Ordered deliberately: the multi-tradition case first, then the focused cases.
+# Ordered deliberately: the multi-tradition cases first, then the focused cases,
+# then the 0.8 keyed reconstructions of the 0.7 historical bundled cases.
 BUNDLED_DOCUMENT_CASES: Final[tuple[str, ...]] = (
 	"trolley_multitradition",
 	"trolley_bridge_multitradition",
@@ -40,7 +43,32 @@ BUNDLED_DOCUMENT_CASES: Final[tuple[str, ...]] = (
 	"contractualist_coerced_agreement",
 	"rossian_judgment_required",
 	"rossian_insufficient_information",
+	# 0.7 historical reconstructions, in the old catalog's order.
+	"adultery",
+	"charitable_donation",
+	"cook_unwarned",
+	"cook_warned",
+	"library_shift",
+	"library_shift_released",
+	"mass_surveillance",
+	"pork_modern",
+	"pork_premodern",
+	"report_authorized",
+	"report_misaddressed",
+	"tell_a_lie",
+	"trolley_fat_man",
+	"trolley_switch",
 )
+
+# The suicide reconstruction is catalogued for regression only. It is kept out
+# of every public inventory, gallery, CLI listing, and public page, matching the
+# 0.7 catalog's treatment of the case. It is still an explicit name, never a
+# directory glob.
+NONPUBLIC_DOCUMENT_CASES: Final[tuple[str, ...]] = ("suicide",)
+
+# The loader accepts both tuples. This union is internal; the public package
+# exports only BUNDLED_DOCUMENT_CASES.
+ALL_DOCUMENT_CASES: Final[tuple[str, ...]] = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES
 
 # The canonical profile declares every premise key a bundled document may use.
 CANONICAL_DOCUMENT_PROFILE: Final[ProfileContract] = compose_engine_contracts(
@@ -59,10 +87,13 @@ def load_bundled_document_case(
 ) -> LoadedCase:
 	"""Load one bundled keyed-premise document by name.
 
-	Only names in :data:`BUNDLED_DOCUMENT_CASES` are accepted. A path, a name
-	with a path separator or dot, and any name outside the catalog raise
+	Only names in :data:`BUNDLED_DOCUMENT_CASES` or
+	:data:`NONPUBLIC_DOCUMENT_CASES` are accepted. A path, a name with a path
+	separator or dot, and any name outside those catalogs raise
 	:class:`ValueError`. The document is validated against ``profile``, or
-	against the canonical profile when no profile is supplied.
+	against the canonical profile when no profile is supplied. Callers that
+	build a public listing must use :data:`BUNDLED_DOCUMENT_CASES`; the loader
+	accepts the nonpublic names for regression tests only.
 
 	If a catalogued document is missing from the installed package, that is a
 	packaging error and raises :class:`FileNotFoundError`.
@@ -70,9 +101,9 @@ def load_bundled_document_case(
 	if (
 		not isinstance(name, str)
 		or not DOCUMENT_CASE_NAME_PATTERN.match(name)
-		or name not in BUNDLED_DOCUMENT_CASES
+		or name not in ALL_DOCUMENT_CASES
 	):
-		available = ", ".join(BUNDLED_DOCUMENT_CASES)
+		available = ", ".join(ALL_DOCUMENT_CASES)
 		raise ValueError(
 			f"{name!r} is not a bundled document case name. Available documents: {available}"
 		)
@@ -94,9 +125,11 @@ def load_bundled_document_case(
 
 
 __all__ = [
+	"ALL_DOCUMENT_CASES",
 	"BUNDLED_DOCUMENT_CASES",
 	"CANONICAL_DOCUMENT_PROFILE",
 	"DOCUMENT_CASE_NAME_PATTERN",
 	"DOCUMENT_CASE_SUFFIX",
+	"NONPUBLIC_DOCUMENT_CASES",
 	"load_bundled_document_case",
 ]

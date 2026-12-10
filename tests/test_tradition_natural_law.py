@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Behavior of the first-pass Natural Law engine."""
+"""Behavior of the corrected Natural Law engine."""
 
 from typing import Any
 
@@ -15,6 +15,7 @@ from morals import (
 	MoralEngineRunner,
 	MoralValue,
 )
+from morals.philosophy.contracts import PREMISE_LESS_HARMFUL_ALTERNATIVE_AVAILABLE
 from morals.philosophy.traditions.natural_law import (
 	NATURAL_LAW_CONTRACT,
 	ActObject,
@@ -26,6 +27,7 @@ from morals.philosophy.traditions.natural_law import (
 )
 
 DEFINITIONS = tuple(binding.definition for binding in NATURAL_LAW_CONTRACT.bindings)
+MINIMIZE_KEY = PREMISE_LESS_HARMFUL_ALTERNATIVE_AVAILABLE.key
 
 
 def _entries(**overrides: Any) -> dict[str, Assessment]:
@@ -36,7 +38,7 @@ def _entries(**overrides: Any) -> dict[str, Assessment]:
 		"natural_law.harm_relation": HarmRelation.NONE,
 		"natural_law.good_at_stake": GoodAtStake.LIFE_AND_HEALTH,
 		"natural_law.proportionate_reason": True,
-		"natural_law.less_harmful_alternative_available": False,
+		MINIMIZE_KEY: False,
 	}
 	values.update(overrides)
 	return {key: Assessment.exact(value) for key, value in values.items()}
@@ -102,6 +104,13 @@ def _value(entries: dict[str, Assessment]) -> NaturalLawMoralValue:
 			},
 			NaturalLawMoralValue.DISORDERED_CIRCUMSTANCES,
 		),
+		(
+			{
+				"natural_law.harm_relation": HarmRelation.SIDE_EFFECT,
+				MINIMIZE_KEY: True,
+			},
+			NaturalLawMoralValue.DISORDERED_CIRCUMSTANCES,
+		),
 	],
 	ids=[
 		"ordinate",
@@ -111,12 +120,31 @@ def _value(entries: dict[str, Assessment]) -> NaturalLawMoralValue:
 		"disordered_intention",
 		"disordered_means",
 		"disproportionate_side_effect",
+		"avoidable_side_effect",
 	],
 )
 def test_every_verdict_member_is_reachable(
 	overrides: dict[str, Any], expected: NaturalLawMoralValue
 ) -> None:
 	assert _value(_entries(**overrides)) is expected
+
+
+def test_contract_metadata_is_complete() -> None:
+	assert NATURAL_LAW_CONTRACT.version == "2"
+	assert NATURAL_LAW_CONTRACT.evaluand
+	assert NATURAL_LAW_CONTRACT.question
+	assert NATURAL_LAW_CONTRACT.interpretation_id == "natural_law.thomistic-practical-reason.v2"
+	assert NATURAL_LAW_CONTRACT.maturity == "defensible-with-limitations"
+	assert NATURAL_LAW_CONTRACT.public_sources
+	assert all(source for source in NATURAL_LAW_CONTRACT.public_sources)
+
+
+def test_the_minimize_premise_is_the_shared_definition() -> None:
+	"""The local key migrated to the shared less-harmful-alternative fact."""
+	assert MINIMIZE_KEY == "shared.less_harmful_alternative_available"
+	bound = NATURAL_LAW_CONTRACT.bindings[-1].definition
+	assert bound is PREMISE_LESS_HARMFUL_ALTERNATIVE_AVAILABLE
+	assert bound.owner == "shared"
 
 
 def test_an_indifferent_description_with_a_basic_good_at_stake_is_ordinate() -> None:
@@ -188,14 +216,56 @@ def test_a_basic_good_at_stake_distinguishes_basic_from_instrumental_means() -> 
 	assert instrumental_means is NaturalLawMoralValue.ORDINATE
 
 
+def test_double_effect_proportionality_is_not_applied_to_instrumental_goods() -> None:
+	"""The correction: property and convenience are not protected by double effect.
+
+	The same disproportion and avoidability that disorder a basic-good side
+	effect do not engage the double-effect conditions for a merely instrumental
+	loss. The object and end branches have already cleared the act.
+	"""
+	instrumental_side_effect = _value(
+		_entries(
+			**{
+				"natural_law.harm_relation": HarmRelation.SIDE_EFFECT,
+				"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
+				"natural_law.proportionate_reason": False,
+				MINIMIZE_KEY: True,
+			}
+		)
+	)
+	instrumental_means = _value(
+		_entries(
+			**{
+				"natural_law.harm_relation": HarmRelation.MEANS,
+				"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
+				"natural_law.proportionate_reason": False,
+				MINIMIZE_KEY: True,
+			}
+		)
+	)
+	basic_good_side_effect = _value(
+		_entries(
+			**{
+				"natural_law.harm_relation": HarmRelation.SIDE_EFFECT,
+				"natural_law.good_at_stake": GoodAtStake.LIFE_AND_HEALTH,
+				"natural_law.proportionate_reason": False,
+			}
+		)
+	)
+
+	assert instrumental_side_effect is NaturalLawMoralValue.ORDINATE
+	assert instrumental_means is NaturalLawMoralValue.ORDINATE
+	assert basic_good_side_effect is NaturalLawMoralValue.DISORDERED_CIRCUMSTANCES
+
+
 def test_an_avoidable_side_effect_is_disordered() -> None:
-	"""A proportionate harm is still forbidden when a less harmful option existed."""
+	"""A proportionate basic-good harm is forbidden when a less harmful option existed."""
 	value = _value(
 		_entries(
 			**{
 				"natural_law.harm_relation": HarmRelation.SIDE_EFFECT,
 				"natural_law.proportionate_reason": True,
-				"natural_law.less_harmful_alternative_available": True,
+				MINIMIZE_KEY: True,
 			}
 		)
 	)
@@ -213,33 +283,46 @@ def test_a_permitted_side_effect_projects_as_neutral_not_good() -> None:
 	assert NaturalLawMoralValue.ORDINATE.to_core() is MoralValue.GOOD
 
 
-def test_the_post_classical_minimization_condition_applies_to_foreseen_harm() -> None:
-	"""The minimize-harm premise is not restricted to side effects.
-
-	It is a post-classical condition, so the rule applies it to any foreseen
-	harm, including an instrumental loss used as a means.
-	"""
-	avoidable = _value(
-		_entries(
-			**{
-				"natural_law.harm_relation": HarmRelation.MEANS,
-				"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
-				"natural_law.less_harmful_alternative_available": True,
-			}
-		)
-	)
-	unavoidable = _value(
-		_entries(
-			**{
-				"natural_law.harm_relation": HarmRelation.MEANS,
-				"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
-				"natural_law.less_harmful_alternative_available": False,
-			}
-		)
-	)
-
-	assert avoidable is NaturalLawMoralValue.DISORDERED_CIRCUMSTANCES
-	assert unavoidable is NaturalLawMoralValue.ORDINATE
+def test_expected_branch_ids_and_explanations() -> None:
+	"""Every branch publishes a stable identity and a case explanation."""
+	cases: dict[str, dict[str, Any]] = {
+		"object_privation": {
+			"natural_law.object": ActObject.PRIVATION_OF_BASIC_GOOD,
+		},
+		"intended_end_privation": {
+			"natural_law.intended_end": IntendedEnd.PRIVATION_OF_BASIC_GOOD,
+		},
+		"indifferent_act": {
+			"natural_law.object": ActObject.INDIFFERENT,
+			"natural_law.intended_end": IntendedEnd.INDIFFERENT,
+			"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
+		},
+		"ordered_act_without_foreseen_harm": {},
+		"instrumental_loss_outside_double_effect": {
+			"natural_law.harm_relation": HarmRelation.MEANS,
+			"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
+		},
+		"basic_good_as_means": {"natural_law.harm_relation": HarmRelation.MEANS},
+		"disproportionate_side_effect": {
+			"natural_law.harm_relation": HarmRelation.SIDE_EFFECT,
+			"natural_law.proportionate_reason": False,
+		},
+		"avoidable_side_effect": {
+			"natural_law.harm_relation": HarmRelation.SIDE_EFFECT,
+			MINIMIZE_KEY: True,
+		},
+		"proportionate_unavoidable_side_effect": {
+			"natural_law.harm_relation": HarmRelation.SIDE_EFFECT,
+		},
+	}
+	for expected_branch, overrides in cases.items():
+		decision = _run(_entries(**overrides))
+		assert decision.status is DecisionStatus.DETERMINED
+		assert decision.branch_id == expected_branch
+		assert decision.explanation
+		assert decision.explanation != "This engine does not publish an execution explanation."
+		assert decision.decisive_premises
+		assert decision.considered_premises
 
 
 def test_a_missing_required_premise_is_undetermined() -> None:
@@ -252,6 +335,67 @@ def test_a_missing_required_premise_is_undetermined() -> None:
 	assert decision.status is DecisionStatus.UNDETERMINED
 	assert decision.value is None
 	assert "natural_law.proportionate_reason" in decision.missing
+
+
+def test_a_disordered_object_alone_is_a_partial_judgment() -> None:
+	"""The act's species decides the case without the other five premises."""
+	case = AssessedCase.from_entries(
+		"partial_object",
+		{"natural_law.object": Assessment.exact(ActObject.PRIVATION_OF_BASIC_GOOD)},
+		DEFINITIONS,
+	)
+	runner = MoralEngineRunner()
+	runner.register_engine("Natural Law", NaturalLawEngine())
+	runner.select(["natural_law"])
+	decision = runner.run_case("the action", case).decision("natural_law")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.partial_basis is True
+	assert decision.value is NaturalLawMoralValue.DISORDERED_OBJECT
+	assert decision.decisive_premises == ("natural_law.object",)
+	assert decision.missing
+	assert decision.explanation
+
+
+def test_a_disordered_end_with_a_known_ordered_object_is_a_partial_judgment() -> None:
+	"""With the object cleared, the intended end decides without circumstances."""
+	case = AssessedCase.from_entries(
+		"partial_end",
+		{
+			"natural_law.object": Assessment.exact(ActObject.BASIC_GOOD_ORIENTED),
+			"natural_law.intended_end": Assessment.exact(IntendedEnd.PRIVATION_OF_BASIC_GOOD),
+		},
+		DEFINITIONS,
+	)
+	runner = MoralEngineRunner()
+	runner.register_engine("Natural Law", NaturalLawEngine())
+	runner.select(["natural_law"])
+	decision = runner.run_case("the action", case).decision("natural_law")
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.partial_basis is True
+	assert decision.value is NaturalLawMoralValue.DISORDERED_INTENTION
+	assert decision.decisive_premises == (
+		"natural_law.object",
+		"natural_law.intended_end",
+	)
+
+
+def test_a_disordered_end_without_the_object_is_not_a_partial_judgment() -> None:
+	"""The object branch could still come first, so the end alone is not decisive."""
+	case = AssessedCase.from_entries(
+		"partial_end_without_object",
+		{"natural_law.intended_end": Assessment.exact(IntendedEnd.PRIVATION_OF_BASIC_GOOD)},
+		DEFINITIONS,
+	)
+	runner = MoralEngineRunner()
+	runner.register_engine("Natural Law", NaturalLawEngine())
+	runner.select(["natural_law"])
+	decision = runner.run_case("the action", case).decision("natural_law")
+
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert decision.partial_basis is False
+	assert decision.value is None
 
 
 def test_presentation_changes_without_premise_changes_preserve_the_verdict() -> None:

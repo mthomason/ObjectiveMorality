@@ -12,6 +12,8 @@ its v1 Nietzschean fixture are untouched.
 
 from dataclasses import replace
 
+import pytest
+
 from morals import (
 	AssessedCase,
 	Assessment,
@@ -97,6 +99,28 @@ def _verdict(**overrides: object) -> NietzscheanValuation:
 	return decision.value
 
 
+def _premises(
+	*,
+	self_reverence: IndicatorAssessment = IndicatorAssessment.PRESENT,
+	creative_overflow: IndicatorAssessment = IndicatorAssessment.PRESENT,
+	ressentiment: IndicatorAssessment = IndicatorAssessment.ABSENT,
+	herd_conformity: IndicatorAssessment = IndicatorAssessment.ABSENT,
+	life_denial: IndicatorAssessment = IndicatorAssessment.ABSENT,
+	rank_order: RankOrder = RankOrder.AFFIRMS_RANK,
+	appropriation: IndicatorAssessment = IndicatorAssessment.PRESENT,
+) -> NietzscheanPremises:
+	"""Build the engine's typed view from the noble baseline."""
+	return NietzscheanPremises(
+		self_reverence=self_reverence,
+		creative_overflow=creative_overflow,
+		ressentiment=ressentiment,
+		herd_conformity=herd_conformity,
+		life_denial=life_denial,
+		rank_order=rank_order,
+		appropriation=appropriation,
+	)
+
+
 def _diagnosis(
 	*,
 	self_reverence: IndicatorAssessment = IndicatorAssessment.PRESENT,
@@ -108,16 +132,17 @@ def _diagnosis(
 	appropriation: IndicatorAssessment = IndicatorAssessment.PRESENT,
 ) -> NietzscheanDiagnosis:
 	"""Return the full diagnostic, including the life-affirmation dimension."""
-	premises = NietzscheanPremises(
-		self_reverence=self_reverence,
-		creative_overflow=creative_overflow,
-		ressentiment=ressentiment,
-		herd_conformity=herd_conformity,
-		life_denial=life_denial,
-		rank_order=rank_order,
-		appropriation=appropriation,
+	return diagnose_valuation(
+		_premises(
+			self_reverence=self_reverence,
+			creative_overflow=creative_overflow,
+			ressentiment=ressentiment,
+			herd_conformity=herd_conformity,
+			life_denial=life_denial,
+			rank_order=rank_order,
+			appropriation=appropriation,
+		)
 	)
-	return diagnose_valuation(premises)
 
 
 def _slave_overrides() -> dict[str, object]:
@@ -135,7 +160,7 @@ def _slave_overrides() -> dict[str, object]:
 def test_contract_identity_and_scope() -> None:
 	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.engine_id == "nietzschean"
 	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.display_name == "Nietzschean"
-	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.version == "2"
+	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.version == "3"
 	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.premise_type is NietzscheanPremises
 
 	declared = tuple(binding.definition.key for binding in NIETZSCHEAN_DIAGNOSTIC_CONTRACT.bindings)
@@ -249,16 +274,16 @@ def test_noble_slave_and_mixed_contrast() -> None:
 	)
 
 
-def test_rank_order_is_reported_but_does_not_flip_the_type() -> None:
-	"""Rank reinforces a type; it is not evidence for the opposite type.
+def test_rank_order_must_cohere_with_a_complete_pattern() -> None:
+	"""BGE 260 makes rank internal to the type, so a contradiction blocks a type.
 
-	BGE 260 makes rank internal to noble valuation, but a denial of rank is
-	not a slave indicator. Labelling a full noble pattern MIXED on rank alone
-	would claim slave elements the case does not supply, so rank is reported
-	separately instead.
+	A full noble pattern with DENIES_RANK, or a full slave pattern with
+	AFFIRMS_RANK, supplies conflicting evidence about a constitutive feature.
+	The engine returns UNDIAGNOSED rather than the opposite type or a MIXED
+	label that would claim elements the case does not supply.
 	"""
 	noble_denying_rank = _verdict(**{"nietzschean.rank_order": RankOrder.DENIES_RANK})
-	assert noble_denying_rank is NietzscheanValuation.NOBLE_VALUATION
+	assert noble_denying_rank is NietzscheanValuation.UNDIAGNOSED
 	assert _diagnosis(rank_order=RankOrder.DENIES_RANK).rank_order is RankOrder.DENIES_RANK
 
 	slave_affirming_rank = _verdict(
@@ -267,7 +292,7 @@ def test_rank_order_is_reported_but_does_not_flip_the_type() -> None:
 			"nietzschean.rank_order": RankOrder.AFFIRMS_RANK,
 		}
 	)
-	assert slave_affirming_rank is NietzscheanValuation.SLAVE_VALUATION
+	assert slave_affirming_rank is NietzscheanValuation.UNDIAGNOSED
 	assert (
 		_diagnosis(
 			self_reverence=IndicatorAssessment.ABSENT,
@@ -280,7 +305,8 @@ def test_rank_order_is_reported_but_does_not_flip_the_type() -> None:
 		is RankOrder.AFFIRMS_RANK
 	)
 
-	# Indifference and an unassessed rank order do not contradict the pattern.
+	# A consistent, indifferent, or unassessed rank order does not block a type.
+	assert _verdict() is NietzscheanValuation.NOBLE_VALUATION
 	assert (
 		_verdict(**{"nietzschean.rank_order": RankOrder.INDIFFERENT})
 		is NietzscheanValuation.NOBLE_VALUATION
@@ -289,6 +315,13 @@ def test_rank_order_is_reported_but_does_not_flip_the_type() -> None:
 		_verdict(**{"nietzschean.rank_order": RankOrder.UNSPECIFIED})
 		is NietzscheanValuation.NOBLE_VALUATION
 	)
+	assert _verdict(**_slave_overrides()) is NietzscheanValuation.SLAVE_VALUATION
+	slave_indifferent = dict(_slave_overrides())
+	slave_indifferent["nietzschean.rank_order"] = RankOrder.INDIFFERENT
+	assert _verdict(**slave_indifferent) is NietzscheanValuation.SLAVE_VALUATION
+	slave_unassessed_rank = dict(_slave_overrides())
+	slave_unassessed_rank["nietzschean.rank_order"] = RankOrder.UNSPECIFIED
+	assert _verdict(**slave_unassessed_rank) is NietzscheanValuation.SLAVE_VALUATION
 
 
 def test_undiagnosed_is_not_a_default_slave_label() -> None:
@@ -341,14 +374,22 @@ def test_each_core_indicator_changes_the_verdict() -> None:
 
 
 def test_rank_order_and_appropriation_are_reported_in_the_diagnosis() -> None:
-	"""Contextual evidence is carried in the record without deciding the type."""
+	"""Contextual evidence is carried in the record and rank tension is visible."""
 	diagnosis = _diagnosis(
-		rank_order=RankOrder.DENIES_RANK,
+		rank_order=RankOrder.AFFIRMS_RANK,
 		appropriation=IndicatorAssessment.ABSENT,
 	)
 	assert diagnosis.valuation is NietzscheanValuation.NOBLE_VALUATION
-	assert diagnosis.rank_order is RankOrder.DENIES_RANK
+	assert diagnosis.rank_order is RankOrder.AFFIRMS_RANK
 	assert diagnosis.appropriation is IndicatorAssessment.ABSENT
+
+	tension = _diagnosis(
+		rank_order=RankOrder.DENIES_RANK,
+		appropriation=IndicatorAssessment.ABSENT,
+	)
+	assert tension.valuation is NietzscheanValuation.UNDIAGNOSED
+	assert tension.rank_order is RankOrder.DENIES_RANK
+	assert tension.appropriation is IndicatorAssessment.ABSENT
 
 
 def test_appropriation_is_reported_but_does_not_alone_decide() -> None:
@@ -511,7 +552,7 @@ def test_published_name_is_the_corrected_engine() -> None:
 	assert NietzscheanEngine is NietzscheanDiagnosticEngine
 	assert NietzscheanEngine.contract is NIETZSCHEAN_DIAGNOSTIC_CONTRACT
 	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.engine_id == "nietzschean"
-	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.version == "2"
+	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.version == "3"
 
 
 def test_canonical_registry_binds_the_corrected_engine() -> None:
@@ -539,3 +580,151 @@ def test_premise_definitions_are_exposed_in_binding_order() -> None:
 	)
 	assert SELF_REVERENCE.owner == "nietzschean"
 	assert LIFE_DENIAL.semantics_id == "nietzschean.life_denial.v1"
+	assert RANK_ORDER.semantics_id == "nietzschean.rank_order.v3"
+	assert RANK_ORDER.version == "3"
+
+
+def test_contract_declares_the_valuation_evaluand_and_public_metadata() -> None:
+	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.evaluand == (
+		"a valuation, practice, or mode of valuing expressed by the assessed action"
+	)
+	assert "valuation" in NIETZSCHEAN_DIAGNOSTIC_CONTRACT.question.lower()
+	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.interpretation_id == (
+		"nietzschean.valuation-diagnostic.v3"
+	)
+	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.maturity == "defensible-with-limitations"
+	assert NIETZSCHEAN_DIAGNOSTIC_CONTRACT.public_sources
+	assert any(
+		"Beyond Good and Evil" in source
+		for source in NIETZSCHEAN_DIAGNOSTIC_CONTRACT.public_sources
+	)
+
+
+def test_assess_case_publishes_the_execution_basis() -> None:
+	assessment = NietzscheanDiagnosticEngine().assess_case("the action narrative", _premises())
+
+	assert assessment.verdict is NietzscheanValuation.NOBLE_VALUATION
+	assert assessment.branch_id == "full_noble_pattern"
+	assert "full noble pattern" in assessment.explanation
+	assert assessment.decisive_premises == (
+		SELF_REVERENCE.key,
+		CREATIVE_OVERFLOW.key,
+		RESSENTIMENT.key,
+		HERD_CONFORMITY.key,
+		LIFE_DENIAL.key,
+	)
+	assert assessment.considered_premises == tuple(
+		definition.key for definition in NIETZSCHEAN_PREMISE_DEFINITIONS
+	)
+	assert assessment.sources
+	assert assessment.limitations
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	("premises", "branch_id", "expected"),
+	[
+		(
+			_premises(
+				self_reverence=IndicatorAssessment.UNSPECIFIED,
+				creative_overflow=IndicatorAssessment.UNSPECIFIED,
+				ressentiment=IndicatorAssessment.UNSPECIFIED,
+				herd_conformity=IndicatorAssessment.UNSPECIFIED,
+				life_denial=IndicatorAssessment.UNSPECIFIED,
+			),
+			"core_indicator_unspecified",
+			NietzscheanValuation.UNDIAGNOSED,
+		),
+		(
+			_premises(rank_order=RankOrder.DENIES_RANK),
+			"noble_pattern_with_rank_denial",
+			NietzscheanValuation.UNDIAGNOSED,
+		),
+		(
+			_premises(
+				self_reverence=IndicatorAssessment.ABSENT,
+				creative_overflow=IndicatorAssessment.ABSENT,
+				ressentiment=IndicatorAssessment.PRESENT,
+				herd_conformity=IndicatorAssessment.PRESENT,
+				life_denial=IndicatorAssessment.PRESENT,
+				rank_order=RankOrder.AFFIRMS_RANK,
+			),
+			"slave_pattern_with_rank_affirmation",
+			NietzscheanValuation.UNDIAGNOSED,
+		),
+		(
+			_premises(),
+			"full_noble_pattern",
+			NietzscheanValuation.NOBLE_VALUATION,
+		),
+		(
+			_premises(
+				self_reverence=IndicatorAssessment.ABSENT,
+				creative_overflow=IndicatorAssessment.ABSENT,
+				ressentiment=IndicatorAssessment.PRESENT,
+				herd_conformity=IndicatorAssessment.PRESENT,
+				life_denial=IndicatorAssessment.PRESENT,
+				rank_order=RankOrder.DENIES_RANK,
+			),
+			"full_slave_pattern",
+			NietzscheanValuation.SLAVE_VALUATION,
+		),
+		(
+			_premises(
+				creative_overflow=IndicatorAssessment.ABSENT,
+				ressentiment=IndicatorAssessment.PRESENT,
+			),
+			"noble_and_slave_elements",
+			NietzscheanValuation.MIXED_VALUATION,
+		),
+		(
+			_premises(
+				self_reverence=IndicatorAssessment.ABSENT,
+				creative_overflow=IndicatorAssessment.ABSENT,
+			),
+			"partial_evidence_only",
+			NietzscheanValuation.UNDIAGNOSED,
+		),
+	],
+	ids=[
+		"unspecified",
+		"noble_rank_denial",
+		"slave_rank_affirmation",
+		"noble",
+		"slave",
+		"mixed",
+		"partial",
+	],
+)
+def test_each_branch_has_a_stable_id_and_explanation(
+	premises: NietzscheanPremises,
+	branch_id: str,
+	expected: NietzscheanValuation,
+) -> None:
+	assessment = NietzscheanDiagnosticEngine().assess_case("the action narrative", premises)
+
+	assert assessment.verdict is expected
+	assert assessment.branch_id == branch_id
+	assert assessment.explanation
+	assert assessment.sources
+	assert assessment.limitations
+
+
+def test_rank_tension_branch_explains_the_conflict() -> None:
+	assessment = NietzscheanDiagnosticEngine().assess_case(
+		"the action narrative",
+		_premises(rank_order=RankOrder.DENIES_RANK),
+	)
+
+	assert assessment.branch_id == "noble_pattern_with_rank_denial"
+	assert "rank tension" in assessment.explanation
+	assert "not a slave diagnosis" in assessment.explanation
+	assert RANK_ORDER.key in assessment.decisive_premises
+
+
+def test_evaluate_case_derives_from_the_single_assessment() -> None:
+	assert "evaluate_case" not in NietzscheanDiagnosticEngine.__dict__
+	premises = _premises(rank_order=RankOrder.DENIES_RANK)
+	engine = NietzscheanDiagnosticEngine()
+	assessment = engine.assess_case("the action narrative", premises)
+	assert engine.evaluate_case("the action narrative", premises) is assessment.verdict
+	assert diagnose_valuation(premises).valuation is assessment.verdict

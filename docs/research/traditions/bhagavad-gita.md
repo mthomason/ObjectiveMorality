@@ -11,8 +11,9 @@ untranslated: true
 This audits `morals/philosophy/traditions/bhagavad_gita.py` against the Sanskrit Gītā,
 Telang's translation, Śaṅkara's commentary, and the secondary literature. **Established**
 findings follow from the inspected text or code; **preliminary** findings are interpretive
-judgments of this workstream, not academic peer review. The engine is a first-pass
-implementation registered in the canonical 0.8 profile under `bhagavad_gita`.
+judgments of this workstream, not academic peer review. The engine is a corrected second-pass
+implementation registered in the canonical 0.8 profile under `bhagavad_gita`. **Maturity:
+defensible with limitations.**
 
 > **Library status.** The local holdings contain the complete Sanskrit transcription, Telang's
 > 1882 SBE translation, Śaṅkara's *Gītābhāṣya* in Sastri's 1901 English translation, two
@@ -104,8 +105,10 @@ implementation registered in the canonical 0.8 profile under `bhagavad_gita`.
 
 The engine implements **Svadharma–Niṣkāma Karma**: a duty-centered, agent-perfectionist
 reading in which the agent's own station or role duty is primary, detachment from fruits is
-the performance condition, guṇa is a quality modifier, and lokasaṃgraha is a secondary public
-orientation. Consequences enter through the content of dharma, not as a maximand. The case
+the performance condition, the guṇa mode is derived from explicit markers, and lokasaṃgraha
+is a secondary public orientation. A station-independent universal duty is exempt from the
+svadharma priority: it is not another person's vocational duty, and performing it is not
+paradharma. Consequences enter through the content of dharma, not as a maximand. The case
 supplies the duty; the engine refuses to derive it from birth or caste, and a universal-dharma
 conflict branch blocks a harmful claimed duty.
 
@@ -113,42 +116,56 @@ conflict branch blocks a harmful claimed duty.
 
 | Key | Type | What the case author records | Textual anchor |
 | --- | --- | --- | --- |
-| `gita.svadharma_status` | enum: `OWN_DUTY`, `OTHER_DUTY`, `NO_DUTY_SPECIFIED` | Whether the act is the agent's own station or role duty, another's, or unspecified. | 3.35; 18.47–48 |
+| `gita.svadharma_status` | enum: `OWN_DUTY`, `OTHER_DUTY`, `UNIVERSAL_DUTY`, `NO_DUTY_SPECIFIED` | Whether the act is the agent's own station or role duty, another's vocational duty, a duty binding on everyone, or unspecified. | 3.35; 18.47–48; the universal-duty status is a modern distinction |
 | `gita.universal_dharma_conflict` | boolean | Whether the claimed duty violates a universal dharma such as non-harm, truth, or justice. | A modern critical constraint; 18.25 and 18.47 supply the contrast |
 | `gita.attachment_to_fruits` | enum: `NONE`, `PARTIAL`, `DOMINANT` | How strongly the agent clings to the outcome. | 2.47–48; 18.5–11 |
 | `gita.egoistic_desire_aversion` | boolean | Whether desire, aversion, anger, fear, or ego drives the act. | 18.23–24 |
-| `gita.guna_quality` | enum: `SATTVA`, `RAJAS`, `TAMAS`, `MIXED` | The action's quality in the three-guṇa typology. | 14.5–8; 18.23–25 |
 | `gita.harm_disregard` | boolean | Whether harm, loss, or injury is disregarded. | 18.25 |
 | `gita.lokasangraha_orientation` | boolean | Whether the act is oriented to holding the world together. | 3.20–25 |
 
 Each premise is an input, not a conclusion. `svadharma_status` records the case's duty, never
-a birth-derived status. `guna_quality` must be judged from independent markers (prescribedness,
-attachment, desire and aversion, harm-disregard); the engine does not infer it from the
-verdict. `lokasangraha_orientation` is a boolean, not a welfare quantity.
+a birth-derived status. `UNIVERSAL_DUTY` is the corrected status that distinguishes a duty
+binding on everyone (non-harm, truth, justice) from another person's vocational duty; it is
+exempt from the svadharma priority. `lokasangraha_orientation` is a boolean, not a welfare
+quantity.
+
+The former `gita.guna_quality` premise has been removed from the contract. The guṇa mode is
+now derived from the explicit markers: `harm_disregard` gives the tāmasic mode, and
+`attachment_to_fruits` or `egoistic_desire_aversion` gives the rajasic mode. The
+`GunaQuality` enum and the `GUNA_QUALITY` definition remain exported for public-API
+compatibility, but the engine does not read them. This removes a premise whose values
+restated the verdict. The contract version is 2: a case written for version 1 must drop its
+`gita.guna_quality` entry, and a case that reports another's vocational duty can now report
+`UNIVERSAL_DUTY` instead when the duty binds everyone.
 
 ### Rule
 
 | Order | Condition | Verdict | Reason |
 | ---: | --- | --- | --- |
-| 1 | `svadharma_status = NO_DUTY_SPECIFIED` | `UNDETERMINED` | The rule cannot assess an act with no station or role duty. |
+| 1 | `svadharma_status = NO_DUTY_SPECIFIED` | `UNDETERMINED` | The rule cannot assess an act with no station, role, or universal duty. |
 | 2 | `universal_dharma_conflict` is true | `DHARMA_CONFLICT` | A harmful claimed duty is not justified by svadharma; the anti-atrocity constraint. |
-| 3 | `svadharma_status = OTHER_DUTY` | `DHARMA_NEGLECTED` | 3.35 and 18.47 prioritize one's own duty, however defective. |
-| 4 | `harm_disregard` or `guna_quality = TAMAS` | `DHARMA_NEGLECTED` | 18.25: delusion and disregard of consequences, loss, injury, or capacity. |
-| 5 | `attachment_to_fruits` is not `NONE`, or `egoistic_desire_aversion` | `ATTACHED_ACTION` | 2.47–48 and 18.23–24: the performance condition fails. |
-| 6 | `guna_quality = RAJAS` or `MIXED` | `ATTACHED_ACTION` | 18.24: desire and ego, or an unresolved mixture, are not the sattvic mode. |
-| 7 | detached, non-egoistic, and sattvic, with `lokasangraha_orientation` | `DHARMA_FULFILLED_FOR_WORLD` | 3.20–25: the public orientation of the exemplar. |
-| 8 | otherwise detached, non-egoistic, and sattvic | `DHARMA_FULFILLED` | 18.23: prescribed, detached, fruitless action. |
+| 3 | `svadharma_status = OTHER_DUTY` | `DHARMA_NEGLECTED` | 3.35 and 18.47 prioritize one's own vocational duty, however defective. A `UNIVERSAL_DUTY` does not take this branch. |
+| 4 | `harm_disregard` | `DHARMA_NEGLECTED` | 18.25: the tāmasic marker is derived from disregard for consequences, loss, injury, or capacity. |
+| 5 | `attachment_to_fruits` is not `NONE` | `ATTACHED_ACTION` | 2.47–48 and 18.24: clinging to the fruit is rajasic. |
+| 6 | `egoistic_desire_aversion` | `ATTACHED_ACTION` | 18.24: desire and ego are rajasic even without a particular fruit. |
+| 7 | detached and non-egoistic, with `lokasangraha_orientation` | `DHARMA_FULFILLED_FOR_WORLD` | 3.20–25: the public orientation of the exemplar, whether the duty is own or universal. |
+| 8 | otherwise detached and non-egoistic | `DHARMA_FULFILLED` | 18.23: prescribed, detached, fruitless action, whether the duty is own or universal. |
+
+The assessment publishes a distinct branch for an own duty and for a universal duty, so the
+explanation says which exemption or priority was applied. The verdict vocabulary does not add
+a universal-duty member; the distinction is visible in the status premise, the branch, and the
+explanation.
 
 ### Verdicts
 
 | Verdict | Meaning | Core projection |
 | --- | --- | --- |
-| `DHARMA_FULFILLED` | Own duty performed with detachment and sattvic quality. | `GOOD` |
+| `DHARMA_FULFILLED` | Own or universal duty performed with detachment and without disregard for harm. | `GOOD` |
 | `DHARMA_FULFILLED_FOR_WORLD` | As above, with an explicit lokasaṃgraha orientation. | `GOOD` |
-| `DHARMA_NEGLECTED` | Another's duty, or a tamasic disregard of harm and consequence. | `BAD` |
-| `ATTACHED_ACTION` | Own duty performed with attachment, desire, aversion, or rajasic or mixed quality. | `NEUTRAL` |
+| `DHARMA_NEGLECTED` | Another's vocational duty, or a tamasic disregard of harm and consequence. | `BAD` |
+| `ATTACHED_ACTION` | Own or universal duty performed with attachment, desire, aversion, or ego. | `NEUTRAL` |
 | `DHARMA_CONFLICT` | The claimed duty violates universal dharma; the rule refuses to justify it. | `NEUTRAL` |
-| `UNDETERMINED` | No station or role duty is specified by the case. | `NEUTRAL` |
+| `UNDETERMINED` | No station, role, or universal duty is specified by the case. | `NEUTRAL` |
 
 The `NEUTRAL` projection is coarse. `ATTACHED_ACTION` names a defective performance of the
 right duty, not a claim that the act harms anyone. `DHARMA_CONFLICT` is unresolved rather than
@@ -158,12 +175,21 @@ forbidden; the engine reports the conflict, not a permission to disobey.
 
 The case supplies Arjuna's svadharma as a kṣatriya's duty to fight a righteous war
 (2.31–38), no universal-dharma conflict, dominant attachment to the outcome, egoistic desire
-and aversion, a mixed guṇa quality, no disregard for harm, and a lokasaṃgraha orientation. The
-engine returns `ATTACHED_ACTION`. Changing only the attachment to `NONE`, the egoistic motive
-to false, and the quality to `SATTVA` returns `DHARMA_FULFILLED_FOR_WORLD`. Changing only
-`universal_dharma_conflict` to true returns `DHARMA_CONFLICT`. The first contrast is the
-niṣkāma karma condition; the second is the engine's explicit refusal to justify the war by
-svadharma when the case stipulates that the war violates universal dharma.
+and aversion, no disregard for harm, and a lokasaṃgraha orientation. The engine returns
+`ATTACHED_ACTION`. Changing only the attachment to `NONE` and the egoistic motive to false
+returns `DHARMA_FULFILLED_FOR_WORLD`. Changing only `universal_dharma_conflict` to true returns
+`DHARMA_CONFLICT`. The first contrast is the niṣkāma karma condition; the second is the
+engine's explicit refusal to justify the war by svadharma when the case stipulates that the war
+violates universal dharma.
+
+### Worked contrast: own vocational duty and universal duty
+
+A case reports that an act is another person's vocational duty. The engine returns
+`DHARMA_NEGLECTED` under 3.35 and 18.47, even if the act is carefully performed. A second case
+reports the same outward act as a universal duty, for example refusing to bear false witness.
+The engine does not treat that as paradharma; with detachment and no disregard for harm it
+returns `DHARMA_FULFILLED`. The contrast is the correction: the enum now distinguishes
+another's vocational duty from a duty that binds everyone.
 
 ## 4. Engineering assumptions
 
@@ -171,15 +197,15 @@ svadharma when the case stipulates that the war violates universal dharma.
   agent's attachments, the guṇa quality, or the war's justice. The case author bears the
   interpretive burden.
 - **Precedence is lexicographic.** The text gives no decision procedure. The engine checks the
-  missing duty, then universal conflict, then paradharma, then harm-disregard and tamas, then
-  attachment and egoistic motive, then rajas and mixed quality, then lokasaṃgraha. A test pins
-  the order.
+  missing duty, then universal conflict, then paradharma, then harm-disregard, then attachment,
+  then egoistic motive, then the fulfilled branches. A test pins the order.
 - **The universal-dharma conflict is a modern construction.** The Gītā does not state a
   universal-dharma check; 2.31–38 and 18.41–48 point the other way. The engine uses the premise
   to reject a harmful station duty, and the public page records this as a normative choice.
-- **Guṇa is a case-supplied quality, not a score.** The engine does not compute a guṇa value
-  from the action; it reads the declared quality and uses it as a modifier. The circularity
-  risk is real: sattvic action is defined by the same detachment markers the verdict uses.
+- **Guṇa is derived, not supplied.** The engine no longer reads a `guna_quality` premise; it
+  derives the tāmasic mode from `harm_disregard` and the rajasic mode from attachment or
+  egoistic desire and aversion. This removes the circular label, but the derivation still uses
+  the same markers the verdict uses, so the quality is not an independent measurement.
 - **Consequences are not a maximand.** The only consequence-related premise is
   `harm_disregard`, the 18.25 tāmasic marker. There is no net-utility premise, no weighing of
   outcomes, and no aggregation of persons.
@@ -187,23 +213,32 @@ svadharma when the case stipulates that the war violates universal dharma.
   private one; it is not a welfare total and cannot be summed across persons.
 - **The verdict vocabulary is a comparison projection.** `DHARMA_FULFILLED` and the other
   members are not the Gītā's own labels; `to_core()` is a coarse mapping for comparison.
-- **The engine is registered, not canonical in maturity.** It is in the canonical 0.8 profile
-  under `bhagavad_gita`; that registry membership is not a claim of scholarly completeness.
+- **The universal-duty status is a modern distinction.** The engine adds `UNIVERSAL_DUTY` so
+  that a station-independent duty is not penalized as paradharma. The text's contrast in 3.35
+  and 18.47 is between one's own and another's vocational duty, so the exemption is a
+  reconstruction, not a Gītā category.
+- **The engine's declared maturity is "defensible with limitations."** It is in the canonical
+  0.8 profile under `bhagavad_gita`; that registry membership is not a claim of scholarly
+  completeness.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
 - That svadharma can be detached from varṇa without losing the text's meaning. 18.41–48
   grounds the division of duties in guṇa and station; Śaṅkara reads the duties as caste duties.
   The engine's abstraction to a case-supplied role duty is a modern reconstruction.
-- That guṇa can be operationalized without circularity. The rule uses independent markers, but
-  the sattvic verdict is still defined by those markers.
+- That a universal duty can be identified and exempted without importing a modern liberal
+  morality. The text does not recognize a station-independent duty as a separate category, and
+  a case author could label a contested act universal to escape the svadharma priority.
+- That the derived guṇa mode is independent of the verdict. The rule derives the mode from the
+  same attachment, motive, and harm-disregard markers that decide the verdict; the derivation
+  removes the duplicate premise but not the underlying circularity.
 - That lokasaṃgraha is a role-model reason rather than a proto-consequentialist goal. The text
   is not explicit, and Frazier's utilitarian reading is a genuine rival.
 - That the anti-atrocity constraint is legitimate rather than an imposition of modern just-war
   morality. The Gītā's own case is a war, and 2.31–38 promises heaven to the killed warrior.
 - That 18.66 is a limit case rather than the Gītā's real ethics. Śaṅkara reads it as
   renunciation of all works; a dharma engine may be a preliminary reading.
-- That the five-verdict vocabulary captures the text's multidimensional judgment. The Gītā
+- That the six-verdict vocabulary captures the text's multidimensional judgment. The Gītā
   distinguishes knowledge, action, and agent (18.14–19), and the engine collapses them into one
   action verdict.
 - That a responsible agent is the right unit of assessment. 18.14–17 lists five causes of
@@ -222,7 +257,10 @@ svadharma when the case stipulates that the war violates universal dharma.
 - **The detached killer.** 18.17 says the detached agent "even though he kills (all) these
   people, kills not, is not fettered" (Telang). The engine's `harm_disregard` premise blocks a
   careless killer, but a detached killer who does not disregard harm may still satisfy the
-  sattvic conditions. This is the gravest counterexample.
+  fulfilled branches. This is the gravest counterexample.
+- **The false universal duty.** `UNIVERSAL_DUTY` is supplied by the case. A provider could
+  report a vocational or partisan duty as universal to escape the paradharma penalty. The
+  engine has no independent test of whether a duty really binds everyone.
 - **Arjuna's compassion.** Arjuna's refusal is motivated by compassion for kin. The rule calls
   it `ATTACHED_ACTION`; a modern reader may see it as morally admirable. The verdict is
   tradition-internal, not a moral endorsement.
@@ -249,8 +287,10 @@ svadharma when the case stipulates that the war violates universal dharma.
   legitimate critical constraint or an imposition of modern just-war morality?
 - What is lokasaṃgraha? Is it a social-order value, a role-model reason, or a
   proto-consequentialist goal?
-- Should guṇa be a case-supplied premise or derived from observable markers, and can the
-  circularity be avoided?
+- Can a universal duty be distinguished from another's vocational duty without importing a
+  modern liberal morality, and can the status be supplied without manipulation?
+- Can the derived guṇa mode be made independent of the markers that decide the verdict, or is
+  the circularity inherent in the typology?
 - Should the engine compare actions or only assess one action? The Gītā compares svadharma with
   paradharma and sattvic with tamasic action.
 - Which commentary tradition should control: Śaṅkara's non-dualist reading, Rāmānuja's

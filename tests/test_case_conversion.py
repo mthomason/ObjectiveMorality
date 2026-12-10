@@ -12,6 +12,8 @@ from morals import (
 	CASE_DOCUMENT_FORMAT,
 	CASE_DOCUMENT_VERSION,
 	case_document_from_bundled_case,
+	case_document_from_context,
+	load_bundled_case,
 	parse_case_document,
 	write_case_document,
 )
@@ -65,3 +67,12 @@ def test_unknown_bundled_case_is_rejected() -> None:
 	"""The conversion uses the catalog-backed loader, not a path."""
 	with pytest.raises(ValueError):
 		case_document_from_bundled_case("not_a_case")
+
+
+def test_a_direct_context_conversion_is_canonically_parseable() -> None:
+	"""The migration helper drops legacy-only leaves without a separate filter."""
+	context = load_bundled_case("trolley_switch")
+	document = case_document_from_context(context, label="direct")
+	assert "action_description" not in document["premises"]
+	loaded = parse_case_document(document, CANONICAL_DOCUMENT_PROFILE)
+	assert loaded.case.label == "direct"

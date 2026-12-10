@@ -23,7 +23,9 @@ from morals import (
 )
 from morals.philosophy.traditions.contractualist import (
 	CONTRACTUALIST_CONTRACT,
+	CONTRACTUALIST_OBJECTION_REASONABLENESS,
 	CONTRACTUALIST_PREMISE_DEFINITIONS,
+	ComplaintReasonableness,
 	ComplaintStanding,
 	ContractualistEngine,
 	ContractualistMoralValue,
@@ -41,6 +43,8 @@ REGISTRATION = EngineRegistration(
 
 PERSONAL = ComplaintStanding.PERSONAL_COMPLAINT
 NO_STANDING = ComplaintStanding.NO_STANDING
+REASONABLE = ComplaintReasonableness.REASONABLE_BASIS
+UNREASONABLE = ComplaintReasonableness.NOT_A_REASONABLE_BASIS
 
 DEFAULT_VALUES: dict[str, Any] = {
 	"contractualist.principle": "keep the promise",
@@ -48,6 +52,7 @@ DEFAULT_VALUES: dict[str, Any] = {
 	"contractualist.objection_burdens": (5,),
 	"contractualist.alternative_burdens": (10,),
 	"contractualist.standing": (PERSONAL,),
+	"contractualist.objection_reasonableness": (REASONABLE,),
 	"contractualist.informed": True,
 	"contractualist.unforced": True,
 	"contractualist.general": True,
@@ -60,6 +65,12 @@ def _case(label: str = "assessed principle", **overrides: Any) -> AssessedCase:
 	values = dict(DEFAULT_VALUES)
 	for field_name, value in overrides.items():
 		values[PREMISE_KEY_BY_FIELD[field_name]] = value
+	# Keep the reasonableness list parallel to an overridden standing list
+	# unless the test deliberately supplies a mismatched list.
+	if "standing" in overrides and "objection_reasonableness" not in overrides:
+		values[CONTRACTUALIST_OBJECTION_REASONABLENESS.key] = (REASONABLE,) * len(
+			overrides["standing"]
+		)
 	entries = {key: Assessment.exact(value) for key, value in values.items()}
 	return AssessedCase.from_entries(label, entries, DEFINITIONS)
 
@@ -82,7 +93,7 @@ def _determined(
 def test_contract_declares_the_corrected_scanlonian_premises() -> None:
 	assert CONTRACT.engine_id == "contractualist"
 	assert CONTRACT.display_name == "Contractualist"
-	assert CONTRACT.version == "2"
+	assert CONTRACT.version == "3"
 	assert CONTRACT.premise_type is ContractualistPremises
 	assert tuple(binding.field_name for binding in CONTRACT.bindings) == (
 		"principle",
@@ -90,6 +101,7 @@ def test_contract_declares_the_corrected_scanlonian_premises() -> None:
 		"objection_burdens",
 		"alternative_burdens",
 		"standing",
+		"objection_reasonableness",
 		"informed",
 		"unforced",
 		"general",
@@ -100,11 +112,25 @@ def test_contract_declares_the_corrected_scanlonian_premises() -> None:
 		"contractualist.objection_burdens",
 		"contractualist.alternative_burdens",
 		"contractualist.standing",
+		"contractualist.objection_reasonableness",
 		"contractualist.informed",
 		"contractualist.unforced",
 		"contractualist.general",
 	)
-	assert len(CONTRACTUALIST_PREMISE_DEFINITIONS) == 8
+	assert len(CONTRACTUALIST_PREMISE_DEFINITIONS) == 9
+
+
+def test_contract_metadata_declares_the_principle_evaluand() -> None:
+	assert "principle" in CONTRACT.evaluand
+	assert CONTRACT.question
+	assert CONTRACT.interpretation_id == "contractualist.scanlon-complaint-model.v3"
+	assert CONTRACT.maturity == "preview"
+	assert CONTRACT.public_sources
+
+
+def test_reasonableness_enum_parses_a_json_name() -> None:
+	assert ComplaintReasonableness.from_str("REASONABLE_BASIS") is REASONABLE
+	assert ComplaintReasonableness.from_str("NOT_A_REASONABLE_BASIS") is UNREASONABLE
 
 
 def test_standing_enum_parses_a_json_name() -> None:
@@ -235,6 +261,131 @@ def test_standing_excludes_objections_made_for_others() -> None:
 	assert decision is ContractualistMoralValue.JUSTIFIABLE
 
 
+def test_a_reasonable_objection_can_reject_the_principle() -> None:
+	decision = _determined(
+		_case(
+			label="reasonable objection",
+			objection_burdens=(10,),
+			alternative_burdens=(5,),
+			objection_reasonableness=(REASONABLE,),
+		)
+	)
+	assert decision is ContractualistMoralValue.UNJUSTIFIABLE
+
+
+def test_a_personal_but_unreasonable_objection_cannot_reject() -> None:
+	# P1 correction: standing records who may object, not whether the objection
+	# is a reasonable basis. A personal objection recorded as unreasonable is
+	# not called a reasonable rejection.
+	decision = _decision(
+		_case(
+			label="unreasonable personal objection",
+			objection_burdens=(10,),
+			alternative_burdens=(5,),
+			objection_reasonableness=(UNREASONABLE,),
+		)
+	)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is ContractualistMoralValue.JUSTIFIABLE
+	assert decision.branch_id == "no_reasonable_objection"
+	assert decision.explanation is not None
+	assert "NOT_A_REASONABLE_BASIS" in decision.explanation
+	assert "cannot ground reasonable rejection" in decision.explanation
+	assert "not an absence of a comparison" in decision.explanation
+
+
+def test_an_unreasonable_objection_does_not_mask_a_reasonable_one() -> None:
+	decision = _decision(
+		_case(
+			label="one reasonable objection among two",
+			objection_burdens=(10, 10),
+			alternative_burdens=(5, 5),
+			standing=(PERSONAL, PERSONAL),
+			objection_reasonableness=(UNREASONABLE, REASONABLE),
+		)
+	)
+
+	assert decision.value is ContractualistMoralValue.UNJUSTIFIABLE
+	assert decision.explanation is not None
+	assert "entry 2" in decision.explanation
+	assert "One personal objection is recorded as not a reasonable basis" in decision.explanation
+
+
+def test_no_person_with_a_reasonable_objection_is_undetermined_only_without_standing() -> None:
+	# Personal complaints that are all unreasonable make the test determinate;
+	# an absence of personal complaints leaves it unmade.
+	unreasonable = _determined(
+		_case(
+			label="all unreasonable",
+			objection_burdens=(10,),
+			alternative_burdens=(5,),
+			objection_reasonableness=(UNREASONABLE,),
+		)
+	)
+	no_standing = _determined(
+		_case(
+			label="no standing",
+			objection_burdens=(10,),
+			alternative_burdens=(5,),
+			standing=(NO_STANDING,),
+		)
+	)
+	assert unreasonable is ContractualistMoralValue.JUSTIFIABLE
+	assert no_standing is ContractualistMoralValue.UNDETERMINED
+
+
+def test_the_rejection_branch_names_the_entry_and_the_values() -> None:
+	decision = _decision(
+		_case(
+			label="named rejection",
+			objection_burdens=(50,),
+			alternative_burdens=(1,),
+		)
+	)
+
+	assert decision.value is ContractualistMoralValue.UNJUSTIFIABLE
+	assert decision.branch_id == "reasonable_rejection"
+	assert decision.explanation is not None
+	assert "entry 1" in decision.explanation
+	assert "50" in decision.explanation
+	assert "strongest burden under the alternative (1)" in decision.explanation
+	assert decision.limitations
+
+
+def test_evaluate_case_derives_from_the_same_assessment() -> None:
+	engine = ContractualistEngine()
+	premises = ContractualistPremises(
+		principle="keep the promise",
+		alternative_principle="break the promise",
+		objection_burdens=(10,),
+		alternative_burdens=(5,),
+		standing=(PERSONAL,),
+		objection_reasonableness=(REASONABLE,),
+		informed=True,
+		unforced=True,
+		general=True,
+	)
+	assessment = engine.assess_case("the action under assessment", premises)
+	assert assessment.verdict is ContractualistMoralValue.UNJUSTIFIABLE
+	assert engine.evaluate_case("the action under assessment", premises) is assessment.verdict
+
+
+def test_a_supplied_false_precondition_is_a_partial_basis() -> None:
+	case = AssessedCase.from_entries(
+		"partial precondition",
+		{"contractualist.unforced": Assessment.exact(False)},
+		DEFINITIONS,
+	)
+	decision = _decision(case)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is ContractualistMoralValue.NOT_APPLICABLE
+	assert decision.partial_basis is True
+	assert decision.branch_id == "preconditions_not_applicable_sufficient_subset"
+	assert decision.decisive_premises == ("contractualist.unforced",)
+
+
 def test_alternative_benchmark_includes_people_without_standing_against_principle() -> None:
 	"""A person burdened by the alternative need not have standing against the principle.
 
@@ -270,6 +421,7 @@ def test_no_standing_is_undetermined_rather_than_justified() -> None:
 	[
 		{"alternative_burdens": (10, 10)},
 		{"standing": (PERSONAL, PERSONAL)},
+		{"objection_reasonableness": (REASONABLE, REASONABLE)},
 		{"objection_burdens": ()},
 		{"alternative_burdens": ()},
 		{"objection_burdens": (), "alternative_burdens": (), "standing": ()},
@@ -283,6 +435,7 @@ def test_no_standing_is_undetermined_rather_than_justified() -> None:
 	ids=[
 		"alternative_list_too_long",
 		"standing_list_too_long",
+		"reasonableness_list_too_long",
 		"empty_objections",
 		"empty_alternatives",
 		"all_lists_empty",
@@ -389,3 +542,11 @@ def test_core_projection_is_a_comparison_device(
 ) -> None:
 	assert verdict.to_core() is expected
 	assert verdict.moral_quality()
+
+
+def test_verdict_glosses_do_not_call_every_objection_reasonable() -> None:
+	unjustifiable = ContractualistMoralValue.UNJUSTIFIABLE.moral_quality()
+	justifiable = ContractualistMoralValue.JUSTIFIABLE.moral_quality()
+	assert "personal and reasonable objection" in unjustifiable
+	assert "on the supplied reasonableness judgment" in unjustifiable
+	assert "personal and reasonable objection" in justifiable

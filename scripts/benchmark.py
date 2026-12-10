@@ -18,13 +18,14 @@ forward-looking microbenchmark of the planned assessment representation; they
 are labeled synthetic and are not part of the engine. The canonical-case,
 profile, and sufficiency workloads measure the real 0.8 implementation.
 
-The sufficiency workloads use the corrected canonical engines and explicit
-finite domains. The Kantian, Aristotelian, Buddhist, and Nietzschean contracts
-are finite without a declaration; the Rawlsian integer leaves use an explicit
-``FiniteDomainDeclaration``. Cases are built with ``AssessedCase.from_entries``
-and typed premise values, never through the retired complete-context path.
-Symbolic workloads request the audited fragment and record its honest refusal;
-the symbolic manifest is empty after the 0.8 corrections. Unsupported workloads
+The sufficiency workloads use the corrected canonical engines and the restored,
+explicitly selected research presets. Kantian, Aristotelian, Buddhist,
+Nietzschean, and Rawlsian each have a labelled ``EXPERIMENTAL_PRESET`` built from
+their current contract bindings; the Rawlsian preset declares both primary-goods
+indices as ``{0, 1, 2}``. Cases are built with ``AssessedCase.from_entries`` and
+typed premise values, never through the retired complete-context path. Symbolic
+workloads request the audited fragment and record its honest refusal; the
+symbolic manifest is empty after the 0.8 corrections. Unsupported workloads
 record non-finite leaves that remain UNSUPPORTED without a declaration.
 
 The ``budgets`` section records each workload's deterministic cumulative
@@ -63,12 +64,12 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	BooleanType,
+	BuddhistActIntention,
 	BuddhistIntention,
 	BuddhistMentalRoot,
 	BuddhistPreceptRelation,
 	DesireAlignment,
 	EnumType,
-	FiniteDomainDeclaration,
 	IndicatorAssessment,
 	IntegerType,
 	KantianMotive,
@@ -85,10 +86,11 @@ from morals import (
 	builtin_engine_contracts,
 	compose_engine_contracts,
 	load_assessment_document,
+	research_preset,
 	validate_assessment_document,
 	validate_assessment_for,
 )
-from morals.adapters.declared_domains import FiniteDomainSource
+from morals.adapters.declared_domains import FiniteDomainSource, ResearchDomainPreset
 from morals.adapters.engine_adapter import (
 	EngineAnalysisStatus,
 	build_engine_analysis,
@@ -149,6 +151,7 @@ ARISTOTELIAN_STABLE_DISPOSITION = "aristotelian.stable_disposition"
 ARISTOTELIAN_DESIRE_ALIGNMENT = "aristotelian.desire_alignment"
 
 BUDDHIST_INTENTION = "buddhist.intention"
+BUDDHIST_ACT_INTENTION = "buddhist.act_intention"
 BUDDHIST_MENTAL_ROOT = "buddhist.mental_root"
 BUDDHIST_LIKELY_HARM = "buddhist.likely_harm"
 BUDDHIST_PRECEPT_RELATION = "buddhist.precept_relation"
@@ -469,6 +472,7 @@ def _buddhist_values() -> dict[str, object]:
 	"""Return one complete point of the corrected Buddhist contract."""
 	return {
 		BUDDHIST_INTENTION: BuddhistIntention.NON_HARMFUL,
+		BUDDHIST_ACT_INTENTION: BuddhistActIntention.NO_HARM,
 		BUDDHIST_MENTAL_ROOT: BuddhistMentalRoot.NONE,
 		BUDDHIST_LIKELY_HARM: False,
 		BUDDHIST_PRECEPT_RELATION: BuddhistPreceptRelation.OBSERVED,
@@ -565,55 +569,21 @@ def _partial_case() -> AssessedCase:
 	)
 
 
-def _rawlsian_declaration() -> FiniteDomainDeclaration:
-	"""Return the explicit finite integer slice for the Rawlsian contract."""
-	return FiniteDomainDeclaration(
-		{
-			RAWLSIAN_LEAST_ADVANTAGED_POSITION: (0, 1, 2),
-			RAWLSIAN_BEST_ALTERNATIVE: (0, 1, 2),
-		},
-		note=(
-			"Explicit benchmark declaration: two ordinal primary-goods indices in "
-			"[0, 2]. This is a declared finite slice, not a research preset."
-		),
-		engine_id="rawlsian",
-	)
-
-
-def _kantian_declaration() -> FiniteDomainDeclaration:
-	"""Return the explicit boolean and motive slice for the Kantian contract."""
-	values: dict[str, Tuple[object, ...]] = {}
-	for binding in _registration_for("kantian").contract.bindings:
-		leaf = binding.definition.key
-		if leaf == KANTIAN_MOTIVE:
-			values[leaf] = (
-				KantianMotive.DUTY,
-				KantianMotive.INCLINATION,
-				KantianMotive.SELF_INTEREST,
-			)
-		else:
-			values[leaf] = (False, True)
-	return FiniteDomainDeclaration(
-		values,
-		note=(
-			"Explicit benchmark declaration: the corrected Kantian booleans and "
-			"three motive values. This is a declared finite slice, not a research preset."
-		),
-		engine_id="kantian",
-	)
-
-
 def _declarations_for(
 	engine_ids: Sequence[str],
-	*,
-	explicit_kantian: bool = False,
-) -> dict[str, FiniteDomainSource]:
-	"""Return fresh explicit declarations for the selected engines that need one."""
-	declarations: dict[str, FiniteDomainSource] = {}
-	if "rawlsian" in engine_ids:
-		declarations["rawlsian"] = _rawlsian_declaration()
-	if explicit_kantian and "kantian" in engine_ids:
-		declarations["kantian"] = _kantian_declaration()
+) -> dict[str, ResearchDomainPreset]:
+	"""Return fresh labelled research presets for the selected engines.
+
+	The presets are always passed explicitly. The Rawlsian preset is required
+	because its integer contract domain is not finite; every canonical engine
+	with a registered preset uses it here so the benchmark exercises the
+	restored preset path.
+	"""
+	declarations: dict[str, ResearchDomainPreset] = {}
+	for engine_id in CANONICAL_FINITE_ENGINE_IDS:
+		if engine_id not in engine_ids:
+			continue
+		declarations[engine_id] = research_preset(engine_id)
 	return declarations
 
 
@@ -944,10 +914,8 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 	heaviest_engine_id = _heaviest_engine_id()
 
 	for engine_id in CANONICAL_FINITE_ENGINE_IDS:
-		declaration = None
 		name = f"scan:{engine_id}"
 		if engine_id == "rawlsian":
-			declaration = _rawlsian_declaration()
 			name = "scan:rawlsian_declared"
 		workloads.append(
 			MeasuredWorkload(
@@ -955,13 +923,9 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 				run=_engine_operation_workload(
 					engine_id,
 					include_relevance=False,
-					declaration=declaration,
+					declaration=research_preset(engine_id),
 				),
-				detail=(
-					"construction, validation, and exhaustive canonical-domain scan"
-					if declaration is None
-					else "construction, validation, and exhaustive explicit-declaration scan"
-				),
+				detail=("construction, validation, and exhaustive labelled research-preset scan"),
 				repetition_divisor=7 if engine_id == "nietzschean" else 2,
 			)
 		)
@@ -969,8 +933,12 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 		workloads.append(
 			MeasuredWorkload(
 				name=f"relevance:{engine_id}",
-				run=_engine_operation_workload(engine_id, include_relevance=True),
-				detail="canonical-domain scan plus three-valued relevance",
+				run=_engine_operation_workload(
+					engine_id,
+					include_relevance=True,
+					declaration=research_preset(engine_id),
+				),
+				detail="research-preset scan plus three-valued relevance",
 				repetition_divisor=7 if engine_id == "nietzschean" else 2,
 			)
 		)
@@ -982,7 +950,7 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 				run=_analysis_workload(
 					("kantian",),
 					_kantian_reason_case,
-					declarations=lambda: _declarations_for(("kantian",), explicit_kantian=True),
+					declarations=lambda: _declarations_for(("kantian",)),
 					include_reasons=True,
 				),
 				detail="greedy point reasons over the corrected Kantian contract",
@@ -1058,9 +1026,7 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 				run=_analysis_workload(
 					("kantian", "rawlsian"),
 					_selected_pair_case,
-					declarations=lambda: _declarations_for(
-						("kantian", "rawlsian"), explicit_kantian=True
-					),
+					declarations=lambda: _declarations_for(("kantian", "rawlsian")),
 				),
 				detail="two-engine common-domain profile determination",
 			),
@@ -1099,9 +1065,7 @@ def _analysis_workloads() -> tuple[MeasuredWorkload, ...]:
 				run=_analysis_workload(
 					("kantian", "rawlsian"),
 					_selected_pair_case,
-					declarations=lambda: _declarations_for(
-						("kantian", "rawlsian"), explicit_kantian=True
-					),
+					declarations=lambda: _declarations_for(("kantian", "rawlsian")),
 					include_reasons=True,
 					permissive_leaves=(KANTIAN_MOTIVE, RAWLSIAN_LEAST_ADVANTAGED_POSITION),
 				),

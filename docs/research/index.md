@@ -1,13 +1,21 @@
 ---
 layout: landing
 title: Research
-description: "The intellectual foundations of Objective Morality: what the eight engines encode, how they relate to the philosophical literature, what other computational-ethics projects have done, and where our interpretation is uncertain or wrong."
+description: "The intellectual foundations of Objective Morality: what the canonical engines encode, how they relate to the philosophical literature, what other computational-ethics projects have done, and where our interpretation is uncertain or wrong."
 permalink: /research/
 ---
 
 # Research
 
-Objective Morality returns eight verdicts from eight ethical traditions. The engine is a
+> **0.8 update (2026-12-10).** The canonical profile now evaluates **28 engines**: the original
+> eight, corrected from primary literature, and twenty expansion traditions with their own declared
+> readings, sources, limitations, and maturity labels. The pages below are the **0.7-era research
+> record** for the original eight; they are kept as history, not as a current inventory. Current
+> 0.8 pages: [tradition research]({{ '/research/traditions/' | relative_url }}), [case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}),
+> [maturity]({{ '/maturity/' | relative_url }}), and the [methodology]({{ '/research/methodology/' | relative_url }}). The three-pass AI-assisted
+> research, implementation, and criticism are disclosed there; they are not external peer review.
+
+Objective Morality returns eight verdicts from eight ethical traditions in the 0.7 record. The engine is a
 deterministic Python program with a public API and an audit trail, but the interesting
 question was never *does it run* — it is *does what it computes mean anything*.
 

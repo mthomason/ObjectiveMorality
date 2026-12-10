@@ -16,6 +16,7 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	DecisionStatus,
+	EngineDecision,
 	MoralEngineRunner,
 	MoralValue,
 )
@@ -95,12 +96,23 @@ def decide(
 	action: str = "the action under test",
 ) -> RightsMoralValue:
 	"""Run one case and return the determined rights verdict."""
-	result = runner.run_case(action, case)
-	decision = result.decision("rights_based")
-	assert decision.status is DecisionStatus.DETERMINED
+	decision = decide_decision(runner, case, action)
 	value = decision.value
 	assert isinstance(value, RightsMoralValue)
 	return value
+
+
+def decide_decision(
+	runner: MoralEngineRunner,
+	case: AssessedCase,
+	action: str = "the action under test",
+) -> EngineDecision:
+	"""Run one case and return the determined engine decision."""
+	result = runner.run_case(action, case)
+	decision = result.decision("rights_based")
+	assert decision.status is DecisionStatus.DETERMINED
+	assert isinstance(decision.value, RightsMoralValue)
+	return decision
 
 
 def test_contract_declares_the_view_in_binding_order() -> None:
@@ -161,6 +173,17 @@ def test_the_four_hohfeldian_incidents_are_declared() -> None:
 			},
 			RightsMoralValue.RIGHTS_CONFLICT,
 		),
+		(
+			{
+				DUTY_FULFILLED.key: False,
+				INFRINGED.key: True,
+				JUSTIFICATION.key: JustificationType.COMPETING_RIGHT,
+				CONFLICT.key: True,
+				PRIORITY_RULE.key: PriorityRule.HIERARCHY,
+				ASSERTED_RIGHT_PREVAILS.key: True,
+			},
+			RightsMoralValue.RIGHTS_PRIORITIZED,
+		),
 		({RIGHT_ASSERTED.key: False}, RightsMoralValue.NOT_APPLICABLE),
 		(
 			{
@@ -175,6 +198,7 @@ def test_the_four_hohfeldian_incidents_are_declared() -> None:
 		"rights_violated",
 		"rights_infringed_justified",
 		"rights_conflict",
+		"rights_prioritized",
 		"not_applicable",
 		"undetermined_inconsistent_claim",
 	],
@@ -292,7 +316,108 @@ def test_a_supplied_priority_rule_resolves_the_conflict() -> None:
 	)
 
 	assert decide(runner, asserted_right_loses) is (RightsMoralValue.RIGHTS_INFRINGED_JUSTIFIED)
-	assert decide(runner, asserted_right_wins) is RightsMoralValue.RIGHTS_RESPECTED
+	assert decide(runner, asserted_right_wins) is RightsMoralValue.RIGHTS_PRIORITIZED
+
+
+def test_a_priority_rule_cannot_make_an_infringement_disappear() -> None:
+	"""P0 counterexample: a prevailing priority rule does not restore respect."""
+	runner = make_runner()
+	case = make_case(
+		overrides={
+			DUTY_FULFILLED.key: False,
+			INFRINGED.key: True,
+			JUSTIFICATION.key: JustificationType.COMPETING_RIGHT,
+			CONFLICT.key: True,
+			PRIORITY_RULE.key: PriorityRule.HIERARCHY,
+			ASSERTED_RIGHT_PREVAILS.key: True,
+		}
+	)
+
+	decision = decide_decision(runner, case)
+
+	assert decision.value is RightsMoralValue.RIGHTS_PRIORITIZED
+	assert decision.branch_id == "priority_rule_selects_still_infringed_right"
+	assert decision.explanation is not None
+	assert "still infringed" in decision.explanation
+	assert DUTY_FULFILLED.key in decision.decisive_premises
+	assert INFRINGED.key in decision.decisive_premises
+
+
+def test_claim_consistency_is_checked_before_conflict_and_priority() -> None:
+	"""An inconsistent claim is not rescued by a supplied priority rule."""
+	runner = make_runner()
+	case = make_case(
+		overrides={
+			DUTY_FULFILLED.key: True,
+			INFRINGED.key: True,
+			JUSTIFICATION.key: JustificationType.COMPETING_RIGHT,
+			CONFLICT.key: True,
+			PRIORITY_RULE.key: PriorityRule.HIERARCHY,
+			ASSERTED_RIGHT_PREVAILS.key: True,
+		}
+	)
+
+	decision = decide_decision(runner, case)
+
+	assert decision.value is RightsMoralValue.UNDETERMINED
+	assert decision.branch_id == "claim_premises_inconsistent"
+
+
+def test_legal_authorization_does_not_defeat_a_moral_claim_right() -> None:
+	"""Legal permission alone is not an independent moral justification."""
+	runner = make_runner()
+	claim = make_case(
+		label="legal_claim",
+		overrides={
+			DUTY_FULFILLED.key: False,
+			INFRINGED.key: True,
+			JUSTIFICATION.key: JustificationType.LEGAL_AUTHORIZATION,
+		},
+	)
+
+	decision = decide_decision(runner, claim)
+
+	assert decision.value is RightsMoralValue.RIGHTS_VIOLATED
+	assert decision.branch_id == "legal_authorization_not_moral_justification"
+	assert decision.explanation is not None
+	assert "not an independent moral justification" in decision.explanation
+
+
+def test_legal_authorization_justifies_a_legal_structural_incident() -> None:
+	runner = make_runner()
+	power = make_case(
+		label="legal_power",
+		overrides={
+			INCIDENT_TYPE.key: HohfeldIncident.POWER,
+			POWER_REMOVED.key: True,
+			JUSTIFICATION.key: JustificationType.LEGAL_AUTHORIZATION,
+		},
+	)
+
+	decision = decide_decision(runner, power)
+
+	assert decision.value is RightsMoralValue.RIGHTS_INFRINGED_JUSTIFIED
+	assert decision.branch_id == "legal_authorization_structural_incident"
+
+
+def test_contract_declares_public_metadata() -> None:
+	assert RIGHTS_CONTRACT.evaluand
+	assert RIGHTS_CONTRACT.question
+	assert RIGHTS_CONTRACT.interpretation_id
+	assert RIGHTS_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(RIGHTS_CONTRACT.public_sources) >= 3
+
+
+def test_assess_case_reports_branch_and_decisive_premises() -> None:
+	runner = make_runner()
+	decision = decide_decision(runner, make_case())
+
+	assert decision.branch_id == "asserted_incident_unaffected"
+	assert decision.explanation
+	assert INFRINGED.key in decision.decisive_premises
+	assert decision.considered_premises
+	assert decision.sources
+	assert decision.limitations
 
 
 def test_power_removed_with_and_without_justification() -> None:

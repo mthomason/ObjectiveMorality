@@ -21,6 +21,7 @@ from morals.philosophy.traditions.discourse_ethics import (
 	DISCOURSE_APPLICATION_CONTESTED,
 	DISCOURSE_COERCION_ABSENT,
 	DISCOURSE_CONSEQUENCES_CONSIDERED,
+	DISCOURSE_CONSEQUENCES_PREFERRED,
 	DISCOURSE_EQUAL_STANDING,
 	DISCOURSE_ETHICS_CONTRACT,
 	DISCOURSE_FREEDOM_TO_QUESTION,
@@ -43,6 +44,7 @@ def _entries(**overrides: Any) -> dict[str, Assessment]:
 		DISCOURSE_COERCION_ABSENT.key: True,
 		DISCOURSE_CONSEQUENCES_CONSIDERED.key: True,
 		DISCOURSE_ALTERNATIVES_CONSIDERED.key: True,
+		DISCOURSE_CONSEQUENCES_PREFERRED.key: True,
 		DISCOURSE_ACCEPTABILITY.key: Acceptability.ALL_ACCEPT,
 		DISCOURSE_APPLICATION_CONTESTED.key: False,
 	}
@@ -75,7 +77,7 @@ def test_contract_identity_matches_the_requested_engine() -> None:
 	assert DiscourseEthicsEngine.contract is DISCOURSE_ETHICS_CONTRACT
 	assert DISCOURSE_ETHICS_CONTRACT.engine_id == "discourse_ethics"
 	assert DISCOURSE_ETHICS_CONTRACT.display_name == "Discourse Ethics (Habermas)"
-	assert DISCOURSE_ETHICS_CONTRACT.version == "2"
+	assert DISCOURSE_ETHICS_CONTRACT.version == "3"
 	assert tuple(binding.field_name for binding in DISCOURSE_ETHICS_CONTRACT.bindings) == (
 		"affects_others",
 		"affected_included",
@@ -84,15 +86,40 @@ def test_contract_identity_matches_the_requested_engine() -> None:
 		"coercion_absent",
 		"consequences_considered",
 		"alternatives_considered",
+		"consequences_preferred",
 		"acceptability",
 		"application_contested",
 	)
 
 
+def test_contract_declares_public_metadata() -> None:
+	assert DISCOURSE_ETHICS_CONTRACT.evaluand
+	assert DISCOURSE_ETHICS_CONTRACT.question
+	assert DISCOURSE_ETHICS_CONTRACT.interpretation_id
+	assert DISCOURSE_ETHICS_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(DISCOURSE_ETHICS_CONTRACT.public_sources) >= 3
+
+
 def test_every_reachable_verdict_member() -> None:
 	assert _value(_entries()) is DiscourseMoralValue.DISCURSIVELY_JUSTIFIED
 	assert (
+		_value(
+			_entries(
+				**{
+					DISCOURSE_ACCEPTABILITY.key: (
+						Acceptability.SOME_REJECT_WITH_GENERALIZABLE_REASON
+					)
+				}
+			)
+		)
+		is DiscourseMoralValue.DISCURSIVELY_UNJUSTIFIED
+	)
+	assert (
 		_value(_entries(**{DISCOURSE_ACCEPTABILITY.key: Acceptability.SOME_REJECT_WITH_REASON}))
+		is DiscourseMoralValue.JUSTIFICATION_UNDERDETERMINED
+	)
+	assert (
+		_value(_entries(**{DISCOURSE_CONSEQUENCES_PREFERRED.key: False}))
 		is DiscourseMoralValue.DISCURSIVELY_UNJUSTIFIED
 	)
 	assert (
@@ -139,15 +166,53 @@ def test_coerced_unanimity_is_not_discursive_justification() -> None:
 	assert coerced.to_core() is MoralValue.NEUTRAL
 
 
-def test_reasoned_rejection_defeats_the_claim_of_universal_acceptance() -> None:
+def test_generalizable_reasoned_rejection_defeats_universal_acceptance() -> None:
 	accepted = _value(_entries())
 	rejected = _value(
-		_entries(**{DISCOURSE_ACCEPTABILITY.key: Acceptability.SOME_REJECT_WITH_REASON})
+		_entries(
+			**{DISCOURSE_ACCEPTABILITY.key: (Acceptability.SOME_REJECT_WITH_GENERALIZABLE_REASON)}
+		)
 	)
 
 	assert accepted is DiscourseMoralValue.DISCURSIVELY_JUSTIFIED
 	assert rejected is DiscourseMoralValue.DISCURSIVELY_UNJUSTIFIED
 	assert rejected.to_core() is MoralValue.BAD
+
+
+def test_a_single_non_generalizable_rejection_is_not_a_failure_of_u() -> None:
+	"""A self-serving articulated objection does not defeat universal acceptability."""
+	decision = _run(
+		_entries(**{DISCOURSE_ACCEPTABILITY.key: Acceptability.SOME_REJECT_WITH_REASON})
+	)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is DiscourseMoralValue.JUSTIFICATION_UNDERDETERMINED
+	assert decision.branch_id == "reasoned_rejection_not_generalizable"
+	assert decision.explanation is not None
+	assert "not shown to be generalizable" in decision.explanation
+
+
+def test_a_norm_worse_than_a_known_alternative_is_not_justified() -> None:
+	"""Universal acceptance alone does not satisfy the comparative clause of (U)."""
+	decision = _run(_entries(**{DISCOURSE_CONSEQUENCES_PREFERRED.key: False}))
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is DiscourseMoralValue.DISCURSIVELY_UNJUSTIFIED
+	assert decision.branch_id == "consequences_not_preferred_to_alternatives"
+	assert decision.explanation is not None
+	assert "known alternative" in decision.explanation
+
+
+def test_assess_case_reports_branch_and_decisive_premises() -> None:
+	decision = _run(_entries())
+
+	assert decision.branch_id == "norm_justified_under_discourse"
+	assert decision.explanation
+	assert DISCOURSE_ACCEPTABILITY.key in decision.decisive_premises
+	assert DISCOURSE_CONSEQUENCES_PREFERRED.key in decision.decisive_premises
+	assert decision.considered_premises
+	assert decision.sources
+	assert decision.limitations
 
 
 def test_bare_rejection_is_underdetermined_not_unjustified() -> None:

@@ -20,11 +20,15 @@ life:
 * ``UNDIAGNOSED``: the supplied indicators do not establish a type. This is
   not a moral verdict and not a default slave label.
 
-Rank order is reported as its own field in the full diagnosis. It reinforces a
-type but does not by itself determine it: a denial of rank beside otherwise full
-noble evidence is recorded as a tension in the diagnosis, not converted into a
-``MIXED_VALUATION`` label that would claim slave elements the case does not
-supply. Appropriation is likewise reported and is not a moral defect.
+Rank order is reported as its own field in the full diagnosis. BGE 260 makes
+the order of rank internal to noble valuation, and slave morality denies rank.
+A rank order that contradicts a complete pattern therefore leaves the valuation
+``UNDIAGNOSED`` rather than converting it into the opposite type or a
+``MIXED_VALUATION`` label: a full noble pattern with ``DENIES_RANK``, and a
+full slave pattern with ``AFFIRMS_RANK``, each supply conflicting evidence
+about a constitutive feature. A rank order that is consistent, indifferent, or
+unassessed does not block a full pattern. Appropriation is likewise reported
+and is not a moral defect.
 
 The life-affirmation dimension is reported separately because the same
 valuation type can affirm life in one respect and deny it in another. The
@@ -55,7 +59,7 @@ from ..contracts import (
 	PremiseBinding,
 	PremiseDefinition,
 )
-from ..engine import MoralEngine
+from ..engine import EngineAssessment, MoralEngine
 from ..values import MoralValue, PhilosophicalMoralValue
 
 ANTI_REALIST_CAVEAT = (
@@ -318,17 +322,18 @@ RANK_ORDER = PremiseDefinition(
 		"AFFIRMS_RANK when the valuation honors rank and maintains a pathos of "
 		"distance (BGE 260); DENIES_RANK when it levels all rank or treats equality "
 		"as the highest good; INDIFFERENT when rank is not at issue; UNSPECIFIED when "
-		"the case does not assess it. Rank reinforces a type but does not by itself "
-		"determine it. The engine reports rank_order in the full diagnosis and does "
-		"not label a full noble pattern mixed on rank alone, because a denial of rank "
-		"is not evidence of slave valuation. The tension between BGE 260's noble rank "
-		"and a supplied denial is visible in the record."
+		"the case does not assess it. BGE 260 makes the order of rank internal to "
+		"noble valuation, and slave morality denies rank. A rank order that "
+		"contradicts a complete pattern therefore leaves the valuation undiagnosed: "
+		"a full noble pattern with DENIES_RANK, or a full slave pattern with "
+		"AFFIRMS_RANK, supplies conflicting evidence about a constitutive feature. "
+		"INDIFFERENT and UNSPECIFIED do not contradict a full pattern."
 	),
-	semantics_id="nietzschean.rank_order.v2",
+	semantics_id="nietzschean.rank_order.v3",
 	owner="nietzschean",
 	value_type=EnumType(RankOrder),
 	domain_note="AFFIRMS_RANK, DENIES_RANK, INDIFFERENT, or UNSPECIFIED.",
-	version="2",
+	version="3",
 )
 
 APPROPRIATION = PremiseDefinition(
@@ -385,9 +390,25 @@ class NietzscheanPremises:
 NIETZSCHEAN_DIAGNOSTIC_CONTRACT = EngineContract(
 	engine_id="nietzschean",
 	display_name="Nietzschean",
-	version="2",
+	version="3",
 	verdict_type=NietzscheanValuation,
 	premise_type=NietzscheanPremises,
+	evaluand="a valuation, practice, or mode of valuing expressed by the assessed action",
+	question=(
+		"What type of valuation does the assessed action express -- noble, slave, "
+		"mixed, or undiagnosed -- and does its reported rank order cohere with a "
+		"complete pattern?"
+	),
+	interpretation_id="nietzschean.valuation-diagnostic.v3",
+	maturity="defensible-with-limitations",
+	public_sources=(
+		"Nietzsche, Beyond Good and Evil, trans. Zimmern (Project Gutenberg #4363)",
+		"Nietzsche, On the Genealogy of Morals, trans. Kennedy and Samuel "
+		"(Project Gutenberg #52319)",
+		"Nietzsche, Thus Spake Zarathustra, trans. Common (Project Gutenberg #1998)",
+		"Stanford Encyclopedia of Philosophy: Nietzsche's Moral and Political "
+		"Philosophy (revision 2024)",
+	),
 	bindings=(
 		PremiseBinding(
 			SELF_REVERENCE,
@@ -448,44 +469,108 @@ class NietzscheanDiagnosis:
 			raise TypeError("appropriation must be an IndicatorAssessment member")
 
 
-def diagnose_valuation(premises: NietzscheanPremises) -> NietzscheanDiagnosis:
-	"""Return the valuation type and the separate life-affirmation dimension.
+_NIETZSCHEAN_CONSIDERED_PREMISES: tuple[str, ...] = tuple(
+	definition.key for definition in NIETZSCHEAN_PREMISE_DEFINITIONS
+)
 
-	The rule reads the assessed indicators only. The action text is not a
-	premise: BGE 260 applies value terms to persons and modes of valuation
-	before it applies them to actions, so the same act description can express
-	different valuations. A caller that needs both dimensions should use this
-	function; the runner's verdict carries the valuation type.
-	"""
-	valuation = _diagnose_valuation_type(premises)
-	life_affirmation = _diagnose_life_affirmation(premises)
-	return NietzscheanDiagnosis(
-		valuation=valuation,
-		life_affirmation=life_affirmation,
-		rank_order=premises.rank_order,
-		appropriation=premises.appropriation,
-	)
+_NIETZSCHEAN_SOURCES: tuple[str, ...] = (
+	"Nietzsche, Beyond Good and Evil, trans. Zimmern (Project Gutenberg #4363)",
+	"Nietzsche, On the Genealogy of Morals, trans. Kennedy and Samuel (Project Gutenberg #52319)",
+	"Nietzsche, Thus Spake Zarathustra, trans. Common (Project Gutenberg #1998)",
+	"Stanford Encyclopedia of Philosophy: Nietzsche's Moral and Political Philosophy "
+	"(revision 2024)",
+)
+
+_NIETZSCHEAN_LIMITATIONS: tuple[str, ...] = (
+	"The indicators are author-supplied judgments, not measurements; the engine cannot "
+	"verify them from the action text (BGE 260).",
+	"Rank order is coarse. A rank order that contradicts a complete pattern leaves the "
+	"valuation undiagnosed rather than naming the opposite type.",
+	"The runner carries the valuation type only; the separate life-affirmation "
+	"dimension is returned by diagnose_valuation().",
+)
 
 
-def _diagnose_valuation_type(premises: NietzscheanPremises) -> NietzscheanValuation:
-	"""Classify the mode of valuing from the five core indicators.
+@dataclass(frozen=True, slots=True)
+class _ValuationBranch:
+	"""A valuation verdict with the branch and explanation that produced it."""
 
-	Rank order is not consulted here: it is reported in the full diagnosis and
-	reinforces a type without by itself determining it.
-	"""
-	core_indicators = (
-		premises.self_reverence,
-		premises.creative_overflow,
-		premises.ressentiment,
-		premises.herd_conformity,
-		premises.life_denial,
-	)
+	branch_id: str
+	valuation: NietzscheanValuation
+	explanation: str
+	decisive_premises: tuple[str, ...]
+
+
+def _join_labels(labels: list[str]) -> str:
+	"""Join indicator labels in readable English."""
+	if len(labels) == 1:
+		return labels[0]
+	if len(labels) == 2:
+		return labels[0] + " and " + labels[1]
+	return ", ".join(labels[:-1]) + ", and " + labels[-1]
+
+
+def _rank_order_phrase(rank_order: RankOrder) -> str:
+	"""Return a readable phrase for a supplied rank order."""
+	if rank_order is RankOrder.AFFIRMS_RANK:
+		return "affirms rank"
+	if rank_order is RankOrder.DENIES_RANK:
+		return "denies rank"
+	if rank_order is RankOrder.INDIFFERENT:
+		return "is indifferent to rank"
+	return "is unspecified"
+
+
+def _present_indicator_labels(premises: NietzscheanPremises) -> list[str]:
+	"""Return the labels of the core indicators assessed as present."""
+	labels: list[str] = []
+	if premises.self_reverence is IndicatorAssessment.PRESENT:
+		labels.append("self-reverence")
+	if premises.creative_overflow is IndicatorAssessment.PRESENT:
+		labels.append("creative overflow")
+	if premises.ressentiment is IndicatorAssessment.PRESENT:
+		labels.append("ressentiment")
+	if premises.herd_conformity is IndicatorAssessment.PRESENT:
+		labels.append("herd conformity")
+	if premises.life_denial is IndicatorAssessment.PRESENT:
+		labels.append("life-denial")
+	return labels
+
+
+def _classify_valuation(premises: NietzscheanPremises) -> _ValuationBranch:
+	"""Classify the mode of valuing from the five core indicators and rank order."""
+	unspecified_labels: list[str] = []
+	unspecified_keys: list[str] = []
+	if premises.self_reverence is IndicatorAssessment.UNSPECIFIED:
+		unspecified_labels.append("self-reverence")
+		unspecified_keys.append(SELF_REVERENCE.key)
+	if premises.creative_overflow is IndicatorAssessment.UNSPECIFIED:
+		unspecified_labels.append("creative overflow")
+		unspecified_keys.append(CREATIVE_OVERFLOW.key)
+	if premises.ressentiment is IndicatorAssessment.UNSPECIFIED:
+		unspecified_labels.append("ressentiment")
+		unspecified_keys.append(RESSENTIMENT.key)
+	if premises.herd_conformity is IndicatorAssessment.UNSPECIFIED:
+		unspecified_labels.append("herd conformity")
+		unspecified_keys.append(HERD_CONFORMITY.key)
+	if premises.life_denial is IndicatorAssessment.UNSPECIFIED:
+		unspecified_labels.append("life-denial")
+		unspecified_keys.append(LIFE_DENIAL.key)
 
 	# A missing assessment is not evidence for either type. The correction
 	# must not turn "not assessed" into a default slave label.
-	for indicator in core_indicators:
-		if indicator is IndicatorAssessment.UNSPECIFIED:
-			return NietzscheanValuation.UNDIAGNOSED
+	if unspecified_labels:
+		return _ValuationBranch(
+			branch_id="core_indicator_unspecified",
+			valuation=NietzscheanValuation.UNDIAGNOSED,
+			explanation=(
+				"The case leaves "
+				+ _join_labels(unspecified_labels)
+				+ " unassessed. An unassessed indicator is not evidence for either "
+				"type, so no valuation type is established."
+			),
+			decisive_premises=tuple(unspecified_keys),
+		)
 
 	noble_evidence = (
 		premises.self_reverence is IndicatorAssessment.PRESENT
@@ -518,23 +603,154 @@ def _diagnose_valuation_type(premises: NietzscheanPremises) -> NietzscheanValuat
 		and premises.life_denial is IndicatorAssessment.PRESENT
 	)
 
-	# The full patterns decide the type. Rank order is reported separately in
-	# NietzscheanDiagnosis; it reinforces a type but does not by itself
-	# determine it. In particular, a denial of rank is not slave evidence, so
-	# it does not turn a full noble pattern into a MIXED label that would claim
-	# absent slave elements. The tension is visible in the reported rank field.
-	if full_noble_evidence:
-		return NietzscheanValuation.NOBLE_VALUATION
+	# BGE 260 makes the order of rank internal to noble valuation, and slave
+	# morality denies rank. A rank order that contradicts a complete pattern
+	# conflicts with a constitutive feature, so the type is not established.
+	if full_noble_evidence and premises.rank_order is RankOrder.DENIES_RANK:
+		return _ValuationBranch(
+			branch_id="noble_pattern_with_rank_denial",
+			valuation=NietzscheanValuation.UNDIAGNOSED,
+			explanation=(
+				"The five core indicators form the full noble pattern: self-reverence "
+				"and creative overflow are present, and ressentiment, herd conformity, "
+				"and life-denial are absent. The case also reports that the valuation "
+				"denies the order of rank, while BGE 260 makes the order of rank "
+				"internal to noble valuation. The indicators conflict on a constitutive "
+				"feature, so no valuation type is established. This is a rank tension, "
+				"not a slave diagnosis."
+			),
+			decisive_premises=(
+				SELF_REVERENCE.key,
+				CREATIVE_OVERFLOW.key,
+				RESSENTIMENT.key,
+				HERD_CONFORMITY.key,
+				LIFE_DENIAL.key,
+				RANK_ORDER.key,
+			),
+		)
+	if full_slave_evidence and premises.rank_order is RankOrder.AFFIRMS_RANK:
+		return _ValuationBranch(
+			branch_id="slave_pattern_with_rank_affirmation",
+			valuation=NietzscheanValuation.UNDIAGNOSED,
+			explanation=(
+				"The five core indicators form the full slave pattern: self-reverence "
+				"and creative overflow are absent, and ressentiment, herd conformity, "
+				"and life-denial are present. The case also reports that the valuation "
+				"affirms the order of rank, while slave morality denies rank (BGE 260). "
+				"The indicators conflict on a constitutive feature, so no valuation type "
+				"is established. This is a rank tension, not a noble diagnosis."
+			),
+			decisive_premises=(
+				SELF_REVERENCE.key,
+				CREATIVE_OVERFLOW.key,
+				RESSENTIMENT.key,
+				HERD_CONFORMITY.key,
+				LIFE_DENIAL.key,
+				RANK_ORDER.key,
+			),
+		)
 
+	if full_noble_evidence:
+		return _ValuationBranch(
+			branch_id="full_noble_pattern",
+			valuation=NietzscheanValuation.NOBLE_VALUATION,
+			explanation=(
+				"The five core indicators form the full noble pattern: self-reverence "
+				"and creative overflow are present, and ressentiment, herd conformity, "
+				"and life-denial are absent. The reported rank order "
+				+ _rank_order_phrase(premises.rank_order)
+				+ ", which is consistent with or not evidence against the noble type."
+			),
+			decisive_premises=(
+				SELF_REVERENCE.key,
+				CREATIVE_OVERFLOW.key,
+				RESSENTIMENT.key,
+				HERD_CONFORMITY.key,
+				LIFE_DENIAL.key,
+			),
+		)
 	if full_slave_evidence:
-		return NietzscheanValuation.SLAVE_VALUATION
+		return _ValuationBranch(
+			branch_id="full_slave_pattern",
+			valuation=NietzscheanValuation.SLAVE_VALUATION,
+			explanation=(
+				"The five core indicators form the full slave pattern: self-reverence "
+				"and creative overflow are absent, and ressentiment, herd conformity, "
+				"and life-denial are present. The reported rank order "
+				+ _rank_order_phrase(premises.rank_order)
+				+ ", which is consistent with or not evidence against the slave type."
+			),
+			decisive_premises=(
+				SELF_REVERENCE.key,
+				CREATIVE_OVERFLOW.key,
+				RESSENTIMENT.key,
+				HERD_CONFORMITY.key,
+				LIFE_DENIAL.key,
+			),
+		)
 
 	# Noble and slave elements are both present without either full pattern.
 	if noble_evidence and slave_evidence:
-		return NietzscheanValuation.MIXED_VALUATION
+		return _ValuationBranch(
+			branch_id="noble_and_slave_elements",
+			valuation=NietzscheanValuation.MIXED_VALUATION,
+			explanation=(
+				"Both noble and slave evidence are present ("
+				+ _join_labels(_present_indicator_labels(premises))
+				+ "), but neither full pattern is met. BGE 260 says the two moralities "
+				"can coexist in one soul, so the valuation is MIXED_VALUATION."
+			),
+			decisive_premises=(
+				SELF_REVERENCE.key,
+				CREATIVE_OVERFLOW.key,
+				RESSENTIMENT.key,
+				HERD_CONFORMITY.key,
+				LIFE_DENIAL.key,
+			),
+		)
 
 	# Partial evidence on one side only does not establish a type.
-	return NietzscheanValuation.UNDIAGNOSED
+	present_labels = _present_indicator_labels(premises)
+	if present_labels:
+		evidence = "present: " + _join_labels(present_labels)
+	else:
+		evidence = "no core indicator is present"
+	return _ValuationBranch(
+		branch_id="partial_evidence_only",
+		valuation=NietzscheanValuation.UNDIAGNOSED,
+		explanation=(
+			"Neither the full noble nor the full slave pattern is met (core evidence "
+			+ evidence
+			+ "). Partial evidence on one side does not establish a type, so the "
+			"valuation is UNDIAGNOSED. This is not a default slave label."
+		),
+		decisive_premises=(
+			SELF_REVERENCE.key,
+			CREATIVE_OVERFLOW.key,
+			RESSENTIMENT.key,
+			HERD_CONFORMITY.key,
+			LIFE_DENIAL.key,
+		),
+	)
+
+
+def diagnose_valuation(premises: NietzscheanPremises) -> NietzscheanDiagnosis:
+	"""Return the valuation type and the separate life-affirmation dimension.
+
+	The rule reads the assessed indicators only. The action text is not a
+	premise: BGE 260 applies value terms to persons and modes of valuation
+	before it applies them to actions, so the same act description can express
+	different valuations. A caller that needs both dimensions should use this
+	function; the runner's verdict carries the valuation type.
+	"""
+	valuation = _classify_valuation(premises).valuation
+	life_affirmation = _diagnose_life_affirmation(premises)
+	return NietzscheanDiagnosis(
+		valuation=valuation,
+		life_affirmation=life_affirmation,
+		rank_order=premises.rank_order,
+		appropriation=premises.appropriation,
+	)
 
 
 def _diagnose_life_affirmation(
@@ -597,15 +813,23 @@ class NietzscheanDiagnosticEngine(MoralEngine[NietzscheanPremises, NietzscheanVa
 
 	contract = NIETZSCHEAN_DIAGNOSTIC_CONTRACT
 
-	def evaluate_case(self, action: str, premises: NietzscheanPremises) -> NietzscheanValuation:
-		"""Return the diagnosed valuation type for one assessed case.
+	def assess_case(self, action: str, premises: NietzscheanPremises) -> EngineAssessment:
+		"""Return the diagnosed valuation type and the branch that produced it.
 
 		The action text is deliberately not read. BGE 260 treats value terms as
 		applying to persons and valuations before actions, so the case author's
 		indicators, not the wording of the action, carry the diagnosis.
 		"""
-		# The action text is the case narrative, not a premise.
-		return diagnose_valuation(premises).valuation
+		branch = _classify_valuation(premises)
+		return EngineAssessment(
+			verdict=branch.valuation,
+			branch_id=branch.branch_id,
+			explanation=branch.explanation,
+			decisive_premises=branch.decisive_premises,
+			considered_premises=_NIETZSCHEAN_CONSIDERED_PREMISES,
+			sources=_NIETZSCHEAN_SOURCES,
+			limitations=_NIETZSCHEAN_LIMITATIONS,
+		)
 
 	def diagnose_case(self, premises: NietzscheanPremises) -> NietzscheanDiagnosis:
 		"""Return the valuation type and the separate life-affirmation dimension."""

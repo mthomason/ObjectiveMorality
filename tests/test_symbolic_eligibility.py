@@ -94,24 +94,26 @@ def _audit_engine_source(
 	if engine is None:
 		return [f"class {engine_class!r} not found"]
 	method = None
+	method_name = "evaluate_case"
 	for node in engine.body:
-		if isinstance(node, ast.FunctionDef) and node.name == "evaluate_case":
+		if isinstance(node, ast.FunctionDef) and node.name in ("evaluate_case", "assess_case"):
 			method = node
+			method_name = node.name
 			break
 	if method is None:
-		return ["evaluate_case not found"]
+		return ["evaluate_case or assess_case not found"]
 	errors: List[str] = []
 	if method.decorator_list:
-		errors.append("evaluate_case must not be decorated")
+		errors.append(f"{method_name} must not be decorated")
 	argument_names = [argument.arg for argument in method.args.args]
 	if argument_names != ["self", "action", premise_parameter]:
-		errors.append(f"unexpected evaluate_case arguments: {argument_names}")
+		errors.append(f"unexpected {method_name} arguments: {argument_names}")
 	if any(default is not None for default in method.args.defaults):
-		errors.append("evaluate_case must not have defaults")
+		errors.append(f"{method_name} must not have defaults")
 	if method.args.vararg is not None or method.args.kwarg is not None:
-		errors.append("evaluate_case must not use *args or **kwargs")
+		errors.append(f"{method_name} must not use *args or **kwargs")
 	if method.args.kwonlyargs:
-		errors.append("evaluate_case must not use keyword-only arguments")
+		errors.append(f"{method_name} must not use keyword-only arguments")
 	binding_fields: dict[str, str] = {
 		binding.field_name: binding.definition.key for binding in contract.bindings
 	}
@@ -393,17 +395,18 @@ def test_canonical_registrations_are_not_the_old_audited_rules() -> None:
 	contractualist = by_id[CONTRACTUALIST_ID]
 	assert contractualist.engine_factory is ContractualistEngine
 	assert contractualist.contract is CONTRACTUALIST_CONTRACT
-	assert contractualist.contract.version == "2"
+	assert contractualist.contract.version == "3"
 	field_names = tuple(binding.field_name for binding in contractualist.contract.bindings)
 	assert "principle" in field_names
 	assert "objection_burdens" in field_names
+	assert "objection_reasonableness" in field_names
 	assert "societal_trust_change" not in field_names
 	assert "breach" not in field_names
 
 	rawlsian = by_id[RAWLSIAN_ID]
 	assert rawlsian.engine_factory is RawlsianJusticeAsFairnessEngine
 	assert rawlsian.contract is RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT
-	assert rawlsian.contract.version == "2"
+	assert rawlsian.contract.version == "3"
 	rawlsian_fields = tuple(binding.field_name for binding in rawlsian.contract.bindings)
 	assert rawlsian_fields == (
 		"equal_basic_liberties",

@@ -91,6 +91,7 @@ EXPECTED_ENGINE_FIELDS = {
 		"objection_burdens",
 		"alternative_burdens",
 		"standing",
+		"objection_reasonableness",
 		"informed",
 		"unforced",
 		"general",
@@ -263,7 +264,13 @@ def test_compose_builtin_profile_publishes_every_canonical_premise() -> None:
 	)
 	keys = [premise.definition.key for premise in profile.premises]
 	assert len(set(keys)) == len(keys)
-	assert len(keys) == sum(len(contract.bindings) for contract in builtin_engine_contracts())
+	binding_keys = {
+		binding.definition.key
+		for contract in builtin_engine_contracts()
+		for binding in contract.bindings
+	}
+	assert set(keys) == binding_keys
+	assert len(keys) <= sum(len(contract.bindings) for contract in builtin_engine_contracts())
 	by_key = {premise.definition.key: premise for premise in profile.premises}
 	assert by_key["kantian.maxim_fails_conception"].required_by == ("kantian",)
 	assert by_key["rawlsian.equal_basic_liberties"].required_by == ("rawlsian",)

@@ -790,6 +790,100 @@ MEANINGS: Final[dict[str, dict[str, str]]] = {
 		"Sets back members' basic flourishing; no strengthened communal bond offsets the material harm": (
 			"损害成员的基本福祉；更强的共同体纽带不能抵消实质伤害"
 		),
+		"Vice: the base action is known, chosen for its own sake as the agent conceives the good, stable, and desired without inner conflict": "恶习：卑下行为被认知，行为者依其所理解的善因其自身而选择它，稳定，且欲望无内在冲突",
+		"Performs the agent's own dharma or a universal duty with detachment and without disregard for harm": "以无执且不罔顾伤害的方式，履行行为者自身的达摩或一项普遍义务",
+		"Performs the agent's own dharma or a universal duty with detachment, without disregard for harm, and with a public orientation to holding the world together": "以无执、不罔顾伤害，并出于维系世界的公共取向，履行行为者自身的达摩或一项普遍义务",
+		"Performs another's vocational duty, or performs the duty with reckless disregard for harm and consequence": "履行他人的职业义务，或以罔顾伤害与后果的方式履行该义务",
+		"Performs the duty, own or universal, but with attachment, desire, aversion, or ego": "履行该义务，无论自身的还是普遍的，但带有执著、欲望、厌恶或自我",
+		"The assessor affirms no unskillful root, the agent does not aim at harm and does not deliberately do a harmful or precept-breaking act, and no foreseeable net harm or precept breach is recorded; a self-regarding or mixed ultimate aim is not by itself unskillful": (
+			"评估者确认无不善根，行为者不以求害为目的，也不故意施行有害或犯戒的行为，且未记录可预见的净伤害或犯戒；"
+			"自利的或混合的终极目的本身并非不善"
+		),
+		"The assessor affirms no unskillful root, the agent does not aim at harm and does not deliberately do the harmful or precept-breaking act, but the act is foreseeably harmful, breaches a lay precept, or both; the harm or breach is foreseen rather than intended": (
+			"评估者确认无不善根，行为者不以求害为目的，也不故意施行该有害或犯戒的行为，但该行为可预见地有害、"
+			"违犯居士戒，或二者兼有；伤害或犯戒是被预见的而非被意图的"
+		),
+		"An unskillful root (greed, hatred, or delusion) is present, the agent aims at harm, or the agent deliberately does a harmful act or breaches a precept; akusala in the act-intention, whatever the act's outward result or ultimate aim": (
+			"存在不善根（贪、嗔或痴），行为者以求害为目的，或行为者故意施行有害行为或犯戒；"
+			"无论行为的外在结果或终极目的如何，行为意图皆为不善（akusala）"
+		),
+		"The case does not report which unskillful root, if any, was present, or whether the harmful act was deliberately intended; the engine will not treat missing information as established absence, so this is not a neutral verdict about the act": (
+			"案例未报告存在何种不善根（如有），也未报告该有害行为是否被故意意图；"
+			"引擎不会把信息缺失当作已确立的缺席，故这并非关于该行为的中性判断"
+		),
+		"The threshold is met, but a central capability is threatened, a justified functioning is imposed, or the comparative capability set contracts": "门槛已达到，但某项核心能力受到威胁、被强加一项有正当理由的运作，或比较性的能力集合收缩",
+		"The threshold is met, but the comparative capability sets cannot be ranked; incomparability is an epistemic limit, not partial compliance": "门槛已达到，但比较性的能力集合无法排序；不可比性是认识上的界限，而非部分遵从",
+		"Lets private or kin advantage override the impartial duty of a public office; the role, and the yi it requires, are betrayed": "让私人或亲属的利益凌驾于公职的无偏义务之上；角色及其所要求的义遭到背弃",
+		"No person with a personal and reasonable objection has a complaint stronger than the strongest complaint against the alternative principle": "没有任何提出切身且合理异议的人，其抱怨强于对替代原则的最强抱怨",
+		"A person with a personal and reasonable objection has a complaint stronger than every complaint against the alternative; on the supplied reasonableness judgment the principle could reasonably be rejected": (
+			"提出切身且合理异议的人，其抱怨强于对替代原则的一切抱怨；"
+			"依据所给的合理性判断，该原则可以被合理拒绝"
+		),
+		"The supplied premises do not determine whether a standing, reasonable objection defeats the principle": "所给前提无法确定一项有资格且合理的异议是否足以否定该原则",
+		"The case's perspectives are genuinely incompatible; the lens cannot diagnose the mode": "案例的诸视角确实互不相容；此透镜无法诊断该存在方式",
+		"The norm could be accepted by all affected under valid discourse conditions, and its consequences are preferred to known alternatives": "在有效商谈条件下，该规范可被所有受影响者接受，且其后果优于已知的替代方案",
+		"A generalizable reasoned rejection or a less-preferred consequence set defeats the norm's claim to universal acceptability": "可普遍化的有理由拒绝，或较不受偏好的后果集合，否定了该规范对普遍可接受性的主张",
+		"Acceptability is untested, consequences or alternatives are unconsidered, or a rejection lacks a generalizable articulated reason": "可接受性未受检验、后果或替代方案未被考虑，或拒绝缺乏可普遍化的明确理由",
+		"An authoritative, love-consistent, actually addressed command forbids this act, or a non-binding command leaves a known prior prohibition in place": "一项有权威、与爱一致且实际发出的命令禁止此行为，或一项无约束力的命令使已知的先前禁令继续有效",
+		"No binding divine command bears on this act; the supplied prior status is permitted, which is neutral for comparison rather than good": "没有具有约束力的神圣命令涉及此行为；所给的先在地位为被允许，这在比较上是中性的，而非善的",
+		"God wills the act without commanding it, or a non-binding command leaves a prior supererogatory status in place; doing it is beyond obligation on the supplied premises": "上帝意愿此行为但未命令之，或一项无约束力的命令使先前的超义务地位继续有效；在所给前提下，实行它超出义务",
+		"The purported command does not create an obligation and the supplied prior status is permitted or unknown; the verdict does not make the act good": "所称命令不产生义务，且所给的先在地位为被允许或未知；此判断并不使该行为成为善",
+		"Tends to preserve all three of the community's integrity, stability, and beauty, with no established individual harm above LOW and no degrading or uncertain future effect": (
+			"倾向于保全共同体之完整性、稳定性与美的全部三项，且无已确立的高于 LOW 的个体伤害，"
+			"也无损害性或不确定的未来效应"
+		),
+		"Tends to preserve some but not all of the community's integrity, stability, and beauty while degrading none": "倾向于保全共同体之完整性、稳定性与美的部分而非全部，同时不损害任何一项",
+		"The community goods conflict, or a preserving tendency is qualified by established individual harm above LOW or by a degrading future effect": "共同体诸善相互冲突，或保全倾向因已确立的高于 LOW 的个体伤害或未来损害效应而受限",
+		"Undermines the agent's happy life through injustice with detection or fear, imprudence, an empty desire, a false fear, a weakened friendship without a settled gain, or a settled loss of tranquility or bodily ease": (
+			"通过伴有被发现或恐惧的不义、不明智、空洞欲望、虚假恐惧、未带来确定收益的友谊削弱，"
+			"或宁静与身体安适的确定丧失，损害行为者的幸福生活"
+		),
+		"Breaks the covenant of non-harm, but no detection risk or fear is supplied, so the Epicurean account identifies no disturbance that makes the choice unchoiceworthy for the agent; this is the sensible-knave limit": (
+			"破坏了不伤害的约定，但未提供被发现的风险或恐惧，"
+			"故伊壁鸠鲁式说明找不到使该选择对行为者而言不值得选择的扰动；这就是“明智的无赖”限度"
+		),
+		"The mode affirms the agent's freedom and others' freedom, or the critical figure owns a limited project without denying either, while acknowledging the situation's ambiguity": "该存在方式肯定行为者自身与他人的自由，或批判性人物在承认处境暧昧的同时承担有限谋划而不否定任何一方的自由",
+		"The situation is genuinely constrained, the agent refuses ambiguity, or a self-regarding mode does not affirm others' freedom; the tradition's judgment is not a clean endorsement or condemnation": "处境确实受到约束、行为者拒绝暧昧性，或自利的存在方式不肯定他人的自由；该传统的判断既非纯粹的肯定，也非纯粹的谴责",
+		"The supplied premises do not settle the freedom judgment; the engine does not infer bad faith from a mode report alone": "所给前提无法裁定自由判断；引擎不会仅凭存在方式报告推断自欺",
+		"Required (farḍ/wājib) by the assessed revealed ruling; the epistemic strength of the evidence is reported separately": "经所评估的启示裁决所要求（farḍ/wājib，主命）；证据的认识强度另行报告",
+		"Recommended (mustaḥabb) by the assessed revealed ruling; it is not required, whatever the strength of the evidence": "经所评估的启示裁决所嘉许（mustaḥabb，可嘉）；无论证据强度如何，它并非必需",
+		"Disapproved (makrūh) by the assessed revealed ruling; it is not forbidden, whatever the strength of the evidence": "经所评估的启示裁决所贬抑（makrūh，受贬）；无论证据强度如何，它并非禁止",
+		"Forbidden (ḥarām) by the assessed revealed ruling; the epistemic strength of the evidence is reported separately": "经所评估的启示裁决所禁止（ḥarām）；证据的认识强度另行报告",
+		"Retained public vocabulary for a scope marker; the corrected rule does not produce it, because an opposing reason judgment does not create an interpretive conflict on the declared Ashʿarī reading": (
+			"为范围标记保留的公开词汇；修正后的规则不产生该判断，"
+			"因为在所声明的艾什尔里派解读下，相反的理由判断不构成解释性冲突"
+		),
+		"The act fails the standard of carefulness through negligence or insufficient care, although no injury was completed": "该行为因疏忽或关怀不足而未达到谨慎标准，尽管尚未造成伤害",
+		"A harm violates the agent's undertaken vow: under the full vow, harm to a sentient animal or significant or avoidable harm; under the lay vow, a foreseen or negligent killing of a mobile being": (
+			"伤害违反行为者所承担的誓言：在完全誓言下，是对有情动物的伤害或重大或可避免的伤害；"
+			"在居士誓言下，是可预见或疏忽地杀死一个会动的众生"
+		),
+		"The maxim or policy fails an imperfect duty: it cannot be willed as universal law, or humanity's obligatory ends are not adopted. The failure is at the level of the maxim. An imperfect duty is wide, so the particular act or omission may still be permitted; this verdict records the policy-level failure, not an act-level prohibition.": (
+			"准则或政策未履行不完全义务：它无法被意愿为普遍法则，或人性的必然目的未被采纳。"
+			"失败发生在准则层面。不完全义务是宽泛的，因此具体行为或不作为仍可能被允许；"
+			"此判断记录的是准则层面的失败，而非行为层面的禁止。"
+		),
+		"Promotes both the well-being of the body and the well-being of the soul, the twofold object of the Law; the soul is superior in rank": "同时促进身体与灵魂的福祉，即律法的双重目的；灵魂在等级上更优越",
+		"Promotes the well-being of the body, which is anterior in time but inferior in rank; it neither promotes nor harms the soul": "促进身体的福祉，其在时间上在先但在等级上次之；既不促进也不损害灵魂",
+		"Promotes the well-being of the soul, which Guide III.27 ranks superior; it neither promotes nor harms the body": "促进灵魂的福祉，《迷途指津》III.27 将其列为更优越；既不促进也不损害身体",
+		"Promotes the inferior well-being of the body while harming the superior well-being of the soul; because Guide III.27 ranks the soul superior, the engine reports this as bad": "促进身体次等的福祉，同时损害灵魂更优越的福祉；由于《迷途指津》III.27 将灵魂列为更优越，引擎将此报告为恶",
+		"Promotes the superior well-being of the soul while harming the inferior well-being of the body; because Guide III.27 ranks the soul superior, the engine reports this as good": "促进灵魂更优越的福祉，同时损害身体次等的福祉；由于《迷途指津》III.27 将灵魂列为更优越，引擎将此报告为善",
+		"A commanded detail whose rationale is only at the class level, with no reported harm to either perfection; obedience binds, but the detail is not independently rational": "一项仅在类别层面具有理由的被命令细节，且未报告损害任何一重完善；服从具有约束力，但该细节本身并非独立合乎理性",
+		"The supplied legal status and the perfection profile contradict: a commanded act is assessed to harm at least one perfection; the engine reports the conflict rather than overrule either": "所给的法律地位与完善状况相互矛盾：一项被命令的行为被评估为损害至少一重完善；引擎报告这一冲突，而不推翻任何一方",
+		"Leaves an affected group worse off while the total is zero or positive; that aggregate is not benefit to all (yi)": "使某受影响群体境况更差，而总量为零或为正；这种加总不能算作对所有人有利（义）",
+		"A fallible, warranted experimental response to a problematic situation that leaves inquiry open and inclusively resolves plural demands, with consequences tested or adequate available evidence for acting": (
+			"针对问题情境的、可错的且有正当根据的实验性回应，保持探究开放并包容地解决多元要求，"
+			"且后果已经检验或有充分可用的行动证据"
+		),
+		"Inquiry is underway and fallibly held, but the consequences are not yet observed and the available evidence is not adequate to warrant acting": "探究正在进行且以可错方式持有，但后果尚未被观察，且可用证据不足以证成行动",
+		"The asserted claim-right, power, or immunity is infringed without a sufficient supplied justification or priority rule": "所主张的请求权、权力或豁免受到侵犯，且没有充分的所给正当理由或优先规则",
+		"The supplied priority rule selects the asserted right as prevailing, but the asserted right is still infringed; priority does not erase the infringement": "所给优先规则选定所主张的权利为优先，但该权利仍受侵犯；优先性并不消除侵犯",
+		"No listed violated duty outweighs the upheld duties; the act is prima facie right, not all-things-considered right. The case explanation states whether it is prima facie permitted or includes a prima facie required component.": (
+			"所列违反的义务均未压过被履行的义务；该行为初显正当，但并非经全面考虑而正当。"
+			"案例说明会指明它初显被允许，还是包含初显被要求的成分。"
+		),
+		"An appropriate action (kathēkon) that fits nature and is morally good, but falls short of the sage's right action (katorthōma): the report lacks reservation or the sage's perfect understanding": "合宜行动（kathēkon）：合乎自然且在道德上为善，但尚未达到圣人的正当行动（katorthōma）——报告缺乏保留或圣人的完善理解",
+		"An event outside the agent's control; the question of a virtuous use of an indifferent does not arise, so this is not a moral verdict": "不在行为者控制之内的事件；关于德性地运用中性之物的问题不会产生，故这并非道德判断",
 	},
 	"es-419": {
 		"Excellence of character (right action + right desire)": "Excelencia de carácter (acción correcta + deseo correcto)",
@@ -1364,6 +1458,222 @@ MEANINGS: Final[dict[str, dict[str, str]]] = {
 		"Sets back members' basic flourishing; no strengthened communal bond offsets the material harm": (
 			"Retrocede el florecimiento básico de los miembros; ningún vínculo comunal fortalecido "
 			"compensa el daño material"
+		),
+		"Vice: the base action is known, chosen for its own sake as the agent conceives the good, stable, and desired without inner conflict": (
+			"Vicio: la acción base es conocida, elegida por sí misma tal como el agente concibe el "
+			"bien, estable y deseada sin conflicto interno"
+		),
+		"Performs the agent's own dharma or a universal duty with detachment and without disregard for harm": (
+			"Cumple el dharma propio del agente o un deber universal con desapego y sin "
+			"despreocupación por el daño"
+		),
+		"Performs the agent's own dharma or a universal duty with detachment, without disregard for harm, and with a public orientation to holding the world together": (
+			"Cumple el dharma propio del agente o un deber universal con desapego, sin despreocupación "
+			"por el daño y con una orientación pública a sostener el mundo"
+		),
+		"Performs another's vocational duty, or performs the duty with reckless disregard for harm and consequence": (
+			"Cumple el deber vocacional de otro, o cumple el deber con despreocupación temeraria por el "
+			"daño y las consecuencias"
+		),
+		"Performs the duty, own or universal, but with attachment, desire, aversion, or ego": "Cumple el deber, propio o universal, pero con apego, deseo, aversión o ego",
+		"The assessor affirms no unskillful root, the agent does not aim at harm and does not deliberately do a harmful or precept-breaking act, and no foreseeable net harm or precept breach is recorded; a self-regarding or mixed ultimate aim is not by itself unskillful": (
+			"El evaluador afirma que no hay raíz no hábil, que el agente no pretende dañar ni realiza "
+			"deliberadamente un acto dañino o que rompe un precepto, y que no se registra daño neto "
+			"previsible ni violación de precepto; un propósito último interesado o mixto no es por sí "
+			"mismo no hábil"
+		),
+		"The assessor affirms no unskillful root, the agent does not aim at harm and does not deliberately do the harmful or precept-breaking act, but the act is foreseeably harmful, breaches a lay precept, or both; the harm or breach is foreseen rather than intended": (
+			"El evaluador afirma que no hay raíz no hábil, que el agente no pretende dañar ni realiza "
+			"deliberadamente el acto dañino o que rompe un precepto, pero el acto es previsiblemente "
+			"dañino, viola un precepto laico o ambos; el daño o la violación se prevén en lugar de "
+			"intentarse"
+		),
+		"An unskillful root (greed, hatred, or delusion) is present, the agent aims at harm, or the agent deliberately does a harmful act or breaches a precept; akusala in the act-intention, whatever the act's outward result or ultimate aim": (
+			"Está presente una raíz no hábil (codicia, odio o ilusión), el agente pretende dañar, o el "
+			"agente realiza deliberadamente un acto dañino o rompe un precepto; akusala en la intención "
+			"del acto, sea cual sea el resultado externo o el propósito último del acto"
+		),
+		"The case does not report which unskillful root, if any, was present, or whether the harmful act was deliberately intended; the engine will not treat missing information as established absence, so this is not a neutral verdict about the act": (
+			"El caso no reporta qué raíz no hábil, si alguna, estaba presente, ni si el acto dañino se "
+			"pretendió deliberadamente; el motor no tratará la información faltante como ausencia "
+			"establecida, así que no es un veredicto neutral sobre el acto"
+		),
+		"The threshold is met, but a central capability is threatened, a justified functioning is imposed, or the comparative capability set contracts": (
+			"Se alcanza el umbral, pero una capacidad central está amenazada, se impone un "
+			"funcionamiento justificado, o el conjunto comparativo de capacidades se contrae"
+		),
+		"The threshold is met, but the comparative capability sets cannot be ranked; incomparability is an epistemic limit, not partial compliance": (
+			"Se alcanza el umbral, pero los conjuntos comparativos de capacidades no pueden ordenarse; "
+			"la incomparabilidad es un límite epistémico, no un cumplimiento parcial"
+		),
+		"Lets private or kin advantage override the impartial duty of a public office; the role, and the yi it requires, are betrayed": (
+			"Permite que la ventaja privada o de los parientes prevalezca sobre el deber imparcial de un "
+			"cargo público; se traicionan el rol y el yi que este exige"
+		),
+		"No person with a personal and reasonable objection has a complaint stronger than the strongest complaint against the alternative principle": (
+			"Ninguna persona con una objeción personal y razonable tiene una queja más fuerte que la "
+			"queja más fuerte contra el principio alternativo"
+		),
+		"A person with a personal and reasonable objection has a complaint stronger than every complaint against the alternative; on the supplied reasonableness judgment the principle could reasonably be rejected": (
+			"Una persona con una objeción personal y razonable tiene una queja más fuerte que toda queja "
+			"contra la alternativa; según el juicio de razonabilidad suministrado, el principio podría "
+			"rechazarse razonablemente"
+		),
+		"The supplied premises do not determine whether a standing, reasonable objection defeats the principle": "Las premisas dadas no determinan si una objeción razonable con legitimación derrota el principio",
+		"The case's perspectives are genuinely incompatible; the lens cannot diagnose the mode": "Las perspectivas del caso son genuinamente incompatibles; la lente no puede diagnosticar el modo",
+		"The norm could be accepted by all affected under valid discourse conditions, and its consequences are preferred to known alternatives": (
+			"La norma podría ser aceptada por todos los afectados bajo condiciones válidas de discurso, "
+			"y sus consecuencias son preferibles a las alternativas conocidas"
+		),
+		"A generalizable reasoned rejection or a less-preferred consequence set defeats the norm's claim to universal acceptability": (
+			"Un rechazo razonado generalizable o un conjunto de consecuencias menos preferido derrota la "
+			"pretensión de aceptabilidad universal de la norma"
+		),
+		"Acceptability is untested, consequences or alternatives are unconsidered, or a rejection lacks a generalizable articulated reason": (
+			"La aceptabilidad no se ha probado, las consecuencias o alternativas no se consideran, o un "
+			"rechazo carece de una razón articulada generalizable"
+		),
+		"An authoritative, love-consistent, actually addressed command forbids this act, or a non-binding command leaves a known prior prohibition in place": (
+			"Un mandato con autoridad, coherente con el amor y realmente dirigido prohíbe este acto, o "
+			"un mandato no vinculante deja en pie una prohibición previa conocida"
+		),
+		"No binding divine command bears on this act; the supplied prior status is permitted, which is neutral for comparison rather than good": (
+			"Ningún mandato divino vinculante afecta este acto; el estatus previo dado es permitido, lo "
+			"cual es neutral para la comparación y no bueno"
+		),
+		"God wills the act without commanding it, or a non-binding command leaves a prior supererogatory status in place; doing it is beyond obligation on the supplied premises": (
+			"Dios quiere el acto sin mandarlo, o un mandato no vinculante deja en pie un estatus "
+			"supererogatorio previo; hacerlo está más allá de la obligación en las premisas dadas"
+		),
+		"The purported command does not create an obligation and the supplied prior status is permitted or unknown; the verdict does not make the act good": (
+			"El presunto mandato no crea obligación y el estatus previo dado es permitido o desconocido; "
+			"el veredicto no hace bueno el acto"
+		),
+		"Tends to preserve all three of the community's integrity, stability, and beauty, with no established individual harm above LOW and no degrading or uncertain future effect": (
+			"Tiende a preservar los tres: integridad, estabilidad y belleza de la comunidad, sin daño "
+			"individual establecido por encima de LOW y sin efecto futuro degradante o incierto"
+		),
+		"Tends to preserve some but not all of the community's integrity, stability, and beauty while degrading none": (
+			"Tiende a preservar algunos pero no todos los bienes de integridad, estabilidad y belleza de "
+			"la comunidad sin degradar ninguno"
+		),
+		"The community goods conflict, or a preserving tendency is qualified by established individual harm above LOW or by a degrading future effect": (
+			"Los bienes de la comunidad entran en conflicto, o una tendencia conservadora queda "
+			"cualificada por un daño individual establecido por encima de LOW o por un efecto futuro "
+			"degradante"
+		),
+		"Undermines the agent's happy life through injustice with detection or fear, imprudence, an empty desire, a false fear, a weakened friendship without a settled gain, or a settled loss of tranquility or bodily ease": (
+			"Socava la vida feliz del agente mediante la injusticia con detección o temor, la "
+			"imprudencia, un deseo vacío, un temor falso, una amistad debilitada sin una ganancia "
+			"asentada, o una pérdida asentada de tranquilidad o comodidad corporal"
+		),
+		"Breaks the covenant of non-harm, but no detection risk or fear is supplied, so the Epicurean account identifies no disturbance that makes the choice unchoiceworthy for the agent; this is the sensible-knave limit": (
+			"Rompe el pacto de no dañar, pero no se suministra riesgo de detección ni temor, así que el "
+			"relato epicúreo no identifica ninguna perturbación que haga la elección indigna de "
+			"elección para el agente; este es el límite del bribón sensato"
+		),
+		"The mode affirms the agent's freedom and others' freedom, or the critical figure owns a limited project without denying either, while acknowledging the situation's ambiguity": (
+			"El modo afirma la libertad del agente y la de los demás, o la figura crítica asume un "
+			"proyecto limitado sin negar ninguna de las dos, reconociendo la ambigüedad de la situación"
+		),
+		"The situation is genuinely constrained, the agent refuses ambiguity, or a self-regarding mode does not affirm others' freedom; the tradition's judgment is not a clean endorsement or condemnation": (
+			"La situación está genuinamente restringida, el agente rechaza la ambigüedad, o un modo "
+			"interesado no afirma la libertad de los demás; el juicio de la tradición no es una "
+			"aprobación ni una condena limpias"
+		),
+		"The supplied premises do not settle the freedom judgment; the engine does not infer bad faith from a mode report alone": (
+			"Las premisas dadas no resuelven el juicio de libertad; el motor no infiere mala fe de un "
+			"mero informe de modo"
+		),
+		"Required (farḍ/wājib) by the assessed revealed ruling; the epistemic strength of the evidence is reported separately": "Exigido (farḍ/wājib) por el dictamen revelado evaluado; la fuerza epistémica de la evidencia se informa por separado",
+		"Recommended (mustaḥabb) by the assessed revealed ruling; it is not required, whatever the strength of the evidence": "Recomendado (mustaḥabb) por el dictamen revelado evaluado; no es obligatorio, cualquiera que sea la fuerza de la evidencia",
+		"Disapproved (makrūh) by the assessed revealed ruling; it is not forbidden, whatever the strength of the evidence": "Desaprobado (makrūh) por el dictamen revelado evaluado; no está prohibido, cualquiera que sea la fuerza de la evidencia",
+		"Forbidden (ḥarām) by the assessed revealed ruling; the epistemic strength of the evidence is reported separately": "Prohibido (ḥarām) por el dictamen revelado evaluado; la fuerza epistémica de la evidencia se informa por separado",
+		"Retained public vocabulary for a scope marker; the corrected rule does not produce it, because an opposing reason judgment does not create an interpretive conflict on the declared Ashʿarī reading": (
+			"Vocabulario público conservado para un marcador de alcance; la regla corregida no lo "
+			"produce, porque un juicio de razón opuesto no crea un conflicto interpretativo en la "
+			"lectura asharí declarada"
+		),
+		"The act fails the standard of carefulness through negligence or insufficient care, although no injury was completed": (
+			"El acto no alcanza el estándar de cuidado por negligencia o cuidado insuficiente, aunque no "
+			"se completó ningún daño"
+		),
+		"A harm violates the agent's undertaken vow: under the full vow, harm to a sentient animal or significant or avoidable harm; under the lay vow, a foreseen or negligent killing of a mobile being": (
+			"Un daño viola el voto asumido por el agente: bajo el voto completo, daño a un animal "
+			"sensible o daño significativo o evitable; bajo el voto laico, una muerte prevista o "
+			"negligente de un ser móvil"
+		),
+		"The maxim or policy fails an imperfect duty: it cannot be willed as universal law, or humanity's obligatory ends are not adopted. The failure is at the level of the maxim. An imperfect duty is wide, so the particular act or omission may still be permitted; this verdict records the policy-level failure, not an act-level prohibition.": (
+			"La máxima o política incumple un deber imperfecto: no puede quererse como ley universal, o "
+			"no se adoptan los fines obligatorios de la humanidad. El fallo está en la máxima. Un "
+			"deber imperfecto es amplio, así que el acto u omisión particular aún puede estar "
+			"permitido; este veredicto registra el fallo a nivel de la política, no una prohibición a "
+			"nivel del acto."
+		),
+		"Promotes both the well-being of the body and the well-being of the soul, the twofold object of the Law; the soul is superior in rank": (
+			"Promueve tanto el bienestar del cuerpo como el del alma, el doble objeto de la Ley; el "
+			"alma es superior en rango"
+		),
+		"Promotes the well-being of the body, which is anterior in time but inferior in rank; it neither promotes nor harms the soul": (
+			"Promueve el bienestar del cuerpo, que es anterior en el tiempo pero inferior en rango; ni "
+			"promueve ni daña el alma"
+		),
+		"Promotes the well-being of the soul, which Guide III.27 ranks superior; it neither promotes nor harms the body": (
+			"Promueve el bienestar del alma, que la Guía III.27 considera superior; ni promueve ni daña "
+			"el cuerpo"
+		),
+		"Promotes the inferior well-being of the body while harming the superior well-being of the soul; because Guide III.27 ranks the soul superior, the engine reports this as bad": (
+			"Promueve el bienestar inferior del cuerpo mientras daña el bienestar superior del alma; "
+			"como la Guía III.27 considera superior el alma, el motor lo reporta como malo"
+		),
+		"Promotes the superior well-being of the soul while harming the inferior well-being of the body; because Guide III.27 ranks the soul superior, the engine reports this as good": (
+			"Promueve el bienestar superior del alma mientras daña el bienestar inferior del cuerpo; "
+			"como la Guía III.27 considera superior el alma, el motor lo reporta como bueno"
+		),
+		"A commanded detail whose rationale is only at the class level, with no reported harm to either perfection; obedience binds, but the detail is not independently rational": (
+			"Un detalle mandado cuya razón solo opera a nivel de clase, sin daño reportado a ninguna de "
+			"las dos perfecciones; la obediencia obliga, pero el detalle no es independientemente "
+			"racional"
+		),
+		"The supplied legal status and the perfection profile contradict: a commanded act is assessed to harm at least one perfection; the engine reports the conflict rather than overrule either": (
+			"El estatus legal suministrado y el perfil de perfección se contradicen: se evalúa que un "
+			"acto mandado daña al menos una perfección; el motor reporta el conflicto en lugar de "
+			"anular cualquiera de los dos"
+		),
+		"Leaves an affected group worse off while the total is zero or positive; that aggregate is not benefit to all (yi)": (
+			"Deja a un grupo afectado en peor situación mientras el total es cero o positivo; ese "
+			"agregado no es beneficio para todos (yi)"
+		),
+		"A fallible, warranted experimental response to a problematic situation that leaves inquiry open and inclusively resolves plural demands, with consequences tested or adequate available evidence for acting": (
+			"Una respuesta experimental falible y justificada a una situación problemática que mantiene "
+			"abierta la indagación y resuelve inclusivamente demandas plurales, con consecuencias "
+			"probadas o evidencia disponible suficiente para actuar"
+		),
+		"Inquiry is underway and fallibly held, but the consequences are not yet observed and the available evidence is not adequate to warrant acting": (
+			"La indagación está en curso y se sostiene faliblemente, pero las consecuencias aún no se "
+			"observan y la evidencia disponible no basta para justificar la actuación"
+		),
+		"The asserted claim-right, power, or immunity is infringed without a sufficient supplied justification or priority rule": (
+			"Se infringe el derecho de reclamación, poder o inmunidad alegado sin una justificación "
+			"suministrada suficiente ni una regla de prioridad"
+		),
+		"The supplied priority rule selects the asserted right as prevailing, but the asserted right is still infringed; priority does not erase the infringement": (
+			"La regla de prioridad suministrada selecciona el derecho alegado como prevaleciente, pero "
+			"el derecho alegado sigue infringido; la prioridad no borra la infracción"
+		),
+		"No listed violated duty outweighs the upheld duties; the act is prima facie right, not all-things-considered right. The case explanation states whether it is prima facie permitted or includes a prima facie required component.": (
+			"Ningún deber violado de la lista supera a los deberes cumplidos; el acto es prima facie "
+			"correcto, no correcto consideradas todas las cosas. La explicación del caso indica si está "
+			"prima facie permitido o incluye un componente prima facie exigido."
+		),
+		"An appropriate action (kathēkon) that fits nature and is morally good, but falls short of the sage's right action (katorthōma): the report lacks reservation or the sage's perfect understanding": (
+			"Una acción apropiada (kathēkon) conforme a la naturaleza y moralmente buena, pero que no "
+			"alcanza la acción recta del sabio (katorthōma): al informe le falta la reserva o la "
+			"comprensión perfecta del sabio"
+		),
+		"An event outside the agent's control; the question of a virtuous use of an indifferent does not arise, so this is not a moral verdict": (
+			"Un suceso fuera del control del agente; no surge la cuestión del uso virtuoso de un "
+			"indiferente, así que este no es un veredicto moral"
 		),
 	},
 }

@@ -62,7 +62,7 @@ def test_sweep_json_contract() -> None:
 	)
 	assert completed.returncode == 0, completed.stderr
 	document = json.loads(completed.stdout)
-	assert document["schema_version"] == "3"
+	assert document["schema_version"] == "4"
 	assert document["document"] == "keyed-sweep"
 	assert document["engine"]["version"] == VERSION
 	assert document["swept"] == {
@@ -120,7 +120,7 @@ def test_sweep_text_and_markdown_state_observed_stability() -> None:
 	)
 	assert markdown.returncode == 0
 	for heading in (
-		"## Keyed sweep (schema version 3)",
+		"## Keyed sweep (schema version 4)",
 		"### Point 0: -1",
 		"### Transitions",
 		"### Stable runs",

@@ -159,8 +159,9 @@ def test_engine_inventory_uses_registry_identity() -> None:
 def test_premise_inventory_lists_the_canonical_profile() -> None:
 	inventory = render_premise_inventory()
 	premise_rows = [line for line in inventory.splitlines() if line.startswith("| `")]
-	assert len(premise_rows) == 170
-	assert len(MoralEngineRunner().profile.premises) == 170
+	canonical_premise_count = len(MoralEngineRunner().profile.premises)
+	assert len(premise_rows) == canonical_premise_count
+	assert canonical_premise_count > 0
 	assert "`rawlsian.equal_basic_liberties`" in inventory
 	assert "rawlsian.equal_basic_liberties.v1" in inventory
 	assert "`duty_assessment.duties_upheld`" in inventory

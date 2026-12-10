@@ -263,17 +263,17 @@ def test_domain_enum_value_uses_the_engine_premise_definition() -> None:
 		build_explicit_domain_declarations(document, _contracts("kantian"))
 
 
-def test_no_research_preset_is_registered_after_0_8() -> None:
+def test_research_presets_are_selected_explicitly() -> None:
+	declarations = build_research_preset_declarations(["kantian", "rawlsian"])
+	assert declarations["kantian"].total_size() == 96
+	assert declarations["rawlsian"].total_size() == 36
+	assert declarations["kantian"].strategy.value == "experimental_preset"
 	with pytest.raises(ValueError, match="no research preset"):
-		build_research_preset_declarations(["kantian"])
-	with pytest.raises(ValueError, match="no research preset"):
-		build_research_preset_declarations(["rawlsian"])
+		build_research_preset_declarations(["ethics_of_care"])
 
 
-def test_research_preset_requests_fail_even_for_duplicate_engines() -> None:
-	# There is no preset to select, so the first lookup fails honestly rather
-	# than deduplicating a request that cannot be satisfied.
-	with pytest.raises(ValueError, match="no research preset"):
+def test_research_preset_requests_reject_duplicate_engines() -> None:
+	with pytest.raises(ValueError, match="more than once"):
 		build_research_preset_declarations(["kantian", "kantian"])
 
 

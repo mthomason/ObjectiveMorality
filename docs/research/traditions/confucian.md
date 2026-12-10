@@ -11,9 +11,9 @@ untranslated: true
 This audits `morals/philosophy/traditions/confucian.py` against the *Analects*, the
 *Mencius*, the *Xunzi*, and the secondary literature. **Established** findings follow from
 the inspected text or code; **preliminary** findings are interpretive judgments of this
-workstream, not academic peer review. The engine is a first-pass implementation and is the
-canonical `confucian` registration (`CONFUCIAN_CONTRACT`, version 1). The bundled cases and the
-pinned verdict fixture do not yet carry its premises and await migration.
+workstream, not academic peer review. The engine is the canonical `confucian` registration
+(`CONFUCIAN_CONTRACT`, version 2). Its maturity is **defensible with limitations**. The bundled
+cases and the pinned verdict fixture do not yet carry its premises and await migration.
 
 > **Library status.** The local holdings contain Legge's public-domain translations of the
 > *Analects* (1893) and *Mencius* (1895), Dubs's partial *Xunzi* (1928), the Wikisource
@@ -142,9 +142,10 @@ The engine implements a **role-and-cultivation reading centered on the Analects*
 Mencian graded love and Xunzian ritual formation. An action is exemplary when it is moved by
 humane concern, carried in fitting ritual and role form, chosen for rightness rather than
 advantage, honors filial and elder obligations where they bear on the case, and gives kin the
-priority that graded love requires before care is extended outward. The engine does not
-reduce the tradition to a slogan: each premise records a distinct dimension, and each branch
-has a textual anchor.
+priority that graded love requires before care is extended outward. The order of care is
+**role-relative**: a public office may impose an impartial duty that overrides kin preference.
+The engine does not reduce the tradition to a slogan: each premise records a distinct
+dimension, and each branch has a textual anchor.
 
 ### Premises
 
@@ -154,31 +155,36 @@ has a textual anchor.
 | `confucian.ritual_fit` | boolean | The action's outward form and manner fit the agent's role and the occasion. | 3.3, 3.26, 12.1, 17.11 |
 | `confucian.rightness_over_advantage` | boolean | The action is chosen because it is fitting, not because it is advantageous. | 4.10, 4.16, 15.18; Mencius 6A10 |
 | `confucian.filial_conduct` | enum: `HONORED`, `VIOLATED`, `NOT_AT_ISSUE` | How the action treats parents and elders where their claims bear on the case. | 1.2, 2.5-2.8, 4.18-4.21; Mencius 4A27, 7A15 |
-| `confucian.care_order` | enum: `KIN_FIRST`, `EQUAL_CARE`, `KIN_LAST`, `NOT_AT_ISSUE` | How the action orders care among kin and non-kin when their claims compete, or that no such competition arises. | Mencius 3A5, 7A45, 7B31; Analects 13.18 |
+| `confucian.care_order` | enum: `KIN_FIRST`, `EQUAL_CARE`, `KIN_LAST`, `NOT_AT_ISSUE` | How the action orders care among kin and non-kin when their claims compete, or that no such competition arises. It is read together with public duty: in a public office, kin-last or equal care may be the fitting impartial order. | Mencius 3A5, 7A45, 7B31; Analects 13.18 |
+| `confucian.public_duty` | enum: `NOT_AT_ISSUE`, `UPHELD`, `VIOLATED` | Whether the action gives an impartial public duty its due where the agent's office imposes one. `VIOLATED` records private or kin advantage overriding the role; `UPHELD` records recusal or equal application of the role's rules. | Analects 12.11; Xunzi 9; yi in 4.10, 4.16, 15.18 |
 
 Each premise is an input, not a conclusion. `humane_concern` and
 `rightness_over_advantage` record motives; `ritual_fit` records the fit of form;
-`filial_conduct` and `care_order` record the relational shape of the action. `NOT_AT_ISSUE` is
-the honest label when no kin claim competes with a non-kin claim, such as saving one of two
-strangers. `KIN_FIRST` is only for a genuine competition. The case author should not invent a
-conflict, and the engine does not treat an absent kin claim as equal care. The rule then applies
-the declared reading.
+`filial_conduct`, `care_order`, and `public_duty` record the relational and role shape of the
+action. `NOT_AT_ISSUE` is the honest label when no kin claim competes with a non-kin claim,
+such as saving one of two strangers, or when no public office bears on the case. `KIN_FIRST`
+is only for a genuine private competition. The case author should not invent a conflict, and
+the engine does not treat an absent kin claim as equal care. The rule then applies the
+declared reading.
 
 ### Rule
 
 | Order | Condition | Verdict | Reason |
 | --- | --- | --- | --- |
 | 1 | `rightness_over_advantage` is false | `PETTY` | The junzi understands yi; the petty person understands gain (4.16). A gain-driven act cannot be exemplary even if it looks humane or ritually correct. |
-| 2 | `filial_conduct` is `VIOLATED` | `UNFILIAL` | Xiao is the root of ren (1.2) and the substance of ren and yi (Mencius 4A27). |
-| 3 | `care_order` is `EQUAL_CARE` or `KIN_LAST` | `UNGRADED_CARE` | The implemented Mencian reading requires graded care when kin and non-kin claims genuinely compete (7A45, 7B31); equal care is the Mohist rival, and inverted care is disordered. `NOT_AT_ISSUE` passes through because there is no priority to honor or invert. |
-| 4 | `humane_concern` and `ritual_fit` | `EXEMPLARY` | Substance and form are blended (6.18). |
-| 5 | `humane_concern` only | `UNREFINED` | Substance exceeds form; the person is good but unformed (6.18). |
-| 6 | `ritual_fit` only | `RITUALISTIC` | Form exceeds substance; the rites lack the humane heart (3.3, 3.26). |
-| 7 | neither | `UNFORMED` | A correct aim without humane concern or ritual form is not yet a Confucian excellence. |
+| 2 | `public_duty` is `VIOLATED` | `PUBLIC_DUTY_VIOLATED` | An office that requires impartiality is used for private or kin advantage. Yi in a role is not satisfied by filial feeling or a private kin-first order. |
+| 3 | `filial_conduct` is `VIOLATED` | `UNFILIAL` | Xiao is the root of ren (1.2) and the substance of ren and yi (Mencius 4A27). |
+| 4 | `public_duty` is `NOT_AT_ISSUE` and `care_order` is `EQUAL_CARE` or `KIN_LAST` | `UNGRADED_CARE` | The implemented Mencian reading requires graded care when kin and non-kin claims genuinely compete (7A45, 7B31); equal care is the Mohist rival, and inverted private care is disordered. With a public duty at issue, the role redefines the fitting order. |
+| 5 | `humane_concern` and `ritual_fit` | `EXEMPLARY` | Substance and form are blended (6.18). |
+| 6 | `humane_concern` only | `UNREFINED` | Substance exceeds form; the person is good but unformed (6.18). |
+| 7 | `ritual_fit` only | `RITUALISTIC` | Form exceeds substance; the rites lack the humane heart (3.3, 3.26). |
+| 8 | neither | `UNFORMED` | A correct aim without humane concern or ritual form is not yet a Confucian excellence. |
 
 `NOT_AT_ISSUE` is not a failure. Saving one of two strangers, or an act that affects only kin,
 raises no order-of-care question. The engine does not convert the absence of a kin claim into
-`UNGRADED_CARE`.
+`UNGRADED_CARE`. Neither does it convert a magistrate's recusal into inverted private care:
+when `public_duty` is `UPHELD`, the private graded-care gate does not fire. A magistrate who
+favors his son returns `PUBLIC_DUTY_VIOLATED`, not `EXEMPLARY`.
 
 ### Verdicts
 
@@ -189,7 +195,8 @@ raises no order-of-care question. The engine does not convert the absence of a k
 | `UNREFINED` | Humane concern and rightness without fitting ritual form. | `NEUTRAL` |
 | `PETTY` | Advantage chosen over rightness. | `BAD` |
 | `UNFILIAL` | A direct failure of filial or elder conduct. | `BAD` |
-| `UNGRADED_CARE` | Care not ordered from kin outward as the implemented reading requires. | `NEUTRAL` |
+| `PUBLIC_DUTY_VIOLATED` | An impartial public duty is overridden by private or kin advantage. | `BAD` |
+| `UNGRADED_CARE` | Private care not ordered from kin outward as the implemented reading requires. | `NEUTRAL` |
 | `UNFORMED` | Right aim without humane concern or ritual form. | `NEUTRAL` |
 
 The `NEUTRAL` projection is coarse. It marks a defective or incomplete action that the
@@ -211,6 +218,15 @@ When no kin claim arises, the order-of-care gate does not fire. Saving one of tw
 be encoded with `care_order=NOT_AT_ISSUE`; if the other premises fit, the engine can return
 `EXEMPLARY` rather than treating the situation as equal care.
 
+The role-relative correction is best shown by holding the private facts constant. A magistrate
+who favors his son can be encoded with `humane_concern=True`, `ritual_fit=True`,
+`rightness_over_advantage=True`, `filial_conduct=HONORED`, `care_order=KIN_FIRST`, and
+`public_duty=VIOLATED`; the engine returns `PUBLIC_DUTY_VIOLATED`, not `EXEMPLARY`. With
+`public_duty=NOT_AT_ISSUE`, the same private facts return `EXEMPLARY` for a private act. A
+magistrate who recuses himself because his son is a party can be encoded with
+`public_duty=UPHELD` and `care_order=KIN_LAST`; the engine returns `EXEMPLARY`, not
+`UNGRADED_CARE`, because the public duty redefines the fitting order.
+
 ## 4. Engineering assumptions
 
 - **Thick premises are supplied, not derived.** `humane_concern`, `ritual_fit`,
@@ -218,9 +234,12 @@ be encoded with `care_order=NOT_AT_ISSUE`; if the other premises fit, the engine
   cannot verify motives, read the agent's history, or inspect the situation. The case author
   bears the interpretive burden.
 - **Precedence is lexicographic.** The texts do not give a decision order. The engine checks
-  rightness first, then filial conduct, then the order of care, then the ren/li matrix. This
-  is a computational choice; other orders would produce different verdicts in conflicting
-  cases. A test pins the chosen precedence.
+  rightness first, then public duty, then filial conduct, then the private order of care, then
+  the ren/li matrix. This is a computational choice; other orders would produce different
+  verdicts in conflicting cases. A test pins the chosen precedence.
+- **The order of care is role-relative.** Private graded love and a public office's
+  impartiality are recorded by separate premises. The engine does not infer the office, its
+  duties, or the agent's role from the action text.
 - **Li and ren are separable inputs.** The engine can return `RITUALISTIC` (li without ren)
   and `UNREFINED` (ren without li). On a strict reading of 3.26 and 17.11, reverence is
   constitutive of proper li, so "li without ren" may be a diagnostic abstraction rather than
@@ -262,6 +281,10 @@ be encoded with `care_order=NOT_AT_ISSUE`; if the other premises fit, the engine
 - That `EQUAL_CARE` is a single position. The Mohist *jian ai* is disputed: it may require
   equal care, inclusive concern, or a division of moral labor (SEP "Chinese Ethics"
   §§3.1-3.2; Lee 2023). The engine's enum flattens that debate.
+- That a general public-duty premise is Confucian. The inspected texts treat roles and yi as
+  constitutive of the normative order (Analects 12.11; Xunzi 9), but they do not state a
+  general rule of official impartiality. `public_duty` is an interpretive extension of role
+  fit and yi; the engine cannot derive the office's duties from the action.
 
 ## 6. Known limitations and counterexamples
 
@@ -275,10 +298,12 @@ be encoded with `care_order=NOT_AT_ISSUE`; if the other premises fit, the engine
   abandon the empire. A case author can encode these as `filial_conduct=HONORED`, but a
   surface reading would mark them `VIOLATED`. The engine cannot derive the Mencian judgment.
 - **The father-son concealment (Analects 13.18).** The engine can return `EXEMPLARY` for
-  concealment. That fits the passage, but it ignores the theft victim, the possibility of
-  restitution, the rule of law, and the Xunzian tradition that a son should follow yi rather
-  than a father's disgraceful wish (Xunzi 29.2, cited in SEP "Chinese Ethics" §2.4 from a
-  translation not inspected here).
+  concealment in a private case. That fits the passage, but it ignores the theft victim, the
+  possibility of restitution, the rule of law, and the Xunzian tradition that a son should
+  follow yi rather than a father's disgraceful wish (Xunzi 29.2, cited in SEP "Chinese
+  Ethics" §2.4 from a translation not inspected here). If the son or father holds a public
+  office, `public_duty` can record the role's impartiality, but the engine cannot infer it
+  from the relationship.
 - **Ritual without humane concern.** `RITUALISTIC` projects to `NEUTRAL`, but Confucius says
   rites without reverence are unbearable (3.26). The core projection understates the text's
   severity; the verdict gloss carries the criticism.
@@ -293,6 +318,10 @@ be encoded with `care_order=NOT_AT_ISSUE`; if the other premises fit, the engine
 - **No relational self.** Wang 2022 argues that Confucian ethics is a universal relational
   ethics of "being with" others; the engine reads a care order and role fit but does not model
   persons as relationally constituted.
+- **Public duty is a single supplied premise.** It does not distinguish a judge, a magistrate,
+  a minister, a teacher, or a family head, and it does not say what the office requires. A case
+  author can overstate impartiality where the role actually permits partiality, or understate
+  it where the role forbids it.
 - **Gender and hierarchy.** The classical texts assume roles and hierarchies the engine does
   not examine; the SEP discusses both the positive and the patriarchal readings of the
   tradition ("Chinese Ethics" §§2.10-2.11). The engine is silent on them.
@@ -303,6 +332,8 @@ be encoded with `care_order=NOT_AT_ISSUE`; if the other premises fit, the engine
   overridden," as in the drowning sister-in-law case?
 - Should the order of care be a degree or a scale (parents, siblings, kin, community,
   strangers, creatures) rather than a tripartite enum?
+- Should public duty be split by office (judge, minister, teacher, family head) so that the
+  role's impartiality is stated rather than compressed into one enum?
 - Should xiao be split into relation-specific premises (parent, elder sibling, ruler) so that
   the Shun cases can be modeled without collapsing them into one enum?
 - Should the Mencius-Xunzi disagreement be two engines, a parameter, or a comparison note?

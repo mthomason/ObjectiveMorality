@@ -20,14 +20,32 @@ judgment.
 
 The corrected rule is `ContractualistEngine` in
 `morals/philosophy/traditions/contractualist.py`. It defines its own premise contract
-(`CONTRACTUALIST_CONTRACT`, version 2), typed premise view, and verdict enum. The engine ID
+(`CONTRACTUALIST_CONTRACT`, version 3), typed premise view, and verdict enum. The engine ID
 `contractualist` and display name `Contractualist` are preserved.
 
+**Contract.** The evaluand is a principle permitting an action, compared with its best
+alternative under Scanlon's Complaint Model. The question is whether any affected person
+with a personal and reasonable objection could reasonably reject the principle, given the
+strongest complaint against the best alternative. The interpretation identifier is
+`contractualist.scanlon-complaint-model.v3`; the declared maturity is `preview`. Public
+sources are Scanlon, *What We Owe to Each Other* (1998), pp. 5, 153, 229-230, and 239-240;
+Scanlon, "Contractualism and Utilitarianism" (1982), pp. 103-128; and the SEP entry
+"Contractualism".
+
+Version 3 adds `contractualist.objection_reasonableness`, a per-person judgment supplied
+in the same order as standing. Standing records who may object; reasonableness records
+whether the objection is a reasonable basis for rejecting the principle. A personal but
+unreasonable or irrelevant objection no longer grounds `UNJUSTIFIABLE`, and the verdict
+glosses no longer call every strongest personal burden a reasonable rejection. The
+all-affected alternative maximum is unchanged.
+
 The version 1 trust premises (`trust_impact.breach` and
-`cooperative_outcome.societal_trust_change`) are no longer bound. The default registry binds this
-version 2 contract, and the package root exports `CONTRACTUALIST_CONTRACT` and the version 2
-`ContractualistMoralValue`. The bundled cases and the pinned verdict fixture still carry the
-version 1 case facts and await migration by the coordinator.
+`cooperative_outcome.societal_trust_change`) are no longer bound. The default registry binds
+this version 3 contract, and the package root exports `CONTRACTUALIST_CONTRACT` and the
+version 3 `ContractualistMoralValue`. The bundled cases and the pinned verdict fixture still
+carry the version 1 case facts and await migration by the coordinator. The keyed trolley
+documents have been migrated to version 3; other hand-built cases that omit the new
+reasonableness premise are reported undetermined rather than guessed.
 
 ## 1. Literature-supported claims
 
@@ -144,12 +162,12 @@ The verdict type is `ContractualistMoralValue`:
 
 | Member | Meaning | Core projection |
 | --- | --- | --- |
-| `JUSTIFIABLE` | No person with standing has a complaint against the principle stronger than the strongest complaint against the alternative. The act is not wrong on this test. | `GOOD` |
-| `UNJUSTIFIABLE` | A person with standing has a complaint stronger than every complaint against the alternative. The principle could reasonably be rejected; the act is wrong on this test. | `BAD` |
+| `JUSTIFIABLE` | No person with a personal and reasonable objection has a complaint against the principle stronger than the strongest complaint against the alternative. The act is not wrong on this test. | `GOOD` |
+| `UNJUSTIFIABLE` | A person with a personal and reasonable objection has a complaint stronger than every complaint against the alternative. On the supplied reasonableness judgment the principle could reasonably be rejected; the act is wrong on this test. | `BAD` |
 | `UNDETERMINED` | The premises do not permit the comparison: blank principle or alternative, empty or non-parallel lists, no standing objector, or a negative burden. This is an epistemic/model state, not a permission. | `NEUTRAL` |
 | `NOT_APPLICABLE` | The agreement is not informed, not unforced, or not general. The contractualist test does not get a grip. This is not a permission either. | `NEUTRAL` |
 
-The rule reads eight premises:
+The rule reads nine premises:
 
 | Premise key | Type | What the case author supplies |
 | --- | --- | --- |
@@ -158,52 +176,84 @@ The rule reads eight premises:
 | `contractualist.objection_burdens` | List of integers | Each affected person's burden under the permitting principle. |
 | `contractualist.alternative_burdens` | List of integers | The same person's burden under the alternative principle. |
 | `contractualist.standing` | List of `ComplaintStanding` | Whether each person's objection is a personal complaint. |
+| `contractualist.objection_reasonableness` | List of `ComplaintReasonableness` | Whether each personal objection is a reasonable basis for rejecting the principle. |
 | `contractualist.informed` | Boolean | Whether the agreement is informed rather than based on false belief. |
 | `contractualist.unforced` | Boolean | Whether the agreement is unforced rather than coerced or extracted from weakness. |
 | `contractualist.general` | Boolean | Whether the principle is for the general regulation of behavior, not a one-off exception. |
 
-The first five entries are parallel: entry `i` in the two burden lists and in the standing
-list refers to the same person. The lists carry no names or group identities; a person is an
-entry. The burden integers are on one common teaching scale and must be non-negative. The
-engine does not measure them.
+The first six entries are parallel: entry `i` in the two burden lists, the standing list, and
+the reasonableness list refers to the same person. The lists carry no names or group
+identities; a person is an entry. The burden integers are on one common teaching scale and
+must be non-negative. The engine does not measure them.
 
 The rule is a short decision tree:
 
 | Order | Condition | Verdict |
 | --- | --- | --- |
 | 1 | `informed`, `unforced`, or `general` is false | `NOT_APPLICABLE` |
-| 2 | Either principle is blank; either burden list is empty; the three lists are not parallel; or a burden is negative | `UNDETERMINED` |
+| 2 | Either principle is blank; either burden list is empty; the four parallel lists are mismatched; or a burden is negative | `UNDETERMINED` |
 | 3 | No entry has `PERSONAL_COMPLAINT` standing | `UNDETERMINED` |
-| 4 | Some standing person's objection is greater than the maximum alternative burden over everyone affected by the alternative | `UNJUSTIFIABLE` |
-| 5 | Otherwise | `JUSTIFIABLE` |
+| 4 | No standing entry has `REASONABLE_BASIS` | `JUSTIFIABLE` |
+| 5 | Some standing, reasonable objector's burden is greater than the maximum alternative burden over everyone affected by the alternative | `UNJUSTIFIABLE` |
+| 6 | Otherwise | `JUSTIFIABLE` |
 
 This is the Complaint Model, not a sum. The alternative maximum is compared one-to-one with
-each standing objection. A million people with a burden of 1 do not outweigh one person with a
-burden of 100. Equality is not enough for rejection: a complaint must be strictly stronger than
-every complaint against the alternative, so a tie is `JUSTIFIABLE`.
+each standing, reasonable objection. A million people with a burden of 1 do not outweigh one
+person with a burden of 100. Equality is not enough for rejection: a complaint must be
+strictly stronger than every complaint against the alternative, so a tie is `JUSTIFIABLE`.
+
+Standing and reasonableness are separate gates. Standing answers who may object; a personal
+complaint that is recorded as `NOT_A_REASONABLE_BASIS` is excluded from the comparison. If
+every personal objection is unreasonable, the principle survives the supplied test and the
+verdict is `JUSTIFIABLE`; if no one has standing, the comparison has not been made and the
+verdict is `UNDETERMINED`. The engine cannot assess reasonableness, so the case author must
+supply that judgment and defend it.
+
+### Execution branches
+
+| Branch ID | Condition | Verdict |
+| --- | --- | --- |
+| `preconditions_not_applicable` | A failed agreement qualification | `NOT_APPLICABLE` |
+| `malformed_comparison` | A blank object, an empty or non-parallel list, or a negative burden | `UNDETERMINED` |
+| `no_standing_objector` | No personal complaint is recorded | `UNDETERMINED` |
+| `no_reasonable_objection` | Personal complaints exist, but none is a reasonable basis | `JUSTIFIABLE` |
+| `reasonable_rejection` | A standing, reasonable objection exceeds the alternative maximum | `UNJUSTIFIABLE` |
+| `no_reasonable_rejection` | Otherwise | `JUSTIFIABLE` |
+
+A supplied false agreement qualification is also a partial-basis judgment: the qualifications
+are checked before the comparison, so the runner can report `NOT_APPLICABLE` before the
+remaining premises are supplied.
 
 The benchmark is the maximum alternative burden over **everyone affected by the alternative**,
 not only over the people with standing against the assessed principle. A person who cannot object
 to the principle can still be burdened by its alternative; that burden is part of the comparison
-even though the person's objection is not.
+even though the person's objection is not. Reasonableness is recorded only for objections to the
+assessed principle; it does not filter the alternative maximum. This preserves Scanlon's
+all-affected benchmark while excluding personal but unreasonable objections from grounding
+rejection.
 
 ### Worked example: a justified breach and an unjustified breach
 
 | Case | Premises | Verdict |
 | --- | --- | --- |
-| Minor promise, drowning child | Principle: "break a minor promise to save a drowning child." Alternative: "keep the promise." Objections `[1]` (promisee), alternatives `[100]` (child), standing `[PERSONAL_COMPLAINT]`, all agreements true. | `JUSTIFIABLE` |
-| Serious promise, minor inconvenience | Principle: "break a serious promise to avoid a minor inconvenience." Alternative: "keep the promise." Objections `[50]` (promisee), alternatives `[1]` (agent), standing `[PERSONAL_COMPLAINT]`, all agreements true. | `UNJUSTIFIABLE` |
+| Minor promise, drowning child | Principle: "break a minor promise to save a drowning child." Alternative: "keep the promise." Objections `[1]` (promisee), alternatives `[100]` (child), standing `[PERSONAL_COMPLAINT]`, reasonableness `[REASONABLE_BASIS]`, all agreements true. | `JUSTIFIABLE` |
+| Serious promise, minor inconvenience | Principle: "break a serious promise to avoid a minor inconvenience." Alternative: "keep the promise." Objections `[50]` (promisee), alternatives `[1]` (agent), standing `[PERSONAL_COMPLAINT]`, reasonableness `[REASONABLE_BASIS]`, all agreements true. | `UNJUSTIFIABLE` |
+| Personal but unreasonable objection | Objections `[10]`, alternatives `[5]`, standing `[PERSONAL_COMPLAINT]`, reasonableness `[NOT_A_REASONABLE_BASIS]`, all agreements true. | `JUSTIFIABLE` |
 
-Both cases break a promise. The old engine returned `IMPERMISSIBLE` for both whenever the
-breach flag was true. The corrected engine distinguishes them by the strength of the promisee's
-complaint against the alternative.
+Both promise cases break a promise. The old engine returned `IMPERMISSIBLE` for both whenever
+the breach flag was true. The corrected engine distinguishes them by the strength of the
+promisee's complaint against the alternative. The third case shows the final refinement: a
+personal burden that the case author records as unreasonable or irrelevant cannot make the
+principle `UNJUSTIFIABLE`. The engine reports `JUSTIFIABLE` with the `no_reasonable_objection`
+branch and says that the result is a determination for the principle, not an absence of a
+comparison.
 
 ### Worked example: aggregation versus individual complaint
 
 | Case | Premises | Verdict |
 | --- | --- | --- |
-| Concentrated burden, many beneficiaries | Objections `[100, 0, 0, ...]`; alternatives `[10, 1, 1, ...]`; all standing. The principle burdens one person by 100 and leaves 1,000 others at 0; the alternative burdens the first by 10 and each of the others by 1. The summed burden under the principle (100) is lower than under the alternative (1,010), but the first person's complaint is 100 against an alternative maximum of 10. | `UNJUSTIFIABLE` |
-| Spread burdens | Objections `[5, 5]`; alternatives `[10, 10]`; both standing. No individual complaint exceeds the alternative maximum. | `JUSTIFIABLE` |
+| Concentrated burden, many beneficiaries | Objections `[100, 0, 0, ...]`; alternatives `[10, 1, 1, ...]`; all standing and reasonable. The principle burdens one person by 100 and leaves 1,000 others at 0; the alternative burdens the first by 10 and each of the others by 1. The summed burden under the principle (100) is lower than under the alternative (1,010), but the first person's complaint is 100 against an alternative maximum of 10. | `UNJUSTIFIABLE` |
+| Spread burdens | Objections `[5, 5]`; alternatives `[10, 10]`; both standing and reasonable. No individual complaint exceeds the alternative maximum. | `JUSTIFIABLE` |
 
 The first pair isolates the anti-aggregation commitment. The engine does not read a total
 social-trust change, a net benefit, or a sum of burdens. It reads the strongest individual
@@ -233,13 +283,17 @@ engine's two-member standing enum is not an agent-responsibility channel.
   rank them. The author names the best alternative.
 - **The principle is supplied.** The engine does not generate principles, parse their text, or
   verify that they are general. The `general` boolean records the author's judgment.
-- **The lists are parallel.** Position is personal identity. A mismatch is a data error, not a
-  different moral result.
+- **The lists are parallel.** Position is personal identity across the two burden lists, the
+  standing list, and the reasonableness list. A mismatch is a data error, not a different moral
+  result.
 - **The alternative maximum is the benchmark.** The rule takes the strongest alternative burden
-  over everyone affected by the alternative and compares every standing objection with it. A
-  non-standing person does not object, but the burden the alternative imposes on that person
-  still counts in the benchmark. This is the formal device for Scanlon's "no other person has a
-  complaint that is as strong."
+  over everyone affected by the alternative and compares every standing, reasonable objection
+  with it. A non-standing person does not object, but the burden the alternative imposes on that
+  person still counts in the benchmark. This is the formal device for Scanlon's "no other person
+  has a complaint that is as strong."
+- **Standing and reasonableness are separate.** Standing answers who may object. Reasonableness
+  answers whether a personal objection is a basis for rejection. The case author supplies both
+  judgments, and the engine cannot derive either from the principle text or the burdens.
 - **Equality is not rejection.** A complaint equal to the alternative maximum is not stronger
   than it, so the principle is justifiable. This is a modeling choice; the open question is
   recorded below.
@@ -277,6 +331,11 @@ engine's two-member standing enum is not an agent-responsibility channel.
 - **The principle text can be tendentious.** The author can frame the principle and the
   alternative so that the comparison favors a conclusion. The engine does not check that the
   alternative is the best one or that the burdens are honest estimates. **Preliminary.**
+- **Reasonableness is asserted, not assessed.** The author marks each objection as a reasonable
+  basis or not. The engine cannot test whether an objection is one others similarly motivated
+  could not reasonably dismiss. A tendentious author can exclude a genuine objection by marking
+  it unreasonable, or inflate a weak objection by marking it reasonable. The premise makes the
+  judgment explicit and reviewable; it does not establish it. **Preliminary.**
 - **The 1982 text was inspected through OCR.** The held PDF has no text layer; the OCR
   companion is usable but is not a scholarly edition. The page citations at pp. 110-111 are
   OCR-derived. Scanlon's chapter 6 on responsibility was not read in full. **Preliminary.**
@@ -288,6 +347,11 @@ engine's two-member standing enum is not an agent-responsibility channel.
   explain the numbers. The engine will return `JUSTIFIABLE` for a principle that saves the one
   when the per-person alternative burdens are equal, because no complaint is stronger. This is
   the central unresolved aggregation objection, not an implementation bug.
+- **Personal but unreasonable objections do not defeat a principle.** A person with standing
+  whose objection is recorded as `NOT_A_REASONABLE_BASIS` does not count in the rejection
+  comparison. If every personal objection is unreasonable, the verdict is `JUSTIFIABLE`, not
+  `UNDETERMINED`. The judgment of reasonableness is the author's, and the engine cannot check
+  it.
 - **Non-standing objections do not defeat a principle.** A person who objects on behalf of
   others, or who has no personal complaint, does not count as a standing objector. The burden the
   alternative imposes on that person still enters the alternative maximum, so the engine does not
@@ -304,10 +368,12 @@ engine's two-member standing enum is not an agent-responsibility channel.
   longer makes an act impermissible, and a breach no longer overrides a positive aggregate.
   The converse is also true: the corrected engine no longer recognizes trust consequences at
   all.
-- **The bundled cases have not migrated.** The default registry binds the version 2 contract,
+- **The bundled cases have not migrated.** The default registry binds the version 3 contract,
   and the package root exports it, but the bundled cases are still complete `MoralContext`
   inputs. A complete context supplies none of the new premises, so those cases cannot be
-  evaluated by the corrected rule without case migration and a pinned-fixture update.
+  evaluated by the corrected rule without case migration and a pinned-fixture update. Hand-built
+  cases that carry the first-pass contractualist premises but omit
+  `contractualist.objection_reasonableness` are undetermined until they are migrated.
 
 ## 7. Open questions
 
@@ -315,6 +381,9 @@ engine's two-member standing enum is not an agent-responsibility channel.
   aggregation, or a hybrid? The engine implements one; the literature defends several.
 - **How should reasons beyond well-being be represented?** A single integer cannot distinguish
   harm, unfairness, disrespect, and rights violation.
+- **How should reasonableness be assessed?** The engine accepts a per-person judgment. A
+  richer model might represent the kind of reason, its relevance to the principle, and whether
+  others similarly motivated could dismiss it.
 - **What is the interpersonal scale?** Is there a defensible common measure, or must the model
   stay ordinal or comparative?
 - **How should risk, uncertainty, future people, and animals enter?** The engine has no

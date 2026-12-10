@@ -26,6 +26,21 @@ The one implementation is `UtilitarianEngine` in
 preserved. The earlier sign test, the `net_flourishing` fallback, and the fixed 0.8/0.6
 time-horizon discount are removed from the criterion; there is no second implementation.
 
+**Contract.** The evaluand is an act compared with the complete set of incompatible feasible
+alternatives available to the agent on the occasion. The question is whether the act's net
+good equals or exceeds the net good of every incompatible feasible alternative under the
+declared value theory and aggregation rule. The interpretation identifier is
+`utilitarian.act-maximizing.v2`; the declared maturity is `defensible-with-limitations`.
+Public sources are Mill, *Utilitarianism* (7th ed., 1879), ch. 2; Sidgwick, *The Methods of
+Ethics* (7th ed., 1907), IV.1 §2; Bentham, *An Introduction to the Principles of Morals and
+Legislation* (1823), ch. IV; and the SEP entry "Consequentialism", §1.
+
+The final 0.8 refinement moves the nonempty-better-alternative check before the completeness
+gate. A supplied feasible alternative with greater net good proves that the act is not
+maximizing even when the list is marked `UNSPECIFIED`; completeness is needed only to
+establish that no better alternative exists. An unsupported value theory or aggregation rule
+still withholds the comparison, because the engine cannot state what the integers mean.
+
 The shared `consequences.net_utility` definition is reused. The corrected Aristotelian and
 Rossian rules no longer bind it, but other engines may read the same supplied fact for
 different purposes. Its shared description still mentions time discounting; the Utilitarian
@@ -109,7 +124,7 @@ verdicts:
 | `TIED_OPTIMAL` | The act equals the best alternative in a complete feasible set. | `GOOD` | The act ties for the greatest net good. |
 | `TRIVIALLY_OPTIMAL` | The act is the only feasible act in a complete set. | `GOOD` | The act satisfies the maximizing criterion trivially; the outcome may still be harmful, so this is not a claim that the consequences are good. |
 | `SUBOPTIMAL` | A supplied alternative has greater net good. | `BAD` | The act is not the maximizing choice. |
-| `UNDETERMINED` | The comparison set is partial or unspecified, or the declared metric is unsupported. | `NEUTRAL` | Optimality is not established. |
+| `UNDETERMINED` | The comparison set is partial or unspecified without a better supplied alternative, or the declared metric is unsupported. | `NEUTRAL` | Optimality is not established. |
 
 The core projection is a comparison device. It does not say that a suboptimal act is vicious,
 that a blameless agent is bad, or that a right act with a bad outcome is good in every respect.
@@ -131,17 +146,36 @@ The rule is a small decision tree:
 | Order | Condition | Verdict |
 | --- | --- | --- |
 | 1 | `value_theory` or `aggregation_rule` is `UNSUPPORTED` | `UNDETERMINED` |
-| 2 | `comparison_completeness` is `UNSPECIFIED` | `UNDETERMINED` |
-| 3 | No alternatives and completeness is `COMPLETE` | `TRIVIALLY_OPTIMAL` (the act is the only feasible act) |
-| 4 | No alternatives and completeness is `PARTIAL` | `UNDETERMINED` |
-| 5 | The act is below the maximum supplied alternative | `SUBOPTIMAL` |
+| 2 | A nonempty alternative list has a maximum above the act's utility | `SUBOPTIMAL` |
+| 3 | `comparison_completeness` is `UNSPECIFIED` | `UNDETERMINED` |
+| 4 | No alternatives and completeness is `COMPLETE` | `TRIVIALLY_OPTIMAL` (the act is the only feasible act) |
+| 5 | No alternatives and completeness is `PARTIAL` | `UNDETERMINED` |
 | 6 | The act equals the maximum, completeness is `COMPLETE` | `TIED_OPTIMAL` |
 | 7 | The act exceeds the maximum, completeness is `COMPLETE` | `OPTIMAL` |
 | 8 | The act is at least the maximum, completeness is `PARTIAL` | `UNDETERMINED` |
 
-A supplied better alternative is sufficient for `SUBOPTIMAL` even in a partial list: the act
-is not the maximizing choice whatever unlisted alternatives may exist. Completeness is needed
-only to establish that no better alternative exists.
+A supplied better alternative is sufficient for `SUBOPTIMAL` even in a partial or unspecified
+list: the act is not the maximizing choice whatever unlisted alternatives may exist.
+Completeness is needed only to establish that no better alternative exists. The check is
+therefore prior to the completeness gate.
+
+### Execution branches
+
+| Branch ID | Condition | Verdict |
+| --- | --- | --- |
+| `unsupported_value_theory` | `value_theory` is `UNSUPPORTED` | `UNDETERMINED` |
+| `unsupported_aggregation_rule` | `aggregation_rule` is `UNSUPPORTED` | `UNDETERMINED` |
+| `supplied_better_alternative` | A supplied alternative has greater net good | `SUBOPTIMAL` |
+| `unspecified_comparison` | `UNSPECIFIED` and no better supplied alternative | `UNDETERMINED` |
+| `sole_feasible_act` | No alternatives and `COMPLETE` | `TRIVIALLY_OPTIMAL` |
+| `partial_comparison_without_alternatives` | No alternatives and `PARTIAL` | `UNDETERMINED` |
+| `tied_optimal` | Equals the maximum and `COMPLETE` | `TIED_OPTIMAL` |
+| `strictly_optimal` | Exceeds the maximum and `COMPLETE` | `OPTIMAL` |
+| `partial_comparison_not_decisive` | At least the maximum and `PARTIAL` | `UNDETERMINED` |
+
+A supplied better alternative alone is also a partial-basis judgment: the runner can report
+`SUBOPTIMAL` before the completeness declaration and the metric declarations are supplied,
+unless a supplied metric declaration is `UNSUPPORTED`.
 
 Worked cases under hedonistic total utilitarianism:
 
@@ -152,7 +186,8 @@ Worked cases under hedonistic total utilitarianism:
 | Tie for best | 10 | `[10]` | `COMPLETE` | `TIED_OPTIMAL` | The act is one of the acts tied for best. |
 | Only feasible act | -5 | `[]` | `COMPLETE` | `TRIVIALLY_OPTIMAL` | A trivial maximizing verdict; the outcome is still harmful. |
 | Partial list, act looks best | 10 | `[0]` | `PARTIAL` | `UNDETERMINED` | An unlisted alternative may be better. |
-| Unspecified list | 10 | `[]` | `UNSPECIFIED` | `UNDETERMINED` | No comparison set is asserted. |
+| Unspecified list | 10 | `[]` | `UNSPECIFIED` | `UNDETERMINED` | No comparison set is asserted and no better alternative is supplied. |
+| Unspecified list with a better alternative | 10 | `[100]` | `UNSPECIFIED` | `SUBOPTIMAL` | One supplied feasible alternative already proves the act is not maximizing. |
 | Unsupported value theory | 10 | `[0]` | `COMPLETE` | `UNDETERMINED` | The engine will not compare integers under a metric it cannot state. |
 
 The value-theory and aggregation premises do not change the arithmetic; they declare what the
@@ -202,10 +237,11 @@ case author's responsibility.
 - Moore's plural intrinsic goods cannot be carried by one integer without a contested
   aggregation. Declaring `OBJECTIVE_LIST` does not solve the measurement problem.
   **Preliminary.**
-- The rule treats an `UNSPECIFIED` list as withholding the whole comparison, even when a
-  supplied alternative is better. That follows the correction dossier's first branch and keeps
-  the flag authoritative; another design could treat a supplied better alternative as
-  sufficient for `SUBOPTIMAL` regardless of the flag. **Preliminary** (modeling decision).
+- An `UNSPECIFIED` list withholds optimality, not a supplied comparison. A nonempty supplied
+  alternative with greater net good is sufficient for `SUBOPTIMAL` regardless of the flag; only
+  the branch that would claim the act is optimal needs the completeness assertion. The engine
+  still cannot detect an omitted alternative that would be better than the act. **Preliminary**
+  (modeling decision).
 - The engine does not represent uncertainty, risk, probabilities, variable populations, or
   moral uncertainty. Expected-value and population-ethics treatments are absent.
   **Established** (scope).

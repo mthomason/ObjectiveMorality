@@ -232,6 +232,7 @@ def test_keyed_audit_replays_an_expanded_tradition() -> None:
 				"confucian.rightness_over_advantage": {"value": True},
 				"confucian.filial_conduct": {"value": "HONORED"},
 				"confucian.care_order": {"value": "KIN_FIRST"},
+				"confucian.public_duty": {"value": "NOT_AT_ISSUE"},
 			},
 		},
 		runner.profile,

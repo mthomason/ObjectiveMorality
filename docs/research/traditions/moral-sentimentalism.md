@@ -12,7 +12,9 @@ Moral sentimentalism holds that moral distinctions are grounded in sentiment rat
 reason alone. This page audits one declared Humean implementation. The primary evaluand is
 the **character trait** an action expresses; the action verdict is derivative. The engine
 reads Hume's four sources of approval plus a common-point-of-view gate, and it reports what
-a corrected spectator would feel. It cannot feel approval or disapproval itself.
+a corrected spectator would feel. It cannot feel approval or disapproval itself. Its
+declared maturity is **defensible with limitations** (`defensible-with-limitations`), and
+every verdict publishes the branch that decided it.
 
 > **Library status.** Hume's *Treatise of Human Nature* and *An Enquiry Concerning the
 > Principles of Morals* were inspected in public-domain Project Gutenberg editions. Adam
@@ -114,21 +116,28 @@ a corrected spectator would feel. It cannot feel approval or disapproval itself.
 
 ## 3. Our computational interpretation
 
-**Declared interpretation.** The engine evaluates the character trait an action expresses,
-using Hume's four features and a common-point-of-view gate. It distinguishes natural virtues
-from artificial virtues, and it refuses to blend Smith's impartial spectator or Hutcheson's
-moral sense into the Humean rule. The engine cannot feel; its verdict is a proxy report.
+**Declared interpretation.** Interpretation ID `sentimentalism.humean-four-feature.v2`,
+contract version 2. The engine evaluates the character trait an action expresses, using
+Hume's four features and a common-point-of-view gate. It distinguishes natural virtues from
+artificial virtues, and it refuses to blend Smith's impartial spectator or Hutcheson's moral
+sense into the Humean rule. The engine cannot feel; its verdict is a proxy report.
 
-The engine reads seven premises:
+The engine binds six premises. Each carries a distinction that the rule uses, and none is
+verdict-inert: each can change a verdict in at least one branch.
 
-| Key | Type | Role |
+| Key | Type | Role in the rule |
 | --- | --- | --- |
-| `moral_sentimentalism.agreeable_to_agent` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's first feature, judged from the common point of view |
-| `moral_sentimentalism.agreeable_to_others` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's second feature |
-| `moral_sentimentalism.useful_to_agent` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's third feature |
-| `moral_sentimentalism.useful_to_others` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's fourth feature |
+| `moral_sentimentalism.agreeable_to_agent` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's first feature, judged from the common point of view; a source of approval or disapproval in the feature comparison |
+| `moral_sentimentalism.agreeable_to_others` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's second feature; a source of approval or disapproval in the feature comparison |
+| `moral_sentimentalism.useful_to_agent` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's third feature; a source of approval or disapproval in the feature comparison |
+| `moral_sentimentalism.useful_to_others` | `POSITIVE`, `NEUTRAL`, `NEGATIVE` | Hume's fourth feature, and the public-utility test that reaches the artificial-virtue branch |
 | `moral_sentimentalism.common_point_of_view` | boolean | The gate: is the assessment corrected for partiality and distance? |
 | `moral_sentimentalism.artificial_virtue` | boolean | Is the trait approved as an artificial virtue for public utility? |
+
+The first-pass contract also bound a free-text trait description. It was verdict-inert and
+was removed from the contract; the trait is named by the case's action text. The public
+definition and version remain for records, but a missing description cannot change a
+verdict.
 
 The three-valued feature premise is a deliberate refinement. A boolean "useful: true/false"
 cannot distinguish "not useful" from "harmful," and a set of booleans with no negative
@@ -136,16 +145,33 @@ features cannot make `MIXED` reachable without inventing a weighting Hume does n
 Hume's own text treats each source as capable of giving pleasure or pain; the engine's
 `POSITIVE` / `NEUTRAL` / `NEGATIVE` records that direction.
 
-Branch order (`morals/philosophy/traditions/moral_sentimentalism.py`):
+Branch order (`morals/philosophy/traditions/moral_sentimentalism.py`). Every assessment
+names the branch that decided it and explains which spectator correction or public-utility
+test was decisive:
 
-| Order | Test | Verdict |
+| Order | Branch ID | Test | Verdict |
+| --- | --- | --- | --- |
+| 1 | `uncorrected_common_point_of_view` | The assessment is not from the common point of view | `UNDETERMINED` |
+| 2 | `artificial_virtue_public_utility` | The trait is artificial and useful to others | `APPROVED_AS_ARTIFICIAL` |
+| 3 | `only_disapproving_features` | At least one feature is negative and none is positive | `DISAPPROVED` |
+| 4 | `conflicting_features` | At least one feature is positive and at least one is negative | `MIXED` |
+| 5 | `approving_features_only` | At least one feature is positive and none is negative | `APPROVED` |
+| 6 | `no_feature_established` | All four features are neutral | `UNDETERMINED` |
+
+The common-point gate is checked first. The artificial-virtue branch is lexical: with a
+corrected point of view, an artificial virtue useful to others is approved for public
+utility even when other features are disagreeable or costly to the agent. The remaining
+branches count positive and negative features; the engine does not weight them.
+
+### Verdicts
+
+| Verdict | Meaning | Core projection |
 | --- | --- | --- |
-| 1 | The assessment is not from the common point of view | `UNDETERMINED` |
-| 2 | The trait is artificial and useful to others | `APPROVED_AS_ARTIFICIAL` |
-| 3 | At least one feature is negative and none is positive | `DISAPPROVED` |
-| 4 | At least one feature is positive and at least one is negative | `MIXED` |
-| 5 | At least one feature is positive and none is negative | `APPROVED` |
-| 6 | All four features are neutral | `UNDETERMINED` |
+| `APPROVED` | A corrected spectator finds at least one source of approval and no source of disapproval | `GOOD` |
+| `APPROVED_AS_ARTIFICIAL` | An artificial virtue is approved for its public utility, though its observance may cost the agent | `GOOD` |
+| `DISAPPROVED` | Every established feature is a source of disapproval | `BAD` |
+| `MIXED` | The features conflict; Hume supplies no exchange rate | `NEUTRAL` |
+| `UNDETERMINED` | The assessment is uncorrected, or no feature is established | `NEUTRAL` |
 
 The comparison projection maps `APPROVED` and `APPROVED_AS_ARTIFICIAL` to `GOOD`,
 `DISAPPROVED` to `BAD`, and `MIXED` and `UNDETERMINED` to `NEUTRAL`. The projection is for
@@ -177,15 +203,23 @@ that difference.
 
 - **Five verdict members.** `APPROVED`, `APPROVED_AS_ARTIFICIAL`, `DISAPPROVED`, `MIXED`,
   `UNDETERMINED`.
+- **Six bound premises, none verdict-inert.** The four features carry the direction of each
+  Humean source, the common point of view carries the correction gate, and the
+  artificial-virtue classification carries the public-utility branch. Each of the six can
+  change a verdict; the tests exercise a change for every one.
 - **The trait is the evaluand, but its description is not bound.** Contract v2 removed
   `trait_description` because the rule did not read it; the public definition and enum
   remain. The action string and case label are presentation.
 - **The common point of view is a gate.** A false premise returns `UNDETERMINED`, not
-  `APPROVED` or `MIXED`. The engine cannot perform the correction.
+  `APPROVED` or `MIXED`. The engine cannot perform the correction. When the gate premise
+  alone is supplied as false, the engine publishes a sufficient-subset decision rather
+  than waiting for the other premises.
 - **Artificial virtue has its own branch.** An artificial trait useful to others returns
   `APPROVED_AS_ARTIFICIAL` even if it is disagreeable or costly to the agent, because Hume
   approves artificial virtues for their public utility. This is a lexical choice, not a
-  weighting.
+  weighting. When a corrected point of view, the artificial classification, and
+  `useful_to_others=POSITIVE` are supplied together, the engine can decide this branch from
+  that sufficient subset.
 - **No feature weighting.** The rule counts positive and negative features only to decide
   between `APPROVED`, `MIXED`, and `DISAPPROVED`. It does not rank the four sources or sum
   them.
@@ -195,8 +229,10 @@ that difference.
 - **No feeling, no sympathy mechanism.** The engine reads the assessor's judgments about the
   features; it does not model association, resemblance, contiguity, or the conversion of
   ideas into impressions.
-- **One verdict enum.** The engine returns a single member; the feature profile is visible in
-  the premises and in the verdict's gloss.
+- **One verdict enum, with published branches.** The engine returns a single member; the
+  feature profile is visible in the premises, in the verdict's gloss, and in the branch
+  explanation. Each assessment publishes a stable branch identifier, decisive and considered
+  premises, sources, and limitations.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -214,6 +250,12 @@ that difference.
 - **The artificial-virtue branch is lexical.** It lets public utility defeat a disagreeable
   or costly feature in one step. Hume's account of artificial virtues supports the priority
   of public utility, but the exact branch order is ours.
+- **That `useful_to_others` can stand for the public utility of a general practice.** Hume
+  approves artificial virtues for the utility of their general observance. The engine asks
+  the assessor for the trait's general tendency under `useful_to_others` and uses a
+  `POSITIVE` value as the public-utility test. A one-off benefit is excluded by the
+  premise's semantics, but the engine cannot verify that the assessor supplied the general
+  tendency rather than a salient case.
 - **The common-point premise is a judgment, not an observation.** The assessor decides
   whether the assessment is corrected. The engine cannot verify it.
 - **The agent's uncorrected pleasure is excluded by the premise semantics.** The
@@ -265,6 +307,14 @@ that difference.
   trait the action expresses.
 - **No temporal or cultural correction.** The engine sees a snapshot; the case must supply
   the trait's general tendency.
+- **The branch explanation is a report, not a simulation.** It names the governing branch,
+  the decisive premises, and the feature profile the assessor supplied. It does not
+  reconstruct the spectator's actual feeling, and it cannot detect a misdescribed feature.
+- **The sufficient-subset findings depend on decisive premises.** An uncorrected point of
+  view decides the case without the features; the artificial-virtue branch decides it
+  without the two agreeableness premises and `useful_to_agent`. If the remaining premises
+  are supplied later, the full rule uses them, but they cannot reopen the gate or defeat
+  the lexical branch.
 - **The comparison projection loses information.** `MIXED` and `UNDETERMINED` both map to
   `NEUTRAL`, but they are different verdicts.
 
@@ -277,8 +327,9 @@ that difference.
 - Should the common-point gate return `UNDETERMINED` or `MIXED`? `UNDETERMINED` is more
   honest; `MIXED` is more informative. The engine chooses `UNDETERMINED`.
 - Should the engine include a `sensible_knave_risk` diagnostic premise? The research dossier
-  proposed one; this first pass omits it because it does not change the four-feature verdict
-  and would add a judgment that is not one of Hume's features.
+  proposed one; the current contract omits it because it would not change the four-feature
+  verdict unless the rule also changed, and it would add a judgment that is not one of
+  Hume's features.
 - Should `MIXED` map to `NEUTRAL` or to a separate comparison value? The shared vocabulary
   has no `MIXED`.
 - Should the engine distinguish approval of the trait from approval of the act more

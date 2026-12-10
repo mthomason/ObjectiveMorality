@@ -1,7 +1,7 @@
 ---
 layout: landing
 title: "Existentialist (Beauvoir/Sartre)"
-description: "An audit of the Existentialist engine: situated freedom, Beauvoir's ambiguity, Sartre's bad faith as diagnostic, Kierkegaard's spheres as reports, and the limits of a freedom verdict."
+description: "An audit of the Existentialist engine: situated freedom, Beauvoir's ambiguity, Sartre's bad faith as diagnostic, Kierkegaard's spheres as unbound reports, and the limits of a freedom verdict."
 permalink: /research/traditions/existentialist/
 untranslated: true
 ---
@@ -12,7 +12,8 @@ The engine returns `FREEDOM_AFFIRMED`, `FREEDOM_DENIED`, `AMBIGUOUS`, or
 `UNDETERMINED`. The evaluand is the agent's mode of existence in a situation, not an
 isolated act. The engine reports the mode the case expresses and projects one freedom
 judgment for comparison. It does not return a conventional act-permission verdict.
-**Preliminary.**
+**Maturity: preview.** The normative core is reconstructed from secondary sources, and
+the primary Sartre and Beauvoir texts are not held.
 
 > **Library status.** The SEP entries on Sartre (rev. 2026-07-10), Beauvoir (rev.
 > 2023-01-11), and Kierkegaard (2023), the Hollander 1923 *Fear and Trembling*
@@ -104,8 +105,9 @@ core. **Preliminary.**
 
 **Kierkegaardian spheres as the evaluand.** The spheres are explicit and threefold,
 but they are not a decision procedure, the pseudonyms do not all speak for Kierkegaard,
-and the religious sphere is not publicly assessable. The engine reports the sphere and
-does not rank it. **Preliminary.**
+and the religious sphere is not publicly assessable. The corrected engine does not bind
+the sphere and does not rank it; a Kierkegaardian report would need a separate engine.
+**Preliminary.**
 
 **Virtue-ethical reading.** Authenticity, lucidity, generosity, and commitment can be
 treated as virtues. This is compatible with the recommendation but would duplicate a
@@ -119,47 +121,57 @@ judgments about right conduct, but does not entail moral nihilism (SEP,
 
 **Religious reading.** Kierkegaard's own aim was to reintroduce Christianity into
 Christendom (SEP, "Kierkegaard," §1). A religious engine would need revealed premises
-and would not be comparable on the same scale as the secular engines. The engine's
-religious gate returns `UNDETERMINED` when there is no public account. **Preliminary.**
+and would not be comparable on the same scale as the secular engines. The corrected
+engine declares the Kierkegaardian vocabulary but does not assess a religious relation.
+**Preliminary.**
 
 ## 3. Our computational interpretation
 
-The engine reads eight premises. It does not read the action text; the case author
-carries the mode, the situation, and the freedom judgments in the premises.
+The engine reads six bound premises (contract version 2). It does not read the action
+text; the case author carries the mode, the situation, and the freedom judgments in the
+premises.
 
 | Premise key | Type | Domain | Role |
 | --- | --- | --- | --- |
-| `existentialist.mode_reported` | enum | `ROLE_IDENTIFICATION`, `SERIOUS`, `NIHILIST`, `ADVENTURER`, `PASSIONATE`, `CRITICAL`, `UNKNOWN` | The mode of existence the case expresses. A report, not a grade. |
+| `existentialist.mode_reported` | enum | `ROLE_IDENTIFICATION`, `SERIOUS`, `NIHILIST`, `ADVENTURER`, `PASSIONATE`, `CRITICAL`, `UNKNOWN` | The mode of existence the case expresses. A report, not a grade. Every non-unknown mode is verdict-relevant. |
 | `existentialist.facticity_constraint` | enum | `LOW`, `MODERATE`, `HIGH`, `UNKNOWN` | How much the situation limits the agent's options. |
 | `existentialist.claims_no_choice` | boolean | true or false | The agent's claim that the situation left no choice, not the fact of constraint. |
 | `existentialist.affirms_own_freedom` | boolean | true or false | Whether the action is owned as the agent's project. |
 | `existentialist.affects_others_freedom` | enum | `AFFIRMS`, `DENIES`, `NOT_AFFECTED`, `UNKNOWN` | The action's effect on others' conditions of freedom. |
 | `existentialist.ambiguity_acknowledged` | boolean | true or false | Whether the agent acknowledges the situation's ambiguity. |
-| `existentialist.public_account_available` | boolean | true or false | Whether the action can be justified in public, shareable terms. |
-| `existentialist.sphere` | enum | `AESTHETIC`, `ETHICAL`, `RELIGIOUS`, `UNKNOWN` | The Kierkegaardian sphere the case reports. Reported, never ranked. |
+
+`existentialist.sphere` and `existentialist.public_account_available` remain public
+vocabulary for applications that also report a Kierkegaardian strand. They are **not
+bound**: a Kierkegaardian report cannot decide a Beauvoir/Sartre freedom judgment, and
+the second pass's religious gate is removed.
 
 The rule is ordered. The first matching branch wins:
 
 | Order | Condition | Verdict |
 | --- | --- | --- |
-| 1 | `mode_reported`, `sphere`, `facticity_constraint`, or `affects_others_freedom` is `UNKNOWN` | `UNDETERMINED` |
-| 2 | `sphere` is `RELIGIOUS` and `public_account_available` is false | `UNDETERMINED` |
-| 3 | `affects_others_freedom` is `DENIES` and `facticity_constraint` is `HIGH` | `AMBIGUOUS` |
-| 4 | `affects_others_freedom` is `DENIES` | `FREEDOM_DENIED` |
-| 5 | `claims_no_choice` is true and `facticity_constraint` is not `HIGH` | `FREEDOM_DENIED` |
-| 6 | `mode_reported` is `ROLE_IDENTIFICATION` or `SERIOUS`, `affirms_own_freedom` is false, and constraint is not `HIGH` | `FREEDOM_DENIED` |
-| 7 | `affirms_own_freedom` is true, `affects_others_freedom` is `AFFIRMS`, and ambiguity is acknowledged | `FREEDOM_AFFIRMED` |
-| 8 | `affirms_own_freedom` is true, `affects_others_freedom` is `NOT_AFFECTED`, and ambiguity is acknowledged | `FREEDOM_AFFIRMED` |
-| 9 | `affirms_own_freedom` is true and ambiguity is not acknowledged | `AMBIGUOUS` |
-| 10 | `facticity_constraint` is `HIGH` | `AMBIGUOUS` |
-| 11 | Otherwise | `UNDETERMINED` |
+| 1 | `mode_reported`, `facticity_constraint`, or `affects_others_freedom` is `UNKNOWN` | `UNDETERMINED` |
+| 2 | `affects_others_freedom` is `DENIES` and `facticity_constraint` is `HIGH` | `AMBIGUOUS` |
+| 3 | `affects_others_freedom` is `DENIES` | `FREEDOM_DENIED` |
+| 4 | `claims_no_choice` is true and `facticity_constraint` is not `HIGH` | `FREEDOM_DENIED` |
+| 5 | `mode_reported` is `NIHILIST`, `affirms_own_freedom` is false, and constraint is `HIGH` | `AMBIGUOUS` |
+| 6 | `mode_reported` is `NIHILIST` and `affirms_own_freedom` is false | `FREEDOM_DENIED` |
+| 7 | `mode_reported` is `ROLE_IDENTIFICATION` or `SERIOUS`, `affirms_own_freedom` is false, and constraint is not `HIGH` | `FREEDOM_DENIED` |
+| 8 | `mode_reported` is `CRITICAL`, `affirms_own_freedom` is true, and ambiguity is acknowledged | `FREEDOM_AFFIRMED` |
+| 9 | `mode_reported` is `ADVENTURER` or `PASSIONATE`, `affirms_own_freedom` is true, ambiguity is acknowledged, and `affects_others_freedom` is `AFFIRMS` | `FREEDOM_AFFIRMED` |
+| 10 | `mode_reported` is `ADVENTURER` or `PASSIONATE`, `affirms_own_freedom` is true, ambiguity is acknowledged, and `affects_others_freedom` is `NOT_AFFECTED` | `AMBIGUOUS` |
+| 11 | `affirms_own_freedom` is true, `affects_others_freedom` is `AFFIRMS` or `NOT_AFFECTED`, and ambiguity is acknowledged | `FREEDOM_AFFIRMED` |
+| 12 | `affirms_own_freedom` is true and ambiguity is not acknowledged | `AMBIGUOUS` |
+| 13 | `facticity_constraint` is `HIGH` | `AMBIGUOUS` |
+| 14 | Otherwise | `UNDETERMINED` |
 
 The engine does not aggregate, maximize, or trade freedoms. It compares the agent's
 freedom and others' freedom as separate fields and refuses to sum them. It does not
 measure authenticity, introspect motives, or infer bad faith from a mode report alone.
-It does not rank the spheres: changing the sphere from aesthetic to ethical to
-religious, with the same freedom premises and a public account, leaves the verdict
-unchanged. It does not assess a religious relation that has no public account.
+It does not read the Kierkegaardian sphere: changing a reported sphere, or omitting it
+entirely, does not change the verdict. The mode values are not inert: the nihilist can
+support a denial, the adventurer and the passionate figure need an affirmation of
+others for a clean affirmation, and the critical figure can affirm without a direct
+effect on others.
 
 ### Worked example: the café waiter
 
@@ -174,8 +186,6 @@ existence, not the task.
 | `affirms_own_freedom` | false | true |
 | `affects_others_freedom` | `NOT_AFFECTED` | `AFFIRMS` |
 | `ambiguity_acknowledged` | false | true |
-| `public_account_available` | true | true |
-| `sphere` | `ETHICAL` | `ETHICAL` |
 | Result | `FREEDOM_DENIED` | `FREEDOM_AFFIRMED` |
 
 Case A is Sartre's bad-faith pattern: the agent treats the role as the whole self and
@@ -199,8 +209,6 @@ does not affirm their own freedom.
 | `affirms_own_freedom` | false |
 | `affects_others_freedom` | `DENIES` |
 | `ambiguity_acknowledged` | false |
-| `public_account_available` | true |
-| `sphere` | `ETHICAL` |
 | Result | `AMBIGUOUS` |
 
 The engine does not call the official's submission bad faith, because Beauvoir says
@@ -213,9 +221,13 @@ that disagreement is recorded in §5.
 
 - The premises are supplied judgments, not measurements. The engine validates their
   types and domains and applies the declared rule.
-- `mode_reported` is a report. The engine uses `ROLE_IDENTIFICATION` and `SERIOUS` as
-  bad-faith markers only when the agent does not own their freedom and the constraint
-  is not high. It does not infer bad faith from a role or a way of life alone.
+- `mode_reported` is a report. `ROLE_IDENTIFICATION` and `SERIOUS` are bad-faith
+  markers only when the agent does not own their freedom and the constraint is not
+  high. `NIHILIST` supports a denial when the agent does not affirm their freedom.
+  `ADVENTURER` and `PASSIONATE` need an affirmation of others for a clean affirmation;
+  without it their project is ambiguous. `CRITICAL` can affirm freedom without a direct
+  effect on others. The engine does not infer bad faith from a role or a way of life
+  alone.
 - `facticity_constraint` is an ordinal proxy. `HIGH` mitigates culpability but does not
   erase agency.
 - `claims_no_choice` is the agent's claim, not the fact of constraint. The fact is
@@ -224,10 +236,9 @@ that disagreement is recorded in §5.
   a sum of preferences. The engine does not aggregate it with the agent's freedom.
 - `ambiguity_acknowledged` is a Boolean proxy for Beauvoir's lucidity. A refusal to
   acknowledge ambiguity prevents a clean affirmation.
-- `public_account_available` is used only for the religious gate. It does not rank the
-  religious sphere.
-- `sphere` is report-only. The engine does not treat the ethical as higher than the
-  aesthetic or the religious as higher than the ethical.
+- `sphere` and `public_account_available` are not bound. They remain public vocabulary
+  for a separate Kierkegaardian report; a religious sphere or a missing public account
+  cannot make a Sartrean case undetermined.
 - The verdict is a projection. `to_core()` maps `FREEDOM_AFFIRMED` to `GOOD`,
   `FREEDOM_DENIED` to `BAD`, and `AMBIGUOUS` and `UNDETERMINED` to `NEUTRAL` for
   comparison only.
@@ -246,16 +257,19 @@ that disagreement is recorded in §5.
   bad faith. The engine's high-constraint mitigation follows Beauvoir, not Sartre's own
   ontology.
 - **The `AMBIGUOUS` verdict is a family, not one state.** It covers a denial under high
-  constraint, an affirmation that refuses ambiguity, and a constrained fallback. The
-  public gloss names the family; the premise record carries the details.
+  constraint, an affirmation that refuses ambiguity, a self-regarding or passionate
+  mode without an affirmation of others, and a constrained fallback. The public gloss
+  names the family; the premise record carries the details.
 - **The `FREEDOM_AFFIRMED` verdict does not claim authenticity.** It is a comparison
   projection, not a statement that the agent has achieved good faith or a stable
   authentic self.
 - **The engine cannot distinguish a genuine bad-faith pattern from an agent who is
   morally unlucky.** The serious bureaucrat under high constraint is mitigated, but the
   premises cannot establish the agent's inner state.
-- **The engine cannot assess the religious sphere.** `UNDETERMINED` is not a negative
-  judgment; it records that the engine does not have the premises to assess faith.
+- **A Kierkegaardian report is not implemented.** `ExistenceSphere` and
+  `public_account_available` are public vocabulary, but the engine no longer assesses a
+  religious relation. A separate Kierkegaardian engine would need its own evaluand and
+  verdicts.
 - **The engine does not model projects over time, causal responsibility, or structural
   conditions beyond the supplied facticity.** It sees a snapshot, not a life.
 
@@ -273,19 +287,27 @@ the role really does constrain heavily. The engine returns `AMBIGUOUS` rather th
 self-deceiving, but it may understate the role's complicity.
 
 **The joyful aesthete.** A person lives without commitments and is not in despair.
-With `sphere = AESTHETIC`, no claim of no choice, no denial of others' freedom, and no
-affirmation, the engine returns `UNDETERMINED`. It does not infer despair from the
-absence of commitment alone.
+With no claim of no choice, no denial of others' freedom, and no affirmation, the
+engine returns `UNDETERMINED`. It does not infer despair from the absence of commitment
+alone, and it no longer reads an aesthetic sphere.
+
+**The self-regarding adventurer.** A person owns a capricious project that has no direct
+effect on others' freedom. With `mode_reported = ADVENTURER`, `affirms_own_freedom =
+true`, `affects_others_freedom = NOT_AFFECTED`, and ambiguity acknowledged, the engine
+returns `AMBIGUOUS`: the freedom is self-regarding and does not affirm others. The same
+premises with `mode_reported = CRITICAL` return `FREEDOM_AFFIRMED`. The mode report is
+doing verdict-relevant work.
 
 **The authentic oppressor.** A person owns their choice to dominate others. The engine
 still returns `FREEDOM_DENIED` when `affects_others_freedom = DENIES` and constraint is
 not high. Beauvoir's relational constraint blocks the "authentic oppressor" that a
 purely individualist reading of Sartre might permit.
 
-**Abraham.** With `sphere = RELIGIOUS` and no public account, the engine returns
-`UNDETERMINED`. It does not score faith, endorse the act, or resolve the collision
-between the ethical and the religious. The case is a textual example in a pseudonymous
-work, not a recommendation.
+**Abraham.** The engine does not read a religious sphere, so it no longer returns
+`UNDETERMINED` merely because a case reports one. If the six freedom premises establish
+no affirmation or denial, the verdict is `UNDETERMINED`; the engine does not score faith,
+endorse the act, or resolve the collision between the ethical and the religious. A
+Kierkegaardian report would need its own engine.
 
 **The café waiter.** Role identification alone is not a verdict. If the agent owns the
 role, affirms their own and others' freedom, and acknowledges ambiguity, the engine can
@@ -299,14 +321,16 @@ must not average this column with the other traditions.
 
 1. Which strand owns the verdict? Is a single engine defensible, or should the project
    have separate Beauvoirian, Sartrean, and Kierkegaardian engines and a report-only
-   mode taxonomy?
+   mode taxonomy? The corrected engine is explicitly Beauvoir/Sartre; the Kierkegaardian
+   premises are public vocabulary but unbound.
 2. Is "authenticity" usable at all? The inspected Wrathall/von Knobelsdorff article
    argues that Sartre sees no normative distinction between good faith and bad faith.
    The later *Notebooks for an Ethics* and *Anti-Semite and Jew* were not inspected.
 3. How should Beauvoir's serious man differ from Kierkegaard's Judge William? The
    engine uses `affirms_own_freedom`, but that is a stipulation.
-4. Is the aesthetic sphere necessarily despairing? The engine does not infer despair
-   from the absence of commitment.
+4. Are the adventurer and passionate figures genuinely ambiguous without an affirmation
+   of others, or can a self-regarding project be a clean affirmation? The engine
+   chooses `AMBIGUOUS` and records the choice.
 5. What does "freedom" mean operationally? The premises are proxies for a capacity, a
    condition, and a value; the inspected sources do not settle the operational
    question.

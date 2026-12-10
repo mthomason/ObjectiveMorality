@@ -16,10 +16,12 @@ Two modes:
 ``python3 -m scripts.check_release --check-dist WHEEL SDIST``
 	Checks the built wheel and source distribution: name, version, Python
 	compatibility, MIT metadata and license file, no mandatory runtime
-	dependencies, the packaged cases and typing marker, and the absence of
-	local-only files. Each ``Requires-Dist`` marker is evaluated for every
-	supported Python version and platform, so an optional dev/build extra is
-	accepted while any dependency required by a default install is rejected.
+	dependencies, every first-party Python module, both bundled case
+	directories (the legacy complete cases and the keyed 0.8 case documents),
+	the typing marker, and the absence of local-only files. Each
+	``Requires-Dist`` marker is evaluated for every supported Python version
+	and platform, so an optional dev/build extra is accepted while any
+	dependency required by a default install is rejected.
 """
 
 import argparse
@@ -36,12 +38,15 @@ from packaging.requirements import InvalidRequirement, Requirement
 
 from morals import __version__
 from morals.data.catalog import BUNDLED_CASES
+from morals.data.document_cases import BUNDLED_DOCUMENT_CASES
 
 ROOT = Path(__file__).resolve().parents[1]
 DISTRIBUTION_NAME = "objective-morality"
 EXPECTED_REQUIRES_PYTHON = ">=3.11"
 EXPECTED_LICENSE = "MIT"
 SUPPORTED_PYTHON_VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
+LEGACY_CASE_DIRECTORY = "morals/data/cases"
+DOCUMENT_CASE_DIRECTORY = "morals/data/cases_v2"
 
 FORBIDDEN_PATH_PARTS = {
 	".mypy_cache",
@@ -65,6 +70,60 @@ def _declared_version() -> Optional[str]:
 	if match is None:
 		return None
 	return match.group(1)
+
+
+def packaged_python_modules() -> tuple[str, ...]:
+	"""Return every first-party module path a distribution must carry.
+
+	The expected set is read from the source tree rather than hard-coded, so a
+	new engine, adapter, or analysis module is covered as soon as it is added.
+	"""
+	modules: list[str] = []
+	for path in sorted((ROOT / "morals").rglob("*.py")):
+		if "__pycache__" in path.parts:
+			continue
+		modules.append(path.relative_to(ROOT).as_posix())
+	return tuple(modules)
+
+
+def _format_items(items: Sequence[str], limit: int = 8) -> str:
+	"""Format a list for a failure message without dumping an unbounded set."""
+	shown = ", ".join(items[:limit])
+	if len(items) > limit:
+		shown += f", and {len(items) - limit} more"
+	return shown
+
+
+def _module_problems(packaged: set[str], label: str) -> list[str]:
+	"""Report every first-party module missing from the artifact."""
+	missing = sorted(set(packaged_python_modules()) - packaged)
+	if not missing:
+		return []
+	return [f"{label}: missing Python modules: {_format_items(missing)}."]
+
+
+def _case_problems(
+	packaged: set[str],
+	expected_names: tuple[str, ...],
+	directory: str,
+	label: str,
+	description: str,
+	reject_extra: bool,
+) -> list[str]:
+	"""Report missing or unexpected bundled case files in one directory."""
+	expected = {f"{directory}/{name}.json" for name in expected_names}
+	found = {
+		name for name in packaged if name.startswith(f"{directory}/") and name.endswith(".json")
+	}
+	problems: list[str] = []
+	missing = sorted(expected - found)
+	if missing:
+		problems.append(f"{label}: missing bundled {description}: {_format_items(missing)}.")
+	if reject_extra:
+		extra = sorted(found - expected)
+		if extra:
+			problems.append(f"{label}: unexpected case files: {_format_items(extra)}.")
+	return problems
 
 
 def check_version(expected: str) -> list[str]:
@@ -183,24 +242,36 @@ def check_wheel(path: Path, version: str) -> list[str]:
 		problems.extend(_check_common_metadata(metadata, version, path.name))
 
 		names = archive.namelist()
+		packaged = set(names)
 		license_files = [name for name in names if name.endswith("/LICENSE")]
 		if not license_files:
 			problems.append(f"{path.name}: no LICENSE file is packaged.")
 		if any(name.endswith("/LICENSE-UNLICENSE") for name in names):
 			problems.append(f"{path.name}: the removed LICENSE-UNLICENSE file is still packaged.")
-		if "morals/py.typed" not in names:
+		if "morals/py.typed" not in packaged:
 			problems.append(f"{path.name}: morals/py.typed is missing.")
 
-		case_names = {
-			Path(name).stem for name in names if re.match(r"^morals/data/cases/[^/]+\.json$", name)
-		}
-		expected_cases = set(BUNDLED_CASES)
-		missing = sorted(expected_cases - case_names)
-		extra = sorted(case_names - expected_cases)
-		if missing:
-			problems.append(f"{path.name}: missing bundled cases: {', '.join(missing)}.")
-		if extra:
-			problems.append(f"{path.name}: unexpected case files: {', '.join(extra)}.")
+		problems.extend(_module_problems(packaged, path.name))
+		problems.extend(
+			_case_problems(
+				packaged,
+				BUNDLED_CASES,
+				LEGACY_CASE_DIRECTORY,
+				path.name,
+				"cases",
+				reject_extra=True,
+			)
+		)
+		problems.extend(
+			_case_problems(
+				packaged,
+				BUNDLED_DOCUMENT_CASES,
+				DOCUMENT_CASE_DIRECTORY,
+				path.name,
+				"document cases",
+				reject_extra=True,
+			)
+		)
 	return problems
 
 
@@ -240,11 +311,28 @@ def check_sdist(path: Path, version: str) -> list[str]:
 	if any(part == "LICENSE-UNLICENSE" for part in (item.split("/")[-1] for item in relative)):
 		problems.append(f"{path.name}: the removed LICENSE-UNLICENSE file is still packaged.")
 
-	expected_cases = {f"morals/data/cases/{name}.json" for name in BUNDLED_CASES}
-	found_cases = {item for item in relative if item.startswith("morals/data/cases/")}
-	missing_cases = sorted(expected_cases - found_cases)
-	if missing_cases:
-		problems.append(f"{path.name}: missing bundled cases: {', '.join(missing_cases)}.")
+	packaged = set(relative)
+	problems.extend(_module_problems(packaged, path.name))
+	problems.extend(
+		_case_problems(
+			packaged,
+			BUNDLED_CASES,
+			LEGACY_CASE_DIRECTORY,
+			path.name,
+			"cases",
+			reject_extra=False,
+		)
+	)
+	problems.extend(
+		_case_problems(
+			packaged,
+			BUNDLED_DOCUMENT_CASES,
+			DOCUMENT_CASE_DIRECTORY,
+			path.name,
+			"document cases",
+			reject_extra=False,
+		)
+	)
 
 	for item in relative:
 		parts = item.split("/")
@@ -306,7 +394,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 				problems.append(f"Artifact not found: {path}")
 		if not problems:
 			problems = check_wheel(wheel, __version__) + check_sdist(sdist, __version__)
-		label = "Distribution artifacts"
+		label = f"Distribution artifacts ({wheel.name}, {sdist.name})"
 
 	if problems:
 		print(f"{label} failed:")

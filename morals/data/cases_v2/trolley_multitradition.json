@@ -42,6 +42,16 @@
     "contractualist.informed": {"value": true},
     "contractualist.unforced": {"value": true},
     "contractualist.general": {"value": true},
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS",
+        "REASONABLE_BASIS"
+      ]
+    },
     "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
     "duty_assessment.duties_violated": {"value": ["NON_MALEFICENCE"]},
     "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
@@ -62,6 +72,7 @@
       "inapplicable": "No basic-structure alternative arrangement is assessed by this individual act."
     },
     "buddhist.intention": {"value": "NON_HARMFUL"},
+    "buddhist.act_intention": {"value": "FORESEEN_SIDE_EFFECT"},
     "buddhist.mental_root": {"value": "NONE"},
     "buddhist.likely_harm": {"value": true},
     "buddhist.precept_relation": {"value": "BROKEN"},
@@ -70,7 +81,9 @@
     "confucian.rightness_over_advantage": {"value": true},
     "confucian.filial_conduct": {"value": "NOT_AT_ISSUE"},
     "confucian.care_order": {"value": "KIN_FIRST"},
+    "confucian.public_duty": {"value": "NOT_AT_ISSUE"},
     "mohist.net_benefit_to_all": {"value": 4},
+    "mohist.no_group_harmed": {"value": false},
     "mohist.scope_of_care": {"value": "INCLUSIVE"},
     "mohist.aggressive_war": {"value": false},
     "mohist.sage_king_precedent": {"value": "SILENT"},
@@ -80,7 +93,7 @@
     "natural_law.harm_relation": {"value": "SIDE_EFFECT"},
     "natural_law.good_at_stake": {"value": "LIFE_AND_HEALTH"},
     "natural_law.proportionate_reason": {"value": true},
-    "natural_law.less_harmful_alternative_available": {"value": false},
+    "shared.less_harmful_alternative_available": {"value": false},
     "stoic.action_within_control": {"value": true},
     "stoic.value_judgment": {"value": "CORRECT"},
     "stoic.selection": {"value": "PREFERRED_ACCORDING_TO_NATURE"},

@@ -24,6 +24,7 @@ from morals import (
 from morals.philosophy.traditions.epicurean import (
 	BODILY_EASE_EFFECT,
 	DESIRE_TYPE,
+	DETECTION_RISK,
 	EPICUREAN_CONTRACT,
 	EPICUREAN_PREMISE_DEFINITIONS,
 	FEAR_BASIS,
@@ -32,6 +33,7 @@ from morals.philosophy.traditions.epicurean import (
 	PRUDENCE,
 	TRANQUILITY_EFFECT,
 	DesireType,
+	DetectionRisk,
 	EpicureanEngine,
 	EpicureanMoralValue,
 	EpicureanPremises,
@@ -62,6 +64,7 @@ def exact_entries(**overrides: Any) -> dict[str, Assessment]:
 		PRUDENCE.key: True,
 		FRIENDSHIP_EFFECT.key: FriendshipEffect.STRENGTHENS,
 		JUSTICE.key: True,
+		DETECTION_RISK.key: DetectionRisk.LOW,
 		DESIRE_TYPE.key: DesireType.NATURAL_NECESSARY,
 		FEAR_BASIS.key: FearBasis.NONE,
 	}
@@ -97,16 +100,29 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		"prudence",
 		"friendship_effect",
 		"justice",
+		"detection_risk",
 		"desire_type",
 		"fear_basis",
 	)
+
+
+def test_contract_declares_public_metadata() -> None:
+	assert EPICUREAN_CONTRACT.evaluand
+	assert EPICUREAN_CONTRACT.question
+	assert EPICUREAN_CONTRACT.interpretation_id
+	assert EPICUREAN_CONTRACT.maturity == "defensible-with-limitations"
+	assert len(EPICUREAN_CONTRACT.public_sources) >= 3
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
 	("overrides", "expected"),
 	[
 		({}, EpicureanMoralValue.CHOICEWORTHY),
-		({JUSTICE.key: False}, EpicureanMoralValue.UNCHOICEWORTHY),
+		(
+			{JUSTICE.key: False, DETECTION_RISK.key: DetectionRisk.HIGH},
+			EpicureanMoralValue.UNCHOICEWORTHY,
+		),
+		({JUSTICE.key: False}, EpicureanMoralValue.UNJUST_BUT_SECURE),
 		({DESIRE_TYPE.key: DesireType.EMPTY}, EpicureanMoralValue.UNCHOICEWORTHY),
 		({FEAR_BASIS.key: FearBasis.DEATH}, EpicureanMoralValue.UNCHOICEWORTHY),
 		({FEAR_BASIS.key: FearBasis.GODS}, EpicureanMoralValue.UNCHOICEWORTHY),
@@ -139,11 +155,21 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 			EpicureanMoralValue.NEUTRAL,
 		),
 		(
+			{
+				TRANQUILITY_EFFECT.key: SettledEffect.NEUTRAL,
+				BODILY_EASE_EFFECT.key: SettledEffect.NEUTRAL,
+				FRIENDSHIP_EFFECT.key: FriendshipEffect.WEAKENS,
+				DESIRE_TYPE.key: DesireType.NATURAL_UNNECESSARY,
+			},
+			EpicureanMoralValue.UNCHOICEWORTHY,
+		),
+		(
 			{TRANQUILITY_EFFECT.key: SettledEffect.UNCERTAIN},
 			EpicureanMoralValue.UNDETERMINED,
 		),
 		({DESIRE_TYPE.key: DesireType.MIXED}, EpicureanMoralValue.UNDETERMINED),
 		({FEAR_BASIS.key: FearBasis.UNDETERMINED}, EpicureanMoralValue.UNDETERMINED),
+		({FEAR_BASIS.key: FearBasis.OTHER}, EpicureanMoralValue.UNDETERMINED),
 		(
 			{FRIENDSHIP_EFFECT.key: FriendshipEffect.UNCERTAIN},
 			EpicureanMoralValue.UNDETERMINED,
@@ -151,7 +177,8 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 	],
 	ids=[
 		"choiceworthy",
-		"unchoiceworthy_injustice",
+		"unchoiceworthy_injustice_with_detection_risk",
+		"unjust_but_secure",
 		"unchoiceworthy_empty_desire",
 		"unchoiceworthy_fear_of_death",
 		"unchoiceworthy_fear_of_gods",
@@ -159,10 +186,12 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		"unchoiceworthy_both_decrease",
 		"neutral_permissible_luxury",
 		"neutral_tradeoff",
-		"neutral_friendship_loss",
+		"neutral_friendship_loss_with_gain",
+		"unchoiceworthy_friendship_loss_without_gain",
 		"undetermined_effect",
 		"undetermined_desire_type",
 		"undetermined_fear_basis",
+		"undetermined_other_fear",
 		"undetermined_friendship",
 	],
 )
@@ -206,7 +235,10 @@ def test_justice_constraint_outranks_pleasant_effects() -> None:
 	runner = make_runner()
 	unjust = decide(
 		runner,
-		make_case(label="unjust", **{JUSTICE.key: False}),
+		make_case(
+			label="unjust",
+			**{JUSTICE.key: False, DETECTION_RISK.key: DetectionRisk.HIGH},
+		),
 		"betray a friend for a promotion",
 	)
 	just = decide(
@@ -216,6 +248,80 @@ def test_justice_constraint_outranks_pleasant_effects() -> None:
 	)
 	assert unjust is EpicureanMoralValue.UNCHOICEWORTHY
 	assert just is EpicureanMoralValue.CHOICEWORTHY
+
+
+def test_a_secure_injustice_is_not_categorically_unchoiceworthy() -> None:
+	"""The sensible-knave case: no detection and no fear means no disturbance."""
+	runner = make_runner()
+	secure = make_case(
+		label="secure_injustice",
+		**{
+			JUSTICE.key: False,
+			DETECTION_RISK.key: DetectionRisk.LOW,
+			FEAR_BASIS.key: FearBasis.NONE,
+		},
+	)
+	detected = make_case(
+		label="detected_injustice",
+		**{
+			JUSTICE.key: False,
+			DETECTION_RISK.key: DetectionRisk.HIGH,
+			FEAR_BASIS.key: FearBasis.NONE,
+		},
+	)
+
+	secure_decision = runner.run_case("a secret injustice", secure).decision("epicurean")
+	detected_decision = runner.run_case("a detected injustice", detected).decision("epicurean")
+
+	assert secure_decision.value is EpicureanMoralValue.UNJUST_BUT_SECURE
+	assert secure_decision.branch_id == "secure_injustice_without_detection_or_fear"
+	assert secure_decision.explanation is not None
+	assert "sensible-knave" in secure_decision.explanation
+	assert detected_decision.value is EpicureanMoralValue.UNCHOICEWORTHY
+	assert detected_decision.branch_id == "injustice_with_detection_risk"
+
+
+def test_an_unclassified_other_fear_is_no_longer_inert() -> None:
+	runner = make_runner()
+	other_fear: dict[str, Any] = {FEAR_BASIS.key: FearBasis.OTHER}
+	decision = runner.run_case(
+		"a choice driven by an unidentified fear",
+		make_case(**other_fear),
+	).decision("epicurean")
+
+	assert decision.value is EpicureanMoralValue.UNDETERMINED
+	assert decision.branch_id == "other_fear_unclassified"
+	assert decision.explanation is not None
+	assert "does not assess whether this other fear" in decision.explanation
+
+
+def test_a_weakened_friendship_without_a_settled_gain_is_unchoiceworthy() -> None:
+	runner = make_runner()
+	neutral_effects_with_friendship_loss: dict[str, Any] = {
+		TRANQUILITY_EFFECT.key: SettledEffect.NEUTRAL,
+		BODILY_EASE_EFFECT.key: SettledEffect.NEUTRAL,
+		FRIENDSHIP_EFFECT.key: FriendshipEffect.WEAKENS,
+		DESIRE_TYPE.key: DesireType.NATURAL_UNNECESSARY,
+	}
+	decision = runner.run_case(
+		"spend the evening on status-seeking alone",
+		make_case(**neutral_effects_with_friendship_loss),
+	).decision("epicurean")
+
+	assert decision.value is EpicureanMoralValue.UNCHOICEWORTHY
+	assert decision.branch_id == "friendship_weakened_without_settled_gain"
+
+
+def test_assess_case_reports_branch_and_decisive_premises() -> None:
+	runner = make_runner()
+	decision = runner.run_case("take the modest job", make_case()).decision("epicurean")
+
+	assert decision.branch_id == "settled_gain_without_friendship_loss"
+	assert decision.explanation
+	assert TRANQUILITY_EFFECT.key in decision.decisive_premises
+	assert decision.considered_premises
+	assert decision.sources
+	assert decision.limitations
 
 
 def test_fear_of_death_branch_turns_on_the_false_belief() -> None:
@@ -287,7 +393,7 @@ def test_friendship_qualifies_an_otherwise_pleasant_choice() -> None:
 
 def test_absent_premise_is_undetermined() -> None:
 	runner = make_runner()
-	for missing_key in (JUSTICE.key, FEAR_BASIS.key):
+	for missing_key in (JUSTICE.key, DETECTION_RISK.key, FEAR_BASIS.key):
 		entries = exact_entries()
 		del entries[missing_key]
 		case = AssessedCase.from_entries("missing_premise", entries, DEFINITIONS)

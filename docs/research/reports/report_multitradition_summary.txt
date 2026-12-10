@@ -1,0 +1,65 @@
+Evaluation report: trolley_multitradition
+
+Action: A bystander pulls a railway switch to divert a runaway trolley away from five
+        people and onto a side track where it will kill one person.
+Profile: 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian,
+         Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural
+         Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre),
+         Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain
+         (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum),
+         Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean),
+         Environmental (Leopold), Epicurean
+Supplied premises: 70
+
+Outcome: 12 of 28 engines returned a result; 16 returned no verdict (undetermined).
+All-engine judgment statuses: 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined.
+
+Verdicts:
+  Kantian: Permissible From Inclination - Neither required nor forbidden; the reported
+           motive is inclination or self-interest, so the act is legal but lacks moral
+           worth.
+  Utilitarian: Optimal - The act maximizes net good, under the declared value theory and
+               aggregation rule, among the complete feasible alternatives
+  Aristotelian [insufficient information]: Not Assessed - No character state is
+                                           established by the supplied premises.
+  Contractualist: Justifiable - No person with a personal and reasonable objection has a
+                  complaint stronger than the strongest complaint against the
+                  alternative principle
+  Rossian: Prima Facie Overridden - A listed violated duty outweighs the upheld duties,
+           or stands with no upheld duty against it; the act is prima facie wrong, not
+           necessarily blameworthy
+  Ethics of Care: Uncaring - Harms or exploits relationships
+  Buddhist: Mixed - The assessor affirms no unskillful root, the agent does not aim at
+            harm and does not deliberately do the harmful or precept-breaking act, but
+            the act is foreseeably harmful, breaches a lay precept, or both; the harm or
+            breach is foreseen rather than intended
+  Confucian: Unrefined - Acts with humane concern and rightness but without the fitting
+             ritual form
+  Mohist: Group Harm - Leaves an affected group worse off while the total is zero or
+          positive; that aggregate is not benefit to all (yi)
+  Natural Law: Licit Side Effect - A proportionate, unavoidable harm to a basic good is
+               foreseen as a side effect; the act is permitted, not required
+  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature and is
+         morally good, but falls short of the sage's right action (katorthōma): the
+         report lacks reservation or the sage's perfect understanding
+  Ubuntu: Relationally Idle - Leaves shared identity and good-will unchanged; neither
+          promotes nor damages
+
+Undetermined (not a neutral verdict): 16 engines
+  Not supplied (15 engines): Nietzschean, Divine Command (Adams), Existentialist
+                             (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean),
+                             Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist
+                             (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum),
+                             Rights (Hohfeldian), Discourse Ethics (Habermas),
+                             Sentimentalism (Humean), Environmental (Leopold), Epicurean
+  Declared inapplicable (1 engine): Rawlsian
+
+Comparison projection: GOOD - Utilitarian, Contractualist, Stoic; BAD - Rossian, Ethics
+                       of Care, Mohist; NEUTRAL - Kantian, Buddhist, Confucian, Natural
+                       Law, Ubuntu
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
+        own verdict. Equal core values do not show that engines agree, and different
+        core values do not show that one engine is wrong. The authoritative verdict is
+        the engine's own verdict.
+
+Engine: 0.7.0 (revision d855150c17e67eaaaf14b3c364eb11274d6c26d410d88d4d623869a3d05c84c1; built-in sources only; not an authentication signature)

@@ -122,7 +122,7 @@ Save this as `library_shift_released.json`:
 #### Run the two cases
 
 ```sh
-python3 -m morals run library_shift.json --engine rossian --detail full
+python3 -m morals run library_shift.json --engine rossian --detail verbose
 ```
 
 The report includes the Rossian line (it may wrap in your terminal):
@@ -134,7 +134,7 @@ Rossian: Prima Facie Overridden - A listed violated duty outweighs the upheld du
 Then run the released version:
 
 ```sh
-python3 -m morals run library_shift_released.json --engine rossian --detail full
+python3 -m morals run library_shift_released.json --engine rossian --detail verbose
 ```
 
 The verdict line becomes:

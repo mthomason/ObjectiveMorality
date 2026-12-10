@@ -59,11 +59,11 @@ morals run --document-case trolley_multitradition --detail summary
 The text report shows the case label and action, the selected profile, how many engines are
 determined and undetermined, each determined engine's own verdict and meaning, each undetermined
 engine's unresolved premise keys, the lossy GOOD/BAD/NEUTRAL projection, divergence notes, and the
-consistency scope. Add `--detail full` to see every supplied premise and each engine's contract,
+consistency scope. Add `--detail verbose` to see every supplied premise and each engine's contract,
 implementation identity, declared premises, and unresolved keys:
 
 ```sh
-morals run --document-case trolley_multitradition --detail full
+morals run --document-case trolley_multitradition --detail verbose
 ```
 
 The JSON form is always the complete versioned `evaluation-report` document:
@@ -101,7 +101,7 @@ Validate and run it with the Rossian engine:
 
 ```sh
 morals validate library_shift.json --engine rossian
-morals run library_shift.json --engine rossian --detail full
+morals run library_shift.json --engine rossian --detail verbose
 ```
 
 The Rossian rule compares prima facie duties through an ordinal partial order. Fidelity is a duty

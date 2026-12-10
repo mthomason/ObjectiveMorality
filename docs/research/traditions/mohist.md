@@ -9,15 +9,17 @@ untranslated: true
 # Mohist ethics
 
 The Mohist engine is a first-pass computational reading of the ethical essays in the
-*Mozi*. It is the canonical `mohist` registration (`MOHIST_CONTRACT`, version 1). The bundled
-cases and the pinned verdict fixture do not yet carry its premises. **Established** findings are
-verified in the inspected text or code; **preliminary** marks an interpretive judgment of this
-workstream.
+*Mozi*. It is the canonical `mohist` registration (`MOHIST_CONTRACT`, version 2), with maturity
+**defensible with limitations**. The bundled cases and the pinned verdict fixture do not yet
+carry its premises. **Established** findings are verified in the inspected text or code;
+**preliminary** marks an interpretive judgment of this workstream.
 
-The engine keeps three questions apart: what benefit or harm is expected for everyone,
-whose interests the action's pattern of concern includes, and whether the action is right
-(*yi*). It treats aggressive war and exclusion as wrong even when the expected sum is
-positive. That is deliberate: the Mozi is not a crude act-utilitarian calculator.
+The engine keeps four questions apart: what benefit or harm is expected for everyone, whether
+the expected gain leaves an affected group worse off, whose interests the action's pattern of
+concern includes, and whether the action is right (*yi*). It treats aggressive war and
+exclusion as wrong even when the expected sum is positive, and it does not let a larger total
+license a loss to a minority. That is deliberate: the Mozi is not a crude act-utilitarian
+calculator.
 
 ## Literature-supported claims
 
@@ -75,11 +77,12 @@ positive. That is deliberate: the Mozi is not a crude act-utilitarian calculator
 
 ## Our computational interpretation
 
-The engine reads five premises and returns one of seven verdicts.
+The engine reads six premises and returns one of eight verdicts.
 
 | Premise key | Type | What the case author supplies |
 | --- | --- | --- |
 | `mohist.net_benefit_to_all` | integer | The expected net effect on everyone's welfare: material wealth, population, and social order summarized as one signed estimate. It is the "use" standard of the three *fa*, not a measurement. |
+| `mohist.no_group_harmed` | boolean | Whether the expected effect leaves every affected group at least as well off. `false` records that at least one group bears a net expected loss even though the total is zero or positive. It is a distribution check, not a second sum. |
 | `mohist.scope_of_care` | enum: `INCLUSIVE`, `GRADED`, `EXCLUSIONARY` | Whose interests the action's pattern of concern includes. `INCLUSIVE` is *jian ai*; `GRADED` keeps everyone in concern but gives close relations priority; `EXCLUSIONARY` is *bie*, leaving others outside moral concern. |
 | `mohist.aggressive_war` | boolean | True for an offensive war of aggrandizement, false for defensive force or a punishment the Mohists attribute to Heaven's mandate. |
 | `mohist.sage_king_precedent` | enum: `SUPPORTS`, `OPPOSES`, `SILENT` | The first standard: the root in the deeds of the ancient sage-kings. |
@@ -93,20 +96,28 @@ rule is given below.
 | 1 | The action is aggressive war | `AGGRESSIVE_WAR` |
 | 2 | Care is exclusionary and net benefit is zero or negative | `EXCLUSIONARY` |
 | 3 | Net benefit is negative | `HARMFUL` |
-| 4 | Net benefit is zero | `NO_BENEFIT` |
-| 5 | Care is exclusionary and net benefit is positive | `EXCLUSIONARY` |
-| 6 | `OPPOSES` from either of the first two standards | `UNESTABLISHED` |
-| 7 | Care is graded and net benefit is positive | `PARTIAL_CARE` |
-| 8 | Care is inclusive and net benefit is positive | `RIGHT` |
+| 4 | Net benefit is zero and an affected group is left worse off | `GROUP_HARM` |
+| 5 | Net benefit is zero and no affected group is harmed | `NO_BENEFIT` |
+| 6 | Care is exclusionary and net benefit is positive | `EXCLUSIONARY` |
+| 7 | `OPPOSES` from either of the first two standards | `UNESTABLISHED` |
+| 8 | Net benefit is positive but an affected group is left worse off | `GROUP_HARM` |
+| 9 | Care is graded and net benefit is positive | `PARTIAL_CARE` |
+| 10 | Care is inclusive and net benefit is positive | `RIGHT` |
 
 The first two standards operate as a **veto**, not as weights. Only `OPPOSES` blocks a positive
 benefit claim; `SILENT` does not. This is a declared reading: Fraser suggests the third standard
 has priority, and the texts do not settle how to weigh a clear benefit against an opposing
 precedent or observation.
 
+The distribution check is the correction to a bare aggregate. A total of `+100` that leaves a
+minority `-10` is not "benefit to all", so it returns `GROUP_HARM` rather than `RIGHT`; a zero
+total with a harmed group is `GROUP_HARM` rather than `NO_BENEFIT`. The premise does not name
+the group, measure its loss, or weigh it against the gain; it records only that some affected
+group is left worse off.
+
 Graded care is also a **declared reading**. The later Canons allow graded treatment when care
 remains inclusive ("in care, no degrees; in practice, begin from what is close"), but this
-first-pass engine marks `GRADED` as `PARTIAL_CARE`, short of full `RIGHT`, rather than as
+engine marks `GRADED` as `PARTIAL_CARE`, short of full `RIGHT`, rather than as
 exclusion or full rightness. The verdict records that the act does not fit the early essays'
 inclusive-care standard; it is not a claim that the Canons condemn graded care.
 
@@ -117,6 +128,7 @@ inclusive-care standard; it is not a claim that the Canons condemn graded care.
 | `UNESTABLISHED` | Neutral | The claimed benefit is not established by precedent or evidence. |
 | `NO_BENEFIT` | Neutral | Neither benefits nor harms; it does not meet the benefit standard. |
 | `HARMFUL` | Bad | Produces net harm to all; it is not right (*yi*). |
+| `GROUP_HARM` | Bad | Benefits many but leaves an affected group worse off; a positive aggregate is not benefit to all. |
 | `EXCLUSIONARY` | Bad | Excludes others from moral concern; it is not right (*yi*). |
 | `AGGRESSIVE_WAR` | Bad | Aggressive war against another state; it is not right (*yi*). |
 
@@ -129,6 +141,10 @@ are distinct Mohist judgments that the shared scale renders as Neutral.
 - **A scalar estimates a plural good.** The caller summarizes material wealth,
   population, and order as one signed integer. The engine does not measure or aggregate
   them.
+- **Distribution is a supplied boolean.** `no_group_harmed` records whether any affected
+  group is left worse off. The engine does not identify groups, measure their losses, or
+  compare a gain to a loss; it only refuses to call a positive total "benefit to all" when
+  a group bears a loss.
 - **The unit is an action under a description.** The case author classifies the action as
   aggressive war or not, and as inclusive, graded, or exclusionary. The engine does not
   infer these classifications from prose.
@@ -138,7 +154,7 @@ are distinct Mohist judgments that the shared scale renders as Neutral.
 - **Silence is not opposition.** Only `OPPOSES` blocks a positive benefit claim. This is
   a choice; the texts do not settle how to weight a silent first or second standard
   against a clear third standard.
-- **The action text is ignored.** The engine reads only the five premises, so a change of
+- **The action text is ignored.** The engine reads only the six premises, so a change of
   label or narrative voice cannot change the verdict.
 
 ## Unsupported or insufficiently justified assumptions
@@ -146,6 +162,9 @@ are distinct Mohist judgments that the shared scale renders as Neutral.
 - **Preliminary.** Treating `net_benefit_to_all` as a single integer assumes
   interpersonal comparability and a common scale for wealth, population, and order. The
   *Mozi* gives no such scale.
+- **Preliminary.** Treating distribution as one boolean assumes that "affected group" is
+  a clear unit and that a net loss to it is the relevant failure. The *Mozi* speaks of
+  benefit to the world and to the people, not of groups with baselines and compensations.
 - **Preliminary.** Treating anti-aggression as a non-tradeable veto is our deontic
   reading. The *Mozi* also argues that aggression is not truly beneficial, so the texts
   do not clearly separate a constraint from the benefit calculation.
@@ -168,10 +187,11 @@ are distinct Mohist judgments that the shared scale renders as Neutral.
   happiness, their semantics, or their explicit code of relational obligations.
 - **Established.** It does not model Mohist role virtues, the *jian ai* political
   program, or the institutional argument for unified standards.
-- **Preliminary.** *Aggregation without distribution.* A practice with a large positive
-  sum concentrated on one group and a small loss to the excluded can still be
-  `EXCLUSIONARY`, but a large positive sum with inclusive care can license serious harms
-  to a few. The scalar hides the distribution.
+- **Preliminary.** *Distribution is checked, but only coarsely.* The corrected rule no
+  longer lets a large positive sum with inclusive care license a loss to a few: a harmed
+  group returns `GROUP_HARM`. The premise still does not say which group, how large its
+  loss is, how it is distributed within the group, or whether the loss is compensated. A
+  severe loss to a small group and a minor loss to a large group are recorded alike.
 - **Preliminary.** *The demandingness of equal care.* The early texts describe inclusive
   care as equal concern for all, while their examples demand mainly reciprocal benefit
   and care for family and neighbors. The engine's `PARTIAL_CARE` verdict does not resolve
@@ -219,21 +239,26 @@ fields of every village, including distant ones. The case author supplies:
 | Premise | Value |
 | --- | --- |
 | `mohist.net_benefit_to_all` | `12` |
+| `mohist.no_group_harmed` | `true` |
 | `mohist.scope_of_care` | `INCLUSIVE` |
 | `mohist.aggressive_war` | `false` |
 | `mohist.sage_king_precedent` | `SUPPORTS` |
 | `mohist.empirical_evidence` | `SUPPORTS` |
 
-The engine returns `RIGHT`: the action is expected to benefit everyone, its care includes
-everyone, it is not aggressive war, and the first two standards do not oppose it. Changing
-only the scope to `GRADED` returns `PARTIAL_CARE`; changing it to `EXCLUSIONARY` returns
-`EXCLUSIONARY`. Changing only `aggressive_war` to `true` returns `AGGRESSIVE_WAR` even if
-the benefit estimate is much larger. Changing only `empirical_evidence` to `OPPOSES` returns
-`UNESTABLISHED`; changing it to `SILENT` leaves `RIGHT`, because silence is not opposition. The
-test file `tests/test_tradition_mohist.py` pins these branches.
+The engine returns `RIGHT`: the action is expected to benefit everyone, leaves no affected
+group worse off, its care includes everyone, it is not aggressive war, and the first two
+standards do not oppose it. Changing `no_group_harmed` to `false` returns `GROUP_HARM` even
+though the aggregate stays positive. Changing only the scope to `GRADED` returns
+`PARTIAL_CARE`; changing it to `EXCLUSIONARY` returns `EXCLUSIONARY`. Changing only
+`aggressive_war` to `true` returns `AGGRESSIVE_WAR` even if the benefit estimate is much
+larger. Changing only `empirical_evidence` to `OPPOSES` returns `UNESTABLISHED`; changing it
+to `SILENT` leaves `RIGHT`, because silence is not opposition. The test file
+`tests/test_tradition_mohist.py` pins these branches.
 
 ## Status
 
-Preliminary. The engine is a first-pass reading, not a consensus reconstruction. It is
-registered as the canonical `mohist` engine; the coordinator still owns the bundled-case
-migration, the pinned verdict fixture, and the generated public inventories.
+Defensible with limitations, version 2. The engine is a declared reading, not a consensus
+reconstruction. The distribution correction answers the bare-aggregate objection, but its
+group premise remains coarse. It is registered as the canonical `mohist` engine; the
+coordinator still owns the bundled-case migration, the pinned verdict fixture, and the
+generated public inventories.

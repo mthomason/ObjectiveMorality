@@ -22,6 +22,7 @@ CONTRACTUALIST_PREMISES: dict[str, Any] = {
 	"contractualist.alternative_principle": {"value": "A principle forbidding it."},
 	"contractualist.objection_burdens": {"value": [1]},
 	"contractualist.alternative_burdens": {"value": [2]},
+	"contractualist.objection_reasonableness": {"value": []},
 	"contractualist.standing": {"value": ["PERSONAL_COMPLAINT"]},
 	"contractualist.informed": {"value": True},
 	"contractualist.unforced": {"value": True},

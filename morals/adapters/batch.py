@@ -27,6 +27,7 @@ from .keyed import (
 	assessed_definitions_document,
 	case_document_from_input,
 	evaluation_document,
+	is_determinate_verdict,
 	normalize_keyed_case,
 )
 from .results import build_profile_result_document, build_result_document
@@ -45,7 +46,7 @@ BATCH_SELECTION_SCHEMA_VERSION = "2"
 
 # A keyed batch preserves per-engine statuses and never pools across
 # evaluands or declared case profiles.
-BATCH_KEYED_SCHEMA_VERSION = "3"
+BATCH_KEYED_SCHEMA_VERSION = "4"
 
 # The order used when the document lists core values. It is a display order for
 # the three-way GOOD/BAD/NEUTRAL scale, never a tie-break for a plurality.
@@ -472,6 +473,7 @@ def _aggregate_keyed_group(
 		missing = 0
 		constrained = 0
 		inapplicable = 0
+		non_determinate = 0
 		value_counts: dict[str, int] = {}
 		core_counts: dict[str, int] = {core: 0 for core in CORE_ORDER}
 		for entry in evaluated_entries:
@@ -485,11 +487,18 @@ def _aggregate_keyed_group(
 				else:
 					missing += 1
 				continue
+			if not is_determinate_verdict(verdict):
+				# A determined engine can publish a conflict or an unresolved
+				# judgment. It is reported separately and never counted in the
+				# GOOD/BAD/NEUTRAL distributions.
+				non_determinate += 1
+				continue
 			determined += 1
 			value_counts[verdict["value"]] = value_counts.get(verdict["value"], 0) + 1
 			core_counts[verdict["core"]] += 1
 		engine_status[display_name] = {
 			"determined": determined,
+			"non_determinate": non_determinate,
 			"undetermined": missing + constrained + inapplicable,
 			"missing": missing,
 			"constrained": constrained,
@@ -512,7 +521,7 @@ def build_keyed_batch_document(
 	*,
 	sources: Optional[Sequence[str]] = None,
 ) -> dict[str, Any]:
-	"""Build the version-3 batch document for keyed-premise cases.
+	"""Build the version-4 batch document for keyed-premise cases.
 
 	Every valid case is evaluated through :meth:`MoralEngineRunner.run_case`,
 	and every selected engine keeps its determined verdict or its undetermined

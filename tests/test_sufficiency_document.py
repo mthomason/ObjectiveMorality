@@ -14,6 +14,8 @@ import json
 from collections.abc import Mapping
 from fractions import Fraction
 
+import pytest
+
 from morals import (
 	CORRECTED_KANTIAN_CONTRACT,
 	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
@@ -375,16 +377,15 @@ def test_profile_document_uses_canonical_witnesses_and_labels_derived_fields() -
 	assert "consensus" in profile["note"].lower()
 
 
-def test_no_preset_is_registered_for_a_document_domain() -> None:
+def test_research_presets_are_labelled_and_documentable() -> None:
 	from morals.adapters.declared_domains import research_preset
 
 	for engine_id in ("kantian", "rawlsian"):
-		try:
-			research_preset(engine_id)
-		except KeyError as error:
-			assert "no research preset" in str(error)
-		else:
-			raise AssertionError(f"a research preset must not be fabricated for {engine_id!r}")
+		preset = research_preset(engine_id)
+		assert preset.strategy.value == "experimental_preset"
+		assert "Experimental research preset" in preset.note
+	with pytest.raises(KeyError, match="no research preset"):
+		research_preset("ethics_of_care")
 
 
 def test_foil_section_is_serialized() -> None:

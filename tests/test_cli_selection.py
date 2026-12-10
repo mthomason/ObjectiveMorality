@@ -142,7 +142,12 @@ def test_run_minimal_single_engine_assessment(tmp_path: Path) -> None:
 	assert document["document"] == "evaluation-report"
 	assert document["case"]["label"] == "mixed"
 	assert document["case"]["action"] == "mixed"
-	assert document["summary"] == {"total": 1, "determined": 1, "undetermined": 0}
+	assert document["summary"] == {
+		"total": 1,
+		"determined": 1,
+		"undetermined": 0,
+		"judgment_counts": {"determinate": 1},
+	}
 	engine = document["engines"][0]
 	assert engine["engine_id"] == "rawlsian"
 	assert engine["status"] == "determined"
@@ -336,12 +341,64 @@ def test_evaluation_report_text_and_markdown_distinguish_undetermined(
 		]
 	)
 	assert markdown.returncode == 0
-	assert "| Engine | Status | Authoritative verdict | Meaning or unresolved premises |" in (
-		markdown.stdout
-	)
+	assert "| Engine | Status | Authoritative verdict | Meaning |" in markdown.stdout
 	assert "undetermined" in markdown.stdout
 	assert "### Divergence notes" in markdown.stdout
+	assert "### Engine reasoning" in markdown.stdout
 	assert "not an authentication signature" in markdown.stdout
+
+
+def test_run_detail_levels_change_only_presentation(tmp_path: Path) -> None:
+	path = _write(tmp_path, "partial.json", _assessment(KANTIAN_PREMISES))
+	arguments = ["run", str(path), "--engine", "kantian", "--engine", "rawlsian"]
+
+	summary = _run([*arguments, "--detail", "summary"])
+	standard = _run([*arguments, "--detail", "standard"])
+	verbose = _run([*arguments, "--detail", "verbose"])
+	full = _run([*arguments, "--detail", "full"])
+	assert summary.returncode == standard.returncode == verbose.returncode == 0
+	assert full.returncode == 0
+	assert full.stdout == verbose.stdout
+
+	assert "Engine reasoning:" not in summary.stdout
+	assert "Divergence notes:" not in summary.stdout
+	assert "Engine reasoning:" in standard.stdout
+	assert "Divergence notes:" in standard.stdout
+	assert "Engine detail:" not in standard.stdout
+	assert "Engine detail:" in verbose.stdout
+	assert "Diagnostics:" in verbose.stdout
+	assert "Report schema: 2" in verbose.stdout
+	assert len(summary.stdout) < len(standard.stdout) < len(verbose.stdout)
+
+	json_summary = _run([*arguments, "--detail", "summary", "-f", "json"])
+	json_verbose = _run([*arguments, "--detail", "verbose", "-f", "json"])
+	assert json_summary.returncode == json_verbose.returncode == 0
+	assert json.loads(json_summary.stdout) == json.loads(json_verbose.stdout)
+
+
+def test_execution_failure_is_not_an_undetermined_result(
+	tmp_path: Path,
+	monkeypatch: Any,
+	capsys: Any,
+) -> None:
+	from morals import MoralEngineRunner
+	from morals.cli import main as cli_main
+	from morals.philosophy.engine import EngineVerdictError
+
+	path = _write(tmp_path, "partial.json", _assessment(KANTIAN_PREMISES))
+
+	def fail_run(self: Any, action: str, case: Any) -> Any:
+		raise EngineVerdictError(
+			"Engine 'Kantian' returned None; expected a KantianMoralValue verdict"
+		)
+
+	monkeypatch.setattr(MoralEngineRunner, "run_case", fail_run)
+	exit_code = cli_main.main(["run", str(path), "--engine", "kantian"])
+	captured = capsys.readouterr()
+	assert exit_code == 1
+	assert "The evaluation failed" in captured.err
+	assert "Kantian" in captured.err
+	assert "undetermined" not in captured.err
 
 
 def test_requirements_markdown_and_text_shapes() -> None:
@@ -369,6 +426,26 @@ def test_require_determined_is_an_opt_in_strict_gate(tmp_path: Path) -> None:
 	complete = _write(tmp_path, "complete.json", _assessment(RAWLSIAN_PREMISES))
 	determined = _run(["run", str(complete), "--engine", "rawlsian", "--require-determined"])
 	assert determined.returncode == 0
+
+
+def test_require_determined_rejects_a_non_determinate_judgment() -> None:
+	"""A produced verdict is not enough; the judgment itself must be determinate."""
+	conflict = _run(
+		[
+			"run",
+			"--document-case",
+			"rossian_judgment_required",
+			"--engine",
+			"rossian",
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert conflict.returncode == 1
+	document = json.loads(conflict.stdout)
+	assert document["engines"][0]["status"] == "determined"
+	assert document["engines"][0]["judgment_status"] == "conflict"
 
 
 def test_a_malformed_premises_shape_is_rejected(tmp_path: Path) -> None:
