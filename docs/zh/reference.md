@@ -787,7 +787,7 @@ Python API 有键控适配器（`build_keyed_comparison_document`、`build_keyed
 
 ```sh
 morals --help
-morals --version          # 0.8.0
+morals --version          # 0.8.1
 ```
 
 不带参数时，`morals` 打印帮助并以 0 退出。它不运行演示；请使用 `morals demo`。
@@ -863,7 +863,7 @@ CI 在 Python 3.11、3.12、3.13、3.14 与 3.15 上运行 pytest 与 `generate_
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-Objective Morality 0.8.0 已于 2026-12-10 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。该包要求 Python 3.11 或更高版本，且没有运行时依赖。0.7.0 与 0.6.0 发布仍可获取；Homebrew 公式已在公共 `mthomason/tap` 中发布。
+Objective Morality 0.8.1 已于 2026-12-10 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。该包要求 Python 3.11 或更高版本，且没有运行时依赖；可选的交互式编写额外项由 Homebrew 公式默认安装。0.8.0、0.7.0 与 0.6.0 发布仍可获取，公式已在公共 `mthomason/tap` 中发布。
 
 ```sh
 python3 -m pip install objective-morality

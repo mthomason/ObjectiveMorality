@@ -1,22 +1,31 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
-#
-# Finalized formula for the public mthomason/homebrew-tap.
-#
-# The published copy is Formula/objective-morality.rb in that tap. This
-# repository copy records the exact URL and digest that were verified against
-# the immutable v0.8.0 GitHub Release and PyPI source distribution.
 
 class ObjectiveMorality < Formula
   include Language::Python::Virtualenv
 
   desc "Deterministic ethics engine for AI agents and philosophy students"
   homepage "https://om.everydayapps.com/"
-  url "https://files.pythonhosted.org/packages/98/19/71394049a387018c0e3f92c1d9548aee70593604dd8f214145e40adc9724/objective_morality-0.8.0.tar.gz"
-  sha256 "028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53"
+  url "https://files.pythonhosted.org/packages/97/23/83c835c637972a3aeb4244c271508129f7fd184802c600cb7af1da57bbe2/objective_morality-0.8.1.tar.gz"
+  sha256 "af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098"
   license "MIT"
 
   depends_on "python@3.15"
+
+  resource "questionary" do
+    url "https://files.pythonhosted.org/packages/f6/45/eafb0bba0f9988f6a2520f9ca2df2c82ddfa8d67c95d6625452e97b204a5/questionary-2.1.1.tar.gz"
+    sha256 "3d7e980292bb0107abaa79c68dd3eee3c561b83a0f89ae482860b181c8bd412d"
+  end
+
+  resource "prompt-toolkit" do
+    url "https://files.pythonhosted.org/packages/7d/ea/39b988c938f75cb75d7045b5c69f8bfed47ee2152c8837fb403de29d6fb8/prompt_toolkit-3.0.53.tar.gz"
+    sha256 "9ec8a0ad96d5c56148b3f914aa79c1564c3fde5d2e6b876e7bc327e353cf8fa6"
+  end
+
+  resource "wcwidth" do
+    url "https://files.pythonhosted.org/packages/26/a7/47de4acf6d05145685a9c8ac9de666af935a1cf491197e8add76d4c4f21d/wcwidth-0.9.6.tar.gz"
+    sha256 "17ed780897b9dcc95eb71324425b2bc0500a6f4d4f2461db6ac4fd212daa3f3c"
+  end
 
   def install
     virtualenv_install_with_resources
@@ -37,6 +46,22 @@ class ObjectiveMorality < Formula
     assert_equal "2", report.fetch("schema_version")
     assert_equal ["kantian"], report.fetch("profile").fetch("engine_ids")
     assert_equal "Kantian", report.fetch("engines").first.fetch("display_name")
+
+    assert_match "2.", shell_output(
+      "#{libexec}/bin/python -c 'import questionary; print(questionary.__version__)'",
+    )
+    interactive = pipe_output(
+      "#{bin}/morals new --interactive --plain --engine kantian " \
+      "--output interactive_case.json",
+      "A doctor considers lying to a patient to obtain consent.\n" \
+      "interactive_case\n1\n1\n2\n",
+    )
+    assert_match "Saved case:", interactive
+    case_document = JSON.parse(File.read("interactive_case.json"))
+    assert_equal "interactive:kantian", case_document.fetch("profile")
+    assert_equal true, case_document.fetch("premises").fetch(
+      "kantian.maxim_fails_conception",
+    ).fetch("value")
 
     demo = shell_output("#{bin}/morals demo")
     assert_match "Evaluation report: trolley_multitradition", demo

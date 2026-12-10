@@ -14,13 +14,15 @@ de 28 motores, decisiones determinadas e indeterminadas, un informe de evaluaci�
 informe de suficiencia separado. Un caso aporta solo las premisas que evaluó; una premisa ausente es
 desconocida.
 
-**Aviso de versión.** Objective Morality 0.8.0 se publicó el 2026-12-10. La línea de desarrollo
-0.8.1 añade el flujo de creación interactiva; está preparado en este árbol y aún no se ha publicado.
-El perfil canónico de 28 motores y el documento de caso con claves siguen siendo el flujo actual.
-Instala el paquete publicado con `python3 -m pip install objective-morality` o con
-`brew install mthomason/tap/objective-morality`; el clon de abajo es para contribuyentes que
-quieren el árbol de código y las herramientas de desarrollo. Objective Morality requiere Python
-3.11 o posterior y no tiene dependencias de ejecución.
+**Aviso de versión.** Objective Morality 0.8.1 se publicó el 2026-12-10. El perfil canónico de
+28 motores, el documento de caso con claves y el flujo de creación interactiva son el flujo actual.
+Instala el paquete publicado con `python3 -m pip install objective-morality`; añade el extra
+interactivo opcional con `python3 -m pip install 'objective-morality[interactive]'`. La fórmula de
+Homebrew `brew install mthomason/tap/objective-morality` instala el extra interactivo por defecto.
+El clon de abajo es para contribuyentes que quieren el árbol de código y las herramientas de
+desarrollo. Las versiones 0.8.0, 0.7.0 y 0.6.0 siguen disponibles. Objective Morality requiere
+Python 3.11 o posterior; el motor y los comandos no interactivos existentes no tienen dependencias
+de ejecución.
 
 **¿Prefieres responder preguntas en lugar de editar JSON?** El flujo interactivo formula preguntas
 sencillas a partir de los contratos de premisas y guarda un documento de caso con claves normal.

@@ -1,15 +1,17 @@
-# Homebrew formula preparation
+# Homebrew formula record
 
 Objective Morality's engine and noninteractive commands are dependency-free. The 0.8.1 formula
 also installs the optional interactive extra (Questionary and its two dependencies) so
 `morals new --interactive` works by default; the engine itself still has no required third-party
 runtime dependency.
 
-## 0.8.1 preparation (not published)
+## Published 0.8.1 formula
 
-`objective-morality-0.8.1.rb.template` is a draft, not a formula for publication. It keeps the
-0.8.0 structure and adds three resource blocks. The resource versions and SHA-256 values were
-downloaded from PyPI and checked on 2026-12-10:
+`objective-morality.rb` is the finalized 0.8.1 formula. It is published in
+`mthomason/homebrew-tap` at `Formula/objective-morality.rb` (tap commit `5856b37`) and installs
+the verified PyPI source distribution
+(`af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098`). It adds three verified
+resource blocks so the optional interactive extra is installed by default:
 
 | Resource | Version | SHA-256 |
 | --- | --- | --- |
@@ -17,24 +19,13 @@ downloaded from PyPI and checked on 2026-12-10:
 | prompt-toolkit | 3.0.53 | `9ec8a0ad96d5c56148b3f914aa79c1564c3fde5d2e6b876e7bc327e353cf8fa6` |
 | wcwidth | 0.9.6 | `17ed780897b9dcc95eb71324425b2bc0500a6f4d4f2461db6ac4fd212daa3f3c` |
 
-The template leaves the `objective-morality` `url` and `sha256` as named placeholders. Do not
-publish it until all of the following are true:
+The formula passed `brew audit --strict --formula`, `brew install --build-from-source`, a clean
+`brew uninstall` followed by `brew install mthomason/tap/objective-morality`, and `brew test`.
+The test block checks the version, help, 28-engine inventory, keyed evaluation, the
+`questionary` import from the formula virtualenv, and a scripted `morals new --interactive`
+fallback session. The MAD Designer cask was not modified.
 
-1. The immutable 0.8.1 GitHub Release exists and contains the source distribution.
-2. The source distribution's SHA-256 has been computed from the downloaded release asset and
-   cross-checked against `SHA256SUMS`, the release attestation, and the PyPI digest.
-3. The two placeholders are replaced with that exact URL and digest.
-4. `brew update-python-resources` has been run and any version change in the three resources has
-   been re-verified against PyPI.
-5. `brew audit --strict --formula`, `brew install --build-from-source`, a clean
-   `brew install`, and `brew test` pass.
-6. The formula's test block passes the standard checks plus the interactive fallback and
-   `import questionary` checks.
-
-The published 0.8.0 formula remains the live tap formula until the 0.8.1 release is authorized and
-verified. Do not modify the MAD Designer cask.
-
-## Published 0.8.0 formula
+## Published 0.8.0 formula (historical)
 
 The rest of this README records the published 0.8.0 formula.
 
@@ -53,19 +44,19 @@ brew install mthomason/tap/objective-morality
 
 ## Status
 
-`objective-morality.rb` is the finalized 0.8.0 formula. It is published in
-`mthomason/homebrew-tap` at `Formula/objective-morality.rb` (tap commit `9db25e5`) and installs
-the verified PyPI source distribution
-(`028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`). The repository copy is
-the record of the published formula; it is not part of the Python package or release artifacts.
+The checked-in `objective-morality.rb` is the published 0.8.1 formula. The 0.8.0 section above
+records the earlier formula at tap commit `9db25e5`, which installs the verified 0.8.0 source
+distribution (`028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`). The
+repository copy is the record of the published formula; it is not part of the Python package or
+release artifacts.
 
 ## Why a formula rather than a cask
 
 The project ships a Python package and a command-line program, not a macOS `.app`. Homebrew's
 Python application convention is a formula using `Language::Python::Virtualenv` and
 `virtualenv_install_with_resources`, which builds the package in an isolated environment and
-links only the resulting scripts. The package has no runtime dependencies, so the formula needs
-no `resource` blocks.
+links only the resulting scripts. The base package has no runtime dependencies; the 0.8.1 formula
+adds `resource` blocks only to install the optional interactive extra.
 
 The source distribution is preferred over the wheel: it is the artifact Homebrew builds, and it
 is the same source the release workflow attests. The wheel is also acceptable if the sdist cannot
