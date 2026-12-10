@@ -231,12 +231,15 @@ jobs:
           from pathlib import Path
 
           directory = Path(sys.argv[1])
+          from morals import REPORT_SCHEMA_VERSION
+
           validation = json.loads((directory / "validate_keyed.json").read_text(encoding="utf-8"))
           assert validation["valid"] is True, validation
           assert validation["document"] == "case-document", validation["document"]
           for name in ("run_legacy.json", "run_keyed.json"):
               report = json.loads((directory / name).read_text(encoding="utf-8"))
               assert report["document"] == "evaluation-report", report["document"]
+              assert report["schema_version"] == REPORT_SCHEMA_VERSION, report["schema_version"]
               assert len(report["engines"]) == 28, len(report["engines"])
               assert report["profile"]["engine_ids"][0] == "kantian", report["profile"]["engine_ids"]
               assert report["case"]["label"], report["case"]
@@ -266,7 +269,7 @@ jobs:
           for name in ("compare_legacy.json", "compare_legacy_files.json", "compare_keyed.json"):
               document = json.loads((directory / name).read_text(encoding="utf-8"))
               assert document["document"] == "keyed-comparison", document["document"]
-              assert document["schema_version"] == "3", document["schema_version"]
+              assert document["schema_version"] == "4", document["schema_version"]
               assert document["cases"]["left"]["case"]["label"], document["cases"]
               assert document["cases"]["right"]["case"]["label"], document["cases"]
           print("Keyed and legacy comparisons use the keyed comparison document.")
@@ -283,7 +286,7 @@ jobs:
           directory = Path(sys.argv[1])
           keyed = json.loads((directory / "sweep_keyed.json").read_text(encoding="utf-8"))
           assert keyed["document"] == "keyed-sweep", keyed["document"]
-          assert keyed["schema_version"] == "3", keyed["schema_version"]
+          assert keyed["schema_version"] == "4", keyed["schema_version"]
           assert keyed["swept"]["key"] == "kantian.maxim_fails_conception", keyed["swept"]
           assert keyed["swept"]["kind"] == "boolean", keyed["swept"]
           assert len(keyed["points"]) == 2, len(keyed["points"])
@@ -312,7 +315,7 @@ jobs:
           directory = Path(sys.argv[1])
           batch = json.loads((directory / "batch.json").read_text(encoding="utf-8"))
           assert batch["document"] == "keyed-batch", batch["document"]
-          assert batch["schema_version"] == "3", batch["schema_version"]
+          assert batch["schema_version"] == "4", batch["schema_version"]
           assert len(batch["profile"]["engine_ids"]) == 28, batch["profile"]["engine_ids"]
           summary = batch["summary"]
           assert summary["errors"] == 0, summary
@@ -450,6 +453,7 @@ jobs:
               REPORT_DOCUMENT_KIND,
               SWEEP_KEYED_SCHEMA_VERSION,
               EvaluationReport,
+              REPORT_SCHEMA_VERSION,
               MoralEngineRunner,
               build_evaluation_report,
               build_keyed_batch_document,
@@ -467,6 +471,7 @@ jobs:
           assert isinstance(report, EvaluationReport), type(report)
           evaluation = report_document(report)
           assert evaluation["document"] == REPORT_DOCUMENT_KIND, evaluation["document"]
+          assert evaluation["schema_version"] == REPORT_SCHEMA_VERSION, evaluation["schema_version"]
           assert evaluation["case"]["label"] == left.case.label, evaluation["case"]
           comparison = build_keyed_comparison_document(left, right, runner)
           assert comparison["document"] == "keyed-comparison", comparison["document"]

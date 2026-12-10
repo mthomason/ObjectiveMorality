@@ -225,3 +225,16 @@ def test_release_workflow_requires_the_labelled_experimental_preset() -> None:
 	assert "Experimental research preset" in script
 	assert 'document["domain"]["strategies"] == ["experimental_preset"]' in script
 	assert "retired research preset unexpectedly succeeded" not in script
+
+
+def test_release_workflow_asserts_the_current_document_schemas() -> None:
+	"""The smoke checks pin the shipped document families, not an old schema.
+
+	The keyed documents are schema 4 and the evaluation report is schema 2;
+	a stale literal would fail only after the artifacts were built.
+	"""
+	script = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert '"schema_version"] == "3"' not in script
+	assert script.count('"schema_version"] == "4"') >= 3
+	assert 'report["schema_version"] == REPORT_SCHEMA_VERSION' in script
+	assert 'evaluation["schema_version"] == REPORT_SCHEMA_VERSION' in script
