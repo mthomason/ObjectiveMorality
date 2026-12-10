@@ -15,10 +15,17 @@ end (ST I-II q. 18 aa. 2-4). It asks, in order:
 3. Is a harm used as the means to the intended end? The doctrine of double
    effect forbids using a basic-good harm as a means; a foreseen side effect
    may be permitted if the act is ordered, the harm is not intended, the
-   reason is proportionate, and no less harmful alternative was available
-   (ST II-II q. 64 a. 7).
-4. If a harm is foreseen, is it proportionate and unavoidable? (ST II-II
-   q. 64 a. 7; the later four-condition formulation of double effect.)
+   reason is proportionate, and no less harmful alternative was available.
+   The means/side-effect distinction has its locus classicus in ST II-II
+   q. 64 a. 7.
+4. If a harm is foreseen, is it proportionate and unavoidable? The
+   proportionality condition belongs to the later four-condition formulation
+   of double effect. The minimize-harm condition is post-classical: it is
+   stated in later just-war and double-effect discussion (SEP, "Doctrine of
+   Double Effect," §§1, 3, reporting Walzer 1977), not in the inspected
+   portion of ST II-II q. 64 a. 7, whose moderation language concerns
+   excessive violence in self-defence. The engine does not claim that article
+   states a general less-harmful-alternative rule.
 
 This is one Thomistic reading, not the only natural-law reading. The New
 Natural Law reading of Grisez and Finnis shares the first principle and the
@@ -104,13 +111,18 @@ class NaturalLawMoralValue(PhilosophicalMoralValue):
 	DISORDERED_CIRCUMSTANCES = auto()
 
 	def to_core(self) -> MoralValue:
-		"""Map the natural-law verdict to the shared comparison scale."""
+		"""Map the natural-law verdict to the shared comparison scale.
+
+		``LICIT_SIDE_EFFECT`` projects to NEUTRAL, not GOOD: the act is
+		permitted despite a foreseen harm, not positively ordered or commended.
+		``ORDINATE`` carries the positive projection.
+		"""
 		if self is NaturalLawMoralValue.ORDINATE:
 			return MoralValue.GOOD
 		if self is NaturalLawMoralValue.INDIFFERENT:
 			return MoralValue.NEUTRAL
 		if self is NaturalLawMoralValue.LICIT_SIDE_EFFECT:
-			return MoralValue.GOOD
+			return MoralValue.NEUTRAL
 		return MoralValue.BAD
 
 	def moral_quality(self) -> str:
@@ -120,7 +132,10 @@ class NaturalLawMoralValue(PhilosophicalMoralValue):
 		if self is NaturalLawMoralValue.INDIFFERENT:
 			return "Object, end, and good at stake are indifferent; natural law neither commands nor forbids"
 		if self is NaturalLawMoralValue.LICIT_SIDE_EFFECT:
-			return "A proportionate, unavoidable harm to a basic good is foreseen as a side effect"
+			return (
+				"A proportionate, unavoidable harm to a basic good is foreseen as a side "
+				"effect; the act is permitted, not required"
+			)
 		if self is NaturalLawMoralValue.DISORDERED_OBJECT:
 			return "The act's object is a privation of a basic human good; a good end cannot justify it"
 		if self is NaturalLawMoralValue.DISORDERED_INTENTION:
@@ -237,12 +252,19 @@ NATURAL_LAW_PROPORTIONATE_REASON = PremiseDefinition(
 NATURAL_LAW_LESS_HARMFUL_ALTERNATIVE = PremiseDefinition(
 	key="natural_law.less_harmful_alternative_available",
 	title="Less harmful alternative available",
-	description=("Whether the agent could have achieved the same intended good with less harm."),
+	description=(
+		"Whether the agent could have achieved the same intended good with less harm; "
+		"a post-classical minimize-harm condition."
+	),
 	semantics=(
 		"True when a less harmful alternative was available; false when the harm "
-		"was unavoidable for the intended good. This is the moderation condition "
-		"of ST II-II q. 64 a. 7 and the minimize-harm condition of later "
-		"double-effect formulations."
+		"was unavoidable for the intended good. This is a post-classical "
+		"minimize-harm condition stated in later just-war and double-effect "
+		'discussion (SEP, "Doctrine of Double Effect," §§1, 3, reporting '
+		"Walzer 1977). It is not one of the four classical conditions and is not "
+		"attributed to ST II-II q. 64 a. 7: the inspected portion of that article "
+		"concerns excessive violence in self-defence, not a general last-resort "
+		"requirement for every foreseen harm."
 	),
 	semantics_id="natural_law.less_harmful_alternative_available.v1",
 	owner="natural_law",
@@ -310,8 +332,10 @@ class NaturalLawEngine(MoralEngine[NaturalLawPremises, NaturalLawMoralValue]):
 	The object decides first, then the intended end, then the relation of any
 	foreseen harm to the end. Circumstances enter through the last two
 	premises: proportionate reason and the availability of a less harmful
-	alternative. A basic-good harm used as a means is never licensed by a good
-	end; a proportionate, unavoidable basic-good harm as a side effect is.
+	alternative. The latter is a post-classical minimize-harm condition, not a
+	rule stated in ST II-II q. 64 a. 7. A basic-good harm used as a means is
+	never licensed by a good end; a proportionate, unavoidable basic-good harm
+	as a side effect is permitted, not commended.
 	"""
 
 	contract = NATURAL_LAW_CONTRACT

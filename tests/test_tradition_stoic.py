@@ -34,14 +34,16 @@ def _entries(
 	value_judgment: StoicValueJudgment = StoicValueJudgment.CORRECT,
 	selection: StoicSelection = StoicSelection.PREFERRED_ACCORDING_TO_NATURE,
 	reservation: bool = True,
+	perfect_understanding: bool = True,
 	concern: StoicConcern = StoicConcern.NO_OTHERS_AFFECTED,
 ) -> dict[str, Assessment]:
-	"""Build the five explicit assessments the engine requires."""
+	"""Build the six explicit assessments the engine requires."""
 	return {
 		"stoic.action_within_control": Assessment.exact(action_within_control),
 		"stoic.value_judgment": Assessment.exact(value_judgment),
 		"stoic.selection": Assessment.exact(selection),
 		"stoic.reservation": Assessment.exact(reservation),
+		"stoic.perfect_understanding": Assessment.exact(perfect_understanding),
 		"stoic.concern": Assessment.exact(concern),
 	}
 
@@ -53,6 +55,7 @@ def _case(
 	value_judgment: StoicValueJudgment = StoicValueJudgment.CORRECT,
 	selection: StoicSelection = StoicSelection.PREFERRED_ACCORDING_TO_NATURE,
 	reservation: bool = True,
+	perfect_understanding: bool = True,
 	concern: StoicConcern = StoicConcern.NO_OTHERS_AFFECTED,
 ) -> AssessedCase:
 	"""Build one assessed case with the engine's declared definitions."""
@@ -61,6 +64,7 @@ def _case(
 		value_judgment=value_judgment,
 		selection=selection,
 		reservation=reservation,
+		perfect_understanding=perfect_understanding,
 		concern=concern,
 	)
 	return AssessedCase.from_entries(label, entries, STOIC_PREMISE_DEFINITIONS)
@@ -78,7 +82,7 @@ def test_contract_uses_namespaced_stoic_premises() -> None:
 	"""The engine identity and premise keys are stable and namespaced."""
 	assert STOIC_CONTRACT.engine_id == "stoic"
 	assert STOIC_CONTRACT.display_name == "Stoic"
-	assert STOIC_CONTRACT.version == "1"
+	assert STOIC_CONTRACT.version == "2"
 	declared_keys = tuple(binding.definition.key for binding in STOIC_CONTRACT.bindings)
 	expected_keys = tuple(definition.key for definition in STOIC_PREMISE_DEFINITIONS)
 	assert declared_keys == expected_keys
@@ -211,6 +215,44 @@ def test_reservation_contrast_separates_right_from_appropriate() -> None:
 	assert without_reservation.value is StoicMoralValue.APPROPRIATE_ACTION
 
 
+def test_non_sage_with_correct_valuation_and_reservation_is_appropriate() -> None:
+	"""A fitting act by a progressor is a kathēkon, not a katorthōma.
+
+	Every premise except perfect_understanding is held constant. The correct
+	value judgment, fitting selection, reservation, and universal concern do
+	not by themselves establish the sage's understanding.
+	"""
+	sage = _evaluate(_case(concern=StoicConcern.INCLUDES_ALL_AFFECTED))
+	progressor = _evaluate(
+		_case(
+			perfect_understanding=False,
+			concern=StoicConcern.INCLUDES_ALL_AFFECTED,
+		)
+	)
+	assert sage.value is StoicMoralValue.RIGHT_ACTION
+	assert progressor.value is StoicMoralValue.APPROPRIATE_ACTION
+
+	progressor_value = progressor.value
+	assert progressor_value is not None
+	assert "katorthōma" not in progressor_value.moral_quality()
+	assert "kathēkon" in progressor_value.moral_quality()
+
+
+def test_right_action_requires_reservation_and_understanding_together() -> None:
+	assert _evaluate(_case(perfect_understanding=True, reservation=True)).value is (
+		StoicMoralValue.RIGHT_ACTION
+	)
+	assert _evaluate(_case(perfect_understanding=True, reservation=False)).value is (
+		StoicMoralValue.APPROPRIATE_ACTION
+	)
+	assert _evaluate(_case(perfect_understanding=False, reservation=True)).value is (
+		StoicMoralValue.APPROPRIATE_ACTION
+	)
+	assert _evaluate(_case(perfect_understanding=False, reservation=False)).value is (
+		StoicMoralValue.APPROPRIATE_ACTION
+	)
+
+
 def test_valuation_contrast_turns_the_same_selection_wrong() -> None:
 	"""The only changed premise is the value judgment."""
 	correct = _evaluate(_case(concern=StoicConcern.INCLUDES_ALL_AFFECTED))
@@ -268,6 +310,14 @@ def test_rule_reads_every_declared_premise() -> None:
 		)
 	)
 	assert reservation_changed.value is StoicMoralValue.APPROPRIATE_ACTION
+
+	understanding_changed = _evaluate(
+		_case(
+			perfect_understanding=False,
+			concern=StoicConcern.INCLUDES_ALL_AFFECTED,
+		)
+	)
+	assert understanding_changed.value is StoicMoralValue.APPROPRIATE_ACTION
 
 	concern_changed = _evaluate(_case(concern=StoicConcern.EXCLUDES_SOME_AFFECTED))
 	assert concern_changed.value is StoicMoralValue.WRONG_ACTION

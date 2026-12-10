@@ -11,7 +11,6 @@ from morals import (
 	EXPANDED_ENGINE_REGISTRY,
 	AssessedCase,
 	Assessment,
-	BuddhistBrahmavihara,
 	BuddhistIntention,
 	BuddhistMentalRoot,
 	BuddhistMoralValue,
@@ -24,7 +23,7 @@ from morals import (
 
 def test_expanded_registry_keeps_the_classic_order_and_binds_corrected_rules() -> None:
 	assert EXPANDED_ENGINE_IDS[:7] == DEFAULT_ENGINE_IDS[:7]
-	assert EXPANDED_ENGINE_IDS[7] == "rawlsian_justice_as_fairness"
+	assert EXPANDED_ENGINE_IDS[7] == "rawlsian"
 	kantian = EXPANDED_ENGINE_REGISTRY[0]
 	assert kantian.contract.engine_id == "kantian"
 	assert kantian.contract.version == "2"
@@ -55,7 +54,9 @@ def test_expanded_runner_composes_the_whole_profile() -> None:
 	assert "ubuntu.shared_identity_effect" in keys
 	assert "kantian.maxim_fails_conception" in keys
 	assert "natural_law.object" in keys
-	assert "rawlsian.basic_structure" in keys
+	assert "rawlsian.equal_basic_liberties" in keys
+	assert "rawlsian.least_advantaged_position" in keys
+	assert len(EXPANDED_ENGINE_IDS) == 28
 
 
 def test_buddhist_evaluates_through_the_expanded_profile() -> None:
@@ -66,7 +67,6 @@ def test_buddhist_evaluates_through_the_expanded_profile() -> None:
 			"buddhist.mental_root": Assessment.exact(BuddhistMentalRoot.NONE),
 			"buddhist.likely_harm": Assessment.exact(False),
 			"buddhist.precept_relation": Assessment.exact(BuddhistPreceptRelation.NOT_COVERED),
-			"buddhist.brahmavihara": Assessment.exact(BuddhistBrahmavihara.COMPASSION),
 		},
 		BUDDHIST_CONTRACT.may_read,
 	)

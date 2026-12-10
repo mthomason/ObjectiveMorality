@@ -1,0 +1,35 @@
+Evaluation report: vaccine_share
+Schema: 1
+Action: During a vaccine shortage, a nurse shares a small part of the clinic's surplus
+        doses with a neighboring elder-care home without authorization.
+Profile: 4 engines: Kantian, Confucian, Stoic, Ubuntu
+Supplied premises: 16
+
+Status: 3 determined, 1 undetermined.
+
+Verdicts:
+  Kantian: Permissible From Duty - Neither required nor forbidden; the reported motive
+           is duty. The engine records the motive, not a full verdict of moral worth.
+  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature but is
+         not yet a virtuous right action: the report lacks reservation or the sage's
+         perfect understanding
+  Ubuntu: Harmonious - Promotes shared identity grounded on good-will, without denying
+          anyone's standing or harming members' flourishing
+
+Undetermined (not a neutral verdict):
+  Confucian: not a verdict - missing: confucian.humane_concern, confucian.ritual_fit,
+             confucian.rightness_over_advantage, confucian.filial_conduct,
+             confucian.care_order
+
+Comparison projection: GOOD - Ubuntu; NEUTRAL - Kantian, Stoic
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
+        own verdict. Equal core values do not show that engines agree, and different
+        core values do not show that one engine is wrong. The authoritative verdict is
+        the engine's own verdict.
+Divergence notes:
+  - Projected core values differ across 2 groups: GOOD - Ubuntu; NEUTRAL - Kantian,
+    Stoic. The projection is lossy, and the traditions may be answering different
+    questions.
+  - 1 engine(s) are undetermined and excluded from the projection comparison: Confucian.
+
+Engine: 0.7.0 (revision 461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138; built-in sources only; not an authentication signature)

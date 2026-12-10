@@ -428,8 +428,11 @@ def _build_common_domain(
 		values,
 		strategy=_common_strategy(analyses),
 		note=(
-			"Common profile domain: intersection of selected engine finite domains "
-			"in selected-engine order."
+			"Common profile domain over the union of selected-engine leaves. A leaf "
+			"read by several engines keeps the intersection of their finite domains; "
+			"a leaf read by one engine keeps that engine's domain. Canonical engines "
+			"share few or no leaf keys, so the profile is usually a union, not an "
+			"intersection of engine domains."
 		),
 		order_sensitive=_common_order_sensitive(analyses_by_leaf),
 	)
@@ -464,8 +467,9 @@ def _leaf_provenance(
 		leaf=leaf,
 		sources=tuple(sources),
 		note=(
-			"Shared leaf values come from the intersection of the selected engines' "
-			"finite domains and effective assessment constraints."
+			"Each shared leaf's values come from the intersection of the domains of the "
+			"selected engines that read it, plus any effective assessment constraint. "
+			"A leaf read by one engine keeps that engine's domain."
 		),
 	)
 

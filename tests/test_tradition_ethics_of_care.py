@@ -10,10 +10,13 @@ from morals import (
 	Assessment,
 	CareMoralValue,
 	DecisionStatus,
+	EngineDecision,
 	ImpactSubject,
 	MoralEngineRunner,
+	MoralValue,
 	RelationshipImpact,
 	RelationshipType,
+	load_bundled_case,
 )
 
 
@@ -38,12 +41,16 @@ def _care_case(
 	)
 
 
-def _verdict(case: AssessedCase) -> CareMoralValue:
-	decision = (
+def _decision(case: AssessedCase) -> EngineDecision:
+	return (
 		MoralEngineRunner(select=["ethics_of_care"])
 		.run_case(case.label, case)
 		.decision("ethics_of_care")
 	)
+
+
+def _verdict(case: AssessedCase) -> CareMoralValue:
+	decision = _decision(case)
 	assert decision.status is DecisionStatus.DETERMINED
 	assert isinstance(decision.value, CareMoralValue)
 	return decision.value
@@ -65,12 +72,250 @@ def test_harm_to_the_cared_for_is_uncaring() -> None:
 	assert _verdict(case) is CareMoralValue.UNCARING
 
 
-def test_no_response_and_no_relational_harm_is_neutral() -> None:
+def test_no_recorded_impact_is_insufficient_information_not_a_zero() -> None:
+	# The case does not say what happened to the child. Silence is not a
+	# finding that the child was not served, so it is neither neutral nor
+	# exploitation.
 	case = _care_case(
 		relationships=(RelationshipType.PARENT_CHILD,),
 		individual_impact={},
 	)
-	assert _verdict(case) is CareMoralValue.NEUTRAL
+	assert _verdict(case) is CareMoralValue.INSUFFICIENT_INFORMATION
+
+
+def test_recorded_zero_is_established_none_but_not_exploitation() -> None:
+	# An exact zero says the child was neither helped nor harmed. The parent's
+	# benefit does not turn non-service into exploitation, and a recorded zero
+	# remains a determined neutral result rather than insufficient information.
+	unknown = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD,),
+		individual_impact={ImpactSubject.PARENT: 3},
+	)
+	established_none = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD,),
+		individual_impact={ImpactSubject.PARENT: 3, ImpactSubject.CHILD: 0},
+	)
+	assert _verdict(unknown) is CareMoralValue.INSUFFICIENT_INFORMATION
+	assert _verdict(established_none) is CareMoralValue.NEUTRAL
+
+
+def test_power_holder_benefit_alone_is_not_exploitation() -> None:
+	# A parent may benefit from an action that is not about the child at all.
+	# The power relation alone does not establish exploitation. With no entry
+	# for the cared-for the result is insufficient information; a recorded
+	# zero is a determined neutral result.
+	unknown_cared_for = (
+		_care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			individual_impact={ImpactSubject.PARENT: 3},
+		),
+		_care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			individual_impact={ImpactSubject.AGENT: 3},
+		),
+		_care_case(
+			relationships=(RelationshipType.CITIZEN_STATE,),
+			individual_impact={ImpactSubject.GOVERNMENT: 3},
+		),
+	)
+	for case in unknown_cared_for:
+		assert _verdict(case) is CareMoralValue.INSUFFICIENT_INFORMATION
+
+	established_none = _care_case(
+		relationships=(RelationshipType.CITIZEN_STATE,),
+		individual_impact={ImpactSubject.GOVERNMENT: 3, ImpactSubject.CITIZENS: 0},
+	)
+	assert _verdict(established_none) is CareMoralValue.NEUTRAL
+
+
+def test_established_harm_with_asymmetric_benefit_is_uncaring() -> None:
+	# Exploitation requires established harm to the cared-for together with
+	# established benefit to the carer or power holder. The verdict is the
+	# same as harm alone, but the relation is read as exploitation.
+	cases = (
+		_care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			individual_impact={ImpactSubject.PARENT: 3, ImpactSubject.CHILD: -2},
+		),
+		_care_case(
+			relationships=(RelationshipType.CHILD_PARENT,),
+			individual_impact={ImpactSubject.CHILD: 3, ImpactSubject.PARENT: -2},
+		),
+		_care_case(
+			relationships=(RelationshipType.CITIZEN_STATE,),
+			individual_impact={ImpactSubject.GOVERNMENT: 3, ImpactSubject.CITIZENS: -2},
+		),
+	)
+	for case in cases:
+		assert _verdict(case) is CareMoralValue.UNCARING
+
+
+def test_established_harm_without_asymmetric_benefit_is_still_uncaring() -> None:
+	# Harm does not need an exploitation finding to be wrong.
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD,),
+		individual_impact={ImpactSubject.CHILD: -2},
+	)
+	assert _verdict(case) is CareMoralValue.UNCARING
+
+
+def test_explicit_exploitation_label_is_uncaring_without_particular_impact() -> None:
+	# The label is an explicit relation-level premise, not an inference from
+	# silence. It applies in symmetrical relations too, where no power holder
+	# is defined.
+	cases = (
+		_care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			impact_type=(RelationshipImpact.EXPLOITS,),
+			individual_impact={},
+		),
+		_care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			impact_type=(RelationshipImpact.EXPLOITS,),
+			individual_impact={ImpactSubject.CHILD: 0},
+		),
+		_care_case(
+			relationships=(RelationshipType.FRIEND_FRIEND,),
+			impact_type=(RelationshipImpact.EXPLOITS,),
+			individual_impact={},
+		),
+	)
+	for case in cases:
+		assert _verdict(case) is CareMoralValue.UNCARING
+
+
+def test_explicit_exploitation_label_is_decisive_over_positive_cared_for_impact() -> None:
+	# The explicit label is an assessor finding about the assessment as a
+	# whole. A positive particular entry does not erase it.
+	cases = (
+		_care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			impact_type=(RelationshipImpact.EXPLOITS,),
+			individual_impact={ImpactSubject.CHILD: 2},
+		),
+		_care_case(
+			relationships=(RelationshipType.FRIEND_FRIEND,),
+			impact_type=(RelationshipImpact.EXPLOITS,),
+			individual_impact={ImpactSubject.FRIEND: 2},
+		),
+	)
+	for case in cases:
+		assert _verdict(case) is CareMoralValue.UNCARING
+
+	# The label is decisive even when the case lists no affected relationship.
+	no_listed_relationship = _care_case(
+		impact_type=(RelationshipImpact.EXPLOITS,),
+		individual_impact={},
+	)
+	assert _verdict(no_listed_relationship) is CareMoralValue.UNCARING
+
+
+def test_positive_relation_labels_without_service_are_not_caring() -> None:
+	# Serving an assumed need is not responsiveness to the cared-for's need.
+	# Noddings distinguishes the virtue carer from the relational carer
+	# (2012, p. 773) and care giving from caring (2019, pp. 114-115).
+	for label in (
+		RelationshipImpact.NURTURES,
+		RelationshipImpact.STRENGTHENS,
+		RelationshipImpact.BUILDS_TRUST,
+	):
+		unknown = _care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			impact_type=(label,),
+			individual_impact={},
+		)
+		established_none = _care_case(
+			relationships=(RelationshipType.PARENT_CHILD,),
+			impact_type=(label,),
+			individual_impact={ImpactSubject.CHILD: 0},
+		)
+		assert _verdict(unknown) is CareMoralValue.INSUFFICIENT_INFORMATION
+		assert _verdict(established_none) is CareMoralValue.NEUTRAL
+
+
+def test_harmful_relation_label_with_unknown_impact_is_uncaring() -> None:
+	# WEAKENS and BREACHES_TRUST are explicit claims about the relationship,
+	# not inferences from an absent impact entry.
+	for label in (
+		RelationshipImpact.WEAKENS,
+		RelationshipImpact.BREACHES_TRUST,
+	):
+		for individual_impact in ({}, {ImpactSubject.CHILD: 0}):
+			case = _care_case(
+				relationships=(RelationshipType.PARENT_CHILD,),
+				impact_type=(label,),
+				individual_impact=individual_impact,
+			)
+			assert _verdict(case) is CareMoralValue.UNCARING
+
+
+def test_a_global_harmful_label_is_not_attributed_across_distinct_relationships() -> None:
+	# WEAKENS is a case-level label. With two distinct relationship types the
+	# case does not say which cared-for person it concerns, so neither unknown
+	# cared-for is treated as harmed.
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.FRIEND_FRIEND),
+		impact_type=(RelationshipImpact.WEAKENS,),
+		individual_impact={},
+	)
+	assert _verdict(case) is CareMoralValue.INSUFFICIENT_INFORMATION
+
+
+def test_a_global_harmful_label_still_applies_to_one_relation_repeated() -> None:
+	# Repeats of one relationship type do not turn a single relation into
+	# several. The engine's set-based reading preserves the label.
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.PARENT_CHILD),
+		impact_type=(RelationshipImpact.BREACHES_TRUST,),
+		individual_impact={},
+	)
+	assert _verdict(case) is CareMoralValue.UNCARING
+
+
+def test_unknown_evidence_in_one_relation_prevents_a_caring_verdict() -> None:
+	# The friend is served, but the case is silent about the child. A known
+	# response in one relation does not resolve the unknown cared-for in the
+	# other.
+	case = _care_case(
+		relationships=(RelationshipType.FRIEND_FRIEND, RelationshipType.PARENT_CHILD),
+		individual_impact={ImpactSubject.FRIEND: 3},
+	)
+	assert _verdict(case) is CareMoralValue.INSUFFICIENT_INFORMATION
+
+
+def test_zero_and_unknown_together_are_insufficient_information() -> None:
+	zero = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.FRIEND_FRIEND),
+		individual_impact={ImpactSubject.CHILD: 0},
+	)
+	all_zero = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD, RelationshipType.FRIEND_FRIEND),
+		individual_impact={ImpactSubject.CHILD: 0, ImpactSubject.FRIEND: 0},
+	)
+	assert _verdict(zero) is CareMoralValue.INSUFFICIENT_INFORMATION
+	assert _verdict(all_zero) is CareMoralValue.NEUTRAL
+
+
+def test_insufficient_information_is_not_a_neutral_verdict() -> None:
+	insufficient = CareMoralValue.INSUFFICIENT_INFORMATION
+	established_none = CareMoralValue.NEUTRAL
+	assert insufficient.to_core() is MoralValue.NEUTRAL
+	assert "not a neutral verdict" in insufficient.moral_quality().lower()
+	assert "does not say" in insufficient.moral_quality().lower()
+	assert "recorded zero" in established_none.moral_quality().lower()
+	assert "not unknown information" in established_none.moral_quality().lower()
+
+
+def test_positive_cared_for_impact_outranks_a_harmful_relation_label() -> None:
+	# Supporting a cared-for person can weaken or end a relationship. When the
+	# premises show the cared-for was served, the concrete evidence outranks a
+	# general relation-level label.
+	case = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD,),
+		impact_type=(RelationshipImpact.WEAKENS,),
+		individual_impact={ImpactSubject.CHILD: 2},
+	)
+	assert _verdict(case) is CareMoralValue.CARING
 
 
 def test_direction_changes_who_counts_as_the_cared_for() -> None:
@@ -88,59 +333,37 @@ def test_direction_changes_who_counts_as_the_cared_for() -> None:
 	)
 
 	assert _verdict(child_served_in_parent_child_relation) is CareMoralValue.CARING
-	assert _verdict(child_benefits_in_child_parent_relation) is CareMoralValue.NEUTRAL
+	assert (
+		_verdict(child_benefits_in_child_parent_relation) is CareMoralValue.INSUFFICIENT_INFORMATION
+	)
 	assert _verdict(parent_served_in_child_parent_relation) is CareMoralValue.CARING
 
 
-def test_a_positive_relation_label_without_service_is_not_caring() -> None:
-	# An action can be described as nurturing while the cared-for is not
-	# served. Noddings calls this serving an assumed need rather than caring
-	# for the expressed need (2012, p. 773), and distinguishes care giving
-	# from caring (2019, pp. 114-115).
-	for label in (
-		RelationshipImpact.NURTURES,
-		RelationshipImpact.STRENGTHENS,
-		RelationshipImpact.BUILDS_TRUST,
-	):
-		case = _care_case(
-			relationships=(RelationshipType.PARENT_CHILD,),
-			impact_type=(label,),
-			individual_impact={},
-		)
-		assert _verdict(case) is CareMoralValue.NEUTRAL
-
-
-def test_a_harmful_relation_label_without_particular_impact_is_uncaring() -> None:
-	for label in (
-		RelationshipImpact.WEAKENS,
-		RelationshipImpact.BREACHES_TRUST,
-		RelationshipImpact.EXPLOITS,
-	):
-		case = _care_case(
-			relationships=(RelationshipType.PARENT_CHILD,),
-			impact_type=(label,),
-			individual_impact={},
-		)
-		assert _verdict(case) is CareMoralValue.UNCARING
-
-
-def test_power_benefit_while_the_cared_for_is_unserved_is_uncaring() -> None:
-	power_holder_benefits = _care_case(
+def test_benefit_to_an_unrelated_subject_is_not_responsiveness() -> None:
+	# The child is the cared-for in PARENT_CHILD. A friend's benefit is not
+	# evidence that the child was served.
+	case = _care_case(
 		relationships=(RelationshipType.PARENT_CHILD,),
-		individual_impact={ImpactSubject.PARENT: 3},
+		individual_impact={ImpactSubject.FRIEND: 5, ImpactSubject.PARENT: 3},
 	)
-	agent_benefits = _care_case(
-		relationships=(RelationshipType.PARENT_CHILD,),
-		individual_impact={ImpactSubject.AGENT: 3},
-	)
-	symmetric_self_benefit = _care_case(
+	assert _verdict(case) is CareMoralValue.INSUFFICIENT_INFORMATION
+
+
+def test_symmetric_relation_has_no_type_level_power_test() -> None:
+	# A friendship names no carer and no power holder, so the engine does not
+	# infer exploitation from the agent's benefit. An explicit EXPLOITS label
+	# still applies.
+	self_benefit = _care_case(
 		relationships=(RelationshipType.FRIEND_FRIEND,),
 		individual_impact={ImpactSubject.AGENT: 3},
 	)
-
-	assert _verdict(power_holder_benefits) is CareMoralValue.UNCARING
-	assert _verdict(agent_benefits) is CareMoralValue.UNCARING
-	assert _verdict(symmetric_self_benefit) is CareMoralValue.NEUTRAL
+	explicit_exploitation = _care_case(
+		relationships=(RelationshipType.FRIEND_FRIEND,),
+		impact_type=(RelationshipImpact.EXPLOITS,),
+		individual_impact={ImpactSubject.AGENT: 3},
+	)
+	assert _verdict(self_benefit) is CareMoralValue.INSUFFICIENT_INFORMATION
+	assert _verdict(explicit_exploitation) is CareMoralValue.UNCARING
 
 
 def test_order_and_multiplicity_do_not_change_the_verdict() -> None:
@@ -168,9 +391,15 @@ def test_net_flourishing_is_not_a_substitute_for_particular_care() -> None:
 		individual_impact={ImpactSubject.FRIEND: -1},
 		net_flourishing=10,
 	)
+	particular_service = _care_case(
+		relationships=(RelationshipType.PARENT_CHILD,),
+		individual_impact={ImpactSubject.CHILD: 2},
+		net_flourishing=-10,
+	)
 
-	assert _verdict(no_particular_impact) is CareMoralValue.NEUTRAL
+	assert _verdict(no_particular_impact) is CareMoralValue.INSUFFICIENT_INFORMATION
 	assert _verdict(particular_harm) is CareMoralValue.UNCARING
+	assert _verdict(particular_service) is CareMoralValue.CARING
 
 
 def test_description_alone_does_not_change_the_verdict() -> None:
@@ -193,22 +422,24 @@ def test_description_alone_does_not_change_the_verdict() -> None:
 	assert verdicts == {CareMoralValue.CARING}
 
 
-def test_positive_particular_evidence_outranks_a_harmful_relation_label() -> None:
-	# Supporting a cared-for person can weaken or end a relationship. When the
-	# premises show the cared-for was served, the concrete evidence outranks a
-	# general relation-level label.
-	case = _care_case(
-		relationships=(RelationshipType.PARENT_CHILD,),
-		impact_type=(RelationshipImpact.WEAKENS,),
-		individual_impact={ImpactSubject.CHILD: 2},
-	)
-	assert _verdict(case) is CareMoralValue.CARING
-
-
 def test_every_relationship_type_is_evaluable() -> None:
 	for relationship in RelationshipType:
 		case = _care_case(relationships=(relationship,), individual_impact={})
-		assert _verdict(case) is CareMoralValue.NEUTRAL
+		assert _verdict(case) is CareMoralValue.INSUFFICIENT_INFORMATION
+
+
+def test_tell_a_lie_reports_insufficient_information_about_the_citizen_relation() -> None:
+	# The friend is served, but the case also affects the citizen-state
+	# relation and reports BREACHES_TRUST at the case level. Because more than
+	# one distinct relationship is affected, the global breach label cannot be
+	# assigned to the citizen-state cared-for. The absent CITIZENS entry stays
+	# unknown, so the public verdict is insufficient information rather than
+	# a guessed relational harm.
+	result = MoralEngineRunner(select=["ethics_of_care"]).run_engines(
+		"tell_a_lie", load_bundled_case("tell_a_lie")
+	)
+	decision = result["Ethics of Care"]["value_obj"]
+	assert decision is CareMoralValue.INSUFFICIENT_INFORMATION
 
 
 def test_a_missing_required_premise_is_undetermined() -> None:
@@ -223,11 +454,30 @@ def test_a_missing_required_premise_is_undetermined() -> None:
 			"consequences.net_flourishing": Assessment.exact(0),
 		},
 	)
-	decision = (
-		MoralEngineRunner(select=["ethics_of_care"])
-		.run_case("missing_individual_impact", case)
-		.decision("ethics_of_care")
-	)
+	decision = _decision(case)
 
 	assert decision.status is DecisionStatus.UNDETERMINED
 	assert "consequences.individual_impact" in decision.missing
+
+
+def test_an_inapplicable_impact_premise_is_undetermined() -> None:
+	# The shared contract requires the mapping. An inapplicable assessment is
+	# not silently converted into an empty mapping or a zero.
+	case = AssessedCase.from_entries(
+		"inapplicable_individual_impact",
+		{
+			"action_description": Assessment.exact("a routine action"),
+			"trust_impact.impact_type": Assessment.exact(()),
+			"trust_impact.relationships_affected": Assessment.exact(
+				(RelationshipType.PARENT_CHILD,)
+			),
+			"consequences.individual_impact": Assessment.inapplicable(
+				"the case records no particular persons"
+			),
+			"consequences.net_flourishing": Assessment.exact(0),
+		},
+	)
+	decision = _decision(case)
+
+	assert decision.status is DecisionStatus.UNDETERMINED
+	assert "consequences.individual_impact" in decision.inapplicable

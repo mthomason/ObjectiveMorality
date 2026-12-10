@@ -5,26 +5,27 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from morals import (
-	SWEEP_SCHEMA_VERSION,
+	SWEEP_KEYED_SCHEMA_VERSION,
 	Agent,
 	AgentType,
+	AssessedCase,
+	Assessment,
+	ComparisonCompleteness,
 	Consequences,
+	KantianMotive,
 	MoralContext,
+	MoralEngineRunner,
+	UtilitarianAggregationRule,
+	UtilitarianValueTheory,
 	Virtue,
-	__version__,
-	build_sweep_document,
-	compare_premises,
-	load_bundled_case,
+	build_keyed_sweep_document,
+	builtin_engine_contract,
 	sweep_leaf_kind,
 	sweepable_leaf_paths,
 )
-from morals.adapters.revision import engine_revision
-from morals.adapters.sweep import integer_sweep_values
 
 REGISTRY_ORDER = [
 	"Kantian",
@@ -89,173 +90,181 @@ def test_sweep_leaf_kind_rejects_unknown_and_unsupported_paths() -> None:
 			sweep_leaf_kind(path)
 
 
-def test_sweep_document_shape_and_effective_premises() -> None:
-	base = load_bundled_case("trolley_switch")
-	document = build_sweep_document("trolley_switch", base, "consequences.net_utility", [-1, 0, 1])
+def _utilitarian_case(net_utility: int = 0) -> AssessedCase:
+	contract = builtin_engine_contract("utilitarian")
+	return AssessedCase.from_entries(
+		"utilitarian",
+		{
+			"consequences.net_utility": Assessment.exact(net_utility),
+			"utilitarian.alternative_utilities": Assessment.exact((0,)),
+			"utilitarian.comparison_completeness": Assessment.exact(
+				ComparisonCompleteness.COMPLETE
+			),
+			"utilitarian.value_theory": Assessment.exact(UtilitarianValueTheory.HEDONISTIC),
+			"utilitarian.aggregation_rule": Assessment.exact(UtilitarianAggregationRule.TOTAL),
+		},
+		contract.may_read,
+	)
 
-	assert document["schema_version"] == SWEEP_SCHEMA_VERSION
+
+def _kantian_case() -> AssessedCase:
+	contract = builtin_engine_contract("kantian")
+	return AssessedCase.from_entries(
+		"kantian",
+		{
+			"kantian.maxim_fails_conception": Assessment.exact(False),
+			"kantian.maxim_fails_will": Assessment.exact(False),
+			"kantian.omission_fails_conception": Assessment.exact(False),
+			"kantian.humanity_used_merely_as_means": Assessment.exact(False),
+			"kantian.humanity_end_adopted": Assessment.exact(True),
+			"kantian.motive": Assessment.exact(KantianMotive.INCLINATION),
+		},
+		contract.may_read,
+	)
+
+
+def test_sweep_document_shape_and_effective_premises() -> None:
+	base = _utilitarian_case(0)
+	runner = MoralEngineRunner(select=["utilitarian"])
+	document = build_keyed_sweep_document(base, "consequences.net_utility", [-1, 0, 1], runner)
+
+	assert document["schema_version"] == SWEEP_KEYED_SCHEMA_VERSION
+	assert document["document"] == "keyed-sweep"
 	assert document["swept"] == {
-		"path": "consequences.net_utility",
+		"key": "consequences.net_utility",
 		"kind": "integer",
-		"base_value": 4,
+		"base_value": 0,
+		"base_assessed": True,
 	}
-	assert document["case"]["premises"] == base.to_dict()
 	assert [point["value"] for point in document["points"]] == [-1, 0, 1]
 	assert document["summary"]["evaluations"] == 3
-	assert document["summary"]["engines"] == 8
+	assert document["summary"]["engines"] == 1
 	assert document["summary"]["stability_scope"] == "tested_values_only"
-	assert document["engine"] == {"version": __version__, "revision": engine_revision()}
 
 	for point in document["points"]:
-		assert list(point["verdicts"]) == REGISTRY_ORDER
-		assert point["premises"]["consequences"]["net_utility"] == point["value"]
-		assert compare_premises(base.to_dict(), point["premises"]) == [
-			{
-				"path": "consequences.net_utility",
-				"op": "changed",
-				"left": 4,
-				"right": point["value"],
-			}
-		]
+		assert list(point["verdicts"]) == ["Utilitarian"]
+		assert point["assessment"]["premises"]["consequences.net_utility"] == {
+			"value": point["value"]
+		}
+		assert base.entries["consequences.net_utility"].value == 0
 
 
-def test_sweep_does_not_mutate_the_base_context() -> None:
-	base = load_bundled_case("trolley_switch")
-	before = json.loads(json.dumps(base.to_dict()))
-	build_sweep_document("trolley_switch", base, "consequences.net_utility", [-5, 5])
-	assert base.to_dict() == before
+def test_sweep_does_not_mutate_the_base_case() -> None:
+	base = _utilitarian_case(0)
+	runner = MoralEngineRunner(select=["utilitarian"])
+	build_keyed_sweep_document(base, "consequences.net_utility", [-5, 5], runner)
+	assert base.entries["consequences.net_utility"].value == 0
+	assert len(base.entries) == 5
 
 
 def test_boolean_and_enum_domains() -> None:
-	base = load_bundled_case("trolley_switch")
-
-	boolean_document = build_sweep_document(
-		"boolean", base, "cooperative_outcome.stable", [False, True]
+	boolean_runner = MoralEngineRunner(select=["kantian"])
+	boolean_document = build_keyed_sweep_document(
+		_kantian_case(),
+		"kantian.maxim_fails_conception",
+		[False, True],
+		boolean_runner,
 	)
 	assert boolean_document["swept"]["kind"] == "boolean"
 	assert [point["value"] for point in boolean_document["points"]] == [False, True]
 
-	enum_document = build_sweep_document(
-		"enum", base, "consequences.time_horizon", ["SHORT", "MEDIUM", "LONG"]
+	enum_runner = MoralEngineRunner(select=["utilitarian"])
+	enum_document = build_keyed_sweep_document(
+		_utilitarian_case(),
+		"utilitarian.comparison_completeness",
+		["COMPLETE", "PARTIAL", "UNSPECIFIED"],
+		enum_runner,
 	)
 	assert enum_document["swept"]["kind"] == "enum"
 	assert [point["value"] for point in enum_document["points"]] == [
-		"SHORT",
-		"MEDIUM",
-		"LONG",
+		"COMPLETE",
+		"PARTIAL",
+		"UNSPECIFIED",
 	]
 
 
 def test_known_transition_records_indices_and_core_change() -> None:
-	document = build_sweep_document(
-		"trolley_switch",
-		load_bundled_case("trolley_switch"),
-		"consequences.net_utility",
-		[-2, -1, 0],
+	runner = MoralEngineRunner(select=["utilitarian"])
+	document = build_keyed_sweep_document(
+		_utilitarian_case(0), "consequences.net_utility", [-1, 0, 1], runner
 	)
 	transition = next(
 		entry for entry in document["transitions"] if entry["engine"] == "Utilitarian"
 	)
 	assert transition["from_index"] == 0
 	assert transition["to_index"] == 1
-	assert transition["from_value"] == -2
-	assert transition["to_value"] == -1
-	assert transition["from_verdict"] == "Impermissible"
-	assert transition["to_verdict"] == "Permissible"
+	assert transition["from_value"] == -1
+	assert transition["to_value"] == 0
+	assert transition["from_verdict"] == "Suboptimal"
+	assert transition["to_verdict"] == "Tied_Optimal"
 	assert transition["from_core"] == "BAD"
 	assert transition["to_core"] == "GOOD"
 	assert transition["core_changed"] is True
 
 
 def test_value_only_transition_is_distinguished_from_core_change() -> None:
-	document = build_sweep_document(
-		"nietzschean",
-		_nietzschean_context(0),
-		"consequences.power_expression",
-		[0, 4],
+	runner = MoralEngineRunner(select=["utilitarian"])
+	document = build_keyed_sweep_document(
+		_utilitarian_case(0), "consequences.net_utility", [0, 1], runner
 	)
-	transition = next(
-		entry for entry in document["transitions"] if entry["engine"] == "Nietzschean"
-	)
-	assert transition["from_verdict"] == "Slave Good"
-	assert transition["to_verdict"] == "Master Good"
+	transition = document["transitions"][0]
+	assert transition["from_verdict"] == "Tied_Optimal"
+	assert transition["to_verdict"] == "Optimal"
 	assert transition["core_changed"] is False
-	assert document["summary"]["value_only_transitions"] >= 1
+	assert document["summary"]["value_only_transitions"] == 1
 	assert document["summary"]["core_transitions"] == 0
 
 
 def test_duplicate_values_remain_distinct_points() -> None:
-	document = build_sweep_document(
-		"duplicate",
-		load_bundled_case("trolley_switch"),
-		"consequences.net_utility",
-		[-2, -2, -1],
+	runner = MoralEngineRunner(select=["utilitarian"])
+	document = build_keyed_sweep_document(
+		_utilitarian_case(0), "consequences.net_utility", [0, 0, 1], runner
 	)
-	assert [point["value"] for point in document["points"]] == [-2, -2, -1]
+	assert [point["value"] for point in document["points"]] == [0, 0, 1]
 	assert len(document["points"]) == 3
-	transitions = [entry for entry in document["transitions"] if entry["engine"] == "Utilitarian"]
+	transitions = document["transitions"]
 	assert transitions
-	# The two identical -2 points collapse into one run, so the only boundary is
-	# between index 1 and index 2, not between index 0 and index 1.
+	# The two identical zero points collapse into one run, so the only boundary
+	# is between index 1 and index 2, not between index 0 and index 1.
 	assert all(entry["from_index"] == 1 and entry["to_index"] == 2 for entry in transitions)
 
 
 def test_stable_runs_partition_every_engine() -> None:
-	document = build_sweep_document(
-		"runs",
-		load_bundled_case("trolley_switch"),
-		"consequences.net_utility",
-		[-2, -1, 0, 1],
+	runner = MoralEngineRunner(select=["utilitarian"])
+	document = build_keyed_sweep_document(
+		_utilitarian_case(0), "consequences.net_utility", [-2, -1, 0, 1], runner
 	)
 	assert document["summary"]["evaluations"] == 4
-	for engine_name in REGISTRY_ORDER:
-		runs = [run for run in document["stable_runs"] if run["engine"] == engine_name]
-		assert sum(run["count"] for run in runs) == 4
-		assert runs[0]["start_index"] == 0
-		assert runs[-1]["end_index"] == 3
-		for previous, current in zip(runs, runs[1:]):
-			assert current["start_index"] == previous["end_index"] + 1
+	runs = [run for run in document["stable_runs"] if run["engine"] == "Utilitarian"]
+	assert sum(run["count"] for run in runs) == 4
+	assert runs[0]["start_index"] == 0
+	assert runs[-1]["end_index"] == 3
+	for previous, current in zip(runs, runs[1:]):
+		assert current["start_index"] == previous["end_index"] + 1
 
 
 def test_single_value_domain_has_no_transitions() -> None:
-	document = build_sweep_document(
-		"single",
-		load_bundled_case("trolley_switch"),
-		"consequences.net_utility",
-		[3],
+	runner = MoralEngineRunner(select=["utilitarian"])
+	document = build_keyed_sweep_document(
+		_utilitarian_case(0), "consequences.net_utility", [3], runner
 	)
 	assert document["transitions"] == []
-	assert len(document["stable_runs"]) == 8
+	assert len(document["stable_runs"]) == 1
 	assert all(run["count"] == 1 for run in document["stable_runs"])
-	assert document["summary"]["stable_engines"] == 8
+	assert document["summary"]["stable_engines"] == 1
 
 
 def test_invalid_candidate_values_are_rejected_before_evaluation() -> None:
-	base = load_bundled_case("trolley_switch")
+	runner = MoralEngineRunner(select=["utilitarian"])
 	for value in (4.0, True, "four"):
-		with pytest.raises(ValueError):
-			build_sweep_document("bad", base, "consequences.net_utility", [value])
-	with pytest.raises(ValueError):
-		build_sweep_document("bad", base, "consequences.time_horizon", ["SOMETIME"])
-
-
-def test_empty_and_oversized_domains_are_rejected() -> None:
-	base = load_bundled_case("trolley_switch")
-	with pytest.raises(ValueError):
-		build_sweep_document("empty", base, "consequences.net_utility", [])
-	with pytest.raises(ValueError):
-		build_sweep_document("huge", base, "consequences.net_utility", [0] * 5001)
-
-
-def test_an_oversized_lazy_range_is_rejected_before_materializing() -> None:
-	base = load_bundled_case("trolley_switch")
-	# ``len(range(0, 10**30))`` raises OverflowError. The adapter must reject it
-	# from the length alone; building the list would exhaust memory.
-	with pytest.raises(ValueError):
-		build_sweep_document("huge", base, "consequences.net_utility", range(0, 10**30))
-
-
-def test_integer_sweep_values_enforces_the_hard_ceiling() -> None:
-	with pytest.raises(ValueError):
-		integer_sweep_values(0, 10**30, 1)
-	assert integer_sweep_values(0, 2, 1) == [0, 1, 2]
+		with pytest.raises((TypeError, ValueError)):
+			build_keyed_sweep_document(
+				_utilitarian_case(0), "consequences.net_utility", [value], runner
+			)
+	with pytest.raises((TypeError, ValueError)):
+		build_keyed_sweep_document(
+			_utilitarian_case(0),
+			"utilitarian.comparison_completeness",
+			["SOMETIME"],
+			runner,
+		)

@@ -16,6 +16,7 @@ from morals import (
 	DecisionStatus,
 	EngineDecision,
 	MoralEngineRunner,
+	MoralValue,
 )
 from morals.philosophy.traditions.mohist import (
 	MOHIST_AGGRESSIVE_WAR,
@@ -110,6 +111,48 @@ def test_inclusive_care_contrasts_with_graded_and_exclusionary_care() -> None:
 	assert inclusive.value is MohistMoralValue.RIGHT
 	assert graded.value is MohistMoralValue.PARTIAL_CARE
 	assert exclusionary.value is MohistMoralValue.EXCLUSIONARY
+
+
+def test_graded_care_is_partial_under_the_declared_inclusive_care_reading() -> None:
+	"""The Canons allow graded treatment; this engine still marks it partial.
+
+	The later Mohist Canons distinguish equal care from equal treatment and
+	permit practice to begin from what is close. This first-pass engine
+	implements the early essays' inclusive-care ideal and therefore returns
+	PARTIAL_CARE for GRADED. The test pins that declared interpretive choice.
+	"""
+	decision = _decision(
+		_case(
+			"graded_with_supporting_standards",
+			**{MOHIST_SCOPE_OF_CARE.key: MohistCareScope.GRADED},
+		)
+	)
+
+	assert decision.status is DecisionStatus.DETERMINED
+	assert decision.value is MohistMoralValue.PARTIAL_CARE
+	verdict = decision.value
+	assert verdict is not None
+	assert verdict.to_core() is MoralValue.NEUTRAL
+	assert "graded care" in verdict.moral_quality()
+
+
+def test_a_first_standard_opposition_blocks_a_positive_benefit_claim() -> None:
+	"""The first two standards have a veto; silence does not."""
+	precedent_opposes = _decision(
+		_case(
+			"precedent_opposes",
+			**{MOHIST_SAGE_KING_PRECEDENT.key: MohistStandardFinding.OPPOSES},
+		)
+	)
+	evidence_opposes = _decision(
+		_case(
+			"evidence_opposes",
+			**{MOHIST_EMPIRICAL_EVIDENCE.key: MohistStandardFinding.OPPOSES},
+		)
+	)
+
+	assert precedent_opposes.value is MohistMoralValue.UNESTABLISHED
+	assert evidence_opposes.value is MohistMoralValue.UNESTABLISHED
 
 
 def test_aggressive_war_is_wrong_even_with_a_large_expected_benefit() -> None:

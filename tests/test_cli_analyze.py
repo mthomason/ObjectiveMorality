@@ -16,9 +16,11 @@ from morals import DEFAULT_ENGINE_REGISTRY
 
 ROOT = Path(__file__).resolve().parents[1]
 
-_SELF_COLLAPSE = "universalized_result.self_collapse"
-_CONTRADICTION = "universalized_result.contradiction_in_will"
+_SELF_COLLAPSE = "kantian.maxim_fails_conception"
+_CONTRADICTION = "kantian.maxim_fails_will"
 _RAWLSIAN_TRUST = "cooperative_outcome.societal_trust_change"
+_RAWLSIAN_ENGINE = "rawlsian"
+_RAWLSIAN_LEAST_ADVANTAGED = "rawlsian.least_advantaged_position"
 
 
 def _run(
@@ -123,8 +125,8 @@ def test_default_engines_and_json_document_contract() -> None:
 	assert document["selection"]["engine_ids"] == expected_ids
 	assert [engine["id"] for engine in document["engines"]] == expected_ids
 	assert len(document["engines"]) == len(expected_ids)
-	assert all(engine["status"] == "supported" for engine in document["engines"])
-	assert document["profile"]["status"] == "determined"
+	assert any(engine["status"] == "supported" for engine in document["engines"])
+	assert any(engine["status"] == "unsupported" for engine in document["engines"])
 	assert document["budget"]["terminated"] is False
 
 
@@ -291,10 +293,14 @@ def test_explicit_domain_is_recorded_in_the_document(tmp_path: Path) -> None:
 	assert completed.returncode == 0, completed.stderr
 	engine = json.loads(completed.stdout)["engines"][0]
 	assert engine["domain"]["strategy"] == "explicit_finite"
-	assert engine["domain"]["note"] == "kantian slice"
+	assert engine["domain"]["note"].startswith("kantian slice")
 	assert engine["domain"]["values"] == {
-		_CONTRADICTION: [False, True],
 		_SELF_COLLAPSE: [True],
+		_CONTRADICTION: [False, True],
+		"kantian.omission_fails_conception": [False, True],
+		"kantian.humanity_used_merely_as_means": [False, True],
+		"kantian.humanity_end_adopted": [False, True],
+		"kantian.motive": ["DUTY", "INCLINATION", "SELF_INTEREST"],
 	}
 	assert engine["determination"] == "unconditional"
 
@@ -313,7 +319,7 @@ def test_explicit_domain_is_recorded_in_the_document(tmp_path: Path) -> None:
 	assert "Declared finite values:" in text.stdout
 
 
-def test_research_preset_is_labelled_experimental(tmp_path: Path) -> None:
+def test_research_preset_is_refused_after_the_corrections(tmp_path: Path) -> None:
 	assessment = _partial_kantian(tmp_path)
 	completed = _run(
 		[
@@ -327,29 +333,9 @@ def test_research_preset_is_labelled_experimental(tmp_path: Path) -> None:
 			"json",
 		]
 	)
-	assert completed.returncode == 0, completed.stderr
-	engine = json.loads(completed.stdout)["engines"][0]
-	assert engine["domain"]["strategy"] == "experimental_preset"
-	assert engine["domain"]["values"] is None
-	assert engine["domain"]["sizes"] == {
-		_SELF_COLLAPSE: 2,
-		_CONTRADICTION: 2,
-	}
-	assert engine["domain"]["note"].startswith("Experimental research preset")
-
-	text = _run(
-		[
-			"analyze",
-			str(assessment),
-			"--engine",
-			"kantian",
-			"--preset",
-			"research",
-		]
-	)
-	assert text.returncode == 0, text.stderr
-	assert "Domain strategy: experimental_preset" in text.stdout
-	assert "Experimental research preset" in text.stdout
+	assert completed.returncode == 1
+	assert "no research preset" in completed.stderr
+	assert "explicit finite declaration" in completed.stderr
 
 
 def test_prior_and_costs_add_expected_cost_evidence(tmp_path: Path) -> None:
@@ -393,7 +379,14 @@ def test_factorized_prior_document_runs_and_correlated_is_deferred(
 			"format": "objective-morality-costs",
 			"version": "1",
 			"kind": "per_leaf",
-			"costs": {_SELF_COLLAPSE: 1, _CONTRADICTION: 2},
+			"costs": {
+				_SELF_COLLAPSE: 1,
+				_CONTRADICTION: 2,
+				"kantian.omission_fails_conception": 1,
+				"kantian.humanity_used_merely_as_means": 1,
+				"kantian.humanity_end_adopted": 1,
+				"kantian.motive": 1,
+			},
 		},
 	)
 	factorized = _write(
@@ -408,6 +401,23 @@ def test_factorized_prior_document_runs_and_correlated_is_deferred(
 				_CONTRADICTION: [
 					{"value": False, "weight": 1},
 					{"value": True, "weight": 1},
+				],
+				"kantian.omission_fails_conception": [
+					{"value": False, "weight": 1},
+					{"value": True, "weight": 1},
+				],
+				"kantian.humanity_used_merely_as_means": [
+					{"value": False, "weight": 1},
+					{"value": True, "weight": 1},
+				],
+				"kantian.humanity_end_adopted": [
+					{"value": False, "weight": 1},
+					{"value": True, "weight": 1},
+				],
+				"kantian.motive": [
+					{"value": "DUTY", "weight": 1},
+					{"value": "INCLINATION", "weight": 1},
+					{"value": "SELF_INTEREST", "weight": 1},
 				],
 			},
 		},
@@ -545,7 +555,7 @@ def test_reason_and_foil_results_are_documented(tmp_path: Path) -> None:
 			"--engine",
 			"kantian",
 			"--foil",
-			"PERMISSIBLE",
+			"IMPERMISSIBLE_PERFECT_DUTY",
 			"-f",
 			"json",
 		]
@@ -557,7 +567,16 @@ def test_reason_and_foil_results_are_documented(tmp_path: Path) -> None:
 		"Foil reasoning requires a complete point case; this assessment is partial."
 	)
 
-	text = _run(["analyze", str(assessment), "--engine", "kantian", "--foil", "PERMISSIBLE"])
+	text = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--foil",
+			"IMPERMISSIBLE_PERFECT_DUTY",
+		]
+	)
 	assert text.returncode == 0, text.stderr
 	assert "Foil: unavailable for this result" in text.stdout
 
@@ -570,8 +589,8 @@ def test_invalid_foil_lists_the_available_verdicts(tmp_path: Path) -> None:
 	completed = _run(["analyze", str(assessment), "--engine", "kantian", "--foil", "NOT_A_VERDICT"])
 	assert completed.returncode == 1
 	assert "expected one of:" in completed.stderr
-	assert "PERMISSIBLE" in completed.stderr
-	assert "IMPERMISSIBLE" in completed.stderr
+	assert "IMPERMISSIBLE_PERFECT_DUTY" in completed.stderr
+	assert "PERMISSIBLE_FROM_DUTY" in completed.stderr
 
 
 def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
@@ -582,6 +601,10 @@ def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
 			{
 				_SELF_COLLAPSE: _exact(False),
 				_CONTRADICTION: _exact(False),
+				"kantian.omission_fails_conception": _exact(False),
+				"kantian.humanity_used_merely_as_means": _exact(False),
+				"kantian.humanity_end_adopted": _exact(True),
+				"kantian.motive": _exact("DUTY"),
 			},
 			label="both false",
 		),
@@ -590,7 +613,14 @@ def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
 		tmp_path,
 		"only_permissible.json",
 		_domain_document(
-			{_SELF_COLLAPSE: [False], _CONTRADICTION: [False]},
+			{
+				_SELF_COLLAPSE: [False],
+				_CONTRADICTION: [False],
+				"kantian.omission_fails_conception": [False],
+				"kantian.humanity_used_merely_as_means": [False],
+				"kantian.humanity_end_adopted": [True],
+				"kantian.motive": ["DUTY"],
+			},
 			note="only permissible",
 		),
 	)
@@ -603,7 +633,7 @@ def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
 			"--domain",
 			str(domain),
 			"--foil",
-			"IMPERMISSIBLE",
+			"IMPERMISSIBLE_PERFECT_DUTY",
 			"-f",
 			"json",
 		]
@@ -625,7 +655,7 @@ def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
 			"--engine",
 			"rawlsian",
 			"--foil",
-			"UNJUST",
+			"VIOLATES_EQUAL_BASIC_LIBERTIES",
 			"-f",
 			"json",
 		]
@@ -637,21 +667,21 @@ def test_unreachable_and_unsupported_foils_do_not_crash(tmp_path: Path) -> None:
 	assert engine["foil_note"] is not None
 
 
-def test_conclusions_cover_symbolic_only_and_undetermined_cases(tmp_path: Path) -> None:
+def test_conclusions_cover_refused_symbolic_and_undetermined_cases(tmp_path: Path) -> None:
 	symbolic = _write(
 		tmp_path,
 		"symbolic_conclusion.json",
 		_assessment(
-			{_RAWLSIAN_TRUST: {"constraint": {"kind": "integer_range", "maximum": -1}}},
+			{_RAWLSIAN_LEAST_ADVANTAGED: {"constraint": {"kind": "integer_range", "minimum": 0}}},
 			label="symbolic conclusion",
 		),
 	)
-	symbolic_text = _run(["analyze", str(symbolic), "--engine", "rawlsian"])
+	symbolic_text = _run(["analyze", str(symbolic), "--engine", _RAWLSIAN_ENGINE])
 	assert symbolic_text.returncode == 0, symbolic_text.stderr
-	assert "unconditionally determined" in symbolic_text.stdout
-	assert "by a complete symbolic proof" in symbolic_text.stdout
-	assert "Finite evidence remains unsupported" in symbolic_text.stdout
-	assert "Strict determination: met" in symbolic_text.stdout
+	assert "not determined; no finite analysis is available" in symbolic_text.stdout
+	assert "Finite analysis unsupported" in symbolic_text.stdout
+	assert "Strict determination: not met" in symbolic_text.stdout
+	assert "by a complete symbolic proof" not in symbolic_text.stdout
 
 	empty = _write(
 		tmp_path,
@@ -667,13 +697,25 @@ def test_conclusions_cover_symbolic_only_and_undetermined_cases(tmp_path: Path) 
 
 
 def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:
+	finite_case = _write(
+		tmp_path,
+		"finite_rawlsian.json",
+		_assessment(
+			{
+				"rawlsian.equal_basic_liberties": _exact(True),
+				"rawlsian.fair_equality_of_opportunity": _exact(True),
+				_RAWLSIAN_LEAST_ADVANTAGED: _exact(5),
+				"rawlsian.best_alternative_least_advantaged_position": _exact(5),
+			},
+			label="finite rawlsian",
+		),
+	)
 	finite = _run(
 		[
 			"analyze",
-			"--case",
-			"trolley_switch",
+			str(finite_case),
 			"--engine",
-			"kantian",
+			_RAWLSIAN_ENGINE,
 			"--require-determined",
 			"-f",
 			"json",
@@ -685,11 +727,7 @@ def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:
 		tmp_path,
 		"symbolic.json",
 		_assessment(
-			{
-				"cooperative_outcome.societal_trust_change": {
-					"constraint": {"kind": "integer_range", "maximum": -1}
-				}
-			},
+			{_RAWLSIAN_LEAST_ADVANTAGED: {"constraint": {"kind": "integer_range", "minimum": 0}}},
 			label="symbolic rawlsian",
 		),
 	)
@@ -698,16 +736,17 @@ def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:
 			"analyze",
 			str(symbolic),
 			"--engine",
-			"rawlsian",
+			_RAWLSIAN_ENGINE,
 			"--require-determined",
 			"-f",
 			"json",
 		]
 	)
-	assert symbolic_result.returncode == 0, symbolic_result.stderr
+	assert symbolic_result.returncode == 1
 	symbolic_engine = json.loads(symbolic_result.stdout)["engines"][0]
 	assert symbolic_engine["status"] == "unsupported"
-	assert any(proof["status"] == "proven" for proof in symbolic_engine["symbolic"])
+	assert symbolic_engine["symbolic"] is None
+	assert symbolic_engine["determination"] is None
 
 	unmet = _run(
 		[
@@ -732,19 +771,25 @@ def test_require_determined_rejects_a_symbolic_proof_outside_the_declared_domain
 	assessment = _write(
 		tmp_path,
 		"exact_rawlsian.json",
-		_assessment({_RAWLSIAN_TRUST: _exact(-1)}, label="exact rawlsian"),
+		_assessment(
+			{_RAWLSIAN_LEAST_ADVANTAGED: _exact(1)},
+			label="exact rawlsian",
+		),
 	)
 	domain = _write(
 		tmp_path,
 		"outside_domain.json",
-		_domain_document({_RAWLSIAN_TRUST: [0, 1, 2]}, note="incompatible exact value"),
+		_domain_document(
+			{_RAWLSIAN_LEAST_ADVANTAGED: [0, 2, 3]},
+			note="incompatible exact value",
+		),
 	)
 	completed = _run(
 		[
 			"analyze",
 			str(assessment),
 			"--engine",
-			"rawlsian",
+			_RAWLSIAN_ENGINE,
 			"--domain",
 			str(domain),
 			"--require-determined",
@@ -756,7 +801,7 @@ def test_require_determined_rejects_a_symbolic_proof_outside_the_declared_domain
 	engine = json.loads(completed.stdout)["engines"][0]
 	assert engine["status"] == "unsupported"
 	assert "outside the declared finite domain" in engine["reason"]
-	assert any(proof["status"] == "proven" for proof in engine["symbolic"])
+	assert engine["symbolic"] is None
 
 
 def test_require_determined_rejects_a_symbolic_proof_with_an_empty_intersection(
@@ -766,21 +811,24 @@ def test_require_determined_rejects_a_symbolic_proof_with_an_empty_intersection(
 		tmp_path,
 		"constrained_rawlsian.json",
 		_assessment(
-			{_RAWLSIAN_TRUST: {"constraint": {"kind": "integer_range", "maximum": -1}}},
+			{_RAWLSIAN_LEAST_ADVANTAGED: {"constraint": {"kind": "integer_range", "minimum": 10}}},
 			label="constrained rawlsian",
 		),
 	)
 	domain = _write(
 		tmp_path,
 		"empty_domain.json",
-		_domain_document({_RAWLSIAN_TRUST: [0, 1, 2]}, note="empty intersection"),
+		_domain_document(
+			{_RAWLSIAN_LEAST_ADVANTAGED: [0, 1, 2]},
+			note="empty intersection",
+		),
 	)
 	completed = _run(
 		[
 			"analyze",
 			str(assessment),
 			"--engine",
-			"rawlsian",
+			_RAWLSIAN_ENGINE,
 			"--domain",
 			str(domain),
 			"--require-determined",
@@ -792,28 +840,34 @@ def test_require_determined_rejects_a_symbolic_proof_with_an_empty_intersection(
 	engine = json.loads(completed.stdout)["engines"][0]
 	assert engine["status"] == "inconsistent"
 	assert "admits no value" in engine["reason"]
-	assert any(proof["status"] == "proven" for proof in engine["symbolic"])
+	assert engine["symbolic"] is None
 
 
-def test_require_determined_accepts_a_symbolic_proof_with_a_compatible_declaration(
+def test_require_determined_rejects_an_incomplete_finite_scope(
 	tmp_path: Path,
 ) -> None:
 	assessment = _write(
 		tmp_path,
 		"compatible_rawlsian.json",
-		_assessment({_RAWLSIAN_TRUST: _exact(-1)}, label="compatible rawlsian"),
+		_assessment(
+			{_RAWLSIAN_LEAST_ADVANTAGED: _exact(1)},
+			label="compatible rawlsian",
+		),
 	)
 	domain = _write(
 		tmp_path,
 		"compatible_domain.json",
-		_domain_document({_RAWLSIAN_TRUST: [-1, 0, 1]}, note="compatible values"),
+		_domain_document(
+			{_RAWLSIAN_LEAST_ADVANTAGED: [0, 1, 2]},
+			note="compatible values",
+		),
 	)
 	completed = _run(
 		[
 			"analyze",
 			str(assessment),
 			"--engine",
-			"rawlsian",
+			_RAWLSIAN_ENGINE,
 			"--domain",
 			str(domain),
 			"--require-determined",
@@ -821,9 +875,11 @@ def test_require_determined_accepts_a_symbolic_proof_with_a_compatible_declarati
 			"json",
 		]
 	)
-	assert completed.returncode == 0, completed.stderr
+	assert completed.returncode == 1
 	engine = json.loads(completed.stdout)["engines"][0]
-	assert engine["status"] == "supported"
+	assert engine["status"] == "unsupported"
+	assert engine["symbolic"] is None
+	assert engine["determination"] is None
 
 
 def test_unsupported_analysis_is_documented_in_text(tmp_path: Path) -> None:
@@ -901,7 +957,7 @@ def test_usage_errors_exit_two(tmp_path: Path) -> None:
 			"--engine",
 			"rawlsian",
 			"--foil",
-			"PERMISSIBLE",
+			"PERMISSIBLE_FROM_DUTY",
 		]
 	)
 	assert foil_with_two.returncode == 2

@@ -97,6 +97,7 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		({RIGHTNESS_OVER_ADVANTAGE.key: False}, ConfucianMoralValue.PETTY),
 		({FILIAL_CONDUCT.key: FilialConduct.VIOLATED}, ConfucianMoralValue.UNFILIAL),
 		({CARE_ORDER.key: CareOrder.EQUAL_CARE}, ConfucianMoralValue.UNGRADED_CARE),
+		({CARE_ORDER.key: CareOrder.NOT_AT_ISSUE}, ConfucianMoralValue.EXEMPLARY),
 		(
 			{HUMANE_CONCERN.key: False, RITUAL_FIT.key: False},
 			ConfucianMoralValue.UNFORMED,
@@ -109,6 +110,7 @@ def test_contract_declares_the_view_in_binding_order() -> None:
 		"petty",
 		"unfilial",
 		"ungraded_care",
+		"no_care_conflict",
 		"unformed",
 	],
 )
@@ -197,6 +199,40 @@ def test_graded_love_contrast_turns_on_the_order_of_care() -> None:
 	assert decide(runner, make_case(label="impartial", **impartial), "equal care") is (
 		ConfucianMoralValue.UNGRADED_CARE
 	)
+
+
+def test_no_kin_conflict_is_not_a_care_failure() -> None:
+	"""Saving one of two strangers raises no kin/non-kin competition.
+
+	The old enum forced the case author to choose KIN_FIRST or accept
+	UNGRADED_CARE. NOT_AT_ISSUE records that the order of care is not at
+	issue, so equal concern for two strangers is not penalized.
+	"""
+	runner = make_runner()
+	stranger_case = make_case(
+		label="two_strangers",
+		**{CARE_ORDER.key: CareOrder.NOT_AT_ISSUE},
+	)
+	assert decide(runner, stranger_case, "save one of two strangers") is (
+		ConfucianMoralValue.EXEMPLARY
+	)
+
+
+def test_kin_first_is_required_only_when_kin_and_non_kin_compete() -> None:
+	"""Under genuine competition, equal care and kin-last both fall short."""
+	runner = make_runner()
+	kin_first = make_case(label="kin_first", **{CARE_ORDER.key: CareOrder.KIN_FIRST})
+	equal_care = make_case(label="equal_care", **{CARE_ORDER.key: CareOrder.EQUAL_CARE})
+	kin_last = make_case(label="kin_last", **{CARE_ORDER.key: CareOrder.KIN_LAST})
+
+	assert decide(runner, kin_first, "care for kin before strangers") is (
+		ConfucianMoralValue.EXEMPLARY
+	)
+	equal_verdict = decide(runner, equal_care, "care equally for kin and strangers")
+	kin_last_verdict = decide(runner, kin_last, "care for strangers before kin")
+	assert equal_verdict is ConfucianMoralValue.UNGRADED_CARE
+	assert kin_last_verdict is ConfucianMoralValue.UNGRADED_CARE
+	assert equal_verdict.to_core() is MoralValue.NEUTRAL
 
 
 def test_rightness_gate_precedes_filial_and_care_failures() -> None:

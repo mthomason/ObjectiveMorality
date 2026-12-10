@@ -22,6 +22,7 @@ from morals import (
 	RawlsianMoralValue,
 	build_assessment_schema,
 	build_profile_result_document,
+	builtin_engine_contracts,
 	compose_engine_contracts,
 	load_assessment_document,
 	validate_assessment_document,
@@ -113,8 +114,19 @@ def _document(premises: dict[str, object]) -> dict[str, object]:
 	}
 
 
+def _rawlsian_document() -> dict[str, object]:
+	return _document(
+		{
+			"rawlsian.equal_basic_liberties": {"value": True},
+			"rawlsian.fair_equality_of_opportunity": {"value": True},
+			"rawlsian.least_advantaged_position": {"value": 1},
+			"rawlsian.best_alternative_least_advantaged_position": {"value": 1},
+		}
+	)
+
+
 def test_readiness_uses_only_the_selected_engines_premises() -> None:
-	document = _document({"cooperative_outcome.societal_trust_change": {"value": -1}})
+	document = _rawlsian_document()
 	rawlsian = validate_assessment_for(document, ["rawlsian"])
 	assert rawlsian["errors"] == []
 	assert rawlsian["readiness"] == {"rawlsian": {"ready": True}}
@@ -122,8 +134,12 @@ def test_readiness_uses_only_the_selected_engines_premises() -> None:
 	kantian = validate_assessment_for(document, ["kantian"])
 	assert kantian["readiness"]["kantian"]["ready"] is False
 	assert set(kantian["readiness"]["kantian"]["missing"]) == {
-		"universalized_result.self_collapse",
-		"universalized_result.contradiction_in_will",
+		"kantian.maxim_fails_conception",
+		"kantian.maxim_fails_will",
+		"kantian.omission_fails_conception",
+		"kantian.humanity_used_merely_as_means",
+		"kantian.humanity_end_adopted",
+		"kantian.motive",
 	}
 
 	both = validate_assessment_for(document, ["Rawlsian", "kantian"])
@@ -134,18 +150,19 @@ def test_readiness_uses_only_the_selected_engines_premises() -> None:
 def test_readiness_reports_constraints_and_inapplicability() -> None:
 	document = _document(
 		{
-			"cooperative_outcome.societal_trust_change": {
-				"constraint": {"kind": "integer_range", "maximum": -1}
+			"rawlsian.equal_basic_liberties": {"value": True},
+			"rawlsian.fair_equality_of_opportunity": {"value": True},
+			"rawlsian.least_advantaged_position": {
+				"constraint": {"kind": "integer_range", "maximum": 2}
 			},
-			"action_description": {"inapplicable": "No action text."},
+			"rawlsian.best_alternative_least_advantaged_position": {"value": 1},
+			"trust_impact.impact_type": {"inapplicable": "No relationship is affected."},
 		}
 	)
 	report = validate_assessment_for(document, ["rawlsian", "ethics_of_care"])
 	assert report["errors"] == []
-	assert report["readiness"]["rawlsian"]["constrained"] == [
-		"cooperative_outcome.societal_trust_change"
-	]
-	assert report["readiness"]["ethics_of_care"]["inapplicable"] == ["action_description"]
+	assert report["readiness"]["rawlsian"]["constrained"] == ["rawlsian.least_advantaged_position"]
+	assert "trust_impact.impact_type" in report["readiness"]["ethics_of_care"]["inapplicable"]
 
 
 def test_readiness_accepts_a_profile_contract() -> None:
@@ -164,7 +181,12 @@ def test_an_empty_document_reports_every_selected_premise_as_missing() -> None:
 	assert report["errors"] == []
 	readiness = report["readiness"]["rawlsian"]
 	assert readiness["ready"] is False
-	assert readiness["missing"] == ["cooperative_outcome.societal_trust_change"]
+	assert readiness["missing"] == [
+		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_equality_of_opportunity",
+		"rawlsian.least_advantaged_position",
+		"rawlsian.best_alternative_least_advantaged_position",
+	]
 
 
 def test_invalid_documents_and_unknown_engines_are_reported() -> None:
@@ -240,4 +262,9 @@ def test_an_incompatible_builtin_redefinition_is_rejected_everywhere() -> None:
 def test_the_default_schema_still_contains_every_builtin_definition() -> None:
 	schema = build_assessment_schema()
 	properties = schema["properties"]["premises"]["properties"]
-	assert set(properties) == set(PREMISE_DEFINITIONS)
+	canonical = {
+		binding.definition.key
+		for contract in builtin_engine_contracts()
+		for binding in contract.bindings
+	}
+	assert set(properties) == set(PREMISE_DEFINITIONS) | canonical

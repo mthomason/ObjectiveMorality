@@ -1,11 +1,13 @@
 ```text
 Family: profile-result 1
-Case label: mixed
-Action: withdraw support
-Kantian: determined
-Ethics of Care: undetermined
-Rawlsian: determined
-Ethics of Care still needs: action_description, trust_impact.impact_type, trust_impact.relationships_affected, consequences.individual_impact, consequences.net_flourishing
+Case label: trolley_incomplete
+Action: A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.
+Ready (kantian): False
+Ready (ethics_of_care): True
+Ready (rawlsian): False
+Kantian: undetermined (not a neutral verdict)
+Ethics of Care: determined (Uncaring)
+Rawlsian: undetermined (not a neutral verdict)
 Checks run: (none)
 Checks skipped: 4
 ```

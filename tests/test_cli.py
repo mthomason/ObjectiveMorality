@@ -70,8 +70,8 @@ def test_help_and_version_exit_zero() -> None:
 def test_demo_runs_without_writing_to_the_working_directory(tmp_path: Path) -> None:
 	completed = _run(["demo"], cwd=tmp_path)
 	assert completed.returncode == 0
-	assert "MORAL ANALYSIS: ADULTERY" in completed.stdout
-	assert "MORAL ANALYSIS: SUICIDE" in completed.stdout
+	assert "Evaluation report: trolley_multitradition" in completed.stdout
+	assert "Evaluation report: trolley_bridge_multitradition" in completed.stdout
 	assert not (tmp_path / "moral_data").exists()
 
 
@@ -80,15 +80,15 @@ def test_run_accepts_file_stdin_and_case(tmp_path: Path) -> None:
 
 	from_file = _run(["run", str(case_path)])
 	assert from_file.returncode == 0
-	assert "MORAL ANALYSIS: TROLLEY_SWITCH" in from_file.stdout
+	assert "Evaluation report: trolley_switch" in from_file.stdout
 
 	from_stdin = _run(["run", "-"], stdin=case_path.read_text(encoding="utf-8"))
 	assert from_stdin.returncode == 0
-	assert "MORAL ANALYSIS: STDIN" in from_stdin.stdout
+	assert "Evaluation report: stdin" in from_stdin.stdout
 
 	from_case = _run(["run", "--case", "trolley_switch"])
 	assert from_case.returncode == 0
-	assert "MORAL ANALYSIS: TROLLEY_SWITCH" in from_case.stdout
+	assert "Evaluation report: trolley_switch" in from_case.stdout
 
 
 def test_run_json_markdown_and_output_file(tmp_path: Path) -> None:
@@ -96,29 +96,21 @@ def test_run_json_markdown_and_output_file(tmp_path: Path) -> None:
 	assert json_result.returncode == 0
 	document = json.loads(json_result.stdout)
 	assert document["schema_version"] == "1"
-	assert document["case"]["name"] == "trolley_switch"
+	assert document["document"] == "evaluation-report"
+	assert document["case"]["label"] == "trolley_switch"
 	assert document["engine"]["version"] == VERSION
-	assert set(document["verdicts"]) == {
-		"Kantian",
-		"Utilitarian",
-		"Aristotelian",
-		"Contractualist",
-		"Rossian",
-		"Nietzschean",
-		"Ethics of Care",
-		"Rawlsian",
-	}
-	assert set(document["verdicts"]["Kantian"]) == {"value", "core", "quality"}
-	assert isinstance(document["consistency"], list)
+	assert len(document["engines"]) == 28
+	assert document["summary"]["total"] == 28
+	assert set(document["consistency"]) == {"checks_run", "checks_skipped", "notes"}
 
 	markdown = _run(["run", "--case", "trolley_switch", "--format", "markdown"])
 	assert markdown.returncode == 0
-	assert "| Engine | Verdict | Core | Meaning |" in markdown.stdout
-	assert f"Engine version: `{VERSION}`" in markdown.stdout
-	assert "Engine revision: `" in markdown.stdout
-	assert "### Effective premises" in markdown.stdout
-	assert '"action_description": "Pulled a lever' in markdown.stdout
+	assert "| Engine | Status | Authoritative verdict | Meaning or unresolved premises |" in (
+		markdown.stdout
+	)
+	assert f"Engine {VERSION}, revision `" in markdown.stdout
 	assert "### Verdicts" in markdown.stdout
+	assert "undetermined" in markdown.stdout
 
 	output = tmp_path / "result.json"
 	exported = _run(
@@ -126,14 +118,14 @@ def test_run_json_markdown_and_output_file(tmp_path: Path) -> None:
 	)
 	assert exported.returncode == 0
 	assert exported.stdout == ""
-	assert json.loads(output.read_text(encoding="utf-8"))["case"]["name"] == "trolley_switch"
+	assert json.loads(output.read_text(encoding="utf-8"))["case"]["label"] == "trolley_switch"
 
 
 def test_unfavorable_verdict_is_not_a_failure() -> None:
 	completed = _run(["run", "--case", "mass_surveillance", "--format", "json"])
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert "BAD" in {verdict["core"] for verdict in document["verdicts"].values()}
+	assert any(engine.get("core_projection") == "BAD" for engine in document["engines"])
 
 
 def test_missing_file_and_bad_json_are_runtime_errors(tmp_path: Path) -> None:
@@ -183,13 +175,17 @@ def test_non_finite_numbers_are_rejected(tmp_path: Path) -> None:
 	assert any("expected an integer" in item for item in error["errors"])
 
 
-def test_a_number_too_large_to_evaluate_is_a_runtime_error() -> None:
+def test_a_large_unread_integer_does_not_crash_the_report() -> None:
+	# The canonical rules that read net utility need additional premises that
+	# this version-1 case does not carry, so the value is preserved and reported
+	# without inventing a verdict or an arithmetic failure.
 	case = load_bundled_case("trolley_switch").to_dict()
 	case["consequences"]["net_utility"] = 10**400
 	completed = _run(["run", "-", "--format", "json"], stdin=json.dumps(case))
-	assert completed.returncode == 1
-	error = json.loads(completed.stderr)
-	assert "could not be evaluated" in error["error"]
+	assert completed.returncode == 0
+	document = json.loads(completed.stdout)
+	assert document["case"]["label"] == "stdin"
+	assert document["summary"]["total"] == 28
 
 
 def test_invalid_case_reports_every_error(tmp_path: Path) -> None:
@@ -242,21 +238,37 @@ def test_schema_is_a_valid_draft7_document() -> None:
 	completed = _run(["schema"])
 	assert completed.returncode == 0
 	schema = json.loads(completed.stdout)
-	assert schema["$schema"] == "https://json-schema.org/draft-07/schema#"
-	assert schema["$id"].endswith("case-input-v1.json")
-	assert "definitions" in schema
+	assert schema["$schema"] == "http://json-schema.org/draft-07/schema#"
+	assert schema["$id"].endswith("case-document-v1.json")
+	assert schema["properties"]["format"]["const"] == "objective-morality-case"
 	jsonschema.Draft7Validator.check_schema(schema)
+
+	complete = _run(["schema", "--document-format", "complete"])
+	assert complete.returncode == 0
+	complete_schema = json.loads(complete.stdout)
+	assert complete_schema["$schema"] == "https://json-schema.org/draft-07/schema#"
+	assert complete_schema["$id"].endswith("case-input-v1.json")
+	assert "definitions" in complete_schema
+	jsonschema.Draft7Validator.check_schema(complete_schema)
 
 
 def test_replay_reports_a_matching_record(tmp_path: Path) -> None:
 	context = load_bundled_case("report_misaddressed")
-	results = MoralEngineRunner().run_engines("report_misaddressed", context)
+	results = MoralEngineRunner(select=["ethics_of_care"]).run_engines(
+		"report_misaddressed", context
+	)
 	evidence = AuthorizationEvidence(
 		AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931"
 	)
 	decision = decide_release(evidence)
 	record = build_audit_record(
-		"REQ-1", "2026-12-06T00:00:00Z", context, results, evidence, decision
+		"REQ-1",
+		"2026-12-06T00:00:00Z",
+		context,
+		results,
+		evidence,
+		decision,
+		["ethics_of_care"],
 	)
 	audit_path = tmp_path / "audit.json"
 	record.to_json(str(audit_path))
@@ -267,7 +279,7 @@ def test_replay_reports_a_matching_record(tmp_path: Path) -> None:
 	assert report["all_match"] is True
 
 	tampered = json.loads(audit_path.read_text(encoding="utf-8"))
-	tampered["verdicts"]["Kantian"]["value"] = "Tampered"
+	tampered["verdicts"]["Ethics of Care"]["value"] = "Tampered"
 	audit_path.write_text(json.dumps(tampered), encoding="utf-8")
 	completed = _run(["replay", str(audit_path)])
 	assert completed.returncode == 1
@@ -277,21 +289,14 @@ def test_replay_reports_a_matching_record(tmp_path: Path) -> None:
 def test_engines_and_cases_lists() -> None:
 	engines = _run(["engines", "--format", "json"])
 	assert engines.returncode == 0
+	from morals import DEFAULT_ENGINE_REGISTRY
+
 	rows = json.loads(engines.stdout)["engines"]
 	assert [row["name"] for row in rows] == [
-		"Kantian",
-		"Utilitarian",
-		"Aristotelian",
-		"Contractualist",
-		"Rossian",
-		"Nietzschean",
-		"Ethics of Care",
-		"Rawlsian",
+		registration.contract.display_name for registration in DEFAULT_ENGINE_REGISTRY
 	]
-
-	results = MoralEngineRunner().run_engines("trolley_switch", load_bundled_case("trolley_switch"))
-	for row in rows:
-		assert row["verdict_enum"] == type(results[row["name"]]["value_obj"]).__name__
+	for row, registration in zip(rows, DEFAULT_ENGINE_REGISTRY):
+		assert row["verdict_enum"] == registration.contract.verdict_type.__name__
 
 	cases = _run(["cases", "--format", "json"])
 	assert cases.returncode == 0
@@ -339,15 +344,26 @@ def test_new_writes_a_valid_template_and_exports_a_case(tmp_path: Path) -> None:
 	default = _run(["new"])
 	assert default.returncode == 0
 	template = json.loads(default.stdout)
-	assert template["action_description"] == "Describe the action being evaluated."
-	assert template["consequences"]["individual_impact"] == {}
+	assert template["format"] == "objective-morality-case"
+	assert template["premises"] == {}
+	assert template["label"] == "case_label"
 
 	validated = _run(["validate", "-"], stdin=default.stdout)
 	assert validated.returncode == 0
-	assert "stdin: valid" in validated.stdout
+	assert "case_label: valid" in validated.stdout
 
 	target = tmp_path / "my_case.json"
-	created = _run(["new", "--case", "trolley_switch", "--output", str(target)])
+	created = _run(
+		[
+			"new",
+			"--case",
+			"trolley_switch",
+			"--document-format",
+			"complete",
+			"--output",
+			str(target),
+		]
+	)
 	assert created.returncode == 0
 	assert created.stdout == ""
 	assert (
@@ -368,7 +384,7 @@ def test_new_refuses_to_overwrite_without_force(tmp_path: Path) -> None:
 	replaced = _run(["new", "-o", str(target), "--force"])
 	assert replaced.returncode == 0
 	document = json.loads(target.read_text(encoding="utf-8"))
-	assert document["action_description"].startswith("Describe the action")
+	assert document["label"] == "case_label"
 
 
 def test_new_never_overwrites_a_packaged_case() -> None:
@@ -445,29 +461,19 @@ def test_compare_bundled_cases_json(tmp_path: Path) -> None:
 	)
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert document["schema_version"] == "1"
-	assert [case["name"] for case in document["cases"]] == [
-		"trolley_switch",
-		"trolley_fat_man",
-	]
-	assert [entry["engine"] for entry in document["verdicts"]] == [
-		"Kantian",
-		"Utilitarian",
-		"Aristotelian",
-		"Contractualist",
-		"Rossian",
-		"Nietzschean",
-		"Ethics of Care",
-		"Rawlsian",
-	]
+	assert document["schema_version"] == "3"
+	assert document["document"] == "keyed-comparison"
+	assert document["cases"]["left"]["case"]["label"] == "trolley_switch"
+	assert document["cases"]["right"]["case"]["label"] == "trolley_fat_man"
+	assert len(document["verdicts"]) == 28
 	assert document["engine"]["version"] == VERSION
-	assert document["summary"]["engines"] == 8
-	kantian = next(entry for entry in document["verdicts"] if entry["engine"] == "Kantian")
-	assert kantian["left"]["core"] == "GOOD"
-	assert kantian["right"]["core"] == "BAD"
-	assert kantian["core_changed"] is True
+	assert document["summary"]["engines"] == 28
+	care = next(entry for entry in document["verdicts"] if entry["engine"] == "Ethics of Care")
+	assert care["left"]["core"] == "NEUTRAL"
+	assert care["right"]["core"] == "BAD"
+	assert care["core_changed"] is True
 	assert any(
-		difference["path"] == "consequences.power_expression"
+		difference["key"] == "consequences.power_expression"
 		for difference in document["premise_diff"]
 	)
 
@@ -485,16 +491,16 @@ def test_compare_files_labels_and_markdown(tmp_path: Path) -> None:
 	)
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert [case["name"] for case in document["cases"]] == ["before", "after"]
+	assert document["cases"]["left"]["case"]["label"] == "before"
+	assert document["cases"]["right"]["case"]["label"] == "after"
 	assert any(
-		difference["path"] == "consequences.net_utility" for difference in document["premise_diff"]
+		difference["key"] == "consequences.net_utility" for difference in document["premise_diff"]
 	)
 
 	default_labels = _run(["compare", str(left), str(right), "-f", "json"])
-	assert [case["name"] for case in json.loads(default_labels.stdout)["cases"]] == [
-		"original",
-		"modified",
-	]
+	document = json.loads(default_labels.stdout)
+	assert document["cases"]["left"]["case"]["label"] == "original"
+	assert document["cases"]["right"]["case"]["label"] == "modified"
 
 	markdown = _run(["compare", str(left), str(right), "-f", "markdown"])
 	assert markdown.returncode == 0
@@ -502,20 +508,18 @@ def test_compare_files_labels_and_markdown(tmp_path: Path) -> None:
 		"### Premise differences",
 		"### Verdicts",
 		"### Summary",
-		"### Effective premises: original",
-		"### Effective premises: modified",
-		"### Consistency notes: original",
+		"### Consistency notes: left",
+		"### Consistency notes: right",
 	):
 		assert heading in markdown.stdout
-	assert "`consequences.net_utility`: 4 -> 10" in markdown.stdout
-	assert "Verdicts changed:" in markdown.stdout
-	assert "cannot say which one caused it" in markdown.stdout
-	assert f"Engine version: `{VERSION}`" in markdown.stdout
+	assert "consequences.net_utility: changed" in markdown.stdout
+	assert "Verdict changes:" in markdown.stdout
+	assert f"Engine version: {VERSION}" in markdown.stdout
 
 	text = _run(["compare", str(left), str(right)])
 	assert text.returncode == 0
 	assert f"Engine version: {VERSION}; revision:" in text.stdout
-	assert "cannot say which one caused it" in text.stdout
+	assert "lossy comparison projection" in text.stdout
 
 	output = tmp_path / "comparison.md"
 	exported = _run(["compare", str(left), str(right), "-f", "markdown", "-o", str(output)])
@@ -554,18 +558,23 @@ def test_compare_rejects_mixed_or_wrong_input_counts(tmp_path: Path) -> None:
 	assert two_stdin.returncode == 2
 
 
-def test_compare_treats_a_missing_optional_field_as_its_default(tmp_path: Path) -> None:
+def test_compare_reports_an_absent_keyed_premise_as_unknown(tmp_path: Path) -> None:
 	template = json.loads(_run(["new"]).stdout)
 	with_field = tmp_path / "with.json"
 	without_field = tmp_path / "without.json"
 	with_field.write_text(json.dumps(template), encoding="utf-8")
 	trimmed = json.loads(json.dumps(template))
-	del trimmed["consequences"]["individual_impact"]
+	trimmed["premises"]["rawlsian.equal_basic_liberties"] = {"value": True}
 	without_field.write_text(json.dumps(trimmed), encoding="utf-8")
 
 	completed = _run(["compare", str(without_field), str(with_field), "-f", "json"])
 	assert completed.returncode == 0
-	assert json.loads(completed.stdout)["premise_diff"] == []
+	document = json.loads(completed.stdout)
+	# The keyed form has no optional-field defaults: an absent premise is
+	# unknown, and the comparison reports the presence difference.
+	assert [(difference["key"], difference["op"]) for difference in document["premise_diff"]] == [
+		("rawlsian.equal_basic_liberties", "removed")
+	]
 
 
 def test_an_integer_literal_too_large_is_a_parse_error() -> None:
@@ -582,48 +591,94 @@ def test_an_integer_literal_too_large_is_a_parse_error() -> None:
 		assert error["error"] == "The case is not valid."
 
 
-def test_compare_renders_asymmetric_consistency_notes_in_every_format() -> None:
-	commands = [
-		["compare", "--case", "trolley_switch", "--case", "trolley_fat_man"],
-		["compare", "--case", "trolley_fat_man", "--case", "trolley_switch"],
-	]
-	for command in commands:
-		json_result = _run(command + ["--format", "json"])
-		assert json_result.returncode == 0
-		document = json.loads(json_result.stdout)
-		left_has_note = any("trolley_fat_man" in note for note in document["consistency"]["left"])
-		right_has_note = any("trolley_fat_man" in note for note in document["consistency"]["right"])
-		assert left_has_note != right_has_note
+def _write_keyed_compare_cases(tmp_path: Path) -> tuple[Path, Path]:
+	definitions = (
+		"kantian.maxim_fails_conception",
+		"kantian.maxim_fails_will",
+		"kantian.omission_fails_conception",
+		"kantian.humanity_used_merely_as_means",
+		"kantian.humanity_end_adopted",
+		"kantian.motive",
+	)
+	left_premises = {
+		"kantian.maxim_fails_conception": {"value": True},
+		"kantian.maxim_fails_will": {"value": False},
+		"kantian.omission_fails_conception": {"value": False},
+		"kantian.humanity_used_merely_as_means": {"value": False},
+		"kantian.humanity_end_adopted": {"value": True},
+		"kantian.motive": {"value": "DUTY"},
+		"contractualist.principle": {"value": "keep the promise"},
+		"contractualist.alternative_principle": {"value": "break the promise"},
+		"contractualist.objection_burdens": {"value": [0]},
+		"contractualist.alternative_burdens": {"value": [0]},
+		"contractualist.standing": {"value": ["PERSONAL_COMPLAINT"]},
+		"contractualist.informed": {"value": True},
+		"contractualist.unforced": {"value": True},
+		"contractualist.general": {"value": True},
+	}
+	left = tmp_path / "left.json"
+	left.write_text(
+		json.dumps(
+			{
+				"format": "objective-morality-case",
+				"version": "1",
+				"label": "left",
+				"action": "left action",
+				"premises": left_premises,
+			}
+		),
+		encoding="utf-8",
+	)
+	right_premises = {key: left_premises[key] for key in definitions}
+	right = tmp_path / "right.json"
+	right.write_text(
+		json.dumps(
+			{
+				"format": "objective-morality-case",
+				"version": "1",
+				"label": "right",
+				"action": "right action",
+				"premises": right_premises,
+			}
+		),
+		encoding="utf-8",
+	)
+	return left, right
 
-		markdown = _run(command + ["--format", "markdown"])
-		assert markdown.returncode == 0
-		sections = markdown.stdout.split("### Consistency notes: ")
-		assert len(sections) == 3
-		first_name, first_body = sections[1].split("\n", 1)
-		second_name, second_body = sections[2].split("\n", 1)
-		assert first_name != second_name
-		if first_name == "trolley_fat_man":
-			assert "trolley_fat_man" in first_body
-			assert "None." in second_body
-		else:
-			assert "None." in first_body
-			assert "trolley_fat_man" in second_body
 
-		text = _run(command)
-		assert text.returncode == 0
-		assert text.stdout.count("Consistency notes for trolley_fat_man:") == 1
-		assert "Consistency notes for trolley_switch:" not in text.stdout
+def test_compare_renders_asymmetric_consistency_notes_in_every_format(
+	tmp_path: Path,
+) -> None:
+	left_path, right_path = _write_keyed_compare_cases(tmp_path)
+	json_result = _run(["compare", str(left_path), str(right_path), "--format", "json"])
+	assert json_result.returncode == 0
+	document = json.loads(json_result.stdout)
+	left_notes = document["consistency"]["left"]
+	right_notes = document["consistency"]["right"]
+	assert any("Kantian-Contractualist divergence" in note for note in left_notes)
+	assert not any("Kantian-Contractualist divergence" in note for note in right_notes)
+
+	markdown = _run(["compare", str(left_path), str(right_path), "--format", "markdown"])
+	assert markdown.returncode == 0
+	sections = markdown.stdout.split("### Consistency notes: ")
+	assert len(sections) == 3
+	assert "Kantian-Contractualist divergence" in sections[1]
+	assert "None." in sections[2]
+
+	text = _run(["compare", str(left_path), str(right_path)])
+	assert text.returncode == 0
+	assert text.stdout.count("Kantian-Contractualist divergence") == 1
 
 
 def test_human_readable_run_output_states_the_rule_scope() -> None:
 	text = _run(["run", "--case", "trolley_switch"])
 	assert text.returncode == 0
-	assert "CORE VERDICT SUMMARY:" in text.stdout
-	assert "not independent proof of a tradition's philosophical claims" in text.stdout
+	assert "Evaluation report: trolley_switch" in text.stdout
+	assert "lossy comparison projection" in text.stdout
 
 	markdown = _run(["run", "--case", "trolley_switch", "--format", "markdown"])
 	assert markdown.returncode == 0
-	assert "not independent proof of a tradition's philosophical claims" in markdown.stdout
+	assert "lossy comparison projection" in markdown.stdout
 
 
 def test_output_commands_replace_an_existing_non_input_file(tmp_path: Path) -> None:

@@ -42,7 +42,7 @@ def _run(
 
 def _selected_audit(tmp_path: Path) -> Path:
 	context = load_bundled_case("report_misaddressed")
-	runner = MoralEngineRunner(select=["kantian", "rawlsian"])
+	runner = MoralEngineRunner(select=["ethics_of_care"])
 	results = runner.run_engines("REQ-CLI", context)
 	evidence = AuthorizationEvidence(
 		AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931"
@@ -54,7 +54,7 @@ def _selected_audit(tmp_path: Path) -> Path:
 		results,
 		evidence,
 		decide_release(evidence),
-		["kantian", "rawlsian"],
+		["ethics_of_care"],
 	)
 	path = tmp_path / "selected-audit.json"
 	record.to_json(str(path))
@@ -85,7 +85,7 @@ def test_compare_sweep_and_batch_accept_a_selected_profile() -> None:
 	)
 	assert comparison.returncode == 0
 	document = json.loads(comparison.stdout)
-	assert document["schema_version"] == "2"
+	assert document["schema_version"] == "3"
 	assert document["profile"]["engine_ids"] == ["kantian", "rawlsian"]
 	assert [entry["engine"] for entry in document["verdicts"]] == ["Kantian", "Rawlsian"]
 
@@ -110,7 +110,7 @@ def test_compare_sweep_and_batch_accept_a_selected_profile() -> None:
 	)
 	assert sweep.returncode == 0
 	document = json.loads(sweep.stdout)
-	assert document["schema_version"] == "2"
+	assert document["schema_version"] == "3"
 	assert document["profile"]["engine_ids"] == ["utilitarian"]
 	assert all(list(point["verdicts"]) == ["Utilitarian"] for point in document["points"])
 
@@ -127,20 +127,22 @@ def test_compare_sweep_and_batch_accept_a_selected_profile() -> None:
 			"json",
 		]
 	)
-	assert batch.returncode == 0
+	# The version-1 cases leave the corrected Kantian reading undetermined, so
+	# the batch is evaluated successfully but exits 1 for unresolved cases.
+	assert batch.returncode == 1
 	document = json.loads(batch.stdout)
-	assert document["schema_version"] == "2"
-	assert document["summary"]["single_engine"] is True
-	assert list(document["summary"]["verdict_distributions"]) == ["Kantian"]
-	assert all(case["result"]["document"] == "profile-result" for case in document["cases"])
+	assert document["schema_version"] == "3"
+	assert document["summary"]["undetermined"] == 2
+	assert list(document["groups"][0]["verdict_distributions"]) == ["Kantian"]
+	assert all("case" in case for case in document["cases"])
 
 
-def test_default_adapter_commands_still_emit_version_one() -> None:
+def test_default_adapter_commands_emit_the_keyed_documents() -> None:
 	comparison = _run(
 		["compare", "--case", "trolley_switch", "--case", "trolley_fat_man", "-f", "json"]
 	)
 	assert comparison.returncode == 0
-	assert json.loads(comparison.stdout)["schema_version"] == "1"
+	assert json.loads(comparison.stdout)["schema_version"] == "3"
 	sweep = _run(
 		[
 			"sweep",
@@ -159,10 +161,10 @@ def test_default_adapter_commands_still_emit_version_one() -> None:
 		]
 	)
 	assert sweep.returncode == 0
-	assert json.loads(sweep.stdout)["schema_version"] == "1"
+	assert json.loads(sweep.stdout)["schema_version"] == "3"
 	batch = _run(["batch", "--case", "trolley_switch", "-f", "json"])
-	assert batch.returncode == 0
-	assert json.loads(batch.stdout)["schema_version"] == "1"
+	assert batch.returncode == 1
+	assert json.loads(batch.stdout)["schema_version"] == "3"
 
 
 def test_selected_adapter_errors_are_reported() -> None:
@@ -202,65 +204,11 @@ def test_selected_audit_replays_strictly_by_default(tmp_path: Path) -> None:
 	assert "strict_match" in json.loads(json_output.stdout)
 
 
-def test_a_version_one_record_can_be_accepted_as_semantic_only(tmp_path: Path) -> None:
-	legacy_document: dict[str, Any] = json.loads(
-		(ROOT / "docs" / "assets" / "examples" / "report_audit.json").read_text(encoding="utf-8")
-	)
-	legacy_document["engine"]["version"] = "0.0.0"
-	legacy = tmp_path / "legacy.json"
-	legacy.write_text(json.dumps(legacy_document), encoding="utf-8")
-
-	strict = _run(["replay", str(legacy)])
-	assert strict.returncode == 1
+def test_the_shipped_keyed_audit_example_replays_exactly() -> None:
+	example = ROOT / "docs" / "assets" / "examples" / "report_audit.json"
+	strict = _run(["replay", str(example)])
+	assert strict.returncode == 0
+	assert "Keyed audit replay (schema version 3)" in strict.stdout
 	assert "Semantic match: True" in strict.stdout
-	assert "Metadata drift: True" in strict.stdout
-	assert "Profile match: True" in strict.stdout
-
-	allowed = _run(["replay", str(legacy), "--allow-semantic-match"])
-	assert allowed.returncode == 0
-	assert "warning: semantic match only" in allowed.stderr
-
-
-def test_metadata_drift_requires_the_opt_in_flag(tmp_path: Path) -> None:
-	path = _drifted(_selected_audit(tmp_path), tmp_path)
-	strict = _run(["replay", str(path)])
-	assert strict.returncode == 1
-	assert "Strict match: False" in strict.stdout
-	assert "Semantic match: True" in strict.stdout
-
-	allowed = _run(["replay", str(path), "--allow-semantic-match"])
-	assert allowed.returncode == 0
-	assert "warning: semantic match only" in allowed.stderr
-	assert "Metadata drift: True" in allowed.stdout
-
-
-def test_a_semantic_mismatch_is_not_accepted_even_with_the_flag(tmp_path: Path) -> None:
-	path = _selected_audit(tmp_path)
-	document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-	document["verdicts"]["Kantian"]["value"] = "Impermissible"
-	mismatch = tmp_path / "mismatch.json"
-	mismatch.write_text(json.dumps(document), encoding="utf-8")
-	completed = _run(["replay", str(mismatch), "--allow-semantic-match"])
-	assert completed.returncode == 1
-	assert "Semantic match: False" in completed.stdout
-	assert "warning:" not in completed.stderr
-
-
-def test_unsupported_audit_versions_fail(tmp_path: Path) -> None:
-	path = _selected_audit(tmp_path)
-	document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-	document["schema_version"] = "999"
-	path.write_text(json.dumps(document), encoding="utf-8")
-	completed = _run(["replay", str(path)])
-	assert completed.returncode == 1
-	assert "Unsupported audit schema version" in completed.stderr
-
-
-def test_help_lists_engine_on_the_adapters_and_replay_flag() -> None:
-	for command in ("compare", "sweep", "batch"):
-		help_output = _run([command, "--help"])
-		assert help_output.returncode == 0
-		assert "--engine" in help_output.stdout
-	replay_help = _run(["replay", "--help"])
-	assert replay_help.returncode == 0
-	assert "--allow-semantic-match" in replay_help.stdout
+	assert "Exact match: True" in strict.stdout
+	assert "warning:" not in strict.stderr

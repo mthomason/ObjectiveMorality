@@ -22,7 +22,8 @@ Harmony is not obedience, unanimity, or a warm feeling. An action that
 strengthens an in-group by denying outsiders' standing is not harmonious on
 this reading, because recognition is a side constraint. An action that
 strengthens bonds while materially harming members is costly harmony, not
-full harmony.
+full harmony, and an action that harms members without strengthening a bond
+is reported as harming their flourishing, not as relationally idle.
 
 This is one reading among rivals documented in
 ``docs/research/traditions/ubuntu.md``: Gyekye's moderate communitarianism,
@@ -70,6 +71,7 @@ class UbuntuMoralValue(PhilosophicalMoralValue):
 	GOODWILL_WITHOUT_IDENTITY = auto()
 	IDENTITY_WITHOUT_GOODWILL = auto()
 	COSTLY_HARMONY = auto()
+	HARMS_FLOURISHING = auto()
 	DISCORDANT = auto()
 	VIOLATES_RECOGNITION = auto()
 	RELATIONALLY_IDLE = auto()
@@ -82,6 +84,8 @@ class UbuntuMoralValue(PhilosophicalMoralValue):
 		if self is UbuntuMoralValue.IDENTITY_WITHOUT_GOODWILL:
 			return MoralValue.NEUTRAL
 		if self is UbuntuMoralValue.COSTLY_HARMONY:
+			return MoralValue.BAD
+		if self is UbuntuMoralValue.HARMS_FLOURISHING:
 			return MoralValue.BAD
 		if self is UbuntuMoralValue.DISCORDANT:
 			return MoralValue.BAD
@@ -109,6 +113,11 @@ class UbuntuMoralValue(PhilosophicalMoralValue):
 			return (
 				"Strengthens communal ties while setting back members' basic flourishing; "
 				"not a full harmonious relationship"
+			)
+		if self is UbuntuMoralValue.HARMS_FLOURISHING:
+			return (
+				"Sets back members' basic flourishing; no strengthened communal bond "
+				"offsets the material harm"
 			)
 		if self is UbuntuMoralValue.DISCORDANT:
 			return "Weakens shared identity or good-will, encouraging division or ill-will"
@@ -262,8 +271,13 @@ class UbuntuEngine(MoralEngine[UbuntuPremises, UbuntuMoralValue]):
 
 		# 3. Bond-strengthening that sets back members' basic flourishing is
 		# costly harmony, not the good that Metz's good-will component names.
-		if premises.flourishing_effect is FlourishingEffect.HARMS and relation_strengthened:
-			return UbuntuMoralValue.COSTLY_HARMONY
+		# The flourishing check is total: harm with no strengthened bond is
+		# material harm, not relational idleness, so it is reported too. A bond
+		# that weakens was already reported as discordant above.
+		if premises.flourishing_effect is FlourishingEffect.HARMS:
+			if relation_strengthened:
+				return UbuntuMoralValue.COSTLY_HARMONY
+			return UbuntuMoralValue.HARMS_FLOURISHING
 
 		# 4. The fullest harmony combines shared identity with good-will.
 		if (

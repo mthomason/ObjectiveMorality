@@ -13,9 +13,11 @@
 
 If someone asks why your AI assistant gave a consequential piece of advice, can you show which principles it applied? Would it apply those principles again if the user phrased the question differently?
 
-Objective Morality is a Python ethics engine an application can call before its assistant answers or acts. The caller supplies a proposed action and the premises it believes are true. Eight models of ethical reasoning evaluate that case. A provider can keep the inputs and verdicts alongside the decision it made, so someone reviewing the answer can reproduce the comparison and challenge a specific assumption.
+Objective Morality is a Python ethics engine an application can call before its assistant answers or acts. The caller supplies a proposed action and the premises it assessed. Twenty-eight models of ethical reasoning evaluate that case, each returning its own verdict. A provider can keep the inputs and verdicts alongside the decision it made, so someone reviewing the answer can reproduce the comparison and challenge a specific assumption.
 
-**[Try the 0.6 workflow](https://om.everydayapps.com/guides/getting-started/)** · **[Make an ethics case](https://om.everydayapps.com/write-a-case/)** · **[Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/)**
+The canonical input is a keyed-premise case document: exact values, constraints, or inapplicability reasons, with an absent premise meaning unknown. The engine does not average the twenty-eight verdicts into one answer. The GOOD/BAD/NEUTRAL value shown for comparison is a lossy projection, not a consensus.
+
+**[Try the canonical profile](https://om.everydayapps.com/guides/getting-started/)** · **[Make an ethics case](https://om.everydayapps.com/write-a-case/)** · **[Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/)**
 
 Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om.everydayapps.com/reference/) · [Roadmap](https://om.everydayapps.com/roadmap/) · [Contributing](https://om.everydayapps.com/contributing/)
 
@@ -33,19 +35,24 @@ Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om
 
 ## Would you pull the lever? Would you push the person?
 
-A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here is how the engine evaluates the bundled [lever case](morals/data/cases/trolley_switch.json) and [bridge case](morals/data/cases/trolley_fat_man.json).
+A runaway trolley is heading toward five people. Pulling a lever diverts it onto a track where one person dies. In a second scenario, the only way to stop it is to push someone from a footbridge. Five people live and one dies in either case. Here is how the canonical traditions evaluate the bundled keyed [lever document](morals/data/cases_v2/trolley_multitradition.json) and [bridge document](morals/data/cases_v2/trolley_bridge_multitradition.json). The Rawlsian row is not a verdict: justice as fairness applies to the basic structure, not to one bystander's act.
 
 <!-- BEGIN GENERATED: trolley -->
 | Model | Pull the lever | Push the person |
 | --- | --- | --- |
-| Kantian | Permissible | Impermissible |
-| Utilitarian | Permissible | Permissible |
-| Aristotelian | Virtuous | Continent |
-| Contractualist | Permissible | Impermissible |
-| Rossian | Permissible | Impermissible |
-| Nietzschean | Slave Good | Slave Bad |
-| Ethics of Care | Neutral | Uncaring |
-| Rawlsian | Just | Unjust |
+| Kantian | Permissible From Inclination | Impermissible Perfect Duty |
+| Utilitarian | Optimal | Optimal |
+| Aristotelian | Not Assessed | Not Assessed |
+| Contractualist | Justifiable | Unjustifiable |
+| Rossian | Prima Facie Overridden | Prima Facie Overridden |
+| Ethics of Care | Uncaring | Uncaring |
+| Rawlsian | Not applicable | Not applicable |
+| Buddhist | Mixed | Unskillful |
+| Confucian | Unrefined | Unformed |
+| Mohist | Right | Right |
+| Natural Law | Licit Side Effect | Disordered Object |
+| Stoic | Appropriate Action | Wrong Action |
+| Ubuntu | Relationally Idle | Violates Recognition |
 <!-- END GENERATED: trolley -->
 
 The utilitarian verdict holds because both scenarios assign the same positive net benefit. The Kantian verdict changes because the scenario author judged that diverting the trolley passes the universalization test and pushing the person fails it. A reader who disputes that judgment can change the premise and rerun the case. The project's name poses a question. **Where do different ethical traditions converge, and which assumptions account for their disagreements?**
@@ -66,8 +73,12 @@ python3 -m pip install objective-morality
 This installs the `morals` console script and the `morals` Python package, including the 15 bundled cases. `python3 -m morals` behaves identically.
 
 The assessment, selection, requirements, selected-adapter, and sufficiency commands are part of
-0.7.0. Use the [getting-started guide](https://om.everydayapps.com/guides/getting-started/).
-Contributors who want to change the engine should clone the repository and install it editable; see
+0.7.0. The canonical 28-engine profile, the keyed `objective-morality-case` document, the
+`evaluation-report`, and the keyed comparison, sweep, batch, and audit adapters are the 0.8
+development surface documented here and under `/dev/`; the published 0.7.0 artifact keeps its
+earlier eight-engine default. Use the
+[getting-started guide](https://om.everydayapps.com/guides/getting-started/). Contributors who want
+to change the engine should clone the repository and install it editable; see
 [Contributing](https://om.everydayapps.com/contributing/).
 
 ## Try it in two minutes
@@ -78,21 +89,21 @@ With the package installed, run the demo using Python 3.11 or later:
 python3 -m morals demo
 ```
 
-The demo runs nine selected cases and prints the premises, the frameworks' verdicts, their broader good/bad/neutral groupings, and a report of selected tensions between engines. The package bundles 15 cases; the other six are used by the tests and the curated gallery. The full demo is optional; the shorter path below makes one case. From a clone, `python3 -m morals demo` also works without installing; [Contributing](https://om.everydayapps.com/contributing/) covers the editable setup.
+The demo loads the two keyed trolley documents and prints one authoritative evaluation report for each through 13 selected traditions, including each engine's own verdict, its lossy good/bad/neutral projection, and the consistency scope. The package bundles 15 complete cases for compatibility, tests, and the historical gallery, plus the keyed case documents used by the current workflow. The full demo is optional; the shorter path below makes one case. From a clone, `python3 -m morals demo` also works without installing; [Contributing](https://om.everydayapps.com/contributing/) covers the editable setup.
 
 The same `morals` command evaluates one case and exposes a machine-readable interface. Run `python3 -m morals --help` for the command list, or try:
 
 ```sh
 python3 -m morals cases
-python3 -m morals new --case trolley_switch -o my_case.json
-python3 -m morals run --case trolley_switch
-python3 -m morals compare --case trolley_switch --case trolley_fat_man
-python3 -m morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
+python3 -m morals new --document-case trolley_multitradition -o my_case.json
+python3 -m morals run --document-case trolley_multitradition --detail full
+python3 -m morals compare my_case.json my_case.json
+python3 -m morals sweep my_case.json --premise kantian.maxim_fails_conception --values false,true
 python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` writes a valid, editable starting point: the model defaults, or a copy of a bundled public case. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and whether their good/bad/neutral classification changed too. `morals sweep` varies one scalar premise across a tested domain and reports where verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts. All three accept `--engine`; without it their eight-engine output is unchanged. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the JSON output, the input schema, and the exit codes.
+`morals new` writes a valid, editable keyed case document: a blank template or a copy of a bundled keyed or complete case. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary` and `--detail full`; JSON is the complete versioned `evaluation-report` document. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and each engine's determined or undetermined status. `morals sweep` varies one exact scalar premise across a tested domain and reports where statuses or verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts without pooling unrelated cases. All three accept `--engine`. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An undetermined engine is not a neutral verdict. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
 
 The 0.7.0 release adds the separate sufficiency report. With the published package:
 
@@ -113,61 +124,80 @@ Development documentation remains available under `/dev/`.
 
 ## Make an ethics case
 
-You promised to cover a friend's library shift. A classmate asks for help studying, and you leave to help without arranging cover. Your beneficence and your fidelity pull in different directions. Save the complete program below as `study_case.py` beside `README.md`, then run it.
+You promised to cover a friend's library shift. A classmate asks for help studying, and you leave to help without arranging cover. Your beneficence and your fidelity pull in different directions.
+
+The canonical input is a keyed case document. Save this as `library_shift.json`:
+
+```json
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "library_shift",
+  "action": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
+  "premises": {
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}
+  }
+}
+```
+
+Then run the Rossian engine:
+
+```sh
+python3 -m morals run library_shift.json --engine rossian --detail full
+```
+
+Fidelity is a duty of perfect obligation and, at an equal degree, outranks beneficence. The verdict is **Prima Facie Overridden**. The same story with the promise discharged sets `duty_assessment.duties_violated` to `[]` and `rossian.violated_degrees` to `{}`; no listed duty is violated, and the verdict becomes **Not Overridden**. The changed fact enters a premise, not the prose. The full [beginner guide](https://om.everydayapps.com/write-a-case/) walks through the exercise and the saved document.
+
+### Keyed case document
+
+The generated block below is maintained by `scripts.generate_docs`. It builds a keyed case document, evaluates it through the selected profile, and renders the authoritative evaluation report. The package also retains the 0.6 complete-case API (`MoralContext`, `MoralEngineRunner.run_engines`) for compatibility and historical records. A complete case supplies a default for every classic premise, so it cannot express an unknown premise; corrected engines that need a premise outside the classic set are undetermined on it. Use the keyed document above for the canonical path.
 
 <!-- BEGIN GENERATED: first-case-code -->
 ```python
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Run the original library-shift case and save its premises as JSON.
+"""Run the keyed library-shift case and print its evaluation report.
 
-Run this after installing the package (``python3 -m pip install
-objective-morality``), or from a checkout where the ``morals`` package is on
-the import path.
+The document supplies only the Rossian premises the case assessed. A premise
+that is absent is unknown: the report keeps that fact visible instead of
+substituting a default.
 """
 
-from pathlib import Path
-
 from morals import (
-	Agent,
-	AgentType,
-	DutyAssessment,
-	DutyType,
-	MoralContext,
-	MoralContextManager,
 	MoralEngineRunner,
+	build_evaluation_report,
+	parse_case_document,
+	render_text,
 )
 
-ROOT = Path(__file__).resolve().parent
-
-
-def build_case() -> MoralContext:
-	"""Describe the original promise and the two competing duties."""
-	return MoralContext(
-		action_description=(
-			"I promised to cover a friend's library shift. "
-			"I left to help a classmate study, without arranging cover."
-		),
-		agent=Agent(agent_type=AgentType.FRIEND),
-		duty_assessment=DutyAssessment(
-			duties_upheld=[DutyType.BENEFICENCE],
-			duties_violated=[DutyType.FIDELITY],
-		),
-	)
+DOCUMENT = {
+	"format": "objective-morality-case",
+	"version": "1",
+	"label": "library_shift",
+	"action": (
+		"I promised to cover a friend's library shift. "
+		"I left to help a classmate study, without arranging cover."
+	),
+	"premises": {
+		"duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+		"duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+		"rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+		"rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}},
+	},
+}
 
 
 def main() -> None:
-	"""Run the case, print the Rossian verdict, and save the inputs."""
-	case = build_case()
-	runner = MoralEngineRunner()
-	results = runner.run_engines("library_shift", case)
-	print("Rossian:", results["Rossian"]["value_str"])
-	print("Comparison group:", results["Rossian"]["core"].name)
-
-	manager = MoralContextManager(ROOT / "moral_data")
-	saved = manager.save_context(case, "my_library_shift")
-	print("Saved:", Path(saved).relative_to(ROOT))
+	"""Evaluate the case with the Rossian engine and render the report."""
+	runner = MoralEngineRunner(select=["rossian"])
+	loaded = parse_case_document(DOCUMENT, runner.profile)
+	result = runner.run_case(loaded.action, loaded.case)
+	report = build_evaluation_report(result)
+	print(render_text(report, "summary"))
 
 
 if __name__ == "__main__":
@@ -175,25 +205,39 @@ if __name__ == "__main__":
 ```
 <!-- END GENERATED: first-case-code -->
 
-```sh
-python3 study_case.py
-```
-
-Expect these three lines:
+Evaluation report output, as recorded by the generator:
 
 <!-- BEGIN GENERATED: first-case-output -->
 ```text
-Rossian: Impermissible
-Comparison group: BAD
-Saved: moral_data/my_library_shift.json
+Evaluation report: library_shift
+Schema: 1
+Action: I promised to cover a friend's library shift. I left to help a classmate study,
+        without arranging cover.
+Profile: 1 engines: Rossian
+Supplied premises: 4
+
+Status: 1 determined, 0 undetermined.
+
+Verdicts:
+  Rossian: Prima Facie Overridden - A listed violated duty outweighs the upheld duties,
+           or stands with no upheld duty against it; the act is prima facie wrong, not
+           necessarily blameworthy
+
+Comparison projection: BAD - Rossian
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
+        own verdict. Equal core values do not show that engines agree, and different
+        core values do not show that one engine is wrong. The authoritative verdict is
+        the engine's own verdict.
+Divergence notes:
+  - Only one engine is determined; no cross-engine projection comparison is available.
+
+Engine: 0.7.0 (revision 461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138; built-in sources only; not an authentication signature)
 ```
 <!-- END GENERATED: first-case-output -->
 
-**Why impermissible?** At the default medium time horizon, this implementation gives beneficence a weight of 6 and fidelity a weight of 9. Acting as a friend adds 3 to fidelity. The violated duty weighs 12 against 6 upheld, a difference larger than the model's uncertainty margin in this case. Those weights are choices made by the software's author, and you can question them in your paper.
+The full [beginner guide](https://om.everydayapps.com/write-a-case/) opens with two worked cases, then walks through the keyed case document, the saved JSON, and common errors. To add a case of your own, see [Add a case](https://om.everydayapps.com/guides/add-a-case/).
 
-Change one premise — have the friend release you from the promise — and the Rossian verdict becomes **Permissible**, grouped under **GOOD**. The full [beginner guide](https://om.everydayapps.com/write-a-case/) opens with two browser-only worked cases, then walks through the typed Python path, the saved JSON, and common errors. To add a case of your own, see [Add a case](https://om.everydayapps.com/guides/add-a-case/).
-
-**What reproducibility means here.** Two differently worded user questions can be evaluated against the same saved case. If the agent rewrites the case description, it has changed part of the engine input: the Ethics of Care model reads care-related words such as help, protect, and support. The promise is narrower: the same complete input, engine configuration, and engine revision produce the same verdicts.
+**What reproducibility means here.** Two differently worded user questions can be evaluated against the same saved case. If the agent rewrites the action text, it has changed part of the engine input even when a particular engine does not read the prose. The promise is narrower: the same case document, engine configuration, and engine revision produce the same verdicts.
 
 ## Integrate the engine
 
@@ -203,9 +247,9 @@ An application is about to send a confidential customer report. Before it sends,
 - **Known unauthorized recipient** → blocked.
 - **Unknown recipient** → human review.
 
-The engine judges the structured premises (Ethics of Care also reads care-related words in the description). For the authorized case, the Contractualist model says *Permissible* and the Nietzschean model says *Slave Good*. When the input records a breach of trust for the misaddressed report, those become *Impermissible* and *Slave Bad*. The engine does not know who is on the access list; the application supplies that fact. The example uses a small local access list and an in-memory outbox: the application looks up the recipient, chooses the premises it can establish, runs the engine, applies the provider's policy, and appends the report only when the decision allows delivery.
+The engine judges the structured premises. Each tradition returns its own verdict, and the verdict changes only when the premises that tradition reads change. For the authorized case, the contractualist and Nietzschean engines return their own judgments; when the input records a breach of trust for the misaddressed report, those judgments can change because the trust premises changed. The exact labels depend on the premises the application supplies. The engine does not know who is on the access list; the application supplies that fact. The example uses a small local access list and an in-memory outbox: the application looks up the recipient, chooses the premises it can establish, runs the engine, applies the provider's policy, and appends the report only when the decision allows delivery.
 
-A saved audit record keeps the premises, the authorization evidence, every verdict, the engine version and exact source revision, the policy version, the request ID, the caller-supplied timestamp, and the decision with its reason. Replaying the record compares the verdicts, the policy decision, the recorded profile, the contract identities, the package version, the engine source revision, and the policy version. It is strict by default; `--allow-semantic-match` accepts matching results with metadata drift and prints a warning. It is a reproducibility check, not proof that the record was never edited: a changed premise can yield the same verdict.
+A saved audit record keeps the premises, the authorization evidence, every verdict, the engine version and exact source revision, the policy version, the request ID, the caller-supplied timestamp, and the decision with its reason. A historical complete-case record is compared with a current re-evaluation under its recorded profile; it is not claimed to reproduce the retired rules, and a corrected engine that reads new premises will be undetermined. A 0.8 keyed record is re-evaluated and reports the recorded and re-evaluated statuses and verdicts separately. Replay compares the verdicts, the policy decision, the recorded profile, the contract identities, the package version, the engine source revision, and the policy version. It is strict by default; `--allow-semantic-match` accepts matching results with metadata drift and prints a warning. It is a reproducibility check, not proof that the record was never edited: a changed premise can yield the same verdict.
 
 The complete walkthrough is [Integrate the engine](https://om.everydayapps.com/guides/ai-guardrail/). Install the package (`python3 -m pip install objective-morality`) and run the example:
 
@@ -219,25 +263,45 @@ The copy step requires a clone; you can also download the example from the repos
 
 ## Framework reference
 
-These are explicit models of philosophical traditions. The [full reference](https://om.everydayapps.com/reference/) explains every rule, input, enum, and JSON field.
+These are explicit, implemented readings of philosophical traditions. Each returns its own verdict; the GOOD/BAD/NEUTRAL comparison is a lossy projection. The [full reference](https://om.everydayapps.com/reference/) explains every rule, premise, verdict, limitation, and JSON field.
 
-| Framework | Question the model explores | Verdict vocabulary |
+| Framework | Question the implementation explores | Verdict vocabulary |
 | --- | --- | --- |
-| Kantian | Could everyone act on this principle without contradiction? | Permissible, Impermissible |
-| Utilitarian | What is the net effect on well-being over the given time horizon? | Permissible, Impermissible, Neutral |
-| Aristotelian | What do the action and the agent's disposition say about their character? | Virtuous, Continent, Incontinent, Vicious |
-| Contractualist | How does the action affect cooperation and social trust? | Permissible, Impermissible |
-| Rossian | Which duties does the action uphold and which does it violate? | Permissible, Impermissible, Conflicting |
-| Nietzschean | How does the action express power, virtue or resentment? | Master Good, Master Bad, Slave Good, Slave Bad |
-| Ethics of Care | Whose needs and relationships does the action support or undermine? | Caring, Uncaring, Neutral |
-| Rawlsian | Does the action undermine justice? This implementation uses a decline in societal trust as its proxy. | Just, Unjust, Neutral |
+| Kantian | Does the maxim survive universalization, and is humanity treated as an end? | Impermissible perfect duty, Impermissible imperfect duty, Obligatory from duty, Obligatory without moral worth, Permissible from duty, Permissible from inclination |
+| Utilitarian | Is the act at least as good as every feasible alternative? | Optimal, Tied optimal, Suboptimal, Undetermined |
+| Aristotelian | What do this action and the agent's disposition express about character? | Virtuous, Continent, Incontinent, Vicious, Not assessed |
+| Contractualist | Could a person with standing reasonably reject the principle permitting the act? | Justifiable, Unjustifiable, Undetermined, Not applicable |
+| Rossian | Can the upheld and violated prima facie duties be ranked? | Not overridden, Prima facie overridden, Judgment required, Insufficient information |
+| Nietzschean | What type of valuation does the action express? | Noble valuation, Slave valuation, Mixed valuation, Undiagnosed |
+| Ethics of Care | Is the action responsive to each particular cared-for person? | Caring, Uncaring, Neutral |
+| Rawlsian | Does the basic structure satisfy justice as fairness? | Just basic structure, Violates equal basic liberties, Violates fair equality of opportunity, Violates difference principle |
+| Buddhist | Are the intention and its roots skillful? | Skillful, Mixed, Unskillful, Undetermined |
+| Confucian | Is the action humane, ritually fitting, right, filial, and properly ordered in care? | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Ungraded care, Unformed |
+| Mohist | Does inclusive care promote benefit for all? | Right, Partial care, Unestablished, No benefit, Harmful, Exclusionary, Aggressive war |
+| Natural Law | Is the act ordered in its object, end, means, and circumstances? | Ordinate, Indifferent, Licit side effect, Disordered object, Disordered intention, Disordered means, Disordered circumstances |
+| Stoic | Does the agent use the indifferent rightly? | Right action, Appropriate action, Wrong action, Outside control |
+| Ubuntu | Does the action promote shared identity grounded on good-will? | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Discordant, Violates recognition, Relationally idle |
+| Divine Command (Adams) | Is there an actual, authoritative, love-consistent divine demand? | Obligatory, Wrong, Permitted, Supererogatory, Not binding, Conflict, Undetermined |
+| Existentialist (Beauvoir/Sartre) | Does the mode of existence affirm or deny freedom? | Freedom affirmed, Freedom denied, Ambiguous, Undetermined |
+| Islamic (Ashʿarī) | What is the assessed revealed ruling? | Obligatory, Recommended, Permitted, Disapproved, Forbidden, Interpretive conflict, Undetermined |
+| Jewish (Maimonidean) | How does the act serve the well-being of body and soul? | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Undetermined |
+| Bhagavad Gītā | Is svadharma performed as detached action? | Dharma fulfilled, Dharma fulfilled for world, Dharma neglected, Attached action, Dharma conflict, Undetermined |
+| Jain | Is harm intended, careless, or carefully minimized? | Careful nonharm, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined |
+| Daoist | Is the mode of engagement non-forcing and responsive? | Effortless responsiveness, Contrived action, Coercive action, Perspective undetermined |
+| Pragmatist (Dewey) | Is the inquiry fallible, tested, and open to revision? | Warranted experiment, Unreflective habit, Dogmatic fixation, Inquiry foreclosed, Plural demands unresolved, Inquiry incomplete, No problem |
+| Capabilities (Nussbaum) | Does the intervention meet the central-capability threshold? | Meets threshold, Falls short, Partially meets, Not applicable, Undetermined |
+| Rights (Hohfeldian) | Is the asserted incident respected, justifiedly infringed, or violated? | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Not applicable, Undetermined |
+| Discourse Ethics (Habermas) | Could all affected accept the norm under valid discourse conditions? | Discursively justified, Discursively unjustified, Discourse conditions unmet, Justification underdetermined, Application uncertain, No normative claim |
+| Sentimentalism (Humean) | What would a corrected spectator approve in the trait expressed? | Approved, Approved as artificial, Disapproved, Mixed, Undetermined |
+| Environmental (Leopold) | Does the action preserve the biotic community's integrity, stability, and beauty? | Preserves integrity, Harms integrity, Mixed, Not applicable, Undetermined |
+| Epicurean | Does the choice tend to the agent's tranquil, physically easeful life? | Choiceworthy, Unchoiceworthy, Neutral, Undetermined |
 
-Comparing these judgments lets students ask where independent traditions converge and where their reasons diverge. In agent evaluation or training, a differently worded user question can be evaluated against the same saved case; if the agent rewrites the case description, it has changed part of the input.
+Comparing these judgments lets students ask where independent traditions converge and where their reasons diverge. In agent evaluation or training, a differently worded user question can be evaluated against the same saved case; if the agent rewrites the case description, it has changed part of the input. A determined verdict is the implemented rule's result, not proof that the tradition has been exhaustively captured.
 
 ## Go deeper
 
 - [Full project reference](https://om.everydayapps.com/reference/) — every file, class, field, enum, engine rule, JSON field, script, and limitation.
-- [Start the 0.6 workflow](https://om.everydayapps.com/guides/getting-started/) — assessments, engine selection, selected adapters, and historical audit replay.
+- [Start with the canonical profile](https://om.everydayapps.com/guides/getting-started/) — keyed case documents, all 28 engines, determined and undetermined statuses, reports, and audit replay.
 - [Add a case](https://om.everydayapps.com/guides/add-a-case/) — a minimal example, a fully specified example, and the JSON-only path.
 - [Add a framework](https://om.everydayapps.com/guides/add-a-framework/) — implement a new engine and register it.
 - [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.

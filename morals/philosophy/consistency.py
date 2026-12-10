@@ -16,16 +16,10 @@ from dataclasses import dataclass
 from typing import Callable, Mapping, Optional, Sequence
 
 from .assessment import PremiseCase
-from .contracts import (
-	PREMISE_AGENT_TYPE,
-	PREMISE_NET_UTILITY,
-	PREMISE_SOCIETAL_TRUST_CHANGE,
-	PremiseDefinition,
-)
+from .contracts import PREMISE_NET_UTILITY, PremiseDefinition
 from .engine import DecisionStatus, EngineDecision
-from .premises import AgentType
 from .registry import DEFAULT_ENGINE_IDS
-from .values import AristotelianMoralValue, CareMoralValue, MoralValue, RossianMoralValue
+from .values import CareMoralValue, MoralValue
 
 SKIP_REASONS = (
 	"engine_not_selected",
@@ -126,11 +120,10 @@ def _kantian_contractualist(
 		return None
 	kantian_core = kantian.to_core()
 	contractualist_core = contractualist.to_core()
-	trust_change = case.exact_value("cooperative_outcome.societal_trust_change")
-	if kantian_core != contractualist_core and abs(trust_change) < 5:
+	if kantian_core != contractualist_core:
 		return (
 			f"Kantian-Contractualist divergence: {kantian_core.name} vs "
-			f"{contractualist_core.name} for action '{action}' with low trust impact"
+			f"{contractualist_core.name} for action '{action}'"
 		)
 	return None
 
@@ -145,8 +138,8 @@ def _utilitarian_rawlsian(
 	if utilitarian.to_core() is MoralValue.GOOD and rawlsian.to_core() is MoralValue.BAD:
 		net_utility = case.exact_value("consequences.net_utility")
 		return (
-			"Utilitarian-Rawlsian tension: Utility achieved through unjust "
-			f"distribution in action '{action}' (net utility: {net_utility})"
+			"Utilitarian-justice tension: the maximizing act is judged unjust by the "
+			f"institutional Rawlsian reading for action '{action}' (net utility: {net_utility})"
 		)
 	return None
 
@@ -158,15 +151,10 @@ def _virtue_care(
 	care = decisions["ethics_of_care"].value
 	if aristotelian is None or care is None:
 		return None
-	agent_type = case.exact_value("agent.agent_type")
-	if (
-		aristotelian == AristotelianMoralValue.VIRTUOUS
-		and care == CareMoralValue.UNCARING
-		and agent_type in [AgentType.FRIEND, AgentType.FAMILY_MEMBER]
-	):
+	if aristotelian.name == "VIRTUOUS" and care is CareMoralValue.UNCARING:
 		return (
-			"Virtue-Care divergence: Virtuous action harms relationships "
-			f"for action '{action}' involving close relations"
+			"Virtue-Care divergence: the Aristotelian reading judges the character "
+			f"virtuous while the care reading finds the action uncaring for action '{action}'"
 		)
 	return None
 
@@ -178,15 +166,14 @@ def _rossian_uncertainty(
 	if rossian is None:
 		return None
 	non_neutral = 0
-	for engine_id in DEFAULT_ENGINE_IDS:
-		value = decisions[engine_id].value
-		if value is not None and value.to_core() is not MoralValue.NEUTRAL:
+	for decision in decisions.values():
+		if decision.value is not None and decision.value.to_core() is not MoralValue.NEUTRAL:
 			non_neutral += 1
-	if rossian == RossianMoralValue.CONFLICTING and non_neutral >= 5:
+	if rossian.name in {"JUDGMENT_REQUIRED", "INSUFFICIENT_INFORMATION"} and non_neutral >= 5:
 		return (
-			"Rossian uncertainty: at least five of the eight default engines return "
-			f"a non-neutral verdict while Rossian reports a duty conflict for action "
-			f"'{action}' (an observation, not proof of consensus)"
+			"Rossian judgment required: at least five selected engines return a "
+			f"non-neutral verdict while the Rossian reading cannot rank the duties for "
+			f"action '{action}' (an observation, not proof of consensus)"
 		)
 	return None
 
@@ -195,7 +182,7 @@ DEFAULT_CONSISTENCY_CHECKS: tuple[ConsistencyCheck, ...] = (
 	ConsistencyCheck(
 		"kantian_contractualist_divergence",
 		("kantian", "contractualist"),
-		(PREMISE_SOCIETAL_TRUST_CHANGE,),
+		(),
 		False,
 		_kantian_contractualist,
 	),
@@ -209,7 +196,7 @@ DEFAULT_CONSISTENCY_CHECKS: tuple[ConsistencyCheck, ...] = (
 	ConsistencyCheck(
 		"virtue_care_divergence",
 		("aristotelian", "ethics_of_care"),
-		(PREMISE_AGENT_TYPE,),
+		(),
 		False,
 		_virtue_care,
 	),
@@ -217,7 +204,7 @@ DEFAULT_CONSISTENCY_CHECKS: tuple[ConsistencyCheck, ...] = (
 		"rossian_uncertainty",
 		("rossian",),
 		(),
-		True,
+		False,
 		_rossian_uncertainty,
 	),
 )

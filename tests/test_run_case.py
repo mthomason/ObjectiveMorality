@@ -13,6 +13,7 @@ from morals import (
 	AssessedCase,
 	Assessment,
 	CareMoralValue,
+	ComplaintStanding,
 	ConsistencyNote,
 	DecisionStatus,
 	EngineContract,
@@ -23,6 +24,7 @@ from morals import (
 	IntegerRange,
 	IntegerType,
 	KantianMoralValue,
+	KantianMotive,
 	MoralContext,
 	MoralEngine,
 	MoralEngineRunner,
@@ -30,9 +32,11 @@ from morals import (
 	PremiseContractConflict,
 	PremiseDefinition,
 	ProfileResult,
+	RawlsianInstitutionalVerdict,
 	RawlsianMoralValue,
 	RelationshipImpact,
 	RelationshipType,
+	builtin_engine_contract,
 	load_bundled_case,
 )
 
@@ -137,9 +141,12 @@ def _complete_case() -> AssessedCase:
 
 
 def test_run_case_matches_the_complete_case_adapter() -> None:
+	# The version-1 complete-context adapter remains valid for engines whose
+	# contracts still bind version-1 premises. Ethics of Care is the canonical
+	# engine that does; the other corrected engines require assessed premises.
 	context = load_bundled_case("trolley_switch")
 	case = AssessedCase.from_context(context, label="trolley_switch")
-	runner = MoralEngineRunner()
+	runner = MoralEngineRunner(select=["ethics_of_care"])
 	result = runner.run_case("trolley_switch", case)
 	legacy = runner.run_engines("trolley_switch", context)
 
@@ -157,9 +164,38 @@ def test_run_case_matches_the_complete_case_adapter() -> None:
 		assert decision.to_result() == entry
 
 
+def _diverging_case(label: str = "case_label") -> AssessedCase:
+	definitions = (
+		builtin_engine_contract("kantian").may_read
+		+ builtin_engine_contract("contractualist").may_read
+	)
+	return AssessedCase.from_entries(
+		label,
+		{
+			"kantian.maxim_fails_conception": Assessment.exact(True),
+			"kantian.maxim_fails_will": Assessment.exact(False),
+			"kantian.omission_fails_conception": Assessment.exact(False),
+			"kantian.humanity_used_merely_as_means": Assessment.exact(False),
+			"kantian.humanity_end_adopted": Assessment.exact(True),
+			"kantian.motive": Assessment.exact(KantianMotive.DUTY),
+			"contractualist.principle": Assessment.exact("keep the promise"),
+			"contractualist.alternative_principle": Assessment.exact("break the promise"),
+			"contractualist.objection_burdens": Assessment.exact((0,)),
+			"contractualist.alternative_burdens": Assessment.exact((0,)),
+			"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+			"contractualist.informed": Assessment.exact(True),
+			"contractualist.unforced": Assessment.exact(True),
+			"contractualist.general": Assessment.exact(True),
+		},
+		definitions,
+	)
+
+
 def test_action_and_case_label_have_distinct_meanings() -> None:
-	case = AssessedCase.from_context(load_bundled_case("report_misaddressed"), label="case_label")
-	result = MoralEngineRunner().run_case("supplied action", case)
+	case = _diverging_case(label="case_label")
+	result = MoralEngineRunner(select=["kantian", "contractualist"]).run_case(
+		"supplied action", case
+	)
 	assert result.label == "case_label"
 	assert result.action == "supplied action"
 	note = next(
@@ -176,53 +212,75 @@ def test_subset_execution_returns_only_selected_engines() -> None:
 	result = runner.run_case("subset", _complete_case())
 	assert tuple(decision.engine_id for decision in result.decisions) == ("kantian", "rawlsian")
 
-	results = runner.run_engines("subset", load_bundled_case("trolley_switch"))
-	assert list(results) == ["Kantian", "Rawlsian"]
+	# The complete-context adapter rejects canonical engines that require
+	# assessed premises instead of inventing them.
+	with pytest.raises(EngineSelectionError, match="undetermined"):
+		runner.run_engines("subset", load_bundled_case("trolley_switch"))
+
+	care = MoralEngineRunner(select=["ethics_of_care"])
+	care_results = care.run_engines("subset", load_bundled_case("trolley_switch"))
+	assert list(care_results) == ["Ethics of Care"]
 
 
 def test_partial_cases_produce_determined_and_undetermined_decisions() -> None:
 	runner = MoralEngineRunner(select=["kantian", "rawlsian"])
+	rawlsian = builtin_engine_contract("rawlsian")
+	kantian = builtin_engine_contract("kantian")
 	case = AssessedCase.from_entries(
 		"partial",
-		{"cooperative_outcome.societal_trust_change": Assessment.exact(0)},
+		{
+			"rawlsian.equal_basic_liberties": Assessment.exact(True),
+			"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+			"rawlsian.least_advantaged_position": Assessment.exact(0),
+			"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(0),
+		},
+		rawlsian.may_read + kantian.may_read,
 	)
 	result = runner.run_case("partial", case)
-	kantian = result.decision("kantian")
-	rawlsian = result.decision("rawlsian")
-	assert kantian.status is DecisionStatus.UNDETERMINED
-	assert "universalized_result.self_collapse" in kantian.missing
-	assert rawlsian.status is DecisionStatus.DETERMINED
-	assert rawlsian.value is RawlsianMoralValue.JUST
+	kantian_decision = result.decision("kantian")
+	rawlsian_decision = result.decision("rawlsian")
+	assert kantian_decision.status is DecisionStatus.UNDETERMINED
+	assert "kantian.maxim_fails_conception" in kantian_decision.missing
+	assert rawlsian_decision.status is DecisionStatus.DETERMINED
+	assert rawlsian_decision.value is RawlsianInstitutionalVerdict.JUST_BASIC_STRUCTURE
 
 
 def test_constrained_and_inapplicable_premises_are_undetermined() -> None:
 	runner = MoralEngineRunner(select=["rawlsian"])
-	constrained = AssessedCase.from_entries(
-		"constrained",
-		{
-			"cooperative_outcome.societal_trust_change": Assessment.constrained(
-				IntegerRange(maximum=-1)
-			)
-		},
+	rawlsian = builtin_engine_contract("rawlsian")
+	baseline = {
+		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+		"rawlsian.least_advantaged_position": Assessment.exact(0),
+		"rawlsian.best_alternative_least_advantaged_position": Assessment.exact(0),
+	}
+	constrained_entries = dict(baseline)
+	constrained_entries["rawlsian.least_advantaged_position"] = Assessment.constrained(
+		IntegerRange(maximum=10)
 	)
+	constrained = AssessedCase.from_entries("constrained", constrained_entries, rawlsian.may_read)
 	decision = runner.run_case("constrained", constrained).decision("rawlsian")
 	assert decision.status is DecisionStatus.UNDETERMINED
-	assert decision.constrained == ("cooperative_outcome.societal_trust_change",)
+	assert decision.constrained == ("rawlsian.least_advantaged_position",)
 
+	inapplicable_entries = dict(baseline)
+	inapplicable_entries["rawlsian.least_advantaged_position"] = Assessment.inapplicable(
+		"No basic-structure distribution is assessed."
+	)
 	inapplicable = AssessedCase.from_entries(
-		"inapplicable",
-		{"cooperative_outcome.societal_trust_change": Assessment.inapplicable("No trust framing.")},
+		"inapplicable", inapplicable_entries, rawlsian.may_read
 	)
 	decision = runner.run_case("inapplicable", inapplicable).decision("rawlsian")
 	assert decision.status is DecisionStatus.UNDETERMINED
-	assert decision.inapplicable == ("cooperative_outcome.societal_trust_change",)
+	assert decision.inapplicable == ("rawlsian.least_advantaged_position",)
 
 
 def test_case_definitions_must_match_the_selected_contract() -> None:
-	conflicting = replace(PREMISE_SOCIETAL_TRUST_CHANGE, version="2")
+	rawlsian = builtin_engine_contract("rawlsian")
+	conflicting = replace(rawlsian.may_read[0], version="2")
 	case = AssessedCase.from_entries(
 		"conflict",
-		{"cooperative_outcome.societal_trust_change": Assessment.exact(0)},
+		{},
 		[conflicting],
 	)
 	runner = MoralEngineRunner(select=["rawlsian"])
@@ -254,24 +312,34 @@ def test_a_complete_source_is_a_lazy_per_premise_snapshot() -> None:
 	assert RelationshipType.STRANGER_STRANGER in rebuilt.trust_impact.relationships_affected
 
 
+class CareProbeEngine(MoralEngine[MoralContext, Any]):
+	"""A legacy probe whose verdict follows the affected relationship list."""
+
+	def evaluate(self, action: str, context: MoralContext) -> Any:
+		if context.trust_impact.relationships_affected:
+			return CareMoralValue.CARING
+		return CareMoralValue.NEUTRAL
+
+
 def test_changed_context_collections_are_observed_between_runs() -> None:
 	context = MoralContext(action_description="walk")
-	runner = MoralEngineRunner()
+	runner = MoralEngineRunner(engines={"Care Probe": CareProbeEngine()})
 	first = runner.run_engines("changed", context)
-	assert first["Ethics of Care"]["value_obj"] is CareMoralValue.NEUTRAL
+	assert first["Care Probe"]["value_obj"] is CareMoralValue.NEUTRAL
 
 	context.trust_impact.relationships_affected.append(RelationshipType.PARENT_CHILD)
 	context.trust_impact.impact_type.append(RelationshipImpact.NURTURES)
 	context.consequences.individual_impact[ImpactSubject.CHILD] = 2
 	second = runner.run_engines("changed", context)
-	assert second["Ethics of Care"]["value_obj"] is CareMoralValue.CARING
+	assert second["Care Probe"]["value_obj"] is CareMoralValue.CARING
 
 
 def test_a_mutated_context_collection_is_validated_before_evaluation() -> None:
 	context = load_bundled_case("tell_a_lie")
 	context.trust_impact.relationships_affected.append("FRIEND_FRIEND")  # type: ignore[arg-type]
+	runner = MoralEngineRunner(engines={"Care Probe": CareProbeEngine()})
 	with pytest.raises(ValueError, match="relationships_affected"):
-		MoralEngineRunner().run_engines("mutated", context)
+		runner.run_engines("mutated", context)
 
 
 def test_a_complete_case_snapshot_is_isolated_from_later_mutation() -> None:

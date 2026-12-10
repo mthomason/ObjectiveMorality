@@ -14,30 +14,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
-from .contracts import (
-	ARISTOTELIAN_CONTRACT,
-	CONTRACTUALIST_CONTRACT,
-	ETHICS_OF_CARE_CONTRACT,
-	KANTIAN_CONTRACT,
-	NIETZSCHEAN_CONTRACT,
-	PREMISE_DEFINITIONS,
-	RAWLSIAN_CONTRACT,
-	ROSSIAN_CONTRACT,
-	UTILITARIAN_CONTRACT,
-	EngineContract,
-	PremiseBinding,
-)
+from .contracts import PREMISE_DEFINITIONS, EngineContract, PremiseBinding
 from .engine import MoralEngine
-from .traditions import (
-	AristotelianEngine,
-	ContractualistEngine,
-	EthicsOfCareEngine,
-	KantianEngine,
-	NietzscheanEngine,
-	RawlsianEngine,
-	RossianEngine,
-	UtilitarianEngine,
-)
 from .values import PhilosophicalMoralValue
 
 EngineFactory = Callable[[], MoralEngine[Any, Any]]
@@ -85,48 +63,19 @@ class EngineRegistration:
 				raise ValueError("a canonical engine class must declare its registration contract")
 
 
-DEFAULT_ENGINE_REGISTRY: tuple[EngineRegistration, ...] = (
-	EngineRegistration(
-		KANTIAN_CONTRACT,
-		"morals.philosophy.traditions.kantian:KantianEngine",
-		KantianEngine,
-	),
-	EngineRegistration(
-		UTILITARIAN_CONTRACT,
-		"morals.philosophy.traditions.utilitarian:UtilitarianEngine",
-		UtilitarianEngine,
-	),
-	EngineRegistration(
-		ARISTOTELIAN_CONTRACT,
-		"morals.philosophy.traditions.aristotelian:AristotelianEngine",
-		AristotelianEngine,
-	),
-	EngineRegistration(
-		CONTRACTUALIST_CONTRACT,
-		"morals.philosophy.traditions.contractualist:ContractualistEngine",
-		ContractualistEngine,
-	),
-	EngineRegistration(
-		ROSSIAN_CONTRACT,
-		"morals.philosophy.traditions.rossian:RossianEngine",
-		RossianEngine,
-	),
-	EngineRegistration(
-		NIETZSCHEAN_CONTRACT,
-		"morals.philosophy.traditions.nietzschean:NietzscheanEngine",
-		NietzscheanEngine,
-	),
-	EngineRegistration(
-		ETHICS_OF_CARE_CONTRACT,
-		"morals.philosophy.traditions.ethics_of_care:EthicsOfCareEngine",
-		EthicsOfCareEngine,
-	),
-	EngineRegistration(
-		RAWLSIAN_CONTRACT,
-		"morals.philosophy.traditions.rawlsian:RawlsianEngine",
-		RawlsianEngine,
-	),
-)
+def _load_canonical_registry() -> tuple[EngineRegistration, ...]:
+	"""Build the canonical registry after ``EngineRegistration`` is defined.
+
+	The canonical module constructs one registration per tradition through this
+	class and imports the tradition modules. Keeping the import inside a call
+	avoids a module-level cycle while still exposing an immutable tuple.
+	"""
+	from .canonical import CANONICAL_ENGINE_REGISTRY
+
+	return CANONICAL_ENGINE_REGISTRY
+
+
+DEFAULT_ENGINE_REGISTRY: tuple[EngineRegistration, ...] = _load_canonical_registry()
 
 DEFAULT_ENGINE_IDS: tuple[str, ...] = tuple(
 	registration.contract.engine_id for registration in DEFAULT_ENGINE_REGISTRY
@@ -140,7 +89,7 @@ RESERVED_ENGINE_IDENTITIES = frozenset(DEFAULT_ENGINE_IDS) | frozenset(DEFAULT_D
 
 
 def default_engine_registrations() -> tuple[EngineRegistration, ...]:
-	"""Return the eight canonical registration descriptors in registry order."""
+	"""Return the canonical registration descriptors in registry order."""
 	return DEFAULT_ENGINE_REGISTRY
 
 

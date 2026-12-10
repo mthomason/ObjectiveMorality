@@ -17,6 +17,80 @@ tags that are not releases.
 
 ## Unreleased
 
+### Added
+
+- The canonical 0.8 registry: 28 engines, one implementation per tradition, in public
+  profile order. The corrected eight classical engines and twenty expansion traditions
+  are registered in `morals/philosophy/canonical.py`.
+- The keyed `objective-morality-case` document as the canonical input, with exact,
+  constrained, and inapplicable premise entries; absence means unknown, never a default.
+- `EvaluationReport` and its versioned `evaluation-report` text, Markdown, and JSON forms.
+- Keyed comparison, sweep, batch, and audit adapters with per-engine status and explicit
+  determined/undetermined outcomes.
+- A curated keyed case library in `morals/data/cases_v2/`, including multi-tradition
+  trolley, incomplete, inapplicable, coercive-agreement, conflict, and
+  insufficient-information cases.
+- Research pages, dossiers, source records, and independent critique records for the
+  expansion traditions.
+
+### Changed
+
+- The default CLI and public evaluation path now evaluate the canonical profile through
+  the single `run_case` core. The demo compares the keyed trolley pair through 13
+  selected traditions instead of the retired nine-case complete-context demo.
+- The Ethics of Care, Buddhist, Rawlsian, Kantian, Aristotelian, Stoic, Rossian,
+  Contractualist, Confucian, Ubuntu, Nietzschean, Natural Law, Utilitarian, and Mohist
+  rules were corrected after independent review. Their changed verdicts, premises, and
+  limitations are recorded in the research pages and dossiers.
+- The published v1 gallery file is retained as a frozen 0.7-era historical record; it is
+  not regenerated under the 0.8 rules. The keyed case library is the current evaluation
+  surface.
+- The audited symbolic manifest set is empty. No canonical engine matches the audited
+  fragment, so symbolic requests return an honest `UNSUPPORTED`.
+- No research preset is registered. The first-pass presets described retired premise
+  fields; callers supply explicit finite declarations or receive `UNSUPPORTED`.
+
+### Breaking changes
+
+- The complete-context `MoralContext` path is historical, not the primary evaluation
+  path. `run_engines` and the version-1 comparison/sweep/batch adapters raise for a
+  corrected engine whose keyed premises the context cannot supply; they never receive a
+  default verdict.
+- The duplicate first-pass engine classes were removed. The published names
+  (`KantianEngine`, `AristotelianEngine`, `RossianEngine`, `NietzscheanEngine`,
+  `RawlsianEngine`, `EthicsOfCareEngineBasic`) are aliases to the one canonical class.
+- The CLI `run` document is now `evaluation-report`; the keyed comparison, sweep, batch,
+  and audit documents are schema version 3. Historical v1/v2 replay is marked
+  `historical` and does not claim to reproduce an implementation that no longer exists.
+- The `rawlsian` engine ID is retained for compatibility; its implementation is now the
+  institutional justice-as-fairness rule.
+
+### Fixed
+
+- Contractualist: the alternative complaint maximum is taken over everyone affected by
+  the alternative, not only over people with standing against the assessed principle.
+- Ethics of Care: explicit `EXPLOITS` is decisive; a global relational-harm label is not
+  attributed to particular cared-for persons in multi-relation cases; unknown
+  information is reported as `INSUFFICIENT_INFORMATION`, not as neutral.
+- Buddhist: `NONE` is an affirmative finding; `NOT_REPORTED` yields a determined
+  `UNDETERMINED` result; the verdict-inert brahmavihāra binding was removed.
+- Kantian: the core projection reports action status, not motive/worth.
+- Aristotelian: coercion is a separate premise and no longer produces a continence label.
+- Stoic: `RIGHT_ACTION` requires perfect understanding; a non-sage's fitting act is
+  `APPROPRIATE_ACTION`.
+- Rossian: unsourced cross-duty degree conditions were removed; `NOT_OVERRIDDEN` is
+  described as prima facie, with required-vs-permitted explanation.
+- Confucian: care-order has a not-at-issue member; equal care is a failure only in a
+  genuine kin/non-kin conflict.
+- Ubuntu: material flourishing harm is reported, not erased as relational idleness.
+- Nietzschean: rank order is reported evidence, not a type-flip.
+- Natural Law: the minimization condition is labelled post-classical; `LICIT_SIDE_EFFECT`
+  projects to `NEUTRAL`.
+- Utilitarian: unsupported value theories and aggregation rules are undetermined; a sole
+  feasible act is `TRIVIALLY_OPTIMAL`, not a claim of good consequences.
+- Mohist: the first-two-standards veto and the declared graded-care reading are stated
+  accurately.
+
 ### Documentation
 
 - The post-release maintenance change records the verified 0.7.0 publication evidence, updates the

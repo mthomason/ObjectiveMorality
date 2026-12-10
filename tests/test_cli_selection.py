@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""CLI discovery, selected execution, and partial assessment documents."""
+"""CLI discovery, selected execution, and keyed evaluation reports."""
 
 import json
 import os
@@ -10,9 +10,24 @@ import sys
 from pathlib import Path
 from typing import Any, Optional
 
-from morals import DEFAULT_ENGINE_REGISTRY, PREMISE_DEFINITIONS
+from morals import DEFAULT_ENGINE_REGISTRY
 
 ROOT = Path(__file__).resolve().parents[1]
+
+RAWLSIAN_PREMISES = {
+	"rawlsian.equal_basic_liberties": {"value": True},
+	"rawlsian.fair_equality_of_opportunity": {"value": True},
+	"rawlsian.least_advantaged_position": {"value": 0},
+	"rawlsian.best_alternative_least_advantaged_position": {"value": 0},
+}
+KANTIAN_PREMISES = {
+	"kantian.maxim_fails_conception": {"value": False},
+	"kantian.maxim_fails_will": {"value": False},
+	"kantian.omission_fails_conception": {"value": False},
+	"kantian.humanity_used_merely_as_means": {"value": False},
+	"kantian.humanity_end_adopted": {"value": True},
+	"kantian.motive": {"value": "INCLINATION"},
+}
 
 
 def _run(
@@ -68,15 +83,7 @@ def test_engines_exposes_registry_metadata() -> None:
 		assert row["implementation_id"] == registration.implementation_id
 		assert row["canonical"] is True
 		assert row["description"]
-
-	by_id = {row["id"]: row for row in rows}
-	assert "societal trust change" in by_id["rawlsian"]["description"]
-	assert "least advantaged" not in by_id["rawlsian"]["description"]
-	assert "inequality" not in by_id["rawlsian"]["description"]
-	assert "breach" in by_id["contractualist"]["description"]
-	assert "veil of ignorance" not in by_id["contractualist"]["description"]
-	assert "net utility" in by_id["utilitarian"]["description"]
-	assert "power" in by_id["nietzschean"]["description"]
+		assert row["verdict_enum"] == contract.verdict_type.__name__
 
 	text = _run(["engines"])
 	assert text.returncode == 0
@@ -88,8 +95,8 @@ def test_requirements_default_and_selected_profiles() -> None:
 	default = _run(["requirements", "-f", "json"])
 	assert default.returncode == 0
 	document = json.loads(default.stdout)
-	assert len(document["engine_ids"]) == 8
-	assert len(document["premises"]) == len(PREMISE_DEFINITIONS)
+	assert len(document["engine_ids"]) == 28
+	assert len(document["premises"]) > len(document["engine_ids"])
 	assert document["consistency_only_premises"] == []
 
 	rawlsian = _run(["requirements", "--engine", "rawlsian", "-f", "json"])
@@ -97,9 +104,11 @@ def test_requirements_default_and_selected_profiles() -> None:
 	document = json.loads(rawlsian.stdout)
 	assert document["engine_ids"] == ["rawlsian"]
 	assert [premise["key"] for premise in document["premises"]] == [
-		"cooperative_outcome.societal_trust_change"
+		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_equality_of_opportunity",
+		"rawlsian.least_advantaged_position",
+		"rawlsian.best_alternative_least_advantaged_position",
 	]
-	assert document["consistency_only_premises"] == []
 
 	care = _run(
 		[
@@ -114,95 +123,61 @@ def test_requirements_default_and_selected_profiles() -> None:
 	)
 	assert care.returncode == 0
 	document = json.loads(care.stdout)
-	assert [premise["key"] for premise in document["consistency_only_premises"]] == [
-		"agent.agent_type"
-	]
-	virtue_care = next(
-		check
-		for check in document["consistency_checks"]
-		if check["check_id"] == "virtue_care_divergence"
-	)
-	assert virtue_care["available"] is True
+	assert [premise["key"] for premise in document["consistency_only_premises"]] == []
+	assert document["engine_ids"] == ["aristotelian", "ethics_of_care"]
 
 	text = _run(["requirements", "--engine", "rawlsian"])
 	assert text.returncode == 0
-	assert "Type: integer" in text.stdout
+	assert "Type: boolean" in text.stdout
 	assert "Semantics:" in text.stdout
-	assert "Interpretation" not in text.stdout
-	assert "rawlsian: A negative change" in text.stdout
+	assert "Required by: rawlsian" in text.stdout
 	assert "logical sufficiency" in text.stdout
 
 
 def test_run_minimal_single_engine_assessment(tmp_path: Path) -> None:
-	path = _write(
-		tmp_path,
-		"partial.json",
-		_assessment({"cooperative_outcome.societal_trust_change": {"value": -1}}),
-	)
+	path = _write(tmp_path, "partial.json", _assessment(RAWLSIAN_PREMISES))
 	completed = _run(["run", str(path), "--engine", "rawlsian", "-f", "json"])
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert document["document"] == "profile-result"
-	assert document["case"]["name"] == "mixed"
-	assert document["action"] == "mixed"
-	assert document["verdicts"]["Rawlsian"]["status"] == "determined"
-	assert document["verdicts"]["Rawlsian"]["value"] == "Unjust"
+	assert document["document"] == "evaluation-report"
+	assert document["case"]["label"] == "mixed"
+	assert document["case"]["action"] == "mixed"
+	assert document["summary"] == {"total": 1, "determined": 1, "undetermined": 0}
+	engine = document["engines"][0]
+	assert engine["engine_id"] == "rawlsian"
+	assert engine["status"] == "determined"
+	assert engine["verdict"]["member"] == "JUST_BASIC_STRUCTURE"
 
 
 def test_mixed_determined_and_undetermined_results(tmp_path: Path) -> None:
-	path = _write(
-		tmp_path,
-		"mixed.json",
-		_assessment(
-			{
-				"universalized_result.self_collapse": {"value": False},
-				"universalized_result.contradiction_in_will": {"value": True},
-			}
-		),
-	)
+	path = _write(tmp_path, "mixed.json", _assessment(KANTIAN_PREMISES))
 	completed = _run(
-		[
-			"run",
-			str(path),
-			"--engine",
-			"kantian",
-			"--engine",
-			"rawlsian",
-			"-f",
-			"json",
-		]
+		["run", str(path), "--engine", "kantian", "--engine", "rawlsian", "-f", "json"]
 	)
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert [engine["id"] for engine in document["profile"]["engines"]] == [
+	assert [engine["engine_id"] for engine in document["engines"]] == [
 		"kantian",
 		"rawlsian",
 	]
-	assert document["verdicts"]["Kantian"]["status"] == "determined"
-	assert document["verdicts"]["Rawlsian"]["status"] == "undetermined"
-	assert "value" not in document["verdicts"]["Rawlsian"]
-	assert document["verdicts"]["Rawlsian"]["missing"] == [
-		"cooperative_outcome.societal_trust_change"
+	kantian = document["engines"][0]
+	rawlsian = document["engines"][1]
+	assert kantian["status"] == "determined"
+	assert kantian["verdict"]["member"] == "PERMISSIBLE_FROM_INCLINATION"
+	assert rawlsian["status"] == "undetermined"
+	assert "verdict" not in rawlsian
+	assert rawlsian["missing"] == [
+		"rawlsian.equal_basic_liberties",
+		"rawlsian.fair_equality_of_opportunity",
+		"rawlsian.least_advantaged_position",
+		"rawlsian.best_alternative_least_advantaged_position",
 	]
 
 	empty = _write(tmp_path, "empty.json", _assessment({}, label="empty"))
 	completed = _run(["run", str(empty), "--engine", "rawlsian", "-f", "json"])
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert document["verdicts"]["Rawlsian"]["status"] == "undetermined"
-
-	neutral = _write(
-		tmp_path,
-		"neutral.json",
-		_assessment(
-			{"cooperative_outcome.societal_trust_change": {"value": 0}},
-			label="neutral",
-		),
-	)
-	completed = _run(["run", str(neutral), "--engine", "rawlsian", "-f", "json"])
-	document = json.loads(completed.stdout)
-	assert document["verdicts"]["Rawlsian"]["status"] == "determined"
-	assert document["verdicts"]["Rawlsian"]["value"] == "Just"
+	assert document["engines"][0]["status"] == "undetermined"
 
 
 def test_constraints_and_inapplicability_reach_the_document(tmp_path: Path) -> None:
@@ -211,10 +186,17 @@ def test_constraints_and_inapplicability_reach_the_document(tmp_path: Path) -> N
 		"constrained.json",
 		_assessment(
 			{
-				"cooperative_outcome.societal_trust_change": {
-					"constraint": {"kind": "integer_range", "maximum": -1}
+				"rawlsian.equal_basic_liberties": {"value": True},
+				"rawlsian.fair_equality_of_opportunity": {"value": True},
+				"rawlsian.least_advantaged_position": {
+					"constraint": {
+						"kind": "integer_range",
+						"minimum": 0,
+						"maximum": 10,
+					}
 				},
-				"action_description": {"inapplicable": "No action text."},
+				"rawlsian.best_alternative_least_advantaged_position": {"value": 0},
+				"trust_impact.impact_type": {"inapplicable": "No relationship impact."},
 			}
 		),
 	)
@@ -232,11 +214,12 @@ def test_constraints_and_inapplicability_reach_the_document(tmp_path: Path) -> N
 	)
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert document["verdicts"]["Rawlsian"]["status"] == "undetermined"
-	assert document["verdicts"]["Rawlsian"]["constrained"] == [
-		"cooperative_outcome.societal_trust_change"
-	]
-	assert document["verdicts"]["Ethics of Care"]["inapplicable"] == ["action_description"]
+	engines = {engine["engine_id"]: engine for engine in document["engines"]}
+	rawlsian = engines["rawlsian"]
+	care = engines["ethics_of_care"]
+	assert rawlsian["status"] == "undetermined"
+	assert rawlsian["constrained"] == ["rawlsian.least_advantaged_position"]
+	assert care["inapplicable"] == ["trust_impact.impact_type"]
 
 
 def test_malformed_assessment_does_not_fall_back(tmp_path: Path) -> None:
@@ -270,19 +253,19 @@ def test_malformed_assessment_does_not_fall_back(tmp_path: Path) -> None:
 
 
 def test_stdin_output_file_and_collision_protection(tmp_path: Path) -> None:
-	document = _assessment({"cooperative_outcome.societal_trust_change": {"value": 1}})
+	document = _assessment(RAWLSIAN_PREMISES)
 	completed = _run(
 		["run", "-", "--engine", "rawlsian", "-f", "json"],
 		stdin=json.dumps(document),
 	)
 	assert completed.returncode == 0
-	assert json.loads(completed.stdout)["case"]["name"] == "mixed"
+	assert json.loads(completed.stdout)["case"]["label"] == "mixed"
 
 	source = _write(tmp_path, "partial.json", document)
 	output = tmp_path / "out.json"
 	completed = _run(["run", str(source), "--engine", "rawlsian", "-o", str(output)])
 	assert completed.returncode == 0
-	assert "profile-result" in output.read_text(encoding="utf-8")
+	assert "Evaluation report" in output.read_text(encoding="utf-8")
 
 	original = source.read_text(encoding="utf-8")
 	completed = _run(["run", str(source), "--engine", "rawlsian", "-o", str(source)])
@@ -291,17 +274,8 @@ def test_stdin_output_file_and_collision_protection(tmp_path: Path) -> None:
 
 
 def test_selection_order_deduplication_and_errors(tmp_path: Path) -> None:
-	path = _write(
-		tmp_path,
-		"partial.json",
-		_assessment(
-			{
-				"universalized_result.self_collapse": {"value": False},
-				"universalized_result.contradiction_in_will": {"value": False},
-				"cooperative_outcome.societal_trust_change": {"value": 0},
-			}
-		),
-	)
+	premises = {**KANTIAN_PREMISES, **RAWLSIAN_PREMISES}
+	path = _write(tmp_path, "partial.json", _assessment(premises))
 	completed = _run(
 		[
 			"run",
@@ -316,7 +290,7 @@ def test_selection_order_deduplication_and_errors(tmp_path: Path) -> None:
 	)
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert [engine["id"] for engine in document["profile"]["engines"]] == [
+	assert [engine["engine_id"] for engine in document["engines"]] == [
 		"kantian",
 		"rawlsian",
 	]
@@ -330,37 +304,24 @@ def test_selection_order_deduplication_and_errors(tmp_path: Path) -> None:
 
 
 def test_label_override_changes_action_and_case_label(tmp_path: Path) -> None:
-	path = _write(
-		tmp_path,
-		"partial.json",
-		_assessment({"cooperative_outcome.societal_trust_change": {"value": 1}}, label="doc"),
-	)
+	path = _write(tmp_path, "partial.json", _assessment(RAWLSIAN_PREMISES, label="doc"))
 	completed = _run(["run", str(path), "--engine", "rawlsian", "--label", "cli", "-f", "json"])
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert document["case"]["name"] == "cli"
-	assert document["action"] == "cli"
-	assert document["case"]["assessment"]["label"] == "cli"
+	assert document["case"]["label"] == "cli"
+	assert document["case"]["action"] == "cli"
 
 
-def test_profile_result_text_and_markdown_distinguish_undetermined(
+def test_evaluation_report_text_and_markdown_distinguish_undetermined(
 	tmp_path: Path,
 ) -> None:
-	path = _write(
-		tmp_path,
-		"partial.json",
-		_assessment(
-			{
-				"universalized_result.self_collapse": {"value": False},
-				"universalized_result.contradiction_in_will": {"value": True},
-			}
-		),
-	)
+	path = _write(tmp_path, "partial.json", _assessment(KANTIAN_PREMISES))
 	text = _run(["run", str(path), "--engine", "kantian", "--engine", "rawlsian"])
 	assert text.returncode == 0
-	assert "Kantian: Impermissible (BAD)" in text.stdout
-	assert "Rawlsian: Undetermined (not a verdict)" in text.stdout
-	assert "Consistency scope:" in text.stdout
+	assert "Undetermined (not a neutral verdict)" in text.stdout
+	assert "Rawlsian: not a verdict" in text.stdout
+	assert "Kantian: Permissible From Inclination" in text.stdout
+	assert "Divergence notes:" in text.stdout
 
 	markdown = _run(
 		[
@@ -375,16 +336,11 @@ def test_profile_result_text_and_markdown_distinguish_undetermined(
 		]
 	)
 	assert markdown.returncode == 0
-	assert "| Engine | Status | Verdict |" in markdown.stdout
-	assert "undetermined" in markdown.stdout
-	assert "### Selected implementations" in markdown.stdout
-	assert "Engine version:" in markdown.stdout
-	assert "Engine revision:" in markdown.stdout
-	assert (
-		"Revision scope: `builtin_engine_sources_only` (authentication: false)" in markdown.stdout
+	assert "| Engine | Status | Authoritative verdict | Meaning or unresolved premises |" in (
+		markdown.stdout
 	)
-	assert "Premise contract version:" in markdown.stdout
-	assert "Revision covered" in markdown.stdout
+	assert "undetermined" in markdown.stdout
+	assert "### Divergence notes" in markdown.stdout
 	assert "not an authentication signature" in markdown.stdout
 
 
@@ -392,7 +348,7 @@ def test_requirements_markdown_and_text_shapes() -> None:
 	markdown = _run(["requirements", "--engine", "rawlsian", "-f", "markdown"])
 	assert markdown.returncode == 0
 	assert "## Selected engine requirements" in markdown.stdout
-	assert "cooperative_outcome.societal_trust_change" in markdown.stdout
+	assert "rawlsian.least_advantaged_position" in markdown.stdout
 
 	text = _run(["requirements", "--engine", "rawlsian"])
 	assert text.returncode == 0
@@ -401,19 +357,18 @@ def test_requirements_markdown_and_text_shapes() -> None:
 
 
 def test_require_determined_is_an_opt_in_strict_gate(tmp_path: Path) -> None:
-	path = _write(tmp_path, "empty.json", _assessment({}, label="empty"))
-	partial = _run(["run", str(path), "--engine", "rawlsian", "-f", "json"])
+	empty = _write(tmp_path, "empty.json", _assessment({}, label="empty"))
+	partial = _run(["run", str(empty), "--engine", "rawlsian", "-f", "json"])
 	assert partial.returncode == 0
-	assert json.loads(partial.stdout)["verdicts"]["Rawlsian"]["status"] == "undetermined"
+	assert json.loads(partial.stdout)["engines"][0]["status"] == "undetermined"
 
-	strict = _run(["run", str(path), "--engine", "rawlsian", "--require-determined", "-f", "json"])
+	strict = _run(["run", str(empty), "--engine", "rawlsian", "--require-determined", "-f", "json"])
 	assert strict.returncode == 1
-	assert json.loads(strict.stdout)["verdicts"]["Rawlsian"]["status"] == "undetermined"
+	assert json.loads(strict.stdout)["engines"][0]["status"] == "undetermined"
 
-	complete = _run(
-		["run", "--case", "trolley_switch", "--engine", "rawlsian", "--require-determined"]
-	)
-	assert complete.returncode == 0
+	complete = _write(tmp_path, "complete.json", _assessment(RAWLSIAN_PREMISES))
+	determined = _run(["run", str(complete), "--engine", "rawlsian", "--require-determined"])
+	assert determined.returncode == 0
 
 
 def test_a_malformed_premises_shape_is_rejected(tmp_path: Path) -> None:
@@ -432,35 +387,28 @@ def test_a_malformed_premises_shape_is_rejected(tmp_path: Path) -> None:
 		assert "premises" in completed.stderr or "premises" in completed.stdout
 
 
-def test_text_profile_rendering_does_not_build_the_document(monkeypatch: Any) -> None:
-	from morals import AssessedCase, Assessment, MoralEngineRunner
+def test_text_rendering_does_not_build_the_report_document(monkeypatch: Any) -> None:
+	from morals import AssessedCase, Assessment, MoralEngineRunner, builtin_engine_contract
 	from morals.cli import reporting
 
+	contract = builtin_engine_contract("rawlsian")
 	case = AssessedCase.from_entries(
 		"text",
-		{"cooperative_outcome.societal_trust_change": Assessment.exact(0)},
+		{"rawlsian.equal_basic_liberties": Assessment.exact(True)},
+		contract.may_read,
 	)
 	result = MoralEngineRunner(select=["rawlsian"]).run_case("text", case)
 
 	def fail(_result: Any) -> Any:
-		raise AssertionError("text rendering must not build the profile document")
+		raise AssertionError("text rendering must not build the report document")
 
-	monkeypatch.setattr(reporting, "build_profile_result_document", fail)
+	monkeypatch.setattr(reporting, "build_evaluation_report", fail, raising=False)
 	text = reporting.render_profile_result(result, "text")
-	assert "Rawlsian: Just (GOOD)" in text
+	assert "Rawlsian: Undetermined (not a verdict)" in text
 
 
 def test_validate_assessment_and_complete_readiness(tmp_path: Path) -> None:
-	path = _write(
-		tmp_path,
-		"partial.json",
-		_assessment(
-			{
-				"universalized_result.self_collapse": {"value": False},
-				"universalized_result.contradiction_in_will": {"value": True},
-			}
-		),
-	)
+	path = _write(tmp_path, "partial.json", _assessment(KANTIAN_PREMISES))
 	completed = _run(
 		[
 			"validate",
@@ -489,18 +437,14 @@ def test_validate_assessment_and_complete_readiness(tmp_path: Path) -> None:
 	assert complete.returncode == 0
 	report = json.loads(complete.stdout)
 	assert report["document"] == "complete-case"
-	assert report["readiness"]["rawlsian"] == {"ready": True}
+	assert report["readiness"]["rawlsian"]["ready"] is False
 
 	unknown = _run(["validate", "--case", "trolley_switch", "--engine", "nope"])
 	assert unknown.returncode == 1
 
 
 def test_validation_and_execution_agree_on_readiness(tmp_path: Path) -> None:
-	path = _write(
-		tmp_path,
-		"partial.json",
-		_assessment({"cooperative_outcome.societal_trust_change": {"value": -1}}),
-	)
+	path = _write(tmp_path, "partial.json", _assessment(RAWLSIAN_PREMISES))
 	validation = _run(
 		["validate", str(path), "--engine", "rawlsian", "--engine", "kantian", "-f", "json"]
 	)
@@ -512,56 +456,29 @@ def test_validation_and_execution_agree_on_readiness(tmp_path: Path) -> None:
 	)
 	assert execution.returncode == 0
 	document = json.loads(execution.stdout)
+	engines = {engine["engine_id"]: engine for engine in document["engines"]}
 	assert readiness["rawlsian"]["ready"] is True
-	assert document["verdicts"]["Rawlsian"]["status"] == "determined"
+	assert engines["rawlsian"]["status"] == "determined"
 	assert readiness["kantian"]["ready"] is False
-	assert document["verdicts"]["Kantian"]["status"] == "undetermined"
+	assert engines["kantian"]["status"] == "undetermined"
 
 
-def test_complete_case_default_behavior_is_unchanged() -> None:
+def test_complete_case_default_behavior_is_the_canonical_report() -> None:
 	completed = _run(["run", "--case", "trolley_switch", "-f", "json"])
 	assert completed.returncode == 0
 	document = json.loads(completed.stdout)
-	assert "document" not in document
-	assert len(document["verdicts"]) == 8
+	assert document["document"] == "evaluation-report"
+	assert document["summary"]["total"] == 28
+	assert len(document["engines"]) == 28
 
 	selected = _run(["run", "--case", "trolley_switch", "--engine", "rawlsian", "-f", "json"])
 	assert selected.returncode == 0
 	document = json.loads(selected.stdout)
-	assert document["document"] == "profile-result"
-	assert list(document["verdicts"]) == ["Rawlsian"]
+	assert document["document"] == "evaluation-report"
+	assert [engine["engine_id"] for engine in document["engines"]] == ["rawlsian"]
 
 
 def test_help_lists_new_commands_and_options() -> None:
 	top = _run(["--help"])
 	assert top.returncode == 0
 	assert "requirements" in top.stdout
-
-	run_help = _run(["run", "--help"])
-	assert run_help.returncode == 0
-	assert "--engine" in run_help.stdout
-	assert "profile-result" in run_help.stdout
-
-	requirements_help = _run(["requirements", "--help"])
-	assert requirements_help.returncode == 0
-	assert "--engine" in requirements_help.stdout
-
-
-def test_profile_markdown_ends_with_a_newline(tmp_path: Path) -> None:
-	path = _write(
-		tmp_path,
-		"partial.json",
-		_assessment(
-			{"universalized_result.self_collapse": {"value": True}},
-			label="partial",
-		),
-	)
-	completed = _run(["run", str(path), "--engine", "kantian", "-f", "markdown"])
-	assert completed.returncode == 0
-	assert completed.stdout.endswith("\n")
-	assert "implemented computational rules" in completed.stdout
-
-	output = tmp_path / "result.md"
-	exported = _run(["run", str(path), "--engine", "kantian", "-f", "markdown", "-o", str(output)])
-	assert exported.returncode == 0
-	assert output.read_text(encoding="utf-8").endswith("\n")

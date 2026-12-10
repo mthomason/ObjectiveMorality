@@ -32,9 +32,19 @@ from ..adapters.assessment import (
 	load_assessment_document,
 	validate_assessment_for,
 )
-from ..adapters.batch import BatchItem, build_batch_document
-from ..adapters.comparison import build_comparison_document
+from ..adapters.batch import KeyedBatchEntrySource, build_keyed_batch_document
+from ..adapters.case_conversion import case_document_from_bundled_case
+from ..adapters.case_document import (
+	CASE_DOCUMENT_FORMAT,
+	CASE_DOCUMENT_VERSION,
+	LoadedCase,
+	build_case_document_schema,
+	build_case_document_template,
+	parse_case_document,
+)
+from ..adapters.comparison import build_keyed_comparison_document
 from ..adapters.declared_domains import FiniteDomainSource
+from ..adapters.keyed import case_document_from_input, normalize_keyed_case
 from ..adapters.schema import build_case_schema, build_case_template, validate_case
 from ..adapters.sufficiency import TerminationKind, analyze_sufficiency
 from ..adapters.sufficiency_document import build_sufficiency_document
@@ -47,17 +57,39 @@ from ..adapters.sufficiency_inputs import (
 )
 from ..adapters.sweep import (
 	SWEEP_MAX_EVALUATIONS,
-	build_sweep_document,
+	build_keyed_sweep_document,
 	coerce_sweep_scalar,
 	integer_sweep_values,
-	sweep_leaf_kind,
+	keyed_sweep_support,
 )
-from ..application.guardrail import replay_audit_file
+from ..application.evaluation_report import (
+	build_evaluation_report,
+	report_document,
+)
+from ..application.evaluation_report import (
+	render_markdown as render_report_markdown,
+)
+from ..application.evaluation_report import (
+	render_text as render_report_text,
+)
+from ..application.guardrail import (
+	AUDIT_KEYED_SCHEMA_VERSION,
+	AuditRecord,
+	KeyedAuditRecord,
+	replay_audit,
+	replay_keyed_audit,
+)
 from ..data.cases import load_bundled_case
 from ..data.catalog import BUNDLED_CASES, PUBLIC_CASES
+from ..data.document_cases import (
+	BUNDLED_DOCUMENT_CASES,
+	CANONICAL_DOCUMENT_PROFILE,
+	load_bundled_document_case,
+)
 from ..philosophy.assessment import AssessedCase
 from ..philosophy.contracts import EngineContract
 from ..philosophy.engine import DecisionStatus
+from ..philosophy.expanded_registry import expanded_runner
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import EngineSelectionError
 from ..philosophy.runner import MoralEngineRunner
@@ -127,7 +159,15 @@ def _add_input_options(subparser: argparse.ArgumentParser) -> None:
 	subparser.add_argument(
 		"--case",
 		metavar="NAME",
-		help="Use a bundled public case by name (see 'morals cases').",
+		help="Use a bundled public v1 case by name (see 'morals cases').",
+	)
+	subparser.add_argument(
+		"--document-case",
+		metavar="NAME",
+		help=(
+			"Use a bundled keyed case document by name (see 'morals cases'). "
+			"It is loaded against the canonical profile."
+		),
 	)
 
 
@@ -136,7 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
 	parser = argparse.ArgumentParser(
 		prog="morals",
 		description=(
-			"Evaluate a moral case with eight ethical traditions. "
+			"Evaluate a moral case with the canonical ethical traditions. "
 			"Run 'morals --help' to list the commands."
 		),
 	)
@@ -148,28 +188,41 @@ def build_parser() -> argparse.ArgumentParser:
 	)
 	subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-	demo_parser = subparsers.add_parser("demo", help="Run the original nine demonstration cases.")
+	demo_parser = subparsers.add_parser(
+		"demo", help="Compare the canonical traditions on the bundled trolley pair."
+	)
 	_add_output_option(demo_parser)
 
 	run_parser = subparsers.add_parser(
 		"run",
-		help="Evaluate one complete case or assessment document.",
+		help="Evaluate one case document, complete case, or assessment document.",
 		description=(
-			"Evaluate a complete case or an assessment document. Without --engine, "
-			"a complete case keeps the canonical eight-engine result document. "
-			"--engine or an assessment document emits the profile-result document. "
-			"An undetermined decision is a valid outcome and exits 0."
+			"Evaluate a keyed case document, a complete case, or an assessment "
+			"document through every selected engine. Without --engine, all canonical "
+			"engines are evaluated. Every presentation form is derived from one "
+			"evaluation report. An undetermined decision is a valid outcome and "
+			"exits 0 unless --require-determined is given."
 		),
 	)
 	_add_input_options(run_parser)
-	run_parser.add_argument("--label", help="Name recorded for the case in the result.")
+	run_parser.add_argument("--label", help="Name recorded for the case in the report.")
 	_add_engine_option(run_parser)
 	run_parser.add_argument(
 		"--require-determined",
 		action="store_true",
 		help=(
-			"Exit 1 if any selected engine is undetermined. The result document is "
-			"still written. The default exits 0 for a valid evaluation."
+			"Exit 1 if any selected engine is undetermined. The report is still "
+			"written. The default exits 0 for a valid evaluation."
+		),
+	)
+	run_parser.add_argument(
+		"--detail",
+		choices=("summary", "full"),
+		default="summary",
+		help=(
+			"Presentation detail for text and Markdown: summary (default) or full "
+			"engine, premise, and consistency detail. JSON is always the complete "
+			"machine document."
 		),
 	)
 	_add_format_option(run_parser, reporting.FORMATS)
@@ -182,15 +235,15 @@ def build_parser() -> argparse.ArgumentParser:
 			"explicit prior/cost model."
 		),
 		description=(
-			"Analyse a complete case or an assessment document over declared finite "
-			"premise domains. Without --domain or --preset, no unbounded slice is "
-			"invented: engines whose premises have no finite contract domain are "
-			"reported UNSUPPORTED. --reason computes sufficient reasons. --foil names "
-			"the verdict to exclude (not a target) and implies reasons. --prior with "
-			"--costs adds expected-cost evidence from that explicit model. An "
-			"unsupported, inconsistent, conditional, or counterexample result is "
-			"documented and exits 0 unless --require-determined is unmet or the shared "
-			"budget terminates hard."
+			"Analyse a complete case, a keyed case document, or an assessment "
+			"document over declared finite premise domains. Without --domain or "
+			"--preset, no unbounded slice is invented: engines whose premises have no "
+			"finite contract domain are reported UNSUPPORTED. --reason computes "
+			"sufficient reasons. --foil names the verdict to exclude (not a target) "
+			"and implies reasons. --prior with --costs adds expected-cost evidence "
+			"from that explicit model. An unsupported, inconsistent, conditional, or "
+			"counterexample result is documented and exits 0 unless "
+			"--require-determined is unmet or the shared budget terminates hard."
 		),
 	)
 	_add_input_options(analyze_parser)
@@ -219,7 +272,10 @@ def build_parser() -> argparse.ArgumentParser:
 	domain_group.add_argument(
 		"--preset",
 		choices=("research",),
-		help="Use the labelled experimental research presets (never implicit).",
+		help=(
+			"Use a labelled experimental research preset. No preset is registered "
+			"after the 0.8 corrections; supply --domain instead."
+		),
 	)
 	analyze_parser.add_argument(
 		"--prior",
@@ -267,6 +323,15 @@ def build_parser() -> argparse.ArgumentParser:
 	_add_output_option(validate_parser)
 
 	schema_parser = subparsers.add_parser("schema", help="Print the JSON Schema for a case input.")
+	schema_parser.add_argument(
+		"--document-format",
+		choices=("case", "complete"),
+		default="case",
+		help=(
+			"Case document schema (default) or the legacy complete-case schema. "
+			"The case document is the keyed-premise format."
+		),
+	)
 	_add_output_option(schema_parser)
 
 	requirements_parser = subparsers.add_parser(
@@ -275,7 +340,7 @@ def build_parser() -> argparse.ArgumentParser:
 		description=(
 			"Show the premises each selected engine reads, their types, domains, "
 			"versions, semantic identities, and interpretations. Without --engine, "
-			"the canonical eight-engine profile is shown. A declared requirement is "
+			"the expanded canonical profile is shown. A declared requirement is "
 			"not a claim of logical sufficiency."
 		),
 	)
@@ -313,7 +378,22 @@ def build_parser() -> argparse.ArgumentParser:
 	new_parser.add_argument(
 		"--case",
 		metavar="NAME",
-		help="Start from a bundled public case (see 'morals cases').",
+		help=(
+			"Start from a bundled public case (see 'morals cases'). A keyed "
+			"document-case name exports that document when --document-format is "
+			"'case'."
+		),
+	)
+	new_parser.add_argument(
+		"--document-case",
+		metavar="NAME",
+		help="Export one bundled keyed case document by name.",
+	)
+	new_parser.add_argument(
+		"--document-format",
+		choices=("case", "complete"),
+		default="case",
+		help=("Write the keyed case document (default) or the legacy complete-case format."),
 	)
 	_add_output_option(new_parser)
 	new_parser.add_argument(
@@ -358,8 +438,11 @@ def build_parser() -> argparse.ArgumentParser:
 	sweep_parser.add_argument(
 		"--premise",
 		required=True,
-		metavar="PATH",
-		help="Dotted premise path, e.g. consequences.net_utility.",
+		metavar="KEY",
+		help=(
+			"Exact premise key, e.g. kantian.maxim_fails_conception. Only exact "
+			"integer, boolean, and enum premises are sweepable."
+		),
 	)
 	sweep_parser.add_argument(
 		"--from",
@@ -517,12 +600,36 @@ def _load_file_input(source: str) -> tuple[str, Any, Optional[Path]]:
 	return input_path.stem, _parse_json(text, str(input_path)), input_path
 
 
+def _load_document_case(name: str) -> LoadedCase:
+	"""Load one bundled keyed case document against the canonical profile."""
+	try:
+		return load_bundled_document_case(name)
+	except (OSError, TypeError, ValueError) as error:
+		available = ", ".join(BUNDLED_DOCUMENT_CASES)
+		raise CommandError(
+			f"Unknown or unreadable bundled document case {name!r}. "
+			f"Available documents: {available}. ({error})"
+		) from error
+
+
 def _read_case_document(
 	args: argparse.Namespace, label_override: Optional[str]
 ) -> tuple[str, Any, Optional[Path]]:
-	"""Resolve exactly one input source and return its label, data, and path."""
-	if args.case is not None and args.input is not None:
-		raise UsageError("Provide either an INPUT file or --case, not both.")
+	"""Resolve exactly one input source and return its label, data, and path.
+
+	A ``--document-case`` is already a validated :class:`LoadedCase`; the other
+	forms return JSON-ready data and their input path. Exactly one of the
+	positional input, ``--case``, and ``--document-case`` may be given.
+	"""
+	document_case_name = getattr(args, "document_case", None)
+	sources_given = sum(
+		1 for source in (args.input, args.case, document_case_name) if source is not None
+	)
+	if sources_given > 1:
+		raise UsageError("Provide only one of an INPUT file, --case, or --document-case.")
+	if document_case_name is not None:
+		loaded = _load_document_case(document_case_name)
+		return label_override or loaded.case.label, loaded, None
 	if args.case is not None:
 		if args.case not in PUBLIC_CASES:
 			available = ", ".join(PUBLIC_CASES)
@@ -531,7 +638,8 @@ def _read_case_document(
 		return label, load_bundled_case(args.case).to_dict(), None
 	if args.input is None:
 		raise UsageError(
-			"A case input is required: give a JSON file, '-' for standard input, or --case NAME."
+			"A case input is required: give a JSON file, '-' for standard input, "
+			"--case NAME, or --document-case NAME."
 		)
 	default_label, data, input_path = _load_file_input(args.input)
 	label = label_override or default_label
@@ -551,11 +659,9 @@ def _engine_tokens(values: Sequence[str]) -> list[str]:
 
 
 def _runner_for(tokens: Sequence[str]) -> MoralEngineRunner:
-	"""Build a runner for the selected profile, or the default eight."""
+	"""Build a runner for the expanded canonical profile or a selected subset."""
 	try:
-		if tokens:
-			return MoralEngineRunner(select=tokens)
-		return MoralEngineRunner()
+		return expanded_runner(select=tokens or None)
 	except EngineSelectionError as error:
 		raise CommandError(str(error)) from error
 	except ValueError as error:
@@ -564,14 +670,24 @@ def _runner_for(tokens: Sequence[str]) -> MoralEngineRunner:
 
 
 def _document_family(data: Any, source: str) -> str:
-	"""Return 'assessment' or 'complete' without falling back silently."""
+	"""Return 'assessment', 'case-document', or 'complete' without guessing."""
+	if isinstance(data, LoadedCase):
+		return "case-document"
 	if not isinstance(data, dict):
 		return "complete"
 	if "format" in data:
-		if data.get("format") != ASSESSMENT_FORMAT:
+		document_format = data.get("format")
+		if document_format == CASE_DOCUMENT_FORMAT:
+			if data.get("version") != CASE_DOCUMENT_VERSION:
+				raise CommandError(
+					f"{source}: unsupported case document version "
+					f"{data.get('version')!r}; expected {CASE_DOCUMENT_VERSION!r}."
+				)
+			return "case-document"
+		if document_format != ASSESSMENT_FORMAT:
 			raise CommandError(
-				f"{source}: unsupported document format {data.get('format')!r}; "
-				f"expected {ASSESSMENT_FORMAT!r}."
+				f"{source}: unsupported document format {document_format!r}; "
+				f"expected {CASE_DOCUMENT_FORMAT!r} or {ASSESSMENT_FORMAT!r}."
 			)
 		if data.get("version") != ASSESSMENT_SCHEMA_VERSION:
 			raise CommandError(
@@ -582,7 +698,7 @@ def _document_family(data: Any, source: str) -> str:
 	if "premises" in data:
 		raise CommandError(
 			f"{source}: a document with a 'premises' field must declare "
-			f"format {ASSESSMENT_FORMAT!r} and version {ASSESSMENT_SCHEMA_VERSION!r}; "
+			f"format {CASE_DOCUMENT_FORMAT!r} and version {CASE_DOCUMENT_VERSION!r}; "
 			"refusing to treat it as a complete case."
 		)
 	return "complete"
@@ -670,51 +786,61 @@ def _command_demo(args: argparse.Namespace) -> int:
 	return 0
 
 
+def _render_evaluation_report(report: Any, args: argparse.Namespace) -> str:
+	"""Render one evaluation report in the requested presentation format."""
+	if args.format == "json":
+		return reporting.render_json(report_document(report))
+	if args.format == "markdown":
+		return render_report_markdown(report, args.detail)
+	return render_report_text(report, args.detail)
+
+
 def _command_run(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, args.label)
 	tokens = _engine_tokens(args.engine)
 	family = _document_family(data, _source_name(input_path))
-	if family == "complete":
+	runner = _runner_for(tokens)
+	if isinstance(data, LoadedCase):
+		case = data.case
+		action = data.action
+		actual_label = args.label or case.label
+		if case.label != actual_label:
+			case = replace(case, label=actual_label)
+		label = actual_label
+	elif family == "complete":
 		errors = validate_case(data)
 		if errors:
 			raise CommandError("The case is not valid.", errors)
 		context = MoralContext.from_dict(data)
-		if not tokens:
-			runner = MoralEngineRunner()
-			try:
-				results = runner.run_engines(label, context)
-			except ArithmeticError as error:
-				# For example, an integer too large to convert to a float.
-				raise CommandError(f"The case could not be evaluated: {error}") from error
-			text = reporting.render_run(
-				label, context, results, runner.consistency_log, args.format
-			)
-			_write_output(text, args.output, (input_path,))
-			return 0
-		runner = _runner_for(tokens)
 		case = AssessedCase.from_context(context, label=label)
+		action = label
+	elif family == "case-document":
 		try:
-			result = runner.run_case(label, case)
-		except ArithmeticError as error:
-			raise CommandError(f"The case could not be evaluated: {error}") from error
-		text = reporting.render_profile_result(result, args.format)
-		_write_output(text, args.output, (input_path,))
-		return _result_exit_code(args, result)
-
-	runner = _runner_for(tokens)
+			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
+		except (KeyError, TypeError, ValueError) as error:
+			raise CommandError("The case document is not valid.", [str(error)]) from error
+		case = loaded.case
+		action = loaded.action
+		actual_label = args.label or case.label
+		if case.label != actual_label:
+			case = replace(case, label=actual_label)
+		label = actual_label
+	else:
+		try:
+			case = load_assessment_document(data)
+		except (KeyError, TypeError, ValueError) as error:
+			raise CommandError("The assessment document is not valid.", [str(error)]) from error
+		actual_label = args.label or case.label or label
+		if case.label != actual_label:
+			case = replace(case, label=actual_label)
+		action = actual_label
+		label = actual_label
 	try:
-		case = load_assessment_document(data, runner.profile)
-	except (KeyError, TypeError, ValueError) as error:
-		raise CommandError("The assessment document is not valid.", [str(error)]) from error
-	actual_label = args.label or case.label or label
-	if case.label != actual_label:
-		case = replace(case, label=actual_label)
-	try:
-		result = runner.run_case(actual_label, case)
+		result = runner.run_case(action, case)
 	except ArithmeticError as error:
-		raise CommandError(f"The assessment could not be evaluated: {error}") from error
-	text = reporting.render_profile_result(result, args.format)
-	_write_output(text, args.output, (input_path,))
+		raise CommandError(f"The case could not be evaluated: {error}") from error
+	report = build_evaluation_report(result)
+	_write_output(_render_evaluation_report(report, args), args.output, (input_path,))
 	return _result_exit_code(args, result)
 
 
@@ -725,7 +851,13 @@ def _load_analyzed_case(
 	data: Any,
 	runner: MoralEngineRunner,
 ) -> tuple[str, AssessedCase]:
-	"""Resolve the analysis action label and assessed case from either family."""
+	"""Resolve the analysis action label and assessed case from any family."""
+	if isinstance(data, LoadedCase):
+		action = args.label or data.action
+		case = data.case
+		if args.label is not None and case.label != args.label:
+			case = replace(case, label=args.label)
+		return action, case
 	if family == "complete":
 		errors = validate_case(data)
 		if errors:
@@ -734,7 +866,7 @@ def _load_analyzed_case(
 		action = args.label or label
 		return action, AssessedCase.from_context(context, label=action)
 	try:
-		case = load_assessment_document(data, runner.profile)
+		case = load_assessment_document(data)
 	except (KeyError, TypeError, ValueError) as error:
 		raise CommandError("The assessment document is not valid.", [str(error)]) from error
 	action = args.label or case.label or label
@@ -825,17 +957,41 @@ def _command_analyze(args: argparse.Namespace) -> int:
 	return 0
 
 
+def _readiness_document(readiness: Any) -> dict[str, Any]:
+	"""Render one engine's readiness in the validation document's shape."""
+	document: dict[str, Any] = {"ready": readiness.ready}
+	if readiness.missing:
+		document["missing"] = list(readiness.missing)
+	if readiness.constrained:
+		document["constrained"] = list(readiness.constrained)
+	if readiness.inapplicable:
+		document["inapplicable"] = list(readiness.inapplicable)
+	return document
+
+
 def _command_validate(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, None)
 	tokens = _engine_tokens(args.engine)
 	family = _document_family(data, _source_name(input_path))
-	if family == "complete" and not tokens:
-		errors = validate_case(data)
-		text = reporting.render_validation(label, errors, args.format)
+	runner = _runner_for(tokens)
+	if isinstance(data, LoadedCase):
+		errors: list[str] = []
+		readiness: dict[str, Any] = {}
+		for contract in runner.profile.engines:
+			try:
+				data.case.validate_contract(contract)
+			except (TypeError, ValueError) as error:
+				errors.append(str(error))
+			readiness[contract.engine_id] = _readiness_document(data.case.readiness(contract))
+		text = reporting.render_validation(
+			data.case.label,
+			errors,
+			args.format,
+			document_family="case-document",
+			readiness=readiness,
+		)
 		_write_output(text, args.output, (input_path,))
 		return 0 if not errors else 1
-
-	runner = _runner_for(tokens)
 	if family == "complete":
 		structural_errors = validate_case(data)
 		if structural_errors:
@@ -849,14 +1005,33 @@ def _command_validate(args: argparse.Namespace) -> int:
 			_write_output(text, args.output, (input_path,))
 			return 1
 		context = MoralContext.from_dict(data)
-		document = assessment_document_from_case(AssessedCase.from_context(context, label=label))
+		case = AssessedCase.from_context(context, label=label)
+		document = assessment_document_from_case(case)
 		actual_label = label
+		document_family = "complete-case"
+	elif family == "case-document":
+		try:
+			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
+		except (KeyError, TypeError, ValueError) as error:
+			text = reporting.render_validation(
+				label,
+				[str(error)],
+				args.format,
+				document_family="case-document",
+				readiness={},
+			)
+			_write_output(text, args.output, (input_path,))
+			return 1
+		document = assessment_document_from_case(loaded.case)
+		actual_label = loaded.case.label
+		document_family = "case-document"
 	else:
 		document = data
 		document_label = data.get("label") if isinstance(data, dict) else None
 		actual_label = (
 			document_label if isinstance(document_label, str) and document_label else label
 		)
+		document_family = "assessment"
 	report = validate_assessment_for(
 		document,
 		list(runner.selected_engine_ids),
@@ -867,7 +1042,7 @@ def _command_validate(args: argparse.Namespace) -> int:
 		actual_label,
 		errors,
 		args.format,
-		document_family=("complete-case" if family == "complete" else "assessment"),
+		document_family=document_family,
 		readiness=report["readiness"],
 	)
 	_write_output(text, args.output, (input_path,))
@@ -875,7 +1050,11 @@ def _command_validate(args: argparse.Namespace) -> int:
 
 
 def _command_schema(args: argparse.Namespace) -> int:
-	text = reporting.render_json(build_case_schema())
+	if args.document_format == "complete":
+		document = build_case_schema()
+	else:
+		document = build_case_document_schema(_runner_for(()).profile)
+	text = reporting.render_json(document)
 	_write_output(text, args.output, ())
 	return 0
 
@@ -885,8 +1064,45 @@ def _command_replay(args: argparse.Namespace) -> int:
 	if not audit_path.is_file():
 		raise CommandError(f"Audit file not found: {audit_path}")
 	try:
-		report = replay_audit_file(str(audit_path))
-	except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError) as error:
+		data = json.loads(audit_path.read_text(encoding="utf-8"))
+	except (OSError, ValueError) as error:
+		raise CommandError(f"Could not read {audit_path}: {error}") from error
+	if (
+		isinstance(data, dict)
+		and data.get("schema_version") == AUDIT_KEYED_SCHEMA_VERSION
+		and data.get("document") == "keyed-audit"
+	):
+		try:
+			keyed_report = replay_keyed_audit(KeyedAuditRecord.from_dict(data))
+		except (
+			KeyError,
+			TypeError,
+			ValueError,
+			ArithmeticError,
+			RecursionError,
+		) as error:
+			raise CommandError(f"Could not replay {audit_path}: {error}") from error
+		text = reporting.render_keyed_replay(keyed_report, args.format)
+		_write_output(text, args.output, (audit_path,))
+		if keyed_report.exact_match:
+			return 0
+		if args.allow_semantic_match and keyed_report.semantic_match:
+			sys.stderr.write(
+				"warning: semantic match only; the engine revision, contract "
+				"identities, premise contract version, or package metadata has "
+				"drifted from the record. This is not an exact reproduction.\n"
+			)
+			return 0
+		return 1
+	try:
+		report = replay_audit(AuditRecord.from_dict(data))
+	except (
+		KeyError,
+		TypeError,
+		ValueError,
+		ArithmeticError,
+		RecursionError,
+	) as error:
 		raise CommandError(f"Could not replay {audit_path}: {error}") from error
 	text = reporting.render_replay(report, args.format)
 	_write_output(text, args.output, (audit_path,))
@@ -953,10 +1169,41 @@ def _packaged_case_conflict(output_path: Path) -> Optional[Path]:
 
 
 def _command_new(args: argparse.Namespace) -> int:
-	if args.case is not None:
-		document = _public_case_document(args.case)
+	document_case_name = getattr(args, "document_case", None)
+	if document_case_name is not None:
+		if args.case is not None:
+			raise UsageError("Provide either --case or --document-case, not both.")
+		if args.document_format == "complete":
+			raise UsageError(
+				"--document-case exports a keyed case document; do not combine it "
+				"with --document-format complete."
+			)
+		loaded = _load_document_case(document_case_name)
+		document = case_document_from_input(normalize_keyed_case(loaded))
+	elif args.document_format == "complete":
+		if args.case is not None:
+			document = _public_case_document(args.case)
+		else:
+			document = build_case_template()
 	else:
-		document = build_case_template()
+		if args.case is not None:
+			if args.case in BUNDLED_DOCUMENT_CASES:
+				loaded = _load_document_case(args.case)
+				document = case_document_from_input(normalize_keyed_case(loaded))
+			elif args.case in PUBLIC_CASES:
+				try:
+					document = case_document_from_bundled_case(args.case)
+				except (KeyError, TypeError, ValueError) as error:
+					raise CommandError(
+						f"The bundled case {args.case!r} could not be converted: {error}"
+					) from error
+			else:
+				available = ", ".join(PUBLIC_CASES)
+				raise CommandError(
+					f"Unknown public case {args.case!r}. Available cases: {available}"
+				)
+		else:
+			document = build_case_document_template()
 	text = reporting.render_json(document)
 	if args.output is None:
 		sys.stdout.write(text)
@@ -1014,24 +1261,70 @@ def _read_comparison_inputs(
 	return entries
 
 
-def _command_compare(args: argparse.Namespace) -> int:
-	entries = _read_comparison_inputs(args)
-	contexts: list[tuple[str, MoralContext]] = []
-	input_paths: list[Optional[Path]] = []
-	for label, data, input_path in entries:
+def _comparison_case_source(
+	label: str,
+	data: Any,
+	input_path: Optional[Path],
+	runner: MoralEngineRunner,
+) -> Any:
+	"""Load one comparison input as an assessed case or loaded case document."""
+	if isinstance(data, LoadedCase):
+		case = data.case
+		if case.label != label:
+			case = replace(case, label=label)
+		return LoadedCase(
+			action=data.action,
+			case=case,
+			profile=data.profile,
+			citations=data.citations,
+		)
+	family = _document_family(data, _source_name(input_path))
+	if family == "complete":
 		errors = validate_case(data)
 		if errors:
 			raise CommandError(f"The case {label!r} is not valid.", errors)
-		contexts.append((label, MoralContext.from_dict(data)))
-		input_paths.append(input_path)
-	tokens = _engine_tokens(args.engine)
+		return AssessedCase.from_context(MoralContext.from_dict(data), label=label)
+	if family == "case-document":
+		try:
+			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
+		except (KeyError, TypeError, ValueError) as error:
+			raise CommandError(
+				f"The case document {label!r} is not valid.", [str(error)]
+			) from error
+		case = loaded.case
+		if case.label != label:
+			case = replace(case, label=label)
+		return LoadedCase(
+			action=loaded.action,
+			case=case,
+			profile=loaded.profile,
+			citations=loaded.citations,
+		)
 	try:
-		document = build_comparison_document(
-			contexts[0][0],
-			contexts[0][1],
-			contexts[1][0],
-			contexts[1][1],
-			tokens or None,
+		case = load_assessment_document(data)
+	except (KeyError, TypeError, ValueError) as error:
+		raise CommandError(
+			f"The assessment document {label!r} is not valid.", [str(error)]
+		) from error
+	if case.label != label:
+		case = replace(case, label=label)
+	return LoadedCase(action=label, case=case)
+
+
+def _command_compare(args: argparse.Namespace) -> int:
+	entries = _read_comparison_inputs(args)
+	tokens = _engine_tokens(args.engine)
+	runner = _runner_for(tokens)
+	sources: list[Any] = []
+	input_paths: list[Optional[Path]] = []
+	for label, data, input_path in entries:
+		sources.append(_comparison_case_source(label, data, input_path, runner))
+		input_paths.append(input_path)
+	try:
+		document = build_keyed_comparison_document(
+			sources[0],
+			sources[1],
+			runner,
 		)
 	except ValueError as error:
 		raise CommandError(f"The comparison could not be built: {error}") from error
@@ -1087,27 +1380,81 @@ def _resolve_sweep_values(args: argparse.Namespace, kind: str, cap: int) -> list
 		raise UsageError(str(error)) from error
 
 
+def _sweep_case_source(
+	args: argparse.Namespace,
+	label: str,
+	data: Any,
+	input_path: Optional[Path],
+	runner: MoralEngineRunner,
+) -> Any:
+	"""Load one sweep input as an assessed case or loaded case document."""
+	if isinstance(data, LoadedCase):
+		case = data.case
+		if args.label is not None and case.label != args.label:
+			case = replace(case, label=args.label)
+		return LoadedCase(
+			action=data.action,
+			case=case,
+			profile=data.profile,
+			citations=data.citations,
+		)
+	family = _document_family(data, _source_name(input_path))
+	if family == "complete":
+		errors = validate_case(data)
+		if errors:
+			raise CommandError("The case is not valid.", errors)
+		return AssessedCase.from_context(MoralContext.from_dict(data), label=label)
+	if family == "case-document":
+		try:
+			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
+		except (KeyError, TypeError, ValueError) as error:
+			raise CommandError("The case document is not valid.", [str(error)]) from error
+		case = loaded.case
+		if args.label is not None and case.label != args.label:
+			case = replace(case, label=args.label)
+		return LoadedCase(
+			action=loaded.action,
+			case=case,
+			profile=loaded.profile,
+			citations=loaded.citations,
+		)
+	try:
+		case = load_assessment_document(data)
+	except (KeyError, TypeError, ValueError) as error:
+		raise CommandError("The assessment document is not valid.", [str(error)]) from error
+	actual_label = args.label or case.label or label
+	if case.label != actual_label:
+		case = replace(case, label=actual_label)
+	return LoadedCase(action=actual_label, case=case)
+
+
 def _command_sweep(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, args.label)
-	errors = validate_case(data)
-	if errors:
-		raise CommandError("The case is not valid.", errors)
-	try:
-		kind = sweep_leaf_kind(args.premise)
-	except ValueError as error:
-		raise CommandError(str(error)) from error
+	runner = _runner_for(_engine_tokens(args.engine))
+	source = _sweep_case_source(args, label, data, input_path, runner)
+	support = {entry["key"]: entry for entry in keyed_sweep_support(runner.profile)}
+	premise_support = support.get(args.premise)
+	if premise_support is None:
+		available = ", ".join(sorted(support))
+		raise CommandError(
+			f"Unknown premise key {args.premise!r} for the selected profile. "
+			f"Available keys: {available}"
+		)
+	if not premise_support["supported"]:
+		raise CommandError(f"Cannot sweep {args.premise!r}: {premise_support['reason']}")
+	kind = premise_support["kind"]
+	if kind is None:  # Defensive; a supported entry always names its kind.
+		raise CommandError(f"Cannot sweep {args.premise!r}: no scalar kind is declared.")
 	cap = args.max_evaluations if args.max_evaluations is not None else SWEEP_DEFAULT_MAX
 	if cap < 1 or cap > SWEEP_MAX_EVALUATIONS:
 		raise UsageError(f"--max must be between 1 and {SWEEP_MAX_EVALUATIONS}.")
 	values = _resolve_sweep_values(args, kind, cap)
-	tokens = _engine_tokens(args.engine)
 	try:
-		document = build_sweep_document(
-			label,
-			MoralContext.from_dict(data),
+		document = build_keyed_sweep_document(
+			source,
 			args.premise,
 			values,
-			tokens or None,
+			runner,
 		)
 	except ValueError as error:
 		raise CommandError(f"The sweep could not be built: {error}") from error
@@ -1118,18 +1465,46 @@ def _command_sweep(args: argparse.Namespace) -> int:
 	return 0
 
 
-def _validated_batch_item(label: str, source: str, data: Any) -> BatchItem:
-	"""Validate one resolved case and return a batch item."""
-	errors = validate_case(data)
-	if errors:
-		return {"label": label, "source": source, "errors": errors}
-	return {"label": label, "source": source, "context": MoralContext.from_dict(data)}
+def _keyed_batch_item(
+	label: str,
+	source: str,
+	data: Any,
+	runner: MoralEngineRunner,
+) -> KeyedBatchEntrySource:
+	"""Validate one batch input, returning a case source or a failure record."""
+
+	def failure(messages: list[str]) -> KeyedBatchEntrySource:
+		return {"label": label, "source": source, "errors": messages}
+
+	try:
+		family = _document_family(data, source)
+	except CommandError as error:
+		return failure([str(error)] + list(error.errors or []))
+	if family == "complete":
+		errors = validate_case(data)
+		if errors:
+			return failure(errors)
+		return AssessedCase.from_context(MoralContext.from_dict(data), label=label)
+	if family == "case-document":
+		try:
+			return parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
+		except (KeyError, TypeError, ValueError) as error:
+			return failure([str(error)])
+	try:
+		case = load_assessment_document(data)
+	except (KeyError, TypeError, ValueError) as error:
+		return failure([str(error)])
+	actual_label = case.label or label
+	if case.label != actual_label:
+		case = replace(case, label=actual_label)
+	return LoadedCase(action=actual_label, case=case)
 
 
 def _read_batch_inputs(
 	args: argparse.Namespace,
-) -> tuple[list[BatchItem], list[Optional[Path]]]:
-	"""Resolve every batch input into an item and collect the paths to protect."""
+	runner: MoralEngineRunner,
+) -> tuple[list[KeyedBatchEntrySource], list[str], list[Optional[Path]]]:
+	"""Resolve every batch input and collect the source labels and paths."""
 	bundled_names = list(PUBLIC_CASES) if args.bundled else []
 	case_names = list(args.cases)
 	file_sources = list(args.inputs)
@@ -1141,7 +1516,8 @@ def _read_batch_inputs(
 	if file_sources.count("-") > 1:
 		raise UsageError("batch can read standard input for at most one input.")
 
-	items: list[BatchItem] = []
+	items: list[KeyedBatchEntrySource] = []
+	sources: list[str] = []
 	input_paths: list[Optional[Path]] = []
 	available = ", ".join(PUBLIC_CASES)
 	for name in bundled_names + case_names:
@@ -1153,9 +1529,16 @@ def _read_batch_inputs(
 					"errors": [f"Unknown public case {name!r}. Available cases: {available}"],
 				}
 			)
-			input_paths.append(None)
-			continue
-		items.append(_validated_batch_item(name, name, load_bundled_case(name).to_dict()))
+		else:
+			items.append(
+				_keyed_batch_item(
+					name,
+					name,
+					load_bundled_case(name).to_dict(),
+					runner,
+				)
+			)
+		sources.append(name)
 		input_paths.append(None)
 
 	for source in file_sources:
@@ -1165,7 +1548,8 @@ def _read_batch_inputs(
 			except CommandError as error:
 				items.append({"label": "stdin", "source": "stdin", "errors": [str(error)]})
 			else:
-				items.append(_validated_batch_item(label, "stdin", data))
+				items.append(_keyed_batch_item(label, "stdin", data, runner))
+			sources.append("stdin")
 			input_paths.append(None)
 			continue
 		path = Path(source)
@@ -1174,22 +1558,25 @@ def _read_batch_inputs(
 			label, data, _ = _load_file_input(source)
 		except CommandError as error:
 			items.append({"label": path.stem, "source": source, "errors": [str(error)]})
-			continue
-		items.append(_validated_batch_item(label, source, data))
-	return items, input_paths
+		else:
+			items.append(_keyed_batch_item(label, source, data, runner))
+		sources.append(source)
+	return items, sources, input_paths
 
 
 def _command_batch(args: argparse.Namespace) -> int:
-	items, input_paths = _read_batch_inputs(args)
 	tokens = _engine_tokens(args.engine)
+	runner = _runner_for(tokens)
+	items, sources, input_paths = _read_batch_inputs(args, runner)
 	try:
-		document = build_batch_document(items, tokens or None)
+		document = build_keyed_batch_document(items, runner, sources=sources)
 	except ValueError as error:
 		raise CommandError(f"The batch could not be built: {error}") from error
 	text = reporting.render_batch(document, args.format)
 	_write_output(text, args.output, tuple(input_paths))
 	summary = document["summary"]
-	return 0 if summary["errors"] == 0 and summary.get("undetermined", 0) == 0 else 1
+	unresolved = summary["total_cases"] - summary["determined"]
+	return 0 if summary["errors"] == 0 and unresolved == 0 else 1
 
 
 COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {

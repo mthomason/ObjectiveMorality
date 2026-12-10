@@ -203,6 +203,45 @@ def test_an_avoidable_side_effect_is_disordered() -> None:
 	assert value is NaturalLawMoralValue.DISORDERED_CIRCUMSTANCES
 
 
+def test_a_permitted_side_effect_projects_as_neutral_not_good() -> None:
+	"""LICIT_SIDE_EFFECT is permission, not positive moral commendation."""
+	value = _value(_entries(**{"natural_law.harm_relation": HarmRelation.SIDE_EFFECT}))
+
+	assert value is NaturalLawMoralValue.LICIT_SIDE_EFFECT
+	assert value.to_core() is MoralValue.NEUTRAL
+	assert "permitted, not required" in value.moral_quality()
+	assert NaturalLawMoralValue.ORDINATE.to_core() is MoralValue.GOOD
+
+
+def test_the_post_classical_minimization_condition_applies_to_foreseen_harm() -> None:
+	"""The minimize-harm premise is not restricted to side effects.
+
+	It is a post-classical condition, so the rule applies it to any foreseen
+	harm, including an instrumental loss used as a means.
+	"""
+	avoidable = _value(
+		_entries(
+			**{
+				"natural_law.harm_relation": HarmRelation.MEANS,
+				"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
+				"natural_law.less_harmful_alternative_available": True,
+			}
+		)
+	)
+	unavoidable = _value(
+		_entries(
+			**{
+				"natural_law.harm_relation": HarmRelation.MEANS,
+				"natural_law.good_at_stake": GoodAtStake.INSTRUMENTAL_ONLY,
+				"natural_law.less_harmful_alternative_available": False,
+			}
+		)
+	)
+
+	assert avoidable is NaturalLawMoralValue.DISORDERED_CIRCUMSTANCES
+	assert unavoidable is NaturalLawMoralValue.ORDINATE
+
+
 def test_a_missing_required_premise_is_undetermined() -> None:
 	"""Absence is unknown, not a default: the rule must not substitute a value."""
 	entries = _entries(**{"natural_law.harm_relation": HarmRelation.SIDE_EFFECT})

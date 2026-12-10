@@ -8,12 +8,12 @@ untranslated: true
 
 # Kantian ethics
 
-**Status.** This page describes the corrected 0.8 engine. The default registry still binds the
-v1 two-boolean contract, so the shipped engine's behavior and the pinned verdict fixture are
-unchanged until the coordinator integrates `CORRECTED_KANTIAN_CONTRACT`. The corrected
-implementation is `CorrectedKantianEngine` in
-`morals/philosophy/traditions/kantian.py`; it is tested by
-`tests/test_tradition_kantian.py`.
+**Status.** This page describes the corrected 0.8 engine. The default registry binds
+`CORRECTED_KANTIAN_CONTRACT` (version 2), and the implementation is `CorrectedKantianEngine` in
+`morals/philosophy/traditions/kantian.py`; the published name `KantianEngine` refers to the same
+class. The bundled Kantian cases and the pinned verdict fixture still carry the v1 two-boolean
+facts and await migration, so complete-context calls that omit the corrected premises do not
+produce a verdict.
 
 **Evidence note.** Inspected for this page: the public-domain Akademie-Ausgabe page scans of the
 *Groundwork* (AA IV 1911) and the second *Critique* (AA V 1913), the Abbott translations in
@@ -123,13 +123,17 @@ The verdicts keep permissibility, obligation, and moral worth apart:
 | `IMPERMISSIBLE_IMPERFECT_DUTY` | The maxim or policy fails an imperfect duty; the end must be adopted. | `BAD` |
 | `OBLIGATORY_FROM_DUTY` | Required by a perfect duty and done from duty. | `GOOD` |
 | `OBLIGATORY_WITHOUT_MORAL_WORTH` | Required by a perfect duty, but legally rather than morally motivated. | `GOOD` |
-| `PERMISSIBLE_FROM_DUTY` | Permitted and done from duty. | `GOOD` |
+| `PERMISSIBLE_FROM_DUTY` | Permitted and done from duty. | `NEUTRAL` |
 | `PERMISSIBLE_FROM_INCLINATION` | Permitted, but legally rather than morally motivated. | `NEUTRAL` |
 
-The projection is a comparison device, not a claim that Kant's vocabulary is exhausted by
-`GOOD`/`BAD`/`NEUTRAL`. Mapping a merely permitted action from inclination to `NEUTRAL` corrects
-the v1 engine's `PERMISSIBLE → GOOD`, which made a legally permitted act indistinguishable from a
-morally worthy one.
+The projection reports the action's deontic status as the engine models it: a perfect-duty
+prohibition or an imperfect-duty maxim failure maps to `BAD`, a required act to `GOOD`, and an
+act that is neither required nor forbidden to `NEUTRAL`. The motive does not change the
+projection. `PERMISSIBLE_FROM_DUTY` and `PERMISSIBLE_FROM_INCLINATION` therefore share `NEUTRAL`;
+the member and its gloss carry the motive. The shared scale cannot carry both dimensions, and it
+must not be read as a verdict of Kantian moral worth. This corrects the v1 engine's
+`PERMISSIBLE → GOOD`, which made a legally permitted act indistinguishable from a morally worthy
+one.
 
 ### Worked example: the lying promise (perfect duty)
 
@@ -186,9 +190,10 @@ it, is `PERMISSIBLE_FROM_DUTY` or `PERMISSIBLE_FROM_INCLINATION` depending on th
   tested.
 - **No action-text reading.** The action narrative states the maxim; the rule reads only the
   declared premises. Presentation changes therefore do not change the verdict.
-- **Self-contained corrected contract.** The corrected premise definitions, typed view, contract,
-  and verdict enum live in the engine file. The coordinator must reconcile them with the shared
-  contract layer; until then the v1 class remains canonical.
+- **The corrected contract is canonical.** The corrected premise definitions, typed view,
+  contract, and verdict enum live in the engine file, and the default registry binds them. The
+  shared complete-context case path and the bundled cases still need migration; until then those
+  calls report the engine undetermined rather than falling back to the v1 rule.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
@@ -209,16 +214,17 @@ it, is `PERMISSIBLE_FROM_DUTY` or `PERMISSIBLE_FROM_INCLINATION` depending on th
   the sources but not separately assessed.
 - **Coarse motive.** `DUTY`, `INCLINATION`, and `SELF_INTEREST` are mutually exclusive. Mixed
   motives, and the dispute over whether feelings may cooperate with duty, are not represented.
-- **The v1 engine is still canonical.** The default registry, the v1 contract, and the pinned
-  verdict fixture are untouched in this first pass. The corrected engine is tested directly but
-  is not yet the shipped `kantian` engine.
+- **The bundled case corpus is not migrated.** The default registry and the package root now use
+  the corrected contract, but the bundled cases supply only the v1 booleans. A complete-context
+  case that omits the corrected premises is reported undetermined; it is not quietly evaluated by
+  the old rule.
 
 ## 6. Known limitations and counterexamples
 
 - **The bundled cases do not carry the corrected premises.** In the v1 corpus the two
-  universalization booleans have the same value, so the shipped engine is effectively a
-  one-boolean classifier. Adding the corrected premises to the bundled cases is an integration
-  task; the pinned fixture must change when the corrected engine is bound.
+  universalization booleans have the same value, so the old rule was effectively a one-boolean
+  classifier. Adding the corrected premises to the bundled cases is an integration task; the
+  pinned fixture must change when those cases are migrated.
 - **The trolley cases need argument, not labels.** `trolley_fat_man` is naturally read as using
   the pushed person merely as a means, which gives `IMPERMISSIBLE_PERFECT_DUTY`.
   `trolley_switch` is contested: on one reading the redirected person is a side effect, on
@@ -252,7 +258,7 @@ it, is `PERMISSIBLE_FROM_DUTY` or `PERMISSIBLE_FROM_INCLINATION` depending on th
    into a psychology inventory?
 6. How should genuine duty conflicts be detected and reported?
 7. Which corrected premises, if any, should be added to the bundled cases, and which verdicts
-   should change when the coordinator binds the new contract?
+   should change when the coordinator migrates those cases?
 
 All open questions are **preliminary**.
 

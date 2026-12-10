@@ -1,28 +1,41 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The adapter-side M4 background resolver and input binding."""
+"""The adapter-side M4 background resolver and input binding.
+
+Canonical 0.8 contracts supply the premise keys. Background resolution keeps a
+restricted assessment visibly restricted, and no symbolic claim is inferred
+from a finite background.
+"""
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Iterator
 from dataclasses import replace
-from typing import FrozenSet
+from typing import FrozenSet, Optional
 
 from morals import (
-	PREMISE_SOCIETAL_TRUST_CHANGE,
-	RAWLSIAN_CONTRACT,
+	CONTRACTUALIST_CONTRACT,
+	CORRECTED_KANTIAN_CONTRACT,
+	ETHICS_OF_CARE_CONTRACT,
+	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
+	UTILITARIAN_CONTRACT,
 	AssessedCase,
 	Assessment,
+	ComparisonCompleteness,
+	ComplaintStanding,
 	EngineContract,
 	EngineRegistration,
 	ImpactSubject,
+	IntegerType,
+	KantianMotive,
 	PremiseBinding,
-	RawlsianEngine,
-	RawlsianMoralValue,
+	RawlsianJusticeAsFairnessEngine,
 	RelationshipImpact,
 	RelationshipType,
-	TimeHorizon,
+	UtilitarianAggregationRule,
+	UtilitarianValueTheory,
 	ValueSet,
 	default_engine_registrations,
 )
@@ -36,7 +49,6 @@ from morals.adapters.explanations import (
 )
 from morals.computation import (
 	DomainStrategy,
-	FoilExclusionStatus,
 	FoilReachabilityStatus,
 	MinimalityStatus,
 	ReasonMode,
@@ -46,6 +58,22 @@ from morals.computation import (
 	foil_reasons,
 	point_reasons,
 )
+
+_K_MAXIM_CONCEPTION = "kantian.maxim_fails_conception"
+_K_MAXIM_WILL = "kantian.maxim_fails_will"
+_K_OMISSION_CONCEPTION = "kantian.omission_fails_conception"
+_K_HUMANITY_MEANS = "kantian.humanity_used_merely_as_means"
+_K_HUMANITY_ENDS = "kantian.humanity_end_adopted"
+_K_MOTIVE = "kantian.motive"
+
+_R_LIBERTIES = "rawlsian.equal_basic_liberties"
+_R_OPPORTUNITY = "rawlsian.fair_equality_of_opportunity"
+_R_POSITION = "rawlsian.least_advantaged_position"
+_R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
+
+_CARE_IMPACT = "trust_impact.impact_type"
+_CARE_RELATIONSHIPS = "trust_impact.relationships_affected"
+_CARE_INDIVIDUAL = "consequences.individual_impact"
 
 
 def _registration(engine_id: str) -> EngineRegistration:
@@ -58,7 +86,7 @@ def _registration(engine_id: str) -> EngineRegistration:
 def _analysis(
 	engine_id: str,
 	case: AssessedCase,
-	declaration: FiniteDomainDeclaration | None = None,
+	declaration: Optional[FiniteDomainDeclaration] = None,
 ) -> EngineAnalysis:
 	return build_engine_analysis(
 		_registration(engine_id),
@@ -69,13 +97,20 @@ def _analysis(
 	)
 
 
+def _kantian_point_entries() -> dict[str, Assessment]:
+	entries = {
+		binding.definition.key: Assessment.exact(False)
+		for binding in CORRECTED_KANTIAN_CONTRACT.bindings
+	}
+	entries[_K_MAXIM_CONCEPTION] = Assessment.exact(True)
+	entries[_K_HUMANITY_ENDS] = Assessment.exact(True)
+	entries[_K_MOTIVE] = Assessment.exact(KantianMotive.DUTY)
+	return entries
+
+
 def test_kantian_exact_background_is_not_the_determination_singleton() -> None:
 	case = AssessedCase.from_entries(
-		"kantian",
-		{
-			"universalized_result.self_collapse": Assessment.exact(True),
-			"universalized_result.contradiction_in_will": Assessment.exact(False),
-		},
+		"kantian", _kantian_point_entries(), CORRECTED_KANTIAN_CONTRACT.may_read
 	)
 	analysis = _analysis("kantian", case)
 	assert analysis.classifier is not None
@@ -86,39 +121,40 @@ def test_kantian_exact_background_is_not_the_determination_singleton() -> None:
 	assert resolution.supplied is not None
 	assert resolution.restricted_leaves == frozenset()
 	assert resolution.case_point is not None
-	assert set(resolution.domain.values["universalized_result.self_collapse"]) == {False, True}
-	assert set(resolution.domain.values["universalized_result.contradiction_in_will"]) == {
-		False,
-		True,
-	}
-	reasons = established_reasons(
+	assert set(resolution.domain.values[_K_MAXIM_CONCEPTION]) == {False, True}
+	assert set(resolution.domain.values[_K_MOTIVE]) == set(KantianMotive)
+	reasons = point_reasons(
 		analysis.classifier,
-		resolution.supplied,
+		dict(resolution.case_point),
 		resolution.domain,
-		"IMPERMISSIBLE",
 		mode=ReasonMode.GREEDY,
 		validator=analysis.validator,
 		ledger=resolution._ledger,
-		restricted_leaves=resolution.restricted_leaves,
 	)
-	assert reasons.reasons
-	assert reasons.reasons[0].constraint.allowed == {"universalized_result.self_collapse": (True,)}
-	assert reasons.reasons[0].scope is ReasonScope.ASSESSMENT
+	assert len(reasons.reasons) == 1
+	assert reasons.reasons[0].target == "IMPERMISSIBLE_PERFECT_DUTY"
+	assert reasons.reasons[0].constraint.allowed == {_K_MAXIM_CONCEPTION: (True,)}
+	assert reasons.reasons[0].minimality is MinimalityStatus.PROVEN_MINIMAL
 
 
 def test_rawlsian_range_is_established_without_an_exact_value() -> None:
 	declaration = FiniteDomainDeclaration(
-		{"cooperative_outcome.societal_trust_change": (-3, -2, -1, 0, 1, 2, 3)},
+		{
+			_R_POSITION: (0, 1, 2),
+			_R_BEST_ALTERNATIVE: (0, 1, 2),
+		},
 		note="rawlsian background",
 		engine_id="rawlsian",
 	)
 	case = AssessedCase.from_entries(
 		"rawlsian_range",
 		{
-			"cooperative_outcome.societal_trust_change": Assessment.constrained(
-				ValueSet((-3, -2, -1))
-			)
+			_R_LIBERTIES: Assessment.exact(True),
+			_R_OPPORTUNITY: Assessment.exact(True),
+			_R_POSITION: Assessment.constrained(ValueSet((0, 1))),
+			_R_BEST_ALTERNATIVE: Assessment.exact(2),
 		},
+		RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.may_read,
 	)
 	analysis = _analysis("rawlsian", case, declaration)
 	assert analysis.classifier is not None
@@ -128,49 +164,56 @@ def test_rawlsian_range_is_established_without_an_exact_value() -> None:
 	assert resolution.domain is not None
 	assert resolution.supplied is not None
 	assert resolution.restricted_leaves == frozenset()
-	assert resolution.domain.values["cooperative_outcome.societal_trust_change"] == (
-		-3,
-		-2,
-		-1,
-		0,
-		1,
-		2,
-		3,
-	)
+	assert resolution.domain.values[_R_POSITION] == (0, 1, 2)
+	assert resolution.domain.values[_R_BEST_ALTERNATIVE] == (0, 1, 2)
 	report = established_reasons(
 		analysis.classifier,
 		resolution.supplied,
 		resolution.domain,
-		"UNJUST",
+		"VIOLATES_DIFFERENCE_PRINCIPLE",
 		mode=ReasonMode.EXHAUSTIVE,
 		validator=analysis.validator,
 		ledger=resolution._ledger,
 	)
 	assert report.complete is True
 	assert len(report.reasons) == 1
-	assert report.reasons[0].constraint.allowed == {
-		"cooperative_outcome.societal_trust_change": (-3, -2, -1)
-	}
+	assert report.reasons[0].constraint.allowed[_R_POSITION] == (0, 1)
+	assert report.reasons[0].constraint.allowed[_R_BEST_ALTERNATIVE] == (2,)
 
 
 def test_custom_finite_contract_domain_and_declaration_provenance() -> None:
-	restricted_trust = replace(PREMISE_SOCIETAL_TRUST_CHANGE, domain_constraint=ValueSet((0, 1)))
+	integer_definitions = tuple(
+		binding.definition
+		for binding in RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.bindings
+		if isinstance(binding.definition.value_type, IntegerType)
+	)
+	assert len(integer_definitions) == 2
+	restricted = tuple(
+		replace(definition, domain_constraint=ValueSet((0, 1)))
+		for definition in integer_definitions
+	)
+	bindings = tuple(
+		PremiseBinding(
+			restricted[0]
+			if binding.definition.key == integer_definitions[0].key
+			else restricted[1]
+			if binding.definition.key == integer_definitions[1].key
+			else binding.definition,
+			binding.field_name,
+			binding.interpretation,
+		)
+		for binding in RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.bindings
+	)
 	contract = EngineContract(
 		engine_id="rawlsian_restricted_explanations",
 		display_name="Rawlsian Restricted Explanations",
-		version="1",
-		verdict_type=RawlsianMoralValue,
-		premise_type=RAWLSIAN_CONTRACT.premise_type,
-		bindings=(
-			PremiseBinding(
-				restricted_trust,
-				"societal_trust_change",
-				"Trust change restricted to a finite definition domain.",
-			),
-		),
+		version="2",
+		verdict_type=RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.verdict_type,
+		premise_type=RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.premise_type,
+		bindings=bindings,
 	)
 
-	class _RestrictedRawlsian(RawlsianEngine):
+	class _RestrictedRawlsian(RawlsianJusticeAsFairnessEngine):
 		pass
 
 	_RestrictedRawlsian.contract = contract
@@ -180,12 +223,9 @@ def test_custom_finite_contract_domain_and_declaration_provenance() -> None:
 		_RestrictedRawlsian,
 		canonical=False,
 	)
-	leaf = "cooperative_outcome.societal_trust_change"
-	case = AssessedCase.from_entries(
-		"restricted_explanations",
-		{},
-		definitions=(restricted_trust,),
-	)
+	leaf = integer_definitions[0].key
+	definitions = tuple(binding.definition for binding in contract.bindings)
+	case = AssessedCase.from_entries("restricted_explanations", {}, definitions)
 	analysis = build_engine_analysis(
 		registration,
 		"restricted_explanations",
@@ -236,7 +276,13 @@ def test_custom_finite_contract_domain_and_declaration_provenance() -> None:
 def test_infinite_exact_assessment_is_a_visible_restriction() -> None:
 	case = AssessedCase.from_entries(
 		"rawlsian_exact",
-		{"cooperative_outcome.societal_trust_change": Assessment.exact(5)},
+		{
+			_R_LIBERTIES: Assessment.exact(True),
+			_R_OPPORTUNITY: Assessment.exact(True),
+			_R_POSITION: Assessment.exact(1),
+			_R_BEST_ALTERNATIVE: Assessment.exact(1),
+		},
+		RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.may_read,
 	)
 	analysis = _analysis("rawlsian", case)
 	assert analysis.classifier is not None
@@ -244,14 +290,14 @@ def test_infinite_exact_assessment_is_a_visible_restriction() -> None:
 	resolution = resolve_background_domain(analysis, case)
 	assert resolution.status is BackgroundStatus.SUPPORTED
 	assert resolution.strategy is BackgroundStrategy.MIXED_RESTRICTED
-	assert resolution.restricted_leaves == frozenset({"cooperative_outcome.societal_trust_change"})
+	assert resolution.restricted_leaves == frozenset({_R_POSITION, _R_BEST_ALTERNATIVE})
 	assert resolution.domain is not None
 	assert resolution.supplied is not None
 	report = established_reasons(
 		analysis.classifier,
 		resolution.supplied,
 		resolution.domain,
-		"JUST",
+		"JUST_BASIC_STRUCTURE",
 		mode=ReasonMode.GREEDY,
 		validator=analysis.validator,
 		ledger=resolution._ledger,
@@ -264,7 +310,9 @@ def test_infinite_exact_assessment_is_a_visible_restriction() -> None:
 
 
 def test_infinite_absent_assessment_is_unsupported() -> None:
-	case = AssessedCase.from_entries("rawlsian_empty", {})
+	case = AssessedCase.from_entries(
+		"rawlsian_empty", {}, RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.may_read
+	)
 	analysis = _analysis("rawlsian", case)
 	resolution = resolve_background_domain(analysis, case)
 	assert resolution.status is BackgroundStatus.UNSUPPORTED
@@ -274,11 +322,13 @@ def test_infinite_absent_assessment_is_unsupported() -> None:
 def test_mismatched_case_is_rejected_by_the_input_binding() -> None:
 	first = AssessedCase.from_entries(
 		"first",
-		{"universalized_result.self_collapse": Assessment.exact(True)},
+		{_K_MAXIM_CONCEPTION: Assessment.exact(True)},
+		CORRECTED_KANTIAN_CONTRACT.may_read,
 	)
 	second = AssessedCase.from_entries(
 		"second",
-		{"universalized_result.self_collapse": Assessment.exact(False)},
+		{_K_MAXIM_CONCEPTION: Assessment.exact(False)},
+		CORRECTED_KANTIAN_CONTRACT.may_read,
 	)
 	analysis = _analysis("kantian", first)
 	resolution = resolve_background_domain(analysis, second)
@@ -290,7 +340,7 @@ class _MutableSource:
 	strategy = DomainStrategy.EXPLICIT_FINITE
 	note = "mutable test source"
 	order_sensitive: FrozenSet[str] = frozenset()
-	leaves = ("cooperative_outcome.societal_trust_change",)
+	leaves = (_R_POSITION,)
 
 	def __init__(self, values: tuple[int, ...]) -> None:
 		self.values = values
@@ -303,10 +353,16 @@ class _MutableSource:
 
 
 def test_mutated_declaration_fails_the_input_binding() -> None:
-	source = _MutableSource((-1, 0, 1))
+	source = _MutableSource((0, 1, 2))
 	case = AssessedCase.from_entries(
 		"rawlsian_mutable",
-		{"cooperative_outcome.societal_trust_change": Assessment.exact(1)},
+		{
+			_R_LIBERTIES: Assessment.exact(True),
+			_R_OPPORTUNITY: Assessment.exact(True),
+			_R_POSITION: Assessment.exact(1),
+			_R_BEST_ALTERNATIVE: Assessment.exact(0),
+		},
+		RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.may_read,
 	)
 	analysis = build_engine_analysis(
 		_registration("rawlsian"),
@@ -316,56 +372,67 @@ def test_mutated_declaration_fails_the_input_binding() -> None:
 		bind_explanations=True,
 	)
 	assert analysis.status.value == "supported"
-	source.values = (-2, -1, 0, 1, 2)
+	source.values = (1, 2, 3)
 	resolution = resolve_background_domain(analysis, case, declaration=source)
 	assert resolution.status is BackgroundStatus.INCOMPATIBLE
 
 
-def test_contractualist_established_reasons_match_the_research_fixture() -> None:
-	trust = "cooperative_outcome.societal_trust_change"
-	breach = "trust_impact.breach"
-	declaration = FiniteDomainDeclaration(
-		{trust: (-3, -2, -1, 0, 1, 2, 3)},
-		note="contractualist background",
-		engine_id="contractualist",
-	)
+def test_contractualist_exact_text_and_list_assessments_remain_restricted() -> None:
+	entries = {
+		"contractualist.principle": Assessment.exact("a permitting principle"),
+		"contractualist.alternative_principle": Assessment.exact("a forbidding principle"),
+		"contractualist.objection_burdens": Assessment.exact((0,)),
+		"contractualist.alternative_burdens": Assessment.exact((1,)),
+		"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+		"contractualist.informed": Assessment.exact(True),
+		"contractualist.unforced": Assessment.exact(True),
+		"contractualist.general": Assessment.exact(True),
+	}
 	case = AssessedCase.from_entries(
 		"contractualist_explanations",
-		{
-			trust: Assessment.exact(-1),
-			breach: Assessment.exact(True),
-		},
+		entries,
+		CONTRACTUALIST_CONTRACT.may_read,
 	)
-	analysis = _analysis("contractualist", case, declaration)
+	analysis = _analysis("contractualist", case)
 	assert analysis.classifier is not None
 	assert analysis.validator is not None
-	resolution = resolve_background_domain(analysis, case, declaration=declaration)
+	resolution = resolve_background_domain(analysis, case)
 	assert resolution.status is BackgroundStatus.SUPPORTED
-	assert resolution.domain is not None
-	assert resolution.supplied is not None
-	assert resolution.restricted_leaves == frozenset()
-	report = established_reasons(
-		analysis.classifier,
-		resolution.supplied,
-		resolution.domain,
-		"IMPERMISSIBLE",
-		mode=ReasonMode.EXHAUSTIVE,
-		validator=analysis.validator,
-		ledger=resolution._ledger,
+	assert resolution.strategy is BackgroundStrategy.MIXED_RESTRICTED
+	assert resolution.restricted_leaves == frozenset(
+		{
+			"contractualist.principle",
+			"contractualist.alternative_principle",
+			"contractualist.objection_burdens",
+			"contractualist.alternative_burdens",
+			"contractualist.standing",
+		}
 	)
-	assert report.complete is True
-	assert report.necessary_leaves == ()
-	assert report.minimum_cardinality == 1
-	assert {tuple(sorted(reason.constraint.allowed)) for reason in report.reasons} == {
-		(breach,),
-		(trust,),
-	}
-	assert all(reason.minimality is MinimalityStatus.PROVEN_MINIMAL for reason in report.reasons)
+	domain = resolution.domain
+	supplied = resolution.supplied
+	classifier = analysis.classifier
+	validator = analysis.validator
+	assert domain is not None
+	assert supplied is not None
+	assert classifier is not None
+	assert validator is not None
+	report = established_reasons(
+		classifier,
+		supplied,
+		domain,
+		"JUSTIFIABLE",
+		mode=ReasonMode.GREEDY,
+		validator=validator,
+		ledger=resolution._ledger,
+		restricted_leaves=resolution.restricted_leaves,
+	)
+	assert report.complete is False
+	assert report.necessary_leaves is None
+	assert report.reasons
+	assert report.reasons[0].scope is ReasonScope.ASSESSMENT
 
 
-def test_care_multivalued_foil_matches_the_research_fixture() -> None:
-	import itertools
-
+def test_care_multivalued_foil_matches_the_relational_rule() -> None:
 	impact_values = tuple(
 		tuple(combination)
 		for size in range(len(tuple(RelationshipImpact)) + 1)
@@ -376,35 +443,29 @@ def test_care_multivalued_foil_matches_the_research_fixture() -> None:
 	relationship_values.extend(
 		(first, second) for first in RelationshipType for second in RelationshipType
 	)
-	action = "action_description"
-	impact = "trust_impact.impact_type"
-	relationships = "trust_impact.relationships_affected"
-	individual = "consequences.individual_impact"
-	flourishing = "consequences.net_flourishing"
 	declaration = FiniteDomainDeclaration(
 		{
-			action: (
-				"a routine administrative filing",
-				"an action that shows care",
+			_CARE_IMPACT: impact_values,
+			_CARE_RELATIONSHIPS: tuple(relationship_values),
+			_CARE_INDIVIDUAL: (
+				{},
+				{ImpactSubject.CHILD: 1},
+				{ImpactSubject.CHILD: -1},
+				{ImpactSubject.STRANGER: 1},
 			),
-			impact: impact_values,
-			relationships: tuple(relationship_values),
-			individual: ({}, {ImpactSubject.CHILD: 1}),
-			flourishing: (0, 1),
 		},
-		note="Care research domain",
+		note="Care explicit relational domain",
 		engine_id="ethics_of_care",
-		order_sensitive=frozenset({relationships}),
+		order_sensitive=frozenset({_CARE_RELATIONSHIPS}),
 	)
 	case = AssessedCase.from_entries(
 		"care_multivalued_foil",
 		{
-			action: Assessment.exact("a routine administrative filing"),
-			impact: Assessment.exact((RelationshipImpact.NURTURES,)),
-			relationships: Assessment.exact((RelationshipType.PARENT_CHILD,)),
-			individual: Assessment.exact({ImpactSubject.CHILD: 1}),
-			flourishing: Assessment.exact(0),
+			_CARE_IMPACT: Assessment.exact((RelationshipImpact.NURTURES,)),
+			_CARE_RELATIONSHIPS: Assessment.exact((RelationshipType.PARENT_CHILD,)),
+			_CARE_INDIVIDUAL: Assessment.exact({ImpactSubject.CHILD: 1}),
 		},
+		ETHICS_OF_CARE_CONTRACT.may_read,
 	)
 	analysis = _analysis("ethics_of_care", case, declaration)
 	assert analysis.classifier is not None
@@ -414,7 +475,6 @@ def test_care_multivalued_foil_matches_the_research_fixture() -> None:
 	assert resolution.domain is not None
 	assert resolution.case_point is not None
 	assert resolution.restricted_leaves == frozenset()
-	assert resolution.analysis_completions == 175_616
 	report = foil_reasons(
 		analysis.classifier,
 		{leaf: resolution.case_point[leaf] for leaf in resolution.case_point},
@@ -430,87 +490,43 @@ def test_care_multivalued_foil_matches_the_research_fixture() -> None:
 	assert report.exhausted is False
 	assert len(report.reasons) == 1
 	reason = report.reasons[0]
-	assert reason.constraint.allowed == {
-		relationships: ((RelationshipType.PARENT_CHILD,),),
-		individual: ({ImpactSubject.CHILD: 1},),
-	}
-	assert reason.foil_exclusion is FoilExclusionStatus.FOIL_EXCLUDED_UNCONDITIONALLY
-	# For a three-valued verdict this is a "not NEUTRAL" cube. Target
-	# sufficiency is a separate field, not implied by foil exclusion.
+	assert reason.foil == "NEUTRAL"
+	assert reason.target == "CARING"
+	assert _CARE_RELATIONSHIPS in reason.constraint.allowed
 	assert reason.target_sufficiency is not None
 
 
-def test_utilitarian_truncation_reasons_match_the_research_fixture() -> None:
-	utility = "consequences.net_utility"
-	horizon = "consequences.time_horizon"
-	flourishing = "consequences.net_flourishing"
-	declaration = FiniteDomainDeclaration(
-		{
-			utility: tuple(range(-6, 7)),
-			flourishing: tuple(range(-3, 4)),
-		},
-		note="Utilitarian truncation band around zero",
-		engine_id="utilitarian",
+def test_utilitarian_point_reasons_match_the_corrected_rule() -> None:
+	entries = {
+		"consequences.net_utility": Assessment.exact(1),
+		"utilitarian.alternative_utilities": Assessment.exact((0,)),
+		"utilitarian.comparison_completeness": Assessment.exact(ComparisonCompleteness.COMPLETE),
+		"utilitarian.value_theory": Assessment.exact(UtilitarianValueTheory.HEDONISTIC),
+		"utilitarian.aggregation_rule": Assessment.exact(UtilitarianAggregationRule.TOTAL),
+	}
+	case = AssessedCase.from_entries("utilitarian", entries, UTILITARIAN_CONTRACT.may_read)
+	analysis = _analysis("utilitarian", case)
+	assert analysis.classifier is not None
+	assert analysis.validator is not None
+	resolution = resolve_background_domain(analysis, case)
+	assert resolution.status is BackgroundStatus.SUPPORTED
+	assert resolution.domain is not None
+	assert resolution.case_point is not None
+	report = point_reasons(
+		analysis.classifier,
+		{leaf: resolution.case_point[leaf] for leaf in resolution.case_point},
+		resolution.domain,
+		mode=ReasonMode.GREEDY,
+		validator=analysis.validator,
+		ledger=resolution._ledger,
 	)
-	fixtures = [
-		(
-			-6,
-			TimeHorizon.SHORT,
-			-3,
-			"IMPERMISSIBLE",
-			{utility: (-6,)},
-		),
-		(
-			-1,
-			TimeHorizon.MEDIUM,
-			0,
-			"NEUTRAL",
-			{utility: (-1,), horizon: (TimeHorizon.MEDIUM,), flourishing: (0,)},
-		),
-		(
-			-1,
-			TimeHorizon.MEDIUM,
-			1,
-			"PERMISSIBLE",
-			{utility: (-1,), horizon: (TimeHorizon.MEDIUM,), flourishing: (1,)},
-		),
-	]
-	for index, (utility_value, horizon_value, flourishing_value, target, expected) in enumerate(
-		fixtures
-	):
-		case = AssessedCase.from_entries(
-			f"utilitarian_{index}",
-			{
-				utility: Assessment.exact(utility_value),
-				horizon: Assessment.exact(horizon_value),
-				flourishing: Assessment.exact(flourishing_value),
-			},
-		)
-		analysis = _analysis("utilitarian", case, declaration)
-		assert analysis.classifier is not None
-		assert analysis.validator is not None
-		resolution = resolve_background_domain(analysis, case, declaration=declaration)
-		assert resolution.status is BackgroundStatus.SUPPORTED
-		assert resolution.domain is not None
-		assert resolution.case_point is not None
-		assert resolution.restricted_leaves == frozenset()
-		report = point_reasons(
-			analysis.classifier,
-			{leaf: resolution.case_point[leaf] for leaf in resolution.case_point},
-			resolution.domain,
-			mode=ReasonMode.GREEDY,
-			validator=analysis.validator,
-			ledger=resolution._ledger,
-		)
-		assert report.exhausted is False
-		assert len(report.reasons) == 1
-		reason = report.reasons[0]
-		assert reason.target == target
-		assert reason.constraint.allowed == expected
-		assert reason.sufficiency is SufficiencyKind.UNCONDITIONAL
-		# The research prototype reported these as minimality-unknown; the
-		# production anchored one-pass proves immediate-subcube minimality.
-		assert reason.minimality is MinimalityStatus.PROVEN_MINIMAL
+	assert report.exhausted is False
+	assert len(report.reasons) == 1
+	reason = report.reasons[0]
+	assert reason.target == "OPTIMAL"
+	assert reason.sufficiency is SufficiencyKind.UNCONDITIONAL
+	assert reason.minimality is MinimalityStatus.PROVEN_MINIMAL
+	assert "utilitarian.comparison_completeness" in reason.constraint.allowed
 
 
 # The corrected care rule ignores action prose. The old
@@ -524,11 +540,11 @@ class _AlternatingSource:
 	strategy = DomainStrategy.EXPLICIT_FINITE
 	note = "alternating test source"
 	order_sensitive: FrozenSet[str] = frozenset()
-	leaves = ("cooperative_outcome.societal_trust_change",)
+	leaves = (_R_POSITION,)
 
 	def __init__(self) -> None:
 		self.calls = 0
-		self.sequences = [(-1, 0, 1), (7, 8, 9)]
+		self.sequences = [(0, 1, 2), (7, 8, 9)]
 
 	def values_for(self, leaf: str) -> Iterator[int]:
 		sequence = self.sequences[self.calls % len(self.sequences)]
@@ -543,7 +559,13 @@ def test_stateful_declaration_cannot_diverge_between_binding_and_resolution() ->
 	source = _AlternatingSource()
 	case = AssessedCase.from_entries(
 		"rawlsian_alternating",
-		{"cooperative_outcome.societal_trust_change": Assessment.exact(0)},
+		{
+			_R_LIBERTIES: Assessment.exact(True),
+			_R_OPPORTUNITY: Assessment.exact(True),
+			_R_POSITION: Assessment.exact(0),
+			_R_BEST_ALTERNATIVE: Assessment.exact(0),
+		},
+		RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.may_read,
 	)
 	analysis = build_engine_analysis(
 		_registration("rawlsian"),

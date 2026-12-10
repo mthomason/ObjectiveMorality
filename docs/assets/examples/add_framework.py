@@ -1,15 +1,19 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Add a typed Stoic engine with one shared and one custom premise."""
+"""Add a typed custom engine to one runner.
+
+This illustrative engine is not the canonical Stoic tradition. It reuses the
+shared net-utility definition, adds one custom boolean premise, and reads a
+small frozen premise view. Registration changes one runner, not the package
+registry.
+"""
 
 from dataclasses import dataclass
 from enum import auto
 
 from morals import (
-	PREMISE_NET_FLOURISHING,
-	AssessedCase,
-	Assessment,
+	PREMISE_NET_UTILITY,
 	BooleanType,
 	EngineContract,
 	MoralEngine,
@@ -18,28 +22,30 @@ from morals import (
 	PhilosophicalMoralValue,
 	PremiseBinding,
 	PremiseDefinition,
-	build_profile_result_document,
+	build_evaluation_report,
+	parse_case_document,
+	render_text,
 )
 
 
-class StoicMoralValue(PhilosophicalMoralValue):
-	"""A small verdict type for the example engine."""
+class ControlMoralValue(PhilosophicalMoralValue):
+	"""A small verdict type for the illustrative engine."""
 
 	VIRTUOUS = auto()
 	VICIOUS = auto()
 	INDIFFERENT = auto()
 
 	def to_core(self) -> MoralValue:
-		if self is StoicMoralValue.VIRTUOUS:
+		if self is ControlMoralValue.VIRTUOUS:
 			return MoralValue.GOOD
-		if self is StoicMoralValue.VICIOUS:
+		if self is ControlMoralValue.VICIOUS:
 			return MoralValue.BAD
 		return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
-		if self is StoicMoralValue.VIRTUOUS:
+		if self is ControlMoralValue.VIRTUOUS:
 			return "Acts within the agent's control and supports flourishing"
-		if self is StoicMoralValue.VICIOUS:
+		if self is ControlMoralValue.VICIOUS:
 			return "Acts within the agent's control and harms flourishing"
 		return "Outside the agent's control; morally indifferent"
 
@@ -50,80 +56,82 @@ CONTROL = PremiseDefinition(
 	description="Whether the relevant outcome depends on the agent's own choice.",
 	semantics="True when the outcome is within the agent's control.",
 	semantics_id="custom.stoic_control.v1",
-	owner="stoic",
+	owner="stoic_control",
 	value_type=BooleanType(),
 	domain_note="A boolean.",
 )
 
 
 @dataclass(frozen=True)
-class StoicPremises:
-	"""The two leaves this engine reads."""
+class ControlPremises:
+	"""The two leaves this engine reads, in contract binding order."""
 
-	net_flourishing: int
+	net_utility: int
 	within_control: bool
 
 
-STOIC_CONTRACT = EngineContract(
-	engine_id="stoic",
-	display_name="Stoic",
+CONTROL_CONTRACT = EngineContract(
+	engine_id="stoic_control",
+	display_name="Stoic Control",
 	version="1",
-	verdict_type=StoicMoralValue,
-	premise_type=StoicPremises,
+	verdict_type=ControlMoralValue,
+	premise_type=ControlPremises,
 	bindings=(
 		PremiseBinding(
-			PREMISE_NET_FLOURISHING,
-			"net_flourishing",
-			"Whether the action supports flourishing.",
+			PREMISE_NET_UTILITY,
+			"net_utility",
+			"The action's total net utility as the case author assesses it.",
 		),
 		PremiseBinding(
 			CONTROL,
 			"within_control",
-			"Whether the outcome depends on the agent's choice.",
+			"Whether the outcome depends on the agent's own choice.",
 		),
 	),
 )
 
 
-class StoicEngine(MoralEngine[StoicPremises, StoicMoralValue]):
+class StoicControlEngine(MoralEngine[ControlPremises, ControlMoralValue]):
 	"""A deliberately simple engine over its typed premise view."""
 
-	contract = STOIC_CONTRACT
+	contract = CONTROL_CONTRACT
 
-	def evaluate_case(self, action: str, premises: StoicPremises) -> StoicMoralValue:
+	def evaluate_case(self, action: str, premises: ControlPremises) -> ControlMoralValue:
 		if not premises.within_control:
-			return StoicMoralValue.INDIFFERENT
-		if premises.net_flourishing < 0:
-			return StoicMoralValue.VICIOUS
-		if premises.net_flourishing > 0:
-			return StoicMoralValue.VIRTUOUS
-		return StoicMoralValue.INDIFFERENT
+			return ControlMoralValue.INDIFFERENT
+		if premises.net_utility < 0:
+			return ControlMoralValue.VICIOUS
+		if premises.net_utility > 0:
+			return ControlMoralValue.VIRTUOUS
+		return ControlMoralValue.INDIFFERENT
+
+
+DOCUMENT = {
+	"format": "objective-morality-case",
+	"version": "1",
+	"label": "returned_wallet",
+	"action": "Returned a lost wallet with the cash still inside.",
+	"premises": {
+		"consequences.net_utility": {"value": 3},
+		"custom.stoic_control": {"value": True},
+	},
+}
 
 
 def main() -> None:
-	"""Register the engine, select it, and evaluate one assessed case."""
-	case = AssessedCase.from_entries(
-		"returned_wallet",
-		{
-			"consequences.net_flourishing": Assessment.exact(1),
-			"custom.stoic_control": Assessment.exact(True),
-		},
-		[PREMISE_NET_FLOURISHING, CONTROL],
-	)
+	"""Register the engine on one runner, select it, and evaluate a case."""
 	runner = MoralEngineRunner()
-	runner.register_engine("Stoic", StoicEngine())
-	runner.select(["stoic"])
-	result = runner.run_case("returned_wallet", case)
-	decision = result.decision("stoic")
-	if decision.value is None:
-		raise RuntimeError("the example case should be determined")
-	print("Stoic:", f"{decision.value} ({decision.value.to_core().name})")
+	runner.register_engine("Stoic Control", StoicControlEngine())
+	runner.select(["stoic_control"])
 
-	document = build_profile_result_document(result)
-	engine = document["profile"]["engines"][0]
-	print("Implementation:", engine["implementation_id"])
-	print("Canonical:", engine["canonical"])
-	print("Revision covered:", engine["revision_covered"])
+	loaded = parse_case_document(DOCUMENT, runner.profile)
+	result = runner.run_case(loaded.action, loaded.case)
+	report = build_evaluation_report(result)
+	print(render_text(report, "summary"))
+
+	engine = report.engines[0]
+	print("Implementation:", engine.implementation_id)
+	print("Canonical:", engine.canonical)
 
 
 if __name__ == "__main__":

@@ -1,32 +1,107 @@
 | Tipo | Veredicto | Núcleo | Significado |
 | --- | --- | --- | --- |
+| AristotelianCharacterState (estado de carácter aristotélico) | Virtuous (virtuoso) | GOOD (bueno) | Excelencia de carácter: la acción noble es conocida, elegida por sí misma, estable y deseada sin conflicto interno |
+| AristotelianCharacterState (estado de carácter aristotélico) | Continent (continente) | GOOD (bueno) | Autocontrol loable: la acción noble es conocida y realizada contra un deseo o una elección opuestos |
+| AristotelianCharacterState (estado de carácter aristotélico) | Incontinent (incontinente) | BAD (malo) | Debilidad de voluntad reprochable: la acción base es conocida y realizada contra la elección del agente |
+| AristotelianCharacterState (estado de carácter aristotélico) | Vicious (vicioso) | BAD (malo) | Vicio: la acción base es conocida, elegida por sí misma, estable y deseada sin conflicto interno |
+| AristotelianCharacterState (estado de carácter aristotélico) | Not_Assessed (no evaluado) | NEUTRAL (neutral) | Las premisas dadas no establecen ningún estado de carácter. |
 | AristotelianMoralValue (aristotélico) | Virtuous (virtuoso) | GOOD (bueno) | Excelencia de carácter (acción correcta + deseo correcto) |
 | AristotelianMoralValue (aristotélico) | Vicious (vicioso) | BAD (malo) | Corrupción del carácter (acción incorrecta + deseo incorrecto) |
 | AristotelianMoralValue (aristotélico) | Continent (continente) | NEUTRAL (neutral) | Autocontrol (acción correcta + deseo incorrecto) |
 | AristotelianMoralValue (aristotélico) | Incontinent (incontinente) | NEUTRAL (neutral) | Debilidad de la voluntad (acción incorrecta + deseo correcto) |
-| BuddhistMoralValue (budista) | Skillful (hábil) | GOOD (bueno) | Una intención no dañina, sin raíz no hábil, sin daño neto previsible y sin violar un precepto; kusala en esta lectura |
-| BuddhistMoralValue (budista) | Mixed (mixto) | NEUTRAL (neutral) | Rasgos hábiles e inhábiles: una buena intención junto con daño o violación de un precepto, un propósito mixto, o un propósito egoísta con un brahmavihāra |
-| BuddhistMoralValue (budista) | Unskillful (no hábil) | BAD (malo) | Enraizado en la codicia, el odio o la ilusión, o dirigido al daño; akusala en esta lectura, independientemente del resultado externo |
+| BhagavadGitaMoralValue (Bhagavad Gītā) | Dharma_Fulfilled (dharma cumplido) | GOOD (bueno) | Cumple el dharma propio del agente con desapego y cualidad sátvica |
+| BhagavadGitaMoralValue (Bhagavad Gītā) | Dharma_Fulfilled_For_World (dharma cumplido para el mundo) | GOOD (bueno) | Cumple el dharma propio del agente con desapego, cualidad sátvica y una orientación pública a sostener el mundo |
+| BhagavadGitaMoralValue (Bhagavad Gītā) | Dharma_Neglected (dharma descuidado) | BAD (malo) | Actúa fuera del dharma propio del agente, o lo cumple con despreocupación temeraria por el daño y las consecuencias |
+| BhagavadGitaMoralValue (Bhagavad Gītā) | Attached_Action (acción con apego) | NEUTRAL (neutral) | Cumple el dharma propio del agente, pero con apego, deseo, aversión o una cualidad rajásica o mixta |
+| BhagavadGitaMoralValue (Bhagavad Gītā) | Dharma_Conflict (conflicto de dharma) | NEUTRAL (neutral) | El deber de estado alegado viola un dharma universal; el svadharma no justifica el acto |
+| BhagavadGitaMoralValue (Bhagavad Gītā) | Undetermined (indeterminado) | NEUTRAL (neutral) | No se especifica ningún deber de estado o rol, por lo que la regla no puede clasificar el acto |
+| BuddhistMoralValue (budista) | Skillful (hábil) | GOOD (bueno) | El evaluador afirma que no hay raíz no hábil, que el agente no pretende dañar y que no se registra daño neto previsible ni violación de precepto; un propósito interesado o mixto no es por sí mismo no hábil |
+| BuddhistMoralValue (budista) | Mixed (mixto) | NEUTRAL (neutral) | El evaluador afirma que no hay raíz no hábil y que el agente no pretende dañar, pero el acto es previsiblemente dañino, viola un precepto laico o ambos; se registran tanto el propósito no dañino como el rasgo que lo vuelve no hábil |
+| BuddhistMoralValue (budista) | Unskillful (no hábil) | BAD (malo) | Está presente una raíz no hábil (codicia, odio o ilusión), o el agente pretende dañar; akusala en la intención, sea cual sea el resultado externo o la actitud acompañante |
+| BuddhistMoralValue (budista) | Undetermined (indeterminado) | NEUTRAL (neutral) | El caso no reporta qué raíz no hábil, si alguna, estaba presente; el motor no tratará la información faltante como ausencia establecida, así que no es un veredicto neutral sobre el acto |
+| CapabilitiesMoralValue (capacidades) | Meets_Threshold (alcanza el umbral) | GOOD (bueno) | Toda persona afectada está en el umbral de capacidades centrales o por encima de él, y ninguna capacidad central está amenazada |
+| CapabilitiesMoralValue (capacidades) | Falls_Short (no alcanza el umbral) | BAD (malo) | Al menos una persona afectada está por debajo del umbral en una capacidad central, o se impone un funcionamiento injustificado |
+| CapabilitiesMoralValue (capacidades) | Partially_Meets (cumple parcialmente) | NEUTRAL (neutral) | Se alcanza el umbral, pero una capacidad central está amenazada, se impone un funcionamiento justificado, o el conjunto comparativo de capacidades se contrae o no puede compararse |
+| CapabilitiesMoralValue (capacidades) | Not_Applicable (no aplicable) | NEUTRAL (neutral) | Ninguna población está afectada, por lo que no surge la evaluación de capacidades |
+| CapabilitiesMoralValue (capacidades) | Undetermined (indeterminado) | NEUTRAL (neutral) | El estado por capacidad está incompleto, por lo que no puede evaluarse el umbral |
 | CareMoralValue (ética del cuidado) | Caring (cuidador) | GOOD (bueno) | Nutre y mantiene relaciones de cuidado |
 | CareMoralValue (ética del cuidado) | Uncaring (descuidado) | BAD (malo) | Daña o explota las relaciones |
-| CareMoralValue (ética del cuidado) | Neutral (neutral) | NEUTRAL (neutral) | Impacto neutral en las relaciones |
+| CareMoralValue (ética del cuidado) | Neutral (neutral) | NEUTRAL (neutral) | No se establece respuesta, daño o explotación: el cuidado de cada relación afectada tiene un impacto cero registrado, o no se afecta ninguna relación. Es una conclusión determinada de no servicio, no información desconocida |
+| CareMoralValue (ética del cuidado) | Insufficient_Information (información insuficiente) | NEUTRAL (neutral) | El caso no dice qué ocurrió con al menos una persona cuidada afectada, y no se establece daño o explotación; esto no es un veredicto neutral |
 | ConfucianMoralValue (confuciano) | Exemplary (ejemplar) | GOOD (bueno) | Actúa con preocupación humana, ajuste ritual y de rol, y rectitud antes que ventaja |
 | ConfucianMoralValue (confuciano) | Ritualistic (ritualista) | NEUTRAL (neutral) | Mantiene la forma ritual y de rol, pero carece de preocupación humana |
 | ConfucianMoralValue (confuciano) | Unrefined (sin refinar) | NEUTRAL (neutral) | Actúa con preocupación humana y rectitud, pero sin la forma ritual adecuada |
 | ConfucianMoralValue (confuciano) | Petty (mezquino) | BAD (malo) | Elige la ventaja sobre la rectitud |
 | ConfucianMoralValue (confuciano) | Unfilial (no filial) | BAD (malo) | Incumple las obligaciones filiales y hacia los mayores que enraízan la ética de la tradición |
-| ConfucianMoralValue (confuciano) | Ungraded_Care | NEUTRAL (neutral) | Extiende el cuidado sin la prioridad graduada de los parientes que exige la lectura implementada |
+| ConfucianMoralValue (confuciano) | Ungraded_Care (cuidado sin gradación) | NEUTRAL (neutral) | Extiende el cuidado sin la prioridad graduada de los parientes que exige la lectura implementada |
 | ConfucianMoralValue (confuciano) | Unformed (sin formar) | NEUTRAL (neutral) | Apunta a la rectitud, pero no es humano ni está formado ritualmente |
 | ContractualistMoralValue (contractualista) | Permissible (permisible) | GOOD (bueno) | Personas razonables no podrían rechazar este principio |
 | ContractualistMoralValue (contractualista) | Impermissible (no permisible) | BAD (malo) | Personas razonables rechazarían este principio |
+| ContractualistMoralValue (contractualista) | Justifiable (justificable) | GOOD (bueno) | Ninguna persona con legitimación tiene una queja más fuerte que la queja más fuerte contra el principio alternativo |
+| ContractualistMoralValue (contractualista) | Unjustifiable (injustificable) | BAD (malo) | Una persona con legitimación podría rechazar razonablemente el principio porque su queja es más fuerte que toda queja contra la alternativa |
+| ContractualistMoralValue (contractualista) | Undetermined (indeterminado) | NEUTRAL (neutral) | Las premisas dadas no determinan si una objeción con legitimación derrota el principio |
+| ContractualistMoralValue (contractualista) | Not_Applicable (no aplicable) | NEUTRAL (neutral) | La prueba contractualista no se aplica porque el acuerdo no es informado, no forzado y general |
+| DaoistMoralValue (daoísta) | Effortless_Responsiveness (respuesta sin esfuerzo) | GOOD (bueno) | Responde sin forzar, trabaja con la veta de la situación y deja que el resultado se sostenga |
+| DaoistMoralValue (daoísta) | Contrived_Action (acción artificiosa) | NEUTRAL (neutral) | Fuerza el encuentro mediante tensión, gestión excesiva, una preconcepción fija, un retiro calculado o una pretensión sobre el resultado |
+| DaoistMoralValue (daoísta) | Coercive_Action (acción coercitiva) | BAD (malo) | Impone un propósito humano fijo a personas o procesos mediante fuerza, engaño o manipulación |
+| DaoistMoralValue (daoísta) | Perspective_Undetermined (perspectiva indeterminada) | NEUTRAL (neutral) | Las perspectivas del caso son incompatibles; la lente no puede diagnosticar el modo |
+| DiscourseMoralValue (ética del discurso) | Discursively_Justified (justificado discursivamente) | GOOD (bueno) | La norma podría ser aceptada por todos los afectados bajo condiciones válidas de discurso, considerando consecuencias y alternativas |
+| DiscourseMoralValue (ética del discurso) | Discursively_Unjustified (injustificado discursivamente) | BAD (malo) | Un discurso válido produce un rechazo razonado por parte de una persona afectada; la norma no puede pretender aceptabilidad universal |
+| DiscourseMoralValue (ética del discurso) | Discourse_Conditions_Unmet (condiciones del discurso incumplidas) | NEUTRAL (neutral) | Falta inclusión, igualdad de posición, libertad para cuestionar o no coerción; no ocurrió una prueba discursiva válida |
+| DiscourseMoralValue (ética del discurso) | Justification_Underdetermined (justificación indeterminada) | NEUTRAL (neutral) | La aceptabilidad no se ha probado, las consecuencias o alternativas no se consideran, o un rechazo carece de razón articulada |
+| DiscourseMoralValue (ética del discurso) | Application_Uncertain (aplicación incierta) | NEUTRAL (neutral) | La norma está justificada discursivamente, pero su aplicación a esta situación es controvertida |
+| DiscourseMoralValue (ética del discurso) | No_Normative_Claim (sin pretensión normativa) | NEUTRAL (neutral) | La norma no afecta a nadie más que al agente; no hay una pretensión discursiva que probar |
+| DivineCommandMoralValue (mandato divino) | Obligatory (obligatorio) | GOOD (bueno) | En las premisas teológicas dadas, un mandato con autoridad, coherente con el amor y realmente dirigido exige este acto |
+| DivineCommandMoralValue (mandato divino) | Wrong (incorrecto) | BAD (malo) | En las premisas teológicas dadas, un mandato con autoridad, coherente con el amor y realmente dirigido prohíbe este acto |
+| DivineCommandMoralValue (mandato divino) | Permitted (permitido) | GOOD (bueno) | Ningún mandato divino vinculante afecta este acto; el estatus previo dado es permitido |
+| DivineCommandMoralValue (mandato divino) | Supererogatory (supererogatorio) | GOOD (bueno) | Dios quiere el acto sin mandarlo; hacerlo está más allá de la obligación en las premisas dadas |
+| DivineCommandMoralValue (mandato divino) | Not_Binding (no vinculante) | NEUTRAL (neutral) | El presunto mandato no crea obligación en las premisas dadas; este veredicto no determina el estatus previo del acto |
+| DivineCommandMoralValue (mandato divino) | Conflict (conflicto) | NEUTRAL (neutral) | Un mandato vinculante entra en conflicto con una obligación previa dada y no nombra ningún mecanismo de cambio reconocido; el modelo se niega a ordenarlos |
+| DivineCommandMoralValue (mandato divino) | Undetermined (indeterminado) | NEUTRAL (neutral) | Las premisas dadas no determinan un veredicto de mandato divino; lo desconocido no es permiso |
+| EnvironmentalMoralValue (ambiental) | Preserves_Integrity (preserva la integridad) | GOOD (bueno) | Tiende a preservar al menos uno de la integridad, estabilidad y belleza de la comunidad sin degradar ninguno, sin un coste individual o futuro no cualificado |
+| EnvironmentalMoralValue (ambiental) | Harms_Integrity (daña la integridad) | BAD (malo) | Tiende a degradar al menos uno de la integridad, estabilidad y belleza de la comunidad sin preservar ninguno |
+| EnvironmentalMoralValue (ambiental) | Mixed (mixto) | NEUTRAL (neutral) | Los bienes de la comunidad entran en conflicto, o una tendencia conservadora queda cualificada por un alto daño individual o un efecto futuro degradante |
+| EnvironmentalMoralValue (ambiental) | Not_Applicable (no aplicable) | NEUTRAL (neutral) | La acción no compromete la máxima: ninguna comunidad biótica está afectada, o ninguno de los tres bienes lo está |
+| EnvironmentalMoralValue (ambiental) | Undetermined (indeterminado) | NEUTRAL (neutral) | Las premisas dadas dejan indecisa la tendencia de la ética de la tierra |
+| EpicureanMoralValue (epicúreo) | Choiceworthy (digno de elección) | GOOD (bueno) | Tiende a la vida tranquila y corporalmente fácil del agente mediante la prudencia, la amistad, la justicia y un deseo no vacío |
+| EpicureanMoralValue (epicúreo) | Unchoiceworthy (indigno de elección) | BAD (malo) | Socava la vida feliz del agente mediante la injusticia, la imprudencia, un deseo vacío, un temor falso o una pérdida asentada de tranquilidad o comodidad corporal |
+| EpicureanMoralValue (epicúreo) | Neutral (neutral) | NEUTRAL (neutral) | Permitido pero no necesario, o un compromiso no ordenado entre tranquilidad, comodidad corporal y amistad |
+| EpicureanMoralValue (epicúreo) | Undetermined (indeterminado) | NEUTRAL (neutral) | Las premisas dadas no resuelven la tendencia de la elección para la vida feliz del agente |
+| ExistentialistMoralValue (existencialista) | Freedom_Affirmed (libertad afirmada) | GOOD (bueno) | El modo afirma la libertad del agente y la de los demás, o asume un proyecto limitado sin negar ninguna de las dos, reconociendo la ambigüedad de la situación |
+| ExistentialistMoralValue (existencialista) | Freedom_Denied (libertad negada) | BAD (malo) | El modo niega una libertad que es realmente del agente o de otro; bajo una restricción baja o moderada, este es el patrón que Sartre llama mala fe |
+| ExistentialistMoralValue (existencialista) | Ambiguous (ambiguo) | NEUTRAL (neutral) | La situación está genuinamente restringida o su ambigüedad no se reconoce; el juicio de la tradición no es una aprobación ni una condena limpia |
+| ExistentialistMoralValue (existencialista) | Undetermined (indeterminado) | NEUTRAL (neutral) | Las premisas dadas no resuelven el juicio de libertad; el motor no infiere mala fe de un mero informe de modo, ni evalúa públicamente un modo religioso que no tiene cuenta pública |
+| IslamicMoralValue (islámica (asharí)) | Obligatory (obligatorio) | GOOD (bueno) | Exigido por un mandato revelado definitivo (farḍ/wājib) |
+| IslamicMoralValue (islámica (asharí)) | Recommended (recomendado) | GOOD (bueno) | Recomendado por un mandato revelado probable; no es obligatorio (mustaḥabb) |
+| IslamicMoralValue (islámica (asharí)) | Permitted (permitido) | NEUTRAL (neutral) | Permitido (mubāḥ): permitido explícitamente, o dejado permitido porque no se aplica ningún dictamen revelado; el silencio no crea obligación |
+| IslamicMoralValue (islámica (asharí)) | Disapproved (desaprobado) | NEUTRAL (neutral) | Desaprobado por una prohibición revelada probable; no está prohibido (makrūh) |
+| IslamicMoralValue (islámica (asharí)) | Forbidden (prohibido) | BAD (malo) | Prohibido por una prohibición revelada definitiva (ḥarām) |
+| IslamicMoralValue (islámica (asharí)) | Interpretive Conflict (conflicto interpretativo) | NEUTRAL (neutral) | Se dan a la vez un texto revelado definitivo y un juicio de razón opuesto; el motor no puede realizar la interpretación que los reconciliaría |
+| IslamicMoralValue (islámica (asharí)) | Undetermined (indeterminado) | NEUTRAL (neutral) | Una premisa requerida es desconocida; el motor no sustituye un valor por defecto |
+| JainMoralValue (jaina) | Careful_Nonharm (no daño cuidadoso) | GOOD (bueno) | No ocurrió daño, o el daño no fue intencionado ni previsto bajo una acción cuidadosa |
+| JainMoralValue (jaina) | Graded_Harm (daño graduado) | NEUTRAL (neutral) | Un daño previsto es necesario, cuidadosamente minimizado y no intencionado; sigue siendo una imperfección kármica graduada |
+| JainMoralValue (jaina) | Careless_Harm (daño por negligencia) | BAD (malo) | El daño proviene de negligencia, cuidado insuficiente, acción innecesaria o una alternativa menos dañina disponible |
+| JainMoralValue (jaina) | Violent_Intention (intención violenta) | BAD (malo) | El agente pretende el daño, o consiente en él aprobándolo |
+| JainMoralValue (jaina) | Vow_Violation (violación del voto) | BAD (malo) | Un daño previsto bajo los votos completos, incluso realizado con cuidado; el mahāvrata exige abstención |
+| JainMoralValue (jaina) | Perspective_Undetermined (perspectiva indeterminada) | NEUTRAL (neutral) | La clasificación del daño depende de una perspectiva no resuelta; la regla se abstiene de pronunciarse |
 | KantianMoralValue (kantiano) | Permissible (permisible) | GOOD (bueno) | Supera la prueba del imperativo categórico (universalizable sin contradicción) |
 | KantianMoralValue (kantiano) | Impermissible (no permisible) | BAD (malo) | Falla la prueba del imperativo categórico (no puede universalizarse sin contradicción) |
-| KantianMoralVerdict (kantiano) | Impermissible_Perfect_Duty | BAD (malo) | Viola un deber perfecto: la máxima no puede concebirse como ley universal, o la humanidad se trata meramente como medio |
-| KantianMoralVerdict (kantiano) | Impermissible_Imperfect_Duty | BAD (malo) | Incumple un deber imperfecto: la máxima no puede quererse como ley universal, o no se adoptan los fines obligatorios de la humanidad |
-| KantianMoralVerdict (kantiano) | Obligatory_From_Duty | GOOD (bueno) | Exigido por un deber perfecto y hecho por deber (valor moral) |
-| KantianMoralVerdict (kantiano) | Obligatory_Without_Moral_Worth | GOOD (bueno) | Exigido por un deber perfecto, pero hecho por inclinación o interés propio (legalidad sin valor moral) |
-| KantianMoralVerdict (kantiano) | Permissible_From_Duty | GOOD (bueno) | Permitido y hecho por deber (valor moral) |
-| KantianMoralVerdict (kantiano) | Permissible_From_Inclination | NEUTRAL (neutral) | Permitido, pero hecho por inclinación o interés propio (legalidad sin valor moral) |
+| KantianMoralVerdict (kantiano) | Impermissible_Perfect_Duty (deber perfecto incumplido) | BAD (malo) | Prohibido por un deber perfecto: la máxima no puede concebirse como ley universal, o la humanidad se trata meramente como medio |
+| KantianMoralVerdict (kantiano) | Impermissible_Imperfect_Duty (deber imperfecto incumplido) | BAD (malo) | La máxima o política incumple un deber imperfecto: no puede quererse como ley universal, o no se adoptan los fines obligatorios de la humanidad. El fallo está en la máxima; una omisión particular aún puede estar permitida. |
+| KantianMoralVerdict (kantiano) | Obligatory_From_Duty (obligatorio por deber) | GOOD (bueno) | Exigido por un deber perfecto; el motivo reportado es el deber. La proyección registra el acto exigido, no un veredicto separado de valor moral. |
+| KantianMoralVerdict (kantiano) | Obligatory_Without_Moral_Worth (obligatorio sin valor moral) | GOOD (bueno) | Exigido por un deber perfecto; el motivo reportado es la inclinación o el interés propio, así que el acto es legal pero carece de valor moral. La proyección registra el acto exigido, no el motivo. |
+| KantianMoralVerdict (kantiano) | Permissible_From_Duty (permisible por deber) | NEUTRAL (neutral) | Ni exigido ni prohibido; el motivo reportado es el deber. El motor registra el motivo, no un veredicto completo de valor moral. |
+| KantianMoralVerdict (kantiano) | Permissible_From_Inclination (permisible por inclinación) | NEUTRAL (neutral) | Ni exigido ni prohibido; el motivo reportado es la inclinación o el interés propio, así que el acto es legal pero carece de valor moral. |
+| MaimonideanMoralValue (maimonídea) | Body And Soul (cuerpo y alma) | GOOD (bueno) | Promueve tanto el bienestar del cuerpo como el del alma, el doble objeto de la Ley |
+| MaimonideanMoralValue (maimonídea) | Body Only (solo cuerpo) | GOOD (bueno) | Promueve el bienestar del cuerpo; ni promueve ni daña el bienestar del alma |
+| MaimonideanMoralValue (maimonídea) | Soul Only (solo alma) | GOOD (bueno) | Promueve el bienestar del alma; ni promueve ni daña el bienestar del cuerpo |
+| MaimonideanMoralValue (maimonídea) | Body Against Soul (cuerpo contra alma) | NEUTRAL (neutral) | Promueve el bienestar del cuerpo mientras daña el del alma; el motor no ordena los dos fines |
+| MaimonideanMoralValue (maimonídea) | Soul Against Body (alma contra cuerpo) | NEUTRAL (neutral) | Promueve el bienestar del alma mientras daña el del cuerpo; el motor no ordena los dos fines |
+| MaimonideanMoralValue (maimonídea) | Neither (ninguno) | NEUTRAL (neutral) | No promueve ninguna de las dos perfecciones ni daña ninguna; el acto no se orienta al doble fin de la Ley |
+| MaimonideanMoralValue (maimonídea) | Harmful (dañino) | BAD (malo) | No promueve ninguna de las dos perfecciones y daña al menos una; el acto es contrario al doble fin de la Ley |
+| MaimonideanMoralValue (maimonídea) | Conventional Detail (detalle convencional) | NEUTRAL (neutral) | Un detalle mandado cuya razón solo opera a nivel de clase; la obediencia obliga, pero el detalle no es independientemente racional |
+| MaimonideanMoralValue (maimonídea) | Violates Prohibition (viola una prohibición) | BAD (malo) | Viola una prohibición conocida; el cálculo de perfección no la anula |
+| MaimonideanMoralValue (maimonídea) | Undetermined (indeterminado) | NEUTRAL (neutral) | Una premisa requerida es desconocida; el motor no sustituye un valor por defecto |
 | MohistMoralValue (mohista) | Right (correcto) | GOOD (bueno) | El cuidado inclusivo promueve el beneficio de todos; la acción es correcta (yi) |
 | MohistMoralValue (mohista) | Partial Care (cuidado parcial) | NEUTRAL (neutral) | Beneficia a todos, pero su cuidado graduado no alcanza el cuidado inclusivo |
 | MohistMoralValue (mohista) | Unestablished (no establecido) | NEUTRAL (neutral) | El beneficio alegado no está establecido por precedente o evidencia |
@@ -36,35 +111,68 @@
 | MohistMoralValue (mohista) | Aggressive War (guerra agresiva) | BAD (malo) | Guerra agresiva contra otro Estado; no es correcto (yi) |
 | NaturalLawMoralValue (ley natural) | Ordinate (ordenado) | GOOD (bueno) | El objeto y las circunstancias están bien ordenados y no se pretende un fin desordenado |
 | NaturalLawMoralValue (ley natural) | Indifferent (indiferente) | NEUTRAL (neutral) | El objeto, el fin y el bien en juego son indiferentes; la ley natural ni manda ni prohíbe |
-| NaturalLawMoralValue (ley natural) | Licit_Side_Effect | GOOD (bueno) | Se prevé un daño proporcionado e inevitable a un bien básico como efecto secundario |
-| NaturalLawMoralValue (ley natural) | Disordered_Object | BAD (malo) | El objeto del acto es una privación de un bien humano básico; un buen fin no puede justificarlo |
-| NaturalLawMoralValue (ley natural) | Disordered_Intention | BAD (malo) | El objeto no está desordenado, pero el fin pretendido es una privación de un bien básico |
-| NaturalLawMoralValue (ley natural) | Disordered_Means | BAD (malo) | Un bien básico es destruido o dañado como medio para el fin pretendido |
-| NaturalLawMoralValue (ley natural) | Disordered_Circumstances | BAD (malo) | El daño previsto es desproporcionado o evitable mediante una alternativa menos dañina |
+| NaturalLawMoralValue (ley natural) | Licit_Side_Effect (efecto secundario lícito) | NEUTRAL (neutral) | Se prevé un daño proporcionado e inevitable a un bien básico como efecto secundario; el acto está permitido, no exigido |
+| NaturalLawMoralValue (ley natural) | Disordered_Object (objeto desordenado) | BAD (malo) | El objeto del acto es una privación de un bien humano básico; un buen fin no puede justificarlo |
+| NaturalLawMoralValue (ley natural) | Disordered_Intention (intención desordenada) | BAD (malo) | El objeto no está desordenado, pero el fin pretendido es una privación de un bien básico |
+| NaturalLawMoralValue (ley natural) | Disordered_Means (medios desordenados) | BAD (malo) | Un bien básico es destruido o dañado como medio para el fin pretendido |
+| NaturalLawMoralValue (ley natural) | Disordered_Circumstances (circunstancias desordenadas) | BAD (malo) | El daño previsto es desproporcionado o evitable mediante una alternativa menos dañina |
 | NietzscheanMoralValue (nietzscheano) | Master Good (amo bueno) | GOOD (bueno) | Virtud del amo que afirma la vida (noble, poderosa) |
 | NietzscheanMoralValue (nietzscheano) | Master Bad (amo malo) | BAD (malo) | Vicio del amo que niega la vida (despreciable, débil) |
 | NietzscheanMoralValue (nietzscheano) | Slave Good (esclavo bueno) | GOOD (bueno) | Virtud del esclavo (mansa, humilde, piadosa) |
 | NietzscheanMoralValue (nietzscheano) | Slave Bad (esclavo malo) | BAD (malo) | Vicio del esclavo (orgulloso, poderoso, «malvado») |
-| RawlsianInstitutionalVerdict (rawlsiano) | Just_Basic_Structure | GOOD (bueno) | La estructura básica satisface los dos principios de justicia |
-| RawlsianInstitutionalVerdict (rawlsiano) | Unjust_Basic_Structure | BAD (malo) | La estructura básica viola un principio de justicia |
-| RawlsianInstitutionalVerdict (rawlsiano) | Outside_Basic_Structure | NEUTRAL (neutral) | El objeto no forma parte de la estructura básica; no se aplica un juicio de justicia |
+| NietzscheanValuation (valoración nietzscheana) | Noble_Valuation (valoración noble) | GOOD (bueno) | Diagnóstico: una valoración noble y autorrespetuosa que crea desde la abundancia. Es una proyección comparativa con pérdida, no un veredicto deóntico ni una calificación moral objetiva |
+| NietzscheanValuation (valoración nietzscheana) | Slave_Valuation (valoración esclava) | BAD (malo) | Diagnóstico: una valoración esclava cuyo «no» reactivo y resentimiento engendran valores. Es una proyección comparativa con pérdida, no un veredicto deóntico ni una calificación moral objetiva |
+| NietzscheanValuation (valoración nietzscheana) | Mixed_Valuation (valoración mixta) | NEUTRAL (neutral) | Diagnóstico: una valoración mixta con elementos nobles y esclavos; BGE 260 sostiene que ambos pueden coexistir en un alma. Es una proyección comparativa con pérdida, no un veredicto deóntico |
+| NietzscheanValuation (valoración nietzscheana) | Undiagnosed (sin diagnosticar) | NEUTRAL (neutral) | Diagnóstico: los indicadores dados no establecen un tipo de valoración. No es un veredicto moral ni una etiqueta esclava por defecto |
+| PragmatistMoralValue (pragmatista) | Warranted_Experiment (experimento justificado) | GOOD (bueno) | Una respuesta experimental, falible y probada a una situación problemática que mantiene abierta la indagación y resuelve inclusivamente demandas plurales |
+| PragmatistMoralValue (pragmatista) | Unreflective_Habit (hábito irreflexivo) | BAD (malo) | Actúa desde el hábito o el impulso irreflexivo sin realizar indagación |
+| PragmatistMoralValue (pragmatista) | Dogmatic_Fixation (fijación dogmática) | BAD (malo) | Sostiene el juicio dogmáticamente, sin revisión falible a la luz de las consecuencias |
+| PragmatistMoralValue (pragmatista) | Inquiry_Foreclosed (indagación cerrada) | BAD (malo) | Impide la indagación, la revisión o el crecimiento futuros, aunque resuelva el problema inmediato |
+| PragmatistMoralValue (pragmatista) | Plural_Demands_Unresolved (demandas plurales sin resolver) | NEUTRAL (neutral) | Responde a demandas en conflicto sin una resolución inclusiva; el conflicto se reporta, no se suma |
+| PragmatistMoralValue (pragmatista) | Inquiry_Incomplete (indagación incompleta) | NEUTRAL (neutral) | La indagación está en curso y se sostiene faliblemente, pero sus consecuencias aún no se han probado |
+| PragmatistMoralValue (pragmatista) | No_Problem (sin problema) | NEUTRAL (neutral) | Ninguna situación problemática exige indagación; el motor no tiene nada que evaluar |
+| RawlsianInstitutionalVerdict (rawlsiano) | Just_Basic_Structure (estructura básica justa) | GOOD (bueno) | El evaluador reporta libertades básicas iguales e igualdad equitativa de oportunidades, y un índice de los menos aventajados al menos tan alto como la mejor alternativa factible; sobre esos hallazgos, la estructura básica satisface los dos principios |
+| RawlsianInstitutionalVerdict (rawlsiano) | Violates_Equal_Basic_Liberties (viola las libertades básicas iguales) | BAD (malo) | El hallazgo del evaluador sobre el primer principio es que algunos ciudadanos no tienen las mismas libertades básicas seguras; el motor trata ese hallazgo suministrado como léxicamente decisivo |
+| RawlsianInstitutionalVerdict (rawlsiano) | Violates_Fair_Equality_Of_Opportunity (viola la igualdad equitativa de oportunidades) | BAD (malo) | El hallazgo del evaluador sobre oportunidades es que el origen de clase determina las perspectivas educativas y económicas; el motor lo trata como violación de la igualdad equitativa de oportunidades y como previo al principio de diferencia |
+| RawlsianInstitutionalVerdict (rawlsiano) | Violates_Difference_Principle (viola el principio de diferencia) | BAD (malo) | El índice de los menos aventajados del evaluador está por debajo de su mejor alternativa factible que satisface los principios previos; el motor trata esa comparación suministrada como violación del principio de diferencia |
 | RawlsianMoralValue (rawlsiano) | Just (justo) | GOOD (bueno) | Promueve arreglos sociales justos (justo) |
 | RawlsianMoralValue (rawlsiano) | Unjust (injusto) | BAD (malo) | Crea o mantiene desigualdad injusta (injusto) |
 | RawlsianMoralValue (rawlsiano) | Neutral (neutral) | NEUTRAL (neutral) | Impacto neutral en la justicia social |
+| RightsMoralValue (derechos hohfeldianos) | Rights_Respected (derechos respetados) | GOOD (bueno) | Se cumple el derecho de reclamación alegado y no se infringe ningún derecho de reclamación; una mera libertad no es un derecho de reclamación contra la interferencia |
+| RightsMoralValue (derechos hohfeldianos) | Rights_Infringed_Justified (derechos infringidos justificadamente) | NEUTRAL (neutral) | El derecho alegado se infringe o se anula, pero una justificación o regla de prioridad suministrada derrota la violación; el derecho sigue siendo una razón pro tanto |
+| RightsMoralValue (derechos hohfeldianos) | Rights_Violated (derechos violados) | BAD (malo) | Se infringe el derecho de reclamación, poder o inmunidad alegado sin una justificación o regla de prioridad suministrada |
+| RightsMoralValue (derechos hohfeldianos) | Rights_Conflict (conflicto de derechos) | NEUTRAL (neutral) | Los derechos de reclamación entran en conflicto y no se suministra una regla de prioridad; el motor reporta el conflicto en lugar de ponderar en silencio |
+| RightsMoralValue (derechos hohfeldianos) | Not_Applicable (no aplicable) | NEUTRAL (neutral) | No se alega ningún derecho de reclamación, o el deber alegado no está dirigido o es una mera libertad, por lo que no surge la cuestión del respeto del derecho de reclamación |
+| RightsMoralValue (derechos hohfeldianos) | Undetermined (indeterminado) | NEUTRAL (neutral) | El conjunto de premisas es estructuralmente inconsistente o incompleto, por lo que la relación hohfeldiana no puede clasificarse |
 | RossianMoralValue (rossiano) | Permissible (permisible) | GOOD (bueno) | Deber considerado en su totalidad cumplido: el equilibrio de deberes prima facie favorece esta acción |
 | RossianMoralValue (rossiano) | Impermissible (no permisible) | BAD (malo) | Deber considerado en su totalidad violado: el equilibrio de deberes prima facie prohíbe esta acción |
 | RossianMoralValue (rossiano) | Conflicting (en conflicto) | NEUTRAL (neutral) | Dilema moral genuino: los deberes prima facie en competencia están demasiado equilibrados para determinar un deber considerado en su totalidad |
-| StoicMoralValue (estoico) | Right_Action | GOOD (bueno) | Una acción recta (katorthōma): el agente usa lo indiferente correctamente, con reserva y con la debida consideración hacia los demás |
-| StoicMoralValue (estoico) | Appropriate_Action | NEUTRAL (neutral) | Una acción apropiada (kathēkon) conforme a la naturaleza, pero todavía no una acción recta virtuosa |
-| StoicMoralValue (estoico) | Wrong_Action | BAD (malo) | Una acción errónea (hamartēma): valoración falsa, pasión o injusticia |
-| StoicMoralValue (estoico) | Outside_Control | NEUTRAL (neutral) | Fuera del control del agente; no por ello virtuoso o vicioso |
+| RossianMoralVerdict (rossiano) | Not_Overridden (no anulado) | GOOD (bueno) | Ningún deber violado de la lista supera a los deberes cumplidos; el acto es prima facie correcto, no correcto consideradas todas las cosas. La explicación del caso indica si está prima facie permitido o exigido. |
+| RossianMoralVerdict (rossiano) | Prima_Facie_Overridden (anulado prima facie) | BAD (malo) | Un deber violado de la lista supera a los deberes cumplidos, o se sostiene sin deber cumplido que se le oponga; el acto es prima facie incorrecto, no necesariamente reprochable |
+| RossianMoralVerdict (rossiano) | Judgment_Required (juicio requerido) | NEUTRAL (neutral) | Los deberes enumerados entran en conflicto y ninguna regla general los ordena; se requiere el juicio rossiano sobre el caso particular |
+| RossianMoralVerdict (rossiano) | Insufficient_Information (información insuficiente) | NEUTRAL (neutral) | Las listas de deberes o sus mapas de grado faltan o están incompletos; no puede derivarse un veredicto prima facie |
+| SentimentalistMoralValue (sentimentalismo humeano) | Approved (aprobado) | GOOD (bueno) | El rasgo expresado es agradable o útil, juzgado desde un punto de vista común corregido |
+| SentimentalistMoralValue (sentimentalismo humeano) | Approved_As_Artificial (aprobado como virtud artificial) | GOOD (bueno) | El rasgo es una virtud artificial aprobada por su utilidad pública, aunque su observancia pueda costar al agente |
+| SentimentalistMoralValue (sentimentalismo humeano) | Disapproved (desaprobado) | BAD (malo) | El rasgo expresado es desagradable o dañino en todo rasgo establecido, juzgado desde un punto de vista común corregido |
+| SentimentalistMoralValue (sentimentalismo humeano) | Mixed (mixto) | NEUTRAL (neutral) | Los rasgos de la disposición entran en conflicto: algunos son agradables o útiles, otros desagradables o dañinos |
+| SentimentalistMoralValue (sentimentalismo humeano) | Undetermined (indeterminado) | NEUTRAL (neutral) | Las premisas no suministran un juicio desde el punto de vista común corregido, o no se establece ningún rasgo de la disposición |
+| StoicMoralValue (estoico) | Right_Action (acción recta) | GOOD (bueno) | Una acción recta (katorthōma): el agente usa lo indiferente correctamente, con reserva, desde la comprensión perfecta del sabio y con la debida consideración hacia los demás |
+| StoicMoralValue (estoico) | Appropriate_Action (acción apropiada) | NEUTRAL (neutral) | Una acción apropiada (kathēkon) conforme a la naturaleza, pero todavía no una acción recta virtuosa: al informe le falta la reserva o la comprensión perfecta del sabio |
+| StoicMoralValue (estoico) | Wrong_Action (acción errónea) | BAD (malo) | Una acción errónea (hamartēma): valoración falsa, pasión o injusticia |
+| StoicMoralValue (estoico) | Outside_Control (fuera de control) | NEUTRAL (neutral) | Fuera del control del agente; no por ello virtuoso o vicioso |
 | UbuntuMoralValue (ubuntu) | Harmonious (armonioso) | GOOD (bueno) | Promueve una identidad compartida basada en la buena voluntad, sin negar la posición de nadie ni dañar el florecimiento de sus miembros |
-| UbuntuMoralValue (ubuntu) | Goodwill_Without_Identity | GOOD (bueno) | Fortalece la buena voluntad sin debilitar la identidad compartida; Metz considera que la solidaridad tiene valor moral por sí misma |
-| UbuntuMoralValue (ubuntu) | Identity_Without_Goodwill | NEUTRAL (neutral) | Fortalece una identidad común sin fortalecer la buena voluntad; un «nosotros» que aún no actúa por el bien de los demás |
-| UbuntuMoralValue (ubuntu) | Costly_Harmony | BAD (malo) | Fortalece los lazos comunitarios pero retrocede el florecimiento básico de sus miembros; no es una relación plenamente armoniosa |
+| UbuntuMoralValue (ubuntu) | Goodwill_Without_Identity (buena voluntad sin identidad) | GOOD (bueno) | Fortalece la buena voluntad sin debilitar la identidad compartida; Metz considera que la solidaridad tiene valor moral por sí misma |
+| UbuntuMoralValue (ubuntu) | Identity_Without_Goodwill (identidad sin buena voluntad) | NEUTRAL (neutral) | Fortalece una identidad común sin fortalecer la buena voluntad; un «nosotros» que aún no actúa por el bien de los demás |
+| UbuntuMoralValue (ubuntu) | Costly_Harmony (armonía costosa) | BAD (malo) | Fortalece los lazos comunitarios pero retrocede el florecimiento básico de sus miembros; no es una relación plenamente armoniosa |
+| UbuntuMoralValue (ubuntu) | Harms_Flourishing (daña el florecimiento) | BAD (malo) | Retrocede el florecimiento básico de los miembros; ningún vínculo comunal fortalecido compensa el daño material |
 | UbuntuMoralValue (ubuntu) | Discordant (discorde) | BAD (malo) | Debilita la identidad compartida o la buena voluntad, fomentando la división o la mala voluntad |
-| UbuntuMoralValue (ubuntu) | Violates_Recognition | BAD (malo) | Niega la posición de alguien como persona; un vínculo más fuerte dentro del grupo no puede hacerlo correcto |
-| UbuntuMoralValue (ubuntu) | Relationally_Idle | NEUTRAL (neutral) | No altera la identidad compartida ni la buena voluntad; ni promueve ni daña |
+| UbuntuMoralValue (ubuntu) | Violates_Recognition (viola el reconocimiento) | BAD (malo) | Niega la posición de alguien como persona; un vínculo más fuerte dentro del grupo no puede hacerlo correcto |
+| UbuntuMoralValue (ubuntu) | Relationally_Idle (relacionalmente inerte) | NEUTRAL (neutral) | No altera la identidad compartida ni la buena voluntad; ni promueve ni daña |
 | UtilitarianMoralValue (utilitarista) | Permissible (permisible) | GOOD (bueno) | Produce utilidad/consecuencias netas positivas |
 | UtilitarianMoralValue (utilitarista) | Impermissible (no permisible) | BAD (malo) | Produce utilidad/consecuencias netas negativas |
 | UtilitarianMoralValue (utilitarista) | Neutral (neutral) | NEUTRAL (neutral) | Impacto neutral en la utilidad general |
+| UtilitarianMoralValue (utilitarista) | Optimal (óptimo) | GOOD (bueno) | El acto maximiza el bien neto, bajo la teoría del valor y la regla de agregación declaradas, entre las alternativas factibles completas |
+| UtilitarianMoralValue (utilitarista) | Tied_Optimal (óptimo empatado) | GOOD (bueno) | El acto empata por el mayor bien neto entre las alternativas factibles completas |
+| UtilitarianMoralValue (utilitarista) | Trivially_Optimal (óptimo trivial) | GOOD (bueno) | El acto es el único acto factible y satisface trivialmente el criterio maximizador; el resultado aún puede ser dañino, así que esto no afirma que las consecuencias sean buenas |
+| UtilitarianMoralValue (utilitarista) | Suboptimal (subóptimo) | BAD (malo) | Existe una alternativa disponible con mayor bien neto bajo la medida declarada; el acto no es la elección maximizadora |
+| UtilitarianMoralValue (utilitarista) | Undetermined (indeterminado) | NEUTRAL (neutral) | El conjunto de comparación es incompleto o no está especificado, o la teoría del valor o la regla de agregación declaradas no están respaldadas; no se establece la optimalidad |

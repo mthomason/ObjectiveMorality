@@ -32,6 +32,26 @@ CANONICAL_IDS = (
 	"nietzschean",
 	"ethics_of_care",
 	"rawlsian",
+	"buddhist",
+	"confucian",
+	"mohist",
+	"natural_law",
+	"stoic",
+	"ubuntu",
+	"divine_command",
+	"existentialist",
+	"islamic_ethics",
+	"jewish_ethics",
+	"bhagavad_gita",
+	"jain",
+	"daoist",
+	"pragmatist",
+	"capabilities",
+	"rights_based",
+	"discourse_ethics",
+	"moral_sentimentalism",
+	"environmental_ethics",
+	"epicurean",
 )
 
 
@@ -40,7 +60,7 @@ class LegacyPermissibleEngine(MoralEngine[MoralContext, Any]):
 		return KantianMoralValue.PERMISSIBLE
 
 
-def test_default_selection_is_the_eight_canonical_engines() -> None:
+def test_default_selection_is_the_canonical_engines() -> None:
 	runner = MoralEngineRunner()
 	assert runner.selected_engine_ids == CANONICAL_IDS
 	assert runner.profile.engine_ids == CANONICAL_IDS

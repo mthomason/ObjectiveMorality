@@ -113,6 +113,21 @@ def test_chinese_continent_uses_the_shared_gloss() -> None:
 	assert '"Continent": "自制"' in labels
 
 
+def test_localized_labels_cover_the_keyed_verdicts() -> None:
+	labels = (DOCS / "_data" / "labels.yml").read_text(encoding="utf-8")
+	for label in (
+		'"Prima_Facie_Overridden": "初显义务被压倒"',
+		'"Not_Overridden": "未被压倒"',
+		'"Judgment_Required": "需要判断"',
+		'"Harmonious": "和谐"',
+		'"Prima_Facie_Overridden": "anulado prima facie"',
+		'"Not_Overridden": "no anulado"',
+		'"Judgment_Required": "juicio requerido"',
+		'"Harmonious": "armonioso"',
+	):
+		assert label in labels
+
+
 def test_translated_case_tables_supply_localized_labels() -> None:
 	for source, _, target, _ in PAGE_PAIRS:
 		english = _read(source)
@@ -224,8 +239,9 @@ def test_translated_readmes_are_navigable_and_complete() -> None:
 		assert "<!-- BEGIN GENERATED: trolley -->" in text
 		assert "<!-- BEGIN GENERATED: first-case-code -->" in text
 		assert "<!-- BEGIN GENERATED: first-case-output -->" in text
-		assert "Rossian: Impermissible" in text
-		assert "Saved: moral_data/my_library_shift.json" in text
+		assert "Evaluation report: library_shift" in text
+		assert "Rossian: Prima Facie Overridden" in text
+		assert "Comparison projection: BAD - Rossian" in text
 
 
 def test_translated_readme_relative_links_resolve() -> None:

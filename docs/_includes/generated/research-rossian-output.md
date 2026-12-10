@@ -1,19 +1,22 @@
 ```text
 Engine version: 0.7.0
-Engine revision: c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712
+Engine revision: 461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138
 
-Monotonicity (core order IMPERMISSIBLE < CONFLICTING < PERMISSIBLE):
-  MEDIUM/stranger: upheld-add 0, violated-add 0
-  SHORT/friend: upheld-add 0, violated-add 0
-  LONG/family + harm/trust modifiers: upheld-add 0, violated-add 0
+Representative cases:
+  empty duty lists: INSUFFICIENT_INFORMATION
+  beneficence vs non-maleficence: PRIMA_FACIE_OVERRIDDEN
+  fidelity vs self-improvement: NOT_OVERRIDDEN
+  non-maleficence vs fidelity: JUDGMENT_REQUIRED
+  missing violated degree: INSUFFICIENT_INFORMATION
 
-Uncertainty threshold (2 + duties + relationships):
-  empty -> CONFLICTING
-  BENEFICENCE vs NON_MALEFICENCE -> IMPERMISSIBLE
-  BENEFICENCE case, plus SELF_IMPROVEMENT upheld -> CONFLICTING
-  BENEFICENCE case, plus three FRIEND relationships -> CONFLICTING
+Single upheld/violated duty pairs, three degrees each:
+  JUDGMENT_REQUIRED: 252
+  NOT_OVERRIDDEN: 63
+  PRIMA_FACIE_OVERRIDDEN: 63
+  total: 378
 
-Adding relationships can lower a definite verdict:
-  FIDELITY vs SELF_IMPROVEMENT -> PERMISSIBLE
-  FIDELITY case, plus three FRIEND relationships -> CONFLICTING
+Violated-degree comparisons: 252
+Overridden -> not overridden reversals: 0
+
+Scope: an unranked conflict is JUDGMENT_REQUIRED, not a moral tie.
 ```

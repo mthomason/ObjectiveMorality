@@ -2,7 +2,14 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The symbolic manifest, source audit, and real-engine proofs must agree."""
+"""The symbolic manifest, source audit, and real-engine proofs must agree.
+
+After the 0.8 philosophical corrections no canonical engine has an audited
+symbolic fragment. These tests assert that every engine is refused honestly,
+that the obsolete 0.7 trust-based entries cannot return through a revision-only
+update, and that the manifest and positive-audit machinery still works for a
+future deliberate audit.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +19,6 @@ import subprocess
 import sys
 import textwrap
 import tomllib
-from dataclasses import fields, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import FrozenSet, List, Optional, Set
@@ -34,33 +40,38 @@ from morals.adapters.symbolic_manifest import (
 	SYMBOLIC_MANIFEST_VERSION,
 	SYMBOLIC_MANIFESTS,
 	ManifestStatus,
+	SymbolicManifest,
 	manifest_for,
 	resolve_manifest,
 )
-from morals.computation import (
-	BudgetUsage,
-	ClaimStrength,
-	IntegerRegion,
-	InvalidProofInput,
-	ProofStatus,
-	SymbolicConstraint,
-)
+from morals.computation import BudgetUsage, ProofStatus
+from morals.philosophy.canonical import CANONICAL_ENGINE_IDS
 from morals.philosophy.contracts import (
-	CONTRACTUALIST_CONTRACT,
 	RAWLSIAN_CONTRACT,
 	BooleanType,
 	EngineContract,
+	EnumType,
 	IntegerType,
 )
-from morals.philosophy.premise_views import ContractualistPremises, RawlsianPremises
 from morals.philosophy.registry import EngineRegistration, default_engine_registrations
-from morals.philosophy.traditions.contractualist import ContractualistEngine
-from morals.philosophy.traditions.rawlsian import RawlsianEngine
-from morals.philosophy.values import RawlsianMoralValue
+from morals.philosophy.traditions.contractualist import (
+	CONTRACTUALIST_CONTRACT,
+	ContractualistEngine,
+	ContractualistMoralValue,
+	ContractualistPremises,
+)
+from morals.philosophy.traditions.rawlsian import (
+	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
+	RawlsianEngine,
+	RawlsianJusticeAsFairnessEngine,
+)
 
 TRUST = "cooperative_outcome.societal_trust_change"
 BREACH = "trust_impact.breach"
-PINNED_ENGINE_REVISION = "c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712"
+CONTRACTUALIST_ID = "contractualist"
+RAWLSIAN_ID = "rawlsian"
+RAWLSIAN_LEAST_ADVANTAGED = "rawlsian.least_advantaged_position"
+RAWLSIAN_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
 
 
 def _audit_engine_source(
@@ -73,7 +84,7 @@ def _audit_engine_source(
 	*,
 	allow_or: bool,
 ) -> List[str]:
-	"""Re-derive the admitted fragment with a positive AST allowlist."""
+	"""Re-derive an admitted fragment with a positive AST allowlist."""
 	tree = ast.parse(source)
 	engine = None
 	for node in tree.body:
@@ -216,169 +227,360 @@ def _rawlsian_audit(body: str) -> List[str]:
 		"Engine",
 		"premises",
 		RAWLSIAN_CONTRACT,
-		frozenset({"cooperative_outcome.societal_trust_change"}),
+		frozenset({TRUST}),
 		frozenset(),
 		allow_or=False,
 	)
 
 
-def test_manifest_pins_and_matches_the_current_engine_revision() -> None:
-	assert engine_revision() == PINNED_ENGINE_REVISION
-	assert [manifest.engine_id for manifest in SYMBOLIC_MANIFESTS] == [
-		"contractualist",
-		"rawlsian",
-	]
-	assert len(SYMBOLIC_MANIFESTS) == 2
-	for manifest in SYMBOLIC_MANIFESTS:
-		assert manifest.engine_revision == engine_revision()
-		assert manifest.manifest_version == SYMBOLIC_MANIFEST_VERSION
-		assert manifest.helper_dependencies == ()
-		assert "Positive allowlist" in manifest.audit_method
-		assert manifest.evidence
-		assert "identity" in manifest.forbidden_operations
-		assert "type_check" in manifest.forbidden_operations
-		if manifest.engine_id == "rawlsian":
-			assert "compare_lt:int_constant" in manifest.allowed_operations
-			assert "philosophy/traditions/rawlsian.py" in manifest.audited_modules
-			assert manifest.audited_functions == ("RawlsianEngine.evaluate_case",)
-		else:
-			assert "short_circuit_or" in manifest.allowed_operations
-			assert "philosophy/traditions/contractualist.py" in manifest.audited_modules
-			assert manifest.audited_functions == ("ContractualistEngine.evaluate_case",)
-		assert len(manifest.manifest_digest) == 64
-		assert manifest.manifest_digest == manifest._compute_digest()
-		assert manifest.manifest_digest != "0" * 64
-		resolution = resolve_manifest(manifest.engine_id)
-		assert resolution.status is ManifestStatus.ELIGIBLE
-		assert resolution.manifest is manifest
-		assert resolution.eligible
+def _synthetic_manifest(
+	engine_id: str,
+	revision: str,
+	*,
+	manifest_version: str = SYMBOLIC_MANIFEST_VERSION,
+) -> SymbolicManifest:
+	"""Build a well-formed data record for resolver tests, never an audit claim."""
+	return SymbolicManifest(
+		engine_id=engine_id,
+		engine_revision=revision,
+		fragment_id="test.synthetic_integer_sign",
+		fragment_version="1",
+		manifest_version=manifest_version,
+		symbolic_leaves=(TRUST,),
+		finite_leaves=(BREACH,),
+		finite_domains={BREACH: (False, True)},
+		audited_modules=("philosophy/traditions/test.py",),
+		audited_functions=("TestEngine.evaluate_case",),
+		helper_dependencies=(),
+		allowed_operations=("compare_lt:int_constant",),
+		forbidden_operations=("arithmetic", "helper"),
+		audit_method="Synthetic resolver fixture; not a production fragment audit.",
+		evidence=("test:resolver_fixture",),
+	)
 
 
-def test_manifest_leaf_partitions_match_the_real_contracts() -> None:
-	for manifest in SYMBOLIC_MANIFESTS:
-		contract = {
-			"rawlsian": RAWLSIAN_CONTRACT,
-			"contractualist": CONTRACTUALIST_CONTRACT,
-		}[manifest.engine_id]
-		bindings = {binding.definition.key: binding.definition for binding in contract.bindings}
-		assert set(manifest.symbolic_leaves) | set(manifest.finite_leaves) == set(bindings)
-		assert set(manifest.symbolic_leaves).isdisjoint(manifest.finite_leaves)
-		for leaf in manifest.symbolic_leaves:
-			assert isinstance(bindings[leaf].value_type, IntegerType)
-		for leaf in manifest.finite_leaves:
-			assert isinstance(bindings[leaf].value_type, BooleanType)
-			assert manifest.finite_domains[leaf] == (False, True)
-		premise_type = contract.premise_type
-		assert premise_type is not None
-		params = premise_type.__dataclass_params__  # type: ignore[attr-defined]
-		assert params.frozen
-		assert "__slots__" in vars(premise_type)
-		assert "__post_init__" not in vars(premise_type)
-		assert [field.name for field in fields(premise_type)] == [
-			binding.field_name for binding in contract.bindings
-		]
-	assert RawlsianEngine.contract is RAWLSIAN_CONTRACT
-	assert ContractualistEngine.contract is CONTRACTUALIST_CONTRACT
-	assert type(RawlsianEngine()).evaluate_case is RawlsianEngine.evaluate_case
-	assert type(ContractualistEngine()).evaluate_case is ContractualistEngine.evaluate_case
+def _install_manifests(
+	monkeypatch: pytest.MonkeyPatch,
+	*manifests: SymbolicManifest,
+) -> None:
+	monkeypatch.setattr(
+		symbolic_manifest_module,
+		"_MANIFESTS_BY_ID",
+		MappingProxyType({manifest.engine_id: manifest for manifest in manifests}),
+	)
 
 
-def test_manifest_resolution_refuses_unsupported_engines() -> None:
-	for engine_id in ("utilitarian", "kantian", "rossian", "nietzschean", "aristotelian"):
+def _canonical_registration(engine_id: str) -> EngineRegistration:
+	for registration in default_engine_registrations():
+		if registration.contract.engine_id == engine_id:
+			return registration
+	raise AssertionError(f"no canonical registration for {engine_id!r}")
+
+
+def test_the_audited_manifest_set_is_empty() -> None:
+	assert SYMBOLIC_MANIFEST_VERSION == "0.7-m6-1"
+	assert SYMBOLIC_MANIFESTS == ()
+	assert manifest_for(CONTRACTUALIST_ID) is None
+	assert manifest_for(RAWLSIAN_ID) is None
+
+
+def test_every_canonical_engine_is_refused_as_unsupported() -> None:
+	assert CANONICAL_ENGINE_IDS
+	for engine_id in CANONICAL_ENGINE_IDS:
+		assert manifest_for(engine_id) is None
 		resolution = resolve_manifest(engine_id)
 		assert resolution.status is ManifestStatus.UNSUPPORTED_ENGINE
+		assert resolution.eligible is False
 		assert resolution.manifest is None
-		assert resolution.reason
-		assert resolution.remedy
+		assert resolution.audited_engine_revision is None
+		assert resolution.reason is not None
+		assert "no audited symbolic fragment" in resolution.reason
+		assert resolution.remedy is not None
+
 		eligibility = resolve_symbolic_eligibility(engine_id)
 		assert eligibility.status is ManifestStatus.UNSUPPORTED_ENGINE
 		assert eligibility.eligibility is None
+		assert eligibility.manifest is None
+		assert eligibility.reason == resolution.reason
+
 		proof = prove_engine_threshold(engine_id, "probe", "GOOD")
 		assert proof.status is ProofStatus.UNSUPPORTED
 		assert proof.proved is False
+		assert proof.complete is False
 		assert proof.claim_strength is None
+		assert proof.possible_verdicts is None
+		assert proof.counterexample is None
+		assert proof.target_witness is None
+		assert proof.eligibility is None
 		assert proof.unsupported is not None
+		assert "no audited symbolic fragment" in proof.unsupported
 		assert proof.remedy is not None
+		assert proof.budget_usage == BudgetUsage()
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	"engine_id",
+	(CONTRACTUALIST_ID, RAWLSIAN_ID),
+)
+def test_obsolete_manifest_is_not_revived_by_a_revision_update(
+	engine_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+	"""A current revision digest does not make the old trust fragment audited."""
+	obsolete = _synthetic_manifest(engine_id, engine_revision())
+	_install_manifests(monkeypatch, obsolete)
+
+	# The resolver alone cannot know the fragment is obsolete: its pin matches.
+	resolution = resolve_manifest(engine_id)
+	assert resolution.status is ManifestStatus.ELIGIBLE
+
+	# The adapter checks the literal leaf partition against the real contract.
+	eligibility = resolve_symbolic_eligibility(engine_id)
+	assert eligibility.status is ManifestStatus.MANIFEST_MISMATCH
+	assert eligibility.eligibility is None
+	assert eligibility.reason is not None
+	assert "partition" in eligibility.reason
+
+	proof = prove_engine_threshold(engine_id, "probe", "GOOD")
+	assert proof.status is ProofStatus.UNSUPPORTED
+	assert proof.claim_strength is None
+	assert proof.eligibility is None
+	assert proof.unsupported is not None
 
 
 def test_revision_mismatch_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-	resolution = resolve_manifest("rawlsian", current_engine_revision="0" * 64)
+	pinned = _synthetic_manifest(CONTRACTUALIST_ID, "0" * 64)
+	_install_manifests(monkeypatch, pinned)
+	resolution = resolve_manifest(CONTRACTUALIST_ID, current_engine_revision="1" * 64)
 	assert resolution.status is ManifestStatus.REVISION_MISMATCH
-	assert resolution.audited_engine_revision == PINNED_ENGINE_REVISION
+	assert resolution.audited_engine_revision == "0" * 64
 	assert resolution.reason is not None and "revision" in resolution.reason
 
-	monkeypatch.setattr(symbolic_manifest_module, "engine_revision", lambda: "0" * 64)
-	eligibility = resolve_symbolic_eligibility("rawlsian")
+	eligibility = resolve_symbolic_eligibility(CONTRACTUALIST_ID)
 	assert eligibility.status is ManifestStatus.REVISION_MISMATCH
 	assert eligibility.eligibility is None
-	proof = prove_engine_threshold("rawlsian", "probe", "UNJUST")
+	proof = prove_engine_threshold(CONTRACTUALIST_ID, "probe", "JUSTIFIABLE")
 	assert proof.status is ProofStatus.UNSUPPORTED
 	assert proof.claim_strength is None
 	assert proof.unsupported is not None and "revision" in proof.unsupported
 
 
-def test_manifest_mismatch_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-	rawlsian = manifest_for("rawlsian")
-	contractualist = manifest_for("contractualist")
-	assert rawlsian is not None and contractualist is not None
-	tampered = replace(
-		rawlsian,
-		finite_leaves=("trust_impact.breach",),
-		finite_domains={"trust_impact.breach": (False, True)},
+def test_manifest_version_mismatch_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+	version_tampered = _synthetic_manifest(
+		CONTRACTUALIST_ID,
+		engine_revision(),
+		manifest_version="not-supported",
 	)
-	tampered_resolution = resolve_manifest("rawlsian")
-	assert tampered_resolution.status is ManifestStatus.ELIGIBLE  # the real entry is untouched
-	monkeypatch.setattr(
-		symbolic_manifest_module,
-		"_MANIFESTS_BY_ID",
-		MappingProxyType(
-			{
-				"contractualist": contractualist,
-				"rawlsian": tampered,
-			}
-		),
-	)
-	resolution = resolve_symbolic_eligibility("rawlsian")
+	_install_manifests(monkeypatch, version_tampered)
+	resolution = resolve_manifest(CONTRACTUALIST_ID)
 	assert resolution.status is ManifestStatus.MANIFEST_MISMATCH
-	assert resolution.eligibility is None
-	assert resolution.reason is not None
-	proof = prove_engine_threshold("rawlsian", "probe", "UNJUST")
-	assert proof.status is ProofStatus.UNSUPPORTED
-	assert proof.claim_strength is None
-
-	version_tampered = replace(rawlsian, manifest_version="not-supported")
-	monkeypatch.setattr(
-		symbolic_manifest_module,
-		"_MANIFESTS_BY_ID",
-		MappingProxyType(
-			{
-				"contractualist": contractualist,
-				"rawlsian": version_tampered,
-			}
-		),
-	)
-	version_resolution = resolve_manifest("rawlsian")
-	assert version_resolution.status is ManifestStatus.MANIFEST_MISMATCH
+	assert resolution.reason is not None and "manifest version" in resolution.reason
 
 
 def test_tampered_manifest_digest_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-	rawlsian = manifest_for("rawlsian")
-	contractualist = manifest_for("contractualist")
-	assert rawlsian is not None and contractualist is not None
-	tampered = replace(rawlsian)
+	tampered = _synthetic_manifest(CONTRACTUALIST_ID, engine_revision())
 	object.__setattr__(tampered, "manifest_digest", "0" * 64)
-	monkeypatch.setattr(
-		symbolic_manifest_module,
-		"_MANIFESTS_BY_ID",
-		MappingProxyType(
+	_install_manifests(monkeypatch, tampered)
+	resolution = resolve_manifest(CONTRACTUALIST_ID)
+	assert resolution.status is ManifestStatus.MANIFEST_MISMATCH
+	assert resolution.reason is not None and "digest" in resolution.reason
+
+
+def test_canonical_registrations_are_not_the_old_audited_rules() -> None:
+	by_id = {
+		registration.contract.engine_id: registration
+		for registration in default_engine_registrations()
+	}
+	contractualist = by_id[CONTRACTUALIST_ID]
+	assert contractualist.engine_factory is ContractualistEngine
+	assert contractualist.contract is CONTRACTUALIST_CONTRACT
+	assert contractualist.contract.version == "2"
+	field_names = tuple(binding.field_name for binding in contractualist.contract.bindings)
+	assert "principle" in field_names
+	assert "objection_burdens" in field_names
+	assert "societal_trust_change" not in field_names
+	assert "breach" not in field_names
+
+	rawlsian = by_id[RAWLSIAN_ID]
+	assert rawlsian.engine_factory is RawlsianJusticeAsFairnessEngine
+	assert rawlsian.contract is RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT
+	assert rawlsian.contract.version == "2"
+	rawlsian_fields = tuple(binding.field_name for binding in rawlsian.contract.bindings)
+	assert rawlsian_fields == (
+		"equal_basic_liberties",
+		"fair_equality_of_opportunity",
+		"least_advantaged_position",
+		"best_alternative_least_advantaged_position",
+	)
+	assert "societal_trust_change" not in rawlsian_fields
+
+	# The published class name now refers to the corrected institutional engine.
+	# The 0.7 trust contract remains only as a historical contract definition.
+	assert RawlsianEngine is RawlsianJusticeAsFairnessEngine
+	assert RawlsianEngine.contract is RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT
+	assert RawlsianEngine.contract is not RAWLSIAN_CONTRACT
+
+
+def test_contractualist_contract_cannot_form_a_manifest_partition() -> None:
+	"""Text and list leaves are neither symbolic integers nor finite domains."""
+	assignable = True
+	for binding in CONTRACTUALIST_CONTRACT.bindings:
+		value_type = binding.definition.value_type
+		is_symbolic = isinstance(value_type, IntegerType)
+		is_finite = isinstance(value_type, BooleanType) or isinstance(value_type, EnumType)
+		if not is_symbolic and not is_finite:
+			assignable = False
+	assert assignable is False
+
+
+def test_corrected_engines_do_not_pass_the_former_positive_audit() -> None:
+	contractualist_source = (PACKAGE_DIR / "philosophy/traditions/contractualist.py").read_text(
+		encoding="utf-8"
+	)
+	contractualist_errors = _audit_engine_source(
+		contractualist_source,
+		"ContractualistEngine",
+		"premises",
+		CONTRACTUALIST_CONTRACT,
+		frozenset({TRUST}),
+		frozenset({BREACH}),
+		allow_or=True,
+	)
+	assert contractualist_errors
+
+	rawlsian_source = (PACKAGE_DIR / "philosophy/traditions/rawlsian.py").read_text(
+		encoding="utf-8"
+	)
+	rawlsian_errors = _audit_engine_source(
+		rawlsian_source,
+		"RawlsianJusticeAsFairnessEngine",
+		"premises",
+		RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
+		frozenset({RAWLSIAN_LEAST_ADVANTAGED, RAWLSIAN_BEST_ALTERNATIVE}),
+		frozenset(
 			{
-				"contractualist": contractualist,
-				"rawlsian": tampered,
+				"rawlsian.equal_basic_liberties",
+				"rawlsian.fair_equality_of_opportunity",
 			}
 		),
+		allow_or=False,
 	)
-	resolution = resolve_manifest("rawlsian")
-	assert resolution.status is ManifestStatus.MANIFEST_MISMATCH
+	assert rawlsian_errors
+	assert "a < comparison must use an integer constant on the right" in rawlsian_errors
+
+
+def test_positive_audit_accepts_only_the_intended_shape() -> None:
+	assert (
+		_rawlsian_audit(
+			"if premises.societal_trust_change < 0:\n"
+			"\treturn RawlsianMoralValue.UNJUST\n"
+			"return RawlsianMoralValue.JUST\n"
+		)
+		== []
+	)
+	assert (
+		_rawlsian_audit(
+			"if 0 > premises.societal_trust_change:\n"
+			"\treturn RawlsianMoralValue.UNJUST\n"
+			"return RawlsianMoralValue.JUST\n"
+		)
+		== []
+	)
+	assert (
+		_rawlsian_audit(
+			"if premises.societal_trust_change < -1:\n"
+			"\treturn RawlsianMoralValue.UNJUST\n"
+			"return RawlsianMoralValue.JUST\n"
+		)
+		== []
+	)
+
+
+@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
+	"body",
+	[
+		"if premises.societal_trust_change + 1 < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if int(premises.societal_trust_change) < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if premises.societal_trust_change:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if premises.societal_trust_change == 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if premises.societal_trust_change is 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if type(premises.societal_trust_change) is int:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if isinstance(premises.societal_trust_change, int):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if helper(premises.societal_trust_change):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if premises.societal_trust_change in (0, 1):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if premises.societal_trust_change.bit_length() < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if hash(premises.societal_trust_change) < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if f'{premises.societal_trust_change}' < '0':\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"return premises.societal_trust_change\n",
+		"return premises.societal_trust_change < 0\n",
+		"flag = premises.societal_trust_change < 0\nif flag:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"for value in range(3):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if [value for value in range(3)]:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+		"if (premises.societal_trust_change if action else 0) < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
+	],
+)
+def test_positive_audit_rejects_out_of_fragment_source(body: str) -> None:
+	assert _rawlsian_audit(body) != []
+
+
+def test_audit_rejects_a_helper_dependency() -> None:
+	body = (
+		"def helper(value):\n"
+		"\treturn value < 0\n"
+		"if helper(premises.societal_trust_change):\n"
+		"\treturn RawlsianMoralValue.UNJUST\n"
+		"return RawlsianMoralValue.JUST\n"
+	)
+	source = "class Engine:\n" + textwrap.indent(
+		"def evaluate_case(self, action, premises):\n" + textwrap.indent(body, "\t"),
+		"\t",
+	)
+	errors = _audit_engine_source(
+		source,
+		"Engine",
+		"premises",
+		RAWLSIAN_CONTRACT,
+		frozenset({TRUST}),
+		frozenset(),
+		allow_or=False,
+	)
+	assert errors
+
+
+def test_rogue_engine_cannot_claim_the_audited_fragment() -> None:
+	class RogueContractualist(ContractualistEngine):
+		def evaluate_case(
+			self, action: str, premises: ContractualistPremises
+		) -> ContractualistMoralValue:
+			return ContractualistMoralValue.JUSTIFIABLE
+
+	canonical = _canonical_registration(CONTRACTUALIST_ID)
+	assert build_symbolic_runner(canonical, "probe").engine_id == CONTRACTUALIST_ID
+
+	rogue = EngineRegistration(
+		CONTRACTUALIST_CONTRACT,
+		"rogue.contractualist:RogueContractualist",
+		RogueContractualist,
+	)
+	with pytest.raises(InvalidSymbolicInput):
+		build_symbolic_runner(rogue, "probe")
+
+	custom_factory = EngineRegistration(
+		CONTRACTUALIST_CONTRACT,
+		"custom.contractualist:factory",
+		lambda: ContractualistEngine(),
+		canonical=False,
+	)
+	with pytest.raises(InvalidSymbolicInput):
+		build_symbolic_runner(custom_factory, "probe")
+
+	alternative_id = EngineRegistration(
+		CONTRACTUALIST_CONTRACT,
+		"custom.contractualist:ContractualistEngine",
+		ContractualistEngine,
+		canonical=False,
+	)
+	with pytest.raises(InvalidSymbolicInput):
+		build_symbolic_runner(alternative_id, "probe")
 
 
 def test_analysis_revision_covers_every_analysis_module() -> None:
@@ -497,477 +699,6 @@ def test_no_solver_dependency_is_imported_or_declared() -> None:
 	assert project["project"].get("dependencies", []) == []
 
 
-def test_real_engine_source_passes_the_positive_audit() -> None:
-	rawlsian_source = (PACKAGE_DIR / "philosophy/traditions/rawlsian.py").read_text(
-		encoding="utf-8"
-	)
-	contractualist_source = (PACKAGE_DIR / "philosophy/traditions/contractualist.py").read_text(
-		encoding="utf-8"
-	)
-	rawlsian_errors = _audit_engine_source(
-		rawlsian_source,
-		"RawlsianEngine",
-		"premises",
-		RAWLSIAN_CONTRACT,
-		frozenset({TRUST}),
-		frozenset(),
-		allow_or=False,
-	)
-	contractualist_errors = _audit_engine_source(
-		contractualist_source,
-		"ContractualistEngine",
-		"premises",
-		CONTRACTUALIST_CONTRACT,
-		frozenset({TRUST}),
-		frozenset({BREACH}),
-		allow_or=True,
-	)
-	assert rawlsian_errors == []
-	assert contractualist_errors == []
-
-
-def test_positive_audit_accepts_only_the_intended_shape() -> None:
-	assert (
-		_rawlsian_audit(
-			"if premises.societal_trust_change < 0:\n"
-			"\treturn RawlsianMoralValue.UNJUST\n"
-			"return RawlsianMoralValue.JUST\n"
-		)
-		== []
-	)
-	assert (
-		_rawlsian_audit(
-			"if 0 > premises.societal_trust_change:\n"
-			"\treturn RawlsianMoralValue.UNJUST\n"
-			"return RawlsianMoralValue.JUST\n"
-		)
-		== []
-	)
-	assert (
-		_rawlsian_audit(
-			"if premises.societal_trust_change < -1:\n"
-			"\treturn RawlsianMoralValue.UNJUST\n"
-			"return RawlsianMoralValue.JUST\n"
-		)
-		== []
-	)
-
-
-@pytest.mark.parametrize(  # type: ignore[untyped-decorator]
-	"body",
-	[
-		"if premises.societal_trust_change + 1 < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if int(premises.societal_trust_change) < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if premises.societal_trust_change:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if premises.societal_trust_change == 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if premises.societal_trust_change is 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if type(premises.societal_trust_change) is int:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if isinstance(premises.societal_trust_change, int):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if helper(premises.societal_trust_change):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if premises.societal_trust_change in (0, 1):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if premises.societal_trust_change.bit_length() < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if hash(premises.societal_trust_change) < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if f'{premises.societal_trust_change}' < '0':\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"return premises.societal_trust_change\n",
-		"return premises.societal_trust_change < 0\n",
-		"flag = premises.societal_trust_change < 0\nif flag:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"for value in range(3):\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if [value for value in range(3)]:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-		"if (premises.societal_trust_change if action else 0) < 0:\n\treturn RawlsianMoralValue.UNJUST\nreturn RawlsianMoralValue.JUST\n",
-	],
-)
-def test_positive_audit_rejects_out_of_fragment_source(body: str) -> None:
-	assert _rawlsian_audit(body) != []
-
-
-def test_audit_rejects_a_helper_dependency() -> None:
-	body = (
-		"def helper(value):\n"
-		"\treturn value < 0\n"
-		"if helper(premises.societal_trust_change):\n"
-		"\treturn RawlsianMoralValue.UNJUST\n"
-		"return RawlsianMoralValue.JUST\n"
-	)
-	source = "class Engine:\n" + textwrap.indent(
-		"def evaluate_case(self, action, premises):\n" + textwrap.indent(body, "\t"),
-		"\t",
-	)
-	errors = _audit_engine_source(
-		source,
-		"Engine",
-		"premises",
-		RAWLSIAN_CONTRACT,
-		frozenset({TRUST}),
-		frozenset(),
-		allow_or=False,
-	)
-	assert errors
-	assert manifest_for("rawlsian") is not None
-	assert manifest_for("rawlsian").helper_dependencies == ()  # type: ignore[union-attr]
-
-
-def test_rogue_engine_cannot_claim_the_audited_fragment() -> None:
-	class RogueRawlsian(RawlsianEngine):
-		def evaluate_case(self, action: str, premises: RawlsianPremises) -> RawlsianMoralValue:
-			return RawlsianMoralValue.JUST
-
-	canonical = None
-	for registration in default_engine_registrations():
-		if registration.contract.engine_id == "rawlsian":
-			canonical = registration
-			break
-	assert canonical is not None
-	assert build_symbolic_runner(canonical, "probe").engine_id == "rawlsian"
-
-	rogue = EngineRegistration(RAWLSIAN_CONTRACT, "rogue.rawlsian:RogueRawlsian", RogueRawlsian)
-	with pytest.raises(InvalidSymbolicInput):
-		build_symbolic_runner(rogue, "probe")
-
-	custom_factory = EngineRegistration(
-		RAWLSIAN_CONTRACT,
-		"custom.rawlsian:factory",
-		lambda: RawlsianEngine(),
-		canonical=False,
-	)
-	with pytest.raises(InvalidSymbolicInput):
-		build_symbolic_runner(custom_factory, "probe")
-
-	alternative_id = EngineRegistration(
-		RAWLSIAN_CONTRACT,
-		"custom.rawlsian:RawlsianEngine",
-		RawlsianEngine,
-		canonical=False,
-	)
-	with pytest.raises(InvalidSymbolicInput):
-		build_symbolic_runner(alternative_id, "probe")
-
-
-def test_rawlsian_symbolic_claims() -> None:
-	unjust = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"UNJUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-1)}),
-	)
-	assert unjust.status is ProofStatus.PROVEN
-	assert unjust.proved
-	assert unjust.observed_verdicts == ("UNJUST",)
-	assert unjust.possible_verdicts == ("UNJUST",)
-	assert unjust.target_witness is not None
-	assert unjust.target_witness.assignment[TRUST] == -1
-	assert unjust.budget_usage.forks == 1
-	assert unjust.budget_usage.evaluations == 3
-	assert unjust.pruned_paths == 1
-	assert unjust.eligibility is not None
-	assert unjust.eligibility.engine_revision == engine_revision()
-	assert unjust.eligibility.analysis_revision == analysis_revision()
-	assert unjust.claim_strength is ClaimStrength.MATHEMATICAL
-
-	just = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"JUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_least(0)}),
-	)
-	assert just.status is ProofStatus.PROVEN
-	assert just.target_witness is not None
-	assert just.target_witness.assignment[TRUST] == 0
-
-	zero = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"JUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.between(0, 0)}),
-	)
-	assert zero.status is ProofStatus.PROVEN
-
-	not_unjust = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"UNJUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(0)}),
-	)
-	assert not_unjust.status is ProofStatus.COUNTEREXAMPLE
-	assert not_unjust.counterexample is not None
-	assert not_unjust.counterexample.verdict == "JUST"
-	assert not_unjust.counterexample.assignment[TRUST] == 0
-	assert not_unjust.observed_verdicts == ("JUST", "UNJUST")
-	assert not_unjust.claim_strength is ClaimStrength.MATHEMATICAL
-
-	large = 10**400
-	huge_negative = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"UNJUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-(large))}),
-	)
-	assert huge_negative.status is ProofStatus.PROVEN
-	assert huge_negative.target_witness is not None
-	assert huge_negative.target_witness.assignment[TRUST] == -(large)
-	huge_positive = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"JUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_least(large)}),
-	)
-	assert huge_positive.status is ProofStatus.PROVEN
-	assert huge_positive.target_witness is not None
-	assert huge_positive.target_witness.assignment[TRUST] == large
-
-
-def test_rawlsian_record_rejects_inconsistent_scope() -> None:
-	proof = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"UNJUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-1)}),
-	)
-	assert proof.effective_domain is not None
-	assert proof.constraint is not None
-	with pytest.raises(InvalidProofInput):
-		replace(
-			proof,
-			effective_domain=replace(
-				proof.effective_domain,
-				regions={TRUST: IntegerRegion.unbounded()},
-			),
-		)
-	with pytest.raises(InvalidProofInput):
-		replace(proof, constraint=None)
-	with pytest.raises(InvalidProofInput):
-		replace(
-			proof,
-			constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-2)}),
-		)
-	with pytest.raises(InvalidProofInput):
-		replace(
-			proof,
-			assessment=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-2)}),
-		)
-	with pytest.raises(InvalidProofInput):
-		replace(proof, finite_contexts=2)
-
-
-def test_contractualist_record_rejects_inconsistent_finite_scope() -> None:
-	full = prove_engine_threshold("contractualist", "probe", "IMPERMISSIBLE")
-	assert full.effective_domain is not None
-	with pytest.raises(InvalidProofInput):
-		replace(full, finite_contexts=1)
-	with pytest.raises(InvalidProofInput):
-		replace(
-			full,
-			constraint=SymbolicConstraint(finite_values={BREACH: (2,)}),
-		)
-	with pytest.raises(InvalidProofInput):
-		replace(
-			full,
-			effective_domain=replace(
-				full.effective_domain,
-				finite_values={BREACH: (False, True, 2)},
-			),
-		)
-	with pytest.raises(InvalidProofInput):
-		replace(
-			full,
-			effective_domain=replace(
-				full.effective_domain,
-				finite_values={BREACH: (True,)},
-			),
-		)
-	with pytest.raises(InvalidProofInput):
-		replace(
-			full,
-			assessment=SymbolicConstraint(finite_values={BREACH: (False,)}),
-		)
-	reordered = replace(
-		full,
-		effective_domain=replace(
-			full.effective_domain,
-			finite_values={BREACH: (True, False)},
-		),
-	)
-	assert reordered.finite_contexts == 2
-
-
-def test_contractualist_symbolic_claims() -> None:
-	breach = prove_engine_threshold(
-		"contractualist",
-		"probe",
-		"IMPERMISSIBLE",
-		constraint=SymbolicConstraint(finite_values={BREACH: (True,)}),
-	)
-	assert breach.status is ProofStatus.PROVEN
-	assert breach.finite_contexts == 1
-	assert breach.forks == 0
-	assert breach.target_witness is not None
-	assert breach.target_witness.assignment[BREACH] is True
-
-	not_breach_nonnegative = prove_engine_threshold(
-		"contractualist",
-		"probe",
-		"PERMISSIBLE",
-		constraint=SymbolicConstraint(
-			finite_values={BREACH: (False,)},
-			regions={TRUST: IntegerRegion.at_least(0)},
-		),
-	)
-	assert not_breach_nonnegative.status is ProofStatus.PROVEN
-	assert not_breach_nonnegative.finite_contexts == 1
-	assert not_breach_nonnegative.target_witness is not None
-	assert not_breach_nonnegative.target_witness.assignment[TRUST] == 0
-
-	not_breach = prove_engine_threshold(
-		"contractualist",
-		"probe",
-		"PERMISSIBLE",
-		constraint=SymbolicConstraint(finite_values={BREACH: (False,)}),
-	)
-	assert not_breach.status is ProofStatus.COUNTEREXAMPLE
-	assert not_breach.counterexample is not None
-	assert not_breach.counterexample.verdict == "IMPERMISSIBLE"
-	assert not_breach.counterexample.assignment[BREACH] is False
-	not_breach_trust = not_breach.counterexample.assignment[TRUST]
-	assert isinstance(not_breach_trust, int)
-	assert not_breach_trust <= -1
-	assert not_breach.observed_verdicts == ("IMPERMISSIBLE", "PERMISSIBLE")
-	assert not_breach.finite_contexts == 1
-
-	all_contexts = prove_engine_threshold(
-		"contractualist",
-		"probe",
-		"IMPERMISSIBLE",
-	)
-	assert all_contexts.status is ProofStatus.COUNTEREXAMPLE
-	assert all_contexts.finite_contexts == 2
-	assert all_contexts.contexts_started == 2 and all_contexts.contexts_completed == 2
-	assert all_contexts.counterexample is not None
-	assert all_contexts.counterexample.verdict == "PERMISSIBLE"
-
-
-def test_counterexample_replays_through_the_direct_real_engine() -> None:
-	rawlsian = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"UNJUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(0)}),
-	)
-	assert rawlsian.counterexample is not None
-	rawlsian_value = rawlsian.counterexample.assignment[TRUST]
-	assert isinstance(rawlsian_value, int)
-	assert not isinstance(rawlsian_value, bool)
-	rawlsian_int: int = rawlsian_value
-	assert (
-		RawlsianEngine().evaluate_case("probe", RawlsianPremises(rawlsian_int)).name
-		== rawlsian.counterexample.verdict
-	)
-
-	contractualist = prove_engine_threshold(
-		"contractualist",
-		"probe",
-		"PERMISSIBLE",
-		constraint=SymbolicConstraint(finite_values={BREACH: (False,)}),
-	)
-	assert contractualist.counterexample is not None
-	breach_value = contractualist.counterexample.assignment[BREACH]
-	trust_value = contractualist.counterexample.assignment[TRUST]
-	assert isinstance(breach_value, bool)
-	assert isinstance(trust_value, int)
-	assert not isinstance(trust_value, bool)
-	trust_int: int = trust_value
-	assert (
-		ContractualistEngine()
-		.evaluate_case("probe", ContractualistPremises(breach_value, trust_int))
-		.name
-		== contractualist.counterexample.verdict
-	)
-
-
-def test_differential_grid_agreement() -> None:
-	"""A bounded grid is corroboration, not the basis of the symbolic proof."""
-	rawlsian_engine = RawlsianEngine()
-	rawlsian_proof = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"UNJUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(0)}),
-	)
-	assert rawlsian_proof.complete
-	assert rawlsian_proof.possible_verdicts == ("JUST", "UNJUST")
-	for value in range(-8, 9):
-		direct = rawlsian_engine.evaluate_case("probe", RawlsianPremises(value)).name
-		if value <= -1:
-			assert direct == "UNJUST"
-		elif value == 0:
-			assert direct == "JUST"
-	assert rawlsian_proof.counterexample is not None
-	grid_witness = rawlsian_proof.counterexample.assignment[TRUST]
-	assert isinstance(grid_witness, int)
-	grid_witness_int: int = grid_witness
-	assert (
-		rawlsian_engine.evaluate_case("probe", RawlsianPremises(grid_witness_int)).name
-		== rawlsian_proof.counterexample.verdict
-	)
-
-	contractualist_engine = ContractualistEngine()
-	contractualist_proof = prove_engine_threshold(
-		"contractualist",
-		"probe",
-		"PERMISSIBLE",
-		constraint=SymbolicConstraint(finite_values={BREACH: (False,)}),
-	)
-	assert contractualist_proof.complete
-	for breach_value in (False, True):
-		for trust_value in range(-8, 9):
-			direct = contractualist_engine.evaluate_case(
-				"probe", ContractualistPremises(breach_value, trust_value)
-			).name
-			if breach_value or trust_value < 0:
-				assert direct == "IMPERMISSIBLE"
-			else:
-				assert direct == "PERMISSIBLE"
-	assert contractualist_proof.counterexample is not None
-	grid_breach = contractualist_proof.counterexample.assignment[BREACH]
-	grid_trust = contractualist_proof.counterexample.assignment[TRUST]
-	assert isinstance(grid_breach, bool)
-	assert isinstance(grid_trust, int)
-	grid_trust_int: int = grid_trust
-	assert (
-		contractualist_engine.evaluate_case(
-			"probe", ContractualistPremises(grid_breach, grid_trust_int)
-		).name
-		== contractualist_proof.counterexample.verdict
-	)
-
-
-def test_invalid_target_is_refused() -> None:
-	with pytest.raises(InvalidSymbolicInput):
-		prove_engine_threshold("rawlsian", "probe", "NOT_A_VERDICT")
-
-
-def test_engine_and_analysis_revisions_are_separate_identities() -> None:
-	assert engine_revision() == PINNED_ENGINE_REVISION
-	assert analysis_revision() != engine_revision()
-	proof = prove_engine_threshold(
-		"rawlsian",
-		"probe",
-		"UNJUST",
-		constraint=SymbolicConstraint(regions={TRUST: IntegerRegion.at_most(-1)}),
-	)
-	assert proof.eligibility is not None
-	assert proof.eligibility.engine_revision == PINNED_ENGINE_REVISION
-	assert proof.eligibility.analysis_revision == analysis_revision()
-	assert proof.eligibility.manifest_version == SYMBOLIC_MANIFEST_VERSION
-	assert proof.eligibility.fragment_id == "rawlsian.integer_comparison_sign"
-	assert proof.eligibility.finite_domains == {}
-
-
-def test_analysis_revision_is_not_the_manifest_revision() -> None:
-	rawlsian = manifest_for("rawlsian")
-	assert rawlsian is not None
-	assert rawlsian.manifest_digest != analysis_revision()
-	assert rawlsian.manifest_digest != engine_revision()
-
-
 def _resolved_imports(path: Path) -> Set[str]:
 	if path.parent.name == "adapters":
 		package = "morals.adapters"
@@ -1013,6 +744,13 @@ def test_proofs_module_is_independent() -> None:
 		assert not module.startswith(
 			("morals.philosophy", "morals.adapters", "morals.application", "morals.cli")
 		), module
+
+
+def test_engine_and_analysis_revisions_are_separate_identities() -> None:
+	assert len(engine_revision()) == 64
+	assert len(analysis_revision()) == 64
+	assert analysis_revision() != engine_revision()
+	assert SYMBOLIC_MANIFESTS == ()
 
 
 def test_unsupported_result_factory_has_no_claim() -> None:

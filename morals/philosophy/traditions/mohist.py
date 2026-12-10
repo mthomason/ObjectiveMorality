@@ -21,6 +21,16 @@ aggressive war as wrong even when the expected aggregate benefit is positive,
 and it treats exclusion as wrong even when the aggregate benefit is positive.
 That is why the engine is not a crude act-utilitarian calculator.
 
+Two weighting choices are interpretive. First, an OPPOSES finding from either
+of the first two standards defeats a positive benefit claim; silence does not.
+This is stricter than Fraser's suggestion that the third standard has priority,
+and the texts do not settle the conflict. Second, the engine marks graded care
+as PARTIAL_CARE rather than full RIGHT, even though the later Canons permit
+graded treatment when care remains inclusive ("in care, no degrees; in
+practice, begin from what is close"). The early essays' inclusive-care ideal is
+the standard this first-pass reading implements, and the verdict is a declared
+reading rather than a claim that the Canons condemn graded care.
+
 The reading is deliberately incomplete: it does not model Heaven's intention,
 the later Mohist Canons, role virtues, or the full Mohist political theory.
 Those omissions are recorded on the public research page.
@@ -137,8 +147,15 @@ MOHIST_SCOPE_OF_CARE = PremiseDefinition(
 		"care), or only one's own group, with others excluded (bie)."
 	),
 	semantics=(
-		"A descriptive classification of the action's pattern of concern. It is "
-		"not a conclusion about expected benefit or rightness."
+		"INCLUSIVE includes everyone without priority; GRADED keeps everyone in "
+		"concern but gives close relations priority in treatment; EXCLUSIONARY "
+		"leaves others outside moral concern (bie). The later Canons allow graded "
+		'treatment while holding care equal ("in care, no degrees; in practice, '
+		'begin from what is close"). This engine still marks GRADED as falling '
+		"short of the early essays' inclusive-care standard; that is a declared "
+		"interpretive choice, not a claim that the Canons condemn graded care. "
+		"The premise is descriptive and is not a conclusion about expected benefit "
+		"or rightness."
 	),
 	semantics_id="mohist.scope_of_care.v1",
 	owner="mohist",
@@ -275,16 +292,23 @@ class MohistEngine(MoralEngine[MohistPremises, MohistMoralValue]):
 		if premises.scope_of_care is MohistCareScope.EXCLUSIONARY:
 			return MohistMoralValue.EXCLUSIONARY
 
-		# A claimed benefit must pass the first two standards. Silence is not
-		# opposition: the third standard, benefit to the people, has priority.
+		# A claimed benefit must pass the first two standards. OPPOSES from
+		# either one blocks the claim; SILENT does not. This gives the first two
+		# standards a veto rather than making the third standard decisive, which
+		# is an interpretive choice: Fraser suggests the third standard has
+		# priority, and the texts do not settle how to weigh a clear benefit
+		# against an opposing precedent or observation.
 		if premises.sage_king_precedent is MohistStandardFinding.OPPOSES:
 			return MohistMoralValue.UNESTABLISHED
 		if premises.empirical_evidence is MohistStandardFinding.OPPOSES:
 			return MohistMoralValue.UNESTABLISHED
 
-		# Later Mohist texts allow graded treatment when care remains inclusive:
-		# "in care, no degrees; in practice, begin from what is close." Our
-		# vocabulary still marks graded care as falling short of full yi.
+		# The early essays' standard is inclusive care. The later Canons allow
+		# graded treatment when care remains inclusive ("in care, no degrees; in
+		# practice, begin from what is close"), but this engine still marks
+		# graded care as PARTIAL_CARE, short of full yi. That is a declared
+		# interpretive choice of this first-pass reading, not a claim that the
+		# Canons condemn graded care.
 		if premises.scope_of_care is MohistCareScope.GRADED:
 			return MohistMoralValue.PARTIAL_CARE
 

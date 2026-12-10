@@ -16,7 +16,10 @@ from typing import Any
 
 from .._version import __version__
 from ..philosophy.consistency import DEFAULT_CONSISTENCY_CHECKS
-from ..philosophy.contracts import PREMISE_CONTRACT_VERSION, PREMISE_DEFINITIONS
+from ..philosophy.contracts import (
+	PREMISE_CONTRACT_VERSION,
+	builtin_engine_contracts,
+)
 from ..philosophy.engine import DecisionStatus, EngineDecision, EngineResult
 from ..philosophy.premises import MoralContext
 from ..philosophy.registry import DEFAULT_ENGINE_REGISTRY
@@ -57,13 +60,14 @@ def build_result_document(
 
 	The document echoes the effective input premises and records the package
 	version and engine source revision, so a reader can reproduce the run.
-	Only the canonical eight-engine profile has this shape. A selected or
-	custom profile uses :func:`build_profile_result_document`.
+	This is the legacy complete-context result shape. The canonical 0.8 path
+	uses :class:`~morals.application.evaluation_report.EvaluationReport`; a
+	selected profile uses :func:`build_profile_result_document`.
 	"""
 	if tuple(results) != DEFAULT_ENGINE_NAMES:
 		raise ValueError(
-			"build_result_document is for the default eight-engine profile; "
-			"use build_profile_result_document for a selected profile"
+			"build_result_document is for the legacy complete-context profile; "
+			"use build_profile_result_document or the evaluation report"
 		)
 	return {
 		"schema_version": RESULT_SCHEMA_VERSION,
@@ -158,10 +162,15 @@ def build_profile_result_document(result: ProfileResult) -> dict[str, Any]:
 		(result.case.definitions[key].machine_dict() for key in result.case.assessed_keys()),
 		key=lambda definition: definition["key"],
 	)
+	builtin_definitions = {
+		binding.definition.key: binding.definition
+		for contract in builtin_engine_contracts()
+		for binding in contract.bindings
+	}
 	custom_definition_ids: set[str] = set()
 	for key in result.case.assessed_keys():
 		definition = result.case.definitions[key]
-		builtin = PREMISE_DEFINITIONS.get(key)
+		builtin = builtin_definitions.get(key)
 		if builtin is None or (
 			builtin is not definition and not builtin.is_compatible_with(definition)
 		):

@@ -11,36 +11,45 @@ You promised to cover a friend's library shift. A classmate asks for help studyi
 
 Two duties pull in different directions. **Beneficence** is the duty to help others. **Fidelity** is the duty to keep promises. The interesting question is not whether one duty exists, but how they should be weighed. Start with a prediction, then look at what the engine says.
 
+This guide uses the canonical keyed-premise case document. A case supplies only the premises it assessed. An absent premise is unknown, not zero, false, or neutral.
+
 ## Explore two worked cases
 
-Write down your prediction: in the original story, should the Rossian model say the action is **permissible** or **impermissible**? Then reveal the engine's verdicts for the original story and for a version where your friend releases you from the promise.
+Write down your prediction: in the original story, should the Rossian engine say the action is **prima facie overridden** or **not overridden**? Then reveal the engine's verdicts for the original story and for a version where your friend releases you from the promise.
 
 <details>
-<summary>Reveal the engine's verdicts for both versions</summary>
+<summary>Reveal the Rossian verdicts for both versions</summary>
 
-{% include case-verdicts.html first="library_shift" label="Original promise" second="library_shift_released" other="Friend releases you" caption="The same story with one changed fact" %}
+| Case | Rossian verdict | Meaning |
+| --- | --- | --- |
+| Original promise | Prima Facie Overridden (BAD) | A listed violated duty outweighs the upheld duties |
+| Friend releases you | Not Overridden (GOOD) | No listed violated duty outweighs the upheld duties |
+
+Only the Rossian engine is determined in these two documents, because the documents supply only the duties and degrees that the Rossian contract reads. The other engines are **undetermined**, not steady and not neutral: their premises were not supplied. Undetermined is a valid status.
 
 </details>
-
-The first column is the original story. The second column is the same story with one changed fact: your friend released you from the promise. Only one model changes its verdict. The rest hold steady because this exercise supplies premises only for the duty argument; the other models use their defaults.
 
 ### What changed, and why
 
 1. **Which fact changed.** In the original story, you left before your friend released you from the promise. In the second version, your friend released you first. That is the only fact that changed.
 
-2. **How you turned it into a premise.** The Rossian model does not read the English description. It reads `MoralContext.duty_assessment`. In the original case, the premise is:
-   ```python
-   duties_upheld = [DutyType.BENEFICENCE]
-   duties_violated = [DutyType.FIDELITY]
+2. **How you turned it into a premise.** The Rossian engine does not read the English description. It reads the duty lists and their ordinal degrees. In the original case, the premises include:
+   ```json
+   "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+   "duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+   "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+   "rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}
    ```
-   In the released case, the promise is discharged, so the premise becomes:
-   ```python
-   duties_upheld = [DutyType.BENEFICENCE]
-   duties_violated = []
+   In the released case, the promise is discharged, so the violated list and its degree mapping become empty:
+   ```json
+   "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+   "duty_assessment.duties_violated": {"value": []},
+   "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+   "rossian.violated_degrees": {"value": {}}
    ```
    Beneficence stays upheld in both. The violated-duty list is where the changed fact enters the model.
 
-3. **Why the Rossian verdict changed.** At the default medium time horizon, beneficence has a weight of 6 and fidelity has a weight of 9. Because the agent is a friend, fidelity gains 3 more, for 12. In the original case, the violated duty weighs 12 against 6 upheld. The difference is 6, which exceeds this case's uncertainty margin of 4, so the model returns **Impermissible**. In the released case, nothing is violated: 6 upheld against 0 violated, with an uncertainty margin of 3. The model returns **Permissible**. The weights are choices made by the software's author; you can question them in your paper.
+3. **Why the Rossian verdict changed.** The corrected Rossian rule does not assign cardinal weights or sum the two sides. It applies an ordinal partial order. Fidelity is a duty of perfect obligation. At an equal degree, a perfect obligation is weightier than beneficence. In the original case, the only violated duty is fidelity, and every violated tendency outranks every upheld tendency, so the verdict is **Prima Facie Overridden**. In the released case, nothing is violated, so the verdict is **Not Overridden**. The degrees are coarse modeling choices made by the software's author; you can question them in your paper.
 
 That is the whole method. A fact changes, you state which premise it changes, and the engine shows which model's verdict follows.
 
@@ -50,7 +59,7 @@ You can stop here and use the comparison in a paper, or take one of two next ste
 
 ### Run these cases on your computer
 
-This path runs the two cases above as Python programs and saves their inputs as JSON.
+This path runs the two cases above as JSON documents with the `morals` command.
 
 #### What you need
 
@@ -66,88 +75,126 @@ Install the published package:
 python3 -m pip install objective-morality
 ```
 
-Then download `docs/assets/examples/study_case.py` and `docs/assets/examples/released_shift.py` from the repository (or copy them from a clone) into any folder you can run from. The scripts import the installed `morals` package.
+The 0.7.0 release has the earlier selected-engine workflow. The canonical keyed workflow in this guide is in the development tree; install it editable from a clone when you want to follow every command exactly:
 
-If you prefer a full checkout without installing, [download the project ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) or run `git clone https://github.com/mthomason/ObjectiveMorality.git`. In that case, keep the example scripts beside the `morals` folder so the import works.
+```sh
+git clone https://github.com/mthomason/ObjectiveMorality.git
+cd ObjectiveMorality
+python3 -m pip install -e ".[dev]"
+```
+
+#### Save the two cases
+
+Save this as `library_shift.json`:
+
+```json
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "library_shift",
+  "action": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
+  "premises": {
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}
+  }
+}
+```
+
+Save this as `library_shift_released.json`:
+
+```json
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "library_shift_released",
+  "action": "I promised to cover a friend's library shift. My friend released me from the promise, so I left to help a classmate study.",
+  "premises": {
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": []},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {}}
+  }
+}
+```
 
 #### Run the two cases
 
-Copy `docs/assets/examples/study_case.py` and `docs/assets/examples/released_shift.py` into the folder you will run from. If you installed the package, the scripts can run anywhere; if you are using a checkout without installing, keep them beside the `morals` folder. The complete original program is:
-
-```python
-{% include_relative assets/examples/study_case.py %}
+```sh
+python3 -m morals run library_shift.json --engine rossian --detail full
 ```
 
-Run it from the project folder:
+The report includes the Rossian line (it may wrap in your terminal):
+
+```text
+Rossian: Prima Facie Overridden - A listed violated duty outweighs the upheld duties ...
+```
+
+Then run the released version:
 
 ```sh
-python3 study_case.py
+python3 -m morals run library_shift_released.json --engine rossian --detail full
 ```
 
-On Windows, use `py study_case.py`. Expect:
+The verdict line becomes:
 
-{% include generated/study-case-output.md %}
-
-Now run the released version:
-
-```sh
-python3 released_shift.py
+```text
+Rossian: Not Overridden - No listed violated duty outweighs the upheld duties ...
 ```
 
-Expect:
-
-{% include generated/released-shift-output.md %}
-
-The full nine-case demo is optional:
+The demo is optional:
 
 ```sh
 python3 -m morals demo
 ```
 
-It runs nine selected cases and prints the verdicts, the good/bad/neutral groupings, and a consistency report. The repository bundles 15 cases; the demo is a selection, not an inventory. You do not need it to follow this guide.
+It loads the two keyed trolley documents and prints one evaluation report for each through 13 selected traditions. The repository bundles 15 complete cases; the demo is a focused trolley comparison, not an inventory. You do not need it to follow this guide.
+
+#### Read the JSON report
+
+Add `--format json` to either command:
+
+```sh
+python3 -m morals run library_shift.json --engine rossian --format json
+```
+
+The JSON document is an `evaluation-report`. It records the case label, action, every supplied premise and its assessment kind, the selected profile, the determined Rossian verdict with its core projection, and the engine version and source revision. The core projection is a lossy comparison convenience, not the Rossian verdict itself.
 
 ### Write a case of your own
 
-Copy `study_case.py` to `my_first_case.py` and open it in your editor. The program has five parts:
+Copy `library_shift.json` to `my_first_case.json` and open it in your editor. The document has five parts:
 
-- **The imports** bring in the context types, the runner, and the JSON manager.
-- **`MoralContext`** holds the story and the premises. `action_description` is mostly for humans, but the Ethics of Care model also reads care-related words such as help, protect, and support.
-- **`Agent`** records who acted and how they are related. `AgentType.FRIEND` gives the Rossian model its friendship modifier.
-- **`DutyAssessment`** lists the duties upheld and violated. This is where the changed fact enters.
-- **`MoralEngineRunner`** runs all eight models. `results` is a dictionary; `value_str` is the label, and `core` groups it under GOOD, BAD, or NEUTRAL.
-- **`MoralContextManager`** saves the inputs as JSON so someone else can reproduce the case.
+- **`format` and `version`** declare the keyed case document family.
+- **`label`** names the case in the report.
+- **`action`** states the story. The Rossian engine does not read it, but it is recorded and passed to the engines.
+- **`premises`** maps each assessed premise key to exactly one entry: an exact value, a constraint, or an inapplicable reason. Absent keys are unknown.
+- **The Rossian keys** are the two duty lists and the two degree mappings. A degree is `SLIGHT`, `MODERATE`, or `SERIOUS`; every listed duty needs one.
 
 #### Change one premise
 
-Make three edits to `my_first_case.py`:
+Make three edits to `my_first_case.json`:
 
-1. Change the description to record your friend's release.
-2. Change `duties_violated=[DutyType.FIDELITY]` to `duties_violated=[]`.
-3. Change the save name to `"my_released_shift"` so you keep both JSON files.
+1. Change the action text to record your friend's release.
+2. Change `"duty_assessment.duties_violated": {"value": ["FIDELITY"]}` to `{"value": []}`, and change `"rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}` to `{"value": {}}`.
+3. Change the label to `"my_released_shift"` so you keep both reports.
 
-Run your edited file:
+Validate and run your edited file:
 
 ```sh
-python3 my_first_case.py
+python3 -m morals validate my_first_case.json --engine rossian
+python3 -m morals run my_first_case.json --engine rossian
 ```
 
-Expect:
+The checked-in reference versions are `library_shift.json` and `library_shift_released.json` above; compare your file with them if the verdict is not what you expect.
 
-{% include generated/released-shift-output.md %}
+Try changing only the English action text in another copy. **For this Rossian exercise**, the verdict does not change, because the Rossian engine reads the duty lists and degrees, not the prose. That is not a general rule about every engine: the corrected Ethics of Care engine reads the relationship types and the particular impact recorded for each cared-for person, so changing those premises can change its verdict. The old 0.6 guide described care-related keywords in the description; the corrected engine does not read them. Keep the exercise focused on Rossian; the [full reference]({{ '/reference/' | relative_url }}#the-canonical-engine-profile) lists which premises each engine reads.
 
-The checked-in reference version is `released_shift.py`. It is the same program after those three edits; run it with `python3 released_shift.py` if you want to compare your file with it.
-
-```python
-{% include_relative assets/examples/released_shift.py %}
-```
-
-Try changing only the English description in another copy. **For this Rossian exercise**, the verdict does not change, because the Rossian model reads `duty_assessment`, not the prose. That is not a general rule: the Ethics of Care model reads `action_description` for care-related words such as help, protect, and support, so rewriting the description can change that model's verdict. Keep the exercise focused on Ross; the [full reference]({{ '/reference/' | relative_url }}#the-data-model) lists which models read which fields.
-
-Two differently worded user questions can still be evaluated against the same saved case. If an agent rewrites the case description, it has changed part of the engine input. That is the lesson to carry into your paper: a moral argument has to say which premise it is changing and why.
+Two differently worded user questions can still be evaluated against the same saved case. If an agent rewrites the action text, it has changed part of the engine input, even when the Rossian verdict is unaffected. That is the lesson to carry into your paper: a moral argument has to say which premise it is changing and why.
 
 #### Open the saved JSON
 
-The program saves `moral_data/my_library_shift.json` (or `my_released_shift.json`). The file contains the same premises you supplied, in a form another program can load. The bundled [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases/library_shift.json) has the same shape. The [full reference]({{ '/reference/' | relative_url }}) explains every field, and [Add a case]({{ '/guides/add-a-case/' | relative_url }}) shows the complete JSON-only path.
+The case file contains the same premises you supplied, in a form another program can load. The bundled keyed documents under `morals/data/cases_v2/` have the same shape. The [full reference]({{ '/reference/' | relative_url }}#the-case-document) explains every field, and [Add a case]({{ '/guides/add-a-case/' | relative_url }}) shows the JSON-only path.
 
 #### Turn the output into an argument
 
@@ -158,35 +205,31 @@ A useful homework paragraph answers four questions:
 3. **Which rule explains the result?**
 4. **What could a reasonable reader dispute?**
 
-In the shift case, you might agree that release from a promise matters while questioning the extra weight assigned to friendship. Cite your assigned reading for the philosopher's position. Cite Objective Morality for the behavior you observed, naming the case and the Git commit you ran. Include the saved inputs so someone else can repeat the comparison.
+In the shift case, you might agree that release from a promise matters while questioning whether fidelity should always outrank beneficence at an equal degree. Cite your assigned reading for the philosopher's position. Cite Objective Morality for the behavior you observed, naming the case and the Git commit you ran. Include the saved inputs so someone else can repeat the comparison.
 
 #### Share and reuse
 
-Your classmate can put the saved file in their own `moral_data` folder and run this complete script beside the README:
+Your classmate can run your case file directly:
 
-```python
-from morals import MoralContextManager, MoralEngineRunner
-
-manager = MoralContextManager()
-case = manager.load_context("my_library_shift")
-runner = MoralEngineRunner()
-results = runner.run_engines("library_shift", case)
-runner.display_results("library_shift", case, results)
+```sh
+python3 -m morals run my_first_case.json --engine rossian
 ```
 
-To put the case in the app itself, follow the pattern in [Add a case]({{ '/guides/add-a-case/' | relative_url }}) or [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}).
+Or export it in JSON and run it elsewhere. The case document is portable; it carries no machine-specific paths. To add a case to the package, follow the pattern in [Add a case]({{ '/guides/add-a-case/' | relative_url }}) or [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}).
 
 ## Troubleshooting
 
 | Problem | What to check |
 | --- | --- |
 | `python3: command not found` | Install Python 3.11 or later. On Windows, try `py` instead of `python3`. |
-| `ModuleNotFoundError: No module named 'morals'` | The script must sit beside the `morals` folder. Run the command from the project folder. |
-| `No such file or directory` | Quote paths that contain spaces. Check that you are in the project folder with `ls` (macOS) or `dir` (Windows). |
-| `IndentationError` or `TabError` | Python is sensitive to indentation. Use tabs consistently; do not mix tabs and spaces. |
-| `FileNotFoundError` for a JSON file | Run from the project folder. The manager creates `moral_data` beside the script, so the path depends on where you run it. |
-| A JSON case will not load | Every key is required except `individual_impact`; enum names are case-sensitive. |
-| The verdicts look identical | For the Rossian exercise, check that you changed `duties_violated`, not only the English description. |
+| `ModuleNotFoundError: No module named 'morals'` | Install the package, or run from a checkout with the `morals` package on the import path. |
+| `No such file or directory` | Quote paths that contain spaces. Check that you are in the folder containing the JSON file. |
+| `The case document is not valid` | Read the listed field. Every entry needs exactly one of `value`, `constraint`, or `inapplicable`. |
+| `Unknown premise key` | The key is not declared by the selected profile. Check it with `morals requirements --engine rossian`. |
+| The verdict is `INSUFFICIENT_INFORMATION` | A listed duty has no degree in the matching degree mapping. Supply one. |
+| The verdict is `JUDGMENT_REQUIRED` | The listed duties conflict and the partial order does not rank them. The engine does not invent a weight. |
+| The engines are undetermined | The case does not supply every premise those engines read. That is a valid result, not an error. |
+| The verdicts look identical | For the Rossian exercise, check that you changed both the violated duty list and its degree mapping. |
 
 ## What you should be able to explain
 
@@ -196,7 +239,7 @@ This question is also the review standard for this page. Actual feedback from a 
 
 ## Where to go next
 
-- [Full project reference]({{ '/reference/' | relative_url }}) — every class, field, enum, engine rule, and JSON field.
+- [Full project reference]({{ '/reference/' | relative_url }}) — every engine, premise, status, report field, and JSON family.
 - [Add a case]({{ '/guides/add-a-case/' | relative_url }}) — a minimal case, a fully specified case, and the JSON-only path.
 - [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}) — implement and register a new engine.
 - [Integrate the engine]({{ '/guides/ai-guardrail/' | relative_url }}) — use the engine as an authorization guardrail with a replayable audit record.

@@ -1,7 +1,7 @@
 ---
 layout: landing
 title: "Objective Morality — An ethics engine for AI agents"
-description: "Compare eight ethical models on the trolley problem and see how an AI agent can use their judgments to check a proposed answer."
+description: "Compare the canonical ethical traditions on the trolley problem and see how an AI agent can use their judgments to check a proposed answer."
 permalink: /
 ---
 
@@ -9,7 +9,7 @@ permalink: /
 
 Imagine being asked to explain a consequential answer your company's AI gave someone. “We told the model to be ethical” leaves an obvious question. Which principles did it apply, and would it have applied them if the person had asked in a different way?
 
-Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine.
+Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from twenty-eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine. The engine does not average the verdicts into one answer; the GOOD/BAD/NEUTRAL value shown for comparison is a lossy projection.
 
 Install the package with `python3 -m pip install objective-morality`. Objective Morality 0.7.0 is the current published release (2026-12-09), requires Python 3.11 or later, and has no runtime dependencies. The 0.6.0 and 0.5.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.
 
@@ -25,7 +25,7 @@ Install the package with `python3 -m pip install objective-morality`. Objective 
 <div class="next-steps">
   <a href="{{ '/guides/getting-started/' | relative_url }}">
     <strong>Try the current workflow</strong>
-    <span>Inspect requirements, write a minimal assessment, select traditions, and see determined and undetermined decisions, including the sufficiency report.</span>
+    <span>Run a bundled keyed case document through the canonical 28-engine profile, select traditions, and read determined and undetermined decisions.</span>
   </a>
   <a href="{{ '/write-a-case/' | relative_url }}">
     <strong>Make an ethics case</strong>
@@ -41,7 +41,7 @@ Install the package with `python3 -m pip install objective-morality`. Objective 
 
 - **Students and teachers** — compare traditions on the same explicit premises, change one assumption, and explain the result.
 - **AI providers** — require a deterministic check before a consequential answer, apply your own policy, and keep an audit trail a reviewer can replay.
-- **Researchers** — inspect every rule, weight, and proxy, and test where independent traditions converge and diverge.
+- **Researchers** — inspect every rule, scale, and proxy, and test where independent traditions converge and diverge.
 
 <h2 id="trolley-comparison">Would you pull the lever? Would you push the person?</h2>
 
@@ -59,7 +59,7 @@ A runaway trolley is about to kill five people. You can divert it onto a side tr
 The utilitarian model gets the same positive net benefit in both cases. The Kantian model asks whether everyone could act on the proposed principle without contradiction. The author of these scenarios judged that diverting the trolley passes that test and pushing the person fails it. If you disagree with that premise, you’ve found exactly where to challenge the result.
 
 <details>
-<summary>Compare all eight models</summary>
+<summary>Compare every evaluated model</summary>
 <table class="comparison">
   <caption>Verdicts from Objective Morality’s Python models</caption>
   <thead><tr><th scope="col">Framework</th><th scope="col">Pull the lever</th><th scope="col">Push from bridge</th></tr></thead>
@@ -78,7 +78,7 @@ Suppose two students ask an AI tutor about the person on the bridge. One asks, *
 
 Now suppose you build that tutor. You could require it to consult Objective Morality whenever it answers an assigned ethics case. For the bridge exercise, your application already knows which case both students are discussing. It can load the same premises, run the engine, and give the tutor the resulting comparison before either student sees a reply. The tutor can address the concern each student raised while accounting for both judgments.
 
-The saved case is what the engine compares. Two differently worded user questions can reuse it. If the tutor rewrites the case description, it has changed part of the engine input: the Ethics of Care model reads care-related words such as help, protect, and support.
+The saved case is what the engine compares. Two differently worded user questions can reuse it. If the tutor rewrites the case description, it has changed part of the engine input, even when a particular engine does not read the prose. In the canonical profile the structured premises carry the ethically relevant facts; a corrected engine that does not declare a premise is undetermined rather than silently ignoring it.
 
 ## How would a provider make the check mandatory?
 
@@ -88,7 +88,7 @@ In an open-ended conversation, someone still has to identify the action and supp
 
 ## Why call it Objective Morality?
 
-Different traditions can give different reasons for reaching the same judgment. How often do they agree, and which assumptions make them diverge? This project makes that question testable within its eight models. You can inspect the rules, change a premise, and run the case again.
+Different traditions can give different reasons for reaching the same judgment. How often do they agree, and which assumptions make them diverge? This project makes that question testable across its canonical twenty-eight-model profile. You can inspect the rules, change a premise, and run the case again.
 
 <p class="action-links">
   <a href="{{ '/cases/' | relative_url }}">Explore the cases</a>

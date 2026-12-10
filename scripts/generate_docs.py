@@ -32,7 +32,6 @@ from morals.philosophy import premises
 from morals.philosophy.base import MoralEnumBase
 from scripts.case_catalog import PUBLIC_CASES
 from scripts.generate_comparison import build_trolley_rows
-from scripts.generate_gallery import build_gallery
 from scripts.localized_labels import LABELS, MEANINGS, localized_value
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +55,7 @@ EXAMPLES: Final[tuple[tuple[str, str], ...]] = (
 	("engine_premise_view", "engine-premise-view-output"),
 	("profile_result", "profile-result-output"),
 	("getting_started", "getting-started-output"),
+	("report_demo", "report-demo-output"),
 	("research_adapters", "research-adapters-output"),
 	("audit_replay", "audit-replay-output"),
 	("research_rossian", "research-rossian-output"),
@@ -320,7 +320,10 @@ def write_generated(check: bool) -> list[str]:
 	"""Generate every artifact; return the paths that changed or are stale."""
 	outputs: dict[Path, str] = {}
 	outputs[ROOT / "docs/_data/trolley.json"] = json.dumps(build_trolley_rows(), indent=2) + "\n"
-	outputs[ROOT / "docs/_data/gallery.json"] = json.dumps(build_gallery(), indent=2) + "\n"
+	# The v1 gallery verdicts were produced by the retired eight-engine rules.
+	# They remain checked in as a historical 0.7-era record and are not
+	# regenerated under the canonical 0.8 rules; the keyed document cases are
+	# the current evaluation surface. See docs/cases.md.
 	outputs[ROOT / "docs/_data/labels.yml"] = render_labels_yaml()
 	outputs[GENERATED_DIR / "enum-inventory.md"] = render_enum_inventory()
 	outputs[GENERATED_DIR / "value-table.md"] = render_value_table()

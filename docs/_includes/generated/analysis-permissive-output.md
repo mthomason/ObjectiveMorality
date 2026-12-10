@@ -1,11 +1,11 @@
 ```text
-Leaf: universalized_result.self_collapse
+Leaf: kantian.maxim_fails_conception
 Complete: True
 Claim strength: exhaustive_declared_domain
-Unconditional verdicts: ['IMPERMISSIBLE']
+Unconditional verdicts: ['IMPERMISSIBLE_PERFECT_DUTY']
 Conditional-only verdicts: []
 Failure-only verdicts: []
-Maximal unconditional verdicts: ['IMPERMISSIBLE']
-Maximal conditional verdicts: ['IMPERMISSIBLE']
-Scope: permissive sets are Python-API-only in 0.7.0 and cover the finite declared domain; maximality is claimed only when complete.
+Maximal unconditional verdicts: ['IMPERMISSIBLE_PERFECT_DUTY']
+Maximal conditional verdicts: ['IMPERMISSIBLE_PERFECT_DUTY']
+Scope: permissive sets cover the finite declared domain; maximality is claimed only when the examination completed.
 ```

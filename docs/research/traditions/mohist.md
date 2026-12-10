@@ -9,8 +9,9 @@ untranslated: true
 # Mohist ethics
 
 The Mohist engine is a first-pass computational reading of the ethical essays in the
-*Mozi*. It is not yet in the default registry. **Established** findings are verified in
-the inspected text or code; **preliminary** marks an interpretive judgment of this
+*Mozi*. It is the canonical `mohist` registration (`MOHIST_CONTRACT`, version 1). The bundled
+cases and the pinned verdict fixture do not yet carry its premises. **Established** findings are
+verified in the inspected text or code; **preliminary** marks an interpretive judgment of this
 workstream.
 
 The engine keeps three questions apart: what benefit or harm is expected for everyone,
@@ -76,16 +77,16 @@ positive. That is deliberate: the Mozi is not a crude act-utilitarian calculator
 
 The engine reads five premises and returns one of seven verdicts.
 
-- **Inclusive care** is represented by `mohist.scope_of_care`: `INCLUSIVE`, `GRADED`, or
-  `EXCLUSIONARY`. The last is *bie*: others are outside moral concern. `GRADED` is the
-  Confucian-style pattern that keeps everyone in concern but gives priority to close
-  relations.
-- **Benefit and harm** are represented by `mohist.net_benefit_to_all`, a signed estimate
-  of the expected effect on everyone's welfare. It is the "use" standard of the three
-  *fa*.
-- **The first two standards** are represented by `mohist.sage_king_precedent` and
-  `mohist.empirical_evidence`, each `SUPPORTS`, `OPPOSES`, or `SILENT`.
-- **Rightness** (*yi*) is the verdict, not an input. The rule is given below.
+| Premise key | Type | What the case author supplies |
+| --- | --- | --- |
+| `mohist.net_benefit_to_all` | integer | The expected net effect on everyone's welfare: material wealth, population, and social order summarized as one signed estimate. It is the "use" standard of the three *fa*, not a measurement. |
+| `mohist.scope_of_care` | enum: `INCLUSIVE`, `GRADED`, `EXCLUSIONARY` | Whose interests the action's pattern of concern includes. `INCLUSIVE` is *jian ai*; `GRADED` keeps everyone in concern but gives close relations priority; `EXCLUSIONARY` is *bie*, leaving others outside moral concern. |
+| `mohist.aggressive_war` | boolean | True for an offensive war of aggrandizement, false for defensive force or a punishment the Mohists attribute to Heaven's mandate. |
+| `mohist.sage_king_precedent` | enum: `SUPPORTS`, `OPPOSES`, `SILENT` | The first standard: the root in the deeds of the ancient sage-kings. |
+| `mohist.empirical_evidence` | enum: `SUPPORTS`, `OPPOSES`, `SILENT` | The second standard: the source in the people's hearing and sight. |
+
+Rightness (*yi*) is the verdict, not an input. The engine does not read the action text. The
+rule is given below.
 
 | Order | Condition | Verdict |
 | --- | --- | --- |
@@ -94,14 +95,34 @@ The engine reads five premises and returns one of seven verdicts.
 | 3 | Net benefit is negative | `HARMFUL` |
 | 4 | Net benefit is zero | `NO_BENEFIT` |
 | 5 | Care is exclusionary and net benefit is positive | `EXCLUSIONARY` |
-| 6 | Sage-king precedent or empirical evidence opposes the claim | `UNESTABLISHED` |
+| 6 | `OPPOSES` from either of the first two standards | `UNESTABLISHED` |
 | 7 | Care is graded and net benefit is positive | `PARTIAL_CARE` |
 | 8 | Care is inclusive and net benefit is positive | `RIGHT` |
 
-The verdict vocabulary maps to the shared scale as a comparison projection:
-`RIGHT` to Good; `PARTIAL_CARE`, `UNESTABLISHED`, and `NO_BENEFIT` to Neutral; and
-`HARMFUL`, `EXCLUSIONARY`, and `AGGRESSIVE_WAR` to Bad. The projection is not a claim
-that the tradition's judgment is exhausted by Good/Bad/Neutral.
+The first two standards operate as a **veto**, not as weights. Only `OPPOSES` blocks a positive
+benefit claim; `SILENT` does not. This is a declared reading: Fraser suggests the third standard
+has priority, and the texts do not settle how to weigh a clear benefit against an opposing
+precedent or observation.
+
+Graded care is also a **declared reading**. The later Canons allow graded treatment when care
+remains inclusive ("in care, no degrees; in practice, begin from what is close"), but this
+first-pass engine marks `GRADED` as `PARTIAL_CARE`, short of full `RIGHT`, rather than as
+exclusion or full rightness. The verdict records that the act does not fit the early essays'
+inclusive-care standard; it is not a claim that the Canons condemn graded care.
+
+| Verdict | Core | What the implemented rule concluded |
+| --- | --- | --- |
+| `RIGHT` | Good | Inclusive care promotes benefit for all; the action is right (*yi*). |
+| `PARTIAL_CARE` | Neutral | Benefits all, but its graded care falls short of inclusive care. |
+| `UNESTABLISHED` | Neutral | The claimed benefit is not established by precedent or evidence. |
+| `NO_BENEFIT` | Neutral | Neither benefits nor harms; it does not meet the benefit standard. |
+| `HARMFUL` | Bad | Produces net harm to all; it is not right (*yi*). |
+| `EXCLUSIONARY` | Bad | Excludes others from moral concern; it is not right (*yi*). |
+| `AGGRESSIVE_WAR` | Bad | Aggressive war against another state; it is not right (*yi*). |
+
+The projection is a comparison convenience, not a claim that the tradition's judgment is
+exhausted by Good/Bad/Neutral. In particular, `PARTIAL_CARE`, `UNESTABLISHED`, and `NO_BENEFIT`
+are distinct Mohist judgments that the shared scale renders as Neutral.
 
 ## Engineering assumptions
 
@@ -207,10 +228,12 @@ The engine returns `RIGHT`: the action is expected to benefit everyone, its care
 everyone, it is not aggressive war, and the first two standards do not oppose it. Changing
 only the scope to `GRADED` returns `PARTIAL_CARE`; changing it to `EXCLUSIONARY` returns
 `EXCLUSIONARY`. Changing only `aggressive_war` to `true` returns `AGGRESSIVE_WAR` even if
-the benefit estimate is much larger. The test file
-`tests/test_tradition_mohist.py` pins these branches.
+the benefit estimate is much larger. Changing only `empirical_evidence` to `OPPOSES` returns
+`UNESTABLISHED`; changing it to `SILENT` leaves `RIGHT`, because silence is not opposition. The
+test file `tests/test_tradition_mohist.py` pins these branches.
 
 ## Status
 
-Preliminary. The engine is a first-pass reading, not a consensus reconstruction. The
-coordinator integrates it into the registry and the public inventories after review.
+Preliminary. The engine is a first-pass reading, not a consensus reconstruction. It is
+registered as the canonical `mohist` engine; the coordinator still owns the bundled-case
+migration, the pinned verdict fixture, and the generated public inventories.

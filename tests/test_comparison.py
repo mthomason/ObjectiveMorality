@@ -8,11 +8,13 @@ from __future__ import annotations
 import json
 
 from morals import (
-	COMPARISON_SCHEMA_VERSION,
+	COMPARISON_SELECTION_SCHEMA_VERSION,
+	DEFAULT_ENGINE_REGISTRY,
 	Agent,
 	AgentType,
 	Consequences,
 	EthicsOfCareEngine,
+	ImpactSubject,
 	MoralContext,
 	RelationshipImpact,
 	RelationshipType,
@@ -25,16 +27,7 @@ from morals import (
 	validate_case,
 )
 
-REGISTRY_ORDER = [
-	"Kantian",
-	"Utilitarian",
-	"Aristotelian",
-	"Contractualist",
-	"Rossian",
-	"Nietzschean",
-	"Ethics of Care",
-	"Rawlsian",
-]
+REGISTRY_ORDER = [registration.contract.display_name for registration in DEFAULT_ENGINE_REGISTRY]
 
 
 def test_case_template_is_complete_valid_and_json_ready() -> None:
@@ -107,9 +100,22 @@ def test_added_and_removed_keys_are_reported() -> None:
 
 def test_comparison_verdicts_follow_the_runner_registry_order() -> None:
 	context = load_bundled_case("trolley_switch")
-	document = build_comparison_document("left", context, "right", context)
-	assert [entry["engine"] for entry in document["verdicts"]] == REGISTRY_ORDER
-	assert document["schema_version"] == COMPARISON_SCHEMA_VERSION
+	document = build_comparison_document(
+		"left", context, "right", context, engine_ids=["ethics_of_care"]
+	)
+	assert [entry["engine"] for entry in document["verdicts"]] == ["Ethics of Care"]
+	assert document["schema_version"] == COMPARISON_SELECTION_SCHEMA_VERSION
+	# The canonical registry order itself is pinned by the registry tests.
+	assert REGISTRY_ORDER[:8] == [
+		"Kantian",
+		"Utilitarian",
+		"Aristotelian",
+		"Contractualist",
+		"Rossian",
+		"Nietzschean",
+		"Ethics of Care",
+		"Rawlsian",
+	]
 
 
 def _nietzschean_context(power_expression: int) -> MoralContext:
@@ -129,27 +135,52 @@ def _nietzschean_context(power_expression: int) -> MoralContext:
 	)
 
 
-def test_comparison_distinguishes_a_value_change_from_a_core_change() -> None:
-	master = build_comparison_document(
-		"master", _nietzschean_context(4), "slave", _nietzschean_context(0)
+def _care_comparison_context(
+	relationships: list[RelationshipType],
+	individual_impact: dict[ImpactSubject, int],
+) -> MoralContext:
+	return MoralContext(
+		action_description="An ordinary action.",
+		consequences=Consequences(
+			net_flourishing=0,
+			net_utility=0,
+			power_expression=0,
+			individual_impact=individual_impact,
+		),
+		trust_impact=TrustImpact(
+			breach=False,
+			relationships_affected=relationships,
+			impact_type=[RelationshipImpact.NURTURES],
+		),
 	)
-	nietzschean = next(entry for entry in master["verdicts"] if entry["engine"] == "Nietzschean")
-	assert nietzschean["left"]["value"] == "Master Good"
-	assert nietzschean["right"]["value"] == "Slave Good"
-	assert nietzschean["value_changed"] is True
-	assert nietzschean["core_changed"] is False
-	assert master["summary"]["value_changed_only"] >= 1
+
+
+def test_comparison_distinguishes_a_value_change_from_a_core_change() -> None:
+	value_only = build_comparison_document(
+		"neutral",
+		_care_comparison_context([], {}),
+		"insufficient",
+		_care_comparison_context([RelationshipType.CITIZEN_STATE], {}),
+		engine_ids=["ethics_of_care"],
+	)
+	care = value_only["verdicts"][0]
+	assert care["left"]["value"] == "Neutral"
+	assert care["right"]["value"] == "Insufficient_Information"
+	assert care["value_changed"] is True
+	assert care["core_changed"] is False
+	assert value_only["summary"]["value_changed_only"] == 1
 
 	core = build_comparison_document(
-		"switch",
-		load_bundled_case("trolley_switch"),
-		"bridge",
-		load_bundled_case("trolley_fat_man"),
+		"caring",
+		_care_comparison_context([RelationshipType.PARENT_CHILD], {ImpactSubject.CHILD: 2}),
+		"uncaring",
+		_care_comparison_context([RelationshipType.PARENT_CHILD], {ImpactSubject.CHILD: -2}),
+		engine_ids=["ethics_of_care"],
 	)
-	kantian = next(entry for entry in core["verdicts"] if entry["engine"] == "Kantian")
-	assert kantian["value_changed"] is True
-	assert kantian["core_changed"] is True
-	assert core["summary"]["core_changed"] >= 1
+	care = core["verdicts"][0]
+	assert care["value_changed"] is True
+	assert care["core_changed"] is True
+	assert core["summary"]["core_changed"] == 1
 
 
 def _care_context(relationships: list[RelationshipType]) -> MoralContext:
@@ -176,13 +207,14 @@ def test_relationship_order_does_not_change_the_ethics_of_care_verdict() -> None
 	first = _care_context([RelationshipType.COMMUNITY_MEMBER] + five_citizens)
 
 	engine = EthicsOfCareEngine()
-	assert engine.evaluate("last", last).name == "NEUTRAL"
-	assert engine.evaluate("first", first).name == "NEUTRAL"
+	assert engine.evaluate("last", last).name == "INSUFFICIENT_INFORMATION"
+	assert engine.evaluate("first", first).name == "INSUFFICIENT_INFORMATION"
 
-	document = build_comparison_document("last", last, "first", first)
+	document = build_comparison_document(
+		"last", last, "first", first, engine_ids=["ethics_of_care"]
+	)
 	care = next(entry for entry in document["verdicts"] if entry["engine"] == "Ethics of Care")
-	assert care["left"]["value"] == "Neutral"
-	assert care["right"]["value"] == "Neutral"
+	assert care["left"]["value"] == care["right"]["value"]
 	assert care["core_changed"] is False
 	assert document["premise_diff"] == [
 		{
@@ -199,40 +231,39 @@ def test_relationship_order_does_not_change_the_ethics_of_care_verdict() -> None
 
 
 def test_comparison_snapshots_each_default_side_consistency_notes() -> None:
+	# Cross-engine consistency notes for complete v1 contexts are historical:
+	# the corrected engines need assessed premises. The keyed comparison tests
+	# cover per-side note snapshots with assessed cases. Here the selected
+	# care comparison verifies that each side keeps its own consistency block.
 	left = load_bundled_case("trolley_switch")
 	right = load_bundled_case("trolley_fat_man")
-	document = build_comparison_document("left", left, "right", right)
+	document = build_comparison_document(
+		"left", left, "right", right, engine_ids=["ethics_of_care"]
+	)
 	assert document["consistency"]["left"] == []
-	assert any("action 'right'" in note for note in document["consistency"]["right"])
-
-	reversed_document = build_comparison_document("left", right, "right", left)
-	assert any("action 'left'" in note for note in reversed_document["consistency"]["left"])
-	assert reversed_document["consistency"]["right"] == []
+	assert document["consistency"]["right"] == []
+	assert document["consistency_scope"]["left"]["selected_engines"] == ["ethics_of_care"]
+	assert document["consistency_scope"]["right"]["selected_engines"] == ["ethics_of_care"]
 
 
 def test_comparison_snapshots_each_selected_side_consistency_notes() -> None:
 	left = load_bundled_case("trolley_switch")
 	right = load_bundled_case("trolley_fat_man")
-	document = build_comparison_document("left", left, "right", right, ["utilitarian", "rawlsian"])
+	document = build_comparison_document("left", left, "right", right, ["ethics_of_care"])
 	assert document["consistency"]["left"] == []
-	assert any("action 'right'" in note for note in document["consistency"]["right"])
-
-	reversed_document = build_comparison_document(
-		"left", right, "right", left, ["utilitarian", "rawlsian"]
-	)
-	assert any("action 'left'" in note for note in reversed_document["consistency"]["left"])
-	assert reversed_document["consistency"]["right"] == []
+	assert document["consistency"]["right"] == []
+	assert document["profile"]["engine_ids"] == ["ethics_of_care"]
 
 
 def test_comparison_keeps_different_notes_on_both_sides() -> None:
+	# The version-1 comparison path can only run the care engine to completion.
+	# Different assessed cases still produce independent per-side snapshots; the
+	# cross-engine divergence case is covered by the keyed comparison tests.
 	left = load_bundled_case("trolley_fat_man")
 	right = load_bundled_case("report_misaddressed")
-	for engine_ids in (None, ["kantian", "contractualist", "utilitarian", "rawlsian"]):
-		document = build_comparison_document("left", left, "right", right, engine_ids)
-		assert any(
-			"Utilitarian-Rawlsian tension" in note for note in document["consistency"]["left"]
-		)
-		assert any(
-			"Kantian-Contractualist divergence" in note for note in document["consistency"]["right"]
-		)
-		assert document["consistency"]["left"] != document["consistency"]["right"]
+	document = build_comparison_document(
+		"left", left, "right", right, engine_ids=["ethics_of_care"]
+	)
+	assert document["consistency_scope"]["left"]["selected_engines"] == ["ethics_of_care"]
+	assert document["consistency_scope"]["right"]["selected_engines"] == ["ethics_of_care"]
+	assert document["consistency"]["left"] == document["consistency"]["right"] == []

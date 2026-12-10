@@ -105,16 +105,18 @@ action text, a case label, or a pre-labelled verdict.
 | `natural_law.harm_relation` | enum `HarmRelation` | No harm, harm used as the means, or harm beside the intention as a side effect. The double-effect means test. |
 | `natural_law.good_at_stake` | enum `GoodAtStake` | Which basic good is at stake, or `INSTRUMENTAL_ONLY` for property, money, or convenience. |
 | `natural_law.proportionate_reason` | boolean | Whether the good end is a proportionate reason for the foreseen harm. Supplied, not computed. |
-| `natural_law.less_harmful_alternative_available` | boolean | Whether a less harmful alternative could have achieved the same good. The moderation/minimization condition. |
+| `natural_law.less_harmful_alternative_available` | boolean | Whether a less harmful alternative could have achieved the same good. The post-classical minimize-harm condition. |
 
 The verdicts are a tradition-specific vocabulary, projected onto the shared comparison scale
-for cross-tradition display only.
+for cross-tradition display only. `LICIT_SIDE_EFFECT` projects to `NEUTRAL`, not `GOOD`: the act
+is permitted despite a foreseen harm, not positively ordered. `ORDINATE` carries the positive
+projection.
 
 | Verdict | Core | What the implemented rule concluded |
 | --- | --- | --- |
 | `ORDINATE` | GOOD | Object and circumstances are rightly ordered and no disordered end is intended. |
 | `INDIFFERENT` | NEUTRAL | Object, end, and good at stake are indifferent; natural law neither commands nor forbids. |
-| `LICIT_SIDE_EFFECT` | GOOD | A proportionate, unavoidable basic-good harm is foreseen as a side effect. |
+| `LICIT_SIDE_EFFECT` | NEUTRAL | A proportionate, unavoidable basic-good harm is foreseen as a side effect; the act is permitted, not required or commended. |
 | `DISORDERED_OBJECT` | BAD | The act's object is itself a privation of a basic good. |
 | `DISORDERED_INTENTION` | BAD | The object is not disordered, but the intended end is a privation of a basic good. |
 | `DISORDERED_MEANS` | BAD | A basic good is destroyed or damaged as the means to the intended end. |
@@ -165,7 +167,9 @@ effect.
 - **Proportionality and minimization are supplied judgments.** The engine does not multiply
   goods, compute a net total, or compare incommensurable values. This keeps it from encoding
   a maximizing calculus, but it also means the two boolean premises do the hardest normative
-  work.
+  work. The proportionality condition belongs to the later four-condition formulation of double
+  effect; the minimize-harm condition is post-classical and is not attributed to the inspected
+  portion of q. 64 a. 7.
 - **One verdict enum.** The engine does not return a multidimensional record of object,
   intention, and circumstances. The judgment model workstream is the place for that.
 - **No action-text premise.** The engine receives the action string but does not read it.
@@ -192,9 +196,12 @@ effect.
   that basic goods can be weighed. The engine avoids a numeric scale but still treats a
   proportionate reason as decisive for side effects. A strict reading may say this premise
   should itself be constrained by the incommensurability thesis.
-- **The minimization condition is not one of the four classical conditions.** It is supported
-  by Aquinas's moderation language and by later double-effect discussion (SEP, "Doctrine of
-  Double Effect," §§1, 3), but treating it as a separate premise is our modeling choice.
+- **The minimization condition is post-classical.** It is a separate minimize-harm condition
+  stated in later just-war and double-effect discussion (SEP, "Doctrine of Double Effect," §§1,
+  3, reporting Walzer 1977). It is not one of the four classical conditions, and it is not
+  attributed to ST II-II q. 64 a. 7: the inspected portion of that article concerns excessive
+  violence in self-defence, not a general less-harmful-alternative requirement. Treating it as a
+  separate premise is our modeling choice.
 - **Double effect is disputed.** The closeness problem, the side-effect effect, direct and
   indirect agency, and the question whether there is one principle at all are unresolved
   (SEP, "Doctrine of Double Effect," §§4.2-4.4, 6). The engine assumes a distinction the
@@ -286,7 +293,7 @@ revision dates on those snapshots.
 | Thomas Aquinas | *Summa Theologiae* I-II q. 97 | same | aa. 1-4: change in human law, custom, and dispensation | Full question |
 | Thomas Aquinas | *Summa Theologiae* I-II q. 18 | same | a. 2: good/evil from the object; a. 3: from circumstances; a. 4: from the end; "evil results from any single defect" | Article titles and key passages read online |
 | Thomas Aquinas | *Summa Theologiae* I-II q. 19 | same | a. 7: the goodness of the will as regards the means depends on the intention of the end | Article titles and key passage read online |
-| Thomas Aquinas | *Summa Theologiae* II-II q. 64 | same | a. 7: two effects, one intended and one beside the intention; self-defence; excessive violence unlawful | Article 7 read online, with the SEP quotation |
+| Thomas Aquinas | *Summa Theologiae* II-II q. 64 | same | a. 7: the two-effects sentence and the excessive-violence sentence, as short passages returned by the page reader and corroborated by the SEP; the full article was not inspected | The means/side-effect distinction and the moderation sentence; no general minimization rule is attributed to this article |
 | Mark Murphy | "The Natural Law Tradition in Ethics" | *Stanford Encyclopedia of Philosophy*, rev. 30 April 2025 | §§1.2-1.4, 2.2-2.5: practical rationality, basic goods, good-to-right, obligation; proportionalism at §1.4 | Full local HTML snapshot |
 | John Finnis | "Natural Law Theories" | *Stanford Encyclopedia of Philosophy*, rev. 28 March 2025 | §6.1: intention, ends, means, foreseen side effects, act-description | Section 6.1 |
 | John Finnis | "Aquinas' Moral, Political, and Legal Philosophy" | *Stanford Encyclopedia of Philosophy*, rev. 16 March 2021 | §§2.1.1, 2.4-2.5, 3.1-3.4, 4.1, 7: choice/intention/act-description, first principles, basic goods, homicide and double effect, lying, virtue, law | Selected sections |

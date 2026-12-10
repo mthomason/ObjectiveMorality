@@ -78,13 +78,36 @@ def case_document_from_context(
 	return document
 
 
+def _canonical_premise_keys() -> frozenset[str]:
+	"""Return the premise keys the canonical profile can declare.
+
+	A legacy complete context also carries leaves that no canonical engine
+	reads (for example ``action_description``). Exporting those keys would make
+	the document fail canonical profile validation, so the migration helper
+	drops them instead of inventing a reader for them.
+	"""
+	from ..data.document_cases import CANONICAL_DOCUMENT_PROFILE
+
+	return frozenset(premise.definition.key for premise in CANONICAL_DOCUMENT_PROFILE.premises)
+
+
 def case_document_from_bundled_case(
 	name: str,
 	profile: Optional[str] = None,
 ) -> dict[str, Any]:
-	"""Convert one bundled classic case by catalog name."""
+	"""Convert one bundled classic case by catalog name.
+
+	Only premises declared by a canonical engine are exported. The complete
+	context's other leaves remain part of the historical case and are not
+	claims a canonical engine can read.
+	"""
 	context = load_bundled_case(name)
-	return case_document_from_context(context, label=name, profile=profile)
+	document = case_document_from_context(context, label=name, profile=profile)
+	declared = _canonical_premise_keys()
+	document["premises"] = {
+		key: entry for key, entry in document["premises"].items() if key in declared
+	}
+	return document
 
 
 def write_case_document(filepath: str, document: Mapping[str, Any]) -> None:

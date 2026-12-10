@@ -194,7 +194,8 @@ class CareMoralValue(PhilosophicalMoralValue):
 
 	CARING = auto()  # Nurtures, maintains, or strengthens relationships
 	UNCARING = auto()  # Harms, exploits, or weakens relationships
-	NEUTRAL = auto()  # No significant impact on relationships
+	NEUTRAL = auto()  # Established non-service; no harm or response found
+	INSUFFICIENT_INFORMATION = auto()  # At least one cared-for impact is unknown
 
 	def to_core(self) -> MoralValue:
 		"""Map care ethics evaluation to core moral values."""
@@ -211,8 +212,19 @@ class CareMoralValue(PhilosophicalMoralValue):
 			return "Nurtures and maintains caring relationships"
 		elif self == CareMoralValue.UNCARING:
 			return "Harms or exploits relationships"
+		elif self == CareMoralValue.INSUFFICIENT_INFORMATION:
+			return (
+				"The case does not say what happened to at least one affected "
+				"cared-for person, and no harm or exploitation is established; this is "
+				"not a neutral verdict"
+			)
 		else:
-			return "Neutral impact on relationships"
+			return (
+				"No response, harm, or exploitation is established: every affected "
+				"relation's cared-for has a recorded zero impact, or no relationship "
+				"is affected. This is a determined non-service finding, not unknown "
+				"information"
+			)
 
 
 class RawlsianMoralValue(PhilosophicalMoralValue):

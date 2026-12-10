@@ -1,25 +1,26 @@
 ---
 layout: landing
 title: "Stoic ethics"
-description: "An audit of the Stoic engine: virtue as the only good, preferred indifferents, the dichotomy of control, oikeiosis, and where the computational reading falls short."
+description: "An audit of the Stoic engine: virtue as the only good, preferred indifferents, the dichotomy of control, perfect understanding, oikeiosis, and where the computational reading falls short."
 permalink: /research/traditions/stoic/
 untranslated: true
 ---
 
 # Stoic ethics
 
-The first-pass Stoic engine returns `RIGHT_ACTION`, `APPROPRIATE_ACTION`, `WRONG_ACTION`,
-or `OUTSIDE_CONTROL`. Is that procedure Stoic? Yes in inputs and vocabulary, partly in
-decision procedure: it keeps virtue as the only good, the distinction between a right action
+The Stoic engine returns `RIGHT_ACTION`, `APPROPRIATE_ACTION`, `WRONG_ACTION`, or
+`OUTSIDE_CONTROL`. Is that procedure Stoic? Yes in inputs and vocabulary, partly in decision
+procedure: it keeps virtue as the only good, the distinction between a right action
 (`katorthōma`) and an appropriate action (`kathēkon`), the dichotomy of control, and
-`oikeiōsis` as an action-level demand. It replaces the sage's situated understanding with
-five supplied facts and a fixed rule. It does not model the person-level all-or-nothing
-doctrine of virtue, the full theory of the passions, or the developmental stages of
-`oikeiōsis`. The honest description is a **Stoic action-classifier**, not a model of the
-Stoic sage. **Preliminary.**
+`oikeiōsis` as an action-level demand. It replaces the sage's situated understanding with six
+supplied facts and a fixed rule, and it requires a case-author report of the sage's perfect
+understanding before it calls a fitting selection a right action. It does not model the
+person-level all-or-nothing doctrine of virtue, the full theory of the passions, or the
+developmental stages of `oikeiōsis`. The honest description is a **Stoic action-classifier**,
+not a model of the Stoic sage. **Preliminary.**
 
-This page documents a first-pass engine that is not yet in the default registry. The
-coordinator integrates registrations and shared vocabulary.
+The default registry binds `STOIC_CONTRACT` (version 2). The bundled cases and the pinned
+verdict fixture still carry the version 1 facts and await migration.
 
 ## 1. Literature-supported claims
 
@@ -92,7 +93,7 @@ verdicts.
 
 ## 3. Our computational interpretation
 
-The engine reads five exact premises and returns one of four verdicts. It ignores the action
+The engine reads six exact premises and returns one of four verdicts. It ignores the action
 text, the case label, and the assessment source. It does not read success, utility, or
 flourishing.
 
@@ -102,12 +103,13 @@ flourishing.
 | `stoic.value_judgment` | `CORRECT` / `FALSE` | Whether the agent judges the indifferent at stake to be merely preferred/dispreferred (`CORRECT`) or itself good/bad (`FALSE`). |
 | `stoic.selection` | `PREFERRED_ACCORDING_TO_NATURE` / `DISPREFERRED_FOR_VIRTUE` / `DISPREFERRED_WITHOUT_VIRTUE` | What the action selects among indifferent material. |
 | `stoic.reservation` | boolean | Whether the agent selects the indifferent with reservation, not staking happiness on the outcome. |
+| `stoic.perfect_understanding` | boolean | Whether the action flows from the sage's perfected reason and knowledge of what is good, bad, and indifferent, so that a fitting selection is a right action. A progressor who judges correctly on this occasion without that stable understanding is reported as false. |
 | `stoic.concern` | `NO_OTHERS_AFFECTED` / `INCLUDES_ALL_AFFECTED` / `EXCLUDES_SOME_AFFECTED` | Whether the agent's concern extends to everyone affected. |
 
 | Verdict | Stoic term | Core | Gloss |
 | --- | --- | --- | --- |
-| `RIGHT_ACTION` | `katorthōma` | GOOD | The agent uses the indifferent correctly, with reservation, and with due concern for others. |
-| `APPROPRIATE_ACTION` | `kathēkon` | NEUTRAL | The act fits nature but is not yet a virtuous right action. |
+| `RIGHT_ACTION` | `katorthōma` | GOOD | The agent uses the indifferent correctly, with reservation, from the sage's perfect understanding, and with due concern for others. |
+| `APPROPRIATE_ACTION` | `kathēkon` | NEUTRAL | The act fits nature but is not yet a virtuous right action: the report lacks reservation or the sage's perfect understanding. |
 | `WRONG_ACTION` | `hamartēma` | BAD | False valuation, passion, or injustice. |
 | `OUTSIDE_CONTROL` | not an act of the agent | NEUTRAL | Outside the agent's control; not thereby virtuous or vicious. |
 
@@ -122,7 +124,7 @@ if concern is EXCLUDES_SOME_AFFECTED:
     return WRONG_ACTION
 if selection is DISPREFERRED_WITHOUT_VIRTUE:
     return WRONG_ACTION
-if reservation:
+if reservation and perfect_understanding:
     return RIGHT_ACTION
 return APPROPRIATE_ACTION
 ```
@@ -134,8 +136,10 @@ This is an inline, non-runnable fragment. The full engine is in
 
 1. **What the agent controls.** The control premise is about the act, not the outcome. A
    controlled act can be wrong; an uncontrolled event is not thereby right.
-2. **What the action expresses.** The value judgment, selection, reservation, and concern
-   are the Stoic determinants of the *use* of an indifferent.
+2. **What the action expresses.** The value judgment, selection, reservation, perfect
+   understanding, and concern are the Stoic determinants of the *use* of an indifferent. The
+   perfect-understanding premise reports the sage's perfected reason; it does not certify that
+   the agent is a sage.
 3. **What is merely preferred.** A preferred indifferent is material for the use, never the
    verdict. The engine has no premise that rewards a preferred outcome.
 
@@ -145,18 +149,20 @@ agent's concern. The engine's rule, not a case label, decides the verdict.
 
 ### Worked example: the returned wallet
 
-| Case | Control | Judgment | Selection | Reservation | Concern | Verdict |
-| --- | --- | --- | --- | --- | --- | --- |
-| Returning the wallet because honesty requires it; the owner is included in concern. | true | CORRECT | PREFERRED | true | INCLUDES_ALL_AFFECTED | `RIGHT_ACTION` |
-| The wallet is returned by a gust of wind; the agent does nothing. | false | CORRECT | PREFERRED | true | INCLUDES_ALL_AFFECTED | `OUTSIDE_CONTROL` |
-| Returning the wallet only because the reward is treated as a good. | true | FALSE | PREFERRED | false | INCLUDES_ALL_AFFECTED | `WRONG_ACTION` |
-| Returning the wallet correctly but clinging to the reward and dreading its loss. | true | CORRECT | PREFERRED | false | INCLUDES_ALL_AFFECTED | `APPROPRIATE_ACTION` |
+| Case | Control | Judgment | Selection | Reservation | Perfect understanding | Concern | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Returning the wallet because honesty requires it; the owner is included in concern. | true | CORRECT | PREFERRED | true | true | INCLUDES_ALL_AFFECTED | `RIGHT_ACTION` |
+| The wallet is returned by a gust of wind; the agent does nothing. | false | CORRECT | PREFERRED | true | true | INCLUDES_ALL_AFFECTED | `OUTSIDE_CONTROL` |
+| Returning the wallet only because the reward is treated as a good. | true | FALSE | PREFERRED | false | false | INCLUDES_ALL_AFFECTED | `WRONG_ACTION` |
+| Returning the wallet correctly but clinging to the reward and dreading its loss. | true | CORRECT | PREFERRED | false | true | INCLUDES_ALL_AFFECTED | `APPROPRIATE_ACTION` |
+| Returning the wallet correctly and with reservation, but as a progressor without the sage's stable understanding. | true | CORRECT | PREFERRED | true | false | INCLUDES_ALL_AFFECTED | `APPROPRIATE_ACTION` |
 
 The first two rows hold the preferred indifferent constant. The preferred result alone does
 not make the action right; only the agent's use of it can. The third row shows that a
-controlled, preferred selection can still be wrong. The fourth shows the `katorthōma` /
-`kathēkon` distinction: the act is fitting, but the agent has not yet achieved the stable
-Stoic use of the indifferent.
+controlled, preferred selection can still be wrong. The fourth and fifth show the
+`katorthōma` / `kathēkon` distinction: the act is fitting, but the agent either clings to the
+outcome (no reservation) or lacks the sage's perfected understanding. A right action requires
+both.
 
 ## 4. Engineering assumptions
 
@@ -164,7 +170,8 @@ Stoic use of the indifferent.
   several affected parties or several indifferents at once.
 - **No outcome premise.** Success, utility, and flourishing are absent by design. A
   preferred outcome never makes an action right.
-- **No character premise.** The engine does not read "is a sage" or "has virtue." A
+- **No character verdict.** The engine reads a boolean report of the sage's perfected
+  understanding, but it does not certify that the agent is a sage or has virtue. A
   `RIGHT_ACTION` is an action-level verdict, not a certificate of sagehood.
 - **The control premise is supplied.** The engine has no causal model and does not infer
   control from the action description.
@@ -172,13 +179,17 @@ Stoic use of the indifferent.
   `APPROPRIATE_ACTION` and `OUTSIDE_CONTROL` → NEUTRAL. The projection is a comparison aid,
   not a claim that Stoic ethics is exhausted by GOOD/BAD/NEUTRAL.
 - **Action text is ignored.** The engine is invariant under a re-description of the action
-  that leaves the five premises unchanged.
+  that leaves the six premises unchanged.
 
 ## 5. Unsupported or insufficiently justified assumptions
 
-- **Action-level `katorthōma` without understanding.** The tradition ties a right action to
-  the sage's stable knowledge. The engine treats the supplied facts as sufficient for the
-  action's shape. This is the largest gap.
+- **The understanding report is unverified.** The tradition ties a right action to the sage's
+  stable knowledge. The engine requires `perfect_understanding=true`, but it trusts the case
+  author's report: a progressor can receive `RIGHT_ACTION` if the report is wrong. This is the
+  largest gap.
+- **The understanding report is coarse.** One boolean does not represent the structure of the
+  sage's knowledge, its stability across occasions, or the difference between knowing a
+  particular and possessing the perfected state.
 - **`APPROPRIATE_ACTION` → NEUTRAL.** A strict Stoic bivalence reading may call the
   non-sage's act vicious. The NEUTRAL projection is a comparison choice, not a Stoic claim.
 - **Binary concern.** The engine reduces `oikeiōsis` to whether concern includes everyone
@@ -194,9 +205,11 @@ Stoic use of the indifferent.
 
 ## 6. Known limitations and counterexamples
 
-- **The non-sage's right action.** A progressor who is generally vicious but on one occasion
-  judges correctly, selects with reservation, and includes the affected person receives
-  `RIGHT_ACTION`. A strict Stoic may deny that a non-sage performs a `katorthōma` at all.
+- **The progressor's fitting act.** A progressor who judges correctly on one occasion but
+  lacks the sage's stable understanding is reported as `APPROPRIATE_ACTION` when the case says
+  `perfect_understanding=false`. If the case says true, the engine returns `RIGHT_ACTION`, and
+  a strict Stoic may deny that a non-sage performs a `katorthōma` at all. The engine cannot
+  verify the report.
 - **The fitting act of a fool.** `APPROPRIATE_ACTION` maps to NEUTRAL. A strict bivalence
   reading calls the person vicious; NEUTRAL may understate the tradition.
 - **Pre-emotions.** An involuntary reaction that never receives assent is not a full
@@ -218,8 +231,8 @@ Stoic use of the indifferent.
 
 ## 7. Open questions
 
-1. Can an action-level engine legitimately use `katorthōma` without a character or
-   understanding premise?
+1. Can an action-level engine legitimately use `katorthōma` when the sage's understanding is
+   only a supplied boolean?
 2. Should `APPROPRIATE_ACTION` project to NEUTRAL or BAD under strict Stoic bivalence?
 3. Is `OUTSIDE_CONTROL` a verdict or an inapplicability?
 4. Should control be an enum (in control, shared, outside) rather than a boolean?
@@ -236,12 +249,13 @@ Stoic in inputs and vocabulary, partly Stoic in decision procedure, and explicit
 model of the sage. It keeps the theses that virtue is the only good, that preferred
 indifferents are material rather than goods, that a fitting act can fall short of a right
 act, that the agent's use of an impression is what is up for assessment, and that justice
-demands concern for those affected. It replaces the sage's situated understanding with five
-supplied facts and a fixed rule, and it reduces the person-level all-or-nothing doctrine,
-the passion theory, and the development of `oikeiōsis` to action-level approximations. A
-faithful model would need a character or understanding premise, a richer account of
-indifferents and affected parties, a developmental theory of concern, and a way to represent
-the sage's universal benevolence without turning the engine into a maximizer. **Preliminary.**
+demands concern for those affected. It replaces the sage's situated understanding with six
+supplied facts and a fixed rule, including a reported perfect understanding, and it reduces the
+person-level all-or-nothing doctrine, the passion theory, and the development of `oikeiōsis` to
+action-level approximations. A faithful model would need a verified account of the sage's
+understanding, a richer account of indifferents and affected parties, a developmental theory of
+concern, and a way to represent the sage's universal benevolence without turning the engine
+into a maximizer. **Preliminary.**
 
 ## Sources inspected
 

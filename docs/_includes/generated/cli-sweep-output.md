@@ -1,9 +1,12 @@
 ```text
 Sweep exit code: 0
-Swept premise: consequences.net_utility
-Tested values: 7
+Sweep schema: 3
+Document family: keyed-sweep
+Swept premise: contractualist.unforced
+Tested values: 2
 Verdict transitions: 1
 Core transitions: 1
-Utilitarian flip: Impermissible -> Permissible
-Kantian stable across: 7 values
+Unforced false: Not_Applicable
+Unforced true: Unjustifiable
+Stable runs: 2
 ```

@@ -27,9 +27,29 @@ import copy
 from typing import Any, Literal, Optional, Sequence, TypedDict
 
 from .._version import __version__
-from ..philosophy.assessment import AssessedCase
+from ..philosophy.assessment import AssessedCase, Assessment, AssessmentKind
+from ..philosophy.contracts import (
+	BooleanType,
+	EnumType,
+	IntegerType,
+	ListType,
+	MappingType,
+	PremiseDefinition,
+	ProfileContract,
+	TextType,
+)
 from ..philosophy.premises import MoralContext
 from ..philosophy.runner import MoralEngineRunner
+from .case_document import definitions_from_profile
+from .keyed import (
+	KeyedCaseInput,
+	KeyedCaseSource,
+	assessed_definitions_document,
+	case_document_from_input,
+	evaluation_document,
+	normalize_keyed_case,
+	status_signature,
+)
 from .results import verdict_summary
 from .revision import engine_revision
 from .schema import build_case_schema, validate_case
@@ -46,6 +66,9 @@ SWEEP_SCHEMA_VERSION = "1"
 # A selected profile has its own version. The unselected eight-engine sweep
 # keeps the version-1 shape so saved research documents still load.
 SWEEP_SELECTION_SCHEMA_VERSION = "2"
+
+# A keyed sweep varies one exact scalar premise of one assessed case.
+SWEEP_KEYED_SCHEMA_VERSION = "3"
 
 # A hard ceiling enforced inside the adapter, independent of any CLI cap. It
 # keeps a caller from building an unbounded number of evaluations by accident.
@@ -287,7 +310,11 @@ def build_sweep_document(
 	values: Sequence[Any],
 	engine_ids: Optional[Sequence[str]] = None,
 ) -> dict[str, Any]:
-	"""Build the versioned, machine-readable sweep document.
+	"""Build the versioned sweep document for one legacy complete context.
+
+	The keyed sweep is :func:`build_keyed_sweep_document`. A corrected engine
+	whose contract needs keyed premises is undetermined for a complete context
+	and raises rather than receiving a default.
 
 	The base case is never mutated. Each variant is a deep copy of the base
 	effective premises with exactly one leaf replaced, validated against the case
@@ -445,18 +472,414 @@ def build_sweep_document(
 	return sweep_document
 
 
+class KeyedSweepSupport(TypedDict):
+	"""Whether one keyed premise can be swept and, if so, with which kind."""
+
+	key: str
+	supported: bool
+	kind: Optional[SweepLeafKind]
+	reason: Optional[str]
+
+
+class KeyedSweepTransition(TypedDict, total=False):
+	"""A status or verdict change between two consecutive tested values.
+
+	When either point is undetermined, the verdict and core fields are ``None``
+	and ``status_changed`` records the observed difference. No verdict is
+	invented for an undetermined point.
+	"""
+
+	engine: str
+	from_index: int
+	to_index: int
+	from_value: Any
+	to_value: Any
+	from_status: str
+	to_status: str
+	from_verdict: Optional[str]
+	to_verdict: Optional[str]
+	from_core: Optional[str]
+	to_core: Optional[str]
+	status_changed: bool
+	value_changed: bool
+	core_changed: bool
+
+
+class KeyedSweepStableRun(TypedDict, total=False):
+	"""A maximal run of tested values with one unchanged status and verdict."""
+
+	engine: str
+	start_index: int
+	end_index: int
+	start_value: Any
+	end_value: Any
+	count: int
+	status: str
+	verdict: Optional[str]
+	core: Optional[str]
+
+
+def _unsupported_keyed_type_name(definition: PremiseDefinition) -> str:
+	"""Return the public value-type name used in an unsupported-sweep message."""
+	value_type = definition.value_type
+	if isinstance(value_type, TextType):
+		return "text"
+	if isinstance(value_type, ListType):
+		return "list"
+	if isinstance(value_type, MappingType):
+		return "mapping"
+	return type(value_type).__name__
+
+
+def keyed_sweep_premise_kind(
+	definition: PremiseDefinition,
+) -> Optional[SweepLeafKind]:
+	"""Return the sweep kind of one premise definition, or ``None``.
+
+	Only integer, boolean, and enum premises have a scalar domain this adapter
+	can vary. A list, mapping, or text premise returns ``None``; the caller
+	must report it as unsupported rather than invent tested values.
+	"""
+	if not isinstance(definition, PremiseDefinition):
+		raise TypeError("definition must be a PremiseDefinition")
+	value_type = definition.value_type
+	if isinstance(value_type, IntegerType):
+		return "integer"
+	if isinstance(value_type, BooleanType):
+		return "boolean"
+	if isinstance(value_type, EnumType):
+		return "enum"
+	return None
+
+
+def keyed_sweep_support(profile: ProfileContract) -> list[KeyedSweepSupport]:
+	"""Report every profile premise's keyed-sweep support.
+
+	The result follows the profile's premise order. An unsupported entry states
+	the value type and why no values are supplied, so a caller can present the
+	limitation instead of guessing a scalar domain.
+	"""
+	if not isinstance(profile, ProfileContract):
+		raise TypeError("profile must be a ProfileContract")
+	support: list[KeyedSweepSupport] = []
+	for premise in profile.premises:
+		definition = premise.definition
+		kind = keyed_sweep_premise_kind(definition)
+		if kind is not None:
+			support.append({"key": definition.key, "supported": True, "kind": kind, "reason": None})
+			continue
+		type_name = _unsupported_keyed_type_name(definition)
+		support.append(
+			{
+				"key": definition.key,
+				"supported": False,
+				"kind": None,
+				"reason": (
+					f"{type_name} premises are not sweepable; this adapter does not "
+					"invent a finite scalar domain for them."
+				),
+			}
+		)
+	return support
+
+
+def _definition_for_keyed_sweep(
+	item: KeyedCaseInput,
+	runner: MoralEngineRunner,
+	key: str,
+) -> PremiseDefinition:
+	"""Resolve one swept key from the case or the selected profile."""
+	if not isinstance(key, str) or not key.strip():
+		raise ValueError("A keyed sweep needs a non-empty premise key.")
+	profile_definitions = definitions_from_profile(runner.profile)
+	profile_definition = profile_definitions.get(key)
+	case_definition = item.case.definitions.get(key)
+	if profile_definition is None and case_definition is None:
+		available = ", ".join(sorted(profile_definitions)) or "(none)"
+		raise ValueError(
+			f"Unknown premise key {key!r} for the selected profile. "
+			f"Available premise keys are: {available}"
+		)
+	if (
+		profile_definition is not None
+		and case_definition is not None
+		and not profile_definition.is_compatible_with(case_definition)
+	):
+		fields = ", ".join(profile_definition.compatibility_differences(case_definition))
+		raise ValueError(
+			f"Premise {key!r} has an incompatible definition in the case ({fields}); "
+			"the sweep would vary a different premise."
+		)
+	if case_definition is not None:
+		return case_definition
+	if profile_definition is None:  # Defensive; the branch above rejects this.
+		raise ValueError(f"Unknown premise key {key!r} for the selected profile")
+	return profile_definition
+
+
+def _keyed_base_value(
+	item: KeyedCaseInput,
+	key: str,
+	definition: PremiseDefinition,
+) -> tuple[Any, bool]:
+	"""Return the base case's exact value and whether it was assessed."""
+	entry = item.case.entry(key)
+	if entry is None:
+		return None, False
+	if entry.kind is not AssessmentKind.EXACT:
+		raise ValueError(
+			f"Cannot sweep {key!r}: the case entry is {entry.kind.value}. "
+			"A keyed sweep varies an exact premise; supply an exact value or omit "
+			"the entry."
+		)
+	return definition.value_type.to_json_value(entry.value), True
+
+
+def _keyed_coerce_values(
+	definition: PremiseDefinition,
+	key: str,
+	kind: SweepLeafKind,
+	values: Sequence[Any],
+) -> tuple[list[Any], list[Any]]:
+	"""Convert and validate every tested value before any evaluation."""
+	frozen_values: list[Any] = []
+	json_values: list[Any] = []
+	for value in values:
+		try:
+			converted = definition.value_type.from_json_value(value)
+			errors = definition.validate_value(converted, key)
+			if errors:
+				raise ValueError("; ".join(errors))
+			frozen = definition.value_type.freeze(converted)
+		except (TypeError, ValueError) as error:
+			raise ValueError(
+				f"{key} = {value!r} is not a valid {kind} value for a keyed sweep: {error}"
+			) from None
+		frozen_values.append(frozen)
+		json_values.append(definition.value_type.to_json_value(frozen))
+	return frozen_values, json_values
+
+
+def _keyed_variant(
+	item: KeyedCaseInput,
+	key: str,
+	frozen_value: Any,
+	definitions: dict[str, PremiseDefinition],
+) -> AssessedCase:
+	"""Build one assessed case with exactly one keyed entry replaced."""
+	entries = dict(item.case.entries)
+	entries[key] = Assessment.exact(frozen_value)
+	return AssessedCase.from_entries(item.case.label, entries, definitions)
+
+
+def _keyed_run_state(
+	point: dict[str, Any], engine_name: str
+) -> tuple[tuple[Any, ...], Optional[str]]:
+	"""Return the full status signature and, when determined, the verdict."""
+	verdict = point["verdicts"][engine_name]
+	if verdict["status"] == "determined":
+		return status_signature(verdict), verdict["value"]
+	return status_signature(verdict), None
+
+
+def build_keyed_sweep_document(
+	source: KeyedCaseSource,
+	key: str,
+	values: Sequence[Any],
+	runner: MoralEngineRunner,
+) -> dict[str, Any]:
+	"""Build the version-3 sweep of one exact keyed premise.
+
+	Every tested point keeps all other entries as assessed and replaces exactly
+	one key with an exact value, then evaluates through
+	:meth:`MoralEngineRunner.run_case`. The selected premise must be an integer,
+	boolean, or enum premise. A list, mapping, or text premise is reported as
+	unsupported; this adapter never invents a tested domain for it.
+
+	Stability is observed only across the tested values. A transition is an
+	observed difference between two consecutive tested values, not a causal or
+	probabilistic claim.
+	"""
+	if not isinstance(runner, MoralEngineRunner):
+		raise TypeError("runner must be a MoralEngineRunner")
+	item = normalize_keyed_case(source)
+	definition = _definition_for_keyed_sweep(item, runner, key)
+	kind = keyed_sweep_premise_kind(definition)
+	if kind is None:
+		type_name = _unsupported_keyed_type_name(definition)
+		raise ValueError(
+			f"Cannot sweep {key!r}: it is a {type_name} premise. A keyed sweep "
+			"varies only an exact integer, boolean, or enum premise; no values "
+			"were invented for this premise."
+		)
+	base_value, base_assessed = _keyed_base_value(item, key, definition)
+	_validated_count(values)
+	ordered_values = list(values)
+	frozen_values, json_values = _keyed_coerce_values(definition, key, kind, ordered_values)
+
+	definitions = dict(item.case.definitions)
+	existing = definitions.get(key)
+	if (
+		existing is not None
+		and existing is not definition
+		and not existing.is_compatible_with(definition)
+	):
+		fields = ", ".join(existing.compatibility_differences(definition))
+		raise ValueError(
+			f"Premise {key!r} has an incompatible definition in the case ({fields}); "
+			"the sweep would vary a different premise."
+		)
+	definitions[key] = definition
+
+	# Build every variant before evaluating any of them, so a malformed value
+	# fails the whole request instead of leaving a half-run.
+	variants = [
+		_keyed_variant(item, key, frozen_value, definitions) for frozen_value in frozen_values
+	]
+
+	points: list[dict[str, Any]] = []
+	for json_value, variant in zip(json_values, variants):
+		result = runner.run_case(item.action, variant)
+		evaluation = evaluation_document(result)
+		points.append(
+			{
+				"value": json_value,
+				"assessment": variant.to_document(),
+				"status": evaluation["status"],
+				"verdicts": evaluation["verdicts"],
+				"consistency": evaluation["consistency"],
+				"consistency_scope": evaluation["consistency_scope"],
+			}
+		)
+
+	engine_names = list(points[0]["verdicts"].keys())
+	transitions: list[dict[str, Any]] = []
+	for engine_name in engine_names:
+		for index in range(1, len(points)):
+			previous = points[index - 1]["verdicts"][engine_name]
+			current = points[index]["verdicts"][engine_name]
+			status_changed = status_signature(previous) != status_signature(current)
+			value_changed = (
+				previous["status"] == "determined"
+				and current["status"] == "determined"
+				and previous["value"] != current["value"]
+			)
+			if not status_changed and not value_changed:
+				continue
+			previous_determined = previous["status"] == "determined"
+			current_determined = current["status"] == "determined"
+			transitions.append(
+				{
+					"engine": engine_name,
+					"from_index": index - 1,
+					"to_index": index,
+					"from_value": points[index - 1]["value"],
+					"to_value": points[index]["value"],
+					"from_status": previous["status"],
+					"to_status": current["status"],
+					"from_verdict": previous["value"] if previous_determined else None,
+					"to_verdict": current["value"] if current_determined else None,
+					"from_core": previous["core"] if previous_determined else None,
+					"to_core": current["core"] if current_determined else None,
+					"status_changed": status_changed,
+					"value_changed": value_changed,
+					"core_changed": value_changed and previous["core"] != current["core"],
+				}
+			)
+
+	stable_runs: list[dict[str, Any]] = []
+	for engine_name in engine_names:
+		start = 0
+		for index in range(1, len(points) + 1):
+			at_end = index == len(points)
+			changed = not at_end and _keyed_run_state(
+				points[index], engine_name
+			) != _keyed_run_state(points[start], engine_name)
+			if at_end or changed:
+				verdict = points[start]["verdicts"][engine_name]
+				stable_runs.append(
+					{
+						"engine": engine_name,
+						"start_index": start,
+						"end_index": index - 1,
+						"start_value": points[start]["value"],
+						"end_value": points[index - 1]["value"],
+						"count": index - start,
+						"status": verdict["status"],
+						"verdict": (
+							verdict["value"] if verdict["status"] == "determined" else None
+						),
+						"core": (verdict["core"] if verdict["status"] == "determined" else None),
+					}
+				)
+				start = index
+
+	status_transitions = sum(1 for entry in transitions if entry["status_changed"])
+	value_transitions = sum(1 for entry in transitions if entry["value_changed"])
+	core_transitions = sum(1 for entry in transitions if entry["core_changed"])
+	transition_engines = {entry["engine"] for entry in transitions}
+	stable_engines = sum(1 for engine_name in engine_names if engine_name not in transition_engines)
+	notes: list[str] = []
+	for point in points:
+		notes.extend(note["message"] for note in point["consistency"])
+
+	sweep_document: dict[str, Any] = {
+		"schema_version": SWEEP_KEYED_SCHEMA_VERSION,
+		"document": "keyed-sweep",
+		"profile": selection_metadata(runner),
+		"case": {
+			"name": item.case.label,
+			"document": case_document_from_input(item),
+			"definitions": assessed_definitions_document(item.case),
+		},
+		"swept": {
+			"key": key,
+			"kind": kind,
+			"base_value": base_value,
+			"base_assessed": base_assessed,
+		},
+		"points": points,
+		"transitions": transitions,
+		"stable_runs": stable_runs,
+		"summary": {
+			"evaluations": len(points),
+			"engines": len(engine_names),
+			"status_transitions": status_transitions,
+			"value_transitions": value_transitions,
+			"core_transitions": core_transitions,
+			"value_only_transitions": value_transitions - core_transitions,
+			"stable_engines": stable_engines,
+			"points_with_undetermined_engines": sum(
+				1 for point in points if point["status"] != "determined"
+			),
+			"stability_scope": "tested_values_only",
+			"value_scope": "exact_scalar_or_enum_only",
+		},
+		"consistency": _deduplicate(notes),
+		"engine": revision_metadata(),
+	}
+	return sweep_document
+
+
 __all__ = [
+	"SWEEP_KEYED_SCHEMA_VERSION",
 	"SWEEP_MAX_EVALUATIONS",
 	"SWEEP_SCHEMA_VERSION",
 	"SWEEP_SELECTION_SCHEMA_VERSION",
+	"KeyedSweepStableRun",
+	"KeyedSweepSupport",
+	"KeyedSweepTransition",
 	"SweepLeafKind",
 	"SweepPoint",
 	"SweepStableRun",
 	"SweepSummary",
 	"SweepTransition",
+	"build_keyed_sweep_document",
 	"build_sweep_document",
 	"coerce_sweep_scalar",
 	"integer_sweep_values",
+	"keyed_sweep_premise_kind",
+	"keyed_sweep_support",
 	"sweep_leaf_kind",
 	"sweepable_leaf_paths",
 ]

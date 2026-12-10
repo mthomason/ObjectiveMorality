@@ -11,9 +11,12 @@ opposites are preferred or dispreferred indifferents, not goods. The engine
 judges the agent's use of an indifferent, not the outcome.
 
 It distinguishes a right action (katorthōma) from an appropriate action
-(kathēkon) that fits nature but is not yet virtuous, and it refuses to treat an
-event outside the agent's control as virtuous. The rule does not read success,
-utility, or flourishing: a preferred outcome never makes an action right.
+(kathēkon) that fits nature but is not yet virtuous. A fitting selection with
+reservation is a right action only when the case also reports the sage's
+perfected understanding; otherwise it is an appropriate action. The engine
+does not certify sagehood, and it refuses to treat an event outside the
+agent's control as virtuous. The rule does not read success, utility, or
+flourishing: a preferred outcome never makes an action right.
 """
 
 from dataclasses import dataclass
@@ -52,12 +55,14 @@ class StoicMoralValue(PhilosophicalMoralValue):
 		if self is StoicMoralValue.RIGHT_ACTION:
 			return (
 				"A right action (katorthōma): the agent uses the indifferent "
-				"correctly, with reservation, and with due concern for others"
+				"correctly, with reservation, from the sage's perfect understanding, "
+				"and with due concern for others"
 			)
 		if self is StoicMoralValue.APPROPRIATE_ACTION:
 			return (
 				"An appropriate action (kathēkon) that fits nature but is not "
-				"yet a virtuous right action"
+				"yet a virtuous right action: the report lacks reservation or the "
+				"sage's perfect understanding"
 			)
 		if self is StoicMoralValue.WRONG_ACTION:
 			return "A wrong action (hamartēma): false valuation, passion, or injustice"
@@ -160,6 +165,30 @@ RESERVATION = PremiseDefinition(
 	domain_note="True when the selection is made with reservation.",
 )
 
+PERFECT_UNDERSTANDING = PremiseDefinition(
+	key="stoic.perfect_understanding",
+	title="The sage's perfect understanding",
+	description=(
+		"Whether the agent acts from the perfected practical understanding that "
+		"Stoicism attributes to the sage."
+	),
+	semantics=(
+		"True when the action flows from the sage's perfected reason and knowledge "
+		"of what is good, bad, and indifferent, so that the fitting selection is a "
+		"right action (katorthōma). False when the agent is a progressor who judges "
+		"and selects correctly on this occasion without the sage's stable "
+		"understanding; the act is then an appropriate action (kathēkon), not a "
+		"katorthōma. The premise is a case-author report about the agent's "
+		"understanding, not a claim the engine can verify: katorthōma is the act of "
+		"the wise person, done from understanding (Kamtekar 2025, section 2.1, "
+		"citing Arius Didymus 8; Vogt 2024, section 4.1)."
+	),
+	semantics_id="stoic.perfect_understanding.v1",
+	owner="stoic",
+	value_type=BooleanType(),
+	domain_note="True for the sage's perfected understanding; false for a progressor.",
+)
+
 CONCERN = PremiseDefinition(
 	key="stoic.concern",
 	title="Scope of concern for affected people",
@@ -182,25 +211,27 @@ STOIC_PREMISE_DEFINITIONS: tuple[PremiseDefinition, ...] = (
 	VALUE_JUDGMENT,
 	SELECTION,
 	RESERVATION,
+	PERFECT_UNDERSTANDING,
 	CONCERN,
 )
 
 
 @dataclass(frozen=True, slots=True)
 class StoicPremises:
-	"""The five facts this engine reads, in binding order."""
+	"""The six facts this engine reads, in binding order."""
 
 	action_within_control: bool
 	value_judgment: StoicValueJudgment
 	selection: StoicSelection
 	reservation: bool
+	perfect_understanding: bool
 	concern: StoicConcern
 
 
 STOIC_CONTRACT = EngineContract(
 	engine_id="stoic",
 	display_name="Stoic",
-	version="1",
+	version="2",
 	verdict_type=StoicMoralValue,
 	premise_type=StoicPremises,
 	bindings=(
@@ -225,6 +256,11 @@ STOIC_CONTRACT = EngineContract(
 			"Whether the agent selects the indifferent with reservation.",
 		),
 		PremiseBinding(
+			PERFECT_UNDERSTANDING,
+			"perfect_understanding",
+			"Whether the agent acts from the sage's perfected practical understanding.",
+		),
+		PremiseBinding(
 			CONCERN,
 			"concern",
 			"Whether the agent's concern extends to everyone affected.",
@@ -239,8 +275,10 @@ class StoicEngine(MoralEngine[StoicPremises, StoicMoralValue]):
 	The rule follows Epictetus's dichotomy of control and the Stoic distinction
 	between an appropriate action and a right action. A false value judgment,
 	injustice toward an affected person, or a contrary-to-nature sacrifice is a
-	wrong action. A fitting selection is only a right action when it is made
-	with reservation. The engine does not certify the agent's sagehood.
+	wrong action. A fitting selection is a right action only when it is made
+	with reservation and the case reports the sage's perfect understanding.
+	Otherwise it is an appropriate action. The engine does not certify the
+	agent's sagehood; it reads the case author's report.
 	"""
 
 	contract = STOIC_CONTRACT
@@ -255,7 +293,7 @@ class StoicEngine(MoralEngine[StoicPremises, StoicMoralValue]):
 			return StoicMoralValue.WRONG_ACTION
 		if premises.selection is StoicSelection.DISPREFERRED_WITHOUT_VIRTUE:
 			return StoicMoralValue.WRONG_ACTION
-		if premises.reservation:
+		if premises.reservation and premises.perfect_understanding:
 			return StoicMoralValue.RIGHT_ACTION
 		return StoicMoralValue.APPROPRIATE_ACTION
 
@@ -263,6 +301,7 @@ class StoicEngine(MoralEngine[StoicPremises, StoicMoralValue]):
 __all__ = [
 	"ACTION_WITHIN_CONTROL",
 	"CONCERN",
+	"PERFECT_UNDERSTANDING",
 	"RESERVATION",
 	"SELECTION",
 	"STOIC_CONTRACT",

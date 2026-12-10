@@ -81,7 +81,21 @@ def _profile_definitions(profile: ProfileContract) -> Mapping[str, PremiseDefini
 
 
 def _definitions_from(source: DefinitionSource) -> Mapping[str, PremiseDefinition]:
-	"""Resolve a definition sequence, mapping, or selected profile."""
+	"""Resolve a definition sequence, mapping, or selected profile.
+
+	With no source, use every built-in canonical definition rather than only the
+	legacy version-1 set. An assessment document is not scoped to one selected
+	engine: a caller may ask about one engine while the document still carries
+	other canonical premises.
+	"""
+	if source is None:
+		# The default accepts both the canonical definitions and the legacy
+		# version-1 definitions, so a historical assessment document still loads.
+		by_key: dict[str, PremiseDefinition] = dict(PREMISE_DEFINITIONS)
+		for contract in builtin_engine_contracts():
+			for binding in contract.bindings:
+				by_key.setdefault(binding.definition.key, binding.definition)
+		return definition_mapping(tuple(by_key.values()))
 	if isinstance(source, ProfileContract):
 		return _profile_definitions(source)
 	return definition_mapping(source)
@@ -472,8 +486,12 @@ def validate_assessment_for(
 			raise TypeError("contracts must contain EngineContract values")
 	try:
 		selected = resolve_contract_selection(engine_ids, available)
-		profile = compose_engine_contracts(selected)
-		definitions = _profile_definitions(profile)
+		# Validate against every available definition, not only the selected
+		# engines' premises. A multi-tradition assessment remains valid when a
+		# caller asks about one engine, and a selected engine still reports its
+		# own readiness.
+		definition_profile = compose_engine_contracts(tuple(available))
+		definitions = _profile_definitions(definition_profile)
 	except (EngineSelectionError, PremiseContractConflict) as error:
 		return {"errors": [str(error)], "readiness": {}}
 	case, document_errors = _load_with_validation(data, definitions)

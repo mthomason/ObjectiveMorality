@@ -15,8 +15,9 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 
 | Capability | What it gives you |
 | --- | --- |
-| Typed `MoralContext` and nested dataclasses | Explicit, validated premises instead of loose dictionaries |
-| Eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian |
+| Keyed-premise case documents | Exact values, constraints, inapplicability reasons, and absent-as-unknown premises |
+| Legacy complete-case model | Typed `MoralContext` and nested dataclasses, retained for compatibility and historical records |
+| Twenty-eight canonical engines | One implementation per tradition, from Kantian and Utilitarian through Epicurean, with a generated identity inventory |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
 | One-shot CLI | `morals` runs `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
 | Case authoring | `morals new` writes a valid, editable template or exports a bundled case, with overwrite protection |
@@ -26,7 +27,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Versioned contracts | A JSON Schema for inputs and a versioned JSON result document, reusable outside the CLI |
 | Packaged bundled cases | The 15 case files ship in the wheel; `morals run --case NAME` works without a checkout |
 | Generated data | Trolley table, gallery data, enum/value/case inventories, and example output |
-| Beginner guide | Two browser-only worked cases, then the typed Python path |
+| Beginner guide | Two worked cases, a keyed case document, and the command-line path |
 | Light/dark documentation site | Readable code and prose in both themes |
 | Curated case gallery | Public comparisons with inspectable premises; `suicide` stays out of public surfaces |
 | Packaging | `pip install -e .`, a `morals` console script, and a `dev` extra |
@@ -34,7 +35,10 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
 | Release status | Objective Morality 0.7.0 is the current published release, published on 2026-12-09. 0.6.0 is the previous published release. The immutable 0.5.0 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.5.0) remains available with verified provenance and identical TestPyPI/PyPI digests |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
-| Premise contracts and typed views | 18 versioned premise definitions, eight engine contracts, typed engine premise views, and profile composition |
+| Premise contracts and typed views | 178 distinct premise definitions across 28 engine contracts, typed engine premise views, and profile composition |
+| Keyed case documents and reports | `objective-morality-case` version 1, the bundled keyed document gallery, the `evaluation-report` text/Markdown/JSON document, and keyed comparison/sweep/batch adapters |
+| Keyed audit records | Version-3 records that store the keyed case, selected profile, statuses, and explanation identity, and re-evaluate rather than only replay |
+| Corrected eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, and Rawlsian now implement the 0.8 research readings |
 | Assessments and profile results | Assessment documents with exact, constrained, inapplicable, and absent premises; determined and undetermined decisions; readiness distinct from sufficiency |
 | Engine selection | Stable engine IDs, per-runner instances, selected profiles, scoped consistency checks, and `--engine` on `run`, `validate`, `compare`, `sweep`, and `batch` |
 | Selected research adapters | Version-2 comparison, sweep, and batch documents with contract identities, per-side or sweep consistency scope, selected-engine distributions, and single-engine agreement applicability |
@@ -76,8 +80,8 @@ examples.
 - **Public product surface.** The typed Python API, `morals analyze`, the versioned sufficiency
   document, runnable examples, measured resource defaults, and localized documentation.
 
-0.7.0 is the current published release. 0.8 work has not begun; it is separate from the 0.7.0
-documentation and implementation work.
+0.7.0 is the current published release. 0.8 work is in progress on the development branch; it is
+separate from the 0.7.0 documentation and implementation work.
 
 ### 0.8 — philosophical improvement
 
@@ -86,28 +90,29 @@ documentation and implementation work.
 The 0.7 analysis work surfaced these case and gallery issues; they are deliberately
 deferred rather than changed in the analysis release:
 
-- Gallery links point at mutable `main` case files; the gallery records no provenance, core, or
-  readiness.
-- Static gallery prose can drift from the generated case data.
-- The cook pair differs only in prose, and the trolley pair is not a controlled one-premise
-  comparison.
-- The Ethics of Care keyword heuristic and its floating-point/order truncation remain known
-  limitations.
-- The promise release is encoded as a duty conclusion; relationships and impact are independent
-  lists; epistemic and foreknowledge premises are absent.
-- Per-case citations remain deferred.
+- The gallery is now a checked-in 0.7-era historical record from the retired eight-engine rules.
+  It is not regenerated and is not a re-evaluation under 0.8. The current gallery is the bundled
+  keyed-document set.
+- The cook pair differs only in prose. Its 0.7 verdicts are historical, and a current keyed case
+  would need explicit premises for each engine.
+- The 0.8 promise exercise is encoded as duty lists plus ordinal degrees; relationships and impact
+  remain independent lists, and epistemic and foreknowledge premises are still absent.
+- The corrected Ethics of Care engine no longer parses keywords or accumulates floating-point
+  relationship weights in list order. The unregistered `EthicsOfCareEngineBasic` retains the old
+  label-only behavior for the published API.
+- Keyed documents support per-premise citation metadata; citations are recorded, not verified.
 
 #### A resolution or guidance engine
 
-**What it would take:** a policy layer that combines the eight verdicts into a recommendation, with explicit weights, a disagreement rule, and a sensitivity report.
+**What it would take:** a policy layer that combines the selected canonical verdicts into a recommendation, with explicit weights, a disagreement rule, and a sensitivity report.
 
 **Why it matters:** the current runner reports disagreement but does not decide. A provider still has to write that policy.
 
-- **More traditions**
+- **Deeper readings of the first-pass traditions**
 
-**What it would take:** Divine Command Theory, Existentialist ethics, and Buddhist ethics, each with a verdict type, a rule, tests, and documentation.
+**What it would take:** research revisions for the twenty first-pass engines comparable to the corrected eight, each with a verdict type, a documented rule, tests, and updated public limitations.
 
-**Why it matters:** more independent traditions make convergence and divergence more informative.
+**Why it matters:** the canonical profile already spans twenty-eight traditions; deeper readings make convergence and divergence more informative without adding columns.
 
 ### Later — agent and web integration
 
@@ -139,10 +144,10 @@ deferred rather than changed in the analysis release:
 
 ## Later / research
 
-- **Empirical convergence study.** `morals batch` now provides the measurement tool: it reports agreement counts over a curated set. The research question — how often the eight models agree by domain and premise type, and what that means — remains open.
+- **Empirical convergence study.** `morals batch` now provides the measurement tool: it reports status-aware agreement counts over a curated set without pooling unrelated cases. The research question — how often the twenty-eight models agree by domain and premise type, and what that means — remains open.
 - **Expert calibration.** Ask philosophers or ethics instructors to score a sample and compare the engine's labels with the panel.
 - **Cross-cultural validation.** Test whether the premises and verdict vocabularies travel across traditions and languages.
-- **Explainability reports.** Produce a human-readable account of which fields drove each verdict, including the weights and thresholds.
+- **Explainability reports.** Produce a human-readable account of which premises and rule branches drove each verdict.
 - **A model card.** Document intended use, limitations, training data (none), and evaluation.
 - **A benchmark suite.** A stable set of cases with expected verdicts, used to detect unintended changes.
 - **Runtime enum localization.** The site and the student guide are translated into Simplified Chinese and Spanish; the engine's verdict labels remain English so saved cases, JSON, and audit records stay stable. Localizing runtime labels would need a versioned label catalog and tests that keep the public values unchanged.

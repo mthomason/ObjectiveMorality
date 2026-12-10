@@ -44,7 +44,7 @@ Changelog = "https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.
 include = ["morals*"]
 
 [tool.setuptools.package-data]
-morals = ["py.typed", "data/cases/*.json"]
+morals = ["py.typed", "data/cases/*.json", "data/cases_v2/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

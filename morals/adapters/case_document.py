@@ -233,11 +233,114 @@ def definitions_from_profile(profile: ProfileContract) -> dict[str, PremiseDefin
 	return {premise.definition.key: premise.definition for premise in profile.premises}
 
 
+def _entry_schema(definition: PremiseDefinition) -> dict[str, Any]:
+	"""Return the JSON Schema for one exact, constrained, or inapplicable entry."""
+	value_schema = definition.value_type.to_json_schema()
+	constraint_schema = {
+		"oneOf": [
+			{
+				"type": "object",
+				"required": ["kind"],
+				"properties": {
+					"kind": {"const": "integer_range"},
+					"minimum": {"type": "integer"},
+					"maximum": {"type": "integer"},
+				},
+				"additionalProperties": False,
+			},
+			{
+				"type": "object",
+				"required": ["kind", "values"],
+				"properties": {
+					"kind": {"const": "value_set"},
+					"values": {"type": "array", "minItems": 1},
+				},
+				"additionalProperties": False,
+			},
+		]
+	}
+	return {
+		"oneOf": [
+			{
+				"type": "object",
+				"required": ["value"],
+				"properties": {"value": value_schema},
+				"additionalProperties": False,
+			},
+			{
+				"type": "object",
+				"required": ["constraint"],
+				"properties": {"constraint": constraint_schema},
+				"additionalProperties": False,
+			},
+			{
+				"type": "object",
+				"required": ["inapplicable"],
+				"properties": {"inapplicable": {"type": "string", "minLength": 1}},
+				"additionalProperties": False,
+			},
+		]
+	}
+
+
+def build_case_document_schema(profile: ProfileContract) -> dict[str, Any]:
+	"""Return the draft-07 schema for a keyed case document under one profile."""
+	if not isinstance(profile, ProfileContract):
+		raise TypeError("profile must be a ProfileContract")
+	premise_properties = {
+		premise.definition.key: _entry_schema(premise.definition) for premise in profile.premises
+	}
+	return {
+		"$schema": "http://json-schema.org/draft-07/schema#",
+		"$id": "https://om.everydayapps.com/schema/case-document-v1.json",
+		"title": "Objective Morality case document",
+		"description": (
+			"A keyed-premise case. Absent premises are unknown; exact values, constraints, "
+			"and inapplicable entries are the only supplied assessments."
+		),
+		"type": "object",
+		"required": ["format", "version", "label", "action", "premises"],
+		"properties": {
+			"format": {"const": CASE_DOCUMENT_FORMAT},
+			"version": {"const": CASE_DOCUMENT_VERSION},
+			"label": {"type": "string", "minLength": 1},
+			"action": {"type": "string", "minLength": 1},
+			"profile": {"type": "string", "minLength": 1},
+			"premises": {
+				"type": "object",
+				"properties": premise_properties,
+				"additionalProperties": False,
+			},
+			"citations": {
+				"type": "object",
+				"additionalProperties": {
+					"type": "array",
+					"items": {"type": "string", "minLength": 1},
+				},
+			},
+		},
+		"additionalProperties": False,
+	}
+
+
+def build_case_document_template() -> dict[str, Any]:
+	"""Return a blank keyed case document; no premise value is fabricated."""
+	return {
+		"format": CASE_DOCUMENT_FORMAT,
+		"version": CASE_DOCUMENT_VERSION,
+		"label": "case_label",
+		"action": "Describe the action being evaluated.",
+		"premises": {},
+	}
+
+
 __all__ = [
 	"CASE_DOCUMENT_FORMAT",
 	"CASE_DOCUMENT_VERSION",
 	"CaseDocumentError",
 	"LoadedCase",
+	"build_case_document_schema",
+	"build_case_document_template",
 	"definitions_from_profile",
 	"load_case_document",
 	"parse_case_document",

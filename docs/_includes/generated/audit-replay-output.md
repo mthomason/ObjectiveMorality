@@ -1,9 +1,12 @@
 ```text
-Recorded engine version: 0.5.0
-Verdicts match: True
-Decision match: True
-Strict match: False
-Semantic match: True
-Metadata drift: True
-Source revision changed: True
+Recorded engine version: 0.7.0
+Recorded profile: rossian
+Fresh status match: True
+Fresh verdicts match: True
+Fresh strict match: True
+Edited status match: True
+Edited verdicts match: False
+Edited semantic match: False
+Differences: 2
+Scope: replay is reproducibility, not authentication.
 ```

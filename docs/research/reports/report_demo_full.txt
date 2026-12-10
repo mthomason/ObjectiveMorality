@@ -1,0 +1,102 @@
+Evaluation report: vaccine_share
+Schema: 1
+Action: During a vaccine shortage, a nurse shares a small part of the clinic's surplus
+        doses with a neighboring elder-care home without authorization.
+Profile: 4 engines: Kantian, Confucian, Stoic, Ubuntu
+Supplied premises: 16
+
+Status: 3 determined, 1 undetermined.
+
+Verdicts:
+  Kantian: Permissible From Duty - Neither required nor forbidden; the reported motive
+           is duty. The engine records the motive, not a full verdict of moral worth.
+  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature but is
+         not yet a virtuous right action: the report lacks reservation or the sage's
+         perfect understanding
+  Ubuntu: Harmonious - Promotes shared identity grounded on good-will, without denying
+          anyone's standing or harming members' flourishing
+
+Undetermined (not a neutral verdict):
+  Confucian: not a verdict - missing: confucian.humane_concern, confucian.ritual_fit,
+             confucian.rightness_over_advantage, confucian.filial_conduct,
+             confucian.care_order
+
+Comparison projection: GOOD - Ubuntu; NEUTRAL - Kantian, Stoic
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
+        own verdict. Equal core values do not show that engines agree, and different
+        core values do not show that one engine is wrong. The authoritative verdict is
+        the engine's own verdict.
+Divergence notes:
+  - Projected core values differ across 2 groups: GOOD - Ubuntu; NEUTRAL - Kantian,
+    Stoic. The projection is lossy, and the traditions may be answering different
+    questions.
+  - 1 engine(s) are undetermined and excluded from the projection comparison: Confucian.
+
+Supplied premises:
+  kantian.maxim_fails_conception = false (source: supplied)
+  kantian.maxim_fails_will = false (source: supplied)
+  kantian.omission_fails_conception = false (source: supplied)
+  kantian.humanity_used_merely_as_means = false (source: supplied)
+  kantian.humanity_end_adopted = true (source: supplied)
+  kantian.motive = DUTY (source: supplied)
+  stoic.action_within_control = true (source: supplied)
+  stoic.value_judgment = CORRECT (source: supplied)
+  stoic.selection = PREFERRED_ACCORDING_TO_NATURE (source: supplied)
+  stoic.reservation = false (source: supplied)
+  stoic.perfect_understanding = false (source: supplied)
+  stoic.concern = INCLUDES_ALL_AFFECTED (source: supplied)
+  ubuntu.shared_identity_effect = STRENGTHENS (source: supplied)
+  ubuntu.goodwill_effect = STRENGTHENS (source: supplied)
+  ubuntu.persons_recognized = true (source: supplied)
+  ubuntu.flourishing_effect = SUPPORTS (source: supplied)
+
+Engine detail:
+  Kantian (kantian; contract 2; canonical: yes)
+    Implementation: morals.philosophy.traditions.kantian:CorrectedKantianEngine
+    Declared premises: kantian.maxim_fails_conception, kantian.maxim_fails_will,
+                       kantian.omission_fails_conception,
+                       kantian.humanity_used_merely_as_means,
+                       kantian.humanity_end_adopted, kantian.motive
+    Status: determined
+    Verdict: Permissible From Duty [PERMISSIBLE_FROM_DUTY] (KantianMoralVerdict)
+    Meaning: Neither required nor forbidden; the reported motive is duty. The engine
+             records the motive, not a full verdict of moral worth.
+    Core projection: NEUTRAL (lossy)
+  Confucian (confucian; contract 1; canonical: yes)
+    Implementation: morals.philosophy.traditions.confucian:ConfucianEngine
+    Declared premises: confucian.humane_concern, confucian.ritual_fit,
+                       confucian.rightness_over_advantage, confucian.filial_conduct,
+                       confucian.care_order
+    Status: undetermined (not a verdict)
+    Unresolved: missing: confucian.humane_concern, confucian.ritual_fit,
+                confucian.rightness_over_advantage, confucian.filial_conduct,
+                confucian.care_order
+  Stoic (stoic; contract 2; canonical: yes)
+    Implementation: morals.philosophy.traditions.stoic:StoicEngine
+    Declared premises: stoic.action_within_control, stoic.value_judgment,
+                       stoic.selection, stoic.reservation, stoic.perfect_understanding,
+                       stoic.concern
+    Status: determined
+    Verdict: Appropriate Action [APPROPRIATE_ACTION] (StoicMoralValue)
+    Meaning: An appropriate action (kathēkon) that fits nature but is not yet a virtuous
+             right action: the report lacks reservation or the sage's perfect
+             understanding
+    Core projection: NEUTRAL (lossy)
+  Ubuntu (ubuntu; contract 1; canonical: yes)
+    Implementation: morals.philosophy.traditions.ubuntu:UbuntuEngine
+    Declared premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect,
+                       ubuntu.persons_recognized, ubuntu.flourishing_effect
+    Status: determined
+    Verdict: Harmonious [HARMONIOUS] (UbuntuMoralValue)
+    Meaning: Promotes shared identity grounded on good-will, without denying anyone's
+             standing or harming members' flourishing
+    Core projection: GOOD (lossy)
+
+Consistency scope: 0 of 4 checks ran; 4 skipped.
+  - kantian_contractualist_divergence: engine_not_selected (contractualist)
+  - utilitarian_rawlsian_tension: engine_not_selected (utilitarian)
+  - virtue_care_divergence: engine_not_selected (aristotelian)
+  - rossian_uncertainty: engine_not_selected (rossian)
+Consistency notes: none.
+
+Engine: 0.7.0 (revision 461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138; built-in sources only; not an authentication signature)

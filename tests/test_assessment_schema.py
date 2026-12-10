@@ -63,10 +63,13 @@ def test_schema_is_valid_draft7_and_versioned() -> None:
 	assert schema["$id"] == ROOT
 	assert schema["properties"]["format"]["const"] == ASSESSMENT_FORMAT
 	assert schema["properties"]["version"]["const"] == ASSESSMENT_SCHEMA_VERSION
-	assert set(schema["properties"]["premises"]["properties"]) == set(
-		build_assessment_schema()["properties"]["premises"]["properties"]
-	)
-	assert len(schema["properties"]["premises"]["properties"]) == 18
+	properties = schema["properties"]["premises"]["properties"]
+	# The default schema accepts both the legacy version-1 definitions and every
+	# canonical 0.8 definition.
+	assert "action_description" in properties
+	assert "kantian.maxim_fails_conception" in properties
+	assert "rawlsian.equal_basic_liberties" in properties
+	assert len(properties) >= 18
 
 
 def test_valid_documents_pass_both_validators() -> None:

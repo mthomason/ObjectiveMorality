@@ -27,10 +27,9 @@ universalized maxim; ``humanity_used_merely_as_means`` and
 ``humanity_end_adopted`` are claims about how the action and the maxim
 treat rational nature. None of them is a deontic conclusion.
 
-``CorrectedKantianEngine`` is the 0.8 implementation. The v1
-``KantianEngine`` below is retained unchanged so the default registry and
-the pinned verdict fixture keep working until the coordinator binds
-``CORRECTED_KANTIAN_CONTRACT`` in the shared contract layer.
+``CorrectedKantianEngine`` is the 0.8 implementation. The published name
+``KantianEngine`` refers to the same class, so existing imports keep working
+without a second rule.
 """
 
 from dataclasses import dataclass
@@ -38,7 +37,6 @@ from enum import auto
 
 from ..base import MoralEnumBase
 from ..contracts import (
-	KANTIAN_CONTRACT,
 	BooleanType,
 	EngineContract,
 	EnumType,
@@ -46,8 +44,6 @@ from ..contracts import (
 	PremiseDefinition,
 )
 from ..engine import MoralEngine
-from ..premise_views import KantianPremises as LegacyKantianPremises
-from ..values import KantianMoralValue as LegacyKantianMoralValue
 from ..values import MoralValue, PhilosophicalMoralValue
 
 
@@ -67,10 +63,20 @@ class KantianMotive(MoralEnumBase):
 class KantianMoralVerdict(PhilosophicalMoralValue):
 	"""What the corrected maxim test can conclude about an action.
 
-	The members keep three distinctions apart that the v1 engine collapsed:
-	whether an action is forbidden or required, whether the duty it violates
-	or fulfils is perfect or imperfect, and whether the agent acted from duty
-	(moral worth) or from inclination or self-interest (legality only).
+	The members combine two dimensions that the v1 engine collapsed: the
+	action's deontic status (forbidden, required, or neither) and, for
+	required and permitted actions, the reported motive (duty, inclination,
+	or self-interest). The names compress the two dimensions, so the quality
+	text says which dimension each gloss reports.
+
+	The enum cannot carry a separate Kantian moral-worth verdict. A motive
+	premise reports the incentive on which the agent acts; it does not
+	establish that the agent's action has moral worth in Kant's full sense.
+	The shared runner also returns one member per case, so the action status
+	and the motive must travel together. ``PERMISSIBLE_FROM_DUTY`` therefore
+	does not mean that Kant would call the act morally worthy; it means the
+	act is neither required nor forbidden and the reported motive is duty.
+	``PERMISSIBLE_FROM_INCLINATION`` also covers self-interest.
 	"""
 
 	IMPERMISSIBLE_PERFECT_DUTY = auto()
@@ -83,10 +89,18 @@ class KantianMoralVerdict(PhilosophicalMoralValue):
 	def to_core(self) -> MoralValue:
 		"""Map the Kantian verdict to the shared comparison scale.
 
-		The projection tracks deontic rightness and, for permitted actions,
-		moral worth. A merely permitted action done from inclination is
-		neutral rather than good; the v1 engine mapped every permitted action
-		to GOOD and so erased the distinction.
+		The projection reports the action's deontic status only: forbidden
+		maps to BAD, required to GOOD, and neither required nor forbidden to
+		NEUTRAL. The reported motive does not change the projection. A required
+		act done without moral worth is still required, and a permitted act
+		done from duty is still permitted. The member and its gloss carry the
+		motive; the shared scale cannot carry both dimensions, and it must not
+		be read as a verdict of Kantian moral worth.
+
+		The imperfect-duty member projects BAD because the maxim or policy is
+		impermissible; the gloss records that a particular omission may still
+		be permitted. That is a maxim-level failure, not necessarily an
+		act-level prohibition.
 		"""
 		if self is KantianMoralVerdict.IMPERMISSIBLE_PERFECT_DUTY:
 			return MoralValue.BAD
@@ -97,32 +111,42 @@ class KantianMoralVerdict(PhilosophicalMoralValue):
 		if self is KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH:
 			return MoralValue.GOOD
 		if self is KantianMoralVerdict.PERMISSIBLE_FROM_DUTY:
-			return MoralValue.GOOD
+			return MoralValue.NEUTRAL
 		return MoralValue.NEUTRAL
 
 	def moral_quality(self) -> str:
-		"""Describe the verdict in Kantian terms."""
+		"""Describe the action status and the reported motive in Kantian terms."""
 		if self is KantianMoralVerdict.IMPERMISSIBLE_PERFECT_DUTY:
 			return (
-				"Violates a perfect duty: the maxim cannot be conceived as universal "
+				"Forbidden by a perfect duty: the maxim cannot be conceived as universal "
 				"law, or humanity is treated merely as a means"
 			)
 		if self is KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY:
 			return (
-				"Fails an imperfect duty: the maxim cannot be willed as universal law, "
-				"or humanity's obligatory ends are not adopted"
+				"The maxim or policy fails an imperfect duty: it cannot be willed as "
+				"universal law, or humanity's obligatory ends are not adopted. The "
+				"failure is at the level of the maxim; a particular omission may still "
+				"be permitted."
 			)
 		if self is KantianMoralVerdict.OBLIGATORY_FROM_DUTY:
-			return "Required by a perfect duty and done from duty (moral worth)"
+			return (
+				"Required by a perfect duty; the reported motive is duty. The projection "
+				"records the required act, not a separate verdict of moral worth."
+			)
 		if self is KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH:
 			return (
-				"Required by a perfect duty, but done from inclination or "
-				"self-interest (legality without moral worth)"
+				"Required by a perfect duty; the reported motive is inclination or "
+				"self-interest, so the act is legal but lacks moral worth. The projection "
+				"records the required act, not the motive."
 			)
 		if self is KantianMoralVerdict.PERMISSIBLE_FROM_DUTY:
-			return "Permitted and done from duty (moral worth)"
+			return (
+				"Neither required nor forbidden; the reported motive is duty. The engine "
+				"records the motive, not a full verdict of moral worth."
+			)
 		return (
-			"Permitted, but done from inclination or self-interest (legality without moral worth)"
+			"Neither required nor forbidden; the reported motive is inclination or "
+			"self-interest, so the act is legal but lacks moral worth."
 		)
 
 
@@ -359,25 +383,9 @@ class CorrectedKantianEngine(MoralEngine[KantianPremises, KantianMoralVerdict]):
 		return KantianMoralVerdict.PERMISSIBLE_FROM_INCLINATION
 
 
-class KantianEngine(MoralEngine[LegacyKantianPremises, LegacyKantianMoralValue]):
-	"""The v1 two-boolean compatibility engine.
-
-	This engine is kept unchanged so the default registry, the v0.7 verdict
-	fixture, and the shared premise-view tests continue to work. It reads a
-	case author's precomputed universalization booleans. The implemented
-	reading of the categorical imperative is
-	:class:`CorrectedKantianEngine`; the coordinator binds
-	:data:`CORRECTED_KANTIAN_CONTRACT` in the shared contract layer for 0.8.
-	"""
-
-	contract = KANTIAN_CONTRACT
-
-	def evaluate_case(
-		self, action: str, premises: LegacyKantianPremises
-	) -> LegacyKantianMoralValue:
-		if premises.self_collapse or premises.contradiction_in_will:
-			return LegacyKantianMoralValue.IMPERMISSIBLE
-		return LegacyKantianMoralValue.PERMISSIBLE
+# The published class name refers to the one canonical implementation. The
+# v0.7 two-boolean rule is preserved in the immutable 0.7.0 release.
+KantianEngine = CorrectedKantianEngine
 
 
 __all__ = [

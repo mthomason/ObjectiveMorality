@@ -1,20 +1,24 @@
 ```text
 Engine version: 0.7.0
-Engine revision: c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712
+Engine revision: 461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138
 
-net_utility[effective_utility]:verdict
-  flourishing -6, SHORT : -2[-2]:IMPERMISSIBLE  -1[-1]:IMPERMISSIBLE  0[0]:IMPERMISSIBLE  1[1]:PERMISSIBLE  2[2]:PERMISSIBLE
-  flourishing -6, MEDIUM: -2[-1]:IMPERMISSIBLE  -1[0]:IMPERMISSIBLE  0[0]:IMPERMISSIBLE  1[0]:IMPERMISSIBLE  2[1]:PERMISSIBLE
-  flourishing -6, LONG  : -2[-1]:IMPERMISSIBLE  -1[0]:IMPERMISSIBLE  0[0]:IMPERMISSIBLE  1[0]:IMPERMISSIBLE  2[1]:PERMISSIBLE
-  flourishing  0, SHORT : -2[-2]:IMPERMISSIBLE  -1[-1]:IMPERMISSIBLE  0[0]:NEUTRAL  1[1]:PERMISSIBLE  2[2]:PERMISSIBLE
-  flourishing  0, MEDIUM: -2[-1]:IMPERMISSIBLE  -1[0]:NEUTRAL  0[0]:NEUTRAL  1[0]:NEUTRAL  2[1]:PERMISSIBLE
-  flourishing  0, LONG  : -2[-1]:IMPERMISSIBLE  -1[0]:NEUTRAL  0[0]:NEUTRAL  1[0]:NEUTRAL  2[1]:PERMISSIBLE
-  flourishing  6, SHORT : -2[-2]:IMPERMISSIBLE  -1[-1]:IMPERMISSIBLE  0[0]:PERMISSIBLE  1[1]:PERMISSIBLE  2[2]:PERMISSIBLE
-  flourishing  6, MEDIUM: -2[-1]:IMPERMISSIBLE  -1[0]:PERMISSIBLE  0[0]:PERMISSIBLE  1[0]:PERMISSIBLE  2[1]:PERMISSIBLE
-  flourishing  6, LONG  : -2[-1]:IMPERMISSIBLE  -1[0]:PERMISSIBLE  0[0]:PERMISSIBLE  1[0]:PERMISSIBLE  2[1]:PERMISSIBLE
+Boundary cases:
+  act 0, alternatives [-1], complete: OPTIMAL
+  act 0, alternatives [0], complete: TIED_OPTIMAL
+  act 0, alternatives [1], complete: SUBOPTIMAL
+  act -5, alternatives [-9], complete: OPTIMAL
+  act 5, alternatives [6], complete: SUBOPTIMAL
+  act 5, alternatives [6], partial: SUBOPTIMAL
+  act 5, alternatives [4], partial: UNDETERMINED
+  act 5, no alternatives, unspecified: UNDETERMINED
 
-Monotone-in-net_utility reversals: 0
-trolley_switch shape (flourishing 4, LONG):
-  net_utility -2 -> IMPERMISSIBLE
-  net_utility -1 -> PERMISSIBLE
+Reversals as act utility rises: 0
+
+Declared premises:
+  consequences.net_utility
+  utilitarian.alternative_utilities
+  utilitarian.comparison_completeness
+  utilitarian.value_theory
+  utilitarian.aggregation_rule
+Scope: time horizon and net flourishing are not read by this rule.
 ```

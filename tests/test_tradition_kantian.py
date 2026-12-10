@@ -175,17 +175,61 @@ def test_omission_failing_conception_makes_the_action_obligatory() -> None:
 	assert from_inclination.value is KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH
 
 
-def test_moral_worth_distinguishes_duty_from_inclination() -> None:
+def test_motive_is_reported_without_changing_the_action_projection() -> None:
 	from_duty = _run(_entries(**{"kantian.motive": KantianMotive.DUTY}))
 	from_inclination = _run(_entries())
 	assert from_duty.value is KantianMoralVerdict.PERMISSIBLE_FROM_DUTY
 	assert from_inclination.value is KantianMoralVerdict.PERMISSIBLE_FROM_INCLINATION
 	assert from_duty.value is not None
 	assert from_inclination.value is not None
-	assert from_duty.value.to_core() is MoralValue.GOOD
+	# Both acts are neither required nor forbidden, so both project NEUTRAL.
+	# The motive is carried by the member and its gloss, not by the core scale.
+	assert from_duty.value.to_core() is MoralValue.NEUTRAL
 	assert from_inclination.value.to_core() is MoralValue.NEUTRAL
-	assert "moral worth" in from_duty.value.moral_quality()
-	assert "legality without moral worth" in from_inclination.value.moral_quality()
+	assert "reported motive is duty" in from_duty.value.moral_quality()
+	assert "lacks moral worth" in from_inclination.value.moral_quality()
+
+
+def test_core_projection_tracks_action_status_not_reported_motive() -> None:
+	expected = {
+		KantianMoralVerdict.IMPERMISSIBLE_PERFECT_DUTY: MoralValue.BAD,
+		KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY: MoralValue.BAD,
+		KantianMoralVerdict.OBLIGATORY_FROM_DUTY: MoralValue.GOOD,
+		KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH: MoralValue.GOOD,
+		KantianMoralVerdict.PERMISSIBLE_FROM_DUTY: MoralValue.NEUTRAL,
+		KantianMoralVerdict.PERMISSIBLE_FROM_INCLINATION: MoralValue.NEUTRAL,
+	}
+	for verdict, expected_core in expected.items():
+		assert verdict.to_core() is expected_core, verdict.name
+		assert verdict.moral_quality().strip(), verdict.name
+
+	# A required act done without moral worth is still required; a permitted
+	# act done from duty is still merely permitted.
+	assert (
+		KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH.to_core()
+		is KantianMoralVerdict.OBLIGATORY_FROM_DUTY.to_core()
+	)
+	assert (
+		KantianMoralVerdict.PERMISSIBLE_FROM_INCLINATION.to_core()
+		is KantianMoralVerdict.PERMISSIBLE_FROM_DUTY.to_core()
+	)
+
+
+def test_quality_texts_report_motive_without_claiming_a_worth_verdict() -> None:
+	required_without_worth = KantianMoralVerdict.OBLIGATORY_WITHOUT_MORAL_WORTH.moral_quality()
+	permitted_from_duty = KantianMoralVerdict.PERMISSIBLE_FROM_DUTY.moral_quality()
+	assert "Required by a perfect duty" in required_without_worth
+	assert "reported motive is inclination" in required_without_worth
+	assert "not the motive" in required_without_worth
+	assert "Neither required nor forbidden" in permitted_from_duty
+	assert "reported motive is duty" in permitted_from_duty
+	assert "not a full verdict of moral worth" in permitted_from_duty
+
+
+def test_imperfect_duty_gloss_marks_the_maxim_level_limitation() -> None:
+	quality = KantianMoralVerdict.IMPERMISSIBLE_IMPERFECT_DUTY.moral_quality()
+	assert "level of the maxim" in quality
+	assert "particular omission may still be permitted" in quality
 
 
 def test_perfect_duty_has_priority_over_imperfect_duty() -> None:

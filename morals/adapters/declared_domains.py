@@ -486,18 +486,13 @@ def _care_preset() -> ResearchDomainPreset:
 	)
 
 
-_PRESET_BUILDERS: Mapping[str, Callable[[], ResearchDomainPreset]] = MappingProxyType(
-	{
-		"kantian": _kantian_preset,
-		"rawlsian": _rawlsian_preset,
-		"contractualist": _contractualist_preset,
-		"utilitarian": _utilitarian_preset,
-		"aristotelian": _aristotelian_preset,
-		"rossian": _rossian_preset,
-		"nietzschean": _nietzschean_preset,
-		"ethics_of_care": _care_preset,
-	}
-)
+# No research preset is registered after the 0.8 corrections. Every preset
+# below was written against a first-pass rule that the canonical engines no
+# longer implement; binding one to a corrected contract would silently analyse
+# the wrong premise fields. Callers supply an explicit finite declaration, or
+# the analysis reports UNSUPPORTED. The builders remain for inspection and for a
+# future audited preset, but none is selected by name.
+_PRESET_BUILDERS: Mapping[str, Callable[[], ResearchDomainPreset]] = MappingProxyType({})
 
 
 def research_preset(engine_id: str) -> ResearchDomainPreset:
@@ -509,10 +504,15 @@ def research_preset(engine_id: str) -> ResearchDomainPreset:
 	try:
 		builder = _PRESET_BUILDERS[engine_id]
 	except KeyError:
-		available = ", ".join(sorted(_PRESET_BUILDERS))
-		raise KeyError(
-			f"no research preset for engine {engine_id!r}; available: {available}"
-		) from None
+		if _PRESET_BUILDERS:
+			available = ", ".join(sorted(_PRESET_BUILDERS))
+			suffix = f"; available: {available}"
+		else:
+			suffix = (
+				"; no research preset is registered after the 0.8 corrections. "
+				"Supply an explicit finite declaration."
+			)
+		raise KeyError(f"no research preset for engine {engine_id!r}{suffix}") from None
 	return builder()
 
 

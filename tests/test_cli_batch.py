@@ -44,22 +44,25 @@ def _write_case(directory: Path, name: str, bundled: str) -> Path:
 
 def test_batch_bundled_json_excludes_the_private_case() -> None:
 	completed = _run(["batch", "--bundled", "--format", "json"])
-	assert completed.returncode == 0, completed.stderr
+	# The version-1 cases are partial under the canonical profile, so the
+	# command evaluates them successfully but exits 1 for unresolved cases.
+	assert completed.returncode == 1, completed.stderr
 	document = json.loads(completed.stdout)
-	assert document["schema_version"] == "1"
+	assert document["schema_version"] == "3"
+	assert document["document"] == "keyed-batch"
 	assert document["engine"]["version"] == VERSION
 	assert document["summary"]["evaluated"] == 14
 	assert document["summary"]["errors"] == 0
 	names = [case["name"] for case in document["cases"]]
 	assert "suicide" not in names
-	assert all(case["status"] == "ok" for case in document["cases"])
+	assert all(case["status"] in {"partial", "undetermined"} for case in document["cases"])
 
 
 def test_batch_case_names_keep_cli_order() -> None:
 	completed = _run(
 		["batch", "--case", "trolley_fat_man", "--case", "trolley_switch", "--format", "json"]
 	)
-	assert completed.returncode == 0, completed.stderr
+	assert completed.returncode == 1, completed.stderr
 	document = json.loads(completed.stdout)
 	assert [case["name"] for case in document["cases"]] == [
 		"trolley_fat_man",
@@ -73,7 +76,7 @@ def test_batch_files_and_standard_input_in_order(tmp_path: Path) -> None:
 	second = _write_case(tmp_path, "second.json", "trolley_fat_man")
 	stdin_case = json.dumps(load_bundled_case("charitable_donation").to_dict())
 	completed = _run(["batch", str(first), "-", str(second), "--format", "json"], stdin=stdin_case)
-	assert completed.returncode == 0, completed.stderr
+	assert completed.returncode == 1, completed.stderr
 	document = json.loads(completed.stdout)
 	assert [case["name"] for case in document["cases"]] == ["first", "stdin", "second"]
 	assert [case["source"] for case in document["cases"]] == [
@@ -92,7 +95,7 @@ def test_batch_partial_failure_exits_one_and_keeps_errors(tmp_path: Path) -> Non
 	assert completed.returncode == 1
 	assert completed.stderr == ""
 	document = json.loads(completed.stdout)
-	assert [case["status"] for case in document["cases"]] == ["ok", "error"]
+	assert [case["status"] for case in document["cases"]] == ["partial", "error"]
 	assert document["summary"]["evaluated"] == 1
 	assert document["summary"]["errors"] == 1
 	assert document["cases"][1]["errors"]
@@ -116,25 +119,16 @@ def test_batch_markdown_is_self_contained() -> None:
 	completed = _run(
 		["batch", "--case", "trolley_switch", "--case", "trolley_fat_man", "--format", "markdown"]
 	)
-	assert completed.returncode == 0, completed.stderr
-	for heading in (
-		"## Batch evaluation",
-		"### Errors",
-		"### Verdict distributions",
-		"### Core distributions",
-		"### Agreement",
-		"### Cases",
-	):
+	assert completed.returncode == 1, completed.stderr
+	for heading in ("## Keyed batch", "### Groups", "### Cases"):
 		assert heading in completed.stdout
-	assert "#### [0] trolley_switch" in completed.stdout
-	assert "#### [1] trolley_fat_man" in completed.stdout
-	assert "Effective premises:" in completed.stdout
-	assert "Consistency notes:" in completed.stdout
-	assert "They are descriptive counts, not correctness" in completed.stdout
-	assert f"Engine version: `{VERSION}`" in completed.stdout
+	assert "| 0 | trolley_switch |" in completed.stdout
+	assert "| 1 | trolley_fat_man |" in completed.stdout
+	assert "lossy comparison projection" in completed.stdout
+	assert f"Engine version: {VERSION}" in completed.stdout
 
 
-def test_batch_evaluation_failure_keeps_effective_premises(tmp_path: Path) -> None:
+def test_batch_preserves_a_large_unread_integer(tmp_path: Path) -> None:
 	case = load_bundled_case("trolley_switch").to_dict()
 	case["consequences"]["net_utility"] = 10**400
 	path = tmp_path / "huge.json"
@@ -143,15 +137,13 @@ def test_batch_evaluation_failure_keeps_effective_premises(tmp_path: Path) -> No
 	completed = _run(["batch", str(path), "--format", "json"])
 	assert completed.returncode == 1
 	entry = json.loads(completed.stdout)["cases"][0]
-	assert entry["status"] == "error"
-	assert entry["errors"]
-	assert entry["premises"]["consequences"]["net_utility"] == 10**400
+	assert entry["status"] == "partial"
+	assert entry["case"]["premises"]["consequences.net_utility"] == {"value": 10**400}
 	assert "result" not in entry
 
 	markdown = _run(["batch", str(path), "--format", "markdown"])
 	assert markdown.returncode == 1
-	assert "#### [0] huge" in markdown.stdout
-	assert "Effective premises:" in markdown.stdout
+	assert "| 0 | huge |" in markdown.stdout
 
 
 def test_batch_protects_inputs_from_output_overwrite(tmp_path: Path) -> None:
@@ -177,7 +169,7 @@ def test_batch_mixed_forms_use_the_documented_order(tmp_path: Path) -> None:
 			"json",
 		]
 	)
-	assert completed.returncode == 0, completed.stderr
+	assert completed.returncode == 1, completed.stderr
 	document = json.loads(completed.stdout)
 	assert [case["name"] for case in document["cases"]] == [
 		"trolley_fat_man",

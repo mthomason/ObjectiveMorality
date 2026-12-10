@@ -1,36 +1,43 @@
 {% raw %}# SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Evaluate a partial assessment and build its profile-result document."""
+"""Evaluate a keyed case and build its status-aware profile-result document.
+
+The document keeps each selected engine's readiness, determined verdict, or
+undetermined status. An absent premise makes an engine undetermined; it is
+never counted as a neutral verdict.
+"""
 
 from morals import (
-	AssessedCase,
-	Assessment,
 	MoralEngineRunner,
 	build_profile_result_document,
+	load_bundled_document_case,
 )
 
-case = AssessedCase.from_entries(
-	"mixed",
-	{
-		"universalized_result.self_collapse": Assessment.exact(False),
-		"universalized_result.contradiction_in_will": Assessment.exact(True),
-		"cooperative_outcome.societal_trust_change": Assessment.exact(-2),
-	},
-)
-runner = MoralEngineRunner(select=["kantian", "ethics_of_care", "rawlsian"])
-result = runner.run_case("withdraw support", case)
-document = build_profile_result_document(result)
+CASE_NAME = "trolley_incomplete"
 
-print("Family:", document["document"], document["schema_version"])
-print("Case label:", document["case"]["name"])
-print("Action:", document["action"])
-for engine_name, entry in document["verdicts"].items():
-	print(f"{engine_name}: {entry['status']}")
-print(
-	"Ethics of Care still needs:",
-	", ".join(document["case"]["readiness"]["ethics_of_care"]["missing"]),
-)
-print("Checks run:", ", ".join(document["consistency_scope"]["checks_run"]) or "(none)")
-print("Checks skipped:", len(document["consistency_scope"]["checks_skipped"]))
+
+def main() -> None:
+	"""Evaluate one bundled document under a three-engine profile."""
+	loaded = load_bundled_document_case(CASE_NAME)
+	runner = MoralEngineRunner(select=["kantian", "ethics_of_care", "rawlsian"])
+	result = runner.run_case(loaded.action, loaded.case)
+	document = build_profile_result_document(result)
+
+	print("Family:", document["document"], document["schema_version"])
+	print("Case label:", document["case"]["name"])
+	print("Action:", document["action"])
+	for engine_id, readiness in document["case"]["readiness"].items():
+		print(f"Ready ({engine_id}):", readiness["ready"])
+	for engine_name, verdict in document["verdicts"].items():
+		if verdict["status"] == "determined":
+			print(f"{engine_name}: determined ({verdict['value']})")
+		else:
+			print(f"{engine_name}: undetermined (not a neutral verdict)")
+	print("Checks run:", ", ".join(document["consistency_scope"]["checks_run"]) or "(none)")
+	print("Checks skipped:", len(document["consistency_scope"]["checks_skipped"]))
+
+
+if __name__ == "__main__":
+	main()
 {% endraw %}

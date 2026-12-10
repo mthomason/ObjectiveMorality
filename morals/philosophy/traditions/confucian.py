@@ -6,8 +6,9 @@
 The implemented reading treats an action as exemplary when it is moved by
 humane concern (ren), carried in the ritual and role form appropriate to the
 relation (li), chosen for rightness rather than advantage (yi), honors filial
-and elder obligations where they bear on the case (xiao), and orders care
-toward kin before strangers (graded love).
+and elder obligations where they bear on the case (xiao), and, where kin and
+non-kin claims genuinely compete, orders care toward kin before strangers
+(graded love).
 
 The synthesis is centered on the Analects. Mencius supplies the account of
 graded love and its extension outward; Xunzi supplies the emphasis on ritual
@@ -92,11 +93,18 @@ class FilialConduct(MoralEnumBase):
 
 
 class CareOrder(MoralEnumBase):
-	"""How an action orders care among kin and non-kin when claims compete."""
+	"""How an action orders care among kin and non-kin when claims compete.
+
+	``NOT_AT_ISSUE`` is the honest label for a case in which no kin claim
+	competes with a non-kin claim, such as saving one of two strangers. The
+	order of care is not a failure there because there is no kin priority to
+	honor or invert.
+	"""
 
 	KIN_FIRST = auto()
 	EQUAL_CARE = auto()
 	KIN_LAST = auto()
+	NOT_AT_ISSUE = auto()
 
 
 HUMANE_CONCERN = PremiseDefinition(
@@ -182,18 +190,23 @@ CARE_ORDER = PremiseDefinition(
 	title="Order of care",
 	description="How the action orders care among kin and non-kin when their claims compete.",
 	semantics=(
-		"KIN_FIRST when the action gives the agent's kin the priority that "
-		"graded love requires before care is extended outward, or when no "
-		"kin/non-kin conflict arises (Mencius 7A45, 7B31; Analects 13.18); "
-		"EQUAL_CARE when it gives equal weight to kin and non-kin; KIN_LAST when "
-		"it subordinates kin to non-kin. The premise describes the allocation of "
-		"care, not its moral worth. The engine implements the Mencian graded "
-		"reading; EQUAL_CARE is the Mohist rival it does not adopt."
+		"NOT_AT_ISSUE when no kin/non-kin competition arises, for example when "
+		"the action affects only strangers or only kin; KIN_FIRST when kin and "
+		"non-kin claims genuinely compete and the action gives kin the priority "
+		"that graded love requires before care is extended outward (Mencius 7A45, "
+		"7B31; Analects 13.18); EQUAL_CARE when the claims compete and the action "
+		"gives equal weight to kin and non-kin; KIN_LAST when it subordinates kin "
+		"to non-kin. Only a genuine competition makes the order of care a "
+		"failure: an action with no kin claim is not equal or inverted care. The "
+		"premise describes the allocation of care, not its moral worth. The "
+		"engine implements the Mencian graded reading; EQUAL_CARE is the Mohist "
+		"rival it does not adopt."
 	),
-	semantics_id="confucian.care_order.v1",
+	semantics_id="confucian.care_order.v2",
 	owner="confucian",
 	value_type=EnumType(CareOrder),
-	domain_note="KIN_FIRST, EQUAL_CARE, or KIN_LAST.",
+	domain_note="KIN_FIRST, EQUAL_CARE, KIN_LAST, or NOT_AT_ISSUE.",
+	version="2",
 )
 
 
@@ -287,9 +300,13 @@ class ConfucianEngine(MoralEngine[ConfucianPremises, ConfucianMoralValue]):
 		# Third gate: the order of care. The implemented Mencian reading
 		# extends care outward from kin (Mencius 7A45, 7B31). Equal care is
 		# the Mohist rival; inverted care subordinates kin to strangers. The
-		# verdict records that the act does not fit this reading; it is not a
-		# claim that impartial care harms anyone.
-		if premises.care_order is not CareOrder.KIN_FIRST:
+		# gate applies only where kin and non-kin claims genuinely compete:
+		# saving one of two strangers raises no order-of-care question, and
+		# NOT_AT_ISSUE records that. The verdict records that the act does not
+		# fit this reading; it is not a claim that impartial care harms anyone.
+		if premises.care_order is CareOrder.EQUAL_CARE:
+			return ConfucianMoralValue.UNGRADED_CARE
+		if premises.care_order is CareOrder.KIN_LAST:
 			return ConfucianMoralValue.UNGRADED_CARE
 
 		# The remaining branches follow Analects 6.18. Substance without form

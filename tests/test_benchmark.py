@@ -9,6 +9,8 @@ import inspect
 from dataclasses import asdict, fields
 from pathlib import Path
 
+from morals import ProofStatus
+from morals.adapters.engine_adapter import EngineAnalysisStatus
 from morals.computation import BudgetUsage
 from scripts import benchmark
 
@@ -40,6 +42,7 @@ def test_required_analysis_workloads_exist_in_order() -> None:
 		+ (benchmark.EXPECTED_COST_WORKLOAD_NAME,)
 		+ benchmark.PROFILE_WORKLOAD_NAMES
 		+ benchmark.SYMBOLIC_WORKLOAD_NAMES
+		+ benchmark.UNSUPPORTED_WORKLOAD_NAMES
 		+ benchmark.END_TO_END_WORKLOAD_NAMES
 	)
 	actual = tuple(workload.name for workload in benchmark._analysis_workloads())
@@ -48,13 +51,17 @@ def test_required_analysis_workloads_exist_in_order() -> None:
 
 def test_document_import_and_prior_workload_names_are_declared() -> None:
 	assert benchmark.DOCUMENT_WORKLOAD_NAMES == (
-		"document:sufficiency_all8",
-		"document:sufficiency_symbolic_profile",
+		"document:sufficiency_canonical_five",
+		"document:sufficiency_unsupported_rawlsian",
 	)
 	assert benchmark.COLD_IMPORT_WORKLOAD_NAME == "import:cold_morals_analysis"
 	assert benchmark.PRIOR_MEMORY_WORKLOAD_NAMES == (
 		"memory:correlated_prior_4096_construction_and_snapshot",
 		"memory:factorized_prior_4096_construction_and_snapshot",
+	)
+	assert benchmark.PRIOR_BUDGET_WORKLOAD_NAMES == (
+		"prior:correlated_4096_construction_and_snapshot",
+		"prior:factorized_4096_construction_and_snapshot",
 	)
 
 
@@ -64,7 +71,7 @@ def test_every_analysis_workload_has_a_budget_record() -> None:
 	assert budget_names == analysis_names + benchmark.PRIOR_BUDGET_WORKLOAD_NAMES
 
 
-def test_budget_record_shape_carries_every_pool() -> None:
+def test_budget_record_shape_carries_every_pool_and_outcome() -> None:
 	measurement = benchmark.BudgetMeasurement(
 		name="tiny",
 		usage=BudgetUsage(completions=3),
@@ -77,6 +84,8 @@ def test_budget_record_shape_carries_every_pool() -> None:
 	assert set(record["usage"]) == {item.name for item in fields(BudgetUsage)}
 	assert record["terminated"] is False
 	assert record["termination_reason"] is None
+	assert record["outcome"] == "completed"
+	assert record["detail"] == ""
 
 
 def test_build_document_has_no_threshold_or_baseline_parameter() -> None:
@@ -88,12 +97,12 @@ def test_schema_one_timing_names_still_compare() -> None:
 	baseline = {
 		"schema_version": "1",
 		"timings": [
-			{"name": "engine:Rawlsian", "median_ns": 100.0},
+			{"name": "engine:Kantian", "median_ns": 100.0},
 			{"name": "profile:fresh_runner:trolley_switch", "median_ns": 200.0},
 		],
 	}
 	assert benchmark._baseline_medians(baseline) == {
-		"engine:Rawlsian": 100.0,
+		"engine:Kantian": 100.0,
 		"profile:fresh_runner:trolley_switch": 200.0,
 	}
 
@@ -106,3 +115,58 @@ def test_the_harness_makes_no_timing_or_memory_assertion() -> None:
 	# statement and imports no test framework.
 	assert "assert " not in source
 	assert "import pytest" not in source
+
+
+def test_the_canonical_workloads_do_not_use_the_retired_context_path() -> None:
+	source = _source()
+	assert "research_preset" not in source
+	assert "MoralContext" not in source
+	assert "consequences.net_utility" not in source
+	assert "action_description" not in source
+	assert "net_flourishing" not in source
+	assert "cooperative_outcome.societal_trust_change" not in source
+	assert "trust_impact.breach" not in source
+	assert "AssessedCase.from_entries" in source
+	assert "FiniteDomainDeclaration" in source
+
+
+def test_analysis_workloads_run_and_record_an_outcome() -> None:
+	for workload in benchmark._analysis_workloads():
+		result = workload.run()
+		assert isinstance(result.usage, BudgetUsage)
+		assert result.outcome in {"completed", "terminated", "unsupported"}
+		if result.terminated:
+			assert result.termination_reason is not None
+		else:
+			assert result.termination_reason is None
+
+
+def test_symbolic_workloads_record_an_unsupported_refusal() -> None:
+	workloads = {workload.name: workload for workload in benchmark._analysis_workloads()}
+	for name in benchmark.SYMBOLIC_WORKLOAD_NAMES:
+		result = workloads[name].run()
+		assert result.outcome == ProofStatus.UNSUPPORTED.value
+		assert "audited symbolic fragment" in result.detail
+		assert result.terminated is False
+
+
+def test_unsupported_workloads_name_the_non_finite_leaf() -> None:
+	expected_leaves = {
+		benchmark.UNSUPPORTED_WORKLOAD_NAMES[0]: benchmark.RAWLSIAN_LEAST_ADVANTAGED_POSITION,
+		benchmark.UNSUPPORTED_WORKLOAD_NAMES[1]: benchmark.CONTRACTUALIST_PRINCIPLE,
+	}
+	workloads = {workload.name: workload for workload in benchmark._analysis_workloads()}
+	for name, leaf in expected_leaves.items():
+		result = workloads[name].run()
+		assert result.outcome == EngineAnalysisStatus.UNSUPPORTED.value
+		assert result.detail == leaf
+		assert result.terminated is False
+
+
+def test_the_heaviest_engine_is_a_constructible_canonical_engine() -> None:
+	heaviest = benchmark._heaviest_engine_id()
+	assert heaviest in benchmark.CANONICAL_FINITE_ENGINE_IDS
+	heaviest_product = benchmark._constructible_engine_product(heaviest)
+	assert heaviest_product > 0
+	for engine_id in benchmark.CANONICAL_FINITE_ENGINE_IDS:
+		assert heaviest_product >= benchmark._constructible_engine_product(engine_id)

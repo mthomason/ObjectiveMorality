@@ -12,9 +12,9 @@ from morals import (
 	DEFAULT_ENGINE_REGISTRY,
 	KANTIAN_CONTRACT,
 	PREMISE_SOCIETAL_TRUST_CHANGE,
+	CorrectedKantianEngine,
 	EngineContract,
 	EngineRegistrationError,
-	KantianEngine,
 	KantianMoralValue,
 	MoralContext,
 	MoralEngine,
@@ -25,6 +25,7 @@ from morals import (
 	default_engine_registrations,
 )
 
+# The canonical 0.8 profile: one implementation per tradition, in profile order.
 CANONICAL_IDS = (
 	"kantian",
 	"utilitarian",
@@ -34,8 +35,27 @@ CANONICAL_IDS = (
 	"nietzschean",
 	"ethics_of_care",
 	"rawlsian",
+	"buddhist",
+	"confucian",
+	"mohist",
+	"natural_law",
+	"stoic",
+	"ubuntu",
+	"divine_command",
+	"existentialist",
+	"islamic_ethics",
+	"jewish_ethics",
+	"bhagavad_gita",
+	"jain",
+	"daoist",
+	"pragmatist",
+	"capabilities",
+	"rights_based",
+	"discourse_ethics",
+	"moral_sentimentalism",
+	"environmental_ethics",
+	"epicurean",
 )
-
 CANONICAL_NAMES = (
 	"Kantian",
 	"Utilitarian",
@@ -45,6 +65,26 @@ CANONICAL_NAMES = (
 	"Nietzschean",
 	"Ethics of Care",
 	"Rawlsian",
+	"Buddhist",
+	"Confucian",
+	"Mohist",
+	"Natural Law",
+	"Stoic",
+	"Ubuntu",
+	"Divine Command (Adams)",
+	"Existentialist (Beauvoir/Sartre)",
+	"Islamic (Ashʿarī)",
+	"Jewish (Maimonidean)",
+	"Bhagavad Gītā (Nishkama Karma)",
+	"Jain (Ahimsa)",
+	"Daoist (Wuwei/Ziran)",
+	"Pragmatist (Dewey)",
+	"Capabilities (Nussbaum)",
+	"Rights (Hohfeldian)",
+	"Discourse Ethics (Habermas)",
+	"Sentimentalism (Humean)",
+	"Environmental (Leopold)",
+	"Epicurean",
 )
 
 
@@ -53,6 +93,13 @@ class LegacyPermissibleEngine(MoralEngine[MoralContext, Any]):
 
 	def evaluate(self, action: str, context: MoralContext) -> Any:
 		return KantianMoralValue.PERMISSIBLE
+
+
+def _canonical_definition(engine_id: str) -> Any:
+	for registration in DEFAULT_ENGINE_REGISTRY:
+		if registration.contract.engine_id == engine_id:
+			return registration.contract.bindings[0].definition
+	raise KeyError(engine_id)
 
 
 def _typed_engine(
@@ -103,6 +150,19 @@ def test_default_registry_is_ordered_immutable_and_descriptive() -> None:
 	assert isinstance(DEFAULT_ENGINE_REGISTRY, tuple)
 
 
+def test_canonical_registry_has_one_engine_per_tradition() -> None:
+	assert len(DEFAULT_ENGINE_REGISTRY) == 28
+	ids = tuple(item.contract.engine_id for item in DEFAULT_ENGINE_REGISTRY)
+	names = tuple(item.contract.display_name for item in DEFAULT_ENGINE_REGISTRY)
+	assert len(set(ids)) == len(ids)
+	assert len(set(names)) == len(names)
+	# No first-pass implementation is registered twice under a second identity.
+	implementations = tuple(item.implementation_id for item in DEFAULT_ENGINE_REGISTRY)
+	assert len(set(implementations)) == len(implementations)
+	for item in DEFAULT_ENGINE_REGISTRY:
+		assert item.contract.premise_type is not None, item.contract.engine_id
+
+
 def test_each_runner_owns_its_canonical_instances() -> None:
 	first = MoralEngineRunner()
 	second = MoralEngineRunner()
@@ -132,14 +192,14 @@ def test_legacy_engine_registration_describes_all_v1_leaves() -> None:
 
 
 def test_a_custom_registry_can_supply_a_canonical_instance() -> None:
-	runner = MoralEngineRunner({"Kantian": KantianEngine()})
+	runner = MoralEngineRunner({"Kantian": CorrectedKantianEngine()})
 	assert runner.selected_engine_ids == ("kantian",)
 	assert runner.registrations[0].canonical
 
-	class KantianSubclass(KantianEngine):
+	class KantianSubclass(CorrectedKantianEngine):
 		pass
 
-	with pytest.raises(EngineRegistrationError, match="already registered"):
+	with pytest.raises(EngineRegistrationError, match="canonical identity"):
 		MoralEngineRunner({"Kantian": KantianSubclass()})
 
 
@@ -239,22 +299,59 @@ def test_contract_display_name_must_match_the_registered_name() -> None:
 		runner.register_engine("Different Name", _typed_engine("probe", "Probe")())
 
 
+def _conflicting_engine() -> tuple[type[MoralEngine[Any, Any]], Any]:
+	"""Build an engine that redefines a canonical premise with version 2."""
+	from dataclasses import dataclass
+
+	canonical = _canonical_definition("kantian")
+	definition = replace(canonical, version="2")
+
+	@dataclass(frozen=True)
+	class ConflictPremises:
+		maxim_fails_conception: bool
+
+	conflict_contract = EngineContract(
+		engine_id="conflict",
+		display_name="Conflict",
+		version="1",
+		verdict_type=KantianMoralValue,
+		premise_type=ConflictPremises,
+		bindings=(
+			PremiseBinding(
+				definition,
+				"maxim_fails_conception",
+				"A deliberately incompatible reading.",
+			),
+		),
+	)
+
+	class ConflictEngine(MoralEngine[Any, KantianMoralValue]):
+		contract = conflict_contract
+
+		def evaluate_case(self, action: str, premises: Any) -> KantianMoralValue:
+			return KantianMoralValue.PERMISSIBLE
+
+	return ConflictEngine, conflict_contract
+
+
 def test_conflicting_registration_is_atomic() -> None:
 	runner = MoralEngineRunner()
 	before_engines = dict(runner.engines)
 	before_ids = runner.selected_engine_ids
+	engine_type, _contract = _conflicting_engine()
 	with pytest.raises(PremiseContractConflict):
-		runner.register_engine("Conflict", _typed_engine("conflict", "Conflict", "2")())
+		runner.register_engine("Conflict", engine_type())
 	assert dict(runner.engines) == before_engines
 	assert runner.selected_engine_ids == before_ids
 	assert "Conflict" not in runner.engines
 
 
 def test_unselected_conflicting_engine_can_register_but_cannot_be_selected() -> None:
-	runner = MoralEngineRunner(select=["rawlsian"])
-	runner.register_engine("Conflict", _typed_engine("conflict", "Conflict", "2")())
-	assert runner.selected_engine_ids == ("rawlsian",)
+	runner = MoralEngineRunner(select=["kantian"])
+	engine_type, _contract = _conflicting_engine()
+	runner.register_engine("Conflict", engine_type())
+	assert runner.selected_engine_ids == ("kantian",)
 	with pytest.raises(PremiseContractConflict):
-		runner.select(["rawlsian", "conflict"])
-	assert runner.selected_engine_ids == ("rawlsian",)
-	assert runner.profile.engine_ids == ("rawlsian",)
+		runner.select(["kantian", "conflict"])
+	assert runner.selected_engine_ids == ("kantian",)
+	assert runner.profile.engine_ids == ("kantian",)

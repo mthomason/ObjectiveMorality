@@ -12,6 +12,9 @@ from morals import (
 	AuditRecord,
 	AuthorizationEvidence,
 	AuthorizationStatus,
+	DecisionStatus,
+	EngineDecision,
+	KantianMoralValue,
 	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
@@ -23,7 +26,7 @@ from morals.adapters import engine_revision
 from scripts.replay_audit import main as replay_main
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIT = ROOT / "docs" / "assets" / "examples" / "report_audit.json"
+HISTORICAL_AUDIT = ROOT / "tests" / "fixtures" / "report_audit_v0.6.0.json"
 
 
 def test_policy_outcomes() -> None:
@@ -41,9 +44,30 @@ def test_policy_outcomes() -> None:
 	assert (review.outcome, review.allowed) == ("review", False)
 
 
+def _version_one_results() -> dict[str, Any]:
+	"""Build the historical eight-engine result mapping for a version-1 record."""
+	sample = EngineDecision(
+		"kantian",
+		"Kantian",
+		DecisionStatus.DETERMINED,
+		KantianMoralValue.PERMISSIBLE,
+	).to_result()
+	legacy_names = [
+		"Kantian",
+		"Utilitarian",
+		"Aristotelian",
+		"Contractualist",
+		"Rossian",
+		"Nietzschean",
+		"Ethics of Care",
+		"Rawlsian",
+	]
+	return {name: dict(sample) for name in legacy_names}
+
+
 def test_audit_record_round_trip(tmp_path: Path) -> None:
 	context = load_bundled_case("report_misaddressed")
-	results = MoralEngineRunner().run_engines("report_misaddressed", context)
+	results = _version_one_results()
 	evidence = AuthorizationEvidence(
 		AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931"
 	)
@@ -65,16 +89,20 @@ def test_audit_record_round_trip(tmp_path: Path) -> None:
 	assert AuditRecord.from_json(str(path)) == record
 
 
-def test_saved_audit_replays_exactly() -> None:
-	"""The generated example is recorded and replayed under the same source."""
-	report = replay_audit_file(str(AUDIT))
-	assert report.verdicts_match
+def test_saved_audit_replays_as_a_historical_record() -> None:
+	"""The version-1 example is recognized as history, not re-evaluated as current.
+
+	Its eight-engine verdicts predate the canonical premise set, so replay must
+	never claim an exact reproduction even when the authorization decision still
+	matches.
+	"""
+	report = replay_audit_file(str(HISTORICAL_AUDIT))
+	assert report.evaluation_era == "historical"
 	assert report.decision_match
-	assert report.package_version_matches
-	assert report.engine_revision_matches
-	assert report.policy_version_matches
-	assert report.all_match
-	assert report.differences == []
+	assert not report.verdicts_match
+	assert not report.semantic_match
+	assert not report.all_match
+	assert report.differences
 
 
 def _mutate_package_version(data: dict[str, Any]) -> None:
@@ -94,11 +122,14 @@ def _mutate_verdicts(data: dict[str, Any]) -> None:
 
 
 def _mutate_decision(data: dict[str, Any]) -> None:
-	data["authorization"]["status"] = "verified_authorized"
+	# Version-1 records do not store a separate decision: it is derived from
+	# the recorded authorization evidence. Tampering with the evidence source
+	# is what a decision mismatch looks like for this record shape.
+	data["authorization"]["source"] = "tampered-list"
 
 
 def _variant(tmp_path: Path, mutate: Callable[[dict[str, Any]], None]) -> Path:
-	record = AuditRecord.from_json(str(AUDIT))
+	record = AuditRecord.from_json(str(HISTORICAL_AUDIT))
 	data = record.to_dict()
 	mutate(data)
 	path = tmp_path / "variant.json"
@@ -109,7 +140,9 @@ def _variant(tmp_path: Path, mutate: Callable[[dict[str, Any]], None]) -> Path:
 def _current_record(tmp_path: Path) -> Path:
 	"""Build a record under the current package and engine revision."""
 	context = load_bundled_case("report_misaddressed")
-	results = MoralEngineRunner().run_engines("report_misaddressed", context)
+	results = MoralEngineRunner(select=["ethics_of_care"]).run_engines(
+		"report_misaddressed", context
+	)
 	evidence = AuthorizationEvidence(
 		AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931"
 	)
@@ -121,6 +154,7 @@ def _current_record(tmp_path: Path) -> Path:
 		results,
 		evidence,
 		decision,
+		["ethics_of_care"],
 	)
 	path = tmp_path / "current_audit.json"
 	record.to_json(str(path))

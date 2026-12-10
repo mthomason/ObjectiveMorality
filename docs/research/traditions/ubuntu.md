@@ -131,7 +131,7 @@ The rule reads four premises and returns one tradition-specific verdict:
 | `ubuntu.shared_identity_effect` | `STRENGTHENS`, `PRESERVES`, `WEAKENS` | The H1 component: a "we" with common ends and coordinated activity |
 | `ubuntu.goodwill_effect` | `STRENGTHENS`, `PRESERVES`, `WEAKENS` | The H2 component: acting for others' sake, or ill-will and indifference |
 | `ubuntu.persons_recognized` | boolean | The side constraint: is every affected person treated as a person whose good counts? |
-| `ubuntu.flourishing_effect` | `SUPPORTS`, `PRESERVES`, `HARMS` | A material check on a claimed communal good, not the ground of rightness |
+| `ubuntu.flourishing_effect` | `SUPPORTS`, `PRESERVES`, `HARMS` | A material check on a claimed communal good and the basis for reporting material harm when no bond is strengthened; not the ground of rightness |
 
 Branch order (`morals/philosophy/traditions/ubuntu.py`):
 
@@ -140,15 +140,18 @@ Branch order (`morals/philosophy/traditions/ubuntu.py`):
 | 1 | Someone's standing as a person is denied | `VIOLATES_RECOGNITION` |
 | 2 | Shared identity or good-will weakens | `DISCORDANT` |
 | 3 | Flourishing is harmed while a relationship component strengthens | `COSTLY_HARMONY` |
-| 4 | Both shared identity and good-will strengthen | `HARMONIOUS` |
-| 5 | Good-will strengthens without shared identity | `GOODWILL_WITHOUT_IDENTITY` |
-| 6 | Shared identity strengthens without good-will | `IDENTITY_WITHOUT_GOODWILL` |
-| 7 | Neither component strengthens or weakens | `RELATIONALLY_IDLE` |
+| 4 | Flourishing is harmed and neither component strengthens | `HARMS_FLOURISHING` |
+| 5 | Both shared identity and good-will strengthen | `HARMONIOUS` |
+| 6 | Good-will strengthens without shared identity | `GOODWILL_WITHOUT_IDENTITY` |
+| 7 | Shared identity strengthens without good-will | `IDENTITY_WITHOUT_GOODWILL` |
+| 8 | Neither component strengthens or weakens | `RELATIONALLY_IDLE` |
 
 The comparison projection maps `HARMONIOUS` and `GOODWILL_WITHOUT_IDENTITY` to `GOOD`;
 `IDENTITY_WITHOUT_GOODWILL` and `RELATIONALLY_IDLE` to `NEUTRAL`; and `COSTLY_HARMONY`,
-`DISCORDANT`, and `VIOLATES_RECOGNITION` to `BAD`. The projection is for comparison, not
-a claim that Metz's theory is exhausted by three values.
+`HARMS_FLOURISHING`, `DISCORDANT`, and `VIOLATES_RECOGNITION` to `BAD`. The projection is for
+comparison, not a claim that Metz's theory is exhausted by three values. The two harm verdicts
+are distinct: `COSTLY_HARMONY` names a strengthened bond that costs members' flourishing, while
+`HARMS_FLOURISHING` names material harm with no strengthened bond to offset it.
 
 ## 4. Engineering assumptions
 
@@ -158,8 +161,9 @@ a claim that Metz's theory is exhausted by three values.
   than weights or scores. Metz gives no metric, and a fabricated one would imply
   comparability the texts do not supply.
 - **Lexical precedence.** Recognition defeats relational gain; any weakening defeats a
-  harmony claim; material harm defeats a strengthening claim. This is a modelling choice,
-  not a derivation from a completed Metzian decision procedure.
+  harmony claim; material harm defeats a strengthening claim, and material harm with no
+  strengthened bond is its own verdict. This is a modelling choice, not a derivation from a
+  completed Metzian decision procedure.
 - **Binary recognition.** Recognition is one boolean, not a graded or directed relation.
 - **One verdict enum.** The engine returns a single member; the separate dimensions live
   in the premises and in the verdict's gloss, not in a multi-field record.
@@ -184,9 +188,12 @@ a claim that Metz's theory is exhausted by three values.
 - That `HARMS` is a single threshold for basic flourishing. The premise has no severity,
   duration, distribution, or baseline.
 - That material flourishing should affect a relational verdict at all. Metz rejects
-  welfarism as the ground of rightness; the engine uses flourishing only as a check on a
-  claimed communal good, but a critic may say this imports welfarism through the back
-  door.
+  welfarism as the ground of rightness. The engine uses flourishing as a check that can
+  defeat a claimed communal good (`COSTLY_HARMONY`), and it also returns
+  `HARMS_FLOURISHING` when members are materially harmed and no bond is strengthened. A
+  critic may say the second branch imports welfarism through the back door; the branch is a
+  deliberate correction so that material harm is reported rather than treated as relational
+  idleness.
 - That good-will alone is `GOOD` while identity alone is `NEUTRAL`. Metz says good-will
   without identity is usually more valuable than the converse, but he does not give the
   lexical ranking the engine encodes.
@@ -209,10 +216,11 @@ a claim that Metz's theory is exhausted by three values.
 - **Costly harmony is undifferentiated.** A bonding ritual with a minor cost and a
   practice that destroys members' health both return `COSTLY_HARMONY`, and the comparison
   projection calls both `BAD`. The enum cannot weigh severity.
-- **Material harm without relational change is invisible.** If both relationship
-  components are preserved and flourishing is harmed, the rule returns
-  `RELATIONALLY_IDLE`, because flourishing is only a check on a claimed relational gain.
-  Berghs's critique of shared humanness obscuring material conditions applies directly.
+- **Material harm without a strengthened bond is reported, but only coarsely.** If both
+  relationship components are preserved and flourishing is harmed, the rule returns
+  `HARMS_FLOURISHING`, not `RELATIONALLY_IDLE`. The verdict records the material harm but
+  cannot weigh its severity, duration, distribution, or baseline; Berghs's critique of shared
+  humanness obscuring material conditions still applies to the thin premise.
 - **No partiality or scope.** Metz leaves open whether "charity begins at home" and how
   to weigh local against global harmony (2017, pp. 118–119). The engine has no scope,
   distance, or relationship-type premise, so it cannot distinguish a family, a firm, a

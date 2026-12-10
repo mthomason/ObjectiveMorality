@@ -17,7 +17,7 @@ REVISION_AUTHENTICATION = False
 
 
 def selected_runner(engine_ids: Optional[Sequence[str]]) -> MoralEngineRunner:
-	"""Build a runner for an explicit selection, or the canonical eight."""
+	"""Build a runner for an explicit selection, or the canonical profile."""
 	try:
 		if engine_ids is None:
 			return MoralEngineRunner()

@@ -13,8 +13,8 @@ from morals import (
 	CASE_DOCUMENT_VERSION,
 	AssessmentKind,
 	CaseDocumentError,
+	ComparisonCompleteness,
 	MoralEngineRunner,
-	TimeHorizon,
 	load_case_document,
 	parse_case_document,
 )
@@ -28,8 +28,10 @@ def _document() -> dict[str, object]:
 		"action": "A person keeps a promise at some cost.",
 		"premises": {
 			"consequences.net_utility": {"value": 7},
-			"consequences.time_horizon": {"value": "SHORT"},
-			"trust_impact.breach": {"inapplicable": "No relationship is affected."},
+			"utilitarian.comparison_completeness": {"value": "COMPLETE"},
+			"rawlsian.least_advantaged_position": {
+				"inapplicable": "No basic-structure distribution is assessed."
+			},
 		},
 	}
 
@@ -41,8 +43,11 @@ def test_exact_enum_and_inapplicable_entries() -> None:
 	assert loaded.action == "A person keeps a promise at some cost."
 	assert loaded.case.label == "document_case"
 	assert loaded.case.exact_value("consequences.net_utility") == 7
-	assert loaded.case.exact_value("consequences.time_horizon") is TimeHorizon.SHORT
-	breach = loaded.case.entry("trust_impact.breach")
+	assert (
+		loaded.case.exact_value("utilitarian.comparison_completeness")
+		is ComparisonCompleteness.COMPLETE
+	)
+	breach = loaded.case.entry("rawlsian.least_advantaged_position")
 	assert breach is not None
 	assert breach.kind is AssessmentKind.INAPPLICABLE
 
@@ -70,17 +75,17 @@ def test_value_set_constraint_converts_enum_names() -> None:
 	document = _document()
 	premises = document["premises"]
 	assert isinstance(premises, dict)
-	premises["consequences.time_horizon"] = {
-		"constraint": {"kind": "value_set", "values": ["SHORT", "LONG"]}
+	premises["utilitarian.comparison_completeness"] = {
+		"constraint": {"kind": "value_set", "values": ["COMPLETE", "PARTIAL"]}
 	}
 	runner = MoralEngineRunner()
 	loaded = parse_case_document(document, runner.profile)
-	entry = loaded.case.entry("consequences.time_horizon")
+	entry = loaded.case.entry("utilitarian.comparison_completeness")
 	assert entry is not None
 	assert entry.kind is AssessmentKind.CONSTRAINED
 	assert entry.constraint is not None
-	assert entry.constraint.allows(TimeHorizon.SHORT)
-	assert not entry.constraint.allows(TimeHorizon.MEDIUM)
+	assert entry.constraint.allows(ComparisonCompleteness.COMPLETE)
+	assert not entry.constraint.allows(ComparisonCompleteness.UNSPECIFIED)
 
 
 def test_unknown_premise_is_rejected() -> None:
@@ -113,7 +118,7 @@ def test_bad_enum_name_is_rejected() -> None:
 	document = _document()
 	premises = document["premises"]
 	assert isinstance(premises, dict)
-	premises["consequences.time_horizon"] = {"value": "NEVER"}
+	premises["utilitarian.comparison_completeness"] = {"value": "NEVER"}
 	runner = MoralEngineRunner()
 	with pytest.raises(CaseDocumentError, match="NEVER"):
 		parse_case_document(document, runner.profile)

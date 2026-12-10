@@ -220,8 +220,11 @@ def test_installed_case_runs_outside_the_repository(tmp_path: Path) -> None:
 	)
 	assert completed.returncode == 0, completed.stderr
 	document: dict[str, Any] = json.loads(completed.stdout)
-	assert document["case"]["name"] == "trolley_switch"
-	assert document["verdicts"]["Kantian"]["value"] == "Permissible"
+	assert document["document"] == "evaluation-report"
+	assert document["case"]["label"] == "trolley_switch"
+	assert document["summary"]["total"] == 28
+	kantian = next(engine for engine in document["engines"] if engine["engine_id"] == "kantian")
+	assert kantian["status"] == "undetermined"
 
 
 def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -> None:
@@ -233,7 +236,16 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 
 	template_path = working_directory / "my_case.json"
 	created = _run(
-		[console_script, "new", "--case", "trolley_switch", "--output", str(template_path)],
+		[
+			console_script,
+			"new",
+			"--case",
+			"trolley_switch",
+			"--document-format",
+			"complete",
+			"--output",
+			str(template_path),
+		],
 		working_directory,
 	)
 	assert created.returncode == 0, created.stderr
@@ -250,7 +262,8 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 	)
 	assert compared.returncode == 0, compared.stderr
 	comparison: dict[str, Any] = json.loads(compared.stdout)
-	assert comparison["summary"]["unchanged"] == 8
+	assert comparison["summary"]["unchanged"] == 1
+	assert comparison["summary"]["engines"] == 28
 	assert comparison["premise_diff"] == []
 
 	swept = _run(
@@ -273,16 +286,21 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 	)
 	assert swept.returncode == 0, swept.stderr
 	sweep_document: dict[str, Any] = json.loads(swept.stdout)
-	assert sweep_document["swept"]["path"] == "consequences.net_utility"
+	assert sweep_document["swept"]["key"] == "consequences.net_utility"
 	assert sweep_document["summary"]["evaluations"] == 3
 
 	batched = _run(
 		[console_script, "batch", str(template_path), "--format", "json"], working_directory
 	)
-	assert batched.returncode == 0, batched.stderr
+	# The version-1 complete case is partial under the canonical profile, so the
+	# batch command reports success of evaluation but exits 1 for unresolved
+	# cases.
+	assert batched.returncode == 1, batched.stderr
 	batch_document: dict[str, Any] = json.loads(batched.stdout)
 	assert batch_document["summary"]["evaluated"] == 1
 	assert batch_document["summary"]["errors"] == 0
+	assert batch_document["summary"]["determined"] == 0
+	assert batch_document["summary"]["partial"] == 1
 
 	refused = _run([console_script, "new", "--output", str(template_path)], working_directory)
 	assert refused.returncode == 1

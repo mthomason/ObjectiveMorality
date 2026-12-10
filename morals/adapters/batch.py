@@ -14,13 +14,21 @@ document says so, and it keeps each case's identifier so a reader can tell
 duplicate labels apart.
 """
 
-from typing import Any, Optional, Sequence, TypedDict
+from typing import Any, Mapping, Optional, Sequence, TypedDict, Union
 
 from .._version import __version__
 from ..philosophy.assessment import AssessedCase
+from ..philosophy.contracts import PremiseContractConflict
 from ..philosophy.engine import DecisionStatus, EngineVerdictError
 from ..philosophy.premises import MoralContext
 from ..philosophy.runner import MoralEngineRunner
+from .keyed import (
+	KeyedCaseSource,
+	assessed_definitions_document,
+	case_document_from_input,
+	evaluation_document,
+	normalize_keyed_case,
+)
 from .results import build_profile_result_document, build_result_document
 from .revision import engine_revision
 from .selection import (
@@ -34,6 +42,10 @@ BATCH_SCHEMA_VERSION = "1"
 # A selected profile has its own version. The unselected eight-engine batch
 # keeps the version-1 shape so saved aggregates still load.
 BATCH_SELECTION_SCHEMA_VERSION = "2"
+
+# A keyed batch preserves per-engine statuses and never pools across
+# evaluands or declared case profiles.
+BATCH_KEYED_SCHEMA_VERSION = "3"
 
 # The order used when the document lists core values. It is a display order for
 # the three-way GOOD/BAD/NEUTRAL scale, never a tie-break for a plurality.
@@ -135,7 +147,11 @@ def build_batch_document(
 	items: Sequence[BatchItem],
 	engine_ids: Optional[Sequence[str]] = None,
 ) -> dict[str, Any]:
-	"""Build the versioned, machine-readable batch document.
+	"""Build the versioned batch document for legacy complete-context items.
+
+	The keyed batch is :func:`build_keyed_batch_document`. A corrected engine
+	whose contract needs keyed premises is undetermined for a complete context
+	and raises rather than receiving a default.
 
 	Every item appears in ``cases`` in its original order. Without
 	``engine_ids`` the document keeps the version-1 eight-engine shape and
@@ -330,12 +346,318 @@ def build_batch_document(
 	return document
 
 
+class KeyedBatchFailure(TypedDict, total=False):
+	"""One batch input that could not be read or parsed.
+
+	A failure is different from an evaluation error: no case document or
+	assessed case was built, so the entry carries the source and every error
+	that stopped it. It never joins a profile/evaluand group.
+	"""
+
+	label: str
+	source: str
+	errors: list[str]
+
+
+class KeyedBatchCaseEntry(TypedDict, total=False):
+	"""One keyed case in the batch document.
+
+	``status`` is ``determined``, ``partial``, ``undetermined``, or ``error``.
+	An evaluation error keeps the case document for investigation. A partial
+	case has at least one determined and one undetermined selected engine.
+	"""
+
+	index: int
+	name: str
+	source: str
+	group: int
+	status: str
+	errors: list[str]
+	case: dict[str, Any]
+	definitions: list[dict[str, Any]]
+	verdicts: dict[str, dict[str, Any]]
+	consistency: list[dict[str, Any]]
+	consistency_scope: dict[str, Any]
+
+
+class KeyedBatchGroup(TypedDict, total=False):
+	"""One aggregation group: the same declared profile and evaluand.
+
+	Verdict and core distributions are computed only inside a group. Two cases
+	with different actions or different declared profiles are never pooled.
+	"""
+
+	index: int
+	profile: Optional[str]
+	evaluand: str
+	case_indices: list[int]
+	evaluated: int
+	errors: int
+	status_counts: dict[str, int]
+	engine_status: dict[str, dict[str, int]]
+	verdict_distributions: dict[str, dict[str, int]]
+	core_distributions: dict[str, dict[str, int]]
+	aggregation_scope: str
+
+
+class KeyedBatchSummary(TypedDict, total=False):
+	"""Descriptive counts across keyed cases, without cross-group pooling."""
+
+	total_cases: int
+	evaluated: int
+	errors: int
+	determined: int
+	partial: int
+	undetermined: int
+	groups: int
+	aggregation_scope: str
+	verdict_distributions_scope: str
+
+
+# A batch item is either a valid case source or an input failure record.
+KeyedBatchEntrySource = Union[KeyedCaseSource, KeyedBatchFailure]
+
+
+def _empty_status_counts() -> dict[str, int]:
+	"""Return zero counts for every keyed case status, keeping reasons apart."""
+	return {
+		"determined": 0,
+		"partial": 0,
+		"undetermined": 0,
+		"inapplicable": 0,
+		"constrained": 0,
+		"error": 0,
+	}
+
+
+def _keyed_group_document(
+	index: int,
+	profile: Optional[str],
+	evaluand: str,
+) -> dict[str, Any]:
+	"""Return one empty aggregation group."""
+	return {
+		"index": index,
+		"profile": profile,
+		"evaluand": evaluand,
+		"case_indices": [],
+		"evaluated": 0,
+		"errors": 0,
+		"status_counts": _empty_status_counts(),
+		"engine_status": {},
+		"verdict_distributions": {},
+		"core_distributions": {},
+		"aggregation_scope": "same_declared_profile_and_evaluand_only",
+	}
+
+
+def _aggregate_keyed_group(
+	group: dict[str, Any],
+	cases: Sequence[dict[str, Any]],
+	engine_names: Sequence[str],
+) -> None:
+	"""Fill one group's status and per-engine distributions in place."""
+	evaluated_entries = [
+		cases[index] for index in group["case_indices"] if cases[index]["status"] != "error"
+	]
+	status_counts = _empty_status_counts()
+	for index in group["case_indices"]:
+		status_counts[cases[index]["status"]] += 1
+
+	engine_status: dict[str, dict[str, int]] = {}
+	verdict_distributions: dict[str, dict[str, int]] = {}
+	core_distributions: dict[str, dict[str, int]] = {}
+	for display_name in engine_names:
+		determined = 0
+		missing = 0
+		constrained = 0
+		inapplicable = 0
+		value_counts: dict[str, int] = {}
+		core_counts: dict[str, int] = {core: 0 for core in CORE_ORDER}
+		for entry in evaluated_entries:
+			verdict = entry["verdicts"][display_name]
+			if verdict["status"] == "undetermined":
+				outcome = verdict.get("outcome")
+				if outcome == "inapplicable":
+					inapplicable += 1
+				elif outcome == "constrained":
+					constrained += 1
+				else:
+					missing += 1
+				continue
+			determined += 1
+			value_counts[verdict["value"]] = value_counts.get(verdict["value"], 0) + 1
+			core_counts[verdict["core"]] += 1
+		engine_status[display_name] = {
+			"determined": determined,
+			"undetermined": missing + constrained + inapplicable,
+			"missing": missing,
+			"constrained": constrained,
+			"inapplicable": inapplicable,
+		}
+		verdict_distributions[display_name] = value_counts
+		core_distributions[display_name] = core_counts
+
+	group["evaluated"] = len(evaluated_entries)
+	group["errors"] = status_counts["error"]
+	group["status_counts"] = status_counts
+	group["engine_status"] = engine_status
+	group["verdict_distributions"] = verdict_distributions
+	group["core_distributions"] = core_distributions
+
+
+def build_keyed_batch_document(
+	items: Sequence[KeyedBatchEntrySource],
+	runner: MoralEngineRunner,
+	*,
+	sources: Optional[Sequence[str]] = None,
+) -> dict[str, Any]:
+	"""Build the version-3 batch document for keyed-premise cases.
+
+	Every valid case is evaluated through :meth:`MoralEngineRunner.run_case`,
+	and every selected engine keeps its determined verdict or its undetermined
+	status. Cases are grouped by their declared case profile and evaluand (the
+	action text). Verdict and core distributions are computed only within a
+	group, so unrelated actions or profile versions are never pooled.
+
+	A :class:`KeyedBatchFailure` records an input that could not be read or
+	parsed. It appears as an error entry but does not join a group, because it
+	has no known profile or evaluand. An expected contract conflict or
+	arithmetic failure is isolated to its case. An engine verdict-contract
+	failure is an implementation error and is not swallowed.
+	"""
+	if not isinstance(runner, MoralEngineRunner):
+		raise TypeError("runner must be a MoralEngineRunner")
+	if isinstance(items, (str, bytes)) or not isinstance(items, Sequence):
+		raise TypeError("items must be a sequence of AssessedCase, LoadedCase, or failure records")
+	if not items:
+		raise ValueError("A keyed batch needs at least one case.")
+	if sources is not None:
+		if isinstance(sources, (str, bytes)) or not isinstance(sources, Sequence):
+			raise TypeError("sources must be a sequence of source labels")
+		if len(sources) != len(items):
+			raise ValueError("sources must contain one label per batch item.")
+		if not all(isinstance(source, str) and source for source in sources):
+			raise TypeError("source labels must be non-empty strings")
+
+	cases: list[dict[str, Any]] = []
+	group_index_by_key: dict[tuple[Optional[str], str], int] = {}
+	groups: list[dict[str, Any]] = []
+	for index, source in enumerate(items):
+		if isinstance(source, Mapping):
+			if "errors" not in source:
+				raise TypeError("a batch failure record needs an errors list")
+			errors = source.get("errors")
+			if not isinstance(errors, list) or not all(isinstance(error, str) for error in errors):
+				raise TypeError("a batch failure record's errors must be a list of strings")
+			label = source.get("label", f"case {index}")
+			source_name = source.get("source", label)
+			if not isinstance(label, str) or not label:
+				raise TypeError("a batch failure label must be a non-empty string")
+			if not isinstance(source_name, str) or not source_name:
+				raise TypeError("a batch failure source must be a non-empty string")
+			cases.append(
+				{
+					"index": index,
+					"name": label,
+					"source": source_name,
+					"status": "error",
+					"errors": list(errors),
+				}
+			)
+			continue
+		item = normalize_keyed_case(source)
+		source_name = sources[index] if sources is not None else item.case.label
+		group_key = (item.profile, item.action)
+		group_index = group_index_by_key.get(group_key)
+		if group_index is None:
+			group_index = len(groups)
+			group_index_by_key[group_key] = group_index
+			groups.append(_keyed_group_document(group_index, item.profile, item.action))
+		groups[group_index]["case_indices"].append(index)
+
+		entry: dict[str, Any] = {
+			"index": index,
+			"name": item.case.label,
+			"source": source_name,
+			"group": group_index,
+			"case": case_document_from_input(item),
+			"definitions": assessed_definitions_document(item.case),
+		}
+		try:
+			result = runner.run_case(item.action, item.case)
+		except EngineVerdictError:
+			# An engine returning a value outside its declared verdict type is
+			# an implementation failure, not an input failure.
+			raise
+		except (PremiseContractConflict, ArithmeticError) as error:
+			entry["status"] = "error"
+			entry["errors"] = [f"could not evaluate: {error}"]
+			cases.append(entry)
+			continue
+		evaluation = evaluation_document(result)
+		entry["status"] = evaluation["status"]
+		entry["errors"] = []
+		entry["verdicts"] = evaluation["verdicts"]
+		entry["consistency"] = evaluation["consistency"]
+		entry["consistency_scope"] = evaluation["consistency_scope"]
+		cases.append(entry)
+
+	engine_names = [contract.display_name for contract in runner.profile.engines]
+	for group in groups:
+		_aggregate_keyed_group(group, cases, engine_names)
+
+	status_totals = _empty_status_counts()
+	for entry in cases:
+		status_totals[entry["status"]] += 1
+	notes: list[str] = []
+	for entry in cases:
+		notes.extend(note["message"] for note in entry.get("consistency", []))
+	unique_notes: list[str] = []
+	seen: set[str] = set()
+	for note in notes:
+		if note not in seen:
+			seen.add(note)
+			unique_notes.append(note)
+
+	summary: dict[str, Any] = {
+		"total_cases": len(cases),
+		"evaluated": len(cases) - status_totals["error"],
+		"errors": status_totals["error"],
+		"determined": status_totals["determined"],
+		"partial": status_totals["partial"],
+		"undetermined": status_totals["undetermined"],
+		"inapplicable": status_totals["inapplicable"],
+		"constrained": status_totals["constrained"],
+		"groups": len(groups),
+		"aggregation_scope": "same_declared_profile_and_evaluand_only",
+		"verdict_distributions_scope": "grouped_not_pooled",
+	}
+	return {
+		"schema_version": BATCH_KEYED_SCHEMA_VERSION,
+		"document": "keyed-batch",
+		"profile": selection_metadata(runner),
+		"cases": cases,
+		"groups": groups,
+		"summary": summary,
+		"consistency": unique_notes,
+		"engine": revision_metadata(),
+	}
+
+
 __all__ = [
+	"BATCH_KEYED_SCHEMA_VERSION",
 	"BATCH_SCHEMA_VERSION",
 	"BATCH_SELECTION_SCHEMA_VERSION",
 	"BatchCaseEntry",
 	"BatchCoreAgreement",
 	"BatchItem",
 	"BatchSummary",
+	"KeyedBatchCaseEntry",
+	"KeyedBatchEntrySource",
+	"KeyedBatchFailure",
+	"KeyedBatchGroup",
+	"KeyedBatchSummary",
 	"build_batch_document",
+	"build_keyed_batch_document",
 ]

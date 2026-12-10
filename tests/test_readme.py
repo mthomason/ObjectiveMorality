@@ -32,8 +32,10 @@ def test_readme_is_useful_on_its_own() -> None:
 	assert "python3 -m morals" in README
 	assert "from morals import (" in README
 	assert "MoralEngineRunner" in README
-	assert "run_engines(" in README
-	assert "Rossian: Impermissible" in README
+	assert "run_case(" in README
+	assert "parse_case_document(" in README
+	assert "build_evaluation_report(" in README
+	assert "Rossian: Prima Facie Overridden" in README
 
 
 def test_readme_links_to_the_deeper_guides() -> None:

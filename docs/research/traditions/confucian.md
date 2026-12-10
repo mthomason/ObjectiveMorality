@@ -11,8 +11,9 @@ untranslated: true
 This audits `morals/philosophy/traditions/confucian.py` against the *Analects*, the
 *Mencius*, the *Xunzi*, and the secondary literature. **Established** findings follow from
 the inspected text or code; **preliminary** findings are interpretive judgments of this
-workstream, not academic peer review. The engine is a first-pass implementation and is not
-yet in the default registry; the coordinator integrates it.
+workstream, not academic peer review. The engine is a first-pass implementation and is the
+canonical `confucian` registration (`CONFUCIAN_CONTRACT`, version 1). The bundled cases and the
+pinned verdict fixture do not yet carry its premises and await migration.
 
 > **Library status.** The local holdings contain Legge's public-domain translations of the
 > *Analects* (1893) and *Mencius* (1895), Dubs's partial *Xunzi* (1928), the Wikisource
@@ -153,13 +154,15 @@ has a textual anchor.
 | `confucian.ritual_fit` | boolean | The action's outward form and manner fit the agent's role and the occasion. | 3.3, 3.26, 12.1, 17.11 |
 | `confucian.rightness_over_advantage` | boolean | The action is chosen because it is fitting, not because it is advantageous. | 4.10, 4.16, 15.18; Mencius 6A10 |
 | `confucian.filial_conduct` | enum: `HONORED`, `VIOLATED`, `NOT_AT_ISSUE` | How the action treats parents and elders where their claims bear on the case. | 1.2, 2.5-2.8, 4.18-4.21; Mencius 4A27, 7A15 |
-| `confucian.care_order` | enum: `KIN_FIRST`, `EQUAL_CARE`, `KIN_LAST` | How the action orders care among kin and non-kin when their claims compete. | Mencius 3A5, 7A45, 7B31; Analects 13.18 |
+| `confucian.care_order` | enum: `KIN_FIRST`, `EQUAL_CARE`, `KIN_LAST`, `NOT_AT_ISSUE` | How the action orders care among kin and non-kin when their claims compete, or that no such competition arises. | Mencius 3A5, 7A45, 7B31; Analects 13.18 |
 
 Each premise is an input, not a conclusion. `humane_concern` and
 `rightness_over_advantage` record motives; `ritual_fit` records the fit of form;
-`filial_conduct` and `care_order` record the relational shape of the action. `KIN_FIRST`
-also covers a case where no kin/non-kin conflict arises; the case author should not invent
-a conflict. The rule then applies the declared reading.
+`filial_conduct` and `care_order` record the relational shape of the action. `NOT_AT_ISSUE` is
+the honest label when no kin claim competes with a non-kin claim, such as saving one of two
+strangers. `KIN_FIRST` is only for a genuine competition. The case author should not invent a
+conflict, and the engine does not treat an absent kin claim as equal care. The rule then applies
+the declared reading.
 
 ### Rule
 
@@ -167,11 +170,15 @@ a conflict. The rule then applies the declared reading.
 | --- | --- | --- | --- |
 | 1 | `rightness_over_advantage` is false | `PETTY` | The junzi understands yi; the petty person understands gain (4.16). A gain-driven act cannot be exemplary even if it looks humane or ritually correct. |
 | 2 | `filial_conduct` is `VIOLATED` | `UNFILIAL` | Xiao is the root of ren (1.2) and the substance of ren and yi (Mencius 4A27). |
-| 3 | `care_order` is not `KIN_FIRST` | `UNGRADED_CARE` | The implemented Mencian reading requires graded care (7A45, 7B31); equal care is the Mohist rival, and inverted care is disordered. |
+| 3 | `care_order` is `EQUAL_CARE` or `KIN_LAST` | `UNGRADED_CARE` | The implemented Mencian reading requires graded care when kin and non-kin claims genuinely compete (7A45, 7B31); equal care is the Mohist rival, and inverted care is disordered. `NOT_AT_ISSUE` passes through because there is no priority to honor or invert. |
 | 4 | `humane_concern` and `ritual_fit` | `EXEMPLARY` | Substance and form are blended (6.18). |
 | 5 | `humane_concern` only | `UNREFINED` | Substance exceeds form; the person is good but unformed (6.18). |
 | 6 | `ritual_fit` only | `RITUALISTIC` | Form exceeds substance; the rites lack the humane heart (3.3, 3.26). |
 | 7 | neither | `UNFORMED` | A correct aim without humane concern or ritual form is not yet a Confucian excellence. |
+
+`NOT_AT_ISSUE` is not a failure. Saving one of two strangers, or an act that affects only kin,
+raises no order-of-care question. The engine does not convert the absence of a kin claim into
+`UNGRADED_CARE`.
 
 ### Verdicts
 
@@ -200,6 +207,10 @@ engine returns `EXEMPLARY`. Changing only `filial_conduct` to `VIOLATED` and
 `EQUAL_CARE` returns `UNGRADED_CARE`. The contrast pair is the tradition's own: the first
 change is the filial root of ren, and the second is the Mencian rejection of equal care.
 
+When no kin claim arises, the order-of-care gate does not fire. Saving one of two strangers can
+be encoded with `care_order=NOT_AT_ISSUE`; if the other premises fit, the engine can return
+`EXEMPLARY` rather than treating the situation as equal care.
+
 ## 4. Engineering assumptions
 
 - **Thick premises are supplied, not derived.** `humane_concern`, `ritual_fit`,
@@ -215,9 +226,9 @@ change is the filial root of ren, and the second is the Mencian rejection of equ
   constitutive of proper li, so "li without ren" may be a diagnostic abstraction rather than
   a possible full performance of li.
 - **Graded love is reduced to kin versus non-kin.** Mencius 7A45 gives a three-level order
-  (parents, people, creatures) and 7A46 adds the worthy; the engine reads only `KIN_FIRST`,
-  `EQUAL_CARE`, and `KIN_LAST`. It does not model degrees within kinship or the
-  people-versus-creatures distinction.
+  (parents, people, creatures) and 7A46 adds the worthy; the engine reads `KIN_FIRST`,
+  `EQUAL_CARE`, `KIN_LAST`, and the no-competition label `NOT_AT_ISSUE`. It does not model
+  degrees within kinship or the people-versus-creatures distinction.
 - **The action text is unread.** The engine reads only the typed premises, so a
   presentational change in the action description or case label cannot change the verdict.
 - **One action, not a life.** The engine has no representation of habituation, learning,

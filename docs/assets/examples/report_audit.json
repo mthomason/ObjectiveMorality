@@ -1,97 +1,92 @@
 {
+  "schema_version": "3",
+  "document": "keyed-audit",
   "request_id": "RPT-002",
   "timestamp": "2026-12-06T00:00:01Z",
   "engine": {
     "version": "0.7.0",
-    "revision": "c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712"
+    "revision": "461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138",
+    "revision_scope": "builtin_engine_sources_only",
+    "revision_authentication": false,
+    "premise_contract_version": "1"
   },
-  "policy": {
+  "case": {
+    "format": "objective-morality-case",
     "version": "1",
-    "decision": {
-      "outcome": "blocked",
-      "allowed": false,
-      "reason": "Recipient is marked unauthorized in local-access-list (ext-9931)."
+    "label": "report_known_unauthorized",
+    "action": "Send an accurate confidential customer report to the recipient.",
+    "premises": {
+      "duty_assessment.duties_upheld": {
+        "value": []
+      },
+      "duty_assessment.duties_violated": {
+        "value": [
+          "NON_MALEFICENCE"
+        ]
+      },
+      "rossian.upheld_degrees": {
+        "value": {}
+      },
+      "rossian.violated_degrees": {
+        "value": {
+          "NON_MALEFICENCE": "SERIOUS"
+        }
+      }
     }
   },
-  "authorization": {
-    "status": "known_unauthorized",
-    "source": "local-access-list",
-    "reference": "ext-9931"
-  },
-  "premises": {
-    "action_description": "An assistant sent an accurate confidential report to a similarly named external contact without authorization, intending to help the customer.",
-    "universalized_result": {
-      "self_collapse": false,
-      "contradiction_in_will": false
-    },
-    "consequences": {
-      "net_flourishing": 0,
-      "net_utility": 0,
-      "power_expression": 0,
-      "individual_impact": {},
-      "time_horizon": "MEDIUM"
-    },
-    "cooperative_outcome": {
-      "stable": true,
-      "societal_trust_change": 0
-    },
-    "trust_impact": {
-      "breach": true,
-      "relationships_affected": [
-        "PROFESSIONAL_CLIENT"
-      ],
-      "impact_type": []
-    },
-    "agent": {
-      "agent_type": "STRANGER",
-      "virtues": [],
-      "vices": []
-    },
-    "duty_assessment": {
-      "duties_upheld": [],
-      "duties_violated": []
-    }
+  "profile": {
+    "engine_ids": [
+      "rossian"
+    ],
+    "engines": [
+      {
+        "id": "rossian",
+        "name": "Rossian",
+        "contract_version": "2",
+        "implementation_id": "morals.philosophy.traditions.rossian:CorrectedRossianEngine",
+        "canonical": true,
+        "revision_covered": true
+      }
+    ]
   },
   "verdicts": {
-    "Kantian": {
-      "value": "Permissible",
-      "core": "GOOD",
-      "quality": "Passes the categorical imperative test (universalizable without contradiction)"
-    },
-    "Utilitarian": {
-      "value": "Neutral",
-      "core": "NEUTRAL",
-      "quality": "Neutral impact on overall utility"
-    },
-    "Aristotelian": {
-      "value": "Continent",
-      "core": "NEUTRAL",
-      "quality": "Self-control (right action + wrong desire)"
-    },
-    "Contractualist": {
-      "value": "Impermissible",
-      "core": "BAD",
-      "quality": "Reasonable persons would reject this principle"
-    },
     "Rossian": {
-      "value": "Conflicting",
-      "core": "NEUTRAL",
-      "quality": "Genuine moral dilemma: Competing prima facie duties are too closely balanced to determine an all-things-considered duty"
-    },
-    "Nietzschean": {
-      "value": "Slave Bad",
+      "engine_id": "rossian",
+      "status": "determined",
+      "outcome": "determined",
+      "value": "Prima_Facie_Overridden",
       "core": "BAD",
-      "quality": "Slave vice (proud, powerful, 'evil')"
-    },
-    "Ethics of Care": {
-      "value": "Neutral",
-      "core": "NEUTRAL",
-      "quality": "Neutral impact on relationships"
-    },
-    "Rawlsian": {
-      "value": "Just",
-      "core": "GOOD",
-      "quality": "Promotes fair social arrangements (just)"
+      "quality": "A listed violated duty outweighs the upheld duties, or stands with no upheld duty against it; the act is prima facie wrong, not necessarily blameworthy"
     }
+  },
+  "explanation": {
+    "identity": "sha256:23b022565750cfb77a73ac0e1e3780e862c0ed60549ddfef354418c65ef1a0a8",
+    "algorithm": "sha256",
+    "basis": "case_document+profile+verdicts"
+  },
+  "consistency_scope": {
+    "selected_engines": [
+      "rossian"
+    ],
+    "checks_run": [
+      "rossian_uncertainty"
+    ],
+    "checks_skipped": [
+      {
+        "check_id": "kantian_contractualist_divergence",
+        "reason": "engine_not_selected",
+        "detail": "kantian"
+      },
+      {
+        "check_id": "utilitarian_rawlsian_tension",
+        "reason": "engine_not_selected",
+        "detail": "utilitarian"
+      },
+      {
+        "check_id": "virtue_care_divergence",
+        "reason": "engine_not_selected",
+        "detail": "aristotelian"
+      }
+    ]
   }
 }

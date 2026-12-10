@@ -14,6 +14,7 @@ import pytest
 from morals import (
 	BUILTIN_ENGINE_CONTRACTS,
 	BUILTIN_PREMISE_DEFINITIONS,
+	KANTIAN_CONTRACT,
 	PREMISE_CONTRACT_VERSION,
 	PREMISE_DEFINITIONS,
 	BooleanType,
@@ -61,43 +62,65 @@ EXPECTED_KEYS = (
 )
 
 EXPECTED_ENGINE_FIELDS = {
-	"kantian": {"self_collapse", "contradiction_in_will"},
-	"utilitarian": {"net_utility", "time_horizon", "net_flourishing"},
-	"aristotelian": {
-		"net_flourishing",
-		"net_utility",
-		"time_horizon",
-		"stable",
-		"virtues",
-		"vices",
+	"kantian": {
+		"maxim_fails_conception",
+		"maxim_fails_will",
+		"omission_fails_conception",
+		"humanity_used_merely_as_means",
+		"humanity_end_adopted",
+		"motive",
 	},
-	"contractualist": {"breach", "societal_trust_change"},
+	"utilitarian": {
+		"net_utility",
+		"alternative_utilities",
+		"comparison_completeness",
+		"value_theory",
+		"aggregation_rule",
+	},
+	"aristotelian": {
+		"action_mean",
+		"coercion",
+		"knowledge",
+		"for_its_own_sake",
+		"stable_disposition",
+		"desire_alignment",
+	},
+	"contractualist": {
+		"principle",
+		"alternative_principle",
+		"objection_burdens",
+		"alternative_burdens",
+		"standing",
+		"informed",
+		"unforced",
+		"general",
+	},
 	"rossian": {
 		"duties_upheld",
 		"duties_violated",
-		"time_horizon",
-		"agent_type",
-		"net_utility",
-		"societal_trust_change",
-		"relationships_affected",
+		"upheld_degrees",
+		"violated_degrees",
 	},
 	"nietzschean": {
-		"power_expression",
-		"net_flourishing",
-		"societal_trust_change",
-		"stable",
-		"breach",
-		"virtues",
-		"vices",
+		"self_reverence",
+		"creative_overflow",
+		"ressentiment",
+		"herd_conformity",
+		"life_denial",
+		"rank_order",
+		"appropriation",
 	},
 	"ethics_of_care": {
-		"action_description",
 		"impact_type",
 		"relationships_affected",
 		"individual_impact",
-		"net_flourishing",
 	},
-	"rawlsian": {"societal_trust_change"},
+	"rawlsian": {
+		"equal_basic_liberties",
+		"fair_equality_of_opportunity",
+		"least_advantaged_position",
+		"best_alternative_least_advantaged_position",
+	},
 }
 
 
@@ -179,17 +202,34 @@ def test_definitions_accept_the_current_complete_case_field_types() -> None:
 
 
 def test_engine_contracts_match_the_expected_bindings() -> None:
-	assert [contract.engine_id for contract in BUILTIN_ENGINE_CONTRACTS] == list(
-		EXPECTED_ENGINE_FIELDS
-	)
-	for contract in BUILTIN_ENGINE_CONTRACTS:
+	canonical = builtin_engine_contracts()
+	assert len(canonical) == 28
+	by_id = {contract.engine_id: contract for contract in canonical}
+	for engine_id, expected_fields in EXPECTED_ENGINE_FIELDS.items():
+		contract = by_id[engine_id]
 		fields = {binding.field_name for binding in contract.bindings}
-		assert fields == EXPECTED_ENGINE_FIELDS[contract.engine_id]
+		assert fields == expected_fields
 		assert contract.may_read == contract.required_for_complete
+		for binding in contract.bindings:
+			assert binding.interpretation
+		assert builtin_engine_contract(engine_id) is contract
+
+	# The legacy constants remain the version-1 classic bindings for historical
+	# documents; they are not the live canonical contracts.
+	assert [contract.engine_id for contract in BUILTIN_ENGINE_CONTRACTS] == [
+		"kantian",
+		"utilitarian",
+		"aristotelian",
+		"contractualist",
+		"rossian",
+		"nietzschean",
+		"ethics_of_care",
+		"rawlsian",
+	]
+	for contract in BUILTIN_ENGINE_CONTRACTS:
 		for binding in contract.bindings:
 			assert binding.definition.key in PREMISE_DEFINITIONS
 			assert binding.interpretation
-		assert builtin_engine_contract(contract.engine_id) is contract
 
 
 def test_builtin_contract_fixture_is_current() -> None:
@@ -197,28 +237,41 @@ def test_builtin_contract_fixture_is_current() -> None:
 	assert fixture == _machine_manifest()
 
 
-def test_compose_builtin_profile_deduplicates_shared_premises() -> None:
+def test_compose_builtin_profile_publishes_every_canonical_premise() -> None:
 	profile = compose_engine_contracts(builtin_engine_contracts())
-	assert profile.engine_ids == tuple(EXPECTED_ENGINE_FIELDS)
-	assert len(profile.premises) == 18
-	by_key = {premise.definition.key: premise for premise in profile.premises}
-	assert by_key["consequences.net_flourishing"].required_by == (
-		"utilitarian",
-		"aristotelian",
-		"nietzschean",
-		"ethics_of_care",
+	assert profile.engine_ids == tuple(EXPECTED_ENGINE_FIELDS) + (
+		"buddhist",
+		"confucian",
+		"mohist",
+		"natural_law",
+		"stoic",
+		"ubuntu",
+		"divine_command",
+		"existentialist",
+		"islamic_ethics",
+		"jewish_ethics",
+		"bhagavad_gita",
+		"jain",
+		"daoist",
+		"pragmatist",
+		"capabilities",
+		"rights_based",
+		"discourse_ethics",
+		"moral_sentimentalism",
+		"environmental_ethics",
+		"epicurean",
 	)
-	assert set(by_key["consequences.net_flourishing"].interpretations) == {
-		"utilitarian",
-		"aristotelian",
-		"nietzschean",
-		"ethics_of_care",
-	}
-	assert by_key["universalized_result.self_collapse"].required_by == ("kantian",)
+	keys = [premise.definition.key for premise in profile.premises]
+	assert len(set(keys)) == len(keys)
+	assert len(keys) == sum(len(contract.bindings) for contract in builtin_engine_contracts())
+	by_key = {premise.definition.key: premise for premise in profile.premises}
+	assert by_key["kantian.maxim_fails_conception"].required_by == ("kantian",)
+	assert by_key["rawlsian.equal_basic_liberties"].required_by == ("rawlsian",)
+	assert "universalized_result.self_collapse" not in by_key
 	manifest = profile.to_dict()
 	assert manifest["contract_version"] == PREMISE_CONTRACT_VERSION
-	assert len(manifest["engines"]) == 8
-	assert len(manifest["premises"]) == 18
+	assert len(manifest["engines"]) == 28
+	assert len(manifest["premises"]) == len(keys)
 
 
 def test_composition_is_deterministic() -> None:
@@ -418,20 +471,28 @@ def test_profile_types_validate_and_freeze_direct_construction() -> None:
 
 
 def test_profile_contract_rejects_inconsistent_composition() -> None:
+	# Two independent contracts that bind the same definition exercise
+	# deduplication and the profile invariants without relying on any one
+	# tradition's current premise set.
+	shared_definition = _base_definition()
+	second_definition = replace(_base_definition(), key="test.other", semantics_id="test.other.v1")
 	engines = (
-		builtin_engine_contract("rawlsian"),
-		builtin_engine_contract("contractualist"),
+		_contract("alpha", shared_definition),
+		_contract("beta", shared_definition),
+		_contract("gamma", second_definition),
 	)
 	profile = compose_engine_contracts(engines)
 	assert ProfileContract(profile.engine_ids, profile.engines, profile.premises) == profile
+	assert len(profile.premises) == 2
+	assert profile.premises[0].required_by == ("alpha", "beta")
 
 	with pytest.raises(ValueError, match="premises"):
 		ProfileContract(profile.engine_ids, profile.engines, profile.premises[:-1])
 
 	extraneous = ProfilePremise(
 		premise_definition("consequences.net_utility"),
-		("rawlsian",),
-		{"rawlsian": "Not in this profile."},
+		("alpha",),
+		{"alpha": "Not in this profile."},
 	)
 	with pytest.raises(ValueError, match="premises"):
 		ProfileContract(profile.engine_ids, profile.engines, profile.premises + (extraneous,))
@@ -469,7 +530,11 @@ def test_profile_contract_rejects_inconsistent_composition() -> None:
 
 
 def test_a_contract_records_whether_it_uses_builtin_definitions() -> None:
-	assert builtin_engine_contract("kantian").uses_builtin_definitions
+	# The version-1 compatibility contract binds the shared classic definitions.
+	assert KANTIAN_CONTRACT.uses_builtin_definitions
+	# The canonical corrected Kantian contract binds its own 0.8 premise
+	# definitions, which are not members of PREMISE_DEFINITIONS.
+	assert not builtin_engine_contract("kantian").uses_builtin_definitions
 	assert not _contract("alpha", _base_definition()).uses_builtin_definitions
 	equivalent = replace(_base_definition())
 	custom = _contract("beta", equivalent)

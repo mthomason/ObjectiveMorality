@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Sweep one premise with ``morals sweep`` and read the versioned document.
+"""Sweep one keyed premise with ``morals sweep``.
 
-This example drives the installed command in a subprocess and varies the trolley
-switch's net utility from -2 to 4. It prints where a verdict flips and which
-engine stays steady across the tested values. Stability here means stability
-across these values only, not a claim about the whole number line.
+This example drives the installed command in a subprocess. It varies the
+Contractualist "unforced" premise from false to true. A transition is an
+observed difference between consecutive tested values, not a causal claim.
 """
 
 from __future__ import annotations
@@ -27,36 +26,35 @@ def run_cli(arguments: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def main() -> None:
-	"""Sweep net utility and summarize the transitions and stable runs."""
+	"""Sweep one boolean premise and summarize the observed transition."""
 	completed = run_cli(
 		[
 			"sweep",
-			"--case",
-			"trolley_switch",
+			"--document-case",
+			"contractualist_coerced_agreement",
+			"--engine",
+			"contractualist",
 			"--premise",
-			"consequences.net_utility",
-			"--from",
-			"-2",
-			"--to",
-			"4",
-			"--step",
-			"1",
+			"contractualist.unforced",
+			"--values",
+			"false,true",
 			"--format",
 			"json",
 		]
 	)
 	print("Sweep exit code:", completed.returncode)
 	document = json.loads(completed.stdout)
-	print("Swept premise:", document["swept"]["path"])
+	print("Sweep schema:", document["schema_version"])
+	print("Document family:", document["document"])
+	print("Swept premise:", document["swept"]["key"])
 	print("Tested values:", len(document["points"]))
 	print("Verdict transitions:", document["summary"]["value_transitions"])
 	print("Core transitions:", document["summary"]["core_transitions"])
 
-	flip = next(entry for entry in document["transitions"] if entry["engine"] == "Utilitarian")
-	print("Utilitarian flip:", flip["from_verdict"], "->", flip["to_verdict"])
-
-	kantian = next(run for run in document["stable_runs"] if run["engine"] == "Kantian")
-	print("Kantian stable across:", kantian["count"], "values")
+	transition = document["transitions"][0]
+	print("Unforced false:", transition["from_verdict"])
+	print("Unforced true:", transition["to_verdict"])
+	print("Stable runs:", len(document["stable_runs"]))
 
 
 if __name__ == "__main__":

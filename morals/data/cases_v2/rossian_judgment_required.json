@@ -1,0 +1,12 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "rossian_judgment_required",
+  "action": "Returned a borrowed car as promised, knowing that its faulty brakes made the drive dangerous to pedestrians.",
+  "premises": {
+    "duty_assessment.duties_upheld": {"value": ["FIDELITY"]},
+    "duty_assessment.duties_violated": {"value": ["NON_MALEFICENCE"]},
+    "rossian.upheld_degrees": {"value": {"FIDELITY": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {"NON_MALEFICENCE": "MODERATE"}}
+  }
+}

@@ -1,32 +1,66 @@
 {% raw %}# SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Show permissive sets through the Python API.
+"""Show a permissive-set result through the Python API.
 
-Permissive-set computation is a Python API capability in 0.7.0; the CLI does
-not expose a ``--permissive`` option. A permissive set records which values of
-one leaf can be removed while preserving the target verdict over the finite
-declared domain. Maximality is reported only when the examination completed.
+A permissive set records which verdicts remain possible while one leaf's
+value varies over the declared finite domain. Maximality is reported only
+when the examination completed. The CLI has no permissive-set option.
 """
 
-from morals import AssessedCase, Assessment, analyze_sufficiency
+from typing import Any
+
+from morals import (
+	FiniteDomainDeclaration,
+	KantianMotive,
+	MoralEngineRunner,
+	analyze_sufficiency,
+	parse_case_document,
+)
+
+LEAF = "kantian.maxim_fails_conception"
+
+DOCUMENT: dict[str, Any] = {
+	"format": "objective-morality-case",
+	"version": "1",
+	"label": "permissive_action",
+	"action": "A person makes a promise they can keep.",
+	"premises": {LEAF: {"value": True}},
+}
+
+DECLARATION = FiniteDomainDeclaration(
+	{
+		"kantian.maxim_fails_conception": (False, True),
+		"kantian.maxim_fails_will": (False, True),
+		"kantian.omission_fails_conception": (False, True),
+		"kantian.humanity_used_merely_as_means": (False, True),
+		"kantian.humanity_end_adopted": (False, True),
+		"kantian.motive": (
+			KantianMotive.DUTY,
+			KantianMotive.INCLINATION,
+			KantianMotive.SELF_INTEREST,
+		),
+	},
+	note="explicit finite example domain",
+)
 
 
 def main() -> None:
 	"""Print one single-leaf permissive-set result."""
-	leaf = "universalized_result.self_collapse"
-	case = AssessedCase.from_entries(
-		"permissive_action",
-		{leaf: Assessment.exact(True)},
-	)
+	runner = MoralEngineRunner(select=["kantian"])
+	loaded = parse_case_document(DOCUMENT, runner.profile)
 	result = analyze_sufficiency(
-		"permissive action",
-		case,
+		loaded.action,
+		loaded.case,
 		engine_ids=("kantian",),
-		permissive_leaves=(leaf,),
+		declarations={"kantian": DECLARATION},
+		permissive_leaves=(LEAF,),
 	)
 	record = result.engines[0]
+	assert record.finite_analysis.status.value == "supported"
+	assert len(record.permissive) == 1
 	permissive = record.permissive[0]
+
 	print("Leaf:", permissive.leaf)
 	print("Complete:", permissive.complete)
 	print("Claim strength:", permissive.claim_strength.value)
@@ -36,8 +70,8 @@ def main() -> None:
 	print("Maximal unconditional verdicts:", sorted(permissive.maximal_unconditional))
 	print("Maximal conditional verdicts:", sorted(permissive.maximal_conditional))
 	print(
-		"Scope: permissive sets are Python-API-only in 0.7.0 and cover the finite "
-		"declared domain; maximality is claimed only when complete."
+		"Scope: permissive sets cover the finite declared domain; maximality "
+		"is claimed only when the examination completed."
 	)
 
 

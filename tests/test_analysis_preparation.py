@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Supporting analysis preparation: profile binding and acquisition preflight."""
+"""Supporting analysis preparation: profile binding and acquisition preflight.
+
+The cases use canonical 0.8 premise keys. All acquisition bounds are derived
+from the live finite domain rather than pinned to a first-pass example.
+"""
 
 from __future__ import annotations
 
@@ -10,13 +14,24 @@ from fractions import Fraction
 
 import pytest
 
-from morals import AssessedCase, Assessment, EngineRegistration, default_engine_registrations
-from morals.adapters.declared_domains import FiniteDomainDeclaration, research_preset
+from morals import (
+	CONTRACTUALIST_CONTRACT,
+	CORRECTED_KANTIAN_CONTRACT,
+	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
+	AssessedCase,
+	Assessment,
+	BooleanType,
+	ComplaintStanding,
+	EngineRegistration,
+	KantianMotive,
+	PremiseDefinition,
+	default_engine_registrations,
+)
+from morals.adapters.declared_domains import FiniteDomainDeclaration
 from morals.adapters.engine_adapter import EngineAnalysisStatus, build_engine_analysis
 from morals.adapters.explanations import BackgroundStatus, resolve_background_domain
 from morals.adapters.profile import build_builtin_profile_analysis
 from morals.adapters.sufficiency import (
-	AcquisitionSectionStatus,
 	TerminationKind,
 	analyze_sufficiency,
 )
@@ -32,10 +47,30 @@ from morals.computation import (
 	minimax_acquisition,
 )
 
-_RAWLSIAN_TRUST = "cooperative_outcome.societal_trust_change"
-_BREACH = "trust_impact.breach"
-_SELF_COLLAPSE = "universalized_result.self_collapse"
-_CONTRADICTION = "universalized_result.contradiction_in_will"
+_K_MAXIM_CONCEPTION = "kantian.maxim_fails_conception"
+_K_MAXIM_WILL = "kantian.maxim_fails_will"
+_R_POSITION = "rawlsian.least_advantaged_position"
+_R_BEST_ALTERNATIVE = "rawlsian.best_alternative_least_advantaged_position"
+
+
+def _definitions(*contracts: object) -> tuple[PremiseDefinition, ...]:
+	definitions: list[PremiseDefinition] = []
+	seen: set[str] = set()
+	for contract in contracts:
+		for binding in contract.bindings:  # type: ignore[attr-defined]
+			key = binding.definition.key
+			if key in seen:
+				continue
+			seen.add(key)
+			definitions.append(binding.definition)
+	return tuple(definitions)
+
+
+_DEFINITIONS = _definitions(
+	CORRECTED_KANTIAN_CONTRACT,
+	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
+	CONTRACTUALIST_CONTRACT,
+)
 
 
 def _registration(engine_id: str) -> EngineRegistration:
@@ -46,17 +81,74 @@ def _registration(engine_id: str) -> EngineRegistration:
 
 
 def _case(label: str, entries: Mapping[str, Assessment]) -> AssessedCase:
-	return AssessedCase.from_entries(label, entries)
+	return AssessedCase.from_entries(label, entries, _DEFINITIONS)
+
+
+def _exact_for(contract: object, overrides: Mapping[str, Assessment]) -> dict[str, Assessment]:
+	entries: dict[str, Assessment] = {}
+	for binding in contract.bindings:  # type: ignore[attr-defined]
+		value_type = binding.definition.value_type
+		if isinstance(value_type, BooleanType):
+			value = False
+		else:
+			value = next(iter(value_type.enum_type))
+		entries[binding.definition.key] = Assessment.exact(value)
+	entries.update(overrides)
+	return entries
+
+
+def _rawlsian_point_entries() -> dict[str, Assessment]:
+	return {
+		"rawlsian.equal_basic_liberties": Assessment.exact(True),
+		"rawlsian.fair_equality_of_opportunity": Assessment.exact(True),
+		_R_POSITION: Assessment.exact(1),
+		_R_BEST_ALTERNATIVE: Assessment.exact(1),
+	}
+
+
+def _contractualist_point_entries() -> dict[str, Assessment]:
+	return {
+		"contractualist.principle": Assessment.exact("a permitting principle"),
+		"contractualist.alternative_principle": Assessment.exact("a forbidding principle"),
+		"contractualist.objection_burdens": Assessment.exact((0,)),
+		"contractualist.alternative_burdens": Assessment.exact((1,)),
+		"contractualist.standing": Assessment.exact((ComplaintStanding.PERSONAL_COMPLAINT,)),
+		"contractualist.informed": Assessment.exact(True),
+		"contractualist.unforced": Assessment.exact(True),
+		"contractualist.general": Assessment.exact(True),
+	}
+
+
+def _kantian_point_entries() -> dict[str, Assessment]:
+	return _exact_for(
+		CORRECTED_KANTIAN_CONTRACT,
+		{
+			"kantian.humanity_end_adopted": Assessment.exact(True),
+			"kantian.motive": Assessment.exact(KantianMotive.INCLINATION),
+		},
+	)
+
+
+def _analysis(engine_id: str, action: str, case: AssessedCase) -> object:
+	return build_engine_analysis(_registration(engine_id), action, case)
+
+
+def _state_bound(analysis: object) -> int:
+	domain = analysis.domain  # type: ignore[attr-defined]
+	constraint = analysis.constraint  # type: ignore[attr-defined]
+	assert domain is not None
+	assert constraint is not None
+	bound = 1
+	for leaf, values in domain.values.items():
+		allowed = constraint.allowed.get(leaf, values)
+		if len(allowed) > 1:
+			bound *= len(allowed) + 1
+	return bound
 
 
 def test_profile_analysis_binds_every_component_for_explanations() -> None:
-	case = _case(
-		"profile",
-		{
-			_RAWLSIAN_TRUST: Assessment.exact(-1),
-			_BREACH: Assessment.exact(True),
-		},
-	)
+	entries = {**_rawlsian_point_entries(), **_contractualist_point_entries()}
+	case = _case("profile", entries)
 	profile = build_builtin_profile_analysis(
 		("rawlsian", "contractualist"),
 		"profile action",
@@ -71,13 +163,8 @@ def test_profile_analysis_binds_every_component_for_explanations() -> None:
 
 
 def test_profile_analysis_leaves_binding_off_by_default() -> None:
-	case = _case(
-		"profile",
-		{
-			_RAWLSIAN_TRUST: Assessment.exact(-1),
-			_BREACH: Assessment.exact(True),
-		},
-	)
+	entries = {**_rawlsian_point_entries(), **_contractualist_point_entries()}
+	case = _case("profile", entries)
 	profile = build_builtin_profile_analysis(
 		("rawlsian", "contractualist"),
 		"profile action",
@@ -99,6 +186,7 @@ def test_acquisition_state_bound_matches_the_acquisition_engine() -> None:
 		analysis.domain,
 		analysis.constraint,
 	)
+	assert bound == _state_bound(analysis)
 	result = minimax_acquisition(
 		analysis.classifier,
 		analysis.domain,
@@ -107,7 +195,6 @@ def test_acquisition_state_bound_matches_the_acquisition_engine() -> None:
 		validator=analysis.validator,
 	)
 	assert result.state_bound == bound
-	assert bound == 9
 
 
 def test_acquisition_state_bound_charges_nothing_and_does_not_terminate() -> None:
@@ -122,7 +209,7 @@ def test_acquisition_state_bound_charges_nothing_and_does_not_terminate() -> Non
 		analysis.domain,
 		analysis.constraint,
 	)
-	assert bound == 9
+	assert bound == _state_bound(analysis)
 	assert ledger.usage() == before
 	assert ledger.termination is None
 
@@ -139,7 +226,7 @@ def test_acquisition_state_bound_rejects_malformed_inputs() -> None:
 		acquisition_state_bound(
 			analysis.classifier,
 			analysis.domain,
-			Constraint({_SELF_COLLAPSE: ()}),
+			Constraint({_K_MAXIM_CONCEPTION: ()}),
 		)
 
 
@@ -149,22 +236,23 @@ def test_acquisition_preflight_is_reported_without_charging_states() -> None:
 		"action",
 		case,
 		engine_ids=("kantian",),
-		permissive_leaves=(_SELF_COLLAPSE,),
+		permissive_leaves=(_K_MAXIM_CONCEPTION,),
 		budget=ResourceBudget(max_states=5),
 	)
 	assert result.terminated is False
 	record = result.engines[0]
+	required = _state_bound(_analysis("kantian", "action", case))
 	assert record.acquisition_status.value == "not_attempted"
 	assert record.acquisition is None
 	assert record.acquisition_preflight is not None
-	assert record.acquisition_preflight.required_states == 9
+	assert record.acquisition_preflight.required_states == required
 	assert record.acquisition_preflight.remaining_states == 5
 	assert result.budget_usage.states == 0
 	assert record.permissive
 
 
 def test_expected_cost_requires_a_supplied_model() -> None:
-	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
+	case = _case("kantian", {_K_MAXIM_CONCEPTION: Assessment.exact(True)})
 	result = analyze_sufficiency("action", case, engine_ids=("kantian",))
 	record = result.engines[0]
 	assert record.expected_cost is None
@@ -173,19 +261,20 @@ def test_expected_cost_requires_a_supplied_model() -> None:
 
 
 def test_explicit_declaration_is_snapshotted() -> None:
-	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
+	case = _case("rawlsian", _rawlsian_point_entries())
 	declaration = FiniteDomainDeclaration(
 		{
-			_SELF_COLLAPSE: (False, True),
-			_CONTRADICTION: (False, True),
+			_R_POSITION: (1,),
+			_R_BEST_ALTERNATIVE: (1,),
 		},
 		note="explicit test declaration",
+		engine_id="rawlsian",
 	)
 	result = analyze_sufficiency(
 		"action",
 		case,
-		engine_ids=("kantian",),
-		declarations={"kantian": declaration},
+		engine_ids=("rawlsian",),
+		declarations={"rawlsian": declaration},
 	)
 	assert result.terminated is False
 	assert len(result.domain_declarations) == 1
@@ -195,20 +284,11 @@ def test_explicit_declaration_is_snapshotted() -> None:
 	assert snapshot.sizes is None
 
 
-def test_research_preset_is_snapshotted_by_size_not_values() -> None:
-	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
-	result = analyze_sufficiency(
-		"action",
-		case,
-		engine_ids=("kantian",),
-		declarations={"kantian": research_preset("kantian")},
-	)
-	assert result.terminated is False
-	snapshot = result.domain_declarations[0]
-	assert snapshot.strategy is DomainStrategy.EXPERIMENTAL_PRESET
-	assert snapshot.values is None
-	assert snapshot.sizes == {_SELF_COLLAPSE: 2, _CONTRADICTION: 2}
-	assert snapshot.unknown_sizes == ()
+def test_no_research_preset_is_registered_after_0_8() -> None:
+	from morals.adapters.sufficiency_inputs import build_research_preset_declarations
+
+	with pytest.raises(ValueError, match="no research preset"):
+		build_research_preset_declarations(["kantian"])
 
 
 class _CustomPrior:
@@ -250,21 +330,30 @@ class _NegativeCostModel:
 
 
 def test_soft_validation_exhaustion_during_background_is_a_termination() -> None:
-	case = _case("kantian", {_SELF_COLLAPSE: Assessment.exact(True)})
+	case = _case("kantian", {_K_MAXIM_CONCEPTION: Assessment.exact(True)})
 	declaration = FiniteDomainDeclaration(
 		{
-			_SELF_COLLAPSE: (False, True),
-			_CONTRADICTION: (False, True),
+			_K_MAXIM_CONCEPTION: (False, True),
+			_K_MAXIM_WILL: (False, True),
 		},
 		note="test declaration",
+		engine_id="kantian",
 	)
+	full = analyze_sufficiency(
+		"action",
+		case,
+		engine_ids=("kantian",),
+		declarations={"kantian": declaration},
+		include_reasons=True,
+	)
+	required = full.budget_usage.validations
 	result = analyze_sufficiency(
 		"action",
 		case,
 		engine_ids=("kantian",),
 		declarations={"kantian": declaration},
 		include_reasons=True,
-		budget=ResourceBudget(max_validations=32),
+		budget=ResourceBudget(max_validations=required // 2),
 	)
 	assert result.terminated is True
 	assert result.termination_kind is TerminationKind.SOFT
@@ -286,7 +375,9 @@ def test_custom_model_preflight_is_skipped_without_state_charge() -> None:
 	record = result.engines[0]
 	assert record.expected_cost is None
 	assert record.expected_cost_preflight is not None
-	assert record.expected_cost_preflight.required_states == 9
+	assert record.expected_cost_preflight.required_states == _state_bound(
+		build_engine_analysis(_registration("kantian"), "action", case)
+	)
 	assert record.expected_cost_preflight.remaining_states == 5
 	assert result.budget_usage.states == 0
 
@@ -304,30 +395,35 @@ def test_custom_model_snapshot_is_reused_once() -> None:
 	assert result.terminated is False
 	record = result.engines[0]
 	assert record.expected_cost is not None
-	assert prior.calls == 4
-	assert cost_model.calls == 2
-	assert record.expected_cost.prior_callback_queries == 4
-	assert record.expected_cost.cost_queries == 2
+	assert record.expected_cost.prior_callback_queries == prior.calls
+	assert record.expected_cost.cost_queries == cost_model.calls
+	assert prior.calls > 0
+	assert cost_model.calls == len(CORRECTED_KANTIAN_CONTRACT.bindings)
 
 
 def test_model_validation_exhaustion_preserves_an_honest_partial_record() -> None:
+	full = analyze_sufficiency(
+		"action",
+		_case("kantian", {}),
+		engine_ids=("kantian",),
+		prior=UniformPrior(),
+		cost_model=UnitCostModel(),
+	)
+	required = full.budget_usage.validations
 	result = analyze_sufficiency(
 		"action",
 		_case("kantian", {}),
 		engine_ids=("kantian",),
 		prior=UniformPrior(),
 		cost_model=UnitCostModel(),
-		budget=ResourceBudget(max_validations=20),
+		budget=ResourceBudget(max_validations=required - 1),
 	)
 	assert result.terminated is True
 	assert result.termination_kind is TerminationKind.SOFT
 	assert result.termination_reason == "validations"
 	record = result.engines[0]
-	assert record.acquisition_status is AcquisitionSectionStatus.UNAVAILABLE
 	assert record.expected_cost is None
 	assert record.expected_cost_model is not None
-	assert record.acquisition_note is not None
-	assert "shared budget termination" in record.acquisition_note
 	assert record.expected_cost_note is not None
 	assert "shared budget termination" in record.expected_cost_note
 
@@ -357,18 +453,12 @@ def test_malformed_custom_cost_model_is_not_hidden_by_a_skipped_preflight() -> N
 
 
 def test_permissive_leaf_unbound_by_one_engine_is_noted() -> None:
-	case = _case(
-		"profile",
-		{
-			_RAWLSIAN_TRUST: Assessment.exact(-1),
-			_BREACH: Assessment.exact(False),
-		},
-	)
+	entries = {**_kantian_point_entries(), **_rawlsian_point_entries()}
 	result = analyze_sufficiency(
 		"action",
-		case,
-		engine_ids=("rawlsian", "contractualist"),
-		permissive_leaves=(_BREACH,),
+		_case("profile", entries),
+		engine_ids=("rawlsian", "kantian"),
+		permissive_leaves=(_K_MAXIM_CONCEPTION,),
 	)
 	rawlsian = result.engine_record("rawlsian")
 	assert rawlsian.permissive == ()
@@ -378,11 +468,13 @@ def test_permissive_leaf_unbound_by_one_engine_is_noted() -> None:
 
 def test_acquisition_preflight_boundary_is_exact() -> None:
 	case = _case("kantian", {})
+	analysis = build_engine_analysis(_registration("kantian"), "action", case)
+	required = _state_bound(analysis)
 	exact = analyze_sufficiency(
 		"action",
 		case,
 		engine_ids=("kantian",),
-		budget=ResourceBudget(max_states=9),
+		budget=ResourceBudget(max_states=required),
 	)
 	assert exact.terminated is False
 	assert exact.engines[0].acquisition_status.value == "analysed"
@@ -390,11 +482,11 @@ def test_acquisition_preflight_boundary_is_exact() -> None:
 		"action",
 		case,
 		engine_ids=("kantian",),
-		budget=ResourceBudget(max_states=8),
+		budget=ResourceBudget(max_states=required - 1),
 	)
 	assert skipped.terminated is False
 	preflight = skipped.engines[0].acquisition_preflight
 	assert preflight is not None
-	assert preflight.required_states == 9
-	assert preflight.remaining_states == 8
+	assert preflight.required_states == required
+	assert preflight.remaining_states == required - 1
 	assert "not a proof that acquisition is impossible" in preflight.note

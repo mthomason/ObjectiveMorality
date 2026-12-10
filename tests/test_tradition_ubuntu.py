@@ -119,6 +119,16 @@ def test_every_reachable_verdict_member() -> None:
 	)
 	assert (
 		_verdict(
+			"harm_without_bond",
+			shared_identity_effect=RelationshipEffect.PRESERVES,
+			goodwill_effect=RelationshipEffect.PRESERVES,
+			persons_recognized=True,
+			flourishing_effect=FlourishingEffect.HARMS,
+		)
+		is UbuntuMoralValue.HARMS_FLOURISHING
+	)
+	assert (
+		_verdict(
 			"exclusion",
 			shared_identity_effect=RelationshipEffect.WEAKENS,
 			goodwill_effect=RelationshipEffect.PRESERVES,
@@ -201,6 +211,36 @@ def test_recognition_constraint_overrides_a_relational_gain() -> None:
 	)
 	assert verdict is UbuntuMoralValue.VIOLATES_RECOGNITION
 	assert verdict.to_core() is MoralValue.BAD
+
+
+def test_material_harm_is_reported_without_a_strengthened_bond() -> None:
+	"""Harm with no relational change is not relational idleness.
+
+	The previous rule checked flourishing only when a bond strengthened, so
+	HARMS with both relationship components PRESERVES fell through to
+	RELATIONALLY_IDLE and its quality said the action neither promotes nor
+	damages. The symmetric check reports the material harm.
+	"""
+	harmful = _verdict(
+		"harm_without_bond",
+		shared_identity_effect=RelationshipEffect.PRESERVES,
+		goodwill_effect=RelationshipEffect.PRESERVES,
+		persons_recognized=True,
+		flourishing_effect=FlourishingEffect.HARMS,
+	)
+	costly = _verdict(
+		"harm_with_strengthened_bond",
+		shared_identity_effect=RelationshipEffect.STRENGTHENS,
+		goodwill_effect=RelationshipEffect.STRENGTHENS,
+		persons_recognized=True,
+		flourishing_effect=FlourishingEffect.HARMS,
+	)
+
+	assert harmful is UbuntuMoralValue.HARMS_FLOURISHING
+	assert costly is UbuntuMoralValue.COSTLY_HARMONY
+	assert harmful.to_core() is MoralValue.BAD
+	assert "flourishing" in harmful.moral_quality()
+	assert "neither promotes nor damages" not in harmful.moral_quality()
 
 
 def test_each_declared_premise_changes_the_verdict() -> None:

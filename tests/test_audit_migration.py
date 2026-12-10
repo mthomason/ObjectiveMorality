@@ -57,43 +57,47 @@ def test_the_v0_6_fixture_is_the_actual_prepared_record() -> None:
 	)
 
 
-def test_v0_6_record_strictly_fails_and_semantically_reproduces() -> None:
+def test_v0_6_record_is_historical_and_does_not_semantically_reproduce() -> None:
+	# The v0.6 record predates the canonical premise set. Replay identifies it
+	# as historical, preserves its decision comparison, and refuses to claim a
+	# semantic or strict reproduction.
 	report = replay_audit(_record_v060())
-	assert report.verdicts_match
+	assert report.evaluation_era == "historical"
+	assert not report.verdicts_match
 	assert report.decision_match
 	assert report.profile_match
 	assert report.policy_version_matches
 	assert not report.engine_revision_matches
-	assert report.semantic_match
-	assert report.metadata_drift
+	assert not report.semantic_match
+	assert not report.metadata_drift
 	assert not report.strict_match
 	assert any("engine package version" in difference for difference in report.differences)
 	assert any("source revision" in difference for difference in report.differences)
 
 
-def test_v0_6_cli_requires_the_semantic_opt_in() -> None:
+def test_v0_6_cli_never_accepts_the_historical_record() -> None:
 	strict = _run(["replay", str(FIXTURE_V060)])
 	assert strict.returncode == 1
+	assert "Evaluation era: historical" in strict.stdout
 	assert "Strict match: False" in strict.stdout
-	assert "Semantic match: True" in strict.stdout
+	assert "Semantic match: False" in strict.stdout
 	allowed = _run(["replay", str(FIXTURE_V060), "--allow-semantic-match"])
-	assert allowed.returncode == 0
-	assert "warning: semantic match only" in allowed.stderr
+	assert allowed.returncode == 1
+	assert "warning: semantic match only" not in allowed.stderr
 
 
-def test_historical_record_strictly_fails_and_semantically_reproduces() -> None:
+def test_historical_record_is_recognized_but_not_semantically_reproduced() -> None:
 	report = replay_audit(_record())
-	assert report.verdicts_match
+	assert report.evaluation_era == "historical"
+	assert not report.verdicts_match
 	assert report.decision_match
 	assert report.profile_match
 	assert report.policy_version_matches
 	assert not report.engine_revision_matches
-	assert report.semantic_match
-	assert report.metadata_drift
+	assert not report.semantic_match
+	assert not report.metadata_drift
 	assert not report.strict_match
 	assert any("source revision" in difference for difference in report.differences)
-	assert not any("Kantian:" in difference for difference in report.differences)
-	assert not any("decision:" in difference for difference in report.differences)
 
 
 def test_historical_semantic_mismatches_fail_in_both_modes(tmp_path: Path) -> None:
@@ -128,11 +132,12 @@ def _run(arguments: list[str]) -> subprocess.CompletedProcess[str]:
 	)
 
 
-def test_historical_cli_requires_the_semantic_opt_in(tmp_path: Path) -> None:
+def test_historical_cli_never_accepts_the_record(tmp_path: Path) -> None:
 	strict = _run(["replay", str(FIXTURE)])
 	assert strict.returncode == 1
+	assert "Evaluation era: historical" in strict.stdout
 	assert "Strict match: False" in strict.stdout
-	assert "Semantic match: True" in strict.stdout
+	assert "Semantic match: False" in strict.stdout
 	assert "warning:" not in strict.stderr
 
 	document = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -149,5 +154,5 @@ def test_historical_cli_requires_the_semantic_opt_in(tmp_path: Path) -> None:
 	assert "warning:" not in failed.stderr
 
 	allowed = _run(["replay", str(FIXTURE), "--allow-semantic-match"])
-	assert allowed.returncode == 0
-	assert "warning: semantic match only" in allowed.stderr
+	assert allowed.returncode == 1
+	assert "warning: semantic match only" not in allowed.stderr

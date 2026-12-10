@@ -11,16 +11,15 @@ import pytest
 from morals import (
 	CASE_DOCUMENT_FORMAT,
 	CASE_DOCUMENT_VERSION,
-	MoralEngineRunner,
-	TimeHorizon,
 	case_document_from_bundled_case,
 	parse_case_document,
 	write_case_document,
 )
+from morals.data.document_cases import CANONICAL_DOCUMENT_PROFILE
 
 
 def test_bundled_case_converts_to_a_keyed_document() -> None:
-	"""Every built-in leaf becomes an explicit exact entry."""
+	"""Only leaves a canonical engine declares become exact entries."""
 	document = case_document_from_bundled_case("trolley_switch")
 	assert document["format"] == CASE_DOCUMENT_FORMAT
 	assert document["version"] == CASE_DOCUMENT_VERSION
@@ -28,19 +27,27 @@ def test_bundled_case_converts_to_a_keyed_document() -> None:
 	assert isinstance(document["action"], str) and document["action"].strip()
 	premises = document["premises"]
 	assert isinstance(premises, dict)
-	assert len(premises) == 18
+	assert set(premises) == {
+		"consequences.net_utility",
+		"consequences.individual_impact",
+		"trust_impact.relationships_affected",
+		"trust_impact.impact_type",
+		"duty_assessment.duties_upheld",
+		"duty_assessment.duties_violated",
+	}
 	assert premises["consequences.net_utility"] == {"value": 4}
-	assert premises["consequences.time_horizon"] == {"value": "LONG"}
+	assert "action_description" not in premises
+	assert "consequences.time_horizon" not in premises
 
 
-def test_converted_document_loads_against_the_default_profile() -> None:
-	"""The conversion and the loader agree on values and types."""
+def test_converted_document_loads_against_the_canonical_profile() -> None:
+	"""The one-way conversion drops legacy-only leaves and loads canonically."""
 	document = case_document_from_bundled_case("trolley_switch")
-	runner = MoralEngineRunner()
-	loaded = parse_case_document(document, runner.profile)
+	loaded = parse_case_document(document, CANONICAL_DOCUMENT_PROFILE)
 	assert loaded.case.label == "trolley_switch"
 	assert loaded.case.exact_value("consequences.net_utility") == 4
-	assert loaded.case.exact_value("consequences.time_horizon") is TimeHorizon.LONG
+	assert "consequences.time_horizon" not in loaded.case.assessed_keys()
+	assert "action_description" not in loaded.case.assessed_keys()
 
 
 def test_write_case_document_round_trips(tmp_path: object) -> None:

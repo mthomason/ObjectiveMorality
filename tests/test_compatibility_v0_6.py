@@ -130,27 +130,49 @@ def test_v0_6_cli_commands_and_options_remain() -> None:
 		assert expected["positionals"] == actual["positionals"], command
 
 
-def test_v0_6_complete_result_document_shape_is_unchanged() -> None:
-	expected = _without_version(_load(RESULT))
-	actual = _without_version(_run_cli(["run", "--case", "trolley_switch", "-f", "json"]))
-	assert actual == expected
+def test_v0_6_result_fixtures_are_preserved_as_history() -> None:
+	# The 0.6 complete-result and profile-result documents are historical
+	# records. The current CLI emits the versioned evaluation report, so these
+	# fixtures are checked for preservation, not reproduced byte for byte.
+	complete = _load(RESULT)
+	assert set(complete) == {"schema_version", "case", "engine", "verdicts", "consistency"}
+	assert complete["case"]["name"] == "trolley_switch"
+	assert len(complete["verdicts"]) == 8
+	profile = _load(PROFILE_RESULT)
+	assert profile["document"] == "profile-result"
+	assert set(profile["case"]["readiness"]) == {"kantian", "rawlsian"}
+	assert len(profile["verdicts"]) == 2
 
 
-def test_v0_6_profile_result_document_shape_is_unchanged() -> None:
-	expected = _without_version(_load(PROFILE_RESULT))
-	actual = _without_version(
-		_run_cli(
-			[
-				"run",
-				"--case",
-				"trolley_switch",
-				"--engine",
-				"kantian",
-				"--engine",
-				"rawlsian",
-				"-f",
-				"json",
-			]
-		)
+def test_current_evaluation_report_shape_is_versioned_and_revision_normalized() -> None:
+	actual = _run_cli(["run", "--case", "trolley_switch", "-f", "json"])
+	normalized = _without_version(actual)
+	assert normalized["document"] == "evaluation-report"
+	assert normalized["case"]["label"] == "trolley_switch"
+	assert normalized["summary"]["total"] == 28
+	assert len(normalized["engines"]) == 28
+	assert normalized["engine"]["revision_scope"] == "builtin_engine_sources_only"
+	# Version and revision strings are the only fields a later release may
+	# legitimately change; the report is deterministic apart from them.
+	assert (
+		_without_version(_run_cli(["run", "--case", "trolley_switch", "-f", "json"])) == normalized
 	)
-	assert actual == expected
+
+
+def test_selected_engine_run_reports_only_the_selected_scope() -> None:
+	actual = _run_cli(
+		[
+			"run",
+			"--case",
+			"trolley_switch",
+			"--engine",
+			"kantian",
+			"--engine",
+			"rawlsian",
+			"-f",
+			"json",
+		]
+	)
+	assert actual["document"] == "evaluation-report"
+	assert [engine["engine_id"] for engine in actual["engines"]] == ["kantian", "rawlsian"]
+	assert actual["summary"]["total"] == 2

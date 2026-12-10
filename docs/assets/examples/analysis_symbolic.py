@@ -1,88 +1,78 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Show a symbolic proof, a counterexample, and an unsupported symbolic request.
+"""Show that symbolic proof requests are refused honestly.
 
-The symbolic path is separate from the finite scan. A proven result is a claim
-about the audited fragment and the effective domain shown in the proof. An
-unsupported request is recorded as unsupported, never as a verdict.
+The symbolic path is separate from the finite scan. After the 0.8
+philosophical corrections, no canonical engine has an audited symbolic
+fragment. A symbolic request is recorded as unsupported, never as a verdict
+or a proof.
 """
 
 from morals import (
+	CONTRACTUALIST_CONTRACT,
+	RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT,
 	AssessedCase,
 	Assessment,
+	FiniteDomainDeclaration,
 	IntegerRange,
-	TimeHorizon,
 	analyze_sufficiency,
+)
+
+RAWLSIAN_DECLARATION = FiniteDomainDeclaration(
+	{
+		"rawlsian.equal_basic_liberties": (False, True),
+		"rawlsian.fair_equality_of_opportunity": (False, True),
+		"rawlsian.least_advantaged_position": (0, 1, 2),
+		"rawlsian.best_alternative_least_advantaged_position": (0, 1, 2),
+	},
+	note="explicit finite background for the refused symbolic request",
 )
 
 
 def main() -> None:
-	"""Print three honest symbolic outcomes."""
-	proved_case = AssessedCase.from_entries(
-		"rawlsian_negative",
-		{
-			"cooperative_outcome.societal_trust_change": Assessment.constrained(
-				IntegerRange(maximum=-1)
-			)
-		},
+	"""Print honest unsupported symbolic outcomes."""
+	rawlsian_definitions = tuple(
+		binding.definition for binding in RAWLSIAN_JUSTICE_AS_FAIRNESS_CONTRACT.bindings
 	)
-	proved = analyze_sufficiency(
-		"proved case",
-		proved_case,
+	rawlsian_case = AssessedCase.from_entries(
+		"rawlsian_institutional",
+		{"rawlsian.least_advantaged_position": Assessment.constrained(IntegerRange(minimum=0))},
+		definitions=rawlsian_definitions,
+	)
+	rawlsian = analyze_sufficiency(
+		"rawlsian proof request",
+		rawlsian_case,
 		engine_ids=("rawlsian",),
-		target="UNJUST",
+		declarations={"rawlsian": RAWLSIAN_DECLARATION},
+		target="VIOLATES_DIFFERENCE_PRINCIPLE",
 	)
-	proved_record = proved.engines[0]
-	proved_proof = proved_record.symbolic[-1]
-	print("Rawlsian proof status:", proved_proof.status.value)
-	print("Rawlsian proof complete:", proved_proof.complete)
-	assert proved_proof.claim_strength is not None
-	print("Rawlsian claim strength:", proved_proof.claim_strength.value)
-	print("Rawlsian target:", proved_proof.target)
-	assert proved_proof.effective_domain is not None
-	region = proved_proof.effective_domain.regions["cooperative_outcome.societal_trust_change"]
-	print("Rawlsian effective upper bound:", region.maximum)
-	print("Symbolic-only strict determination:", proved.strictly_determined)
+	rawlsian_proof = rawlsian.engines[0].symbolic[-1]
+	print("Rawlsian finite status:", rawlsian.engines[0].finite_analysis.status.value)
+	print("Rawlsian symbolic status:", rawlsian_proof.status.value)
+	print("Rawlsian proof complete:", rawlsian_proof.complete)
+	print("Rawlsian claim strength:", rawlsian_proof.claim_strength)
+	print("Rawlsian unsupported reason:", rawlsian_proof.unsupported)
+	print("Rawlsian strict determination:", rawlsian.strictly_determined)
 
-	refuted_case = AssessedCase.from_entries(
-		"rawlsian_wide",
-		{
-			"cooperative_outcome.societal_trust_change": Assessment.constrained(
-				IntegerRange(minimum=-2, maximum=2)
-			)
-		},
+	contractualist_definitions = tuple(
+		binding.definition for binding in CONTRACTUALIST_CONTRACT.bindings
 	)
-	refuted = analyze_sufficiency(
-		"refuted case",
-		refuted_case,
-		engine_ids=("rawlsian",),
-		target="UNJUST",
+	contractualist_case = AssessedCase.from_entries(
+		"contractualist_partial",
+		{"contractualist.informed": Assessment.exact(True)},
+		definitions=contractualist_definitions,
 	)
-	refuted_proof = refuted.engines[0].symbolic[-1]
-	assert refuted_proof.counterexample is not None
-	print("Rawlsian counterexample status:", refuted_proof.status.value)
-	print("Rawlsian counterexample verdict:", refuted_proof.counterexample.verdict)
-	print("Rawlsian counterexample verified:", refuted_proof.counterexample.replay_verified)
-
-	unsupported_case = AssessedCase.from_entries(
-		"utilitarian_point",
-		{
-			"consequences.net_utility": Assessment.exact(1),
-			"consequences.time_horizon": Assessment.exact(TimeHorizon.SHORT),
-			"consequences.net_flourishing": Assessment.exact(0),
-		},
+	contractualist = analyze_sufficiency(
+		"contractualist proof request",
+		contractualist_case,
+		engine_ids=("contractualist",),
+		target="JUSTIFIABLE",
 	)
-	unsupported = analyze_sufficiency(
-		"unsupported case",
-		unsupported_case,
-		engine_ids=("utilitarian",),
-		target="PERMISSIBLE",
-	)
-	unsupported_proof = unsupported.engines[0].symbolic[-1]
-	print("Utilitarian symbolic status:", unsupported_proof.status.value)
-	print("Utilitarian symbolic reason:", unsupported_proof.unsupported)
-	print("Scope: unsupported and incomplete symbolic results are not verdicts.")
+	contractualist_proof = contractualist.engines[0].symbolic[-1]
+	print("Contractualist symbolic status:", contractualist_proof.status.value)
+	print("Contractualist unsupported reason:", contractualist_proof.unsupported)
+	print("Scope: unsupported symbolic requests are not verdicts or proofs.")
 
 
 if __name__ == "__main__":

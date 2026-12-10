@@ -1,29 +1,30 @@
 ```text
 Engine version: 0.7.0
-Engine revision: c96cca149c5649ef11399d043707d65a856cde274912397d41e928ddaa61f712
+Engine revision: 461ad26d041af65fdbc58f17d7351263ae61bdf9d40f7ad37cfebf68af03b138
 
-Ethics of Care: particular impact on the cared-for:
-  child served           -> CARING
-  child harmed           -> UNCARING
-  no particular service  -> NEUTRAL
+Ethics of Care: particular impact on the cared-for child:
+  child served: CARING
+  child harmed: UNCARING
+  no impact entry: INSUFFICIENT_INFORMATION
+  recorded zero impact: NEUTRAL
 
-Rawlsian and Contractualist share the trust premise:
-  trust 0,  no breach  Rawlsian=JUST   Contractualist=PERMISSIBLE
-  trust -1, no breach  Rawlsian=UNJUST Contractualist=IMPERMISSIBLE
-  trust 0,  breach     Rawlsian=JUST   Contractualist=IMPERMISSIBLE
-  trust +5, no breach  Rawlsian=JUST   Contractualist=PERMISSIBLE
+Rawlsian: institutional basic-structure probes:
+  just institution: JUST_BASIC_STRUCTURE
+  difference-principle violation: VIOLATES_DIFFERENCE_PRINCIPLE
+  outside the basic structure: undetermined
+Contractualist coerced agreement: Not Applicable
 
-Nietzschean over the public bundled cases (suicide excluded):
-  SLAVE_BAD: 8
-  SLAVE_GOOD: 6
+Nietzschean diagnostic probes:
+  noble indicators: NOBLE_VALUATION
+  slave indicators: SLAVE_VALUATION
+  unassessed indicators: undetermined
 
-Empty context (absence of adverse premises reads as positive):
-  Kantian         Permissible            core=GOOD
-  Utilitarian     Neutral                core=NEUTRAL
-  Aristotelian    Continent              core=NEUTRAL
-  Contractualist  Permissible            core=GOOD
-  Rossian         Conflicting            core=NEUTRAL
-  Nietzschean     Slave Good             core=GOOD
-  Ethics of Care  Neutral                core=NEUTRAL
-  Rawlsian        Just                   core=GOOD
+Full canonical profile on trolley_incomplete:
+  determined: Ethics of Care
+  undetermined: 27
+Empty document:
+  determined: 0
+  undetermined: 28
+
+Scope: an undetermined engine is not a neutral verdict.
 ```

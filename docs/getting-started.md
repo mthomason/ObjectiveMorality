@@ -1,21 +1,22 @@
 ---
 layout: landing
-title: "Start with the current release"
-description: "Install the latest published release, inspect engine requirements, write a minimal assessment, and run selected-profile comparisons, sweeps, batches, and audit replay."
+title: "Start with the canonical profile"
+description: "Install the engine, run a keyed case document through all 28 traditions, read determined and undetermined statuses, and use the reports, selection, comparison, sweep, batch, and replay commands."
 permalink: /guides/getting-started/
 ---
 
-# Start with the current release
+# Start with the canonical profile
 
-This walkthrough uses the 0.7 architecture: typed premise contracts, assessment documents, selected
-profiles, determined and undetermined decisions, selected research adapters, and the separate
-sufficiency report.
+This walkthrough uses the canonical 0.8 architecture: keyed-premise case documents, the 28-engine
+profile, determined and undetermined decisions, one authoritative evaluation report, and the
+separate sufficiency report. A case supplies only the premises it assessed; an absent premise is
+unknown.
 
-**Version notice.** This documentation covers Objective Morality 0.7.0, the current published
-release (2026-12-09). The 0.6.0 release is the previous published release. Objective Morality
-requires Python 3.11 or later. The earlier 0.5.0 package remains available with its historical
-complete-case workflow. The examples below use a clone so you can run them against the source tree;
-`python3 -m pip install objective-morality` installs the same 0.7.0 package from PyPI.
+**Version notice.** The current published release (2026-12-09) is Objective Morality 0.7.0. The 0.6.0 release is the previous published release, and the historical 0.5.0 artifacts remain
+available. The canonical 28-engine profile and keyed case document are documented here as the
+current development workflow and are also available under the `/dev/` documentation. The published
+0.7.0 release keeps its earlier assessment and selected-engine workflow. Objective Morality
+requires Python 3.11 or later and has no runtime dependencies.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -26,79 +27,203 @@ python3 -m pip install --upgrade pip
 python3 -m pip install -e ".[dev]"
 ```
 
-On Windows, activate the environment with `.venv\Scripts\activate` instead. The engine has no
-runtime dependencies. The `dev` extra adds the test and documentation tools.
-
-Unless a step says otherwise, run every command from the repository root and save the assessment
-JSON files there. The Python examples live under `docs/assets/examples/`.
+On Windows, activate the environment with `.venv\Scripts\activate` instead. The `dev` extra adds
+the test and documentation tools. Unless a step says otherwise, run every command from the
+repository root.
 
 ## 1. Discover what is available
 
 ```sh
 morals --help
 morals engines
-morals requirements --engine rawlsian
+morals requirements --engine rossian
 ```
 
-`morals engines` lists stable IDs, display names, contract versions, premise counts, implementation
-IDs, and verdict values. `morals requirements` reads the selected engine contracts rather than a
-handwritten catalog.
+`morals engines` lists the 28 canonical IDs, display names, contract versions, premise counts,
+implementation IDs, and verdict values. `morals requirements` reads the selected engine contracts
+rather than a handwritten catalog. A declared requirement means "this engine reads this premise";
+it is not a claim of logical sufficiency.
 
-The generated inventories in the [reference]({{ '/reference/' | relative_url }}#premise-definitions-and-typed-views)
+The generated inventories in the [reference]({{ '/reference/' | relative_url }}#the-canonical-engine-profile)
 show every canonical engine and every premise definition.
 
-## 2. Start with one Rawlsian premise
+## 2. Run a bundled keyed case
 
-Save this as `rawlsian.json`:
+The package ships keyed case documents alongside the older complete cases. Start with the
+multi-tradition trolley case:
+
+```sh
+morals run --document-case trolley_multitradition --detail summary
+```
+
+The text report shows the case label and action, the selected profile, how many engines are
+determined and undetermined, each determined engine's own verdict and meaning, each undetermined
+engine's unresolved premise keys, the lossy GOOD/BAD/NEUTRAL projection, divergence notes, and the
+consistency scope. Add `--detail full` to see every supplied premise and each engine's contract,
+implementation identity, declared premises, and unresolved keys:
+
+```sh
+morals run --document-case trolley_multitradition --detail full
+```
+
+The JSON form is always the complete versioned `evaluation-report` document:
+
+```sh
+morals run --document-case trolley_multitradition --format json
+```
+
+An undetermined engine is **not** a neutral verdict. It means at least one premise that engine
+reads is absent, constrained, or inapplicable. The report lists which. The command still exits 0
+because a valid partial case is a valid outcome. Add `--require-determined` when a caller needs a
+strict gate; the report is still written, but the command exits 1 if any selected engine is
+undetermined.
+
+## 3. Write a small keyed case
+
+Save this as `library_shift.json`:
 
 ```json
 {
-  "format": "objective-morality-assessment",
+  "format": "objective-morality-case",
   "version": "1",
-  "label": "rawlsian_trust",
+  "label": "library_shift",
+  "action": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
   "premises": {
-    "cooperative_outcome.societal_trust_change": {"value": 1}
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}
   }
 }
 ```
 
-Validate and evaluate it with the selected engine:
+Validate and run it with the Rossian engine:
 
 ```sh
-morals validate rawlsian.json --engine rawlsian
-morals run rawlsian.json --engine rawlsian
+morals validate library_shift.json --engine rossian
+morals run library_shift.json --engine rossian --detail full
 ```
 
-The Rawlsian implementation reads exactly one integer. A positive change returns `Just`; a negative
-change returns `Unjust`. That is a fact about the implemented rule, not a claim that the Rawlsian
-tradition requires only one number. The integer is a trust proxy for the implemented rule.
-
-## 3. Add a two-premise Kantian assessment
-
-Save this as `kantian.json`:
+The Rossian rule compares prima facie duties through an ordinal partial order. Fidelity is a duty
+of perfect obligation; at an equal degree it outranks beneficence. The verdict is
+**Prima Facie Overridden**. Change only the promise release:
 
 ```json
 {
-  "format": "objective-morality-assessment",
+  "format": "objective-morality-case",
   "version": "1",
-  "label": "kantian_promise",
+  "label": "library_shift_released",
+  "action": "I promised to cover a friend's library shift. My friend released me from the promise, so I left to help a classmate study.",
   "premises": {
-    "universalized_result.self_collapse": {"value": false},
-    "universalized_result.contradiction_in_will": {"value": false}
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": []},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {}}
   }
 }
 ```
 
+Save it as `library_shift_released.json` and run:
+
 ```sh
-morals run kantian.json --engine kantian
+morals run library_shift_released.json --engine rossian
 ```
 
-Both premises must be exactly assessed for this engine to be determined. The implementation returns
-`Permissible` when both booleans are false and `Impermissible` when either is true.
+No listed duty is violated, so the verdict is **Not Overridden**. The changed fact entered the
+premise, not the prose. That is the comparison the engine exists to make explicit.
 
-## 4. Observe an undetermined decision
+## 4. Observe inapplicability and undetermined status
 
-Remove the second premise:
+Run the bundled Rawlsian scope case:
+
+```sh
+morals run --document-case rawlsian_out_of_scope --engine rawlsian
+```
+
+All four institutional premises are supplied as inapplicable with a reason. The Rawlsian engine is
+undetermined, and the report lists the inapplicable keys. Inapplicability is not `NEUTRAL`: the
+engine has not said that the action is morally indifferent, only that justice as fairness does not
+assign this object a basic-structure judgment.
+
+Run the incomplete trolley case with all engines:
+
+```sh
+morals run --document-case trolley_multitradition
+```
+
+The premises the document supplies determine some engines; the rest are undetermined. Read the two
+groups separately. The report never fills a missing premise with a default.
+
+## 5. Select traditions
+
+`--engine` is repeatable or comma-separated:
+
+```sh
+morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run library_shift.json --engine rossian --engine rawlsian
+```
+
+A selected profile evaluates only those engines. The profile and report record the selected
+identities in canonical registry order. In the first example the contractualist engine is
+determined and returns `NOT_APPLICABLE`; the Rawlsian engine is undetermined because the case does
+not supply its institutional premises. A selection that names an unknown engine fails before
+evaluation; an empty or ambiguous token is a usage error.
+
+## 6. Read the report, not a consensus
+
+The GOOD/BAD/NEUTRAL line is a **lossy comparison projection**. Equal core values do not show that
+engines agree in reasoning, and different core values do not show that one engine is wrong. The
+authoritative verdict is the engine's own verdict. The report never averages the engines, ranks
+them, or elects a winner.
+
+The consistency section reports checks that ran and checks that were skipped, with the reason. A
+skipped check is not a failed check. A tension between engines can be the interesting part of a
+case.
+
+## 7. Author, validate, and inspect the schema
+
+```sh
+morals new -o blank_case.json
+morals new --document-case contractualist_coerced_agreement -o contractualist_case.json
+morals new --case trolley_switch -o legacy_case.json
+morals schema
+morals validate contractualist_case.json
+```
+
+`morals new` writes a keyed template by default. `--document-case NAME` exports a bundled keyed
+document; `--case NAME` exports a bundled complete case in the keyed form; `--document-format
+complete` writes the legacy complete-case shape. `morals schema` prints the keyed case document's
+draft-07 schema; `--document-format complete` prints the legacy schema.
+
+A keyed entry is exactly one of `{"value": ...}` (exact), `{"constraint": ...}` (constrained), or
+`{"inapplicable": "reason"}`. An absent key is unknown. The loader rejects a premise key the
+selected profile does not declare; a case cannot embed a definition or silently redefine a premise.
+
+## 8. Compare, sweep, and batch
+
+```sh
+morals compare library_shift.json library_shift_released.json --engine rossian
+morals sweep contractualist_case.json --premise contractualist.unforced --values false,true
+morals batch contractualist_case.json --engine contractualist
+```
+
+- `compare` evaluates both sides under the same profile and reports premise differences and
+  per-engine statuses. A verdict comparison is reported only when both sides are determined;
+  otherwise the status difference is the observation.
+- `sweep` varies one exact integer, boolean, or enum premise and holds the rest of the assessed case
+  constant. A status change counts as a transition. A list, mapping, or text premise is refused
+  rather than given an invented domain.
+- `batch` preserves each engine's status and groups cases by declared profile and action. It never
+  pools unrelated actions, and it never counts an undetermined engine as `NEUTRAL`.
+
+The selected-profile JSON forms are versioned. The CLI exits 1 when a batch has an error or an
+undetermined case, but it still writes the full report.
+
+## 9. Analyze sufficiency
+
+Readiness means every premise the selected engine reads is exact. It does **not** mean the
+available information is logically sufficient for a defensible verdict. The 0.7.0 sufficiency
+report is separate. It takes an assessment document:
 
 ```json
 {
@@ -106,154 +231,118 @@ Remove the second premise:
   "version": "1",
   "label": "partial_kantian",
   "premises": {
-    "universalized_result.self_collapse": {"value": false}
+    "kantian.maxim_fails_conception": {"value": false}
   }
 }
 ```
 
-```sh
-morals run partial_kantian.json --engine kantian
-morals validate partial_kantian.json --engine kantian
-```
-
-The result is **undetermined**, with
-`universalized_result.contradiction_in_will` listed as missing. Undetermined is not `NEUTRAL`, not
-an error, and not an automatic approval. The command exits 0 because a valid partial assessment is a
-valid outcome.
-
-## 5. Select multiple traditions
-
-```sh
-morals run kantian.json --engine kantian --engine rawlsian
-```
-
-The selected profile runs both engines on the same two-premise Kantian assessment. Kantian is
-determined while Rawlsian is undetermined, because Rawlsian needs
-`cooperative_outcome.societal_trust_change`. Using `partial_kantian.json` here would leave both
-engines undetermined.
-The profile-result document records every selected engine, determined or undetermined, its status,
-its unresolved premises, and the consistency checks that were run or skipped.
-
-`--engine` is repeatable or comma-separated. A complete case without `--engine` keeps the
-version-1 eight-engine result document. A selected run, or any assessment document, uses the
-versioned profile-result family.
-
-## 6. Readiness and sufficiency are different
-
-Readiness means: every premise the selected engine reads is exactly assessed. It does **not** mean
-the available information is logically sufficient for a defensible verdict. Missing information is
-not neutral information; an undetermined 0.6 decision does not establish that the supplied premises
-are insufficient in any philosophical sense.
-
-The 0.7.0 release provides the separate sufficiency report: the typed
-`analyze_sufficiency` API, `morals analyze`, and the versioned sufficiency document. It keeps
-finite scans, relevance, established and hypothetical reasons, acquisition, symbolic proofs, and
-selected-profile determination separate. See [Analyze a case]({{ '/guides/analyze/' | relative_url }})
-for the walkthrough and [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }})
-for the vocabulary.
-
-### Analyze a partial case
-
-With the partial Kantian assessment from the previous step:
+Save that as `partial_kantian.json` and run:
 
 ```sh
 morals analyze partial_kantian.json --engine kantian --reason
+morals analyze partial_kantian.json --engine kantian --format json
 ```
 
-The text report shows the finite domain actually examined, the scan result, the relevance of the
-remaining leaf, and any reason families. A finite claim is exact only for that declared domain. Use
-`-f json` for the full versioned sufficiency document.
+The text report shows the finite domain actually examined, the scan result, the relevance of
+remaining leaves, and any reason families. A finite claim is exact only for that declared domain.
+See [Analyze a case]({{ '/guides/analyze/' | relative_url }}) for the walkthrough and
+[Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}) for the vocabulary.
 
-## 7. Run the Python workflow
+## 10. Replay an audit record
 
-The complete executable example below uses the same library calls as the CLI:
-
-```python
-{% include_relative assets/examples/getting_started.py %}
-```
-
-Run it from the project root:
-
-```sh
-python3 docs/assets/examples/getting_started.py
-```
-
-Expect:
-
-{% include generated/getting-started-output.md %}
-
-## 8. Compare, sweep, and batch
-
-The selected-profile adapters accept an `engine_ids` sequence in Python and `--engine` on the command
-line:
-
-```sh
-morals compare --case trolley_switch --case trolley_fat_man --engine kantian,rawlsian
-morals sweep --case trolley_switch --premise consequences.net_utility --values=-5,0,5 --engine utilitarian
-morals batch --case trolley_switch --case tell_a_lie --engine kantian
-```
-
-- A selected comparison evaluates both sides under the same profile and records the selected
-  contracts plus per-side consistency scope.
-- A selected sweep composes the profile once, evaluates each tested point, and always evaluates the
-  explicitly swept premise.
-- A selected batch uses the selected engines' verdicts and core totals. A one-engine profile marks
-  cross-tradition agreement as not applicable instead of reporting trivial unanimity.
-
-The complete Python example:
-
-```python
-{% include_relative assets/examples/research_adapters.py %}
-```
-
-Run it from the project root:
-
-```sh
-python3 docs/assets/examples/research_adapters.py
-```
-
-Expect:
-
-{% include generated/research-adapters-output.md %}
-
-## 9. Replay a historical audit record
-
-The audit record shipped in v0.5.0 is preserved unchanged in the examples. It is a genuine historical
-record, not a record synthesized from the current code.
-
-```python
-{% include_relative assets/examples/audit_replay.py %}
-```
-
-Run it from the project root:
-
-```sh
-python3 docs/assets/examples/audit_replay.py
-```
-
-Expect:
-
-{% include generated/audit-replay-output.md %}
-
-The verdicts and decision reproduce, but the recorded source revision differs from the current tree.
-Strict replay therefore exits 1. The explicit opt-in accepts the semantic match and prints a warning:
+A historical complete-case record and a 0.8 keyed record are different families. Replay reads the
+record's schema version and selects the matching path:
 
 ```sh
 morals replay docs/assets/examples/report_audit_v0.5.0.json
 morals replay docs/assets/examples/report_audit_v0.5.0.json --allow-semantic-match
 ```
 
-A semantic match is a reproducibility statement about verdicts, decision, profile, and policy. It is
-not authentication of the record, and it is not reproduction of the original build.
+The v0.5.0 record is a genuine historical record, not one synthesized from the current code. Its
+premises are complete classic premises, and current replay re-evaluates them under the current
+profile. The corrected engines read premises outside that classic set, so they are undetermined and
+the recorded verdicts are not reproduced. Strict and semantic replay both fail; the record remains
+replayable as history. To reproduce its original output, use the 0.5.0 release artifacts.
 
-## 10. Where to go next
+A version-3 keyed record stores the keyed case document, the selected profile, each engine's
+determined or undetermined status, and the revision identities. Replay re-evaluates the stored case
+under the recorded canonical implementations and reports the recorded and re-evaluated statuses and
+verdicts separately. A rule change never produces an exact match, even when the stable verdicts
+happen to agree. A semantic match is reproducibility, not authentication of the record.
 
+## 11. Run the Python walkthroughs
+
+The examples below use the same keyed documents and canonical contracts as the CLI. Each is a
+complete program.
+
+### A selected-profile walkthrough
+
+```python
+{% include_relative assets/examples/getting_started.py %}
+```
+
+Run it:
+
+```sh
+python3 docs/assets/examples/getting_started.py
+```
+
+{% include generated/getting-started-output.md %}
+
+The first report evaluates `trolley_incomplete` with Kantian, Ethics of Care, and Rawlsian: one
+determined verdict and two undetermined engines. The second evaluates `rawlsian_out_of_scope` and
+prints the inapplicable keys. Readiness is not logical sufficiency.
+
+### Keyed comparison, sweep, and batch
+
+```python
+{% include_relative assets/examples/research_adapters.py %}
+```
+
+Run it:
+
+```sh
+python3 docs/assets/examples/research_adapters.py
+```
+
+{% include generated/research-adapters-output.md %}
+
+All three adapters evaluate through `run_case` and keep each engine's determined verdict or
+undetermined status. A batch groups only cases that share one declared profile and one action.
+
+### Keyed audit replay
+
+```python
+{% include_relative assets/examples/audit_replay.py %}
+```
+
+Run it:
+
+```sh
+python3 docs/assets/examples/audit_replay.py
+```
+
+{% include generated/audit-replay-output.md %}
+
+A fresh keyed record reproduces exactly. Editing one premise leaves the status comparison intact
+but breaks the verdicts and the semantic match. Replay is reproducibility, not authentication.
+
+### Historical names
+
+Earlier 0.7 documentation used keys such as `universalized_result.self_collapse` and
+`cooperative_outcome.societal_trust_change`, and commands such as
+`morals run kantian.json --engine kantian --engine rawlsian`. Those names described the retired
+classic premise set. The canonical contracts use the keys shown by `morals requirements`; the
+examples above have been migrated to the keyed model.
+
+## 12. Where to go next
+
+- [The project reference]({{ '/reference/' | relative_url }}) for every engine, premise, status,
+  report field, document family, and CLI command.
 - [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) for the
-  definition, assessment, and profile-result API.
+  definition, assessment, and profile contract layer.
 - [Use the command line]({{ '/guides/cli/' | relative_url }}) for all commands, formats, and exit
   codes.
 - [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}) for a typed custom engine.
 - [Analyze a case]({{ '/guides/analyze/' | relative_url }}) for sufficiency reports, explicit
   domains, acquisition models, symbolic proofs, and resource exhaustion.
-- [Premise sufficiency]({{ '/research/premise-sufficiency/' | relative_url }}) for what the
-  research results establish and what remains open.
