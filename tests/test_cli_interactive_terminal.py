@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The real command in a subprocess: plain fallback, missing extra, and a PTY."""
+"""The real command in a subprocess: plain fallback, missing extra, and PTYs."""
 
 import json
 import os
-import pty
 import select
 import subprocess
 import sys
@@ -61,6 +60,7 @@ def test_plain_cli_session_saves_a_runnable_case(tmp_path: Path) -> None:
 	assert completed.returncode == 0, completed.stdout + completed.stderr
 	assert "Saved case:" in completed.stdout
 	document = json.loads(case_path.read_text(encoding="utf-8"))
+	assert document["label"] == "lying_case"
 	assert document["premises"]["kantian.maxim_fails_conception"] == {"value": True}
 	assert document["profile"] == "interactive:kantian"
 
@@ -140,83 +140,241 @@ def test_missing_questionary_falls_back_to_the_numbered_menu(tmp_path: Path) -> 
 	assert case_path.is_file()
 
 
+class _PtySession:
+	"""Drive one enhanced interactive session through a real pseudo-terminal."""
+
+	READ_TIMEOUT = 20.0
+
+	def __init__(self, work: Path, arguments: list[str]) -> None:
+		pty = pytest.importorskip("pty")
+		self._master, slave = pty.openpty()
+		environment = _environment()
+		environment["TERM"] = "xterm-256color"
+		self.process: subprocess.Popen[bytes] = subprocess.Popen(
+			[sys.executable, "-m", "morals", *arguments],
+			stdin=slave,
+			stdout=slave,
+			stderr=slave,
+			cwd=work,
+			env=environment,
+			close_fds=True,
+		)
+		os.close(slave)
+		self.buffer = b""
+		self.position = 0
+
+	def read_until(self, needle: str, timeout: Optional[float] = None) -> str:
+		deadline = time.time() + (self.READ_TIMEOUT if timeout is None else timeout)
+		while time.time() < deadline:
+			text = self.buffer.decode("utf-8", "replace")
+			index = text.find(needle, self.position)
+			if index >= 0:
+				self.position = index + len(needle)
+				return text
+			readable, _, _ = select.select([self._master], [], [], 0.2)
+			if self._master in readable:
+				try:
+					chunk = os.read(self._master, 65536)
+				except OSError:
+					chunk = b""
+				if not chunk:
+					break
+				self.buffer += chunk
+		raise AssertionError(
+			f"timed out waiting for {needle!r}; output tail: "
+			f"{self.buffer.decode('utf-8', 'replace')[-2000:]!r}"
+		)
+
+	def send(self, data: bytes) -> None:
+		os.write(self._master, data)
+
+	def enter(self) -> None:
+		self.send(b"\r")
+
+	def up(self, count: int = 1) -> None:
+		self.send(b"\x1b[A" * count)
+
+	def down(self, count: int = 1) -> None:
+		self.send(b"\x1b[B" * count)
+
+	def space(self) -> None:
+		self.send(b" ")
+
+	def clear_line(self) -> None:
+		"""Discard the prefilled default in a text prompt."""
+		self.send(b"\x15")
+
+	def finish(self) -> None:
+		self.process.wait(timeout=10)
+
+	def close(self) -> None:
+		try:
+			os.close(self._master)
+		except OSError:
+			pass
+
+	def kill(self) -> None:
+		if self.process.poll() is None:
+			self.process.kill()
+			self.process.wait(timeout=5)
+
+
+def _written_text(session: _PtySession) -> str:
+	return session.buffer.decode("utf-8", "replace")
+
+
 @pytest.mark.skipif(  # type: ignore[untyped-decorator]
 	os.name != "posix", reason="the PTY test needs a POSIX terminal"
 )
 @pytest.mark.skipif(  # type: ignore[untyped-decorator]
 	not questionary_importable(), reason="questionary is not installed"
 )
-def test_enhanced_questionary_session_runs_in_a_real_terminal(tmp_path: Path) -> None:
+def test_enhanced_kantian_session_runs_in_a_real_terminal(tmp_path: Path) -> None:
 	work = tmp_path / "pty case"
 	work.mkdir()
 	case_path = work / "pty_case.json"
-	master, slave = pty.openpty()
-	environment = _environment()
-	environment["TERM"] = "xterm-256color"
-	process = subprocess.Popen(
-		[
-			sys.executable,
-			"-m",
-			"morals",
-			"new",
-			"--interactive",
-			"--engine",
-			"kantian",
-			"-o",
-			str(case_path),
-		],
-		stdin=slave,
-		stdout=slave,
-		stderr=slave,
-		cwd=work,
-		env=environment,
-		close_fds=True,
+	session = _PtySession(
+		work,
+		["new", "--interactive", "--engine", "kantian", "-o", str(case_path)],
 	)
-	os.close(slave)
-	buffer = b""
-
-	def read_until(needle: str, timeout: float = 20.0) -> str:
-		nonlocal buffer
-		deadline = time.time() + timeout
-		while time.time() < deadline:
-			readable, _, _ = select.select([master], [], [], 0.2)
-			if master in readable:
-				try:
-					chunk = os.read(master, 65536)
-				except OSError:
-					chunk = b""
-				if not chunk:
-					break
-				buffer += chunk
-				text = buffer.decode("utf-8", "replace")
-				if needle in text:
-					return text
-		raise AssertionError(
-			f"timed out waiting for {needle!r}; output tail: "
-			f"{buffer.decode('utf-8', 'replace')[-1200:]!r}"
-		)
-
 	try:
-		read_until("What is the action")
-		os.write(master, b"A doctor considers lying to a patient to obtain consent.\r")
-		read_until("What should we call this case?")
-		os.write(master, b"pty_case\r")
-		read_until("Is this true of your case?")
-		os.write(master, b"\r")
-		read_until("What next?")
-		os.write(master, b"\r")
-		read_until("Save the evaluation report as well?")
-		os.write(master, b"\r")
-		read_until("Saved case:", timeout=20.0)
-		process.wait(timeout=10)
+		session.read_until("What is the action")
+		session.send(b"A doctor considers lying to a patient to obtain consent.\r")
+		session.read_until("What should we call this case?")
+		session.clear_line()
+		session.send(b"pty_case\r")
+		session.read_until("Is this true of your case?")
+		# The unanswered default is Skip; move up twice to Yes.
+		session.up(2)
+		session.enter()
+		session.read_until("What next?")
+		session.enter()
+		session.read_until("Save the evaluation report as well?")
+		session.enter()
+		session.read_until("Saved case:")
+		session.finish()
 	except BaseException:
-		process.kill()
-		process.wait(timeout=5)
+		session.kill()
 		raise
 	finally:
-		os.close(master)
-	assert process.returncode == 0
+		session.close()
+	assert session.process.returncode == 0
 	assert case_path.is_file()
 	document = json.loads(case_path.read_text(encoding="utf-8"))
+	assert document["label"] == "pty_case"
 	assert document["premises"]["kantian.maxim_fails_conception"] == {"value": True}
 	assert (work / "pty_case.report.md").is_file()
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name != "posix", reason="the PTY test needs a POSIX terminal"
+)
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	not questionary_importable(), reason="questionary is not installed"
+)
+def test_enhanced_rossian_session_selects_maps_revises_and_saves(
+	tmp_path: Path,
+) -> None:
+	work = tmp_path / "rossian pty case"
+	work.mkdir()
+	case_path = work / "rossian_pty.json"
+	session = _PtySession(
+		work,
+		["new", "--interactive", "--engine", "rossian", "-o", str(case_path)],
+	)
+	try:
+		session.read_until("What is the action")
+		session.send(b"A friend asks for help while a promise is due.\r")
+		session.read_until("What should we call this case?")
+		session.clear_line()
+		session.send(b"rossian_pty\r")
+
+		# duties_upheld: Choose, then select Fidelity.
+		session.read_until("How would you like to answer?")
+		session.up(2)
+		session.enter()
+		session.read_until("Which ones apply?")
+		session.space()
+		session.enter()
+
+		# duties_violated: Choose, then select Beneficence.
+		session.read_until("How would you like to answer?")
+		session.up(2)
+		session.enter()
+		session.read_until("Which ones apply?")
+		session.down(4)
+		session.space()
+		session.enter()
+
+		# uphed_degrees: Add Fidelity: Moderate, then finish the mapping.
+		session.read_until("Current entries: none")
+		session.up(2)
+		session.enter()
+		session.read_until("Which entry?")
+		session.enter()
+		session.read_until("Which value?")
+		session.down(1)
+		session.enter()
+		session.read_until("Fidelity: Moderate")
+		session.enter()
+
+		# violated_degrees: Add Beneficence: Moderate, then finish.
+		session.read_until("Current entries: none")
+		session.up(2)
+		session.enter()
+		session.read_until("Which entry?")
+		session.down(4)
+		session.enter()
+		session.read_until("Which value?")
+		session.down(1)
+		session.enter()
+		session.read_until("Beneficence: Moderate")
+		session.enter()
+
+		# The case is determined. Open the finish menu and revise the upheld degree.
+		session.read_until("Evaluation report:")
+		session.read_until("What next?")
+		session.down(3)
+		session.enter()
+		session.read_until("Which answer do you want to revise?")
+		session.down(2)
+		session.enter()
+		session.read_until("Fidelity: Moderate")
+		session.up(2)
+		session.enter()
+		session.read_until("Which entry?")
+		session.enter()
+		session.read_until("Which value?")
+		session.down(1)
+		session.enter()
+		session.read_until("Fidelity: Serious")
+		session.enter()
+
+		# Save the revised case and the report.
+		session.read_until("What next?")
+		session.enter()
+		session.read_until("Save the evaluation report as well?")
+		session.enter()
+		session.read_until("Saved case:")
+		session.read_until("Saved report:")
+		session.finish()
+	except BaseException:
+		session.kill()
+		raise
+	finally:
+		session.close()
+	assert session.process.returncode == 0
+	document = json.loads(case_path.read_text(encoding="utf-8"))
+	assert document["label"] == "rossian_pty"
+	assert document["profile"] == "interactive:rossian"
+	assert document["premises"]["duty_assessment.duties_upheld"] == {"value": ["FIDELITY"]}
+	assert document["premises"]["duty_assessment.duties_violated"] == {"value": ["BENEFICENCE"]}
+	assert document["premises"]["rossian.upheld_degrees"] == {"value": {"FIDELITY": "SERIOUS"}}
+	assert document["premises"]["rossian.violated_degrees"] == {
+		"value": {"BENEFICENCE": "MODERATE"}
+	}
+	assert (work / "rossian_pty.report.md").is_file()
+	transcript = _written_text(session)
+	assert "Keeping promises and honoring commitments." in transcript
+	assert "This duty has moderate stringency in this situation." in transcript
+	assert "Fidelity: Serious" in transcript

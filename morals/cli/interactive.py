@@ -21,6 +21,7 @@ localization pass; the philosophical labels and descriptions live in
 import json
 import os
 import shlex
+import tempfile
 import textwrap
 from dataclasses import dataclass
 from enum import Enum
@@ -151,6 +152,8 @@ class _RunState:
 	session: Optional[AuthoringSession] = None
 	case_path: Optional[Path] = None
 	report_path: Optional[Path] = None
+	case_path_preexisting: bool = False
+	case_path_is_resume_target: bool = False
 	saved: bool = False
 
 
@@ -245,12 +248,7 @@ def run_interactive(
 		active.notify()
 		if state.session is not None and state.session.entries and not state.saved:
 			if state.case_path is not None:
-				try:
-					_write_case(state.case_path, state.session)
-				except (OSError, InteractiveError) as error:
-					active.notify(f"Could not save the draft: {error}")
-				else:
-					active.notify(f"Draft saved to {state.case_path}")
+				_recover_draft(active, state)
 			else:
 				active.notify(
 					"No file was written. Run with -o FILE to save a draft automatically."
@@ -259,6 +257,18 @@ def run_interactive(
 		return EXIT_CANCELLED
 	except AuthoringError as error:
 		raise InteractiveError(str(error)) from error
+
+
+def _set_case_path(
+	state: _RunState,
+	path: Optional[Path],
+	*,
+	is_resume_target: bool = False,
+) -> None:
+	"""Record a draft path and whether it already existed when approved."""
+	state.case_path = path
+	state.case_path_preexisting = path is not None and path.exists()
+	state.case_path_is_resume_target = is_resume_target
 
 
 def _run_new(
@@ -282,7 +292,10 @@ def _run_new(
 	runner = _runner_for(engine_ids)
 	session = AuthoringSession(label, action, runner)
 	state.session = session
-	state.case_path = _resolve_start_path(prompter, options.output, options.force)
+	_set_case_path(
+		state,
+		_resolve_start_path(prompter, options.output, options.force),
+	)
 	prompter.notify()
 	prompter.notify(f"Ready. {len(engine_ids)} traditions selected; every question is optional.")
 	return _question_and_finish(prompter, options, session, state)
@@ -307,9 +320,18 @@ def _run_resumed(
 	session = session_from_loaded_case(loaded, runner)
 	state.session = session
 	if options.output is not None:
-		state.case_path = _resolve_start_path(prompter, options.output, options.force)
+		_set_case_path(
+			state,
+			_resolve_start_path(prompter, options.output, options.force),
+		)
+	elif _is_package_path(resume_path):
+		_set_case_path(state, None)
+		prompter.notify(
+			"This is a packaged case. Pass -o FILE, or choose a new file when saving; "
+			"the bundled document is never overwritten."
+		)
 	else:
-		state.case_path = resume_path
+		_set_case_path(state, resume_path, is_resume_target=True)
 	prompter.notify(f"Resumed {session.label!r}: {len(session.entries)} premises already answered.")
 	return _question_and_finish(prompter, options, session, state)
 
@@ -588,13 +610,20 @@ def _ask_boolean(
 	current: Optional[Assessment],
 ) -> str:
 	choices = [
-		Choice(value="true", label=label, description=description)
+		Choice(
+			value="true" if value else "false",
+			label=label,
+			description=description,
+		)
 		for value, label, description in boolean_option_labels()
 	]
 	choices.extend(_special_choices())
-	default = None
-	if current is not None and current.kind is AssessmentKind.EXACT:
-		default = "true" if current.value is True else "false"
+	default = ACTION_SKIP
+	if current is not None:
+		if current.kind is AssessmentKind.EXACT:
+			default = "true" if current.value is True else "false"
+		elif current.kind is AssessmentKind.INAPPLICABLE:
+			default = ACTION_INAPPLICABLE
 	while True:
 		_repeat_panel(prompter, plan, current)
 		answer = prompter.select(
@@ -615,7 +644,7 @@ def _ask_boolean(
 			_confirm_skip(prompter, plan)
 			return SKIPPED
 		if answer == ACTION_INAPPLICABLE:
-			outcome = _ask_inapplicable(prompter, session, plan)
+			outcome = _ask_inapplicable(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
@@ -639,11 +668,22 @@ def _ask_enum(
 		for member, label, description in _enum_choices(enum_type)
 	]
 	choices.extend(_special_choices(include_constrain="Not sure - choose the possible values"))
-	default = None
-	if current is not None and current.kind is AssessmentKind.EXACT:
-		value = current.value
-		if isinstance(value, Enum):
-			default = value.name
+	default = ACTION_SKIP
+	current_members: tuple[Enum, ...] = ()
+	if current is not None:
+		if current.kind is AssessmentKind.EXACT:
+			value = current.value
+			if isinstance(value, Enum):
+				default = value.name
+		elif current.kind is AssessmentKind.CONSTRAINED:
+			default = ACTION_CONSTRAIN
+			constraint = current.constraint
+			if isinstance(constraint, ValueSet):
+				current_members = tuple(
+					value for value in constraint.values if isinstance(value, Enum)
+				)
+		elif current.kind is AssessmentKind.INAPPLICABLE:
+			default = ACTION_INAPPLICABLE
 	while True:
 		_repeat_panel(prompter, plan, current)
 		answer = prompter.select(
@@ -664,12 +704,18 @@ def _ask_enum(
 			_confirm_skip(prompter, plan)
 			return SKIPPED
 		if answer == ACTION_INAPPLICABLE:
-			outcome = _ask_inapplicable(prompter, session, plan)
+			outcome = _ask_inapplicable(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
 		if answer == ACTION_CONSTRAIN:
-			outcome = _ask_enum_constraint(prompter, session, plan, enum_type)
+			outcome = _ask_enum_constraint(
+				prompter,
+				session,
+				plan,
+				enum_type,
+				checked=current_members,
+			)
 			if outcome is not None:
 				return outcome
 			continue
@@ -695,6 +741,7 @@ def _ask_enum_constraint(
 	session: AuthoringSession,
 	plan: QuestionPlan,
 	enum_type: type[Enum],
+	checked: Sequence[Enum] = (),
 ) -> Optional[str]:
 	choices = [
 		Choice(value=member.name, label=label, description=description)
@@ -703,6 +750,7 @@ def _ask_enum_constraint(
 	selected = prompter.checkbox(
 		"Which values are still possible?",
 		choices,
+		checked=[member.name for member in checked if isinstance(member, Enum)],
 		instruction="Select at least one. This records a set, not an exact value.",
 	)
 	if not selected:
@@ -734,12 +782,23 @@ def _ask_integer(
 	]
 	mode_choices.extend(_special_choices())
 	default_value: Optional[int] = None
-	if current is not None and current.kind is AssessmentKind.EXACT:
-		if isinstance(current.value, int) and not isinstance(current.value, bool):
-			default_value = current.value
+	default_mode = ACTION_SKIP
+	if current is not None:
+		if current.kind is AssessmentKind.EXACT:
+			default_mode = ACTION_ANSWER
+			if isinstance(current.value, int) and not isinstance(current.value, bool):
+				default_value = current.value
+		elif current.kind is AssessmentKind.CONSTRAINED:
+			default_mode = ACTION_RANGE
+		elif current.kind is AssessmentKind.INAPPLICABLE:
+			default_mode = ACTION_INAPPLICABLE
 	while True:
 		_repeat_panel(prompter, plan, current)
-		mode = prompter.select("How would you like to answer?", mode_choices)
+		mode = prompter.select(
+			"How would you like to answer?",
+			mode_choices,
+			default=default_mode,
+		)
 		if mode == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
 			continue
@@ -752,12 +811,12 @@ def _ask_integer(
 			_confirm_skip(prompter, plan)
 			return SKIPPED
 		if mode == ACTION_INAPPLICABLE:
-			outcome = _ask_inapplicable(prompter, session, plan)
+			outcome = _ask_inapplicable(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
 		if mode == ACTION_RANGE:
-			outcome = _ask_integer_constraint(prompter, session, plan)
+			outcome = _ask_integer_constraint(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
@@ -800,16 +859,26 @@ def _ask_integer_constraint(
 	prompter: Prompter,
 	session: AuthoringSession,
 	plan: QuestionPlan,
+	current: Optional[Assessment],
 ) -> Optional[str]:
 	domain_minimum, domain_maximum, _ = _integer_domain(plan.definition)
+	current_minimum: Optional[int] = None
+	current_maximum: Optional[int] = None
+	if current is not None and current.kind is AssessmentKind.CONSTRAINED:
+		constraint = current.constraint
+		if isinstance(constraint, IntegerRange):
+			current_minimum = constraint.minimum
+			current_maximum = constraint.maximum
 	minimum = prompter.integer(
 		"Lowest possible value",
+		default=current_minimum,
 		minimum=domain_minimum,
 		maximum=domain_maximum,
 		instruction="Leave the line empty if there is no lower bound.",
 	)
 	maximum = prompter.integer(
 		"Highest possible value",
+		default=current_maximum,
 		minimum=domain_minimum,
 		maximum=domain_maximum,
 		instruction="Leave the line empty if there is no upper bound.",
@@ -856,12 +925,21 @@ def _ask_text(
 	mode_choices = [_action_choice(ACTION_ANSWER, "Enter text")]
 	mode_choices.extend(_special_choices())
 	default_text = ""
-	if current is not None and current.kind is AssessmentKind.EXACT:
-		if isinstance(current.value, str):
-			default_text = current.value
+	default_mode = ACTION_SKIP
+	if current is not None:
+		if current.kind is AssessmentKind.EXACT:
+			default_mode = ACTION_ANSWER
+			if isinstance(current.value, str):
+				default_text = current.value
+		elif current.kind is AssessmentKind.INAPPLICABLE:
+			default_mode = ACTION_INAPPLICABLE
 	while True:
 		_repeat_panel(prompter, plan, current)
-		mode = prompter.select("How would you like to answer?", mode_choices)
+		mode = prompter.select(
+			"How would you like to answer?",
+			mode_choices,
+			default=default_mode,
+		)
 		if mode == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
 			continue
@@ -874,7 +952,7 @@ def _ask_text(
 			_confirm_skip(prompter, plan)
 			return SKIPPED
 		if mode == ACTION_INAPPLICABLE:
-			outcome = _ask_inapplicable(prompter, session, plan)
+			outcome = _ask_inapplicable(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
@@ -924,12 +1002,21 @@ def _ask_enum_list(
 	]
 	mode_choices.extend(_special_choices())
 	checked: list[str] = []
-	if current is not None and current.kind is AssessmentKind.EXACT:
-		assert current.value is not None
-		checked = [value.name for value in current.value if isinstance(value, Enum)]
+	default_mode = ACTION_SKIP
+	if current is not None:
+		if current.kind is AssessmentKind.EXACT:
+			assert current.value is not None
+			checked = [value.name for value in current.value if isinstance(value, Enum)]
+			default_mode = ACTION_CHOOSE if checked else ACTION_EMPTY
+		elif current.kind is AssessmentKind.INAPPLICABLE:
+			default_mode = ACTION_INAPPLICABLE
 	while True:
 		_repeat_panel(prompter, plan, current)
-		mode = prompter.select("How would you like to answer?", mode_choices)
+		mode = prompter.select(
+			"How would you like to answer?",
+			mode_choices,
+			default=default_mode,
+		)
 		if mode == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
 			continue
@@ -942,7 +1029,7 @@ def _ask_enum_list(
 			_confirm_skip(prompter, plan)
 			return SKIPPED
 		if mode == ACTION_INAPPLICABLE:
-			outcome = _ask_inapplicable(prompter, session, plan)
+			outcome = _ask_inapplicable(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
@@ -968,6 +1055,7 @@ def _ask_enum_list(
 					_skip_choice(),
 					_action_choice(ACTION_CANCEL, "Go back without answering"),
 				],
+				default=ACTION_EMPTY,
 			)
 			if empty_choice == ACTION_EMPTY:
 				session.record_exact(plan.key, tuple())
@@ -995,13 +1083,18 @@ def _ask_integer_list(
 	current: Optional[Assessment],
 ) -> str:
 	values: list[int] = []
-	if current is not None and current.kind is AssessmentKind.EXACT:
-		assert current.value is not None
-		values = [
-			value
-			for value in current.value
-			if isinstance(value, int) and not isinstance(value, bool)
-		]
+	default_menu = ACTION_SKIP
+	if current is not None:
+		if current.kind is AssessmentKind.EXACT:
+			assert current.value is not None
+			values = [
+				value
+				for value in current.value
+				if isinstance(value, int) and not isinstance(value, bool)
+			]
+			default_menu = ACTION_DONE
+		elif current.kind is AssessmentKind.INAPPLICABLE:
+			default_menu = ACTION_INAPPLICABLE
 	value_type = plan.definition.value_type
 	item_minimum = item_maximum = None
 	item_allowed: Optional[tuple[int, ...]] = None
@@ -1030,7 +1123,7 @@ def _ask_integer_list(
 		if values:
 			menu.append(_action_choice(ACTION_EMPTY, "Clear the list"))
 		menu.extend(_special_choices())
-		action = prompter.select("What next?", menu)
+		action = prompter.select("What next?", menu, default=default_menu)
 		if action == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
 			continue
@@ -1043,7 +1136,7 @@ def _ask_integer_list(
 			_confirm_skip(prompter, plan)
 			return SKIPPED
 		if action == ACTION_INAPPLICABLE:
-			outcome = _ask_inapplicable(prompter, session, plan)
+			outcome = _ask_inapplicable(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
@@ -1057,14 +1150,17 @@ def _ask_integer_list(
 			)
 			if value is not None:
 				values.append(value)
+				default_menu = ACTION_DONE
 			continue
 		if action == ACTION_REMOVE:
 			if values:
 				removed = values.pop()
 				prompter.notify(f"Removed {removed}.")
+				default_menu = ACTION_DONE
 			continue
 		if action == ACTION_EMPTY:
 			values = []
+			default_menu = ACTION_DONE
 			continue
 		if action == ACTION_DONE:
 			if not values:
@@ -1074,6 +1170,7 @@ def _ask_integer_list(
 						_action_choice(ACTION_EMPTY, "Record an empty list"),
 						_skip_choice(),
 					],
+					default=ACTION_EMPTY,
 				)
 				if empty_choice == ACTION_EMPTY:
 					session.record_exact(plan.key, tuple())
@@ -1102,9 +1199,14 @@ def _ask_mapping(
 		raise InteractiveError(f"Premise {plan.key!r} is not a mapping")
 	key_enum = value_type.key_type.enum_type
 	values: dict[Enum, object] = {}
-	if current is not None and current.kind is AssessmentKind.EXACT:
-		assert current.value is not None
-		values = {key: value for key, value in current.value.items() if isinstance(key, Enum)}
+	default_menu = ACTION_SKIP
+	if current is not None:
+		if current.kind is AssessmentKind.EXACT:
+			assert current.value is not None
+			values = {key: value for key, value in current.value.items() if isinstance(key, Enum)}
+			default_menu = ACTION_DONE
+		elif current.kind is AssessmentKind.INAPPLICABLE:
+			default_menu = ACTION_INAPPLICABLE
 	while True:
 		_repeat_panel(prompter, plan, current)
 		_print_mapping(prompter, key_enum, values, value_type.value_type)
@@ -1115,7 +1217,7 @@ def _ask_mapping(
 			menu.append(_action_choice(ACTION_REMOVE, "Remove an entry"))
 		menu.append(_action_choice(ACTION_DONE, "Finish - use these entries"))
 		menu.extend(_special_choices())
-		action = prompter.select("What next?", menu)
+		action = prompter.select("What next?", menu, default=default_menu)
 		if action == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
 			continue
@@ -1128,7 +1230,7 @@ def _ask_mapping(
 			_confirm_skip(prompter, plan)
 			return SKIPPED
 		if action == ACTION_INAPPLICABLE:
-			outcome = _ask_inapplicable(prompter, session, plan)
+			outcome = _ask_inapplicable(prompter, session, plan, current)
 			if outcome is not None:
 				return outcome
 			continue
@@ -1144,9 +1246,11 @@ def _ask_mapping(
 			)
 			if value is not None:
 				values[key_choice] = value
+				default_menu = ACTION_DONE
 			continue
 		if action == ACTION_REMOVE:
 			_remove_mapping_entry(prompter, key_enum, values)
+			default_menu = ACTION_DONE
 			continue
 		if action == ACTION_DONE:
 			if not values:
@@ -1156,6 +1260,7 @@ def _ask_mapping(
 						_action_choice(ACTION_EMPTY, "Record an empty mapping"),
 						_skip_choice(),
 					],
+					default=ACTION_EMPTY,
 				)
 				if empty_choice == ACTION_EMPTY:
 					session.record_exact(plan.key, {})
@@ -1302,9 +1407,14 @@ def _ask_inapplicable(
 	prompter: Prompter,
 	session: AuthoringSession,
 	plan: QuestionPlan,
+	current: Optional[Assessment],
 ) -> Optional[str]:
+	default_reason = ""
+	if current is not None and current.kind is AssessmentKind.INAPPLICABLE:
+		default_reason = current.reason or ""
 	reason = prompter.text(
 		"Why does this premise not apply?",
+		default=default_reason,
 		instruction=(
 			"A non-empty reason is required. It is recorded in the case and shown in the report."
 		),
@@ -1572,10 +1682,10 @@ def _save_case_and_report(
 		_refuse_package_path(case_path)
 
 	if (
-		case_path != state.case_path
-		and case_path.exists()
+		case_path.exists()
 		and not options.force
 		and not _is_resume_target(options, case_path)
+		and (case_path != state.case_path or not state.case_path_preexisting)
 	):
 		confirmed = _confirm_overwrite(prompter, case_path)
 		if confirmed is None:
@@ -1727,31 +1837,92 @@ def _write_case(path: Path, session: AuthoringSession) -> None:
 	_write_text(path, reporting.render_json(document))
 
 
+def _recover_draft(prompter: Prompter, state: _RunState) -> None:
+	"""Save a cancellation draft without bypassing existing-file protection."""
+	session = state.session
+	path = state.case_path
+	if session is None or path is None:
+		return
+	try:
+		_refuse_package_path(path)
+	except InteractiveError as error:
+		prompter.notify(str(error))
+		return
+	if path.exists() and not state.case_path_preexisting and not state.case_path_is_resume_target:
+		prompter.notify(
+			f"Not overwriting {path}: it appeared after the session started. "
+			"Use the save menu to replace it explicitly."
+		)
+		return
+	try:
+		_write_case(path, session)
+	except (OSError, InteractiveError) as error:
+		prompter.notify(f"Could not save the draft: {error}")
+	else:
+		prompter.notify(f"Draft saved to {path}")
+
+
 def _write_text(path: Path, text: str) -> None:
-	"""Write a file through a temporary sibling and an atomic replace."""
+	"""Write through a unique temporary sibling and an atomic replace.
+
+	The temporary file is created with ``mkstemp`` so another process cannot
+	predict, pre-create, or symlink its name. A new file receives owner-only
+	permissions; an existing file keeps its mode across the replacement.
+	"""
+	_refuse_package_path(path)
 	parent = path.parent
 	if not parent.exists():
 		raise InteractiveError(f"The directory does not exist: {parent}")
-	temporary = parent / (path.name + ".tmp")
+	existing_mode: Optional[int] = None
 	try:
-		temporary.write_text(text, encoding="utf-8")
-		os.replace(temporary, path)
+		existing_mode = os.stat(path).st_mode & 0o777
 	except OSError:
-		try:
-			temporary.unlink()
-		except OSError:
-			pass
+		existing_mode = None
+	descriptor = -1
+	temporary_name = ""
+	try:
+		descriptor, temporary_name = tempfile.mkstemp(
+			prefix=f".{path.name}.",
+			suffix=".tmp",
+			dir=str(parent),
+		)
+		with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+			descriptor = -1
+			handle.write(text)
+			handle.flush()
+			os.fsync(handle.fileno())
+		if existing_mode is not None:
+			os.chmod(temporary_name, existing_mode)
+		os.replace(temporary_name, path)
+	except OSError:
+		if descriptor >= 0:
+			try:
+				os.close(descriptor)
+			except OSError:
+				pass
+		if temporary_name:
+			try:
+				os.unlink(temporary_name)
+			except OSError:
+				pass
 		raise
 
 
-def _refuse_package_path(path: Path) -> None:
+def _is_package_path(path: Path) -> bool:
+	"""Return whether a path is directly inside an installed case directory."""
 	resolved = path.resolve()
 	for directory in (
 		Path(__file__).resolve().parents[1] / "data" / "cases",
 		Path(__file__).resolve().parents[1] / "data" / "cases_v2",
 	):
 		if resolved.parent == directory.resolve():
-			raise InteractiveError(f"Refusing to write {path}: it would replace package data.")
+			return True
+	return False
+
+
+def _refuse_package_path(path: Path) -> None:
+	if _is_package_path(path):
+		raise InteractiveError(f"Refusing to write {path}: it would replace package data.")
 
 
 def _show_next_commands(

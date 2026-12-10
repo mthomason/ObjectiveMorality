@@ -78,20 +78,24 @@ Kantian still needs this premise.
 Premise: kantian.motive
 
 ? Which one applies?  (Use arrow keys)
- » Duty
-   Acting from respect for the moral law.
+   Duty
+     Acting from respect for the moral law.
    Inclination
-   Acting from sympathy, affection, or another feeling.
+     Acting from sympathy, affection, or another feeling.
    Self-interest
-   Acting from prudence or advantage.
-   Skip for now - leave this premise unknown
+     Acting from prudence or advantage.
+   Not sure - choose the possible values
+ » Skip for now - leave this premise unknown
    Mark as inapplicable - record a reason
    Explain this question
    ...
 ```
 
-`Explain this question` imprime el significado filosófico más completo de la premisa y sus valores
-admisibles. La misma ayuda está disponible en el menú numerado eligiendo la opción de explicación.
+Una pregunta sin responder empieza en **Skip**, nunca en una respuesta afirmativa ni en un valor
+sustantivo. Al corregir una respuesta, se preselecciona la opción actual, el conjunto restringido, la
+razón de inaplicabilidad o el mapa. `Explain this question` imprime el significado filosófico más
+completo de la premisa y sus valores admisibles. La misma ayuda está disponible en el menú numerado
+eligiendo la opción de explicación.
 
 ## El ejemplo ejecutable
 
@@ -189,10 +193,12 @@ morals new --interactive --resume my_case.json
 ```
 
 Un archivo existente está protegido. Sin `--force`, el flujo pregunta antes de sobrescribir, y puedes
-elegir otra ruta o continuar sin borrador. Una interrupción con una ruta de salida conocida escribe
-las respuestas registradas hasta ese momento; el documento de caso admite premisas parciales, así
-que el borrador puede reanudarse. El flujo nunca escribe en los directorios de casos incluidos en el
-paquete.
+elegir otra ruta o continuar sin borrador. Una ruta recién elegida se comprueba otra vez al guardar;
+una interrupción solo escribe en una ruta de salida ya aprobada, y un archivo que apareció después de
+empezar la sesión no se sobrescribe en silencio. El documento de caso admite premisas parciales, así
+que el borrador puede reanudarse. Un caso público incluido puede abrirse con `--resume`, pero es de
+solo lectura: el flujo nunca escribe en el archivo incluido y pide una ruta nueva al guardar. El
+flujo nunca escribe en los directorios de casos incluidos en el paquete.
 
 ## Usar el caso guardado con los demás comandos
 

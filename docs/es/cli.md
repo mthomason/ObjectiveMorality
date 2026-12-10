@@ -230,9 +230,12 @@ morals new --interactive --resume my_case.json
 El flujo pregunta por la acción, un nombre de caso y una o más tradiciones. Admite controles
 booleanos, enumerados, enteros, de texto, de lista y de mapa con validación inmediata, y ofrece
 respuestas de omisión, inaplicable, rango de enteros y conjunto de enumerados cuando el contrato lo
-permite. Cada pregunta ofrece «Back»; el menú final ofrece revisar, corregir y continuar con un caso
-incompleto. Una premisa sin responder sigue desconocida y nunca se rellena con falso, cero o una
-colección vacía; una lista o un mapa vacío intencional se registra como respuesta exacta.
+permite. Una pregunta sin responder empieza en «Skip», nunca en una respuesta afirmativa ni en un
+valor sustantivo; al corregir se preselecciona la opción guardada, el conjunto restringido, la razón
+de inaplicabilidad o el mapa. Cada pregunta ofrece «Back»; el menú final ofrece revisar, corregir y
+continuar con un caso incompleto. Una premisa sin responder sigue desconocida y nunca se rellena con
+falso, cero o una colección vacía; una lista o un mapa vacío intencional se registra como respuesta
+exacta.
 
 Después de cada respuesta se vuelven a evaluar los motores elegidos. Un motor determinado, incluido
 uno cuyo juicio parcial fue decisivo, sale del conjunto de preguntas. Cuando todo el contrato de un
@@ -248,8 +251,9 @@ Las opciones son `--engine NAME` (repetible o separada por comas), `-o/--output 
 
 El archivo guardado es el documento canónico `objective-morality-case` y funciona con `run`,
 `validate`, `compare`, `sweep`, `batch` y `replay`. El perfil declarado registra solo la selección
-interactiva de motores. El flujo nunca lista ni exporta el caso de regresión no público `suicide`, y
-se niega a abrir su archivo empaquetado por ruta.
+interactiva de motores. Un caso público incluido puede abrirse con `--resume`, pero es de solo
+lectura: al guardar se pide una ruta nueva. El flujo nunca lista ni exporta el caso de regresión no
+público `suicide`, y se niega a abrir su archivo empaquetado por ruta.
 
 Los mensajes mejorados necesitan el extra opcional `interactive`. Sin él, o cuando la entrada
 estándar no es un terminal, el comando imprime una nota breve y continúa con el menú numerado. El

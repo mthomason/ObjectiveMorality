@@ -79,6 +79,27 @@ unchanged. No canonical verdict, bundled case, engine, or evaluation rule change
 - `morals new` now accepts interactive options. Its existing template and export behavior is
   unchanged, and the interactive options are rejected without `--interactive`.
 
+### Corrective pass before publication
+
+- Adaptive ordering now offers every unskipped question before revisiting a skipped one. A skipped
+  premise that several engines share no longer jumps ahead of an unread premise merely because it is
+  shared.
+- File persistence uses a uniquely created temporary sibling (`mkstemp`), flushes it, and replaces
+  the target atomically. A new file receives owner-only permissions, an existing file keeps its
+  mode, and a cancellation does not overwrite a file that appeared after the session began.
+- Resuming a packaged public case is read-only. The bundled document is never a draft target;
+  saving requires a new path, and a packaged path is refused as an output.
+- The terminal test module imports `pty` lazily, so Windows test collection no longer fails before
+  the platform skip is evaluated.
+- Unanswered boolean and enum questions start on **Skip**, and integer, text, list, and mapping
+  questions start on Skip or the editor's finish action instead of an affirmative or substantive
+  value. Revising an answer preselects its exact choice, constrained set, inapplicable reason, or
+  current mapping. Mapping and list editors highlight Finish after the first edit.
+- Fixed a defect where the boolean **No** choice carried the same internal value as **Yes**, so a
+  No answer could be recorded as true. The new `answering_no` regression test pins the behavior.
+- Added a real PTY Rossian session test covering duty selection, contextual descriptions, degree
+  mappings, answer revision, and case/report saving; the existing Kantian PTY test remains.
+
 ### Compatibility
 
 - The public Python API, the 28 canonical engines, the mathematical computation core, the keyed and

@@ -74,20 +74,24 @@ Kantian still needs this premise.
 Premise: kantian.motive
 
 ? Which one applies?  (Use arrow keys)
- » Duty
-   Acting from respect for the moral law.
+   Duty
+     Acting from respect for the moral law.
    Inclination
-   Acting from sympathy, affection, or another feeling.
+     Acting from sympathy, affection, or another feeling.
    Self-interest
-   Acting from prudence or advantage.
-   Skip for now - leave this premise unknown
+     Acting from prudence or advantage.
+   Not sure - choose the possible values
+ » Skip for now - leave this premise unknown
    Mark as inapplicable - record a reason
    Explain this question
    ...
 ```
 
-`Explain this question` prints the premise's fuller philosophical meaning and its admissible values.
-The same help is available in the numbered fallback by choosing the explain item.
+An unanswered question starts on **Skip**, never on an affirmative answer or a substantive value.
+When you revise an answer, the current choice, constrained set, inapplicable reason, or mapping is
+preselected instead. `Explain this question` prints the premise's fuller philosophical meaning and
+its admissible values. The same help is available in the numbered fallback by choosing the explain
+item.
 
 ## The runnable example
 
@@ -184,9 +188,11 @@ morals new --interactive --resume my_case.json
 ```
 
 An existing file is protected. Without `--force`, the flow asks before overwriting, and you can
-choose another path or continue without a draft. A cancellation (Ctrl-C or end of input) with a
-known output path writes the answers recorded so far; the case document permits partial premises, so
-the draft can be resumed.
+choose another path or continue without a draft. A newly chosen path is checked again at save time,
+and a cancellation writes a draft only when the output path was already approved; a file that
+appeared after the session started is not overwritten silently. The case document permits partial
+premises, so the draft can be resumed. A packaged public case can be opened with `--resume`, but it
+is read-only: the flow never writes back to the bundled file and asks for a new path when saving.
 The flow never writes into the package's bundled case directories.
 
 ## Use the saved case with the other commands

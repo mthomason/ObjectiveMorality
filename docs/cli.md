@@ -221,9 +221,11 @@ morals new --interactive --resume my_case.json
 
 The flow asks for the action, a case name, and one or more traditions. It supports boolean, enum,
 integer, text, list, and mapping controls with immediate validation, and it offers skip,
-inapplicable, integer-range, and enum-set answers where the contract allows them. Every question
-offers Back; the finish menu offers review, revision, and continuing with an incomplete case. An
-unanswered premise stays unknown and is never defaulted to false, zero, or an empty collection; an
+inapplicable, integer-range, and enum-set answers where the contract allows them. An unanswered
+question starts on Skip, never on an affirmative answer or a substantive value; revising an answer
+preselects the saved choice, constrained set, inapplicable reason, or mapping. Every question offers
+Back; the finish menu offers review, revision, and continuing with an incomplete case. An unanswered
+premise stays unknown and is never defaulted to false, zero, or an empty collection; an
 intentionally empty list or mapping is recorded as an exact answer.
 
 After each answer the selected engines are re-evaluated. A determined engine, including one whose
@@ -250,8 +252,9 @@ The options are:
 The saved file is the canonical `objective-morality-case` document and works with `run`, `validate`,
 `compare`, `sweep`, `batch`, and `replay`. The declared profile records only the interactive engine
 selection, so two saved cases with different selections are not silently compared as one profile.
-The flow never lists or exports the nonpublic `suicide` regression case and refuses to open its
-packaged file by path.
+A packaged public case can be opened with `--resume`, but it is read-only: saving asks for a new
+path. The flow never lists or exports the nonpublic `suicide` regression case and refuses to open
+its packaged file by path.
 
 The enhanced prompts need the optional `interactive` extra. Without it, or when standard input is
 not a terminal, the command prints a short note and continues with the numbered menu. The flow is

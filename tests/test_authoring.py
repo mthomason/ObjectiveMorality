@@ -130,6 +130,30 @@ def test_constrained_and_inapplicable_entries_round_trip() -> None:
 	assert loaded.entries["kantian.motive"].kind is AssessmentKind.INAPPLICABLE
 
 
+def test_a_skipped_shared_premise_yields_to_unskipped_premises() -> None:
+	session = _session("natural_law", "jain", "rossian")
+	shared = session.next_question()
+	assert shared is not None
+	assert shared.key == "shared.less_harmful_alternative_available"
+	assert shared.engine_ids == ("natural_law", "jain")
+	session.record_skip(shared.key)
+	next_plan = session.next_question()
+	assert next_plan is not None
+	assert next_plan.key != shared.key
+	assert next_plan.key not in session.skipped_order
+	# Every unskipped question is offered before the skipped shared one returns.
+	for _ in range(30):
+		plan = session.next_question()
+		assert plan is not None
+		if plan.key == shared.key:
+			break
+		assert plan.key not in session.skipped_order
+		session.record_skip(plan.key)
+	else:
+		raise AssertionError("the skipped shared premise never returned")
+	assert session.all_remaining_questions_skipped() is True
+
+
 def test_a_shared_premise_is_asked_once_for_both_engines() -> None:
 	session = _session("natural_law", "jain")
 	plan = session.next_question()

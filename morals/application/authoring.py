@@ -456,21 +456,27 @@ class AuthoringSession:
 		return remaining <= set(self.skipped_order)
 
 	def _ordered_candidates(self, missing: Mapping[str, list[str]]) -> list[str]:
-		"""Order candidates by shared need, domain size, and contract order."""
+		"""Order every unskipped candidate before any skipped one.
+
+		Skipping means "leave this unknown for now", so a skipped premise must
+		not jump ahead of an unread premise merely because several engines share
+		it. Within each group, shared premises, simpler domains, and contract
+		order still break ties.
+		"""
 		skipped_positions = {key: position for position, key in enumerate(self.skipped_order)}
 		contract_positions = _contract_positions()
 
 		def sort_key(key: str) -> tuple[int, int, int, int, int, int]:
 			definition = self.definition(key)
 			engines = missing[key]
-			shared = -len(engines)
-			domain_size = _natural_domain_size(definition)
-			type_rank = _type_rank(definition)
 			skipped_rank = 1 if key in skipped_positions else 0
+			shared = -len(engines)
 			skipped_position = skipped_positions.get(key, 0)
+			type_rank = _type_rank(definition)
+			domain_size = _natural_domain_size(definition)
 			return (
-				shared,
 				skipped_rank,
+				shared,
 				skipped_position,
 				type_rank,
 				domain_size,
@@ -485,20 +491,17 @@ class AuthoringSession:
 		missing: Mapping[str, list[str]],
 		undetermined: Sequence[EngineDecision],
 	) -> tuple[str, str]:
-		"""Choose a candidate, using finite minimax to break the leading tie."""
-		top_shared = len(missing[candidates[0]])
-		leading = [key for key in candidates if len(missing[key]) == top_shared]
+		"""Choose the best unskipped candidate; revisit skips only as a last resort."""
 		skipped = set(self.skipped_order)
-		eligible = [key for key in leading if key not in skipped]
-		if not eligible:
-			eligible = leading
+		unskipped = [key for key in candidates if key not in skipped]
+		pool = unskipped if unskipped else list(candidates)
+		top_shared = len(missing[pool[0]])
+		leading = [key for key in pool if len(missing[key]) == top_shared]
 		for decision in undetermined:
 			proposed = self._minimax_question(decision.engine_id)
-			if proposed is not None and proposed in eligible:
+			if proposed is not None and proposed in leading:
 				return proposed, "mathematical"
-		if candidates[0] in skipped and eligible:
-			return eligible[0], "deterministic"
-		return candidates[0], "deterministic"
+		return pool[0], "deterministic"
 
 	def _minimax_question(self, engine_id: str) -> Optional[str]:
 		"""Return the finite minimax first question for one engine, if supported."""

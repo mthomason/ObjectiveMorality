@@ -22,6 +22,11 @@ class ScriptedPrompter(Prompter):
 		self.script: list[ScriptItem] = list(script)
 		self.prompts: list[str] = []
 		self.notices: list[str] = []
+		self.select_defaults: list[Optional[str]] = []
+		self.select_choice_values: list[tuple[str, ...]] = []
+		self.text_defaults: list[str] = []
+		self.checkbox_checked: list[Sequence[str]] = []
+		self.integer_defaults: list[Optional[int]] = []
 		self.integer_prompts: list[
 			tuple[str, Optional[int], Optional[int], Optional[Sequence[int]]]
 		] = []
@@ -53,8 +58,14 @@ class ScriptedPrompter(Prompter):
 		instruction: Optional[str] = None,
 	) -> str:
 		self.prompts.append(message)
-		item = self._resolve(self._take("select"), message, choices)
+		self.select_defaults.append(default)
+		self.select_choice_values.append(tuple(choice.value for choice in choices))
 		allowed = {choice.value for choice in choices}
+		if default is not None and default not in allowed:
+			raise AssertionError(
+				f"{message!r} has default {default!r}, which is not one of {sorted(allowed)!r}"
+			)
+		item = self._resolve(self._take("select"), message, choices)
 		if not isinstance(item, str) or item not in allowed:
 			raise AssertionError(
 				f"{message!r} received {item!r}; expected one of {sorted(allowed)!r}"
@@ -70,6 +81,7 @@ class ScriptedPrompter(Prompter):
 		instruction: Optional[str] = None,
 	) -> list[str]:
 		self.prompts.append(message)
+		self.checkbox_checked.append(tuple(checked))
 		item = self._resolve(self._take("checkbox"), message, choices)
 		if isinstance(item, str):
 			item = [item]
@@ -91,6 +103,7 @@ class ScriptedPrompter(Prompter):
 		instruction: Optional[str] = None,
 	) -> str:
 		self.prompts.append(message)
+		self.text_defaults.append(default)
 		item = self._take("text")
 		if callable(item):
 			item = item(message, ())
@@ -109,6 +122,7 @@ class ScriptedPrompter(Prompter):
 		instruction: Optional[str] = None,
 	) -> Optional[int]:
 		self.prompts.append(message)
+		self.integer_defaults.append(default)
 		self.integer_prompts.append((message, minimum, maximum, allowed))
 		item = self._take("integer")
 		if callable(item):

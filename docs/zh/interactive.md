@@ -72,20 +72,22 @@ Kantian still needs this premise.
 Premise: kantian.motive
 
 ? Which one applies?  (Use arrow keys)
- » Duty
-   Acting from respect for the moral law.
+   Duty
+     Acting from respect for the moral law.
    Inclination
-   Acting from sympathy, affection, or another feeling.
+     Acting from sympathy, affection, or another feeling.
    Self-interest
-   Acting from prudence or advantage.
-   Skip for now - leave this premise unknown
+     Acting from prudence or advantage.
+   Not sure - choose the possible values
+ » Skip for now - leave this premise unknown
    Mark as inapplicable - record a reason
    Explain this question
    ...
 ```
 
-选择 `Explain this question` 会显示该前提更完整的哲学含义与可用取值。编号回退界面中也有相同的
-解释项。
+未回答的问题默认停在**跳过**，绝不会停在肯定答案或某个实质取值上。修改答案时，默认停在当前选项、
+受限取值集合、不适用理由或映射上。选择 `Explain this question` 会显示该前提更完整的哲学含义与
+可用取值。编号回退界面中也有相同的解释项。
 
 ## 可运行示例
 
@@ -171,8 +173,9 @@ morals new --interactive --resume my_case.json
 ```
 
 现有文件受到保护。没有 `--force` 时，流程会在覆盖前询问，你可以选择其他路径或继续但不保存草稿。
-如果已知输出路径，中断会写入目前记录的答案；案例文档允许部分前提，因此草稿可以恢复。流程绝不会
-写入包内自带的案例目录。
+新选择的路径会在保存时再次检查；中断只会写入已获批准的输出路径，会话开始后才出现的文件不会被
+静默覆盖。案例文档允许部分前提，因此草稿可以恢复。打包的公开案例可以用 `--resume` 打开，但它
+是只读的：流程绝不会写回捆绑文件，保存时会要求新路径。流程绝不会写入包内自带的案例目录。
 
 ## 与其他命令一起使用保存的案例
 
