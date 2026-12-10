@@ -121,8 +121,9 @@ python3 -m morals analyze partial.json --engine rawlsian --require-determined --
 
 The Python API is `analyze_sufficiency`; the JSON document is the versioned `sufficiency` family.
 It reports finite scans, relevance, established and hypothetical reasons, acquisition, symbolic
-proofs, profile determination, and budget exhaustion without producing a consensus or aggregate
-verdict. Unsupported, incomplete, unknown, and failed results are not verdicts. The
+evidence, profile determination, and budget exhaustion without producing a consensus or aggregate
+verdict. Every canonical symbolic request currently returns `UNSUPPORTED` because no engine has an
+audited fragment; general symbolic analysis is not available. Unsupported, incomplete, unknown, and failed results are not verdicts. The
 [analysis guide](https://om.everydayapps.com/guides/analyze/) and
 [analysis semantics](https://om.everydayapps.com/research/analysis-semantics/) are part of the
 stable documentation. Reviewers can use the

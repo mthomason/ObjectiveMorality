@@ -297,7 +297,7 @@ python3 docs/assets/examples/analysis_profile.py
 ## Budgets and exhaustion
 
 One analysis call shares one cumulative ledger across construction, scans,
-relevance, reasons, permissive sets, acquisition, symbolic proofs, and profile
+relevance, reasons, permissive sets, acquisition, symbolic evidence, and profile
 determination. `--budget NAME=VALUE` overrides a pool for that call.
 
 ```sh

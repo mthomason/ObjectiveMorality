@@ -347,4 +347,5 @@ examples above have been migrated to the keyed model.
   codes.
 - [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}) for a typed custom engine.
 - [Analyze a case]({{ '/guides/analyze/' | relative_url }}) for sufficiency reports, explicit
-  domains, acquisition models, symbolic proofs, and resource exhaustion.
+  domains, acquisition models, symbolic evidence (currently `UNSUPPORTED` for every canonical
+  engine), and resource exhaustion.

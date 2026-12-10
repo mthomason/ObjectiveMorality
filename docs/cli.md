@@ -142,7 +142,9 @@ its unresolved premise keys and is never counted as `NEUTRAL`.
 
 `morals analyze` reports what a partial case determines over an explicit finite domain or the
 audited symbolic fragment. It keeps finite scans, relevance, established reasons, hypothetical
-completions, acquisition, symbolic proofs, profile determination, and budget exhaustion separate.
+completions, acquisition, symbolic evidence, profile determination, and budget exhaustion separate.
+No canonical engine currently has an audited fragment, so every symbolic request returns
+`UNSUPPORTED`.
 It is not a ninth verdict and not an aggregate moral answer.
 
 ```sh
@@ -163,7 +165,8 @@ requires one engine. `--budget NAME=VALUE` overrides a resource pool for the cal
 An unsupported, conditional, incomplete, unknown, or counterexample result is a valid analysis and
 exits 0. A soft budget stop writes an honest partial report and exits 0; a hard stop writes the
 preserved partial report and exits 1. `--require-determined` exits 1 unless every selected engine
-is unconditionally determined by a finite scan or a qualifying complete symbolic proof. The document
+is unconditionally determined by a finite scan or a qualifying complete symbolic proof; no
+canonical engine currently qualifies for the symbolic path. The document
 is still written. The JSON format is the versioned sufficiency document (`"document":
 "sufficiency"`, `"schema_version": "1"`). The full walkthrough is [Analyze a
 case]({{ '/guides/analyze/' | relative_url }}).
