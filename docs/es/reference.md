@@ -787,7 +787,7 @@ El comando `morals` es una interfaz de una sola ejecución al mismo motor. El sc
 
 ```sh
 morals --help
-morals --version          # 0.8.0
+morals --version          # 0.8.1
 ```
 
 Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostración; usa `morals demo` para eso.
@@ -863,7 +863,7 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-Objective Morality 0.8.0 se publicó el 2026-12-10 como una GitHub Release inmutable, en TestPyPI y en PyPI. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Las versiones 0.7.0 y 0.6.0 siguen disponibles; la fórmula de Homebrew está publicada en el tap público `mthomason/tap`.
+Objective Morality 0.8.1 se publicó el 2026-12-10 como una GitHub Release inmutable, en TestPyPI y en PyPI. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución; la fórmula de Homebrew instala por defecto el extra opcional de creación interactiva. Las versiones 0.8.0, 0.7.0 y 0.6.0 siguen disponibles, y la fórmula está publicada en el tap público `mthomason/tap`.
 
 ```sh
 python3 -m pip install objective-morality

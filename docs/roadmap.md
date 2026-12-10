@@ -33,7 +33,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and `dev` and `interactive` extras |
 | Tests and CI | pytest, generated-doc checks, the optional interactive extra, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.8.0 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap`. The 0.7.0 and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
+| Release status | Objective Morality 0.8.1 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Interactive authoring | Twenty Questions: typed questions generated from the premise contracts, adaptive re-evaluation, review and revision, canonical case save/resume, and a dependency-free numbered fallback |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
@@ -59,7 +59,8 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 The 0.6.0 release implemented the premise, assessment, selection, adapter, and replay layer. The
 0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The 0.8.0
 release, published on 2026-12-10, completes the canonical philosophical foundation. The 0.8.1
-development line prepares interactive case authoring; later work is agent and web integration.
+release, published on 2026-12-10, adds interactive case authoring; later work is agent and web
+integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -114,11 +115,13 @@ deferred rather than changed in the analysis release:
 
 **Why it matters:** the canonical profile already spans twenty-eight traditions; deeper readings make convergence and divergence more informative without adding columns.
 
-### 0.8.1 — Twenty Questions (prepared)
+### 0.8.1 — Twenty Questions (published)
 
-The 0.8.1 release adds **Twenty Questions**, an interactive authoring flow over the existing premise
-contracts, enum choices, validation, partial judgments, and finite acquisition machinery. It is
-prepared in this tree; publication awaits maintainer authorization.
+The 0.8.1 release was published on 2026-12-10. It adds **Twenty Questions**, an interactive
+authoring flow over the existing premise contracts, enum choices, validation, partial judgments,
+and finite acquisition machinery. The [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1)
+records the immutable artifacts, and the [changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)
+records the digests and workflow runs.
 
 - `morals new --interactive` asks for an action, a case name, and one or more traditions, then
   generates typed questions from the selected engines' own premise contracts.

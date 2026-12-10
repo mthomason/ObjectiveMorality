@@ -35,7 +35,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 打包 | PyPI 与 Homebrew 安装、`pip install -e .`、`morals` 控制台脚本以及 `dev` 附加项 |
 | 测试与 CI | pytest、生成文档检查以及 Python 3.11–3.15，并实验性地验证 3.16 |
 | 发布工程 | 变更日志、1.0 之前的版本策略、构建与验证工作流，以及维护者发布流程 |
-| 发布状态 | Objective Morality 0.8.0 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布。0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |
+| 发布状态 | Objective Morality 0.8.1 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布并包含交互额外项。0.8.0、0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |
 | 护栏与重放 | 授权策略、审计记录、引擎修订以及严格/语义重放 |
 | 前提契约与类型化视图 | 28 个引擎契约中的 175 个不同前提定义与 176 个绑定、类型化引擎前提视图与画像组合 |
 | 键控案例文档与报告 | `objective-morality-case` 版本 1、捆绑键控文档库、`evaluation-report` 文本/Markdown/JSON 文档，以及键控比较/扫描/批量适配器 |
@@ -57,7 +57,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 
 ## 后续
 
-0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 开发线准备交互式案例编写；更晚的工作是智能体与网页集成。
+0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 于 2026-12-10 发布，新增交互式案例编写；更晚的工作是智能体与网页集成。
 
 ### 0.7 — 充分性、相关性与自适应获取
 
@@ -105,10 +105,12 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 
 **为什么重要：** 规范画像已经横跨二十八个传统；更深的解读让趋同与分歧提供更多信息，而不增加列。
 
-### 0.8.1 — 二十问（已准备）
+### 0.8.1 — 二十问（已发布）
 
-0.8.1 版本新增 **Twenty Questions（二十问）**，在现有前提契约、枚举选项、校验、部分判断与有限
-获取机制之上提供交互式编写流程。它已在本代码树中准备；发布仍需维护者授权。
+0.8.1 版本于 2026-12-10 发布。它新增 **Twenty Questions（二十问）**，在现有前提契约、枚举选项、
+校验、部分判断与有限获取机制之上提供交互式编写流程。[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1)
+记录不可变产物，[变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)
+记录摘要与工作流运行。
 
 - `morals new --interactive` 询问行动、案例名称与一个或多个传统，然后根据所选引擎自己的前提
   契约生成类型化问题。

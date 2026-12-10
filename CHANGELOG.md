@@ -4,27 +4,28 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** Objective Morality 0.8.0 was published on 2026-12-10 as an immutable
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), to
-[TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/), and to
-[PyPI](https://pypi.org/project/objective-morality/0.8.0/). The published wheel has SHA-256
-`c72171a6b237ef0ab6591adbb7c8f7cccf3d08da5a5607d542ec7446881b9e16`; the sdist has SHA-256
-`028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`. The verified formula is
-published in `mthomason/homebrew-tap`. 0.7.0 was published on 2026-12-09, 0.6.0 on 2026-12-08,
-and 0.5.0 on 2026-12-07; all remain available with the same digests on each surface.
-**0.8.1 is prepared for review in this tree; it has not been tagged, published, or added to the
-Homebrew tap.** The entries below **0.5.0** are development milestones reconstructed from the repository history;
+**Publication status.** Objective Morality 0.8.1 was published on 2026-12-10 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), to
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.8.1/), and to
+[PyPI](https://pypi.org/project/objective-morality/0.8.1/). The published wheel has SHA-256
+`2e00e3f1025bec7d9b8e059af99cf20b01d14e637491bd006b2dc5a3dea75f85`; the sdist has SHA-256
+`af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098`. The verified formula is
+published in `mthomason/homebrew-tap` at commit `5856b37`; it installs the interactive extra by
+default. 0.8.0 was published on 2026-12-10, 0.7.0 on 2026-12-09, 0.6.0 on 2026-12-08, and
+0.5.0 on 2026-12-07. All remain available with the same digests on each surface.
+The entries below **0.5.0** are development milestones reconstructed from the repository history;
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
 
-## 0.8.1 — Twenty Questions — prepared
+## 0.8.1 — Twenty Questions — 2026-12-10
 
-**Prepared, not published.** This entry records the 0.8.1 development line for review. The version
-decision is release-specific: the maintainer explicitly authorized 0.8.1 for this additive feature,
-notwithstanding the pre-1.0 convention that counts intentional behavior changes and additive
-contract changes as MINOR increments. The general policy in [RELEASING.md](RELEASING.md) is
-unchanged. No canonical verdict, bundled case, engine, or evaluation rule changed, so
-`tests/fixtures/canonical_bundled_profile.json` and the historical
+**Published 2026-12-10.** Objective Morality 0.8.1 is available from the immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), TestPyPI,
+PyPI, and the verified Homebrew formula. The version decision is release-specific: the maintainer
+explicitly authorized 0.8.1 for this additive feature, notwithstanding the pre-1.0 convention that
+counts intentional behavior changes and additive contract changes as MINOR increments. The general
+policy in [RELEASING.md](RELEASING.md) is unchanged. No canonical verdict, bundled case, engine, or
+evaluation rule changed, so `tests/fixtures/canonical_bundled_profile.json` and the historical
 `tests/fixtures/bundled_verdicts_before.json` are untouched.
 
 ### Release summary
@@ -107,6 +108,34 @@ unchanged. No canonical verdict, bundled case, engine, or evaluation rule change
   and the CLI exit-code conventions are preserved.
 - `compare` treats a saved interactive case as declaring a profile, so cases authored with different
   interactive engine selections are not silently grouped together.
+
+### Publication
+
+- **Source revision:** `25831f083028b64f7fb93452e82b5295392bff99` (merge of PR #51).
+- **Tag:** annotated `v0.8.1`, tag object `0f4b0f88c58ad21dd2a0d01a486e5d063d90678b`.
+- **GitHub Release:** immutable, published 2026-12-10; release workflow run
+  [48570742510](https://github.com/mthomason/ObjectiveMorality/actions/runs/48570742510).
+- **Artifacts:** wheel `objective_morality-0.8.1-py3-none-any.whl` (665,530 bytes, SHA-256
+  `2e00e3f1025bec7d9b8e059af99cf20b01d14e637491bd006b2dc5a3dea75f85`); sdist
+  `objective_morality-0.8.1.tar.gz` (863,177 bytes, SHA-256
+  `af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098`); `SHA256SUMS` SHA-256
+  `1fa70afb9766815feecbc644b5212f6471522a1b6a04c88d48eed4f9e7f53613`.
+- **TestPyPI:** published through the protected `testpypi` environment; run
+  [48571795670](https://github.com/mthomason/ObjectiveMorality/actions/runs/48571795670).
+- **PyPI:** published through the protected `pypi` environment; run
+  [48572446161](https://github.com/mthomason/ObjectiveMorality/actions/runs/48572446161).
+- **Fresh installs:** the standard wheel installs with no dependencies; the interactive extra
+  installs Questionary 2.1.1 and its two dependencies. A real PTY Rossian session from the
+  published PyPI and Homebrew installations selected duties, showed the contextual definitions,
+  set both degree mappings, revised a degree, and saved a case and report.
+- **Homebrew:** tap commit `5856b37`; the formula installs the verified sdist plus `questionary`,
+  `prompt-toolkit`, and `wcwidth` resources. `brew audit --strict`, install from source, a clean
+  install, and `brew test` passed. The MAD Designer cask is unchanged.
+- **Publication switches:** `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` returned to
+  `false` after publication.
+- **Documentation:** the root is promoted to `v0.8.1`, `/0.8.1/` is the duplicate canonical
+  archive, and `/0.8/` becomes self-canonical. English, Simplified Chinese, and Spanish pages are
+  promoted from the release tag with a publication overlay.
 
 ## 0.8.0 — The Philosophers Strike Back — 2026-12-10
 

@@ -35,7 +35,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 | Empaquetado | Instalación por PyPI y Homebrew, `pip install -e .`, un script de consola `morals` y un extra `dev` |
 | Pruebas y CI | pytest, comprobaciones de documentos generados y Python 3.11–3.15, con 3.16 experimental |
 | Ingeniería de publicación | Un changelog, una política de versiones pre-1.0, un flujo de construcción y verificación, y un procedimiento de publicación para el mantenedor |
-| Estado de publicación | Objective Morality 0.8.0 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap`. Las versiones 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |
+| Estado de publicación | Objective Morality 0.8.1 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap` que incluye el extra interactivo. Las versiones 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |
 | Barrera y reproducción | Política de autorización, registros de auditoría, revisión del motor y reproducción estricta/semántica |
 | Contratos de premisa y vistas tipadas | 175 definiciones de premisa distintas en 176 vinculaciones dentro de 28 contratos de motor, vistas de premisa tipadas y composición de perfil |
 | Documentos de caso e informes con claves | `objective-morality-case` versión 1, la galería de documentos incluidos con claves, el documento `evaluation-report` texto/Markdown/JSON y los adaptadores de comparación/barrido/lote con claves |
@@ -57,7 +57,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 
 ## Próximos pasos
 
-La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La línea de desarrollo 0.8.1 prepara la autoría interactiva de casos; el trabajo posterior es la integración con agentes y web.
+La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos; el trabajo posterior es la integración con agentes y web.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
@@ -95,12 +95,13 @@ El trabajo de análisis 0.7 sacó a la luz estos problemas de casos y galería; 
 
 **Por qué importa:** el perfil canónico ya abarca veintiocho tradiciones; lecturas más profundas hacen más informativa la convergencia y la divergencia sin añadir columnas.
 
-### 0.8.1 — Veinte preguntas (preparado)
+### 0.8.1 — Veinte preguntas (publicado)
 
-La versión 0.8.1 añade **Twenty Questions (Veinte preguntas)**, un flujo de autoría interactivo sobre
-los contratos de premisa, las opciones de enumeración, la validación, los juicios parciales y la
-maquinaria de adquisición finita existentes. Está preparado en este árbol; la publicación espera la
-autorización del mantenedor.
+La versión 0.8.1 se publicó el 2026-12-10. Añade **Twenty Questions (Veinte preguntas)**, un flujo de
+autoría interactivo sobre los contratos de premisa, las opciones de enumeración, la validación, los
+juicios parciales y la maquinaria de adquisición finita existentes. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1)
+registra los artefactos inmutables, y el [registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)
+registra los resúmenes y las ejecuciones de los flujos.
 
 - `morals new --interactive` pregunta por la acción, un nombre de caso y una o más tradiciones, y
   genera preguntas tipadas a partir de los contratos de premisa de los motores elegidos.

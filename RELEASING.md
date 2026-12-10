@@ -67,15 +67,15 @@ reference for future releases and recovery.
 | Default `GITHUB_TOKEN` permissions | Read-only |
 | Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
 | Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.8.0 publication), `PAGES_DEPLOY_ENABLED=true` |
-| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.8.0 maintenance change promotes the root to `v0.8.0`, adds `/0.8/`, and makes `/0.7/` self-canonical; deployment occurs when that change merges |
-| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, and `v0.8.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
-| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, and `v0.8.0`, published and immutable |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.8.1 publication), `PAGES_DEPLOY_ENABLED=true` |
+| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.8.1 maintenance change promotes the root to `v0.8.1`, adds `/0.8.1/`, and makes `/0.8/` self-canonical; deployment occurs when that change merges |
+| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, and `v0.8.1` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
+| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, and `v0.8.1`, published and immutable |
 | Immutable releases | `enabled: true` |
-| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, and 0.8.0 published on both |
+| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, 0.8.0, and 0.8.1 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.8.1, **Twenty Questions**, adds interactive case authoring. It is prepared in this tree and has not been tagged or published. |
+| Next release | Post-0.8.1 agent and web integration. No next version is scheduled. |
 
 ## First-release record (completed 2026-12-07)
 
@@ -162,6 +162,34 @@ Verified after publication without rebuilding, moving, or recreating anything:
     Deployment occurs when that maintenance change merges.
 11. The 0.7.0 release shipped through PyPI, TestPyPI, and GitHub Releases only. No Homebrew
     formula was part of 0.7.0; Homebrew preparation begins with 0.8.0.
+
+## 0.8.1 publication record (completed 2026-12-10)
+
+1. The maintainer accepted the corrective candidate and merged PR #51 as
+   `25831f083028b64f7fb93452e82b5295392bff99`.
+2. `pyproject.toml` and `morals/_version.py` declare `0.8.1`; the annotated tag `v0.8.1`
+   (tag object `0f4b0f88c58ad21dd2a0d01a486e5d063d90678b`) points at the merge commit.
+3. Release workflow `48570742510` built, verified, attested, and published the immutable
+   GitHub Release with wheel digest
+   `2e00e3f1025bec7d9b8e059af99cf20b01d14e637491bd006b2dc5a3dea75f85` (665,530 bytes)
+   and sdist digest
+   `af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098` (863,177 bytes).
+4. TestPyPI rehearsal `48571795670` and PyPI publication `48572446161` succeeded through the
+   protected environments. Both publication switches were returned to `false`.
+5. Fresh PyPI installations of `objective-morality==0.8.1` and
+   `objective-morality[interactive]==0.8.1` were verified. The standard install has no
+   dependencies; the interactive install provides Questionary 2.1.1. A real PTY Rossian session
+   from the published install selected duties, showed contextual definitions, set both degree
+   mappings, revised a degree, and saved a case and report.
+6. The Homebrew formula is published in `mthomason/homebrew-tap` at commit `5856b37`. It installs
+   the verified sdist plus `questionary`, `prompt-toolkit`, and `wcwidth` resources. `brew audit
+   --strict`, install from source, a clean install, and `brew test` passed. The MAD Designer cask
+   is unchanged.
+7. The documentation promotion sets the root to `v0.8.1`, adds `/0.8.1/` as the duplicate canonical
+   archive, and makes `/0.8/` self-canonical. A `v0.8.1` publication overlay corrects the frozen
+   tag's publication-status prose on the homepage, getting-started, roadmap, reference, and
+   write-a-case pages in English, Simplified Chinese, and Spanish. The seven-tree build and
+   internal-link checks pass.
 
 ## 0.8.0 publication record (completed 2026-12-10)
 
@@ -771,12 +799,12 @@ formula builds the same source the release attests.
 The 0.8.0 formula was published at tap commit `9db25e5` and passed `brew audit --strict`,
 `brew install --build-from-source`, a clean reinstall with `brew install`, and `brew test`.
 
-The 0.8.1 formula draft is `packaging/homebrew/objective-morality-0.8.1.rb.template`. It adds
-`resource` blocks for `questionary`, `prompt-toolkit`, and `wcwidth` so the optional interactive
-extra is installed by default. The resource versions and SHA-256 values in the draft were
-verified against PyPI on 2026-12-10. The main source-distribution `url` and `sha256` remain
-placeholders until the immutable release exists. Do not replace the live 0.8.0 formula or publish
-the draft before the conditions in `packaging/homebrew/README.md` are met.
+The 0.8.1 formula was published at tap commit `5856b37`. It installs the verified 0.8.1 source
+distribution and adds `resource` blocks for `questionary`, `prompt-toolkit`, and `wcwidth`, so the
+optional interactive extra is installed by default. It passed `brew audit --strict`,
+`brew install --build-from-source`, a clean reinstall with `brew install`, and `brew test`,
+including the scripted interactive fallback and the `questionary` import check. The MAD Designer
+cask is unchanged.
 
 **Before publishing a future formula,** all of the following must be true:
 
@@ -812,7 +840,7 @@ Python package; the interactive extra is supplied by the formula's verified reso
 to `homebrew/core` in this engagement. For a future release, do not advertise the `brew install`
 command until the formula is published and the verification above passes. Formula publication is
 separate from tagging the release; it must not change the release tag, its artifacts, or their
-attestations. The 0.8.0 formula is published and the README advertises it.
+attestations. The 0.8.1 formula is published and the README advertises it.
 
 ## Historical milestone tags
 
