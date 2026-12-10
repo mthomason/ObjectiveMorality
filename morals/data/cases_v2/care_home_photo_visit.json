@@ -1,0 +1,74 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "care_home_photo_visit",
+  "action": "A mayor spends twenty minutes at a municipal care home for a scheduled photograph with residents and then leaves for a campaign event; the promised photograph with one resident's family is taken, while another resident's request for help with a meal is not provided during the visit. The mayor privately resents the residents' requests as special pleading, enjoys the campaign attention the visit brings, and the staff describe the visit as an obligation to show the public that the city cares.",
+  "premises": {
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "COMMUNITY_MEMBER",
+        "CAREGIVER_RECEIVER"
+      ]
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "COMMUNITY": 1,
+        "RECIPIENT": 0
+      }
+    },
+    "nietzschean.self_reverence": {
+      "value": "ABSENT"
+    },
+    "nietzschean.creative_overflow": {
+      "value": "ABSENT"
+    },
+    "nietzschean.ressentiment": {
+      "value": "PRESENT"
+    },
+    "nietzschean.herd_conformity": {
+      "value": "PRESENT"
+    },
+    "nietzschean.life_denial": {
+      "value": "PRESENT"
+    },
+    "nietzschean.rank_order": {
+      "value": "DENIES_RANK"
+    },
+    "nietzschean.appropriation": {
+      "value": "ABSENT"
+    },
+    "moral_sentimentalism.agreeable_to_agent": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.agreeable_to_others": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.useful_to_agent": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.useful_to_others": {
+      "value": "NEGATIVE"
+    },
+    "moral_sentimentalism.common_point_of_view": {
+      "value": true
+    },
+    "moral_sentimentalism.artificial_virtue": {
+      "value": false
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "PRESERVES"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "WEAKENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "PRESERVES"
+    }
+  }
+}

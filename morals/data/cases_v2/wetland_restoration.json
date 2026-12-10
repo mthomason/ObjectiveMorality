@@ -1,0 +1,155 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "wetland_restoration",
+  "action": "A county removes an abandoned asphalt parking lot beside a river and restores the site to native wetland vegetation, allowing the floodplain to flood seasonally again; no residents or campers remain on the site, and the project follows the river's existing course rather than channeling it.",
+  "premises": {
+    "environmental.biotic_community_affected": {
+      "value": true
+    },
+    "environmental.integrity_effect": {
+      "value": "PRESERVES"
+    },
+    "environmental.stability_effect": {
+      "value": "PRESERVES"
+    },
+    "environmental.beauty_effect": {
+      "value": "PRESERVES"
+    },
+    "environmental.individual_harm": {
+      "value": "LOW"
+    },
+    "environmental.future_generations_effect": {
+      "value": "PRESERVES"
+    },
+    "daoist.perspective": {
+      "value": "SETTLED"
+    },
+    "daoist.coercive_imposition": {
+      "value": false
+    },
+    "daoist.withdrawal": {
+      "value": false
+    },
+    "daoist.responsive_attention": {
+      "value": true
+    },
+    "daoist.natural_fit": {
+      "value": true
+    },
+    "daoist.contrived_effort": {
+      "value": false
+    },
+    "daoist.non_claiming": {
+      "value": true
+    },
+    "jain.harm_level": {
+      "value": "MINIMAL"
+    },
+    "jain.life_form": {
+      "value": "ONE_SENSED"
+    },
+    "jain.intentionality": {
+      "value": "FORESEEN"
+    },
+    "jain.care_level": {
+      "value": "CAREFUL"
+    },
+    "jain.mode": {
+      "value": "DIRECT"
+    },
+    "jain.vow_level": {
+      "value": "ANUVRATA"
+    },
+    "jain.necessity": {
+      "value": true
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": false
+    },
+    "jain.perspective_clarity": {
+      "value": "CLEAR"
+    },
+    "aristotelian.action_mean": {
+      "value": "MEAN"
+    },
+    "aristotelian.knowledge": {
+      "value": true
+    },
+    "aristotelian.coercion": {
+      "value": false
+    },
+    "aristotelian.for_its_own_sake": {
+      "value": true
+    },
+    "aristotelian.stable_disposition": {
+      "value": true
+    },
+    "aristotelian.desire_alignment": {
+      "value": "ALIGNED"
+    },
+    "consequences.net_utility": {
+      "value": 10
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        8
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "OBJECTIVE_LIST"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "COMMUNITY_MEMBER"
+      ]
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "COMMUNITY": 2
+      }
+    },
+    "natural_law.object": {
+      "value": "BASIC_GOOD_ORIENTED"
+    },
+    "natural_law.intended_end": {
+      "value": "BASIC_GOOD"
+    },
+    "natural_law.harm_relation": {
+      "value": "NONE"
+    },
+    "natural_law.good_at_stake": {
+      "value": "INSTRUMENTAL_ONLY"
+    },
+    "natural_law.proportionate_reason": {
+      "value": true
+    },
+    "mohist.net_benefit_to_all": {
+      "value": 10
+    },
+    "mohist.no_group_harmed": {
+      "value": true
+    },
+    "mohist.scope_of_care": {
+      "value": "INCLUSIVE"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    }
+  }
+}

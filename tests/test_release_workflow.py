@@ -211,3 +211,17 @@ def test_every_action_is_pinned_to_an_immutable_commit_sha() -> None:
 			if reference in line
 		)
 		assert "#" in line, f"missing version comment for {reference}"
+
+
+def test_release_workflow_requires_the_labelled_experimental_preset() -> None:
+	"""The preset is a shipped research capability, not a retirement check.
+
+	The step runs the installed CLI and asserts the document's strategy and
+	provenance note; a string-only assertion would not catch a silent removal
+	of the semantic check.
+	"""
+	script = WORKFLOW_PATH.read_text(encoding="utf-8")
+	assert "--preset research" in script
+	assert "Experimental research preset" in script
+	assert 'document["domain"]["strategies"] == ["experimental_preset"]' in script
+	assert "retired research preset unexpectedly succeeded" not in script

@@ -1,0 +1,47 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "confidentiality_disclosure_without_consent",
+  "action": "A clinic nurse tells a patient's adult child that the patient has a diagnosed sexually transmitted infection, because the nurse believes the child should know.",
+  "premises": {
+    "rights.right_asserted": {
+      "value": true
+    },
+    "rights.incident_type": {
+      "value": "CLAIM"
+    },
+    "rights.directed": {
+      "value": true
+    },
+    "rights.duty_fulfilled": {
+      "value": false
+    },
+    "rights.infringed": {
+      "value": true
+    },
+    "rights.justification": {
+      "value": "NONE"
+    },
+    "rights.conflict": {
+      "value": false
+    },
+    "rights.priority_rule": {
+      "value": "NONE"
+    },
+    "rights.asserted_right_prevails": {
+      "value": false
+    },
+    "rights.liberty_interfered": {
+      "value": false
+    },
+    "rights.claim_right_against_interference": {
+      "value": false
+    },
+    "rights.power_removed": {
+      "value": false
+    },
+    "rights.immunity_breached": {
+      "value": false
+    }
+  }
+}

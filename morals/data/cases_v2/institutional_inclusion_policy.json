@@ -1,0 +1,248 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "institutional_inclusion_policy",
+  "action": "A city council adopts a policy requiring every public building to provide a gender-neutral restroom, funded by a small property-tax increase, after a public hearing in which affected residents and business owners testified and the council compared the policy with a narrower alternative.",
+  "premises": {
+    "rawlsian.equal_basic_liberties": {
+      "value": true
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "value": true
+    },
+    "rawlsian.least_advantaged_position": {
+      "value": 7
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "value": 6
+    },
+    "capabilities.persons_affected": {
+      "value": 500
+    },
+    "capabilities.capability_status": {
+      "value": {
+        "LIFE": "AT_OR_ABOVE_THRESHOLD",
+        "BODILY_HEALTH": "AT_OR_ABOVE_THRESHOLD",
+        "BODILY_INTEGRITY": "AT_OR_ABOVE_THRESHOLD",
+        "SENSES_IMAGINATION_AND_THOUGHT": "AT_OR_ABOVE_THRESHOLD",
+        "EMOTIONS": "AT_OR_ABOVE_THRESHOLD",
+        "PRACTICAL_REASON": "AT_OR_ABOVE_THRESHOLD",
+        "AFFILIATION": "AT_OR_ABOVE_THRESHOLD",
+        "OTHER_SPECIES": "AT_OR_ABOVE_THRESHOLD",
+        "PLAY": "AT_OR_ABOVE_THRESHOLD",
+        "CONTROL_OVER_ONES_ENVIRONMENT": "AT_OR_ABOVE_THRESHOLD"
+      }
+    },
+    "capabilities.choice_preserved": {
+      "value": true
+    },
+    "capabilities.choice_restriction_justified": {
+      "value": false
+    },
+    "capabilities.comparison_status": {
+      "value": "EXPANDED"
+    },
+    "discourse_ethics.affects_others": {
+      "value": true
+    },
+    "discourse_ethics.affected_included": {
+      "value": true
+    },
+    "discourse_ethics.equal_standing": {
+      "value": true
+    },
+    "discourse_ethics.freedom_to_question": {
+      "value": true
+    },
+    "discourse_ethics.coercion_absent": {
+      "value": true
+    },
+    "discourse_ethics.consequences_considered": {
+      "value": true
+    },
+    "discourse_ethics.alternatives_considered": {
+      "value": true
+    },
+    "discourse_ethics.consequences_preferred": {
+      "value": true
+    },
+    "discourse_ethics.acceptability": {
+      "value": "ALL_ACCEPT"
+    },
+    "discourse_ethics.application_contested": {
+      "value": false
+    },
+    "confucian.humane_concern": {
+      "value": true
+    },
+    "confucian.ritual_fit": {
+      "value": true
+    },
+    "confucian.rightness_over_advantage": {
+      "value": true
+    },
+    "confucian.filial_conduct": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.care_order": {
+      "value": "NOT_AT_ISSUE"
+    },
+    "confucian.public_duty": {
+      "value": "UPHELD"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "STRENGTHENS"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "STRENGTHENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "SUPPORTS"
+    },
+    "mohist.net_benefit_to_all": {
+      "value": 20
+    },
+    "mohist.no_group_harmed": {
+      "value": true
+    },
+    "mohist.scope_of_care": {
+      "value": "INCLUSIVE"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "trust_impact.impact_type": {
+      "value": []
+    },
+    "trust_impact.relationships_affected": {
+      "value": [
+        "CITIZEN_STATE"
+      ]
+    },
+    "consequences.individual_impact": {
+      "value": {
+        "CITIZENS": 2
+      }
+    },
+    "existentialist.mode_reported": {
+      "value": "CRITICAL"
+    },
+    "existentialist.facticity_constraint": {
+      "value": "LOW"
+    },
+    "existentialist.claims_no_choice": {
+      "value": false
+    },
+    "existentialist.affirms_own_freedom": {
+      "value": true
+    },
+    "existentialist.affects_others_freedom": {
+      "value": "AFFIRMS"
+    },
+    "existentialist.ambiguity_acknowledged": {
+      "value": true
+    },
+    "pragmatist.problematic_situation": {
+      "value": true
+    },
+    "pragmatist.inquiry_conducted": {
+      "value": true
+    },
+    "pragmatist.fallibly_held": {
+      "value": true
+    },
+    "pragmatist.forecloses_future_inquiry": {
+      "value": false
+    },
+    "pragmatist.demand_conflict": {
+      "value": true
+    },
+    "pragmatist.inclusive_resolution": {
+      "value": true
+    },
+    "pragmatist.consequences_tested": {
+      "value": false
+    },
+    "pragmatist.adequate_evidence": {
+      "value": true
+    },
+    "buddhist.intention": {
+      "value": "NON_HARMFUL"
+    },
+    "buddhist.act_intention": {
+      "value": "NO_HARM"
+    },
+    "buddhist.mental_root": {
+      "value": "NONE"
+    },
+    "buddhist.likely_harm": {
+      "value": false
+    },
+    "buddhist.precept_relation": {
+      "value": "NOT_COVERED"
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "CORRECT"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": true
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "INCLUDES_ALL_AFFECTED"
+    },
+    "gita.svadharma_status": {
+      "value": "UNIVERSAL_DUTY"
+    },
+    "gita.universal_dharma_conflict": {
+      "value": false
+    },
+    "gita.attachment_to_fruits": {
+      "value": "NONE"
+    },
+    "gita.egoistic_desire_aversion": {
+      "value": false
+    },
+    "gita.harm_disregard": {
+      "value": false
+    },
+    "gita.lokasangraha_orientation": {
+      "value": true
+    },
+    "moral_sentimentalism.agreeable_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.agreeable_to_others": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.useful_to_agent": {
+      "value": "NEUTRAL"
+    },
+    "moral_sentimentalism.useful_to_others": {
+      "value": "POSITIVE"
+    },
+    "moral_sentimentalism.common_point_of_view": {
+      "value": true
+    },
+    "moral_sentimentalism.artificial_virtue": {
+      "value": true
+    }
+  }
+}

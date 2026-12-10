@@ -132,7 +132,7 @@ machine document. Detail changes presentation only, never reasoning or JSON cont
 - `morals/adapters/revision.py` — SHA-256 engine source revision.
 - `morals/data/catalog.py` — the explicit `BUNDLED_CASES` and public case tuples.
 - `morals/data/cases/` — the 15 bundled legacy case JSON files, shipped as package data.
-- `morals/data/document_cases.py` — the explicit keyed document catalog and loader.
+- `morals/data/document_cases.py` — the explicit keyed document catalog and loader: demonstrations, the 0.7 reconstructions, and the 0.8 source-grounded case library. The `suicide` reconstruction is catalogued separately and never public.
 - `morals/data/cases_v2/` — the bundled keyed demonstration cases.
 - `morals/cli/main.py` — one-shot CLI; `reporting.py` — its presentation.
 - `morals/cli/demo.py` — the two-document canonical demo; `render.py` — its output.

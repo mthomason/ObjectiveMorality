@@ -1,0 +1,211 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "software_privacy_update",
+  "action": "A software engineer ships a scheduled update that begins sharing users' location data with a new advertising partner; users had accepted the previous privacy terms, no new consent screen is shown, and the engineer tells colleagues that the board's deadline left no choice.",
+  "premises": {
+    "kantian.maxim_fails_conception": {
+      "value": false
+    },
+    "kantian.maxim_fails_will": {
+      "value": false
+    },
+    "kantian.omission_fails_conception": {
+      "value": false
+    },
+    "kantian.humanity_used_merely_as_means": {
+      "value": true
+    },
+    "kantian.humanity_end_adopted": {
+      "value": true
+    },
+    "kantian.motive": {
+      "value": "INCLINATION"
+    },
+    "contractualist.principle": {
+      "value": "A principle permitting a company to expand data sharing under existing terms without a new consent screen when a release deadline is at stake."
+    },
+    "contractualist.alternative_principle": {
+      "value": "A principle requiring fresh, informed consent before an expanded data-sharing practice takes effect."
+    },
+    "contractualist.objection_burdens": {
+      "value": [
+        9
+      ]
+    },
+    "contractualist.alternative_burdens": {
+      "value": [
+        3
+      ]
+    },
+    "contractualist.standing": {
+      "value": [
+        "PERSONAL_COMPLAINT"
+      ]
+    },
+    "contractualist.objection_reasonableness": {
+      "value": [
+        "REASONABLE_BASIS"
+      ]
+    },
+    "contractualist.informed": {
+      "value": true
+    },
+    "contractualist.unforced": {
+      "value": true
+    },
+    "contractualist.general": {
+      "value": true
+    },
+    "duty_assessment.duties_upheld": {
+      "value": [
+        "BENEFICENCE"
+      ]
+    },
+    "duty_assessment.duties_violated": {
+      "value": [
+        "FIDELITY",
+        "NON_MALEFICENCE"
+      ]
+    },
+    "rossian.upheld_degrees": {
+      "value": {
+        "BENEFICENCE": "MODERATE"
+      }
+    },
+    "rossian.violated_degrees": {
+      "value": {
+        "FIDELITY": "SERIOUS",
+        "NON_MALEFICENCE": "SERIOUS"
+      }
+    },
+    "existentialist.mode_reported": {
+      "value": "SERIOUS"
+    },
+    "existentialist.facticity_constraint": {
+      "value": "MODERATE"
+    },
+    "existentialist.claims_no_choice": {
+      "value": true
+    },
+    "existentialist.affirms_own_freedom": {
+      "value": false
+    },
+    "existentialist.affects_others_freedom": {
+      "value": "DENIES"
+    },
+    "existentialist.ambiguity_acknowledged": {
+      "value": false
+    },
+    "pragmatist.problematic_situation": {
+      "value": true
+    },
+    "pragmatist.inquiry_conducted": {
+      "value": false
+    },
+    "pragmatist.fallibly_held": {
+      "value": true
+    },
+    "pragmatist.forecloses_future_inquiry": {
+      "value": false
+    },
+    "pragmatist.demand_conflict": {
+      "value": false
+    },
+    "pragmatist.inclusive_resolution": {
+      "value": false
+    },
+    "pragmatist.consequences_tested": {
+      "value": false
+    },
+    "pragmatist.adequate_evidence": {
+      "value": false
+    },
+    "discourse_ethics.affects_others": {
+      "value": true
+    },
+    "discourse_ethics.affected_included": {
+      "value": false
+    },
+    "discourse_ethics.equal_standing": {
+      "value": true
+    },
+    "discourse_ethics.freedom_to_question": {
+      "value": true
+    },
+    "discourse_ethics.coercion_absent": {
+      "value": true
+    },
+    "discourse_ethics.consequences_considered": {
+      "value": true
+    },
+    "discourse_ethics.alternatives_considered": {
+      "value": true
+    },
+    "discourse_ethics.consequences_preferred": {
+      "value": true
+    },
+    "discourse_ethics.acceptability": {
+      "value": "ALL_ACCEPT"
+    },
+    "discourse_ethics.application_contested": {
+      "value": false
+    },
+    "consequences.net_utility": {
+      "value": 6
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        8
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "PREFERENCE"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "rights.right_asserted": {
+      "value": true
+    },
+    "rights.incident_type": {
+      "value": "CLAIM"
+    },
+    "rights.directed": {
+      "value": true
+    },
+    "rights.duty_fulfilled": {
+      "value": false
+    },
+    "rights.infringed": {
+      "value": true
+    },
+    "rights.justification": {
+      "value": "NONE"
+    },
+    "rights.conflict": {
+      "value": false
+    },
+    "rights.priority_rule": {
+      "value": "NONE"
+    },
+    "rights.asserted_right_prevails": {
+      "value": false
+    },
+    "rights.liberty_interfered": {
+      "value": false
+    },
+    "rights.claim_right_against_interference": {
+      "value": false
+    },
+    "rights.power_removed": {
+      "value": false
+    },
+    "rights.immunity_breached": {
+      "value": false
+    }
+  }
+}

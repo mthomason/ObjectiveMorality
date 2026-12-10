@@ -302,3 +302,22 @@ def test_maturity_page_is_linked_and_publishes_the_generated_inventory() -> None
 	assert "not external academic peer review" in text
 	research_index = _read("research/index.md")
 	assert "'/maturity/' | relative_url" in research_index
+
+
+def test_migration_guide_covers_the_schema_and_case_changes() -> None:
+	text = _read("design/0.8-migration.md")
+	assert "permalink: /design/0.8-migration/" in text
+	assert "untranslated: true" in text
+	for fragment in (
+		"28 canonical engines",
+		"objective-morality-case",
+		"--detail standard",
+		"schema **2**",
+		"schema **4**",
+		"`--require-determined` now fails",
+		"judgment status",
+		"historical",
+	):
+		assert fragment in text
+	reference = _read("reference.md")
+	assert "/design/0.8-migration/" in reference

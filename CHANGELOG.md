@@ -69,6 +69,12 @@ tags that are not releases.
 - Fifteen 0.7 historical cases reconstructed as keyed documents, and a
   `case-reconstruction` page that marks them as hypothetical reconstructions rather than
   original evidence. The `suicide` reconstruction remains nonpublic.
+- Twelve 0.8 source-grounded cases across medical, professional, environmental,
+  technology, religious, institutional, and privacy categories, with a controlled
+  Rights pair, a Care counterexample, a genuine conflict, incomplete and inapplicable
+  documents, and a combined-library test that every canonical engine reaches a
+  determinate judgment somewhere. All new case facts are stipulated; the page separates
+  stipulation from the interpretive sources in each contract.
 - Representative text, Markdown, and JSON outputs for every detail level and for
   inapplicable, incomplete, conflict, and partial-basis outcomes, checked in under
   `docs/research/reports/`.
@@ -117,6 +123,8 @@ tags that are not releases.
   that leaves a group worse off is `GROUP_HARM`, not benefit to all.
 
 ### Breaking changes
+
+See [Migrating from 0.7 to 0.8](docs/design/0.8-migration.md) for the caller-facing migration procedure and the document-version table.
 
 - The complete-context `MoralContext` path is historical, not the primary evaluation
   path. `run_engines` and the version-1 comparison/sweep/batch adapters raise for a

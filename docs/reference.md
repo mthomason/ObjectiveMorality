@@ -563,6 +563,7 @@ The package ships the keyed documents in `morals/data/cases_v2/`, listed explici
 - `contractualist_coerced_agreement` — the not-applicable branch for an unforced-agreement failure.
 - `rossian_judgment_required` and `rossian_insufficient_information` — an unranked duty conflict and a missing degree mapping.
 - Fifteen 0.7 reconstructions in keyed form (`adultery` through `trolley_switch`), documented in [Case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}). Each names its source case, and the page distinguishes reconstruction from original evidence.
+- Twelve 0.8 source-grounded cases across medical, professional, environmental, technology, religious, institutional, and privacy categories, documented in [The 0.8 case library]({{ '/research/case-library/' | relative_url }}). The library includes a controlled rights pair, a Care counterexample, a genuine conflict, incomplete and inapplicable documents, and at least one determinate judgment from every canonical engine.
 - `suicide` is a nonpublic regression reconstruction. It is accepted by the loader for regression tests but excluded from `BUNDLED_DOCUMENT_CASES`, `morals cases`, the gallery, the homepage, and every public page.
 
 `morals cases` lists the complete-case inventory and the keyed-document inventory separately. `--document-case NAME` loads a bundled keyed document against the canonical profile; `--case NAME` loads a bundled complete case.
@@ -888,6 +889,7 @@ In 0.2.0 the `MoralContext.to_json` and `MoralContext.from_json` convenience met
 
 - **Read the 0.8 engine authoring guide:** [0.8 engine authoring guide]({{ '/design/0.8-engine-authoring/' | relative_url }}) gives the file layout, premise and verdict rules, tests, and research record for a new tradition.
 - **Read the second-pass integration decisions:** [0.8 second-pass integration decisions]({{ '/design/0.8-second-pass/' | relative_url }}) records the canonical registry, keyed case model, report, historical replay, and the analysis projection scope.
+- **Migrate a 0.7 caller:** [Migrating from 0.7 to 0.8]({{ '/design/0.8-migration/' | relative_url }}) lists the profile change, case conversion, report levels, document schemas, intentional verdict changes, and the historical replay boundary.
 - **Check interpretation scope and maturity:** [engine maturity and interpretation scope]({{ '/maturity/' | relative_url }}) lists each engine's evaluand, declared interpretation, evidential maturity, and public sources.
 - **Use the implemented contract layer:** [Premise contracts and assessments]({{ '/design/premise-contracts/' | relative_url }}) documents the definitions, engine contracts, typed views, assessed cases, and profile-result document.
 - **Start the current workflow:** [Start with the canonical profile]({{ '/guides/getting-started/' | relative_url }}).

@@ -1,0 +1,80 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "office_renaming_inapplicable",
+  "action": "A company renames an internal project-management tool from one product name to another; no land, water, animals, or people outside the naming change are affected.",
+  "premises": {
+    "environmental.biotic_community_affected": {
+      "inapplicable": "Renaming software has no tendency to affect a biotic community."
+    },
+    "environmental.integrity_effect": {
+      "inapplicable": "No biotic community is engaged by the renaming."
+    },
+    "environmental.stability_effect": {
+      "inapplicable": "No biotic community is engaged by the renaming."
+    },
+    "environmental.beauty_effect": {
+      "inapplicable": "No biotic community is engaged by the renaming."
+    },
+    "environmental.individual_harm": {
+      "inapplicable": "No individual living being is affected by the renaming."
+    },
+    "environmental.future_generations_effect": {
+      "inapplicable": "No future ecological community is affected by the renaming."
+    },
+    "rawlsian.equal_basic_liberties": {
+      "inapplicable": "An internal software name is not a basic-structure institution."
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "inapplicable": "An internal software name is not a basic-structure institution."
+    },
+    "rawlsian.least_advantaged_position": {
+      "inapplicable": "The renaming distributes no primary goods."
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "inapplicable": "No basic-structure alternative arrangement is assessed."
+    },
+    "pragmatist.problematic_situation": {
+      "value": false
+    },
+    "pragmatist.inquiry_conducted": {
+      "value": false
+    },
+    "pragmatist.fallibly_held": {
+      "value": true
+    },
+    "pragmatist.forecloses_future_inquiry": {
+      "value": false
+    },
+    "pragmatist.demand_conflict": {
+      "value": false
+    },
+    "pragmatist.inclusive_resolution": {
+      "value": false
+    },
+    "pragmatist.consequences_tested": {
+      "value": false
+    },
+    "pragmatist.adequate_evidence": {
+      "value": false
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "CORRECT"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": true
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "NO_OTHERS_AFFECTED"
+    }
+  }
+}

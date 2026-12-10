@@ -9,6 +9,8 @@ permalink: /cases/
 
 [Write your first case]({{ '/write-a-case/' | relative_url }}) to try a homework exercise or build your own comparison.
 
+The [0.8 case library]({{ '/research/case-library/' | relative_url }}) explains the new source-grounded documents, their categories, the controlled pair, and what is stipulated rather than sourced.
+
 The current evaluation surface is the bundled **keyed case documents** in `morals/data/cases_v2/`. The older gallery below is a checked-in 0.7-era historical record: its verdicts came from the retired eight-engine rules and have not been re-evaluated under the 0.8 canonical profile. The two inventories are kept separate so a historical label is never mistaken for current engine output.
 
 ## Current keyed documents

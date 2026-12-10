@@ -58,6 +58,21 @@ BUNDLED_DOCUMENT_CASES: Final[tuple[str, ...]] = (
 	"tell_a_lie",
 	"trolley_fat_man",
 	"trolley_switch",
+	# 0.8 case library: source-grounded hypothetical cases for the canonical
+	# traditions, after the historical reconstructions. The confidentiality
+	# documents are a controlled pair and stay adjacent.
+	"medical_ventilator_triage",
+	"medical_triage_incomplete",
+	"confidentiality_disclosure_without_consent",
+	"confidentiality_disclosure_with_consent",
+	"wetland_restoration",
+	"software_privacy_update",
+	"religious_tithe",
+	"institutional_inclusion_policy",
+	"care_home_photo_visit",
+	"press_privacy_priority",
+	"conflicting_medical_records",
+	"office_renaming_inapplicable",
 )
 
 # The suicide reconstruction is catalogued for regression only. It is kept out

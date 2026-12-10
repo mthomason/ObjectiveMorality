@@ -1,0 +1,135 @@
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "medical_ventilator_triage",
+  "action": "A public hospital's triage committee gives the hospital's last ventilator to a patient with a high chance of survival and leaves a patient with a lower chance of survival without one, following the hospital's written triage policy.",
+  "premises": {
+    "consequences.net_utility": {
+      "value": 8
+    },
+    "utilitarian.alternative_utilities": {
+      "value": [
+        4
+      ]
+    },
+    "utilitarian.comparison_completeness": {
+      "value": "COMPLETE"
+    },
+    "utilitarian.value_theory": {
+      "value": "HEDONISTIC"
+    },
+    "utilitarian.aggregation_rule": {
+      "value": "TOTAL"
+    },
+    "capabilities.persons_affected": {
+      "value": 2
+    },
+    "capabilities.capability_status": {
+      "value": {
+        "LIFE": "BELOW_THRESHOLD"
+      }
+    },
+    "capabilities.choice_preserved": {
+      "value": true
+    },
+    "capabilities.choice_restriction_justified": {
+      "value": false
+    },
+    "capabilities.comparison_status": {
+      "value": "UNCHANGED"
+    },
+    "rawlsian.equal_basic_liberties": {
+      "value": true
+    },
+    "rawlsian.fair_equality_of_opportunity": {
+      "value": true
+    },
+    "rawlsian.least_advantaged_position": {
+      "value": 3
+    },
+    "rawlsian.best_alternative_least_advantaged_position": {
+      "value": 5
+    },
+    "natural_law.object": {
+      "value": "BASIC_GOOD_ORIENTED"
+    },
+    "natural_law.intended_end": {
+      "value": "BASIC_GOOD"
+    },
+    "natural_law.harm_relation": {
+      "value": "SIDE_EFFECT"
+    },
+    "natural_law.good_at_stake": {
+      "value": "LIFE_AND_HEALTH"
+    },
+    "natural_law.proportionate_reason": {
+      "value": true
+    },
+    "shared.less_harmful_alternative_available": {
+      "value": false
+    },
+    "mohist.net_benefit_to_all": {
+      "value": 6
+    },
+    "mohist.no_group_harmed": {
+      "value": false
+    },
+    "mohist.scope_of_care": {
+      "value": "INCLUSIVE"
+    },
+    "mohist.aggressive_war": {
+      "value": false
+    },
+    "mohist.sage_king_precedent": {
+      "value": "SILENT"
+    },
+    "mohist.empirical_evidence": {
+      "value": "SILENT"
+    },
+    "buddhist.intention": {
+      "value": "NON_HARMFUL"
+    },
+    "buddhist.act_intention": {
+      "value": "FORESEEN_SIDE_EFFECT"
+    },
+    "buddhist.mental_root": {
+      "value": "NONE"
+    },
+    "buddhist.likely_harm": {
+      "value": true
+    },
+    "buddhist.precept_relation": {
+      "value": "NOT_COVERED"
+    },
+    "stoic.action_within_control": {
+      "value": true
+    },
+    "stoic.value_judgment": {
+      "value": "CORRECT"
+    },
+    "stoic.selection": {
+      "value": "PREFERRED_ACCORDING_TO_NATURE"
+    },
+    "stoic.reservation": {
+      "value": true
+    },
+    "stoic.perfect_understanding": {
+      "value": false
+    },
+    "stoic.concern": {
+      "value": "INCLUDES_ALL_AFFECTED"
+    },
+    "ubuntu.shared_identity_effect": {
+      "value": "PRESERVES"
+    },
+    "ubuntu.goodwill_effect": {
+      "value": "STRENGTHENS"
+    },
+    "ubuntu.persons_recognized": {
+      "value": true
+    },
+    "ubuntu.flourishing_effect": {
+      "value": "SUPPORTS"
+    }
+  }
+}

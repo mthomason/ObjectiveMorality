@@ -12,6 +12,7 @@ permalink: /research/
 > readings, sources, limitations, and maturity labels. The pages below are the **0.7-era research
 > record** for the original eight; they are kept as history, not as a current inventory. Current
 > 0.8 pages: [tradition research]({{ '/research/traditions/' | relative_url }}), [case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}),
+> [the 0.8 case library]({{ '/research/case-library/' | relative_url }}),
 > [maturity]({{ '/maturity/' | relative_url }}), and the [methodology]({{ '/research/methodology/' | relative_url }}). The three-pass AI-assisted
 > research, implementation, and criticism are disclosed there; they are not external peer review.
 
