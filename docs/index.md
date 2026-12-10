@@ -59,7 +59,7 @@ A runaway trolley is about to kill five people. You can divert it onto a side tr
 The utilitarian model gets the same positive net benefit in both cases. The Kantian model asks whether everyone could act on the proposed principle without contradiction. The author of these scenarios judged that diverting the trolley passes that test and pushing the fat man fails it. If you disagree with that premise, you’ve found exactly where to challenge the result.
 
 <details>
-<summary>Compare the 13 demo models</summary>
+<summary>Compare 13 of the 28 canonical models (the demo subset)</summary>
 <table class="comparison">
   <caption>Verdicts from Objective Morality’s Python models</caption>
   <thead><tr><th scope="col">Framework</th><th scope="col">Pull the lever</th><th scope="col">Push the fat man</th></tr></thead>

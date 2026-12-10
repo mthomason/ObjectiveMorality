@@ -142,7 +142,7 @@ Run the bundled Rawlsian scope case:
 morals run --document-case rawlsian_out_of_scope --engine rawlsian
 ```
 
-All four institutional premises are supplied as inapplicable with a reason. The Rawlsian engine is
+All five institutional premises are supplied as inapplicable with a reason. The Rawlsian engine is
 undetermined, and the report lists the inapplicable keys. Inapplicability is not `NEUTRAL`: the
 engine has not said that the action is morally indifferent, only that justice as fairness does not
 assign this object a basic-structure judgment.
@@ -266,8 +266,8 @@ profile. The corrected engines read premises outside that classic set, so they a
 the recorded verdicts are not reproduced. Strict and semantic replay both fail; the record remains
 replayable as history. To reproduce its original output, use the 0.5.0 release artifacts.
 
-A version-3 keyed record stores the keyed case document, the selected profile, each engine's
-determined or undetermined status, and the revision identities. Replay re-evaluates the stored case
+A version-4 keyed record stores the keyed case document, the selected profile, each engine's
+determined or undetermined status and judgment status, and the revision identities. Replay re-evaluates the stored case
 under the recorded canonical implementations and reports the recorded and re-evaluated statuses and
 verdicts separately. A rule change never produces an exact match, even when the stable verdicts
 happen to agree. A semantic match is reproducibility, not authentication of the record.

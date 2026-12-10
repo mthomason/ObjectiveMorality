@@ -61,7 +61,7 @@ Un tranvía descontrolado está a punto de matar a cinco personas. Puedes desvia
 El modelo utilitarista (Utilitarian) obtiene el mismo beneficio neto positivo en ambos casos. El modelo kantiano (Kantian) pregunta si todas las personas podrían actuar según el principio propuesto sin contradicción. El autor de estos escenarios juzgó que desviar el tranvía supera esa prueba y que empujar al hombre obeso no la supera. Si no estás de acuerdo con esa premisa, has encontrado exactamente dónde impugnar el resultado.
 
 <details>
-<summary>Compara los 13 modelos de la demostración</summary>
+<summary>Compara 13 de los 28 modelos canónicos (el subconjunto de la demostración)</summary>
 <table class="comparison">
   <caption>Veredictos de los modelos en Python de Moralidad objetiva (Objective Morality)</caption>
   <thead><tr><th scope="col">Marco</th><th scope="col">Tirar de la palanca</th><th scope="col">Empujar al hombre obeso</th></tr></thead>

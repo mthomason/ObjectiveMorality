@@ -36,7 +36,7 @@ not an already published artifact; it records no publication date, digest, or wo
   non-determinate judgment; that outcome is counted separately from a moral verdict.
 - The `evaluation-report` has summary, standard (default), and verbose presentation levels over
   one authoritative report; JSON is complete and independent of detail.
-- The case library reconstructs the historical cases as keyed documents and adds twelve
+- The case library reconstructs the historical cases as keyed documents and adds fourteen
   source-grounded cases. The 0.7-era gallery remains a frozen historical record.
 - Five explicitly labelled experimental finite-domain presets are available through
   `morals analyze --preset research` for the Aristotelian, Buddhist, Kantian, Nietzschean, and
@@ -118,7 +118,7 @@ not an already published artifact; it records no publication date, digest, or wo
 - Fifteen 0.7 historical cases reconstructed as keyed documents, and a
   `case-reconstruction` page that marks them as hypothetical reconstructions rather than
   original evidence. The `suicide` reconstruction remains nonpublic.
-- Twelve 0.8 source-grounded cases across medical, professional, environmental,
+- Fourteen 0.8 source-grounded cases across medical, professional, environmental,
   technology, religious, institutional, and privacy categories, with a controlled
   Rights pair, a Care counterexample, a genuine conflict, incomplete and inapplicable
   documents, and a combined-library test that every canonical engine reaches a

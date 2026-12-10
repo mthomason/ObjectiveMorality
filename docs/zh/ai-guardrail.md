@@ -93,9 +93,9 @@ python3 -m scripts.replay_audit report_audit.json
 {% include generated/examples/report_audit.json.txt %}
 ```
 
-版本 3 的键控记录包含：
+版本 4 的键控记录包含：
 
-- `schema_version` 与 `document`：`"3"` 与 `"keyed-audit"`。
+- `schema_version` 与 `document`：`"4"` 与 `"keyed-audit"`。
 - `request_id` 与 `timestamp`：由调用者提供，而不是引擎。
 - `engine`：包版本、SHA-256 源代码修订、修订范围与非认证标志，以及前提契约版本。
 - `case`：被评估的完整键控案例文档，包括行动与前提。
@@ -170,7 +170,7 @@ python3 -m scripts.replay_audit report_audit.json
 
 ## 相关页面
 
-- [项目参考]({{ '/zh/reference/' | relative_url }}#audit-trail-recipe)——记录字段和重放 API。
+- [项目参考]({{ '/zh/reference/' | relative_url }}#audit-trail-recipe-historical-records-and-re-evaluation)——记录字段和重放 API。
 - [添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})——键控文档形状。
 - [案例]({{ '/zh/cases/' | relative_url }})——机密报告比较以及其他案例。
 - [路线图]({{ '/zh/roadmap/' | relative_url }})——正式 schema、MCP 工具以及其他集成工作。

@@ -146,7 +146,7 @@ Ejecuta el caso incluido del alcance rawlsiano:
 morals run --document-case rawlsian_out_of_scope --engine rawlsian
 ```
 
-Las cuatro premisas institucionales se aportan como inaplicables con una razón. El motor Rawlsian
+Las cinco premisas institucionales se aportan como inaplicables con una razón. El motor Rawlsian
 queda indeterminado y el informe lista las claves inaplicables. La inaplicabilidad no es `NEUTRAL`:
 el motor no ha dicho que la acción sea moralmente indiferente, solo que la justicia como equidad no
 asigna a este objeto un juicio de estructura básica.
@@ -275,7 +275,7 @@ los veredictos registrados no se reproducen. Tanto la repetición estricta como 
 el registro sigue siendo reproducible como historia. Para reproducir su salida original, usa los
 artefactos de la versión 0.5.0.
 
-Un registro con claves de versión 3 almacena el documento de caso, el perfil seleccionado, el estado
+Un registro con claves de versión 4 almacena el documento de caso, el perfil seleccionado, el estado
 determinado o indeterminado de cada motor y las identidades de revisión. La repetición reevalúa el
 caso almacenado bajo las implementaciones canónicas registradas e informa por separado los estados y
 veredictos registrados y reevaluados. Un cambio de regla nunca produce una coincidencia exacta,

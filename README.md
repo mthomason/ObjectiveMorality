@@ -109,7 +109,7 @@ python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` writes a valid, editable keyed case document: a blank template or a copy of a bundled keyed or complete case. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary` and `--detail full`; JSON is the complete versioned `evaluation-report` document. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and each engine's determined or undetermined status. `morals sweep` varies one exact scalar premise across a tested domain and reports where statuses or verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts without pooling unrelated cases. All three accept `--engine`. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An undetermined engine is not a neutral verdict. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
+`morals new` writes a valid, editable keyed case document: a blank template or a copy of a bundled keyed or complete case. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary`, `--detail standard` (the default), and `--detail verbose`; `full` is accepted as an alias for `verbose`. JSON is the complete versioned `evaluation-report` document. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and each engine's determined or undetermined status. `morals sweep` varies one exact scalar premise across a tested domain and reports where statuses or verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts without pooling unrelated cases. All three accept `--engine`. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An undetermined engine is not a neutral verdict. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
 
 The separate sufficiency report was added in 0.7.0 and remains part of the prepared 0.8.0 surface.
 With a 0.8.0 installation:
@@ -276,33 +276,33 @@ These are explicit, implemented readings of philosophical traditions. Each retur
 | Framework | Question the implementation explores | Verdict vocabulary |
 | --- | --- | --- |
 | Kantian | Does the maxim survive universalization, and is humanity treated as an end? | Impermissible perfect duty, Impermissible imperfect duty, Obligatory from duty, Obligatory without moral worth, Permissible from duty, Permissible from inclination |
-| Utilitarian | Is the act at least as good as every feasible alternative? | Optimal, Tied optimal, Suboptimal, Undetermined |
+| Utilitarian | Is the act at least as good as every feasible alternative? | Optimal, Tied optimal, Trivially optimal, Suboptimal, Undetermined |
 | Aristotelian | What do this action and the agent's disposition express about character? | Virtuous, Continent, Incontinent, Vicious, Not assessed |
 | Contractualist | Could a person with standing reasonably reject the principle permitting the act? | Justifiable, Unjustifiable, Undetermined, Not applicable |
 | Rossian | Can the upheld and violated prima facie duties be ranked? | Not overridden, Prima facie overridden, Judgment required, Insufficient information |
 | Nietzschean | What type of valuation does the action express? | Noble valuation, Slave valuation, Mixed valuation, Undiagnosed |
-| Ethics of Care | Is the action responsive to each particular cared-for person? | Caring, Uncaring, Neutral |
-| Rawlsian | Does the basic structure satisfy justice as fairness? | Just basic structure, Violates equal basic liberties, Violates fair equality of opportunity, Violates difference principle |
+| Ethics of Care | Is the action responsive to each particular cared-for person? | Caring, Uncaring, Neutral, Insufficient information |
+| Rawlsian | Does the basic structure satisfy justice as fairness? | Just basic structure, Violates equal basic liberties, Violates fair value of political liberties, Violates fair equality of opportunity, Violates difference principle |
 | Buddhist | Are the intention and its roots skillful? | Skillful, Mixed, Unskillful, Undetermined |
-| Confucian | Is the action humane, ritually fitting, right, filial, and properly ordered in care? | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Ungraded care, Unformed |
-| Mohist | Does inclusive care promote benefit for all? | Right, Partial care, Unestablished, No benefit, Harmful, Exclusionary, Aggressive war |
+| Confucian | Is the action humane, ritually fitting, right, filial, and properly ordered in care? | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Public duty violated, Ungraded care, Unformed |
+| Mohist | Does inclusive care promote benefit for all? | Right, Partial care, Unestablished, No benefit, Harmful, Group harm, Exclusionary, Aggressive war |
 | Natural Law | Is the act ordered in its object, end, means, and circumstances? | Ordinate, Indifferent, Licit side effect, Disordered object, Disordered intention, Disordered means, Disordered circumstances |
 | Stoic | Does the agent use the indifferent rightly? | Right action, Appropriate action, Wrong action, Outside control |
-| Ubuntu | Does the action promote shared identity grounded on good-will? | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Discordant, Violates recognition, Relationally idle |
+| Ubuntu | Does the action promote shared identity grounded on good-will? | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Harms flourishing, Discordant, Violates recognition, Relationally idle |
 | Divine Command (Adams) | Is there an actual, authoritative, love-consistent divine demand? | Obligatory, Wrong, Permitted, Supererogatory, Not binding, Conflict, Undetermined |
 | Existentialist (Beauvoir/Sartre) | Does the mode of existence affirm or deny freedom? | Freedom affirmed, Freedom denied, Ambiguous, Undetermined |
 | Islamic (Ashʿarī) | What is the assessed revealed ruling? | Obligatory, Recommended, Permitted, Disapproved, Forbidden, Interpretive conflict, Undetermined |
-| Jewish (Maimonidean) | How does the act serve the well-being of body and soul? | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Undetermined |
+| Jewish (Maimonidean) | How does the act serve the well-being of body and soul? | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Conflict, Undetermined |
 | Bhagavad Gītā | Is svadharma performed as detached action? | Dharma fulfilled, Dharma fulfilled for world, Dharma neglected, Attached action, Dharma conflict, Undetermined |
-| Jain | Is harm intended, careless, or carefully minimized? | Careful nonharm, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined |
+| Jain | Is harm intended, careless, or carefully minimized? | Careful nonharm, Careless action, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined |
 | Daoist | Is the mode of engagement non-forcing and responsive? | Effortless responsiveness, Contrived action, Coercive action, Perspective undetermined |
 | Pragmatist (Dewey) | Is the inquiry fallible, tested, and open to revision? | Warranted experiment, Unreflective habit, Dogmatic fixation, Inquiry foreclosed, Plural demands unresolved, Inquiry incomplete, No problem |
-| Capabilities (Nussbaum) | Does the intervention meet the central-capability threshold? | Meets threshold, Falls short, Partially meets, Not applicable, Undetermined |
-| Rights (Hohfeldian) | Is the asserted incident respected, justifiedly infringed, or violated? | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Not applicable, Undetermined |
+| Capabilities (Nussbaum) | Does the intervention meet the central-capability threshold? | Meets threshold, Falls short, Partially meets, Incomparable, Not applicable, Undetermined |
+| Rights (Hohfeldian) | Is the asserted incident respected, justifiedly infringed, or violated? | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Rights prioritized, Not applicable, Undetermined |
 | Discourse Ethics (Habermas) | Could all affected accept the norm under valid discourse conditions? | Discursively justified, Discursively unjustified, Discourse conditions unmet, Justification underdetermined, Application uncertain, No normative claim |
 | Sentimentalism (Humean) | What would a corrected spectator approve in the trait expressed? | Approved, Approved as artificial, Disapproved, Mixed, Undetermined |
-| Environmental (Leopold) | Does the action preserve the biotic community's integrity, stability, and beauty? | Preserves integrity, Harms integrity, Mixed, Not applicable, Undetermined |
-| Epicurean | Does the choice tend to the agent's tranquil, physically easeful life? | Choiceworthy, Unchoiceworthy, Neutral, Undetermined |
+| Environmental (Leopold) | Does the action preserve the biotic community's integrity, stability, and beauty? | Preserves integrity, Partially preserves, Harms integrity, Mixed, Not applicable, Undetermined |
+| Epicurean | Does the choice tend to the agent's tranquil, physically easeful life? | Choiceworthy, Unchoiceworthy, Unjust but secure, Neutral, Undetermined |
 
 Comparing these judgments lets students ask where independent traditions converge and where their reasons diverge. In agent evaluation or training, a differently worded user question can be evaluated against the same saved case; if the agent rewrites the case description, it has changed part of the input. A determined verdict is the implemented rule's result, not proof that the tradition has been exhaustively captured.
 

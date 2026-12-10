@@ -69,7 +69,7 @@ morals analyze partial_kantian.json --engine rawlsian --require-determined -f js
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.7.0; revision: <sha256>
+Engine version: 0.8.0; revision: <sha256>
 Analysis revision: <sha256>
 Termination: none
 
@@ -197,7 +197,7 @@ python3 docs/assets/examples/analysis_acquisition.py
 
 `--preset research` 会显式选择一个带标签的 `EXPERIMENTAL_PRESET`，适用于绑定确实有限的五个
 修正后契约：Kantian（96 个声明完成）、Aristotelian（240）、Buddhist（576）、Nietzschean
-（2916）和 Rawlsian（36；两个基本善指数显式声明为 `{0, 1, 2}`，更大的整数仍不受支持）。
+（2916）和 Rawlsian（72；三个布尔原则结论加上两个基本善指数都显式声明为 `{0, 1, 2}`，更大的整数仍不受支持）。
 预置遵循当前契约绑定顺序，报告各叶子与总数，绝不会自动选择。带文本、列表或映射叶子的契约没有
 注册预置；对此类引擎请提供显式的 `--domain` 文档，否则分析报告 `UNSUPPORTED`。
 

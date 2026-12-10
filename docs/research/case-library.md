@@ -16,8 +16,10 @@ An absent premise stays unknown: the loader substitutes no default, so an
 engine whose bound premises are incomplete reports the missing keys rather
 than returning a neutral or favorable verdict.
 
-This page covers the fourteen documents added for 0.8. The fifteen historical
-reconstructions keep their own page: [case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}).
+This page covers the fourteen documents added for 0.8. The fifteen historical 0.7
+cases were reconstructed as keyed documents (fourteen public, plus the regression-only
+`suicide` reconstruction) and keep their own page:
+[case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}).
 Run any document with:
 
 ```sh

@@ -94,6 +94,7 @@ The examples use these keys:
 | `kantian.humanity_end_adopted` | Kantian | Whether humanity's obligatory ends are adopted. |
 | `kantian.motive` | Kantian | `DUTY`, `INCLINATION`, or `SELF_INTEREST`. |
 | `rawlsian.equal_basic_liberties` | Rawlsian | Whether the basic structure secures equal basic liberties. |
+| `rawlsian.fair_value_of_political_liberties` | Rawlsian | Whether the equal political liberties have their fair value. |
 | `rawlsian.fair_equality_of_opportunity` | Rawlsian | Whether offices are open under fair equality of opportunity. |
 | `rawlsian.least_advantaged_position` | Rawlsian | The primary-goods index of the least advantaged group. |
 | `rawlsian.best_alternative_least_advantaged_position` | Rawlsian | The best feasible alternative's index for that group. |
@@ -123,7 +124,7 @@ Expect:
 {% include generated/add-case-json-output.md %}
 
 The program writes `my_case.json` in the working directory, then loads it with
-`load_case_document`. The document supplies the four Rawlsian institutional premises; the report is
+`load_case_document`. The document supplies the five Rawlsian institutional premises; the report is
 determined. JSON rules:
 
 - A keyed document needs `format`, `version`, `label`, `action`, and `premises`.

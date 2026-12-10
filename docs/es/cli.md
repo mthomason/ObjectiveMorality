@@ -3,25 +3,24 @@ layout: landing
 lang: es-419
 locale: es_419
 title: "Usar la línea de comandos"
-description: "Evalúa un caso, valida entradas y lee un resultado legible por máquina sin escribir Python."
+description: "Evalúa un documento de caso con claves, lee el informe de evaluación, valida entradas, selecciona tradiciones, compara, barre, procesa por lotes y reproduce registros de auditoría."
 permalink: /es/guides/cli/
 ---
 
-> **Aviso de versión (0.8.0).** Esta página es una traducción de la documentación 0.7, que
-> describía ocho motores. La versión 0.8.0 preparada usa un perfil canónico de 28 motores y el
-> documento de caso con premisas por clave. Consulta la [página equivalente en inglés]({{ '/guides/cli/' | relative_url }})
-> para la referencia autoritativa de 0.8.0 hasta que esta traducción se actualice.
-
-
 # Usar la línea de comandos
 
-El comando `morals` ejecuta los mismos ocho motores que la biblioteca de Python, un caso a la vez. Para el recorrido 0.6, empieza con [Empezar con la versión 0.6]({{ '/es/guides/getting-started/' | relative_url }}). Está pensado para tres lectores: un estudiante de filosofía que quiere un veredicto sin escribir código, un desarrollador que quiere un resultado JSON estable y un agente de IA que necesita descubrir el formato de entrada y comprobar su propio trabajo.
+El comando `morals` ejecuta el mismo perfil canónico de motores que la biblioteca de Python, un caso a
+la vez. El perfil tiene veintiocho motores. Sin `--engine`, se evalúa cada motor canónico;
+`--engine` selecciona un subconjunto.
 
-Es determinista y sin conexión. Nunca llama a un modelo, y un veredicto desfavorable es un resultado, no un error.
+Es determinista y sin conexión. Nunca llama a un modelo, y un veredicto desfavorable es un resultado,
+no un error. El motor no promedia los veredictos en una sola respuesta; el valor GOOD/BAD/NEUTRAL que
+se muestra para comparar es una proyección con pérdida.
 
 ## Ejecútalo
 
-Desde una copia del repositorio, `python -m morals` y el script `morals` instalado se comportan igual. Sin argumentos, el comando imprime su ayuda y sale con 0.
+Desde un clon, `python3 -m morals` y el script `morals` instalado se comportan de forma idéntica. Sin
+argumentos, el comando imprime su ayuda y sale con 0.
 
 ```sh
 morals --version
@@ -32,143 +31,247 @@ Los comandos son:
 
 | Comando | Qué hace |
 | --- | --- |
-| `morals demo` | Ejecuta los nueve casos de demostración originales (texto). |
-| `morals run INPUT` | Evalúa un caso completo o un documento de evaluación. `INPUT` es un archivo JSON, `-` para la entrada estándar, o `--case NAME`. |
-| `morals analyze INPUT` | Informa la determinación finita, la relevancia, las razones, la adquisición, las pruebas simbólicas, la determinación del perfil y el uso del presupuesto. |
-| `morals validate INPUT` | Valida un caso completo o una evaluación e informa la preparación. |
-| `morals new [--case NAME]` | Escribe una plantilla de caso válida y editable, o exporta un caso público incluido. |
-| `morals compare INPUT INPUT` | Compara las premisas y los veredictos seleccionados de dos casos. |
-| `morals sweep INPUT` | Varía una premisa escalar en un rango o un conjunto de valores. |
+| `morals demo` | Ejecuta los dos informes de demostración del tranvía con claves a través de 13 tradiciones seleccionadas (texto). |
+| `morals run INPUT` | Evalúa un documento de caso con claves, un caso completo o un documento de evaluación. `INPUT` es un archivo JSON, `-` para la entrada estándar, `--case NAME` para un caso completo incluido, o `--document-case NAME` para un documento con claves incluido. |
+| `morals analyze INPUT` | Informa determinación finita, relevancia, razones, adquisición, evidencia simbólica, determinación del perfil y uso del presupuesto. Las solicitudes simbólicas devuelven actualmente `UNSUPPORTED` para cada motor canónico. |
+| `morals validate INPUT` | Valida un documento de caso con claves, un caso completo o una evaluación, e informa la preparación. |
+| `morals new [--case NAME \| --document-case NAME]` | Escribe una plantilla con claves, exporta un caso completo incluido o exporta un documento con claves incluido. |
+| `morals compare INPUT INPUT` | Compara las premisas y los estados por motor de dos casos. |
+| `morals sweep INPUT` | Varía una premisa escalar exacta en un rango o un conjunto de valores. |
 | `morals batch [INPUT ...]` | Evalúa muchos casos e informa agregados descriptivos. |
-| `morals schema` | Imprime el JSON Schema para una entrada de caso. |
-| `morals replay FILE [--allow-semantic-match]` | Reproduce un registro guardado; estricto por defecto, con opción semántica explícita. |
-| `morals engines` | Lista los ocho motores y sus valores de veredicto. |
-| `morals cases` | Lista los casos públicos incluidos. |
+| `morals schema` | Imprime el esquema del documento de caso con claves. `--document-format complete` imprime el esquema heredado del caso completo. |
+| `morals replay FILE [--allow-semantic-match]` | Reproduce un registro histórico de caso completo o reevalúa un registro con claves. Estricto por defecto. |
+| `morals engines` | Lista los ID de motor canónicos, nombres, versiones de contrato, recuentos de premisas y valores de veredicto. |
+| `morals requirements` | Muestra los requisitos de premisas y las interpretaciones del perfil seleccionado. |
+| `morals cases` | Lista los inventarios de documentos con claves y de casos completos. |
 
-## Para estudiantes
+## Lee el informe de evaluación
 
-Empieza listando los casos incluidos y leyendo de qué trata cada uno:
-
-```sh
-morals cases
-```
-
-Elige uno y evalúalo:
+`run` construye un `EvaluationReport` a partir del resultado del perfil ejecutado. Cada forma de
+presentación deriva de él.
 
 ```sh
-morals run --case trolley_switch
+morals run --document-case trolley_multitradition --detail summary
+morals run --document-case trolley_multitradition --detail standard
+morals run --document-case trolley_multitradition --detail verbose
+morals run --document-case trolley_multitradition --format json
+morals run --document-case trolley_multitradition --format markdown --detail verbose
 ```
 
-La salida de texto muestra las premisas, los ocho veredictos agrupados en bueno, malo y neutral, una explicación por motor y cualquier tensión entre motores. La demostración original de nueve casos sigue disponible:
+El nivel `summary` en texto y Markdown muestra el caso, el perfil, los recuentos de motores
+determinados e indeterminados, el veredicto propio y el significado de cada motor determinado, las
+premisas no resueltas de cada motor indeterminado, los recuentos de estado de juicio, la proyección
+GOOD/BAD/NEUTRAL con pérdida, las notas de divergencia y el alcance de consistencia. `standard` es el
+nivel predeterminado; añade la explicación de ejecución de cada motor, las premisas decisivas y
+consideradas, las fuentes y las limitaciones. `verbose` añade cada premisa aportada y su estado de
+evaluación, los metadatos del motor y el alcance completo de consistencia. `full` es un alias de
+`verbose`.
+
+La forma JSON es siempre el documento completo y versionado `evaluation-report`. Identifica el caso,
+la acción, las premisas aportadas, el perfil seleccionado, los estados por motor, los estados de
+juicio, las rutas de ejecución, los veredictos, los grupos de proyección, las notas de divergencia,
+los datos de consistencia y la versión del motor con la revisión del código fuente. El nivel de
+detalle solo cambia la presentación; nunca cambia el JSON.
+
+Un motor **indeterminado** no es un veredicto neutral. Significa que al menos una premisa que lee el
+motor está ausente, restringida o es inaplicable. El informe indica cuál. `run` sale con 0 para una
+evaluación parcial válida. Añade `--require-determined` para una puerta estricta: el informe se
+escribe igualmente, pero el comando sale con 1 cuando algún motor seleccionado está indeterminado o
+su juicio no es determinante. Por lo tanto, un hallazgo determinado de conflicto o de información
+insuficiente también falla la puerta; no basta con que se haya producido un veredicto.
+
+El caso `suicide` sigue formando parte de las pruebas de regresión, pero nunca lo lista
+`morals cases` y no puede cargarse con `--case`. La demostración actual usa los dos documentos del
+tranvía con claves.
+
+## Documentos de caso y documentos de evaluación
+
+El documento de caso con claves es la entrada canónica. Declara su familia explícitamente:
+
+```json
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "library_shift",
+  "action": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
+  "premises": {
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}
+  }
+}
+```
+
+Cada entrada de premisa es exacta (`{"value": ...}`), restringida (`{"constraint": ...}`) o
+inaplicable (`{"inapplicable": "reason"}`). La ausencia significa desconocido. Un cero exacto,
+`false`, una lista vacía o un mapeo vacío son un valor. Una entrada puede llevar
+`"source": "supplied"` o `"source": "converted"`; la fuente se registra y no afecta la evaluación.
+Un objeto `citations` puede asignar claves de premisas evaluadas a identificadores de fuente; las
+citas son metadatos registrados.
+
+Un caso completo (la forma heredada `MoralContext`) se convierte en una evaluación totalmente exacta.
+No puede expresar una premisa ausente. Un documento de evaluación
+(`format: "objective-morality-assessment"`) lleva premisas parciales con el mismo vocabulario de
+exacta/restringida/inaplicable. El comando detecta la familia del documento por `format` y
+`version`; un documento con un campo `premises` pero sin identidad de familia es un error.
+
+`validate` acepta las mismas entradas y separa la validez estructural de la preparación:
 
 ```sh
-morals demo
+morals validate library_shift.json --engine rossian
+morals validate --document-case rawlsian_out_of_scope --engine rawlsian
+morals validate --case trolley_switch --engine rossian
 ```
 
-El caso `suicide` forma parte de la demostración y de las pruebas de regresión, pero nunca aparece en `morals cases` y no se puede cargar con `--case`.
+Un caso parcial estructuralmente válido sale con 0 aunque los motores seleccionados queden
+indeterminados. Una entrada inválida sale con 1.
 
-## Analizar la suficiencia
+## Selecciona motores
 
-`morals analyze` informa qué determina un caso parcial sobre un dominio finito explícito o el fragmento
-simbólico auditado. Mantiene separados el escaneo finito, la relevancia, las razones establecidas, las
-completaciones hipotéticas, la adquisición, las pruebas simbólicas, la determinación del perfil y el
-agotamiento del presupuesto. No es un noveno veredicto ni una respuesta moral agregada.
+`--engine` selecciona uno o más motores por ID estable o nombre de visualización exacto. Repite la
+opción o usa una lista separada por comas:
+
+```sh
+morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run library_shift.json --engine rossian
+morals run library_shift.json --engine rossian --detail verbose
+morals requirements --engine rossian --engine kantian
+morals validate library_shift.json --engine rossian --require-determined
+```
+
+Una selección se resuelve en el orden canónico del registro. Un token vacío, desconocido o ambiguo es
+un error de uso o de ejecución antes de la evaluación. Un motor seleccionado que está indeterminado se
+registra con sus claves de premisa no resueltas y nunca se cuenta como `NEUTRAL`.
+
+## Analiza la suficiencia
+
+`morals analyze` informa qué determina un caso parcial sobre un dominio finito explícito o el
+fragmento simbólico auditado. Mantiene separados los escaneos finitos, la relevancia, las razones
+establecidas, las completaciones hipotéticas, la adquisición, la evidencia simbólica, la determinación
+del perfil y el agotamiento del presupuesto. Actualmente ningún motor canónico tiene un fragmento
+auditado, así que cada solicitud simbólica devuelve `UNSUPPORTED`. No es un noveno veredicto ni una
+respuesta moral agregada.
 
 ```sh
 morals analyze partial.json --engine kantian --reason
-morals analyze partial.json --engine rawlsian --preset research --reason
-morals analyze partial.json --engine rawlsian --domain domain.json
-morals analyze partial.json --engine rawlsian --prior prior.json --costs costs.json
-morals analyze partial.json --engine rawlsian --require-determined -f json
+morals analyze partial.json --engine kantian --preset research --reason
+morals analyze partial.json --engine rossian --domain domain.json
+morals analyze partial.json --engine rossian --prior prior.json --costs costs.json
+morals analyze partial.json --engine rossian --require-determined -f json
 morals analyze partial.json --engine kantian --budget evaluations=0
 ```
 
-`INPUT` es un caso completo o un documento de evaluación, un archivo JSON, o `-` para la entrada
-estándar. `--domain FILE` aporta una declaración finita explícita; `--preset research` selecciona
+`--domain FILE` aporta una declaración finita explícita; `--preset research` selecciona
 explícitamente los cortes de investigación etiquetados. Son mutuamente excluyentes. `--prior` y
-`--costs` deben darse juntos y solo con exactamente un motor seleccionado; el costo esperado no tiene
-modelo predeterminado. `--reason` calcula las familias de razones; `--foil VERDICT` nombra el
-veredicto que se excluye (no un objetivo), añade cubos que excluyen el contraste, implica razones y
-requiere un solo motor; `morals engines` lista los valores de veredicto. `--budget NAME=VALUE`
-sobrescribe una reserva de recursos para la llamada.
+`--costs` deben aportarse juntos y solo con exactamente un motor seleccionado; el costo esperado no
+tiene modelo predeterminado. `--reason` calcula las familias de razones; `--foil VERDICT` añade cubos
+que excluyen la lámina, implica razones y requiere un motor. `--budget NAME=VALUE` sobrescribe un
+fondo de recursos para la llamada.
 
-Un resultado no admitido, condicional, incompleto, desconocido o de contraejemplo es un análisis válido
-y sale con 0. Una parada suave del presupuesto escribe un informe parcial honesto y sale con 0; una
-parada dura escribe el informe parcial conservado y sale con 1. `--require-determined` sale con 1 a
-menos que cada motor seleccionado esté determinado incondicionalmente por un escaneo finito o una
-prueba simbólica completa que califique; una evaluación exacta fuera del dominio declarado o una
-intersección vacía entre evaluación y declaración no califican. El documento se escribe igualmente. El formato JSON es el
-documento de suficiencia versionado (`"document": "sufficiency"`, `"schema_version": "1"`). El texto y
-Markdown presentan la misma evidencia con secciones separadas y advertencias de alcance. Ambos
-comienzan con una conclusión derivada de la evidencia, y el documento JSON registra la determinación
-estricta en `strict_determination`.
+Un resultado no admitido, condicional, incompleto, desconocido o de contraejemplo es un análisis
+válido y sale con 0. Una parada suave de presupuesto escribe un informe parcial honesto y sale con 0;
+una parada dura escribe el informe parcial conservado y sale con 1. `--require-determined` sale con 1
+a menos que cada motor seleccionado quede determinado incondicionalmente por un escaneo finito o una
+prueba simbólica completa que califique; actualmente ningún motor canónico califica para la ruta
+simbólica. El documento se escribe igualmente. El formato JSON es el documento de suficiencia
+versionado (`"document": "sufficiency"`, `"schema_version": "1"`). El recorrido completo está en
+[Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}).
 
-El recorrido completo está en [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}) y el
-vocabulario en [Semántica del análisis]({{ '/research/analysis-semantics/' | relative_url }}) (inglés).
+## Descubre los requisitos
+
+`morals requirements` lee los contratos reales de los motores. Muestra las claves de premisa
+requeridas por cada motor seleccionado, tipos, dominios, descripciones semánticas, versiones,
+identidades de definición e interpretaciones específicas del motor. Las premisas compartidas se
+deduplican mediante la composición del perfil.
+
+```sh
+morals requirements
+morals requirements --engine rossian --engine ethics_of_care
+morals requirements --engine rawlsian -f json
+```
+
+Un requisito declarado es lo que lee el motor, no una afirmación de que cada premisa declarada sea
+lógicamente necesaria para un veredicto. Las premisas usadas solo por comprobaciones de consistencia
+opcionales se listan por separado de los requisitos del motor.
 
 ## Escribe un caso
 
-`morals new` escribe un documento de caso completo, válido y editable. Sin opciones escribe los valores predeterminados del modelo, que son un punto de partida y no una evaluación de una acción real:
+`morals new` escribe un documento de caso con claves de forma predeterminada. Sin opciones escribe una
+plantilla vacía, que es un punto de partida y no una evaluación de una acción real:
 
 ```sh
 morals new
 morals new -o my_case.json
-morals new --case trolley_switch -o my_case.json
+morals new --document-case trolley_multitradition -o my_case.json
+morals new --case trolley_switch -o exported_complete.json
+morals new --document-format complete -o legacy_template.json
 ```
 
-La salida siempre es JSON. `--case NAME` exporta uno de los casos públicos incluidos para que puedas cambiar una sola premisa. Cuando el archivo existe, valídalo y evalúalo con los comandos habituales:
-
-```sh
-morals validate my_case.json
-morals run my_case.json
-```
-
-`new` protege tu trabajo. Sin `--force` se niega a reemplazar un archivo existente (crea el archivo de forma exclusiva, así que no hay una carrera entre comprobar y escribir) y nunca sobrescribe un caso que se distribuye con el paquete, ni siquiera en una instalación editable.
+La salida es siempre JSON. `--document-case NAME` exporta un documento con claves incluido;
+`--case NAME` exporta un caso completo incluido en forma de claves; `--document-format complete`
+escribe la forma heredada del caso completo. `new` protege tu trabajo: sin `--force` se niega a
+reemplazar un archivo existente y nunca sobrescribe un caso que se distribuye con el paquete, ni
+siquiera en una instalación editable.
 
 ## Compara dos casos
 
-`morals compare` evalúa dos casos e informa las diferencias observadas. Acepta exactamente una de dos formas.
+`morals compare` evalúa dos casos e informa las diferencias observadas. Acepta dos rutas de archivo
+(con como máximo un `-` para la entrada estándar) o dos nombres de casos completos incluidos.
 
 ```sh
-morals compare original.json modified.json
+morals compare library_shift.json library_shift_released.json --engine rossian
 morals compare --case trolley_switch --case trolley_fat_man
-morals compare original.json modified.json -f markdown -o comparison.md
+morals compare original.json modified.json --format json
 ```
 
-Las dos entradas son dos rutas de archivo (como máximo una `-` para la entrada estándar) o dos nombres `--case`. Mezclar un archivo y un nombre incluido es un error de uso, así que los lados izquierdo y derecho nunca son ambiguos. Exporta primero un caso incluido con `morals new --case NAME -o name.json` si quieres compararlo con tu propio archivo. Las etiquetas predeterminadas son el nombre del archivo, `stdin` o el nombre del caso; `--label` las anula en orden.
+Las entradas de archivo pueden ser documentos de caso con claves, casos completos o documentos de
+evaluación. Los documentos incluidos con claves pueden exportarse primero con
+`morals new --document-case NAME -o name.json`. Los dos casos deben compartir un perfil de caso
+declarado y definiciones de premisa compatibles. Las etiquetas predeterminadas son el nombre del
+archivo, `stdin` o el nombre del caso; `--label` las sobrescribe en orden.
 
 El informe contiene:
 
-- Las premisas efectivas de ambos casos y una lista estructurada de las premisas que difieren, incluidos campos anidados como `consequences.individual_impact.AGENT`.
-- Una tabla lado a lado de los ocho veredictos, cada uno con su valor central GOOD/BAD/NEUTRAL.
-- Si cada veredicto cambió y, por separado, si cambió su clasificación central. Una tradición puede cambiar su veredicto y mantener el mismo valor central (por ejemplo, Nietzschean Master Good a Slave Good, ambos buenos).
-- Notas de consistencia entre motores para cada caso, y la versión del motor y la revisión del código fuente necesarias para reproducir ambas evaluaciones.
+- Los documentos de caso, las definiciones, la preparación y una diferencia de premisas sobre las
+  entradas con claves.
+- Una fila lado a lado por motor con su veredicto determinado y proyección central, o su estado
+  indeterminado y las claves no resueltas.
+- `value_changed` y `core_changed` solo cuando ambos lados están determinados. En caso contrario, la
+  diferencia de estado es la observación.
+- Notas de consistencia y metadatos de reproducción.
 
-Las listas se comparan como secuencias ordenadas con multiplicidad. Es deliberado: las reglas rossianas y nietzscheanas cuentan entradas, y Ethics of Care suma pesos de relación en punto flotante en el orden de la lista antes de truncar el total, así que reordenar entradas idénticas puede cambiar un veredicto.
-
-Con `--engine`, ambos lados se evalúan bajo el mismo perfil seleccionado y el `schema_version` del JSON pasa a `"2"`, registrando los contratos seleccionados y el alcance de consistencia de cada lado. Sin esa opción, la forma de la versión 1 no cambia.
-
-La comparación informa diferencias observadas, no causas. Cuando cambian varias premisas a la vez, no identifica ninguna de ellas como la causa de un veredicto cambiado.
+Los informes nunca nombran una sola premisa como causa de un veredicto cambiado, porque una
+comparación puede cambiar varias premisas a la vez. La forma con claves es el esquema versión 4; las
+familias anteriores de comparación siguen disponibles para sus llamadores de casos completos.
 
 ## Varía una premisa
 
-`morals sweep` mantiene todas las premisas constantes salvo una y evalúa un caso en un rango o un conjunto de valores. Informa cada veredicto, dónde cambia un veredicto y dónde se mantiene estable.
+`morals sweep` mantiene constante cada otra entrada evaluada y varía una premisa exacta en un rango o
+un conjunto de valores.
 
 ```sh
-morals sweep --case trolley_switch --premise consequences.net_utility --from -20 --to 20 --step 1
-morals sweep --case trolley_switch --premise cooperative_outcome.stable --values false,true
-morals sweep --case trolley_switch --premise agent.agent_type --values STRANGER,FRIEND,FAMILY_MEMBER
+morals sweep case.json --premise kantian.maxim_fails_conception --values false,true
+morals sweep case.json --premise consequences.net_utility --from -20 --to 20 --step 1
+morals sweep --document-case contractualist_coerced_agreement --premise contractualist.unforced --values false,true
 ```
 
-`--premise` es una ruta con puntos a una sola premisa escalar. Solo se pueden variar enteros, booleanos y enumeraciones; las premisas de lista y de diccionario se rechazan porque variarlas es un experimento combinatorio. Para una premisa entera, da un rango inclusivo con `--from`, `--to` y `--step`, o una lista explícita con `--values`. Las premisas booleanas y de enumeración necesitan `--values`. Los valores de enumeración son los nombres de miembro en mayúsculas (`SHORT`, no `short`). Los valores discretos conservan su orden y multiplicidad: un valor repetido es un punto independiente, y las transiciones se informan por índice de punto.
+Solo pueden variarse premisas exactas de tipo entero, booleano y enumeración. Una premisa de lista,
+mapeo o texto se rechaza en lugar de recibir un dominio finito inventado. Para una premisa entera, da
+un rango inclusivo con `--from`, `--to` y `--step`, o una lista explícita con `--values`. Las
+premisas booleanas y de enumeración necesitan `--values`; los valores de enumeración son nombres de
+miembro (`INCLINATION`, no `inclination`).
 
-Un solo barrido está limitado a 500 evaluaciones por defecto. `--max` eleva el límite hasta 5000, y el límite se comprueba antes de ejecutar ninguna evaluación.
+Un solo barrido está limitado a 500 evaluaciones de forma predeterminada. `--max` eleva el límite
+hasta 5000, y el límite se comprueba antes de ejecutar cualquier evaluación. El informe separa el
+veredicto propio de cada motor de su núcleo GOOD/BAD/NEUTRAL, registra cada punto probado e informa
+transiciones y tramos estables. Las transiciones son diferencias observadas entre valores probados
+consecutivos; un cambio de estado cuenta como transición. Un valor repetido es un punto separado.
 
-El informe separa el veredicto propio de cada tradición de su valor central GOOD/BAD/NEUTRAL, igual que `compare`. Una transición puede cambiar el veredicto y mantener el mismo valor central. El informe también enumera una racha estable para cada motor: los valores probados consecutivos durante los cuales su veredicto no cambió.
-
-**Lee «estable» con cuidado.** La estabilidad se observa solo en los valores probados. Un valor no probado puede producir un veredicto distinto. Son el comportamiento de los modelos implementados bajo premisas controladas, no una probabilidad, un intervalo de confianza ni una afirmación de certeza filosófica.
-
-El documento JSON tiene su propia versión (`schema_version` `"1"`) y registra el caso base, el dominio probado, cada punto evaluado con sus premisas efectivas, las transiciones, las rachas estables, y la versión y revisión del código fuente del motor. Con `--engine` usa `schema_version` `"2"` y añade el perfil seleccionado y un alcance de consistencia; la premisa barrida explícita siempre se evalúa.
+**Lee "estable" con cuidado.** La estabilidad se observa solo en los valores probados. Un valor no
+probado puede producir un veredicto distinto. Este es el comportamiento de los modelos implementados
+bajo premisas controladas, no una probabilidad, un intervalo de confianza ni una afirmación de
+certeza filosófica. La forma JSON con claves es el esquema versión 4.
 
 ## Evaluación por lotes
 
@@ -176,160 +279,154 @@ El documento JSON tiene su propia versión (`schema_version` `"1"`) y registra e
 
 ```sh
 morals batch case1.json case2.json case3.json
-morals batch cases/*.json --format json
 morals batch --bundled --format markdown
+morals batch --bundled --engine rossian
 morals batch --case trolley_switch --case trolley_fat_man
 ```
 
-Las entradas son archivos posicionales (como máximo un `-` para la entrada estándar), uno o más casos públicos `--case NAME`, o `--bundled` para todos los casos públicos. `--bundled` nunca incluye `suicide`. El informe conserva el orden de entrada, y cada caso lleva un `index` y su `source`, así que dos entradas con el mismo nombre de archivo siguen siendo distintas.
+Las entradas son archivos posicionales (con como máximo un `-` para la entrada estándar), uno o más
+casos completos incluidos `--case NAME`, o `--bundled` para cada caso completo público. `--bundled`
+nunca incluye `suicide`. Las entradas de archivo pueden ser documentos de caso con claves, casos
+completos o documentos de evaluación.
 
-El informe enumera cada caso con su estado. Un caso inválido o ilegible se registra con sus errores en lugar de abortar la ejecución; el comando sale con 1 si algún caso falló, pero aun así escribe el informe completo en la salida estándar. Los fallos de entrada y los fallos de evaluación se distinguen: un caso que valida pero falla numéricamente durante la evaluación también conserva sus premisas efectivas, así que el fallo se puede reproducir e investigar. Los agregados cubren solo los casos evaluados:
+El lote con claves agrupa los casos por perfil de caso declarado y acción. Nunca agrupa acciones o
+perfiles no relacionados. Para cada grupo informa recuentos determinados e indeterminados por motor,
+distribuciones de etiquetas de veredicto y distribuciones GOOD/BAD/NEUTRAL. `partial` significa que
+algunos motores están determinados y otros indeterminados para un caso. Un caso inválido o ilegible se
+registra con sus errores en lugar de abortar la ejecución; el comando sale con 1 si algún caso falló o
+algún motor no está determinado, pero escribe igualmente el informe completo. Un fallo del contrato de
+veredicto de un motor es un error de implementación y se propaga. La forma JSON con claves es el
+esquema versión 4.
 
-- La distribución de las etiquetas de veredicto propias de cada tradición.
-- La distribución de GOOD, BAD y NEUTRAL para cada tradición.
-- Cuántos casos fueron unánimes (los ocho valores centrales iguales) y cuántos no.
-- Para cada caso, cómo se agruparon los ocho motores por valor central, incluidas todas las pluralidades empatadas. El informe no elige un ganador ni etiqueta un grupo como «acuerdo».
+La concordancia es un recuento sobre estos casos, no una medida de corrección ni una frecuencia
+estadística.
 
-Con `--engine`, el `schema_version` del JSON pasa a `"2"` y cada caso incorpora un documento de resultado de perfil. Las distribuciones y la concordancia usan solo los motores seleccionados. Un perfil de un solo motor establece `single_engine: true`, `cross_tradition_agreement_applicable: false` y `agreement_scope: "not_applicable_single_engine"`, y conserva las distribuciones individuales de veredictos y valores centrales pero no informa estadísticas de unanimidad. Un motor seleccionado indeterminado se registra por separado y nunca se cuenta como `NEUTRAL`. Un caso inválido se aísla y no descarta los demás. Sin `--engine`, la forma de la versión 1 no cambia.
+## Reproduce registros de auditoría
 
-El acuerdo es un recuento de estos casos, no una medida de corrección, y no una frecuencia estadística.
-
-## Repetir registros de auditoría
-
-`morals replay FILE` vuelve a ejecutar las premisas registradas con el perfil registrado, vuelve a aplicar la política del proveedor e informa comparaciones campo por campo. La coincidencia estricta es la predeterminada: veredictos, decisión, perfil, versión de política, versión del paquete, revisión del motor, identidades de contrato, metadatos de revisión y versión del contrato de premisas deben coincidir.
+Un registro histórico de caso completo y un registro con claves de 0.8 son familias distintas.
+`morals replay` lee la versión de esquema del registro y selecciona la ruta correspondiente.
 
 ```sh
 morals replay report_audit.json
 morals replay report_audit.json --allow-semantic-match
 ```
 
-`--allow-semantic-match` acepta veredictos, decisión, perfil y política coincidentes con deriva de metadatos, imprime una advertencia y sale con 0. Una discrepancia semántica o un registro inválido o no admitido falla en ambos modos. Una implementación propia registrada, un motor no registrado o una identidad de implementación distinta no se admiten y nunca se sustituyen por código canónico. El registro histórico real de v0.5.0 incluido en los ejemplos sirve para comprobar la migración: la repetición estricta sale con 1 porque su revisión difiere, mientras que la opción explícita acepta la coincidencia semántica con una advertencia.
+Para un registro de caso completo de versión 1 o 2, la reproducción vuelve a ejecutar las premisas
+registradas bajo el perfil registrado, vuelve a aplicar la política del proveedor e informa
+comparaciones campo por campo. La coincidencia estricta es la predeterminada: veredictos, decisión,
+perfil, versión de política, versión del paquete, revisión del motor, identidades de contrato de los
+motores, metadatos de revisión y versión del contrato de premisas deben coincidir.
+`--allow-semantic-match` acepta veredictos, decisión, perfil y política coincidentes con deriva en
+los metadatos de paquete, revisión o contrato, imprime una advertencia y sale con 0. Una
+implementación personalizada registrada, un motor no registrado o una identidad de implementación
+discrepante no están admitidos y nunca se reemplazan con código canónico.
 
-La repetición valida estrictamente las premisas registradas y exige una ida y vuelta exacta del caso completo. Una coincidencia semántica es reproducibilidad, no autenticación del registro.
+Para un registro con claves de versión 4, la reproducción analiza el documento de caso almacenado
+contra el perfil registrado, lo reevalúa mediante `run_case` bajo las implementaciones canónicas
+registradas e informa por separado los estados y veredictos registrados y reevaluados. Un cambio de
+regla nunca produce una coincidencia exacta, aunque los veredictos estables coincidan por casualidad.
+`rules_changed` informa si cambió la revisión, el contrato o la versión del contrato de premisas.
+
+El registro histórico v0.5.0 incluido en `docs/assets/examples/` es una comprobación de migración de
+otro tipo. Sus premisas clásicas se reevalúan bajo el perfil actual, donde los motores corregidos
+quedan indeterminados porque leen premisas nuevas. Por lo tanto, los veredictos registrados no se
+reproducen, y tanto la reproducción estricta como la semántica fallan. El registro sigue siendo
+reproducible como historia; usa los artefactos de la versión 0.5.0 para reproducir su salida original.
+Una coincidencia semántica, cuando está disponible, es reproducibilidad, no autenticación del registro.
 
 ## Para desarrolladores
 
-`run` y `validate` necesitan exactamente una entrada: un archivo JSON, `-` para la entrada estándar, o `--case NAME`. Una entrada ausente es un error de uso (salida 2); el comando no esperará en silencio en la entrada estándar.
+`run`, `validate` y `analyze` necesitan exactamente una entrada: un archivo JSON, `-` para la entrada
+estándar, `--case NAME` o `--document-case NAME`. Una entrada ausente es un error de uso (salida 2);
+el comando no esperará en silencio a la entrada estándar.
 
 ```sh
 morals run case.json
 cat case.json | morals run -
-morals run --case trolley_switch --format json --output result.json
+morals run --case trolley_switch --format json --output report.json
+morals run --document-case trolley_multitradition --format markdown --detail verbose
 ```
 
-La salida va a la salida estándar por defecto. `-o/--output FILE` escribe en un archivo y se niega a sobrescribir la propia entrada del comando. Los formatos son `text` (el predeterminado), `json` y `markdown` para `run`, `analyze`, `replay`, `engines` y `cases`; `validate` admite `text` y `json`. El informe Markdown de `run` incluye las premisas efectivas, la versión y la revisión del código fuente del motor, la tabla de veredictos y cualquier nota de consistencia, así que se puede reproducir por sí solo. `analyze -f json` es el documento de suficiencia versionado completo; el texto y Markdown son vistas deterministas de la misma evidencia.
+La salida va a la salida estándar de forma predeterminada. `-o/--output FILE` escribe en un archivo y
+se niega a sobrescribir la propia entrada del comando o un caso del paquete. En los demás casos, los
+comandos de salida truncan y reemplazan un archivo de salida existente sin aviso ni copia de
+seguridad. `new` es deliberadamente distinto: crea de forma exclusiva y se niega a un archivo
+existente a menos que se dé `--force`.
 
-`--case NAME` solo acepta el nombre de un caso público incluido. Nunca abre una ruta del sistema de archivos; `load_bundled_case` rechaza rutas y recorridos con `ValueError`.
+Los formatos son `text` (predeterminado), `json` y `markdown` para `run`, `analyze`, `replay`,
+`engines` y `cases`; `validate` admite `text` y `json`. `run` también acepta
+`--detail summary|standard|verbose` (`full` es un alias de `verbose`) para texto y Markdown; JSON es
+siempre el documento de máquina completo.
 
-Un veredicto desfavorable sigue saliendo con 0. Un problema de ejecución sale con 1. Un problema de uso sale con 2. Con `--format json`, un error de ejecución aparece en la salida estándar de error como `{"error": "..."}`, para que un script pueda analizarlo.
+Un veredicto desfavorable o una decisión indeterminada siguen saliendo con 0. Un problema de
+ejecución, una entrada malformada o una familia de documentos no admitida salen con 1. Un problema de
+uso sale con 2. Con `--format json`, un error de ejecución aparece en la salida de error estándar como
+`{"error": "..."}`, de modo que un script puede analizarlo.
 
 ## Para agentes de IA
 
-Descubre los casos, lee el esquema, valida y ejecuta:
+Descubre los casos, lee el esquema, valida y luego ejecuta:
 
 ```sh
 morals cases --format json
+morals engines --format json
+morals requirements --engine rossian --format json
 morals schema
-morals validate --case trolley_switch --format json
-morals run --case trolley_switch --format json
-morals new --case trolley_switch -o my_case.json
+morals validate --document-case trolley_multitradition --format json
+morals run --document-case trolley_multitradition --format json
+morals new --document-case trolley_multitradition -o my_case.json
 morals compare my_case.json my_case.json --format json
 ```
 
-`morals schema` imprime JSON Schema draft-07 generado a partir de las enumeraciones y dataclasses del propio motor. `validate` usa las mismas reglas que `run`, informa todos los problemas a la vez y rechaza campos desconocidos. Eso es más estricto que el deserializador de Python, que ignora las claves desconocidas y se detiene en el primer error.
+`morals schema` imprime JSON Schema draft-07 generado a partir de las definiciones de premisa de los
+propios motores. `validate` usa las mismas definiciones que `run`, informa todos los problemas a la vez
+y rechaza claves de premisa desconocidas. Eso es más estricto que el deserializador heredado de Python
+para casos completos.
 
-El resultado JSON es un documento con versión:
+El informe JSON es un documento versionado:
 
 ```json
 {
-  "schema_version": "1",
-  "case": {"name": "trolley_switch", "premises": {"action_description": "..."}},
-  "engine": {"version": "0.7.0", "revision": "sha256 of the engine sources"},
-  "verdicts": {"Kantian": {"value": "Permissible", "core": "GOOD", "quality": "..."}},
-  "consistency": []
+  "schema_version": "2",
+  "document": "evaluation-report",
+  "case": {"label": "library_shift", "action": "I promised...", "premises": []},
+  "profile": {"contract_version": "1", "engine_ids": ["rossian"], "premise_keys": []},
+  "summary": {"total": 1, "determined": 1, "undetermined": 0, "judgment_counts": {"determinate": 1}},
+  "engines": [
+    {
+      "engine_id": "rossian",
+      "display_name": "Rossian",
+      "status": "determined",
+      "judgment_status": "determinate",
+      "partial_basis": false,
+      "evaluand": "one act's prima facie status",
+      "question": "Which prima facie duties does the act honor and violate?",
+      "interpretation_id": "rossian.prima-facie-partial-order.v3",
+      "maturity": "defensible-with-limitations",
+      "premises": ["duty_assessment.duties_upheld"],
+      "verdict": {"label": "Prima Facie Overridden", "member": "PRIMA_FACIE_OVERRIDDEN", "verdict_type": "RossianMoralVerdict", "quality": "...", "judgment_status": "determinate"},
+      "core_projection": "BAD",
+      "missing": [],
+      "constrained": [],
+      "inapplicable": [],
+      "branch_id": "violated_duty_outweighs_upheld",
+      "decisive_premises": ["rossian.violated_degrees"],
+      "considered_premises": ["duty_assessment.duties_upheld"],
+      "explanation": "The strongly violated duty outweighs ...",
+      "sources": ["Ross, The Right and the Good (1930; reprint 2002)"],
+      "public_sources": ["Ross, The Right and the Good (1930; reprint 2002)"],
+      "limitations": ["The case supplies one act's prima facie assessment ..."]
+    }
+  ],
+  "projection": {"scale": "GOOD/BAD/NEUTRAL", "groups": [{"core": "BAD", "engines": ["Rossian"]}], "caveat": "..."},
+  "divergence_notes": [],
+  "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
+  "engine": {"version": "0.8.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
-Las premisas se repiten tal como las recibió el motor, y se registran la versión del motor y la revisión del código fuente, así que una ejecución puede reproducirse. Las claves `value`/`core`/`quality` coinciden con el registro de auditoría que verifica `morals replay`.
-
-## Los mismos pasos desde un script
-
-Este programa completo ejecuta la CLI en un subproceso y lee el resultado:
-
-```python
-{% include generated/examples/cli_run.py.txt %}
-```
-
-Instala el paquete (`python3 -m pip install objective-morality`) o usa una copia editable (`pip install -e .`) y ejecuta:
-
-```sh
-python3 cli_run.py
-```
-
-Salida esperada:
-
-{% include generated/cli-run-output.md %}
-
-Este segundo programa escribe un caso y compara dos evaluaciones:
-
-```python
-{% include generated/examples/cli_compare.py.txt %}
-```
-
-Ejecútalo de la misma forma:
-
-```sh
-python3 cli_compare.py
-```
-
-Salida esperada:
-
-{% include generated/cli-compare-output.md %}
-
-Este tercer programa completo varía una premisa:
-
-```python
-{% include generated/examples/cli_sweep.py.txt %}
-```
-
-Ejecútalo de la misma forma:
-
-```sh
-python3 cli_sweep.py
-```
-
-Espera:
-
-{% include generated/cli-sweep-output.md %}
-
-Este cuarto programa completo evalúa tres casos por lotes:
-
-```python
-{% include generated/examples/cli_batch.py.txt %}
-```
-
-Ejecútalo de la misma forma:
-
-```sh
-python3 cli_batch.py
-```
-
-Espera:
-
-{% include generated/cli-batch-output.md %}
-
-## Códigos de salida
-
-| Código | Significado |
-| --- | --- |
-| 0 | Éxito, incluido cualquier veredicto moral y cualquier decisión indeterminada; también un análisis válido con evidencia no admitida, condicional, incompleta, desconocida o de contraejemplo, y una parada suave del presupuesto de análisis |
-| 1 | Error de ejecución: archivo ilegible, UTF-8 inválido, JSON inválido o demasiado anidado, un número demasiado grande para analizar o evaluar, un caso, una evaluación o un documento de dominio, prior o costos inválido, familia o versión de documento no admitida, selección de motor desconocida, discrepancia en la reproducción, fallo al escribir, negativa a sobrescribir sin `--force`, colisión entrada/salida, un barrido que no se puede construir, un lote con al menos un caso fallido o indeterminado, una parada dura del presupuesto de análisis, o un `analyze --require-determined` incumplido |
-| 2 | Error de uso: entrada ausente o en conflicto, entradas de comparación mezcladas, un token de `--engine` vacío, un dominio de barrido inválido, límite de evaluaciones superado, opción desconocida, entradas de análisis en conflicto, `--domain` con `--preset`, desajuste de prior/costo o uso con varios motores, contraste con varios motores, o una anulación de `--budget` inválida |
-
-## Páginas relacionadas
-
-- [Referencia del proyecto]({{ '/es/reference/' | relative_url }}#cli) — cada comando, opción y contrato.
-- [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}) — informes de suficiencia, dominios explícitos, modelos de adquisición, pruebas simbólicas y agotamiento de recursos.
-- [Escribe tu primer caso ético]({{ '/es/write-a-case/' | relative_url }}) — construye un caso en Python.
-- [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}) — la ruta de solo JSON.
-- [Integrar el motor]({{ '/es/guides/ai-guardrail/' | relative_url }}) — registros de auditoría y reproducción.
+Las premisas se repiten tal como las recibieron los motores, y se registran la versión del motor y la
+revisión del código fuente, de modo que una ejecución puede reproducirse. El texto `quality` de una
+entrada de veredicto explica la regla implementada; no es evidencia independiente de la afirmación
+filosófica más amplia de la tradición. El núcleo GOOD/BAD/NEUTRAL es una proyección de comparación con
+pérdida, no un consenso ni un promedio.

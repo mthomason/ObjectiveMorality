@@ -37,7 +37,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
 | Keyed case documents and reports | `objective-morality-case` version 1, the bundled keyed document gallery, the `evaluation-report` text/Markdown/JSON document, and keyed comparison/sweep/batch adapters |
-| Keyed audit records | Version-3 records that store the keyed case, selected profile, statuses, and explanation identity, and re-evaluate rather than only replay |
+| Keyed audit records | Version-4 records that store the keyed case, selected profile, statuses, and explanation identity, and re-evaluate rather than only replay |
 | Corrected eight engines | Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, and Rawlsian now implement the 0.8 research readings |
 | Assessments and profile results | Assessment documents with exact, constrained, inapplicable, and absent premises; determined and undetermined decisions; readiness distinct from sufficiency |
 | Engine selection | Stable engine IDs, per-runner instances, selected profiles, scoped consistency checks, and `--engine` on `run`, `validate`, `compare`, `sweep`, and `batch` |
@@ -51,7 +51,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Selected-profile determination | Common finite domain, jointly successful vectors, completion status, and explicit no-consensus scope |
 | Shared-ledger benchmarks | Measured end-to-end analysis workloads, cumulative resource defaults, cold-import/document-build measurements, and a correlated-prior release decision |
 | Comprehensive reference | Every class, field, enum, engine rule, JSON field, script, and limitation |
-| Localized documentation | English, Simplified Chinese, and Spanish page mirrors with a shared language switcher |
+| Localized documentation | English, Simplified Chinese, and Spanish mirrors of the core user journey with a shared language switcher; detailed scholarly research pages remain English with translated summaries |
 
 ## Next
 
@@ -108,7 +108,7 @@ deferred rather than changed in the analysis release:
 
 **Why it matters:** the current runner reports disagreement but does not decide. A provider still has to write that policy.
 
-- **Deeper readings of the first-pass traditions**
+#### Deeper readings of the first-pass traditions
 
 **What it would take:** research revisions for the twenty first-pass engines comparable to the corrected eight, each with a verdict type, a documented rule, tests, and updated public limitations.
 

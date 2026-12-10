@@ -67,7 +67,7 @@ Objective Morality 0.8.0 está preparado en este árbol de código para su publi
 python3 -m pip install objective-morality
 ```
 
-Esto instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos incluidos. `python3 -m morals` se comporta de forma idéntica.
+Hasta que se publique 0.8.0, este comando instala la versión 0.7.0. Para instalar 0.8.0 desde un clon, ejecuta `python3 -m pip install .`; instala el script de consola `morals` y el paquete Python `morals`, incluidos los 15 casos completos y los documentos de caso con premisas por clave. `python3 -m morals` se comporta de forma idéntica.
 
 Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie preparada de 0.8.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
@@ -94,7 +94,7 @@ python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` escribe un documento de caso con premisas por clave válido y editable: una plantilla vacía o una copia de un caso incluido. Salvo que `--engine` seleccione un subconjunto, `morals run` evalúa todos los motores canónicos. El texto y Markdown admiten `--detail summary` y `--detail full`; JSON es el documento completo y versionado `evaluation-report`. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si cada motor está determinado o indeterminado. `morals sweep` varía una premisa escalar exacta dentro de un dominio probado e informa dónde cambian los estados o veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas sin agrupar casos no relacionados. Los tres aceptan `--engine`. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. Un motor indeterminado no es un veredicto neutral. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, los formatos de informe, el esquema de entrada y los códigos de salida.
+`morals new` escribe un documento de caso con premisas por clave válido y editable: una plantilla vacía o una copia de un caso incluido, con claves o completo. Salvo que `--engine` seleccione un subconjunto, `morals run` evalúa todos los motores canónicos. El texto y Markdown admiten `--detail summary`, `--detail standard` (predeterminado) y `--detail verbose`; `full` es un alias de `verbose`. JSON es el documento completo y versionado `evaluation-report`. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si cada motor está determinado o indeterminado. `morals sweep` varía una premisa escalar exacta dentro de un dominio probado e informa dónde cambian los estados o veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas sin agrupar casos no relacionados. Los tres aceptan `--engine`. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. Un motor indeterminado no es un veredicto neutral. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, los formatos de informe, el esquema de entrada y los códigos de salida.
 
 La versión 0.7.0 añadió el informe de suficiencia separado, que se mantiene en 0.8.0. Con el paquete publicado:
 
@@ -253,33 +253,33 @@ Estos son modelos explícitos de tradiciones filosóficas. La [referencia comple
 | Marco | Pregunta que explora la implementación | Vocabulario de veredictos (en inglés en ejecución) |
 | --- | --- | --- |
 | Kantian (kantiano) | ¿Sobrevive la máxima a la universalización y se trata a la humanidad como fin? | Impermissible perfect duty, Impermissible imperfect duty, Obligatory from duty, Obligatory without moral worth, Permissible from duty, Permissible from inclination |
-| Utilitarian (utilitarista) | ¿Es el acto al menos tan bueno como cada alternativa factible? | Optimal, Tied optimal, Suboptimal, Undetermined |
+| Utilitarian (utilitarista) | ¿Es el acto al menos tan bueno como cada alternativa factible? | Optimal, Tied optimal, Trivially optimal, Suboptimal, Undetermined |
 | Aristotelian (aristotélico) | ¿Qué expresan la acción y la disposición del agente sobre su carácter? | Virtuous, Continent, Incontinent, Vicious, Not assessed |
 | Contractualist (contractualista) | ¿Podría una persona con legitimidad rechazar razonablemente el principio que permite el acto? | Justifiable, Unjustifiable, Undetermined, Not applicable |
 | Rossian (rossiano) | ¿Pueden ordenarse los deberes prima facie cumplidos y violados? | Not overridden, Prima facie overridden, Judgment required, Insufficient information |
 | Nietzschean (nietzscheano) | ¿Qué tipo de valoración expresa la acción? | Noble valuation, Slave valuation, Mixed valuation, Undiagnosed |
-| Ethics of Care (ética del cuidado) | ¿Responde la acción a cada persona concreta a la que se cuida? | Caring, Uncaring, Neutral |
-| Rawlsian (rawlsiano) | ¿Satisface la estructura básica la justicia como equidad? | Just basic structure, Violates equal basic liberties, Violates fair equality of opportunity, Violates difference principle |
+| Ethics of Care (ética del cuidado) | ¿Responde la acción a cada persona concreta a la que se cuida? | Caring, Uncaring, Neutral, Insufficient information |
+| Rawlsian (rawlsiano) | ¿Satisface la estructura básica la justicia como equidad? | Just basic structure, Violates equal basic liberties, Violates fair value of political liberties, Violates fair equality of opportunity, Violates difference principle |
 | Buddhist (budista) | ¿Son hábiles la intención y sus raíces? | Skillful, Mixed, Unskillful, Undetermined |
-| Confucian (confuciano) | ¿Es la acción humana, ritualmente adecuada, justa, filial y bien ordenada en el cuidado? | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Ungraded care, Unformed |
-| Mohist (mohista) | ¿Promueve el cuidado inclusivo el beneficio para todos? | Right, Partial care, Unestablished, No benefit, Harmful, Exclusionary, Aggressive war |
+| Confucian (confuciano) | ¿Es la acción humana, ritualmente adecuada, justa, filial y bien ordenada en el cuidado? | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Public duty violated, Ungraded care, Unformed |
+| Mohist (mohista) | ¿Promueve el cuidado inclusivo el beneficio para todos? | Right, Partial care, Unestablished, No benefit, Harmful, Group harm, Exclusionary, Aggressive war |
 | Natural Law (ley natural) | ¿Está el acto ordenado en objeto, fin, medios y circunstancias? | Ordinate, Indifferent, Licit side effect, Disordered object, Disordered intention, Disordered means, Disordered circumstances |
 | Stoic (estoico) | ¿Usa el agente correctamente el indiferente? | Right action, Appropriate action, Wrong action, Outside control |
-| Ubuntu | ¿Promueve la acción una identidad compartida basada en la buena voluntad? | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Discordant, Violates recognition, Relationally idle |
+| Ubuntu | ¿Promueve la acción una identidad compartida basada en la buena voluntad? | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Harms flourishing, Discordant, Violates recognition, Relationally idle |
 | Divine Command (Adams) (mandato divino) | ¿Existe una demanda divina real, autoritativa y coherente con el amor? | Obligatory, Wrong, Permitted, Supererogatory, Not binding, Conflict, Undetermined |
 | Existentialist (Beauvoir/Sartre) (existencialista) | ¿Afirma o niega la libertad el modo de existencia? | Freedom affirmed, Freedom denied, Ambiguous, Undetermined |
 | Islamic (Ashʿarī) (islámica) | ¿Cuál es la calificación revelada evaluada? | Obligatory, Recommended, Permitted, Disapproved, Forbidden, Interpretive conflict, Undetermined |
-| Jewish (Maimonidean) (judía) | ¿Cómo sirve el acto al bienestar del cuerpo y del alma? | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Undetermined |
+| Jewish (Maimonidean) (judía) | ¿Cómo sirve el acto al bienestar del cuerpo y del alma? | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Conflict, Undetermined |
 | Bhagavad Gītā | ¿Se cumple el svadharma como acción desapegada? | Dharma fulfilled, Dharma fulfilled for world, Dharma neglected, Attached action, Dharma conflict, Undetermined |
-| Jain (jainista) | ¿Es el daño intencionado, descuidado o cuidadosamente minimizado? | Careful nonharm, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined |
+| Jain (jainista) | ¿Es el daño intencionado, descuidado o cuidadosamente minimizado? | Careful nonharm, Careless action, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined |
 | Daoist (daoísta) | ¿Es el modo de intervención no forzado y receptivo? | Effortless responsiveness, Contrived action, Coercive action, Perspective undetermined |
 | Pragmatist (Dewey) (pragmatista) | ¿Es la investigación falible, probada y abierta a revisión? | Warranted experiment, Unreflective habit, Dogmatic fixation, Inquiry foreclosed, Plural demands unresolved, Inquiry incomplete, No problem |
-| Capabilities (Nussbaum) (capacidades) | ¿Alcanza la intervención el umbral de capacidades centrales? | Meets threshold, Falls short, Partially meets, Not applicable, Undetermined |
-| Rights (Hohfeldian) (derechos) | ¿Se respeta, se infringe justificadamente o se viola el incidente alegado? | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Not applicable, Undetermined |
+| Capabilities (Nussbaum) (capacidades) | ¿Alcanza la intervención el umbral de capacidades centrales? | Meets threshold, Falls short, Partially meets, Incomparable, Not applicable, Undetermined |
+| Rights (Hohfeldian) (derechos) | ¿Se respeta, se infringe justificadamente o se viola el incidente alegado? | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Rights prioritized, Not applicable, Undetermined |
 | Discourse Ethics (Habermas) (ética del discurso) | ¿Podrían todas las personas afectadas aceptar la norma en condiciones válidas de discurso? | Discursively justified, Discursively unjustified, Discourse conditions unmet, Justification underdetermined, Application uncertain, No normative claim |
 | Sentimentalism (Humean) (sentimentalismo) | ¿Qué aprobaría un espectador corregido en el rasgo que expresa la acción? | Approved, Approved as artificial, Disapproved, Mixed, Undetermined |
-| Environmental (Leopold) (ambiental) | ¿Preserva la acción la integridad, estabilidad y belleza de la comunidad biótica? | Preserves integrity, Harms integrity, Mixed, Not applicable, Undetermined |
-| Epicurean (epicúreo) | ¿Tiende la elección a una vida tranquila y corporalmente serena para el agente? | Choiceworthy, Unchoiceworthy, Neutral, Undetermined |
+| Environmental (Leopold) (ambiental) | ¿Preserva la acción la integridad, estabilidad y belleza de la comunidad biótica? | Preserves integrity, Partially preserves, Harms integrity, Mixed, Not applicable, Undetermined |
+| Epicurean (epicúreo) | ¿Tiende la elección a una vida tranquila y corporalmente serena para el agente? | Choiceworthy, Unchoiceworthy, Unjust but secure, Neutral, Undetermined |
 
 Comparar estos juicios permite a los estudiantes preguntar dónde convergen tradiciones independientes y dónde divergen sus razones. En la evaluación o el entrenamiento de agentes, una pregunta de usuario formulada de otra manera puede evaluarse con el mismo caso guardado; si el agente reescribe la descripción del caso, habrá cambiado parte de la entrada.
 

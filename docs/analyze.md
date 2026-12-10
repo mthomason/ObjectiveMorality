@@ -72,8 +72,8 @@ sections:
 - **Foil** — foil reachability, foil-excluding cubes, vacuous reasons, and the
   multi-valued caveat. Foil reasoning requires a complete point case.
 - **Permissive sets** — finite declared domain only; maximality is claimed only
-  when the examination is complete. Requested through the Python API in 0.7.0;
-  the CLI has no permissive option.
+  when the examination is complete. Available through the Python API; the CLI
+  has no permissive option.
 - **Acquisition** — model-free minimax depth and questions, reported as a
   search outcome rather than a moral-verdict determination. Expected cost and
   information gain appear only under the named prior and cost model.
@@ -177,7 +177,7 @@ python3 docs/assets/examples/analysis_reasons.py
 
 ## Permissive sets from Python
 
-Permissive-set computation is a Python API capability in 0.7.0; the CLI does not expose a
+Permissive-set computation is a Python API capability; the CLI does not expose a
 `--permissive` option. The result records which values of one leaf can be removed while preserving
 the target verdict over the finite declared domain. Maximality is claimed only when the examination
 completed.
@@ -233,10 +233,10 @@ declared leaf that no selected engine binds is an error.
 `--preset research` explicitly selects a labelled `EXPERIMENTAL_PRESET` for one
 of the five corrected contracts whose bindings are finite: Kantian (96 declared
 completions), Aristotelian (240), Buddhist (576), Nietzschean (2916), and
-Rawlsian (36; both primary-goods indices are declared as `{0, 1, 2}`, and larger
-integers remain unsupported). A preset follows the current contract binding
-order, reports its per-leaf and total sizes, and is never selected
-automatically. No preset is registered for a contract with a text, list, or
+Rawlsian (72; the three Boolean principle findings plus both primary-goods
+indices declared as `{0, 1, 2}`, with larger integers remaining unsupported). A
+preset follows the current contract binding order, reports its per-leaf and
+total sizes, and is never selected automatically. No preset is registered for a contract with a text, list, or
 mapping leaf; for those engines supply an explicit `--domain` document, or the
 analysis reports `UNSUPPORTED`.
 

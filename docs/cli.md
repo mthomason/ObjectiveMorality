@@ -232,8 +232,8 @@ The report contains:
 - Consistency notes and reproduction metadata.
 
 The reports never name a single premise as the cause of a changed verdict, because a comparison
-may change several premises at once. The keyed form is version 3; version 1 and version 2 remain
-available for their existing complete-case callers.
+may change several premises at once. The keyed form is schema version 4; the legacy complete-case
+comparison families remain available for their existing callers.
 
 ## Sweep one premise
 
@@ -260,7 +260,7 @@ a transition. A repeated value is a separate point.
 **Read "stable" carefully.** Stability is observed across the tested values only. An untested
 value may produce a different verdict. These are the behavior of the implemented models under
 controlled premises, not a probability, a confidence interval, or a claim of philosophical
-certainty. The keyed JSON form is version 3.
+certainty. The keyed JSON form is schema version 4.
 
 ## Batch evaluation
 
@@ -283,7 +283,7 @@ distributions, and GOOD/BAD/NEUTRAL distributions. `partial` means some engines 
 some are undetermined for a case. An invalid or unreadable case is recorded with its errors instead
 of aborting the run; the command exits 1 if any case failed or any engine is not determined, but it
 still writes the full report. An engine verdict-contract failure is an implementation error and
-propagates. The keyed JSON form is version 3.
+propagates. The keyed JSON form is schema version 4.
 
 Agreement is a count over these cases, not a measure of correctness and not a statistical
 frequency.

@@ -61,7 +61,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
 功利主义模型（Utilitarian）在两种情况下得到相同的正向净收益。康德模型（Kantian）则追问：每个人是否都能无矛盾地按照这条原则行动。这些情景的作者判断，改变电车方向能通过该项检验，而把那个胖子推下去则不能。如果你不同意这个前提，你就找到了质疑该结果的确切位置。
 
 <details>
-<summary>比较演示中的 13 种模型</summary>
+<summary>比较 28 个规范模型中的 13 个（演示子集）</summary>
 <table class="comparison">
   <caption>客观道德（Objective Morality）的 Python 模型给出的判断</caption>
   <thead><tr><th scope="col">框架</th><th scope="col">拉动拉杆</th><th scope="col">推下那个胖子</th></tr></thead>

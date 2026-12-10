@@ -100,9 +100,9 @@ The blocked scenario is saved as `report_audit.json`:
 {% include_relative assets/examples/report_audit.json %}
 ```
 
-The version-3 keyed record contains:
+The version-4 keyed record contains:
 
-- `schema_version` and `document`: `"3"` and `"keyed-audit"`.
+- `schema_version` and `document`: `"4"` and `"keyed-audit"`.
 - `request_id` and `timestamp`: supplied by the caller, not the engine.
 - `engine`: the package version, the SHA-256 source revision, the revision scope and
   non-authentication flag, and the premise contract version.

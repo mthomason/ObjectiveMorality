@@ -91,7 +91,7 @@ autoritativa):
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.7.0; revision: <sha256>
+Engine version: 0.8.0; revision: <sha256>
 Analysis revision: <sha256>
 Termination: none
 
@@ -228,8 +228,9 @@ declarada que ningún motor seleccionado enlaza es un error.
 
 `--preset research` selecciona explícitamente un `EXPERIMENTAL_PRESET` etiquetado para uno de los
 cinco contratos corregidos cuyos enlaces son finitos: Kantian (96 terminaciones declaradas),
-Aristotelian (240), Buddhist (576), Nietzschean (2916) y Rawlsian (36; ambos índices de bienes
-primarios se declaran como `{0, 1, 2}` y los enteros mayores siguen sin admitirse). El preajuste
+Aristotelian (240), Buddhist (576), Nietzschean (2916) y Rawlsian (72; los tres hallazgos
+booleanos de principios más ambos índices de bienes primarios se declaran como `{0, 1, 2}` y los
+enteros mayores siguen sin admitirse). El preajuste
 sigue el orden actual de enlaces del contrato, informa tamaños por hoja y totales, y nunca se
 selecciona automáticamente. Ningún contrato con hojas de texto, lista o mapeo tiene preajuste
 registrado; para esos motores suministra un documento `--domain` explícito, o el análisis informa

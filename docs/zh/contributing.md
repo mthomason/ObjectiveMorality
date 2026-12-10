@@ -44,7 +44,7 @@ morals --help
 
 ## 可以做什么
 
-- **一个案例。** 添加一个 `MoralContext`、一个 JSON 文件或一项比较。参见[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})。
+- **一个案例。** 添加一份键控 `objective-morality-case` 文档、一个旧版 `MoralContext` 或一项比较。参见[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})。
 - **一个引擎。** 添加一个传统，包括判断类型、规则、测试和文档。参见[添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})。
 - **文档。** 修正解释、添加示例或改进一个已解案例。每个可运行示例都必须检入 `docs/assets/examples/` 下，并由测试覆盖。
 - **一处翻译。** 让简体中文和西班牙语镜像与英文保持一致，把 README 翻译放在 `translations/` 中，并用 `python3 -m scripts.generate_docs` 刷新生成的标签和 README 区块。

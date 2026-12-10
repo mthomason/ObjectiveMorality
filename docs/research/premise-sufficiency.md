@@ -97,7 +97,7 @@ below lists that declared set in contract order:
 | Environmental (Leopold) | `environmental.biotic_community_affected`, `environmental.integrity_effect`, `environmental.stability_effect`, `environmental.beauty_effect`, `environmental.individual_harm`, `environmental.future_generations_effect` |
 | Epicurean | `epicurean.tranquility_effect`, `epicurean.bodily_ease_effect`, `epicurean.prudence`, `epicurean.friendship_effect`, `epicurean.justice`, `epicurean.detection_risk`, `epicurean.desire_type`, `epicurean.fear_basis` |
 
-The canonical Rawlsian engine declares four institutional facts, not the single trust integer of
+The canonical Rawlsian engine declares five institutional facts, not the single trust integer of
 the retired version 1 rule. The corrected Care engine declares three relational facts and does not
 read the action text or a total flourishing score. These are facts about the implemented contracts,
 not claims that the traditions require exactly these premises.

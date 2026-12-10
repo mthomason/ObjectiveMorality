@@ -21,6 +21,8 @@ Run any of these with `morals run --document-case NAME`, optionally with `--engi
 morals run --document-case trolley_multitradition --detail verbose
 morals run --document-case trolley_incomplete
 morals run --document-case rawlsian_out_of_scope --engine rawlsian
+morals run --document-case rawlsian_fair_value_failure --engine rawlsian
+morals run --document-case discourse_fair_compromise --engine discourse_ethics
 ```
 
 | Document | What it demonstrates |
@@ -28,7 +30,9 @@ morals run --document-case rawlsian_out_of_scope --engine rawlsian
 | `trolley_multitradition` | A switch case with premises for several traditions: some engines are determined, the rest are undetermined because their premises are absent. It is the current multi-tradition comparison, not a consensus. |
 | `trolley_bridge_multitradition` | The footbridge variant with the same kind of multi-tradition premises. Compare it with the switch document to see which traditions change and why. |
 | `trolley_incomplete` | A deliberately partial case. One engine is determined; the rest are undetermined. Missing information is not neutral information. |
-| `rawlsian_out_of_scope` | All four Rawlsian institutional premises are inapplicable. The Rawlsian decision is undetermined, not `NEUTRAL`: justice as fairness does not assign an individual act a basic-structure judgment. |
+| `rawlsian_out_of_scope` | All five Rawlsian institutional premises are inapplicable. The Rawlsian decision is undetermined, not `NEUTRAL`: justice as fairness does not assign an individual act a basic-structure judgment. |
+| `rawlsian_fair_value_failure` | Formal equal political liberties are preserved, but private wealth controls political influence. The first principle fails because the liberties lack their fair value; the verdict names that distinct failure rather than the difference principle. |
+| `discourse_fair_compromise` | Every affected group accepts a fair negotiated split, but the case establishes only a balance of particular interests. Discourse Ethics reports `JUSTIFICATION_UNDERDETERMINED`: a fair compromise is not yet a discursively justified common-interest norm. |
 | `contractualist_coerced_agreement` | The agreement is not unforced, so the contractualist test does not apply and the engine returns `NOT_APPLICABLE`. |
 | `rossian_judgment_required` | An upheld and a violated duty are both supplied, but the ordinal partial order does not rank them. The engine reports that judgment is required rather than inventing a weight. |
 | `rossian_insufficient_information` | A violated duty has no degree mapping. The engine returns `INSUFFICIENT_INFORMATION`, which is distinct from a genuine conflict. |

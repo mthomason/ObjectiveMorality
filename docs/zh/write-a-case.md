@@ -7,46 +7,51 @@ description: "探索两个已解案例，改变一个前提，并解释为什么
 permalink: /zh/write-a-case/
 ---
 
-> **版本提示（0.8.0）。** 本页是 0.7 文档的翻译，描述八个引擎。准备好的 0.8.0 使用 28 引擎规范画像
-> 与按前提键的案例文档。在翻译更新之前，请查阅[对应的英文页面]({{ '/write-a-case/' | relative_url }})以获取 0.8.0 的权威说明。
-
-
 # 编写你的第一个伦理案例
 
 你答应替朋友值图书馆的班。一位同学请你帮忙复习，你没安排替班就离开去帮忙了。朋友的班没人值守，而同学得到了他们请求的帮助。你做错了吗？
 
 两项义务朝着不同方向拉扯。**Beneficence（仁慈）**是帮助他人的义务。**Fidelity（守信）**是遵守承诺的义务。真正有趣的问题不是其中某项义务是否存在，而是它们应当如何权衡。先写下你的预测，然后看看引擎怎么说。
 
+本指南使用规范的按前提键案例文档。案例只提供它评估过的前提。缺失的前提表示未知，而不是零、假或中性。
+
 ## 探索两个已解案例
 
-写下你的预测：在最初的故事里，Rossian（罗斯式）模型应当说该行动是 **Permissible**（可允许）还是 **Impermissible**（不可允许）？然后揭晓引擎对原故事以及朋友解除你承诺的版本分别给出的判断。
+写下你的预测：在最初的故事里，Rossian（罗斯式）引擎应当说该行动是 **prima facie overridden**（表面义务被压倒）还是 **not overridden**（未被压倒）？然后揭晓引擎对原故事以及朋友解除你承诺的版本分别给出的判断。
 
 <details>
-<summary>揭晓引擎对两个版本的判断</summary>
+<summary>揭晓引擎对两个版本的 Rossian 判断</summary>
 
-{% include case-verdicts.html first="library_shift" label="最初的承诺" second="library_shift_released" other="朋友解除你的承诺" caption="同一个故事，只改变一个事实" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+| 案例 | Rossian 判断 | 含义 |
+| --- | --- | --- |
+| 最初的承诺 | Prima Facie Overridden（BAD） | 一项被列出的被违反义务压倒了被维护的义务 |
+| 朋友解除承诺 | Not Overridden（GOOD） | 没有列出的被违反义务压倒被维护的义务 |
+
+在这两份文档中，只有 Rossian 引擎是确定的，因为文档只提供了 Rossian 契约读取的义务和程度。其他引擎处于**未确定**状态，而不是保持不变，也不是中性：它们的前提没有被提供。未确定是一种有效状态。
 
 </details>
-
-第一列是原故事。第二列是同一个故事，只改变了一个事实：朋友解除了你的承诺。只有一个模型改变了判断。其余模型保持不变，因为这个练习只为义务论证提供了前提；其他模型使用各自的默认值。
 
 ### 改变了什么，为什么
 
 1. **哪个事实变了。** 在原故事里，你在朋友解除承诺之前就离开了。在第二个版本里，朋友先解除了你的承诺。这是唯一改变的事实。
 
-2. **你如何把它转化为前提。** Rossian 模型不读取英文描述。它读取 `MoralContext.duty_assessment`（义务评估）。在原案例中，前提是：
-   ```python
-   duties_upheld = [DutyType.BENEFICENCE]
-   duties_violated = [DutyType.FIDELITY]
+2. **你如何把它转化为前提。** Rossian 引擎不读取英文描述。它读取义务清单及其序数程度。在原案例中，前提包括：
+   ```json
+   "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+   "duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+   "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+   "rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}
    ```
-   在已解除承诺的案例中，承诺被免除，因此前提变为：
-   ```python
-   duties_upheld = [DutyType.BENEFICENCE]
-   duties_violated = []
+   在已解除承诺的案例中，承诺被免除，因此被违反清单及其程度映射变为空：
+   ```json
+   "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+   "duty_assessment.duties_violated": {"value": []},
+   "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+   "rossian.violated_degrees": {"value": {}}
    ```
    Beneficence 在两个案例中都被履行。改变的职责清单正是变化的事实进入模型的地方。
 
-3. **为什么 Rossian 的判断变了。** 在默认的中等时间跨度下，Beneficence 的权重是 6，Fidelity 的权重是 9。由于行动者是朋友，Fidelity 再增加 3，达到 12。在原案例中，被违反的义务权重为 12，对上履行的 6。差值为 6，超过本案例 4 的不确定性余量，因此模型返回 **Impermissible**（不可允许）。在解除承诺的案例中，没有任何义务被违反：履行的 6 对上违反的 0，不确定性余量为 3。模型返回 **Permissible**（可允许）。这些权重是软件作者的取值选择；你可以在论文中质疑它们。
+3. **为什么 Rossian 的判断变了。** 修正后的 Rossian 规则不分配基数权重，也不把两边相加。它应用序数偏序。Fidelity 是完美义务。在同等程度上，完美义务比 Beneficence 更重。在原案例中，唯一被违反的义务是 Fidelity，而每项被违反的倾向都高于每项被维护的倾向，所以判断是 **Prima Facie Overridden**。在解除承诺的案例中，没有任何义务被违反，所以判断是 **Not Overridden**。这些程度是软件作者做出的粗略建模选择；你可以在论文中质疑它们。
 
 这就是完整的方法。一个事实发生变化，你说明它改变了哪个前提，然后引擎展示哪个模型的判断随之改变。
 
@@ -56,7 +61,7 @@ permalink: /zh/write-a-case/
 
 ### 在你的电脑上运行这些案例
 
-这条路径把上面的两个案例作为 Python 程序运行，并把它们的输入保存为 JSON。
+这条路径用 `morals` 命令把上面的两个案例作为 JSON 文档运行。
 
 #### 你需要什么
 
@@ -72,90 +77,128 @@ permalink: /zh/write-a-case/
 python3 -m pip install objective-morality
 ```
 
-然后从仓库下载 `docs/assets/examples/study_case.py` 和 `docs/assets/examples/released_shift.py`（或从克隆副本复制），放到任意可运行文件夹中。脚本会导入已安装的 `morals` 包。
+已发布的 0.7.0 版本使用较早的已选引擎流程。本指南中的规范键控流程属于准备好的 0.8.0 版本；如果你想逐条照做每个命令，请从克隆副本以可编辑模式安装源代码树：
 
-如果你更希望使用完整检出副本而不安装，请[下载项目 ZIP](https://github.com/mthomason/ObjectiveMorality/archive/refs/heads/main.zip) 或运行 `git clone https://github.com/mthomason/ObjectiveMorality.git`。在这种情况下，请把示例脚本放在 `morals` 文件夹旁边，以便导入正常工作。
+```sh
+git clone https://github.com/mthomason/ObjectiveMorality.git
+cd ObjectiveMorality
+python3 -m pip install -e ".[dev]"
+```
+
+#### 保存这两个案例
+
+将下面内容保存为 `library_shift.json`：
+
+```json
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "library_shift",
+  "action": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
+  "premises": {
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": ["FIDELITY"]},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}
+  }
+}
+```
+
+将下面内容保存为 `library_shift_released.json`：
+
+```json
+{
+  "format": "objective-morality-case",
+  "version": "1",
+  "label": "library_shift_released",
+  "action": "I promised to cover a friend's library shift. My friend released me from the promise, so I left to help a classmate study.",
+  "premises": {
+    "duty_assessment.duties_upheld": {"value": ["BENEFICENCE"]},
+    "duty_assessment.duties_violated": {"value": []},
+    "rossian.upheld_degrees": {"value": {"BENEFICENCE": "MODERATE"}},
+    "rossian.violated_degrees": {"value": {}}
+  }
+}
+```
 
 #### 运行这两个案例
 
-把 `docs/assets/examples/study_case.py` 和 `docs/assets/examples/released_shift.py` 复制到你将运行程序的文件夹中。如果已安装包，脚本可以在任意位置运行；如果使用未安装的检出副本，请把它们放在 `morals` 文件夹旁边。完整的原始程序如下：
-
-```python
-{% include generated/examples/study_case.py.txt %}
+```sh
+python3 -m morals run library_shift.json --engine rossian --detail verbose
 ```
 
-在项目文件夹中运行它：
+报告会包含 Rossian 行（在你的终端中可能会换行）：
+
+```text
+Rossian: Prima Facie Overridden - A listed violated duty outweighs the upheld duties ...
+```
+
+然后运行解除承诺的版本：
 
 ```sh
-python3 study_case.py
+python3 -m morals run library_shift_released.json --engine rossian --detail verbose
 ```
 
-在 Windows 上，使用 `py study_case.py`。预期输出：
+判断行变为：
 
-{% include generated/study-case-output.md %}
-
-现在运行解除承诺的版本：
-
-```sh
-python3 released_shift.py
+```text
+Rossian: Not Overridden - No listed violated duty outweighs the upheld duties ...
 ```
 
-预期输出：
-
-{% include generated/released-shift-output.md %}
-
-完整的九案例演示是可选的：
+演示是可选的：
 
 ```sh
 python3 -m morals demo
 ```
 
-它会运行九个选定的案例，打印各项判断、善/恶/中性分组以及一致性报告。仓库捆绑了 15 个案例；演示只是其中一部分，并不是完整清单。你不需要它来跟随本指南。
+它加载两份按前提键的电车文档，并通过 13 个选定传统为每份文档打印一份评估报告。仓库捆绑了 15 个完整案例；演示是聚焦的电车比较，不是完整清单。你不需要它来跟随本指南。
+
+#### 阅读 JSON 报告
+
+给任一命令加上 `--format json`：
+
+```sh
+python3 -m morals run library_shift.json --engine rossian --format json
+```
+
+JSON 文档是一份 `evaluation-report`。它记录案例标签、行动、每个提供的前提及其评估类型、所选画像、已确定的 Rossian 判断及其核心投影，以及引擎版本和源代码修订。核心投影是一种有损的比较便利，不是 Rossian 判断本身。
 
 ### 编写你自己的案例
 
-把 `study_case.py` 复制为 `my_first_case.py`，并在编辑器中打开它。程序包含五个部分：
+把 `library_shift.json` 复制为 `my_first_case.json`，并在编辑器中打开它。文档包含五个部分：
 
-- **导入部分**引入上下文类型、运行器和 JSON 管理器。
-- **`MoralContext`** 保存故事和前提。`action_description` 主要供人阅读，但关怀伦理模型（Ethics of Care）也会读取与关怀相关的词，例如 help、protect 和 support。
-- **`Agent`** 记录行动者是谁以及他们之间的关系。`AgentType.FRIEND` 为 Rossian 模型提供友谊修正项。
-- **`DutyAssessment`** 列出被履行和被违反的义务。变化的事实正是从这里进入。
-- **`MoralEngineRunner`** 运行全部八个模型。`results` 是一个字典；`value_str` 是标签，`core` 把它归入 GOOD、BAD 或 NEUTRAL。
-- **`MoralContextManager`** 把输入保存为 JSON，以便其他人复现该案例。
+- **`format` 和 `version`** 声明键控案例文档家族。
+- **`label`** 在报告中命名案例。
+- **`action`** 陈述故事。Rossian 引擎不读取它，但它会被记录并传递给各引擎。
+- **`premises`** 把每个已评估的前提键映射到恰好一个条目：精确值、约束或不适用的理由。缺失的键表示未知。
+- **Rossian 键**是两个义务清单和两个程度映射。程度是 `SLIGHT`、`MODERATE` 或 `SERIOUS`；每个列出的义务都需要一个程度。
 
 #### 改变一个前提
 
-对 `my_first_case.py` 做三处修改：
+对 `my_first_case.json` 做三处修改：
 
-1. 修改描述，记录朋友解除了你的承诺。
-2. 把 `duties_violated=[DutyType.FIDELITY]` 改为 `duties_violated=[]`。
-3. 把保存名称改为 `"my_released_shift"`，以便保留两个 JSON 文件。
+1. 改变行动文本，记录朋友解除了你的承诺。
+2. 把 `"duty_assessment.duties_violated": {"value": ["FIDELITY"]}` 改为 `{"value": []}`，并把 `"rossian.violated_degrees": {"value": {"FIDELITY": "MODERATE"}}` 改为 `{"value": {}}`。
+3. 把标签改为 `"my_released_shift"`，以便保留两份报告。
 
-运行你修改后的文件：
+验证并运行你编辑的文件：
 
 ```sh
-python3 my_first_case.py
+python3 -m morals validate my_first_case.json --engine rossian
+python3 -m morals run my_first_case.json --engine rossian
 ```
 
-预期输出：
+上面给出的签入参考版本是 `library_shift.json` 和 `library_shift_released.json`；如果判断不是你预期的，请把你的文件与它们比较。
 
-{% include generated/released-shift-output.md %}
+试着在另一份副本中只改变英文行动文本。**对于这个 Rossian 练习**，判断不会改变，因为 Rossian 引擎读取义务清单和程度，而不读取散文。这不是关于每个引擎的普遍规则：修正后的关怀伦理引擎读取关系类型以及为每个被关怀者记录的特定影响，所以改变那些前提可能改变它的判断。旧的 0.6 指南描述过描述文字中的关怀关键词；修正后的引擎不读取它们。请让练习聚焦于 Rossian；[完整参考]({{ '/zh/reference/' | relative_url }}#the-canonical-engine-profile)列出了每个引擎读取哪些前提。
 
-已纳入仓库的参考版本是 `released_shift.py`。它就是完成上述三处修改后的同一个程序；如果你想把你的文件与它比较，可以运行 `python3 released_shift.py`。
-
-```python
-{% include generated/examples/released_shift.py.txt %}
-```
-
-试着在另一个副本中只修改英文描述。**对于这个 Rossian 练习**，判断不会改变，因为 Rossian 模型读取的是 `duty_assessment`，而不是叙述文字。这不是普遍规律：关怀伦理模型会从 `action_description` 中读取与关怀相关的词，例如 help、protect 和 support，因此改写描述可能改变该模型的判断。请把练习集中在 Ross 上；[完整参考]({{ '/zh/reference/' | relative_url }}#the-data-model)列出了哪些模型读取哪些字段。
-
-两个措辞不同的用户问题仍然可以用同一个保存的案例来评估。如果智能体改写了案例描述，它就改变了引擎输入的一部分。这正是应当带入论文的教训：道德论证必须说明它改变的是哪个前提，以及为什么。
+两个措辞不同的用户问题仍然可以用同一份保存的案例来评估。如果智能体改写了行动文本，它就改变了引擎输入的一部分，即使 Rossian 判断不受影响。这就是要带进论文的教训：道德论证必须说明它正在改变哪个前提以及为什么。
 
 #### 打开保存的 JSON
 
-程序会保存 `moral_data/my_library_shift.json`（或 `my_released_shift.json`）。文件包含你提供的相同前提，其形式可以被另一个程序加载。仓库中的 [library_shift.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases/library_shift.json) 具有相同的结构。[完整参考]({{ '/zh/reference/' | relative_url }})解释了每个字段，[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})则展示了完整的纯 JSON 路径。
+案例文件以另一个程序可以加载的形式包含你提供的相同前提。`morals/data/cases_v2/` 下捆绑的键控文档具有相同形状。[完整参考]({{ '/zh/reference/' | relative_url }}#the-case-document)解释每个字段，[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})展示纯 JSON 路径。
 
-#### 把输出转化为论证
+#### 把输出变成论证
 
 一段有用的作业文字回答四个问题：
 
@@ -164,47 +207,43 @@ python3 my_first_case.py
 3. **哪条规则解释了结果？**
 4. **一位理性的读者可能质疑什么？**
 
-在替班案例中，你可能同意解除承诺会改变事情，同时质疑赋予友谊的额外权重。引用你的指定阅读材料来说明哲学家的立场。引用 Objective Morality 来说明你观察到的行为，并注明你运行的案例和 Git 提交。附上保存的输入，以便其他人重复这项比较。
+在换班案例中，你可能同意解除承诺很重要，同时质疑在同等程度上 Fidelity 是否应当总是优先于 Beneficence。引用指定阅读材料来说明哲学家的立场。引用 Objective Morality 来说明你观察到的行为，并注明案例和你运行的 Git 提交。附上保存的输入，让别人可以重复这项比较。
 
-#### 分享和复用
+#### 分享和重用
 
-你的同学可以把保存的文件放进自己的 `moral_data` 文件夹，并在 README 旁运行下面这个完整脚本：
+你的同学可以直接运行你的案例文件：
 
-```python
-from morals import MoralContextManager, MoralEngineRunner
-
-manager = MoralContextManager()
-case = manager.load_context("my_library_shift")
-runner = MoralEngineRunner()
-results = runner.run_engines("library_shift", case)
-runner.display_results("library_shift", case, results)
+```sh
+python3 -m morals run my_first_case.json --engine rossian
 ```
 
-要把案例放进应用本身，请遵循[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})或[添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})中的模式。
+或者把它导出为 JSON 并在别处运行。案例文档是可移植的；它不包含机器特定的路径。要把案例加入包中，请遵循[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})或[添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})中的模式。
 
 ## 故障排除
 
-| 问题 | 应检查什么 |
+| 问题 | 检查什么 |
 | --- | --- |
 | `python3: command not found` | 安装 Python 3.11 或更高版本。在 Windows 上，尝试用 `py` 代替 `python3`。 |
-| `ModuleNotFoundError: No module named 'morals'` | 脚本必须与 `morals` 文件夹位于同一层。请从项目文件夹运行命令。 |
-| `No such file or directory` | 给包含空格的路径加上引号。用 `ls`（macOS）或 `dir`（Windows）确认你在项目文件夹中。 |
-| `IndentationError` 或 `TabError` | Python 对缩进敏感。请一致地使用制表符；不要混用制表符和空格。 |
-| 某个 JSON 文件出现 `FileNotFoundError` | 请从项目文件夹运行。管理器会在脚本旁边创建 `moral_data`，因此路径取决于你在哪里运行。 |
-| JSON 案例无法加载 | 除 `individual_impact` 外，每个键都是必需的；枚举名称区分大小写。 |
-| 各项判断看起来完全相同 | 对于 Rossian 练习，请检查你是否修改了 `duties_violated`，而不只是修改了英文描述。 |
+| `ModuleNotFoundError: No module named 'morals'` | 安装包，或从检出副本运行，使 `morals` 包位于导入路径上。 |
+| `No such file or directory` | 给包含空格的路径加引号。检查你是否在包含该 JSON 文件的文件夹中。 |
+| `The case document is not valid` | 阅读所列字段。每个条目需要且只需要 `value`、`constraint` 或 `inapplicable` 之一。 |
+| `Unknown premise key` | 所选画像没有声明该键。用 `morals requirements --engine rossian` 检查。 |
+| 判断是 `INSUFFICIENT_INFORMATION` | 某个列出的义务在对应的程度映射中没有程度。请提供一个。 |
+| 判断是 `JUDGMENT_REQUIRED` | 列出的义务相互冲突，偏序无法排列它们。引擎不会凭空发明权重。 |
+| 引擎未确定 | 案例没有提供这些引擎读取的每个前提。这是有效结果，不是错误。 |
+| 判断看起来相同 | 对于 Rossian 练习，检查你是否同时改变了被违反义务清单及其程度映射。 |
 
 ## 你应该能够解释什么
 
-完成两个已解案例后，你能用自己的话解释**哪个事实改变了**、**你因此选择改变哪个前提**，以及**为什么引擎返回了不同的判断**吗？如果你能做到，你就完成了这个练习。如果其中某一步还不清楚，请重新阅读上面的对应步骤；论文要求你为之辩护的正是这一部分。
+完成两个已解案例后，你能用自己的话解释**哪个事实变了**、**你因此选择改变哪个前提**，以及**为什么引擎返回了不同的判断**吗？如果你能做到，你就完成了这个练习。如果其中某一步还模糊，请重读上面的那一步；论文要求你辩护的正是这一部分。
 
 这个问题也是本页的审查标准。来自新读者的实际反馈会单独收集，绝不会凭空编造。
 
 ## 接下来去哪里
 
-- [完整项目参考]({{ '/zh/reference/' | relative_url }})——每个类、字段、枚举、引擎规则和 JSON 字段。
-- [添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})——最小案例、完整案例和纯 JSON 路径。
+- [完整项目参考]({{ '/zh/reference/' | relative_url }})——每个引擎、前提、状态、报告字段和 JSON 家族。
+- [添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})——一个最小案例、一个完整指定的案例和纯 JSON 路径。
 - [添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})——实现并注册一个新引擎。
 - [集成引擎]({{ '/zh/guides/ai-guardrail/' | relative_url }})——把引擎用作授权护栏，并保留可重放的审计记录。
 - [探索案例]({{ '/zh/cases/' | relative_url }})——更多精选比较。
-- [路线图]({{ '/zh/roadmap/' | relative_url }})——已完成的工作和下一步。
+- [路线图]({{ '/zh/roadmap/' | relative_url }})——已完成和接下来要做的事。

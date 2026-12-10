@@ -67,7 +67,7 @@ Objective Morality 0.8.0 已在本代码树中准备好发布；本分支不会�
 python3 -m pip install objective-morality
 ```
 
-这会安装 `morals` 控制台脚本和 `morals` Python 包，其中包括 15 个捆绑案例。`python3 -m morals` 的行为完全相同。
+在 0.8.0 发布之前，这条命令安装的是 0.7.0 发布版。若要从克隆副本安装 0.8.0，请运行 `python3 -m pip install .`；它会安装 `morals` 控制台脚本和 `morals` Python 包，其中包括 15 个完整案例和按前提键的案例文档。`python3 -m morals` 的行为完全相同。
 
 想要修改引擎的贡献者应克隆仓库并以可编辑模式安装；参见[参与贡献](https://om.everydayapps.com/zh/contributing/)。
 
@@ -94,7 +94,7 @@ python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` 写出一个有效、可编辑的按前提键案例文档：空白模板，或捆绑案例的副本。除非用 `--engine` 选择子集，`morals run` 会评估所有规范引擎。文本和 Markdown 支持 `--detail summary` 与 `--detail full`；JSON 是完整的带版本 `evaluation-report` 文档。`morals compare` 评估两个案例，报告哪些前提不同、哪些判断发生了变化，以及每个引擎是已确定还是未确定。`morals sweep` 在一个测试域内改变一个精确标量前提，报告状态或判断在哪些值发生变化、在哪些值保持稳定；`morals batch` 评估多个案例，报告描述性的分布与一致计数，不合并无关案例。三者都接受 `--engine`。不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。未确定的引擎不是中性判断。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖案例编写、比较、敏感性分析、批量评估、报告格式、输入模式和退出码。
+`morals new` 写出一个有效、可编辑的按前提键案例文档：空白模板，或捆绑的键控或完整案例的副本。除非用 `--engine` 选择子集，`morals run` 会评估所有规范引擎。文本和 Markdown 支持 `--detail summary`、`--detail standard`（默认）和 `--detail verbose`；`full` 是 `verbose` 的别名。JSON 是完整的带版本 `evaluation-report` 文档。`morals compare` 评估两个案例，报告哪些前提不同、哪些判断发生了变化，以及每个引擎是已确定还是未确定。`morals sweep` 在一个测试域内改变一个精确标量前提，报告状态或判断在哪些值发生变化、在哪些值保持稳定；`morals batch` 评估多个案例，报告描述性的分布与一致计数，不合并无关案例。三者都接受 `--engine`。不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。未确定的引擎不是中性判断。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖案例编写、比较、敏感性分析、批量评估、报告格式、输入模式和退出码。
 
 0.7.0 发布增加了独立的充分性报告，0.8.0 继续提供该报告。安装已发布的包后：
 
@@ -253,33 +253,33 @@ morals replay report_audit.json
 | 框架 | 实现探讨的问题 | 判断词汇（运行时为英文） |
 | --- | --- | --- |
 | Kantian（康德式） | 准则能否通过普遍化，人性是否被当作目的？ | Impermissible perfect duty, Impermissible imperfect duty, Obligatory from duty, Obligatory without moral worth, Permissible from duty, Permissible from inclination |
-| Utilitarian（功利主义） | 该行动是否至少不劣于每个可行替代方案？ | Optimal, Tied optimal, Suboptimal, Undetermined |
+| Utilitarian（功利主义） | 该行动是否至少不劣于每个可行替代方案？ | Optimal, Tied optimal, Trivially optimal, Suboptimal, Undetermined |
 | Aristotelian（亚里士多德式） | 该行动与行动者的倾向表达了怎样的品格？ | Virtuous, Continent, Incontinent, Vicious, Not assessed |
 | Contractualist（契约主义） | 有资格的人能否合理地拒绝允许该行动的原则？ | Justifiable, Unjustifiable, Undetermined, Not applicable |
 | Rossian（罗斯式） | 履行的与违反的初显义务能否排序？ | Not overridden, Prima facie overridden, Judgment required, Insufficient information |
 | Nietzschean（尼采式） | 该行动表达何种价值评估？ | Noble valuation, Slave valuation, Mixed valuation, Undiagnosed |
-| Ethics of Care（关怀伦理） | 该行动是否回应每个具体受关怀者的需要？ | Caring, Uncaring, Neutral |
-| Rawlsian（罗尔斯式） | 基本结构是否符合作为公平的正义？ | Just basic structure, Violates equal basic liberties, Violates fair equality of opportunity, Violates difference principle |
+| Ethics of Care（关怀伦理） | 该行动是否回应每个具体受关怀者的需要？ | Caring, Uncaring, Neutral, Insufficient information |
+| Rawlsian（罗尔斯式） | 基本结构是否符合作为公平的正义？ | Just basic structure, Violates equal basic liberties, Violates fair value of political liberties, Violates fair equality of opportunity, Violates difference principle |
 | Buddhist（佛教） | 意图及其根源是否善巧？ | Skillful, Mixed, Unskillful, Undetermined |
-| Confucian（儒家） | 行动是否仁、合礼、义、孝，并有序地推恩？ | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Ungraded care, Unformed |
-| Mohist（墨家） | 兼爱是否增进了所有人的利益？ | Right, Partial care, Unestablished, No benefit, Harmful, Exclusionary, Aggressive war |
+| Confucian（儒家） | 行动是否仁、合礼、义、孝，并有序地推恩？ | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Public duty violated, Ungraded care, Unformed |
+| Mohist（墨家） | 兼爱是否增进了所有人的利益？ | Right, Partial care, Unestablished, No benefit, Harmful, Group harm, Exclusionary, Aggressive war |
 | Natural Law（自然法） | 行动在对象、目的、手段与情境上是否有序？ | Ordinate, Indifferent, Licit side effect, Disordered object, Disordered intention, Disordered means, Disordered circumstances |
 | Stoic（斯多亚） | 行动者是否正确使用无关之物（indifferent）？ | Right action, Appropriate action, Wrong action, Outside control |
-| Ubuntu（乌班图） | 行动是否促进以善意为基础的共同身份？ | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Discordant, Violates recognition, Relationally idle |
+| Ubuntu（乌班图） | 行动是否促进以善意为基础的共同身份？ | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Harms flourishing, Discordant, Violates recognition, Relationally idle |
 | Divine Command (Adams)（神圣命令） | 是否存在实际的、有权威的、与爱一致的神圣要求？ | Obligatory, Wrong, Permitted, Supererogatory, Not binding, Conflict, Undetermined |
 | Existentialist (Beauvoir/Sartre)（存在主义） | 存在方式肯定还是否定自由？ | Freedom affirmed, Freedom denied, Ambiguous, Undetermined |
 | Islamic (Ashʿarī)（伊斯兰） | 经评估的启示裁决是什么？ | Obligatory, Recommended, Permitted, Disapproved, Forbidden, Interpretive conflict, Undetermined |
-| Jewish (Maimonidean)（犹太） | 行动如何服务于身体与灵魂的完善？ | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Undetermined |
+| Jewish (Maimonidean)（犹太） | 行动如何服务于身体与灵魂的完善？ | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Conflict, Undetermined |
 | Bhagavad Gītā（薄伽梵歌） | 是否以无执之行履行自己的法（svadharma）？ | Dharma fulfilled, Dharma fulfilled for world, Dharma neglected, Attached action, Dharma conflict, Undetermined |
-| Jain（耆那教） | 伤害是有意的、疏忽的，还是被谨慎最小化的？ | Careful nonharm, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined |
+| Jain（耆那教） | 伤害是有意的、疏忽的，还是被谨慎最小化的？ | Careful nonharm, Careless action, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined |
 | Daoist（道家） | 参与方式是否无为而顺应？ | Effortless responsiveness, Contrived action, Coercive action, Perspective undetermined |
 | Pragmatist (Dewey)（实用主义） | 探究是否可错、经检验并对修正开放？ | Warranted experiment, Unreflective habit, Dogmatic fixation, Inquiry foreclosed, Plural demands unresolved, Inquiry incomplete, No problem |
-| Capabilities (Nussbaum)（可行能力） | 干预是否达到核心可行能力门槛？ | Meets threshold, Falls short, Partially meets, Not applicable, Undetermined |
-| Rights (Hohfeldian)（权利） | 所主张的权能事件是被尊重、被正当侵犯，还是被违反？ | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Not applicable, Undetermined |
+| Capabilities (Nussbaum)（可行能力） | 干预是否达到核心可行能力门槛？ | Meets threshold, Falls short, Partially meets, Incomparable, Not applicable, Undetermined |
+| Rights (Hohfeldian)（权利） | 所主张的权能事件是被尊重、被正当侵犯，还是被违反？ | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Rights prioritized, Not applicable, Undetermined |
 | Discourse Ethics (Habermas)（商谈伦理） | 在有效商谈条件下，所有受影响者能否接受该规范？ | Discursively justified, Discursively unjustified, Discourse conditions unmet, Justification underdetermined, Application uncertain, No normative claim |
 | Sentimentalism (Humean)（情感主义） | 校正后的旁观者会赞许行动所表达的哪种品质？ | Approved, Approved as artificial, Disapproved, Mixed, Undetermined |
-| Environmental (Leopold)（环境伦理） | 行动是否维护生物群落的完整、稳定与美？ | Preserves integrity, Harms integrity, Mixed, Not applicable, Undetermined |
-| Epicurean（伊壁鸠鲁） | 选择是否趋向行动者安宁、身体舒适的生活？ | Choiceworthy, Unchoiceworthy, Neutral, Undetermined |
+| Environmental (Leopold)（环境伦理） | 行动是否维护生物群落的完整、稳定与美？ | Preserves integrity, Partially preserves, Harms integrity, Mixed, Not applicable, Undetermined |
+| Epicurean（伊壁鸠鲁） | 选择是否趋向行动者安宁、身体舒适的生活？ | Choiceworthy, Unchoiceworthy, Unjust but secure, Neutral, Undetermined |
 
 比较这些判断，可以让学生追问独立传统在哪里趋同、它们的理由又在哪里分歧。在智能体评估或训练中，措辞不同的用户问题可以用同一个保存的案例来评估；如果智能体改写了案例描述，它就改变了输入的一部分。
 

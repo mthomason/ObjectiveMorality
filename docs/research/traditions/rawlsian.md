@@ -35,10 +35,9 @@ premises, sources, and limitations; `evaluate_case` derives from it.
 The first-pass `OUTSIDE_BASIC_STRUCTURE` verdict member has been removed. An object outside
 the basic structure is now represented by inapplicable assessments, and the runner returns
 an undetermined decision with the inapplicable premise keys and no value. The engine no
-longer projects scope onto the shared `NEUTRAL` comparison value. The generated enum, value,
-engine, and premise inventories; the shared registry premise assertion; the complete-context
-fixture decision; and the pinned engine revision still need the coordinator's regeneration;
-this page and the engine's tests are current.
+longer projects scope onto the shared `NEUTRAL` comparison value. The generated inventories,
+the shared registry premise assertion, the complete-context fixture decision, and the pinned
+engine revision are current with this rule.
 
 ## 1. Literature-supported claims
 

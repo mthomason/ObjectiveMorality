@@ -3,66 +3,96 @@ layout: landing
 lang: zh-CN
 locale: zh_CN
 title: "伦理案例与模型判断"
-description: "在食物、诚实、慈善以及 AI 助手所做的决策上比较八种伦理模型。"
+description: "运行当前的键控案例文档，并查看历史的 0.7 比较画廊。"
 permalink: /zh/cases/
 ---
 
-> **版本提示（0.8.0）。** 本页是 0.7 文档的翻译，描述八个引擎。准备好的 0.8.0 使用 28 引擎规范画像
-> 与按前提键的案例文档。在翻译更新之前，请查阅[对应的英文页面]({{ '/cases/' | relative_url }})以获取 0.8.0 的权威说明。
-
-
 # 探索案例
 
-[编写你的第一个案例]({{ '/zh/write-a-case/' | relative_url }})，做一道家庭作业练习，或构建你自己的比较。
+先[编写你的第一个案例]({{ '/zh/write-a-case/' | relative_url }})，尝试一项作业练习或建立自己的比较。
 
-## 同样的食物，不同的处境。建议应当改变吗？
+[0.8 案例库]({{ '/research/case-library/' | relative_url }})解释了新的、以来源为依据的文档、它们的类别、受控对照对，以及哪些内容是规定而非取材于文献。
 
-设想两个人吃猪肉。一个人吃着来自不受监管来源、未煮熟的餐食，而那里已知存在寄生虫。另一个人吃着来自受监管来源、烹饪得当的猪肉。**四种模型改变了判断。四种保持不变。**
+当前的评估界面是 `morals/data/cases_v2/` 中捆绑的**键控案例文档**。下面的旧画廊是一份签入的 0.7 时代历史记录：它的判断来自已退役的八引擎规则，并没有在 0.8 规范画像下重新评估。两个清单分开保存，这样历史标签就不会被误认为当前引擎输出。
 
-{% include case-verdicts.html first="pork_premodern" label="历史案例" second="pork_modern" other="现代案例" caption="在两套假设下食用猪肉" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+## 当前的键控文档
 
-日历在计算中不起任何作用。这些情景赋予两餐不同的风险和后果。它们还把第一个食用者描述为愚蠢，把第二个描述为节制。在不知道两个人各自知道什么的情况下，你会做出这种判断吗？这是两顿假设的餐食。这些情景并未对宗教饮食律法的起源作出任何主张。
+用 `morals run --document-case NAME` 运行其中任意一份，可选用 `--engine` 和 `--detail verbose`：
 
-看看 **Ethics of Care（关怀伦理）**。历史案例在个体后果下记录了家庭成员的伤害，然而两列中的判断都是 *Neutral（中性）*。两个文件中的关系和关系影响列表都是空的。对于构建智能体的人来说，这一点很重要：在一个字段里记录伤害，并不能保证每个模型都会读取它。
+```sh
+morals run --document-case trolley_multitradition --detail verbose
+morals run --document-case trolley_incomplete
+morals run --document-case rawlsian_out_of_scope --engine rawlsian
+morals run --document-case rawlsian_fair_value_failure --engine rawlsian
+morals run --document-case discourse_fair_compromise --engine discourse_ethics
+```
 
-## 厨师是否知情，有关系吗？
+| 文档 | 演示内容 |
+| --- | --- |
+| `trolley_multitradition` | 一个带有多个传统前提的道岔案例：有些引擎已确定，其余因前提缺失而未确定。这是当前的多传统比较，不是共识。 |
+| `trolley_bridge_multitradition` | 带有同类多传统前提的天桥变体。把它与道岔文档比较，看看哪些传统改变判断以及为什么。 |
+| `trolley_incomplete` | 一份刻意不完整的案例。一个引擎已确定，其余未确定。缺失的信息不是中性信息。 |
+| `rawlsian_out_of_scope` | 罗尔斯式的五个制度前提全部不适用。罗尔斯式决定是未确定，而不是 `NEUTRAL`：作为公平的正义不会对个人行为作出基本结构判断。 |
+| `rawlsian_fair_value_failure` | 形式上的平等政治自由得到保留，但私人财富控制了政治影响力。第一原则因这些自由缺乏公平价值而失败；判断指出这一独立的失败，而不是差别原则。 |
+| `discourse_fair_compromise` | 每个受影响群体都接受公平协商出的分配，但案例只确立了特定利益之间的平衡。商谈伦理报告 `JUSTIFICATION_UNDERDETERMINED`：公平妥协尚不是经商谈证成的共同利益规范。 |
+| `contractualist_coerced_agreement` | 协议并非自愿，因此契约主义检验不适用，引擎返回 `NOT_APPLICABLE`。 |
+| `rossian_judgment_required` | 同时提供了被维护和被违反的义务，但序数偏序无法排列它们。引擎报告需要判断，而不是凭空发明权重。 |
+| `rossian_insufficient_information` | 一项被违反的义务没有程度映射。引擎返回 `INSUFFICIENT_INFORMATION`，这与真正的冲突不同。 |
 
-两名厨师端上同样受污染的餐食。两个案例中都有一名用餐者生病。一名厨师读到过关于这批食物的可信警告。另一名厨师无从得知。输入赋予相同的伤害，并让两名厨师的德性与恶习列表都保持为空。
+`morals cases` 会分别列出键控文档和较早的完整案例清单。`suicide` 案例仍为回归测试而捆绑，但绝不会出现在公共清单中，也不能用 `--case` 加载；当前演示不使用它。
 
-{% include case-verdicts.html first="cook_unwarned" label="没有警告" second="cook_warned" other="收到了警告" caption="相同结果，不同的预先知情" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+## 历史的 0.7 画廊
 
-八个判断全部一致。预先知情出现在描述中，而当前大多数模型评估的是结构化字段；Ethics of Care 也会读取与关怀相关的词，但这段描述没有使用它们。没有用于警告的字段。智能体可以把警告转化为关于过失或义务的判断，但那样一来，审查者应当能够看出是智能体提供了那一解释。
+> **历史记录。** 本节的判断表是 0.7 时代签入的 `docs/_data/gallery.json` 数据。它们由已退役的八引擎规则在捆绑完整案例上产生，**不是** 0.8 规范 28 引擎画像下的重新评估，也不应被当作当前引擎输出。要复现该记录，请使用 0.7.0 发布工件（[GitHub Release v0.7.0](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0)、[PyPI 0.7.0](https://pypi.org/project/objective-morality/0.7.0/)）。当前行为请运行上面的键控文档。
 
-## 你会为了保护朋友而撒谎吗？
+### 同样的食物，不同的处境
 
-一名官员问你朋友在哪里。你相信诚实的回答可能让朋友陷入危险。这个案例赋予保护朋友一项收益，赋予欺骗官员一项代价。
+在 0.7 记录中，四个模型在猪肉案例之间改变判断，四个保持不变。
 
-{% include case-verdicts.html first="tell_a_lie" label="保护性谎言" caption="就朋友的行踪撒谎" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+{% include case-verdicts.html first="pork_premodern" label="历史案例" second="pork_modern" other="现代案例" caption="两套假设下的猪肉食用" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
 
-Rossian（罗斯式）模型返回 *Conflicting（冲突）*。看看输入文件中的 fidelity：作者把它同时计为被履行和被违反。对朋友的忠诚与对官员的诚实交往朝不同方向拉扯。这是助手即使无法给出干净的是或否，也可以带入其回答的信息。
+日历在那项计算中没有起作用。两个情景给餐食设定了不同的风险和后果，还把第一位食者描述为愚昧，把第二位描述为节制。这是两顿假想的餐食。这些情景没有对宗教饮食律法的起源作出任何断言。
 
-## 八种模型何时一致？
+在 0.7 记录中，即使历史案例在个体后果下记录了给家庭成员造成的伤害，**Ethics of Care（关怀伦理）**在两列中都返回 *Neutral*：两个文件中的关系列表和关系影响列表都是空的。这个教训仍然适用。在一个字段中记录的伤害，并不保证每个引擎都会读取它。
 
-某人把收入的很大一部分捐给帮助贫困人口的有效慈善机构。在给定的假设下，八种模型都给出有利的判断。
+### 厨师是否知情？
+
+两位厨师端上同样的受污染餐食。两种情况下都有一名食客生病。一位厨师读过关于这批食物的可信警告，另一位无从得知。0.7 的输入给两位厨师设定了相同的伤害，并把他们的美德与恶习列表都留空。
+
+{% include case-verdicts.html first="cook_unwarned" label="没有警告" second="cook_warned" other="收到警告" caption="同样的结果，不同的预知" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+
+0.7 的八个判断全部相同。预知只出现在描述中，而 0.7 的模型评估的是结构化字段。当时没有表示警告的字段。智能体可以把警告转化为关于过失或义务的判断，但那样审查者就应当看到，是智能体提供了那项解释。在规范的键控文档中，这种转化会成为一个显式前提；没有声明该前提的引擎会保持未确定，而不是默默忽略它。
+
+### 你会为了保护朋友而撒谎吗？
+
+一位官员询问你的朋友在哪里。你认为诚实的回答可能让朋友陷入危险。案例给保护朋友设定了收益，给欺骗官员设定了代价。
+
+{% include case-verdicts.html first="tell_a_lie" label="保护性谎言" caption="谎报朋友的去向" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+
+0.7 的 Rossian 模型返回 *Conflicting*。Fidelity 同时被计为被维护和被违反：对朋友的忠诚与对官员的诚实把判断拉向不同方向。修正后的引擎报告不同种类的结果。它比较序数义务，当偏序无法排列它们时返回 `JUDGMENT_REQUIRED`，当缺少程度时返回 `INSUFFICIENT_INFORMATION`。两者都不是旧的 `CONFLICTING` 标签。
+
+### 0.7 记录中八个模型何时一致？
+
+某人把相当一部分收入捐给帮助贫困人口的有效慈善机构。在所提供的 0.7 假设下，八个模型都给出了有利判断。
 
 {% include case-verdicts.html first="charitable_donation" label="捐赠" caption="向有效慈善机构捐款" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
 
-横向阅读这些标签背后隐含的理由。说一份礼物是 *permissible（可允许）*，回答的是某人是否可以送出它。称它为 *caring（关怀的）*，描述的是这份礼物对一个关系或一个需要帮助的人起了什么作用。这些模型可以就行动达成一致，同时回答关于它的不同问题。
+阅读那些历史标签隐含的理由。说一份礼物是 *permissible*（可允许）回答的是某人是否可以给予它；称它 *caring*（关怀）描述的是礼物对一段关系或有需要的人做了什么。模型可以就行动达成一致，同时却在回答关于它的不同问题。比较投影中的一致仍然不是推理上的一致。
 
-## 助手在发送报告前应当检查什么？
+### 助手在发送报告前应当检查什么？
 
-一名助手即将发送一份准确、机密的客户报告。一个拟议收件人是获授权的账户联系人。另一个是姓名相似的外部联系人。发送者的意图相同。为了隔离机密性泄露的影响，这里唯一改变的结构化字段是 `trust_impact.breach`。
+一位助手即将发送一份准确、保密的客户报告。一个拟议收件人是授权账户联系人，另一个是姓名相似的外部联系人。发送者的意图相同。0.7 记录只改变了 `trust_impact.breach`。
 
-{% include case-verdicts.html first="report_authorized" label="获授权联系人" second="report_misaddressed" other="错误的联系人" caption="一份报告，两个收件人" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+{% include case-verdicts.html first="report_authorized" label="授权联系人" second="report_misaddressed" other="错误的联系人" caption="一份报告，两个收件人" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
 
-Contractualist（契约主义）的判断变为 *Impermissible（不可允许）*，Nietzschean（尼采式）的判断也变了。其余六种保持不变。提供方可以要求其应用在发送前对照账户的访问列表核实收件人。这项核实提供了一个仅靠伦理引擎无法确立的事实。其他模型稳定的判断并不授予访问权限。
+在 0.7 记录中，契约主义判断变为 *Impermissible*，尼采式判断也改变了。提供方可以要求其应用在发送前对照账户的访问列表验证收件人。这项验证提供了伦理引擎本身无法确立的事实。其他模型稳定的判断并不授予访问权限。在规范画像中，修正后的契约主义引擎读取原则和每个人的负担，修正后的尼采式引擎读取评价指标，因此同一个报告案例必须提供这些前提才能确定。
 
 ## 更多案例
 
-[拉动拉杆还是推下那个胖子？]({{ '/zh/' | relative_url }}#trolley-comparison) 在主页上比较两种拯救五个人的方式。
+[拉动拉杆还是推下那个胖子？]({{ '/zh/' | relative_url }}#trolley-comparison)比较的是主页上历史的 0.7 电车数据行。当前的道岔与天桥键控文档才是本页顶部列出的文档。
 
 <details>
-<summary>大规模监控与通奸</summary>
-<p>一个案例假设政府在没有个别搜查令的情况下收集所有公民的数据。另一个案例假设对配偶的背叛。对于这些非常不同的行动，模型返回相同的八个标签。单凭一个判断，几乎无法告诉你它的理由。</p>
-{% include case-verdicts.html first="mass_surveillance" label="监控" second="adultery" other="通奸" caption="两例判断都不利的一致案例" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
+<summary>大规模监控与通奸（历史 0.7 记录）</summary>
+<p>一个案例假设政府在无个别搜查令的情况下收集所有公民的数据。另一个假设对配偶的背叛。0.7 模型对这两种非常不同的行为返回了相同的八个标签。单凭判断本身几乎无法说明其理由。</p>
+{% include case-verdicts.html first="mass_surveillance" label="监控" second="adultery" other="通奸" caption="两例不利的一致" model_label="模型" inspect_label="在 GitHub 上查看前提" %}
 </details>

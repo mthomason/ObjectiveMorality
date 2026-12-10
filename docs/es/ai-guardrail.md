@@ -104,9 +104,9 @@ El escenario bloqueado se guarda como `report_audit.json`:
 {% include generated/examples/report_audit.json.txt %}
 ```
 
-El registro con claves de versión 3 contiene:
+El registro con claves de versión 4 contiene:
 
-- `schema_version` y `document`: `"3"` y `"keyed-audit"`.
+- `schema_version` y `document`: `"4"` y `"keyed-audit"`.
 - `request_id` y `timestamp`: los proporciona quien llama, no el motor.
 - `engine`: la versión del paquete, la revisión SHA-256 del código fuente, el alcance y la marca de
   no autenticación de la revisión, y la versión del contrato de premisas.
@@ -199,7 +199,7 @@ revisor necesita saber.
 
 ## Páginas relacionadas
 
-- [Referencia del proyecto]({{ '/es/reference/' | relative_url }}#audit-trail-recipe) — los campos
+- [Referencia del proyecto]({{ '/es/reference/' | relative_url }}#audit-trail-recipe-historical-records-and-re-evaluation) — los campos
   del registro y la API de reproducción.
 - [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}) — la forma del documento con
   claves.

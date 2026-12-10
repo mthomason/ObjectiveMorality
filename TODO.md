@@ -43,8 +43,8 @@ checklist.
   the approved ceiling
 - [x] 0.7.0 release preparation: version/changelog, release-runtime `analyze` and API smoke,
   distribution inspection, and fresh-install verification
-- [ ] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
-  promotion remain a separate authorized engagement
+- [x] Maintainer acceptance, tag, GitHub Release, TestPyPI/PyPI publication, and versioned-site
+  promotion completed on 2026-12-09
 
 ## 0.8 — philosophical foundations (prepared)
 

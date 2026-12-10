@@ -97,6 +97,7 @@ Los ejemplos usan estas claves:
 | `kantian.humanity_end_adopted` | Kantian | Si se adoptan los fines obligatorios de la humanidad. |
 | `kantian.motive` | Kantian | `DUTY`, `INCLINATION` o `SELF_INTEREST`. |
 | `rawlsian.equal_basic_liberties` | Rawlsian | Si la estructura básica asegura libertades básicas iguales. |
+| `rawlsian.fair_value_of_political_liberties` | Rawlsian | Si las libertades políticas iguales tienen su valor justo. |
 | `rawlsian.fair_equality_of_opportunity` | Rawlsian | Si los cargos están abiertos bajo igualdad justa de oportunidades. |
 | `rawlsian.least_advantaged_position` | Rawlsian | El índice de bienes primarios del grupo menos aventajado. |
 | `rawlsian.best_alternative_least_advantaged_position` | Rawlsian | El índice de ese grupo en la mejor alternativa factible. |
@@ -127,7 +128,7 @@ Espera:
 {% include generated/add-case-json-output.md %}
 
 El programa escribe `my_case.json` en el directorio de trabajo y luego lo carga con
-`load_case_document`. El documento aporta las cuatro premisas institucionales rawlsianas; el
+`load_case_document`. El documento aporta las cinco premisas institucionales rawlsianas; el
 informe está determinado. Reglas de JSON:
 
 - Un documento con claves necesita `format`, `version`, `label`, `action` y `premises`.

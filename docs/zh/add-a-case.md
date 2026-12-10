@@ -93,6 +93,7 @@ python3 docs/assets/examples/add_case_full.py
 | `kantian.humanity_end_adopted` | Kantian | 是否采纳了人性的必要目的。 |
 | `kantian.motive` | Kantian | `DUTY`、`INCLINATION` 或 `SELF_INTEREST`。 |
 | `rawlsian.equal_basic_liberties` | Rawlsian | 基本结构是否保障平等的基本自由。 |
+| `rawlsian.fair_value_of_political_liberties` | Rawlsian | 平等的政治自由是否具有公平价值。 |
 | `rawlsian.fair_equality_of_opportunity` | Rawlsian | 职位是否在公平的机会平等下开放。 |
 | `rawlsian.least_advantaged_position` | Rawlsian | 最不利群体的基本善指数。 |
 | `rawlsian.best_alternative_least_advantaged_position` | Rawlsian | 该群体在最佳可行替代方案中的指数。 |
@@ -120,7 +121,7 @@ python3 docs/assets/examples/add_case_json.py
 
 {% include generated/add-case-json-output.md %}
 
-程序在当前工作目录写出 `my_case.json`，然后用 `load_case_document` 加载它。文档提供四个
+程序在当前工作目录写出 `my_case.json`，然后用 `load_case_document` 加载它。文档提供五个
 Rawlsian 制度前提，所以报告是确定的。JSON 规则：
 
 - 键控文档需要 `format`、`version`、`label`、`action` 和 `premises`。

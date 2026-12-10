@@ -129,32 +129,32 @@ The canonical registry in `morals/philosophy/canonical.py` is the default regist
 | # | Engine ID | Display name | Verdict vocabulary | Premises |
 | --- | --- | --- | --- | --- |
 | 1 | `kantian` | Kantian | Impermissible perfect duty, Impermissible imperfect duty, Obligatory from duty, Obligatory without moral worth, Permissible from duty, Permissible from inclination | 6 |
-| 2 | `utilitarian` | Utilitarian | Optimal, Tied optimal, Suboptimal, Undetermined | 5 |
+| 2 | `utilitarian` | Utilitarian | Optimal, Tied optimal, Trivially optimal, Suboptimal, Undetermined | 5 |
 | 3 | `aristotelian` | Aristotelian | Virtuous, Continent, Incontinent, Vicious, Not assessed | 6 |
-| 4 | `contractualist` | Contractualist | Justifiable, Unjustifiable, Undetermined, Not applicable | 8 |
+| 4 | `contractualist` | Contractualist | Justifiable, Unjustifiable, Undetermined, Not applicable | 9 |
 | 5 | `rossian` | Rossian | Not overridden, Prima facie overridden, Judgment required, Insufficient information | 4 |
 | 6 | `nietzschean` | Nietzschean | Noble valuation, Slave valuation, Mixed valuation, Undiagnosed | 7 |
-| 7 | `ethics_of_care` | Ethics of Care | Caring, Uncaring, Neutral | 3 |
+| 7 | `ethics_of_care` | Ethics of Care | Caring, Uncaring, Neutral, Insufficient information | 3 |
 | 8 | `rawlsian` | Rawlsian | Just basic structure, Violates equal basic liberties, Violates fair value of political liberties, Violates fair equality of opportunity, Violates difference principle | 5 |
-| 9 | `buddhist` | Buddhist | Skillful, Mixed, Unskillful, Undetermined | 4 |
-| 10 | `confucian` | Confucian | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Ungraded care, Unformed | 5 |
-| 11 | `mohist` | Mohist | Right, Partial care, Unestablished, No benefit, Harmful, Exclusionary, Aggressive war | 5 |
+| 9 | `buddhist` | Buddhist | Skillful, Mixed, Unskillful, Undetermined | 5 |
+| 10 | `confucian` | Confucian | Exemplary, Ritualistic, Unrefined, Petty, Unfilial, Public duty violated, Ungraded care, Unformed | 6 |
+| 11 | `mohist` | Mohist | Right, Partial care, Unestablished, No benefit, Harmful, Group harm, Exclusionary, Aggressive war | 6 |
 | 12 | `natural_law` | Natural Law | Ordinate, Indifferent, Licit side effect, Disordered object, Disordered intention, Disordered means, Disordered circumstances | 6 |
 | 13 | `stoic` | Stoic | Right action, Appropriate action, Wrong action, Outside control | 6 |
-| 14 | `ubuntu` | Ubuntu | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Discordant, Violates recognition, Relationally idle | 4 |
+| 14 | `ubuntu` | Ubuntu | Harmonious, Goodwill without identity, Identity without goodwill, Costly harmony, Harms flourishing, Discordant, Violates recognition, Relationally idle | 4 |
 | 15 | `divine_command` | Divine Command (Adams) | Obligatory, Wrong, Permitted, Supererogatory, Not binding, Conflict, Undetermined | 7 |
-| 16 | `existentialist` | Existentialist (Beauvoir/Sartre) | Freedom affirmed, Freedom denied, Ambiguous, Undetermined | 8 |
+| 16 | `existentialist` | Existentialist (Beauvoir/Sartre) | Freedom affirmed, Freedom denied, Ambiguous, Undetermined | 6 |
 | 17 | `islamic_ethics` | Islamic (Ashʿarī) | Obligatory, Recommended, Permitted, Disapproved, Forbidden, Interpretive conflict, Undetermined | 3 |
-| 18 | `jewish_ethics` | Jewish (Maimonidean) | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Undetermined | 5 |
-| 19 | `bhagavad_gita` | Bhagavad Gītā (Nishkama Karma) | Dharma fulfilled, Dharma fulfilled for world, Dharma neglected, Attached action, Dharma conflict, Undetermined | 7 |
-| 20 | `jain` | Jain (Ahimsa) | Careful nonharm, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined | 9 |
+| 18 | `jewish_ethics` | Jewish (Maimonidean) | Body and soul, Body only, Soul only, Body against soul, Soul against body, Neither, Harmful, Conventional detail, Violates prohibition, Conflict, Undetermined | 4 |
+| 19 | `bhagavad_gita` | Bhagavad Gītā (Nishkama Karma) | Dharma fulfilled, Dharma fulfilled for world, Dharma neglected, Attached action, Dharma conflict, Undetermined | 6 |
+| 20 | `jain` | Jain (Ahimsa) | Careful nonharm, Careless action, Graded harm, Careless harm, Violent intention, Vow violation, Perspective undetermined | 9 |
 | 21 | `daoist` | Daoist (Wuwei/Ziran) | Effortless responsiveness, Contrived action, Coercive action, Perspective undetermined | 7 |
-| 22 | `pragmatist` | Pragmatist (Dewey) | Warranted experiment, Unreflective habit, Dogmatic fixation, Inquiry foreclosed, Plural demands unresolved, Inquiry incomplete, No problem | 7 |
+| 22 | `pragmatist` | Pragmatist (Dewey) | Warranted experiment, Unreflective habit, Dogmatic fixation, Inquiry foreclosed, Plural demands unresolved, Inquiry incomplete, No problem | 8 |
 | 23 | `capabilities` | Capabilities (Nussbaum) | Meets threshold, Falls short, Partially meets, Incomparable, Not applicable, Undetermined | 5 |
 | 24 | `rights_based` | Rights (Hohfeldian) | Rights respected, Rights infringed justified, Rights violated, Rights conflict, Rights prioritized, Not applicable, Undetermined | 13 |
 | 25 | `discourse_ethics` | Discourse Ethics (Habermas) | Discursively justified, Discursively unjustified, Discourse conditions unmet, Justification underdetermined, Application uncertain, No normative claim | 10 |
-| 26 | `moral_sentimentalism` | Sentimentalism (Humean) | Approved, Approved as artificial, Disapproved, Mixed, Undetermined | 7 |
-| 27 | `environmental_ethics` | Environmental (Leopold) | Preserves integrity, Harms integrity, Mixed, Not applicable, Undetermined | 8 |
+| 26 | `moral_sentimentalism` | Sentimentalism (Humean) | Approved, Approved as artificial, Disapproved, Mixed, Undetermined | 6 |
+| 27 | `environmental_ethics` | Environmental (Leopold) | Preserves integrity, Partially preserves, Harms integrity, Mixed, Not applicable, Undetermined | 6 |
 | 28 | `epicurean` | Epicurean | Choiceworthy, Unchoiceworthy, Unjust but secure, Neutral, Undetermined | 8 |
 
 The current profile composes 175 distinct premise definitions across these 28 contracts. The number is computed from the live engines; it is not a frozen promise. A tradition-specific verdict is always authoritative. Its `to_core()` mapping is a comparison projection, and a determined engine can project to `NEUTRAL` even though its own verdict is substantive (for example, a Kantian action permitted but done from inclination). `UNDETERMINED` and scope findings are also not claims of neutrality.
@@ -559,11 +559,11 @@ The package ships the keyed documents in `morals/data/cases_v2/`, listed explici
 
 - `trolley_multitradition` and `trolley_bridge_multitradition` — the switch and footbridge cases with premises for several traditions.
 - `trolley_incomplete` — a deliberately partial switch case that leaves engines undetermined.
-- `rawlsian_out_of_scope` — all four institutional premises inapplicable, demonstrating that scope is not a `NEUTRAL` verdict.
+- `rawlsian_out_of_scope` — all five institutional premises inapplicable, demonstrating that scope is not a `NEUTRAL` verdict.
 - `contractualist_coerced_agreement` — the not-applicable branch for an unforced-agreement failure.
 - `rossian_judgment_required` and `rossian_insufficient_information` — an unranked duty conflict and a missing degree mapping.
 - Fifteen 0.7 reconstructions in keyed form (`adultery` through `trolley_switch`), documented in [Case reconstruction]({{ '/research/case-reconstruction/' | relative_url }}). Each names its source case, and the page distinguishes reconstruction from original evidence.
-- Twelve 0.8 source-grounded cases across medical, professional, environmental, technology, religious, institutional, and privacy categories, documented in [The 0.8 case library]({{ '/research/case-library/' | relative_url }}). The library includes a controlled rights pair, a Care counterexample, a genuine conflict, incomplete and inapplicable documents, and at least one determinate judgment from every canonical engine.
+- Fourteen 0.8 source-grounded cases across medical, professional, environmental, technology, religious, institutional, and privacy categories, documented in [The 0.8 case library]({{ '/research/case-library/' | relative_url }}). The library includes a controlled rights pair, a Care counterexample, a genuine conflict, incomplete and inapplicable documents, and at least one determinate judgment from every canonical engine.
 - `suicide` is a nonpublic regression reconstruction. It is accepted by the loader for regression tests but excluded from `BUNDLED_DOCUMENT_CASES`, `morals cases`, the gallery, the homepage, and every public page.
 
 `morals cases` lists the complete-case inventory and the keyed-document inventory separately. `--document-case NAME` loads a bundled keyed document against the canonical profile; `--case NAME` loads a bundled complete case.
