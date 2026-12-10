@@ -86,16 +86,17 @@ shared modelling assumption.
 
 ## Moral uncertainty and intertheoretic comparison
 
-The runner returns eight verdicts and deliberately does not collapse them into one
-(`docs/reference.md`). Collapsing requires a common scale and a decision rule. MacAskill,
+The canonical profile returns twenty-eight verdicts and deliberately does not
+collapse them into one (`docs/reference.md`). Collapsing requires a common scale and
+a decision rule. MacAskill,
 Bykvist, and Ord defend maximizing expected choice-worthiness when theories are interval-scale
 measurable and intertheoretically comparable (*Moral Uncertainty*, Oxford University Press,
 2020, ch. 2). They address merely ordinal theories and intertheoretic comparisons, propose a
 Borda-style rule, and record critics who call comparison fatal (ch. 3, pp. 57–58, 73).
 **Established:** expected choice-worthiness has substantive preconditions, and intertheoretic
 comparison is contested. **Preliminary:** abstention suits a comparison tool.
-Eight verdicts are not probabilities or a parliament; they are inputs to a provider's policy,
-and the provider owns the decision rule.
+Twenty-eight verdicts are not probabilities or a parliament; they are inputs to a
+provider's policy, and the provider owns the decision rule.
 
 ## Causal reasoning and responsibility
 

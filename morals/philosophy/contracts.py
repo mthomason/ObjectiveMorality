@@ -1504,7 +1504,7 @@ PREMISE_DEFINITIONS: Mapping[str, PremiseDefinition] = MappingProxyType(
 
 
 # ---------------------------------------------------------------------------
-# The eight current engine contracts
+# The eight classic engine contracts (legacy complete-context path)
 # ---------------------------------------------------------------------------
 
 

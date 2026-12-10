@@ -64,8 +64,8 @@ from .selection import (
 
 SWEEP_SCHEMA_VERSION = "1"
 
-# A selected profile has its own version. The unselected eight-engine sweep
-# keeps the version-1 shape so saved research documents still load.
+# A selected profile has its own version. A sweep without engine_ids keeps the
+# version-1 shape so saved research documents still load.
 SWEEP_SELECTION_SCHEMA_VERSION = "2"
 
 # A keyed sweep varies one exact scalar premise of one assessed case.

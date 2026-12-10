@@ -721,8 +721,10 @@ workloads, including profile composition. Each cap is twice the maximum cumulati
 significant figure, with a floor of ten for the small pools. The measured maxima, the
 formula, and the machine-labelled CPython 3.13.9 and 3.15.2 baselines are recorded in
 `research/benchmarks/README.md`. The required workloads complete under the defaults.
-The full all-eight public analysis with minimax acquisition is diagnostic: it may
-honestly preflight-skip or hard-stop, and is not a completion promise.
+The full public analysis over the 0.7 eight-engine profile with minimax acquisition
+is diagnostic: it may honestly preflight-skip or hard-stop, and is not a completion
+promise. The benchmark record predates the twenty-eight-engine profile, and these
+defaults are unchanged in 0.8.
 
 A hard cap raises `BudgetExhausted`; a soft cap raises the same exception with
 `hard=False`, and the caller returns an honest partial result. A cap of N permits

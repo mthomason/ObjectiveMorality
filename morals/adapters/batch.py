@@ -40,8 +40,8 @@ from .selection import (
 
 BATCH_SCHEMA_VERSION = "1"
 
-# A selected profile has its own version. The unselected eight-engine batch
-# keeps the version-1 shape so saved aggregates still load.
+# A selected profile has its own version. A batch without engine_ids keeps the
+# version-1 document shape so saved aggregates still load.
 BATCH_SELECTION_SCHEMA_VERSION = "2"
 
 # A keyed batch preserves per-engine statuses and never pools across
@@ -155,9 +155,9 @@ def build_batch_document(
 	and raises rather than receiving a default.
 
 	Every item appears in ``cases`` in its original order. Without
-	``engine_ids`` the document keeps the version-1 eight-engine shape and
-	evaluates the valid items with one canonical runner; each item still builds
-	a fresh complete-context snapshot.
+	``engine_ids`` the document keeps the version-1 shape and evaluates the
+	valid items with one canonical runner; each item still builds a fresh
+	complete-context snapshot.
 
 	An explicit selection produces a version-2 document. The profile is composed
 	once and reused for every selected case; each case still builds a fresh

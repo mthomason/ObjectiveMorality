@@ -194,8 +194,8 @@ directed relationship relation (care), and degrees of duty (Ross).
 
 ## Open questions
 
-- Which of the eight engines are defensibly described by the tradition's name, and which should
-  be relabeled a heuristic until a more faithful model exists?
+- Which of the twenty-eight engines are defensibly described by the tradition's name, and which
+  should be relabeled a heuristic until a more faithful model exists?
 - Should the shared `GOOD`/`BAD`/`NEUTRAL` scale separate "permitted" from "good"?
 - Can the Care truncation be fixed without changing a recorded verdict, and are the Rossian
   threshold and the Utilitarian fallback defects or design choices?
@@ -207,14 +207,15 @@ directed relationship relation (care), and degrees of duty (Ross).
   partial-evaluation literature favors the second: a partial case denotes every complete
   premise assignment consistent with what is known, and sufficiency means "entails the verdict
   for every completion."
-- Should necessary and sufficient reasons be computed per engine or across the eight-engine
-  profile? A set sufficient for the Rawlsian verdict may be irrelevant to the Kantian one.
-- What is the foil for a contrastive explanation when the verdict set has eight values? The
-  nearest alternative to `PERMISSIBLE` is not always obvious, so the engine may need an explicit
-  verdict-distance or a declared foil.
+- Should necessary and sufficient reasons be computed per engine or across the canonical
+  twenty-eight-engine profile? A set sufficient for the Rawlsian verdict may be irrelevant to
+  the Kantian one.
+- What is the foil for a contrastive explanation when the profile returns twenty-eight verdicts?
+  The nearest alternative to `PERMISSIBLE` is not always obvious, so the engine may need an
+  explicit verdict-distance or a declared foil.
 - Is "value of information" meaningful without a probability model? A defensible discrete
-  analogue is to ask which premise's value most changes the eight-verdict vector, but that is a
-  sensitivity measure and should be named one.
+  analogue is to ask which premise's value most changes the twenty-eight-verdict vector, but
+  that is a sensitivity measure and should be named one.
 - Should a partial case be represented as a residual rule set — specializing an engine on the
   known premises and leaving the unknown ones as parameters — rather than as a new truth value?
 

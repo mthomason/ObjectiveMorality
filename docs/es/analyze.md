@@ -91,7 +91,7 @@ autoritativa):
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.8.0; revision: <sha256>
+Engine version: 0.8.1; revision: <sha256>
 Analysis revision: <sha256>
 Termination: none
 

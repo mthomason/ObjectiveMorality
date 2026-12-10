@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""The structured premises a case supplies to every engine.
+"""The structured premises of the legacy complete-context case format.
 
-These dataclasses are the facts the eight traditions reason from: the action,
-its consequences, the agent's duties and character, and the relationships
-affected. Validation lives in `__post_init__`; JSON conversion lives in
+These dataclasses describe the facts a complete `MoralContext` supplies: the
+action, its consequences, the agent's duties and character, and the relationships
+affected. The canonical 0.8 engines read their own typed premise views; this
+complete-context model is retained for historical cases and compatibility.
+Validation lives in `__post_init__`; JSON conversion lives in
 `morals.adapters.serialization`.
 """
 

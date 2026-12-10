@@ -126,6 +126,18 @@ def test_cases_pages_list_the_refinement_examples_and_exclude_suicide() -> None:
 		assert "run --case suicide" not in text
 
 
+def test_traditions_readme_lists_every_canonical_engine() -> None:
+	"""The directory README is a current inventory, not the pre-0.8 eight."""
+	text = _read(ROOT / "morals" / "philosophy" / "traditions" / "README.md")
+	for registration in CANONICAL_ENGINE_REGISTRY:
+		module, class_name = registration.implementation_id.split(":")
+		filename = module.rsplit(".", 1)[-1] + ".py"
+		assert f"]({filename})" in text, filename
+		assert f"`{class_name}`" in text, class_name
+	assert "All twenty-eight" in text
+	assert "all eight" not in text.casefold()
+
+
 def test_localized_core_guides_do_not_carry_retired_version_notices() -> None:
 	"""The core localized journey is current, not a pointer to the English page."""
 	pages = (

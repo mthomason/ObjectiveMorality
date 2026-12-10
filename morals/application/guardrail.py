@@ -723,7 +723,7 @@ def replay_audit(record: AuditRecord) -> ReplayReport:
 		)
 	if record.profile is None:
 		# Version-1 records did not store a selected profile. Their verdict keys
-		# name the eight first-pass engines; use those identities rather than
+		# name the eight classic engines; use those identities rather than
 		# silently substituting the canonical 28-engine default.
 		display_to_id = {
 			contract.display_name: contract.engine_id for contract in BUILTIN_ENGINE_CONTRACTS

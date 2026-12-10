@@ -736,7 +736,7 @@ profile = runner.run_case("partial", case)
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.8.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.8.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -897,7 +897,7 @@ morals --help     # 控制台脚本，与 python3 -m morals 相同
 - **开始当前工作流：**[从规范画像开始]({{ '/zh/guides/getting-started/' | relative_url }})。
 - **分析部分案例：**[分析案例]({{ '/zh/guides/analyze/' | relative_url }})。
 - **阅读分析词汇：**[分析语义]({{ '/research/analysis-semantics/' | relative_url }})。
-- **审查验收：**[0.7.0 发布验收与发布记录]({{ '/design/0.7-acceptance/' | relative_url }})涵盖已完成的发布与经验证的发布。[0.8.0 发布准备记录]({{ '/design/0.8-acceptance/' | relative_url }})记录智能体对发布候选运行的检查；维护者签核在那里跟踪。
+- **审查验收：**[0.7.0 发布验收与发布记录]({{ '/design/0.7-acceptance/' | relative_url }})与[0.8.0 发布验收与发布记录]({{ '/design/0.8-acceptance/' | relative_url }})涵盖已完成的发布、工件摘要、工作流与经验证的发布。
 - **添加案例：**[添加案例]({{ '/zh/guides/add-a-case/' | relative_url }})。规范路径是键控案例文档；旧完整案例如果是公共的，需要 `MoralContext` 与目录条目。
 - **添加引擎：**[添加框架]({{ '/zh/guides/add-a-framework/' | relative_url }})。定义契约、冻结前提视图与 `evaluate_case`，在一个运行器上注册它，并添加测试与研究页。协调者集成规范注册。
 - **添加判断类型：** 子类化 `PhilosophicalMoralValue`，实现 `to_core()` 与 `moral_quality()`，并决定新类型是否需要新的一致性检查或报告详情属性。
