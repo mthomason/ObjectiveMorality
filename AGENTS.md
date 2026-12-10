@@ -102,6 +102,18 @@ The authoritative `EvaluationReport` has three presentation levels: `summary`,
 Text, Markdown, and JSON derive from the same report. JSON is always the complete
 machine document. Detail changes presentation only, never reasoning or JSON content.
 
+### Philosophical and historical language
+
+Prioritize intellectual clarity, precision, and fidelity to philosophical sources.
+
+Retain established terminology, historical names, and the substantive details of philosophical thought experiments. Do not euphemize or sanitize philosophical questions merely to make their language less uncomfortable.
+
+For example, retain the established name and construction of the Fat Man variant of the trolley problem.
+
+Use direct, respectful language without gratuitous insults. When a historical term requires contextual explanation, provide that context rather than silently altering the underlying philosophical material.
+
+Changes to terminology that affect philosophical meaning or historical fidelity require substantive justification.
+
 ## Repository map
 
 - `morals/__init__.py` — the full public API.
