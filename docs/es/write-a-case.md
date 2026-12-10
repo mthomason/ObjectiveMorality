@@ -15,6 +15,12 @@ Dos deberes tiran en direcciones distintas. **Beneficence (beneficencia)** es el
 
 Esta guía usa el documento canónico de caso con premisas por clave. Un caso aporta solo las premisas que evaluó. Una premisa ausente es desconocida, no cero, falsa ni neutral.
 
+**¿Prefieres no editar JSON?** También puedes crear un caso respondiendo preguntas. Instala el extra
+opcional y ejecuta `morals new --interactive`; la
+[guía de Veinte preguntas]({{ '/es/guides/interactive/' | relative_url }}) recorre el flujo. El
+resultado es el mismo documento con claves que se usa abajo, así que puedes empezar de forma
+interactiva y luego editar el archivo guardado.
+
 ## Explora dos casos resueltos
 
 Anota tu predicción: en la historia original, ¿debería el motor Rossian decir que la acción está **prima facie overridden** (prima facie invalidada) o **not overridden** (no invalidada)? Luego revela los veredictos del motor para la historia original y para una versión en la que tu amigo te libera de la promesa.
@@ -218,6 +224,21 @@ python3 -m morals run my_first_case.json --engine rossian
 ```
 
 O exportarlo en JSON y ejecutarlo en otro lugar. El documento de caso es portátil; no contiene rutas específicas de la máquina. Para agregar un caso al paquete, sigue el patrón de [Agregar un caso]({{ '/es/guides/add-a-case/' | relative_url }}) o [Agregar un marco]({{ '/es/guides/add-a-framework/' | relative_url }}).
+
+### Deja que el motor te pregunte
+
+Si las claves de premisas y el JSON te estorban, el flujo interactivo plantea las mismas
+evaluaciones como preguntas. Es la forma más rápida de pasar de una historia a un caso ejecutable:
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive --engine rossian -o my_first_case.json
+```
+
+Responde lo que sepas, omite el resto y guarda. Abre `my_first_case.json` después y verás las claves
+y valores canónicos que produjeron tus respuestas. La
+[guía de Veinte preguntas]({{ '/es/guides/interactive/' | relative_url }}) explica los controles y el
+comportamiento adaptativo.
 
 ## Solución de problemas
 

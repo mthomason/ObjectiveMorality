@@ -30,11 +30,12 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Beginner guide | Two worked cases, a keyed case document, and the command-line path |
 | Light/dark documentation site | Readable code and prose in both themes |
 | Curated case gallery | Public comparisons with inspectable premises; `suicide` stays out of public surfaces |
-| Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and a `dev` extra |
-| Tests and CI | pytest, generated-doc checks, and Python 3.11–3.15, with experimental 3.16 |
+| Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and `dev` and `interactive` extras |
+| Tests and CI | pytest, generated-doc checks, the optional interactive extra, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
 | Release status | Objective Morality 0.8.0 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap`. The 0.7.0 and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
+| Interactive authoring | Twenty Questions: typed questions generated from the premise contracts, adaptive re-evaluation, review and revision, canonical case save/resume, and a dependency-free numbered fallback |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
 | Keyed case documents and reports | `objective-morality-case` version 1, the bundled keyed document gallery, the `evaluation-report` text/Markdown/JSON document, and keyed comparison/sweep/batch adapters |
 | Keyed audit records | Version-4 records that store the keyed case, selected profile, statuses, and explanation identity, and re-evaluate rather than only replay |
@@ -57,8 +58,8 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 
 The 0.6.0 release implemented the premise, assessment, selection, adapter, and replay layer. The
 0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The 0.8.0
-release, published on 2026-12-10, completes the canonical philosophical foundation. The remaining
-work is split deliberately: 0.8.1 interactive case authoring and later integration.
+release, published on 2026-12-10, completes the canonical philosophical foundation. The 0.8.1
+development line prepares interactive case authoring; later work is agent and web integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -113,13 +114,30 @@ deferred rather than changed in the analysis release:
 
 **Why it matters:** the canonical profile already spans twenty-eight traditions; deeper readings make convergence and divergence more informative without adding columns.
 
-### 0.8.1 — interactive case authoring (next)
+### 0.8.1 — Twenty Questions (prepared)
 
-The current `morals new` command is a noninteractive template generator and exporter; it does not
-ask questions. The next development engagement is provisionally titled **Twenty Questions** and
-will build an interactive authoring flow over the existing premise contracts, enum choices,
-validation, partial judgments, and information-acquisition machinery. It is not part of 0.8.0 and
-is not available in this release.
+The 0.8.1 release adds **Twenty Questions**, an interactive authoring flow over the existing premise
+contracts, enum choices, validation, partial judgments, and finite acquisition machinery. It is
+prepared in this tree; publication awaits maintainer authorization.
+
+- `morals new --interactive` asks for an action, a case name, and one or more traditions, then
+  generates typed questions from the selected engines' own premise contracts.
+- Boolean, enum, integer, text, list, and mapping controls carry short explanations; skip,
+  inapplicable, integer-range, and enum-set answers remain distinct.
+- The selected engines are re-evaluated after every answer, so a determined engine drops out. The
+  finite minimax analysis proposes a next premise for wholly finite contracts; a deterministic
+  order covers the rest.
+- Answers can be reviewed, revised, and skipped; an incomplete case can be evaluated and saved.
+- The saved artifact is the canonical keyed case document. `--resume` continues it, and
+  `--report` writes text, Markdown, or JSON.
+- The enhanced experience is the optional `objective-morality[interactive]` extra; the engine and
+  all existing one-shot commands remain dependency-free, and a numbered-menu fallback works without
+  Questionary or a terminal.
+
+The release is numbered 0.8.1 by maintainer decision even though the pre-1.0 convention would count
+an additive feature as a MINOR release. That decision applies to this release only; the general
+policy in [RELEASING.md](https://github.com/mthomason/ObjectiveMorality/blob/main/RELEASING.md) is
+unchanged.
 
 ### Later — agent and web integration
 

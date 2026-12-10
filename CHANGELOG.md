@@ -12,9 +12,80 @@ pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 `028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`. The verified formula is
 published in `mthomason/homebrew-tap`. 0.7.0 was published on 2026-12-09, 0.6.0 on 2026-12-08,
 and 0.5.0 on 2026-12-07; all remain available with the same digests on each surface.
-The entries below **0.5.0** are development milestones reconstructed from the repository history;
+**0.8.1 is prepared for review in this tree; it has not been tagged, published, or added to the
+Homebrew tap.** The entries below **0.5.0** are development milestones reconstructed from the repository history;
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
+
+## 0.8.1 — Twenty Questions — prepared
+
+**Prepared, not published.** This entry records the 0.8.1 development line for review. The version
+decision is release-specific: the maintainer explicitly authorized 0.8.1 for this additive feature,
+notwithstanding the pre-1.0 convention that counts intentional behavior changes and additive
+contract changes as MINOR increments. The general policy in [RELEASING.md](RELEASING.md) is
+unchanged. No canonical verdict, bundled case, engine, or evaluation rule changed, so
+`tests/fixtures/canonical_bundled_profile.json` and the historical
+`tests/fixtures/bundled_verdicts_before.json` are untouched.
+
+### Release summary
+
+- `morals new --interactive` adds the **Twenty Questions** authoring flow. It asks plain-language
+  questions generated from the selected engines' own premise definitions, re-evaluates the case
+  after every answer, and saves the canonical `objective-morality-case` document.
+- Boolean, enum, integer, text, list, and mapping controls are generated from the contracts.
+  Named choices carry short philosophical explanations; skip, inapplicable, integer-range, and
+  enum-set answers are distinct, and an intentionally empty collection is recorded as an exact
+  answer. An unanswered premise is never defaulted.
+- The flow reuses the existing runner and partial judgments. A determined engine drops out of the
+  question set; a shared premise is asked once; the existing finite minimax acquisition analysis
+  proposes a next premise when one engine's whole contract has natural boolean or enum domains,
+  and a deterministic order covers the rest. No optimality or finite-domain claim is added.
+- Answers can be reviewed, revised, and skipped. An incomplete case can be evaluated and saved.
+- `--resume FILE` restores the recorded `interactive:<engine-id>,...` selection and continues an
+  incomplete case. `--report FILE` writes the evaluation report in text, Markdown, or JSON.
+- The enhanced experience is the optional `objective-morality[interactive]` extra (Questionary).
+  The engine and every existing noninteractive command stay dependency-free. Without Questionary,
+  or when standard input is not a terminal, the flow uses a numbered-menu fallback; `--plain`
+  forces it.
+- Existing files are protected before overwriting, a cancellation with a known output path saves a
+  draft, and the nonpublic `suicide` regression case is never listed or opened by the flow.
+- The interactive guide is published in English, Simplified Chinese, and Spanish; the README,
+  getting-started guide, CLI guide, case-authoring guide, roadmap, and reference are updated.
+- Tests cover the authoring session, every canonical enum member's guidance, typed controls,
+  adaptive selection, save/resume, cancellation, missing-Questionary fallback, existing-file
+  protection, invalid input, a real subprocess transcript, and a real PTY session on supported
+  POSIX systems.
+
+### Added
+
+- `morals new --interactive`, with `--resume`, `--plain`, `--engine`, `--report`,
+  `--report-format`, and `--detail`.
+- The optional `interactive = ["questionary>=2.0,<3"]` extra in `pyproject.toml`.
+- `morals/application/guidance.py`: reusable labels and descriptions for every canonical enum
+  member and premise type, keyed by stable identifiers for a future localization pass.
+- `morals/application/authoring.py`: the testable authoring session, adaptive question selection,
+  and canonical case-document assembly.
+- `morals/cli/prompting.py`: the Questionary prompter and the dependency-free numbered fallback.
+- `morals/cli/interactive.py`: the Twenty Questions flow, review and revision menus, report
+  rendering, protected saves, and draft recovery.
+- The runnable `interactive_session` documentation example and its generated output.
+- The English `/guides/interactive/` page with Simplified Chinese and Spanish mirrors.
+
+### Changed
+
+- `pyproject.toml` and `morals/_version.py` advance to `0.8.1`.
+- The default test workflow installs `.[dev,interactive]` so the enhanced prompts are tested on the
+  supported Python versions; the PTY test is skipped where no POSIX terminal is available.
+- `morals new` now accepts interactive options. Its existing template and export behavior is
+  unchanged, and the interactive options are rejected without `--interactive`.
+
+### Compatibility
+
+- The public Python API, the 28 canonical engines, the mathematical computation core, the keyed and
+  complete case formats, the `evaluation-report`, comparison, sweep, batch, and audit documents,
+  and the CLI exit-code conventions are preserved.
+- `compare` treats a saved interactive case as declaring a profile, so cases authored with different
+  interactive engine selections are not silently grouped together.
 
 ## 0.8.0 — The Philosophers Strike Back — 2026-12-10
 

@@ -12,13 +12,25 @@ profile, determined and undetermined decisions, one authoritative evaluation rep
 separate sufficiency report. A case supplies only the premises it assessed; an absent premise is
 unknown.
 
-**Version notice.** Objective Morality 0.8.0 was published on 2026-12-10. The canonical 28-engine
-profile and keyed case document are the current workflow. Install the published package with
-`python3 -m pip install objective-morality` or
+**Version notice.** Objective Morality 0.8.0 was published on 2026-12-10. The 0.8.1 development
+line adds the interactive authoring flow; it is prepared in this tree and is not published yet. The
+canonical 28-engine profile and keyed case document remain the current workflow. Install the
+published package with `python3 -m pip install objective-morality` or
 `brew install mthomason/tap/objective-morality`; the clone below is for contributors who want the
 source tree and development tools. The 0.7.0 and 0.6.0 releases remain available with their
 earlier workflows. Objective Morality requires Python 3.11 or later and has no runtime
 dependencies.
+
+**Prefer questions to JSON?** The interactive flow asks plain-language questions generated from the
+premise contracts and saves a normal keyed case document. Install the optional extra and run:
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive
+```
+
+The [Twenty Questions guide]({{ '/guides/interactive/' | relative_url }}) covers the controls, the
+adaptive behavior, resuming, and the limits. The rest of this guide uses the one-shot commands.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -27,11 +39,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --upgrade pip
 python3 -m pip install -e ".[dev]"
+# Add the interactive extra while developing the prompts:
+python3 -m pip install -e ".[dev,interactive]"
 ```
 
 On Windows, activate the environment with `.venv\Scripts\activate` instead. The `dev` extra adds
-the test and documentation tools. Unless a step says otherwise, run every command from the
-repository root.
+the test and documentation tools; `interactive` adds Questionary for the enhanced prompts. Unless
+a step says otherwise, run every command from the repository root.
 
 ## 1. Discover what is available
 

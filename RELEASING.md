@@ -75,7 +75,7 @@ reference for future releases and recovery.
 | PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, and 0.8.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.8.1, provisionally titled **Twenty Questions**, adds interactive case authoring. It has not started. |
+| Next release | 0.8.1, **Twenty Questions**, adds interactive case authoring. It is prepared in this tree and has not been tagged or published. |
 
 ## First-release record (completed 2026-12-07)
 
@@ -251,6 +251,10 @@ The package is on 0.x, so the policy differs from a post-1.0 project.
 
 A philosophical correction is a MINOR during 0.x; it does **not** by itself justify
 promoting the project to 1.0.
+
+**Release-specific exception (0.8.1).** The maintainer explicitly authorized 0.8.1 for the
+additive Twenty Questions feature, notwithstanding the MINOR convention above. The exception
+applies to 0.8.1 only and does not change the general policy or the version table.
 
 Classify against **arbitrary valid cases**, not only the bundled regression fixtures. Any
 intentional evaluation change must:
@@ -767,6 +771,13 @@ formula builds the same source the release attests.
 The 0.8.0 formula was published at tap commit `9db25e5` and passed `brew audit --strict`,
 `brew install --build-from-source`, a clean reinstall with `brew install`, and `brew test`.
 
+The 0.8.1 formula draft is `packaging/homebrew/objective-morality-0.8.1.rb.template`. It adds
+`resource` blocks for `questionary`, `prompt-toolkit`, and `wcwidth` so the optional interactive
+extra is installed by default. The resource versions and SHA-256 values in the draft were
+verified against PyPI on 2026-12-10. The main source-distribution `url` and `sha256` remain
+placeholders until the immutable release exists. Do not replace the live 0.8.0 formula or publish
+the draft before the conditions in `packaging/homebrew/README.md` are met.
+
 **Before publishing a future formula,** all of the following must be true:
 
 1. The immutable GitHub Release exists and contains the source distribution.
@@ -781,18 +792,21 @@ The 0.8.0 formula was published at tap commit `9db25e5` and passed `brew audit -
 **Formula verification.** At minimum:
 
 ```sh
-morals --version                 # 0.8.0
+morals --version                 # 0.8.1
 morals --help
 morals engines --format json     # 28 canonical engines
 morals demo
 morals run --document-case trolley_multitradition --engine kantian -f json
+morals new --interactive --plain --engine kantian -o interactive_case.json
 ```
 
 `morals engines --format json` must list 28 canonical engines. The `run` command selects only
 the Kantian engine, so its `evaluation-report` must contain one engine entry and a profile whose
-`engine_ids` is `["kantian"]`; it must still declare `"schema_version": "2"`. The installed
-formula must not rely on the source checkout, network access at run time, or any third-party
-Python package.
+`engine_ids` is `["kantian"]`; it must still declare `"schema_version": "2"`. The 0.8.1 formula
+must also import `questionary` from its virtualenv and complete the scripted numbered-menu
+session above. The installed formula must not rely on the source checkout or network access at
+run time. The engine and the existing noninteractive commands must not require a third-party
+Python package; the interactive extra is supplied by the formula's verified resources.
 
 **Safeguards.** Do not modify or remove the existing MAD Designer cask. Do not submit the formula
 to `homebrew/core` in this engagement. For a future release, do not advertise the `brew install`

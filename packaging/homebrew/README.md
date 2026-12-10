@@ -1,7 +1,45 @@
 # Homebrew formula preparation
 
-Objective Morality is a dependency-free Python application. The supported formula installs it
-into an isolated Homebrew virtualenv and exposes the `morals` console script. The public tap is:
+Objective Morality's engine and noninteractive commands are dependency-free. The 0.8.1 formula
+also installs the optional interactive extra (Questionary and its two dependencies) so
+`morals new --interactive` works by default; the engine itself still has no required third-party
+runtime dependency.
+
+## 0.8.1 preparation (not published)
+
+`objective-morality-0.8.1.rb.template` is a draft, not a formula for publication. It keeps the
+0.8.0 structure and adds three resource blocks. The resource versions and SHA-256 values were
+downloaded from PyPI and checked on 2026-12-10:
+
+| Resource | Version | SHA-256 |
+| --- | --- | --- |
+| questionary | 2.1.1 | `3d7e980292bb0107abaa79c68dd3eee3c561b83a0f89ae482860b181c8bd412d` |
+| prompt-toolkit | 3.0.53 | `9ec8a0ad96d5c56148b3f914aa79c1564c3fde5d2e6b876e7bc327e353cf8fa6` |
+| wcwidth | 0.9.6 | `17ed780897b9dcc95eb71324425b2bc0500a6f4d4f2461db6ac4fd212daa3f3c` |
+
+The template leaves the `objective-morality` `url` and `sha256` as named placeholders. Do not
+publish it until all of the following are true:
+
+1. The immutable 0.8.1 GitHub Release exists and contains the source distribution.
+2. The source distribution's SHA-256 has been computed from the downloaded release asset and
+   cross-checked against `SHA256SUMS`, the release attestation, and the PyPI digest.
+3. The two placeholders are replaced with that exact URL and digest.
+4. `brew update-python-resources` has been run and any version change in the three resources has
+   been re-verified against PyPI.
+5. `brew audit --strict --formula`, `brew install --build-from-source`, a clean
+   `brew install`, and `brew test` pass.
+6. The formula's test block passes the standard checks plus the interactive fallback and
+   `import questionary` checks.
+
+The published 0.8.0 formula remains the live tap formula until the 0.8.1 release is authorized and
+verified. Do not modify the MAD Designer cask.
+
+## Published 0.8.0 formula
+
+The rest of this README records the published 0.8.0 formula.
+
+The supported formula installs the package into an isolated Homebrew virtualenv and exposes the
+`morals` console script. The public tap is:
 
 ```text
 https://github.com/mthomason/homebrew-tap

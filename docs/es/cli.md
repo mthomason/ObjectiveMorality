@@ -35,7 +35,7 @@ Los comandos son:
 | `morals run INPUT` | Evalúa un documento de caso con claves, un caso completo o un documento de evaluación. `INPUT` es un archivo JSON, `-` para la entrada estándar, `--case NAME` para un caso completo incluido, o `--document-case NAME` para un documento con claves incluido. |
 | `morals analyze INPUT` | Informa determinación finita, relevancia, razones, adquisición, evidencia simbólica, determinación del perfil y uso del presupuesto. Las solicitudes simbólicas devuelven actualmente `UNSUPPORTED` para cada motor canónico. |
 | `morals validate INPUT` | Valida un documento de caso con claves, un caso completo o una evaluación, e informa la preparación. |
-| `morals new [--case NAME \| --document-case NAME]` | Escribe una plantilla con claves, exporta un caso completo incluido o exporta un documento con claves incluido. |
+| `morals new [--case NAME \| --document-case NAME]` | Escribe una plantilla con claves, exporta un caso completo o documento con claves incluido, o crea un caso con `--interactive`. |
 | `morals compare INPUT INPUT` | Compara las premisas y los estados por motor de dos casos. |
 | `morals sweep INPUT` | Varía una premisa escalar exacta en un rango o un conjunto de valores. |
 | `morals batch [INPUT ...]` | Evalúa muchos casos e informa agregados descriptivos. |
@@ -213,6 +213,50 @@ La salida es siempre JSON. `--document-case NAME` exporta un documento con clave
 escribe la forma heredada del caso completo. `new` protege tu trabajo: sin `--force` se niega a
 reemplazar un archivo existente y nunca sobrescribe un caso que se distribuye con el paquete, ni
 siquiera en una instalación editable.
+
+## Escribe un caso de forma interactiva
+
+`--interactive` sustituye el modo de exportación por el flujo de creación **Veinte preguntas**. Las
+preguntas se generan a partir de los contratos de premisas de los motores elegidos; no se mantiene
+un cuestionario aparte:
+
+```sh
+morals new --interactive
+morals new --interactive -o my_case.json
+morals new --interactive --engine kantian --engine rossian --report my_case.report.md
+morals new --interactive --resume my_case.json
+```
+
+El flujo pregunta por la acción, un nombre de caso y una o más tradiciones. Admite controles
+booleanos, enumerados, enteros, de texto, de lista y de mapa con validación inmediata, y ofrece
+respuestas de omisión, inaplicable, rango de enteros y conjunto de enumerados cuando el contrato lo
+permite. Cada pregunta ofrece «Back»; el menú final ofrece revisar, corregir y continuar con un caso
+incompleto. Una premisa sin responder sigue desconocida y nunca se rellena con falso, cero o una
+colección vacía; una lista o un mapa vacío intencional se registra como respuesta exacta.
+
+Después de cada respuesta se vuelven a evaluar los motores elegidos. Un motor determinado, incluido
+uno cuyo juicio parcial fue decisivo, sale del conjunto de preguntas. Cuando todo el contrato de un
+motor tiene dominios naturalmente booleanos o enumerados, el análisis existente de adquisición
+minimax finita propone su siguiente premisa; en otro caso se usa un orden determinista. El flujo no
+afirma conocer el número total de preguntas ni elegir la pregunta globalmente óptima para un perfil
+de varios motores.
+
+Las opciones son `--engine NAME` (repetible o separada por comas), `-o/--output FILE`,
+`--resume FILE`, `--report FILE`, `--report-format text|markdown|json`,
+`--detail summary|standard|verbose`, `--plain` y `--force`. `--interactive` no se puede combinar con
+`--case`, `--document-case` ni `--document-format complete`.
+
+El archivo guardado es el documento canónico `objective-morality-case` y funciona con `run`,
+`validate`, `compare`, `sweep`, `batch` y `replay`. El perfil declarado registra solo la selección
+interactiva de motores. El flujo nunca lista ni exporta el caso de regresión no público `suicide`, y
+se niega a abrir su archivo empaquetado por ruta.
+
+Los mensajes mejorados necesitan el extra opcional `interactive`. Sin él, o cuando la entrada
+estándar no es un terminal, el comando imprime una nota breve y continúa con el menú numerado. El
+flujo es totalmente sin conexión y no llama a un modelo. Guardar devuelve 0; salir sin guardar
+devuelve 0; una cancelación (Ctrl-C o fin de la entrada) devuelve 130 y guarda un borrador cuando se
+conoce la ruta de salida. La [guía de Veinte preguntas]({{ '/es/guides/interactive/' | relative_url }})
+es el recorrido completo.
 
 ## Compara dos casos
 

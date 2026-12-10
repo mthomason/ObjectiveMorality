@@ -781,11 +781,11 @@ An explicit selected profile is signalled by `profile` in the version-2 adapter 
 
 ## CLI
 
-The `morals` command is a one-shot interface to the same engine. The installed console script and `python3 -m morals` behave identically, and neither is interactive.
+The `morals` command is a one-shot interface to the same engine. The installed console script and `python3 -m morals` behave identically. Most commands are one-shot; `morals new --interactive` adds the optional Twenty Questions authoring flow, which uses the same premise contracts and writes the same keyed case document.
 
 ```sh
 morals --help
-morals --version          # 0.8.0
+morals --version          # 0.8.1
 ```
 
 With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.

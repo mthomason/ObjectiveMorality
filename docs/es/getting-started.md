@@ -14,12 +14,26 @@ de 28 motores, decisiones determinadas e indeterminadas, un informe de evaluaci�
 informe de suficiencia separado. Un caso aporta solo las premisas que evaluó; una premisa ausente es
 desconocida.
 
-**Aviso de versión.** Objective Morality 0.8.0 se publicó el 2026-12-10. El perfil canónico de
-28 motores y el documento de caso con claves son el flujo actual. Instala el paquete publicado con
-`python3 -m pip install objective-morality` o con
+**Aviso de versión.** Objective Morality 0.8.0 se publicó el 2026-12-10. La línea de desarrollo
+0.8.1 añade el flujo de creación interactiva; está preparado en este árbol y aún no se ha publicado.
+El perfil canónico de 28 motores y el documento de caso con claves siguen siendo el flujo actual.
+Instala el paquete publicado con `python3 -m pip install objective-morality` o con
 `brew install mthomason/tap/objective-morality`; el clon de abajo es para contribuyentes que
 quieren el árbol de código y las herramientas de desarrollo. Objective Morality requiere Python
 3.11 o posterior y no tiene dependencias de ejecución.
+
+**¿Prefieres responder preguntas en lugar de editar JSON?** El flujo interactivo formula preguntas
+sencillas a partir de los contratos de premisas y guarda un documento de caso con claves normal.
+Instala el extra opcional y ejecuta:
+
+```sh
+python3 -m pip install 'objective-morality[interactive]'
+morals new --interactive
+```
+
+La [guía de Veinte preguntas]({{ '/es/guides/interactive/' | relative_url }}) explica los controles,
+el comportamiento adaptativo, cómo reanudar y los límites. El resto de esta guía usa los comandos de
+una sola ejecución.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
@@ -28,11 +42,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --upgrade pip
 python3 -m pip install -e ".[dev]"
+# Añade el extra interactivo mientras desarrollas los mensajes:
+python3 -m pip install -e ".[dev,interactive]"
 ```
 
 En Windows, activa el entorno con `.venv\Scripts\activate`. El extra `dev` añade las herramientas de
-prueba y documentación. Salvo que un paso indique otra cosa, ejecuta todos los comandos desde la raíz
-del repositorio.
+prueba y documentación; `interactive` añade Questionary para los mensajes mejorados. Salvo que un
+paso indique otra cosa, ejecuta todos los comandos desde la raíz del repositorio.
 
 ## 1. Descubrir lo disponible
 

@@ -40,6 +40,31 @@ def test_reference_covers_every_part() -> None:
 	assert "generated/premise-inventory.md" in text
 
 
+def test_interactive_guide_covers_the_authoring_flow() -> None:
+	text = _read("interactive.md")
+	assert "permalink: /guides/interactive/" in text
+	for fragment in (
+		"morals new --interactive",
+		"--resume my_case.json",
+		"--plain",
+		"Questionary",
+		"Question: Motive",
+		"include_relative assets/examples/interactive_session.py",
+		"include generated/interactive-session-output.md",
+		"An empty collection is an answer",
+		"finite minimax",
+	):
+		assert fragment in text
+	for locale, permalink in (
+		("zh", "/zh/guides/interactive/"),
+		("es", "/es/guides/interactive/"),
+	):
+		translated = _read(f"{locale}/interactive.md")
+		assert f"permalink: {permalink}" in translated
+		assert "{% include generated/examples/interactive_session.py.txt %}" in translated
+		assert "{% include generated/interactive-session-output.md %}" in translated
+
+
 def test_cli_guide_covers_the_keyed_workflow() -> None:
 	text = _read("cli.md")
 	assert "permalink: /guides/cli/" in text
