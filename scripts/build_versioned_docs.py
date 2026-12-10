@@ -3,17 +3,18 @@
 
 """Build the versioned documentation site from tagged Git revisions.
 
-The site at https://om.everydayapps.com is assembled from five independent
+The site at https://om.everydayapps.com is assembled from six independent
 Jekyll builds, each derived from a Git ref and written under a URL prefix:
 
-    root (latest stable)  v0.7.0  baseurl ""     -> /
+    root (latest stable)  v0.8.0  baseurl ""     -> /
     development           main    baseurl /dev   -> /dev/
+    archived 0.8          v0.8.0  baseurl /0.8   -> /0.8/
     archived 0.7          v0.7.0  baseurl /0.7   -> /0.7/
     archived 0.6          v0.6.0  baseurl /0.6   -> /0.6/
     archived 0.5          v0.5.0  baseurl /0.5   -> /0.5/
 
 Jekyll writes each build to its own directory; the orchestrator then copies
-the five outputs into one staging tree. Because every internal link already
+the six outputs into one staging tree. Because every internal link already
 flows through ``relative_url``/``absolute_url``, setting ``baseurl`` per
 build makes navigation, assets, canonical URLs, and language switching
 version-aware without editing the source pages or their permalinks.
@@ -88,10 +89,10 @@ class Version:
 VERSIONS: Final[tuple[Version, ...]] = (
 	Version(
 		key="latest",
-		label="0.7",
+		label="0.8",
 		path="",
-		ref="v0.7.0",
-		release="0.7.0",
+		ref="v0.8.0",
+		release="0.8.0",
 	),
 	Version(
 		key="dev",
@@ -104,13 +105,22 @@ VERSIONS: Final[tuple[Version, ...]] = (
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(
+		key="v0.8",
+		label="0.8",
+		path="/0.8",
+		ref="v0.8.0",
+		release="0.8.0",
+		archived=True,
+		canonical_root=True,
+		exclude_extra=("404.html", "CNAME", "robots.txt"),
+	),
+	Version(
 		key="v0.7",
 		label="0.7",
 		path="/0.7",
 		ref="v0.7.0",
 		release="0.7.0",
 		archived=True,
-		canonical_root=True,
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(
@@ -168,12 +178,24 @@ def _overlay_text(*lines: str) -> str:
 	return "\n".join(lines)
 
 
+# The 0.8.0 publication-status corrections were generated from the exact
+# documentation diff between the tag and the post-publication main tree. They
+# replace only the sentences and sections that changed from "prepared" to
+# "published"; the tag's philosophical and verification content is untouched.
+_V080_OVERLAY: Final[tuple[tuple[str, str, str], ...]] = tuple(
+	(entry[0], entry[1], entry[2])
+	for entry in json.loads(
+		(Path(__file__).with_name("publication_overlays_v080.json")).read_text(encoding="utf-8")
+	)
+)
+
 # Narrow, reproducible publication-status corrections applied while a frozen
-# tag is materialized. They change only statements about whether 0.6.0 or
-# 0.7.0 had been published; they never alter historical functionality or
-# findings. The same pages are corrected directly on main, so the development
-# build needs no overlay.
+# tag is materialized. They change only statements about whether a release had
+# been published; they never alter historical functionality or findings. The
+# same pages are corrected directly on main, so the development build needs no
+# overlay.
 PUBLICATION_OVERLAYS: Final[dict[str, tuple[tuple[str, str, str], ...]]] = {
+	"v0.8.0": _V080_OVERLAY,
 	"v0.7.0": (
 		(
 			"0.7-acceptance.md",

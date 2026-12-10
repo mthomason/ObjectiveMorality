@@ -1,20 +1,19 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 #
-# Prepared formula template for the public mthomason/homebrew-tap.
+# Finalized formula for the public mthomason/homebrew-tap.
 #
-# THIS FILE IS NOT PUBLISHABLE UNTIL THE PLACEHOLDER DIGEST IS REPLACED WITH
-# THE VERIFIED SHA-256 OF THE IMMUTABLE objective_morality-0.8.0.tar.gz
-# RELEASE ASSET. See README.md in this directory for the finalization and
-# verification procedure.
+# The published copy is Formula/objective-morality.rb in that tap. This
+# repository copy records the exact URL and digest that were verified against
+# the immutable v0.8.0 GitHub Release and PyPI source distribution.
 
 class ObjectiveMorality < Formula
   include Language::Python::Virtualenv
 
   desc "Deterministic ethics engine for AI agents and philosophy students"
   homepage "https://om.everydayapps.com/"
-  url "https://files.pythonhosted.org/packages/source/o/objective-morality/objective_morality-0.8.0.tar.gz"
-  sha256 "REPLACE_WITH_VERIFIED_SHA256_OF_0.8.0_SDIST"
+  url "https://files.pythonhosted.org/packages/98/19/71394049a387018c0e3f92c1d9548aee70593604dd8f214145e40adc9724/objective_morality-0.8.0.tar.gz"
+  sha256 "028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53"
   license "MIT"
 
   depends_on "python@3.15"

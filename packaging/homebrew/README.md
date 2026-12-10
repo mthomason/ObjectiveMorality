@@ -7,20 +7,19 @@ into an isolated Homebrew virtualenv and exposes the `morals` console script. Th
 https://github.com/mthomason/homebrew-tap
 ```
 
-The target command, once the formula is published, is:
+The published command is:
 
 ```sh
 brew install mthomason/tap/objective-morality
 ```
 
-Do not advertise that command until the formula has been published and verified.
-
 ## Status
 
-`objective-morality.rb` is a **template**, not a publishable formula. Its `sha256` field is a
-placeholder. It must not be copied to the tap until the immutable 0.8.0 source distribution
-exists and its digest has been verified. The template itself is not part of the Python package
-or the release artifacts.
+`objective-morality.rb` is the finalized 0.8.0 formula. It is published in
+`mthomason/homebrew-tap` at `Formula/objective-morality.rb` (tap commit `9db25e5`) and installs
+the verified PyPI source distribution
+(`028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`). The repository copy is
+the record of the published formula; it is not part of the Python package or release artifacts.
 
 ## Why a formula rather than a cask
 
@@ -34,34 +33,28 @@ The source distribution is preferred over the wheel: it is the artifact Homebrew
 is the same source the release workflow attests. The wheel is also acceptable if the sdist cannot
 be built, but changing the artifact form requires re-verifying the digest and the test block.
 
-## Finalization procedure
+## Publication record (completed 2026-12-10)
 
-Perform these steps only after `v0.8.0` has been tagged and the immutable GitHub Release exists.
+The 0.8.0 formula passed these checks before publication:
 
-1. Download `objective_morality-0.8.0.tar.gz` from the `v0.8.0` GitHub Release. Do not use a
-   locally rebuilt archive.
-2. Verify the asset:
-   - compare its SHA-256 with the release's `SHA256SUMS`;
-   - run `gh release verify v0.8.0` and `gh release verify-asset v0.8.0`;
-   - run `gh attestation verify objective_morality-0.8.0.tar.gz --repo mthomason/ObjectiveMorality`;
-   - after publication, compare the digest with the PyPI and TestPyPI artifact records.
-3. Replace the template's `url` and `sha256` with the verified values. The
-   `files.pythonhosted.org/packages/source/o/objective-morality/...` URL is stable and acceptable;
-   the hashed `files.pythonhosted.org/packages/<hash-path>/...` URL is also acceptable after it is
-   read from the PyPI JSON API. Never invent a digest or point at a draft or nonexistent asset.
-4. Copy the finalized file to the tap as `Formula/objective-morality.rb`. Do not modify
-   `Casks/mad-designer.rb`.
-5. Add an Objective Morality section to the tap README. Keep the existing MAD Designer content.
-6. Audit and install from the tap checkout:
-
-   ```sh
-   brew audit --strict --formula mthomason/tap/objective-morality
-   brew install --build-from-source mthomason/tap/objective-morality
-   ```
-
-7. Run the verification commands below against the installed formula.
-8. Commit and push the tap change. The formula is not part of the ObjectiveMorality release tag;
-   publishing it must not move, recreate, or modify that tag or its assets.
+1. Downloaded `objective_morality-0.8.0.tar.gz` from the immutable `v0.8.0` GitHub Release and
+   from PyPI; both carried SHA-256
+   `028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`.
+2. Verified the asset against the release `SHA256SUMS`, with `gh release verify`, and with
+   `gh release verify-asset`; the PyPI and TestPyPI artifact records carried the same digest.
+3. Finalized the formula's `url` and `sha256` with the verified values. The hashed
+   `files.pythonhosted.org/packages/<hash-path>/...` URL was read from the PyPI JSON API.
+4. Copied the finalized file to the tap as `Formula/objective-morality.rb`. The
+   `Casks/mad-designer.rb` cask was not modified.
+5. Added an Objective Morality section to the tap README and kept the existing MAD Designer
+   content.
+6. `brew audit --strict --formula mthomason/tap/objective-morality` passed, and
+   `brew install --build-from-source mthomason/tap/objective-morality` passed.
+7. The verification commands below passed. A clean `brew uninstall` followed by
+   `brew install mthomason/tap/objective-morality` also passed, and
+   `brew test mthomason/tap/objective-morality` passed.
+8. The tap change was committed and pushed at commit `9db25e5`. The formula is not part of the
+   ObjectiveMorality release tag and did not move, recreate, or modify that tag or its assets.
 
 ## Verification
 
@@ -90,7 +83,7 @@ run time, and without any third-party Python package. `brew uninstall objective-
 - Do not publish a formula that references an unavailable artifact or an unverified digest.
 - Do not modify or remove the existing MAD Designer cask.
 - Do not submit the formula to `homebrew/core` during this engagement.
-- Do not publish the formula before the 0.8.0 release is immutable and verified.
+- For a future release, publish only after the release is immutable and the digest is verified.
 - Keep the formula's Python dependency on a supported version; the project supports Python 3.11
   through 3.15, with 3.16 experimental. Raising the Homebrew dependency requires re-running the
   formula test block.

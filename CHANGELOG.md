@@ -4,25 +4,27 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** Objective Morality 0.7.0 was published on 2026-12-09 as an immutable
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), to
-[TestPyPI](https://test.pypi.org/project/objective-morality/0.7.0/), and to
-[PyPI](https://pypi.org/project/objective-morality/0.7.0/). The published wheel has SHA-256
-`dbe66d5795d1d9c4028784ab0cc78c30ea3093cf52ea784d5eb5c640741d4d1c`; the sdist has SHA-256
-`f253e367c60c0bcbdd4b08d63d7d9b55902a136d17648b77b1e35d8e52cc6009`. 0.6.0 was published on
-2026-12-08, and 0.5.0 on 2026-12-07; both remain available with the same digests on each surface.
+**Publication status.** Objective Morality 0.8.0 was published on 2026-12-10 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), to
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/), and to
+[PyPI](https://pypi.org/project/objective-morality/0.8.0/). The published wheel has SHA-256
+`c72171a6b237ef0ab6591adbb7c8f7cccf3d08da5a5607d542ec7446881b9e16`; the sdist has SHA-256
+`028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`. The verified formula is
+published in `mthomason/homebrew-tap`. 0.7.0 was published on 2026-12-09, 0.6.0 on 2026-12-08,
+and 0.5.0 on 2026-12-07; all remain available with the same digests on each surface.
 The entries below **0.5.0** are development milestones reconstructed from the repository history;
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
 
 ## 0.8.0 — The Philosophers Strike Back — 2026-12-10
 
-**Prepared in this source tree; not tagged or published.** Objective Morality 0.8.0 is a release
-candidate. Tagging, GitHub Release creation, TestPyPI/PyPI publication, versioned-site promotion,
-and Homebrew formula publication are separate maintainer-authorized steps. Until those steps
-complete, 0.7.0 remains the latest published release. This section describes the prepared release,
-not an already published artifact; it records no publication date, digest, or workflow result for
-0.8.0.
+**Published 2026-12-10.** Objective Morality 0.8.0 is available from the immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), TestPyPI, and
+PyPI, and from the verified Homebrew formula in `mthomason/homebrew-tap`. The GitHub Release, both
+package indexes, and the original artifacts carry the same SHA-256 digests: wheel
+`c72171a6b237ef0ab6591adbb7c8f7cccf3d08da5a5607d542ec7446881b9e16`; sdist
+`028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`. Publication did not change
+the source or engine revision described below.
 
 ### Release summary
 

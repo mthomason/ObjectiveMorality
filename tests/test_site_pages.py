@@ -169,9 +169,8 @@ def test_getting_started_guide_is_complete_and_executable() -> None:
 	assert "library_shift_released.json" in text
 	assert "evaluation-report" in text
 	assert "neutral verdict" in text.lower()
-	assert "0.8.0 is prepared in this source tree for release" in text
-	assert "the current published release is 0.7.0" in text
-	assert "0.7.0 (2026-12-09)" in text
+	assert "0.8.0 was published on 2026-12-10" in text
+	assert "The 0.7.0 and 0.6.0 releases remain available" in text
 	assert "0.5.0" in text
 	assert "objective-morality-assessment" in text
 	assert "universalized_result.self_collapse" in text
@@ -245,12 +244,12 @@ def test_0_7_acceptance_checklist_covers_release_gates() -> None:
 		assert term in text, term
 
 
-def test_0_8_acceptance_record_covers_release_preparation() -> None:
+def test_0_8_acceptance_record_covers_release_and_publication() -> None:
 	text = _read("0.8-acceptance.md")
 	assert "permalink: /design/0.8-acceptance/" in text
 	assert "untranslated: true" in text
-	assert "prepared, not tagged or published" in text
-	assert "2,525 pytest tests" in text
+	assert "Status: published 2026-12-10" in text
+	assert "2,526 pytest tests" in text
 	for term in (
 		"python3 -m scripts.check",
 		"python3 -m scripts.generate_docs --check",
@@ -258,10 +257,10 @@ def test_0_8_acceptance_record_covers_release_preparation() -> None:
 		"37 partial-hook scenarios",
 		"Would you pull the lever? Would you push the fat man?",
 		"packaging/homebrew/objective-morality.rb",
-		"placeholder SHA-256",
+		"028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53",
 		"no canonical engine has an audited fragment",
 		"Maintainer sign-off",
-		"Sign-off: pending",
+		"Sign-off: accepted and published 2026-12-10",
 	):
 		assert term in text, term
 

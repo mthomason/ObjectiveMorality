@@ -861,7 +861,7 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.8.0 is prepared in this source tree for release; it is not tagged or published by this branch. The current published release is 0.7.0 (2026-12-09). 0.6.0 is the previous published release. The package requires Python 3.11 or later and has no runtime dependencies.
+Objective Morality 0.8.0 was published on 2026-12-10 as an immutable GitHub Release, on TestPyPI, and on PyPI. The package requires Python 3.11 or later and has no runtime dependencies. The 0.7.0 and 0.6.0 releases remain available; the Homebrew formula is published in the public `mthomason/tap`.
 
 ```sh
 python3 -m pip install objective-morality
@@ -895,7 +895,7 @@ In 0.2.0 the `MoralContext.to_json` and `MoralContext.from_json` convenience met
 - **Start the current workflow:** [Start with the canonical profile]({{ '/guides/getting-started/' | relative_url }}).
 - **Analyze a partial case:** [Analyze a case]({{ '/guides/analyze/' | relative_url }}).
 - **Read the analysis vocabulary:** [Analysis semantics]({{ '/research/analysis-semantics/' | relative_url }}).
-- **Review acceptance:** the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) covers the completed release and verified publication. The [0.8.0 release-preparation record]({{ '/design/0.8-acceptance/' | relative_url }}) records the agent-run checks on the release candidate; maintainer sign-off is tracked there.
+- **Review acceptance:** the [0.7.0 release acceptance and publication record]({{ '/design/0.7-acceptance/' | relative_url }}) and the [0.8.0 release acceptance and publication record]({{ '/design/0.8-acceptance/' | relative_url }}) cover the completed releases, artifact digests, workflows, and verified publication.
 - **Add a case:** [Add a case]({{ '/guides/add-a-case/' | relative_url }}). The canonical path is a keyed case document; a legacy complete case needs `MoralContext` and a catalog entry if it is public.
 - **Add an engine:** [Add a framework]({{ '/guides/add-a-framework/' | relative_url }}). Define a contract, a frozen premise view, and `evaluate_case`, register it on one runner, and add tests and a research page. The coordinator integrates a canonical registration.
 - **Add a verdict type:** subclass `PhilosophicalMoralValue`, implement `to_core()` and `moral_quality()`, and decide whether the new type needs a new consistency check or a reporting detail attribute.

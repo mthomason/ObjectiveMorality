@@ -863,7 +863,7 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3
 
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
-Objective Morality 0.8.0 está preparado en este árbol de código para su publicación; esta rama no lo etiqueta ni lo publica. La versión publicada actual es 0.7.0 (2026-12-09). 0.6.0 es la anterior versión publicada. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución.
+Objective Morality 0.8.0 se publicó el 2026-12-10 como una GitHub Release inmutable, en TestPyPI y en PyPI. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución. Las versiones 0.7.0 y 0.6.0 siguen disponibles; la fórmula de Homebrew está publicada en el tap público `mthomason/tap`.
 
 ```sh
 python3 -m pip install objective-morality

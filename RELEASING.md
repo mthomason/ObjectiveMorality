@@ -3,10 +3,23 @@
 This is the maintainer-facing release procedure. It covers the versioning policy, the
 one-time account and environment configuration, the release and publication workflows,
 versioned documentation, and recovery. **Objective Morality 0.5.0 was released on 2026-12-07,
-0.6.0 on 2026-12-08, and 0.7.0 on 2026-12-09**; the procedure below is the reference for future
-releases and recovery.
+0.6.0 on 2026-12-08, 0.7.0 on 2026-12-09, and 0.8.0 on 2026-12-10**; the procedure below is the
+reference for future releases and recovery.
 
 ## Status and scope
+
+- **0.8.0** is published as an immutable
+  [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), on
+  [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/), and on
+  [PyPI](https://pypi.org/project/objective-morality/0.8.0/). The GitHub Release, both indexes,
+  and the original artifacts carry the same SHA-256 digests:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `objective_morality-0.8.0-py3-none-any.whl` | `c72171a6b237ef0ab6591adbb7c8f7cccf3d08da5a5607d542ec7446881b9e16` |
+  | `objective_morality-0.8.0.tar.gz` | `028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53` |
+
+  The formula is published in `mthomason/homebrew-tap` and installs the same verified sdist.
 
 - **0.7.0** is published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.7.0), on
@@ -54,15 +67,15 @@ releases and recovery.
 | Default `GITHUB_TOKEN` permissions | Read-only |
 | Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
 | Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false` (returned to false 2026-12-09T19:35:20Z), `TESTPYPI_PUBLISH_ENABLED=false` (returned to false 2026-12-09T19:35:29Z), `PAGES_DEPLOY_ENABLED=true` (enabled at the completed Pages cutover) |
-| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**; the cutover deployment succeeded in run `48164625640`. The post-release maintenance branch promotes the root to v0.7.0 and adds `/0.7/`; deployment occurs when that change merges |
-| Tags | `v0.5.0`, `v0.6.0`, and `v0.7.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
-| GitHub Releases | `v0.5.0`, `v0.6.0`, and `v0.7.0`, published and immutable |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.8.0 publication), `PAGES_DEPLOY_ENABLED=true` |
+| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.8.0 maintenance change promotes the root to `v0.8.0`, adds `/0.8/`, and makes `/0.7/` self-canonical; deployment occurs when that change merges |
+| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, and `v0.8.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
+| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, and `v0.8.0`, published and immutable |
 | Immutable releases | `enabled: true` |
-| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, and 0.7.0 published on both |
+| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, and 0.8.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.8.0 is prepared on `feat/0.8-philosophical-foundations` (PR #49) and is not tagged or published. 0.7.0 remains the current stable release until publication. The English documentation, the Simplified Chinese and Spanish core guides, the generated inventories, and the release records were brought current on 2026-12-10. The Homebrew formula template is prepared under `packaging/homebrew/`; publication waits for the immutable 0.8.0 source distribution and its verified SHA-256 digest |
+| Next release | 0.8.1, provisionally titled **Twenty Questions**, adds interactive case authoring. It has not started. |
 
 ## First-release record (completed 2026-12-07)
 
@@ -150,32 +163,26 @@ Verified after publication without rebuilding, moving, or recreating anything:
 11. The 0.7.0 release shipped through PyPI, TestPyPI, and GitHub Releases only. No Homebrew
     formula was part of 0.7.0; Homebrew preparation begins with 0.8.0.
 
-## 0.8.0 release preparation record (prepared 2026-12-10)
+## 0.8.0 publication record (completed 2026-12-10)
 
-This record distinguishes the prepared release from a published one. It does not claim that 0.8.0
-has been tagged, released, published, attested, or made available on a package index.
+1. The maintainer accepted the release candidate and authorized publication on 2026-12-10.
+   PR #49 merged as `2d3255d375f96753fb272ea2c1e3668015910834`.
+2. `pyproject.toml` and `morals/_version.py` declare `0.8.0`; the annotated tag `v0.8.0` points
+   at the merge commit. The changelog records the publication, and the
+   [0.8.0 acceptance record](docs/0.8-acceptance.md) records the digests and workflows.
+3. The release workflow `48542406391` built, verified, attested, and published the immutable
+   GitHub Release with wheel digest
+   `c72171a6b237ef0ab6591adbb7c8f7cccf3d08da5a5607d542ec7446881b9e16` and sdist digest
+   `028a4f09605885d9f63804fe127fda74944707dbaee922225c92e2bde457fd53`.
+4. TestPyPI rehearsal `48543281793` and PyPI publication `48545195257` succeeded through the
+   protected environments. Both publication switches were returned to `false`.
+5. Fresh `pip install objective-morality`, `pip install objective-morality==0.8.0`, and
+   `brew install mthomason/tap/objective-morality` installations were verified, including the
+   version, CLI help, demo, 28-engine inventory, keyed evaluation report, and audit replay.
+6. The Homebrew formula is published in `mthomason/homebrew-tap` at commit `9db25e5`; the MAD
+   Designer cask is unchanged.
 
-1. The release candidate is PR #49 on `feat/0.8-philosophical-foundations`. The final source
-   revision is recorded in the pull request and in the [0.8.0 acceptance record](docs/0.8-acceptance.md)
-   after final verification.
-2. `pyproject.toml` and `morals/_version.py` declare `0.8.0`, and `CHANGELOG.md` carries the
-   `0.8.0 — The Philosophers Strike Back` section. The section states that the release is prepared
-   and not published.
-3. The canonical profile has 28 engines, 175 distinct premise definitions, and 176 bindings. The
-   evaluation report is schema 2; keyed comparison, sweep, batch, and audit documents are schema 4;
-   the profile-result document is schema 2.
-4. Five experimental research presets are available through `morals analyze --preset research`.
-   The audited symbolic manifest set is empty, so every symbolic request returns `UNSUPPORTED`.
-   No claim of general symbolic analysis is made.
-5. The Homebrew formula template and finalization procedure are in `packaging/homebrew/`. The
-   formula is not published and does not reference an artifact or digest until the immutable
-   0.8.0 source distribution exists.
-6. Remaining maintainer actions: review and merge PR #49, run the maintainer acceptance checklist,
-   tag `v0.8.0` on `main`, let `release.yml` build and attest the artifacts, publish through the
-   controlled `publish.yml` path, promote the versioned documentation root to 0.8.0 with a `/0.8/`
-   archive, and finalize the Homebrew formula after the immutable source distribution exists.
-
-### 0.8.0 final sequence: agent checks and maintainer decisions
+### Final sequence for a release engagement: agent checks and maintainer decisions
 
 The release engagement is short because the engineering checks are executable by an agent. The
 maintainer makes the judgment calls and the publication authorizations.
@@ -418,12 +425,11 @@ locally on 2026-12-09 with all 1,400 tests, current generated documentation, and
 validation, then authorized and completed tagging and publication. 0.7.0 shipped through PyPI,
 TestPyPI, and GitHub Releases only; no Homebrew formula was part of that release.
 
-For **0.8.0**, the [0.8.0 release-preparation record](docs/0.8-acceptance.md) records the agent-run
-verification and leaves the maintainer's hands-on acceptance and sign-off unchecked. The maintainer
-must run the documented commands against the release candidate, inspect the intentional verdict and
-schema changes, and record approval before tagging. The Homebrew formula is prepared but not
-published; its finalization waits for the immutable source distribution as described in
-**Homebrew distribution**.
+For **0.8.0**, the [0.8.0 release acceptance and publication record](docs/0.8-acceptance.md)
+records the agent-run verification, the maintainer's acceptance and authorization on 2026-12-10,
+the immutable GitHub Release, the TestPyPI and PyPI publications, the artifact digests, and the
+published Homebrew formula. The release workflow and fresh installations were verified before the
+installation commands were advertised.
 
 The dedicated performance review was completed on 2026-12-07. It profiled cold construction, warm
 execution, consistency bookkeeping, validation, typed-view construction, result construction,
@@ -603,39 +609,33 @@ expected Python requirement. Only after the installation is verified, update:
 - the translated READMEs and installation documentation;
 - optionally, a PyPI version badge in `README.md`.
 
-Do not advertise `pip install objective-morality` before this verification succeeds.
+`pip install objective-morality` was verified before it was advertised.
 
 ### 9. Archive the documentation version
 
-The documentation site is built from tags, not from duplicated trees. After the release tag
-exists, add it to the manifest:
+The documentation site is built from tags, not from duplicated trees. The 0.8.0 promotion was
+applied after the tag existed:
 
-The 0.8.0 promotion is deliberately **not** applied in the release candidate. The documentation
-build runs on every pull request and materializes each ref in `VERSIONS` with `git archive`;
-referencing `v0.8.0` before the tag exists fails the pull-request documentation build. The release
-candidate therefore keeps the 0.7.0 manifest, and the promotion is the first change after tagging.
-For the 0.8.0 promotion:
+1. The `latest` entry now uses `ref="v0.8.0"`, `label="0.8"`, and `release="0.8.0"`.
+2. A new archived `Version(key="v0.8", label="0.8", path="/0.8", ref="v0.8.0",
+   release="0.8.0", archived=True, canonical_root=True, ...)` is the duplicate of the new stable
+   root, so it starts with root-pointing canonical URLs.
+3. The former latest archive (`/0.7`) now has `canonical_root=False`. It differs from the new
+   stable root, so it keeps self-canonical URLs.
+4. The manifest tests were updated and `python3 -m scripts.build_versioned_docs --check` passed
+   for all six version trees.
+5. `python3 -m scripts.check` passed; `canonical_policy_problems` accepts exactly one stable root
+   and one duplicate archive.
+6. A maintenance pull request promotes the change; when it merges, `pages.yml` rebuilds and
+   deploys the root, `/dev/`, and every archived version.
 
-1. Change the `latest` entry's `ref`, `label`, and `release` to
-   `v0.8.0`, `"0.8"`, `"0.8.0"`.
-2. Insert a new archived entry above the previous archive:
-   `Version(key="v0.8", label="0.8", path="/0.8", ref="v0.8.0", release="0.8.0",
-   archived=True, canonical_root=True, ...)`. The new archive is the duplicate of the new
-   stable root, so it starts with root-pointing canonical URLs.
-3. Change the former latest archive (`/0.7`) to `canonical_root=False`. It now differs from the
-   new stable root, so it keeps self-canonical URLs.
-4. Update the manifest tests and run `python3 -m scripts.build_versioned_docs --check`; the
-   internal-link check must pass for all six version trees.
-5. Run `python3 -m scripts.check`; `canonical_policy_problems` rejects a manifest with no
-   single stable root, no single duplicate archive, or a duplicate archive that builds a
-   different ref.
-6. Open a maintenance pull request. When it merges, `pages.yml` rebuilds and deploys the
-   root, `/dev/`, and every archived version.
+Before a future promotion, do not add a tag to `VERSIONS` before it exists: the pull-request
+documentation build materializes every listed ref with `git archive` and will fail.
 
 Do not commit a generated `_site` tree. The root and the newest numbered archive are
 identical builds of the same tag; the orchestrator points that archive's canonical URLs at
-the root (so it is not indexed twice) while keeping it independently addressable. After the
-0.8.0 promotion, `/0.7/` reverts to self-canonical URLs and `/0.8/` becomes the duplicate.
+the root (so it is not indexed twice) while keeping it independently addressable. In the 0.8.0
+promotion, `/0.7/` became self-canonical and `/0.8/` became the duplicate.
 
 ## Versioned documentation
 
@@ -645,14 +645,12 @@ with `git archive`, overlays version-independent chrome, writes a per-version co
 
 | URL | Ref | baseurl | Indexing |
 | --- | --- | --- | --- |
-| `/` | `v0.7.0` | `""` | indexable, canonical self |
+| `/` | `v0.8.0` | `""` | indexable, canonical self |
 | `/dev/` | `main` working tree | `/dev` | `noindex,follow`, no analytics, excluded from the sitemap |
-| `/0.7/` | `v0.7.0` | `/0.7` | canonical points at the root duplicate, excluded from the sitemap |
+| `/0.8/` | `v0.8.0` | `/0.8` | canonical points at the root duplicate, excluded from the sitemap |
+| `/0.7/` | `v0.7.0` | `/0.7` | indexable, canonical self |
 | `/0.6/` | `v0.6.0` | `/0.6` | indexable, canonical self |
 | `/0.5/` | `v0.5.0` | `/0.5` | indexable, canonical self |
-
-After the `v0.8.0` tag exists and the promotion below is applied, the root and `/0.8/` build
-`v0.8.0`, `/0.7/` becomes self-canonical, and `/0.6/` and `/0.5/` are unchanged.
 
 The version selector is injected by `docs/_plugins/version_chrome.rb`. It preserves the
 current page and language when that page exists in the destination version, and otherwise
@@ -759,20 +757,22 @@ public `mthomason/homebrew-tap`, which also carries the MAD Designer cask. The f
 brew install mthomason/tap/objective-morality
 ```
 
-The prepared template is `packaging/homebrew/objective-morality.rb` with its finalization
-instructions in `packaging/homebrew/README.md`. It follows the established Homebrew Python
-application convention: `include Language::Python::Virtualenv`, a versioned `python@3.x`
-dependency, and `virtualenv_install_with_resources`. The source distribution is preferred over
-the wheel so the formula builds the same source the release attests.
+The published formula is in `mthomason/homebrew-tap` at `Formula/objective-morality.rb`; the
+repository copy `packaging/homebrew/objective-morality.rb` and its README record the finalized
+formula and procedure. It follows the established Homebrew Python application convention:
+`include Language::Python::Virtualenv`, a versioned `python@3.x` dependency, and
+`virtualenv_install_with_resources`. The source distribution is preferred over the wheel so the
+formula builds the same source the release attests.
 
-**Do not publish the formula before the artifact exists.** A formula is publishable only when all
-of the following are true:
+The 0.8.0 formula was published at tap commit `9db25e5` and passed `brew audit --strict`,
+`brew install --build-from-source`, a clean reinstall with `brew install`, and `brew test`.
 
-1. The immutable `v0.8.0` GitHub Release exists and contains
-   `objective_morality-0.8.0.tar.gz`.
+**Before publishing a future formula,** all of the following must be true:
+
+1. The immutable GitHub Release exists and contains the source distribution.
 2. The source distribution's SHA-256 has been computed from the downloaded release asset and
    cross-checked against `SHA256SUMS`, the release attestation, and the package-index digest.
-3. The template's `url` and `sha256` fields point at that exact artifact, and the placeholders are
+3. The formula's `url` and `sha256` fields point at that exact artifact, and any placeholders are
    gone.
 4. `brew audit --strict --formula` and `brew install --build-from-source` succeed on a clean
    checkout of the tap.
@@ -795,10 +795,10 @@ formula must not rely on the source checkout, network access at run time, or any
 Python package.
 
 **Safeguards.** Do not modify or remove the existing MAD Designer cask. Do not submit the formula
-to `homebrew/core` in this engagement. Do not advertise the `brew install` command in the README,
-documentation, or release notes until the formula is published and the verification above passes.
-The formula publication is a separate maintainer action from tagging the release; it must not
-change the release tag, its artifacts, or their attestations.
+to `homebrew/core` in this engagement. For a future release, do not advertise the `brew install`
+command until the formula is published and the verification above passes. Formula publication is
+separate from tagging the release; it must not change the release tag, its artifacts, or their
+attestations. The 0.8.0 formula is published and the README advertises it.
 
 ## Historical milestone tags
 

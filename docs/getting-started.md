@@ -12,13 +12,13 @@ profile, determined and undetermined decisions, one authoritative evaluation rep
 separate sufficiency report. A case supplies only the premises it assessed; an absent premise is
 unknown.
 
-**Version notice.** Objective Morality 0.8.0 is prepared in this source tree for release. This
-branch does not tag or publish it; the current published release is 0.7.0 (2026-12-09). The 0.6.0
-release is the previous published release, and the historical 0.5.0 artifacts remain available.
-The canonical 28-engine profile and keyed case document are documented here as the prepared 0.8.0
-workflow and are also available under the `/dev/` documentation until version promotion. The
-published 0.7.0 release keeps its earlier assessment and selected-engine workflow. Objective
-Morality requires Python 3.11 or later and has no runtime dependencies.
+**Version notice.** Objective Morality 0.8.0 was published on 2026-12-10. The canonical 28-engine
+profile and keyed case document are the current workflow. Install the published package with
+`python3 -m pip install objective-morality` or
+`brew install mthomason/tap/objective-morality`; the clone below is for contributors who want the
+source tree and development tools. The 0.7.0 and 0.6.0 releases remain available with their
+earlier workflows. Objective Morality requires Python 3.11 or later and has no runtime
+dependencies.
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git
