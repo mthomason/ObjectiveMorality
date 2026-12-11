@@ -346,10 +346,11 @@ jobs:
           directory = Path(sys.argv[1])
           document = json.loads((directory / "analysis.json").read_text(encoding="utf-8"))
           assert document["document"] == "sufficiency", document["document"]
-          assert document["schema_version"] == "1", document["schema_version"]
+          assert document["schema_version"] == "2", document["schema_version"]
           entry = {item["id"]: item for item in document["engines"]}["kantian"]
           assert entry["status"] == "supported", entry
           assert document["strict_determination"]["satisfied"] is True, document["strict_determination"]
+          assert document["strict_determination"]["computational_satisfied"] is True, document["strict_determination"]
           print("The explicit finite domain produces a strictly determined supported analysis.")
           PY
             if "$venv_dir/bin/morals" analyze --case rawlsian_out_of_scope --engine rawlsian --preset research --require-determined -f json > "$work_dir/analysis_unsupported.json" 2> "$work_dir/analysis_unsupported.err"; then
