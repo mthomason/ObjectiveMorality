@@ -1288,10 +1288,13 @@ def render_requirements(
 	output_format: str,
 	detail: str = "summary",
 	presentation: Optional[Presentation] = None,
+	explicit_selection: bool = False,
 ) -> str:
 	"""Render the selected profile's discovered premise requirements.
 
-	Summary is one line per selected engine and a distinct-premise count.
+	The default summary is one line per selected engine and a distinct-premise
+	count. When the caller explicitly selected engines with ``--engine``, the
+	summary instead lists each selected engine's premise keys and value types.
 	Standard lists every premise key with its type and readers. Verbose adds
 	the full semantics, domain, version, and per-engine interpretations.
 	JSON is always the complete machine document.
@@ -1342,6 +1345,41 @@ def render_requirements(
 		f"{premise_count} distinct {'premise' if premise_count == 1 else 'premises'}"
 	)
 	if normalized == "summary":
+		if explicit_selection and document["engines"]:
+			for engine in document["engines"]:
+				engine_id = engine["engine_id"]
+				engine_premises = [
+					premise
+					for premise in document["premises"]
+					if engine_id in premise["required_by"]
+				]
+				lines.append("")
+				lines.extend(
+					context.wrap(
+						f"{engine['display_name']} ({engine_id}):",
+						subsequent="  ",
+					)
+				)
+				if engine_premises:
+					for premise in engine_premises:
+						lines.extend(
+							context.wrap(
+								f"  {premise['key']}  {premise['type']}",
+								subsequent="    ",
+							)
+						)
+				else:
+					lines.append("  (no premises)")
+			lines.append("")
+			lines.extend(
+				context.wrap("A declared requirement is not a claim of logical sufficiency.")
+			)
+			lines.extend(
+				context.wrap(
+					"Readers and versions: --detail standard   Semantics: --detail verbose"
+				)
+			)
+			return "\n".join(lines).rstrip() + "\n"
 		premise_counts: dict[str, int] = {}
 		for premise in document["premises"]:
 			for engine_id in premise["required_by"]:
@@ -1357,8 +1395,8 @@ def render_requirements(
 				)
 			)
 		lines.append("")
-		lines.append("A declared requirement is not a claim of logical sufficiency.")
-		lines.append("Premise keys: --detail standard   Semantics: --detail verbose")
+		lines.extend(context.wrap("A declared requirement is not a claim of logical sufficiency."))
+		lines.extend(context.wrap("Premise keys: --detail standard   Semantics: --detail verbose"))
 		return "\n".join(lines).rstrip() + "\n"
 	lines.append("")
 	lines.append(context.heading("Premise requirements:"))
@@ -1640,6 +1678,309 @@ def _display_names(values: Any) -> str:
 	if not isinstance(values, list) or not values:
 		return "none"
 	return ", ".join(str(value) for value in values)
+
+
+def _constraint_summary_text(constraint: Any) -> str:
+	"""Render a reason constraint as one deterministic assignment string."""
+	if not isinstance(constraint, dict) or not constraint:
+		return "(no fixed premise values)"
+	parts: list[str] = []
+	for key in sorted(constraint):
+		values = constraint[key]
+		if isinstance(values, list):
+			if len(values) == 1:
+				parts.append(f"{key} = {_display_value(values[0])}")
+			else:
+				rendered = ", ".join(_display_value(value) for value in values)
+				parts.append(f"{key} in {{{rendered}}}")
+		else:
+			parts.append(f"{key} = {_display_value(values)}")
+	return "; ".join(parts)
+
+
+def _reason_strength_text(reason: dict[str, Any]) -> str:
+	"""Describe how strongly one sufficient reason is established."""
+	if reason["minimality"] == "proven_minimal":
+		minimality = "proven inclusion-minimal"
+	elif reason["minimality"] == "minimality_unknown":
+		minimality = "minimality unresolved"
+	else:
+		minimality = "not inclusion-minimal"
+	if reason["establishment"] == "established_constraint":
+		establishment = "established"
+	else:
+		establishment = "hypothetical completion"
+	if reason["sufficiency"] == "conditional_on_success":
+		sufficiency = "conditional on successful evaluations"
+	else:
+		sufficiency = str(reason["sufficiency"]).replace("_", " ")
+	claim = str(reason["claim_strength"])
+	if claim == "exhaustive_declared_domain":
+		claim_text = "exhaustive over the declared finite domain"
+	elif claim == "empirical":
+		claim_text = "empirical sample; not a proof"
+	else:
+		claim_text = claim.replace("_", " ")
+	return f"{minimality}; {establishment}; {sufficiency}; {claim_text}"
+
+
+def _reason_set_summary_text(reason_set: dict[str, Any]) -> str:
+	"""Describe one reason family without implying more than it establishes."""
+	if reason_set["establishment"] == "established_constraint":
+		establishment = "established constraint"
+	else:
+		establishment = "hypothetical completion"
+	parts = [
+		f"target {reason_set['target']}",
+		establishment,
+		str(reason_set["success_semantics"]).replace("_", " "),
+		"one greedy reason" if reason_set["mode"] == "greedy" else "exhaustive family",
+	]
+	if reason_set["exhausted"]:
+		parts.append(f"budget-limited at {_display_value(reason_set['exhausted_reason'])}")
+	elif reason_set["unknown_subsets"]:
+		parts.append(f"{reason_set['unknown_subsets']} unresolved subsets")
+	elif reason_set["complete"]:
+		parts.append("family complete")
+	elif reason_set["mode"] != "greedy":
+		parts.append("family not exhaustive")
+	return "; ".join(parts)
+
+
+def _requested_reason_summary(
+	engine_document: dict[str, Any],
+) -> tuple[str, list[tuple[str, str]], str]:
+	"""Return a concise principal reason summary from retained results."""
+	status = engine_document["status"]
+	if status != "supported":
+		overview = f"finite analysis is {status}; no reasons were established"
+		if engine_document["reason_note"] is not None:
+			overview += f" ({engine_document['reason_note']})"
+		return overview, [], ""
+	reason_sets: list[dict[str, Any]] = engine_document["sufficient_reasons"] or []
+	if not reason_sets:
+		overview = "no sufficient reason was retained"
+		if engine_document["reason_note"] is not None:
+			overview += f" ({engine_document['reason_note']})"
+		return overview, [], ""
+	primary = next(
+		(
+			reason_set
+			for reason_set in reason_sets
+			if reason_set["establishment"] == "established_constraint" and reason_set["reasons"]
+		),
+		None,
+	)
+	if primary is None:
+		primary = next(
+			(reason_set for reason_set in reason_sets if reason_set["reasons"]),
+			reason_sets[0],
+		)
+	overview = _reason_set_summary_text(primary)
+	reasons: list[dict[str, Any]] = primary["reasons"]
+	if not reasons:
+		overview += "; no sufficient reason was retained"
+		if engine_document["reason_note"] is not None:
+			overview += f" ({engine_document['reason_note']})"
+		return overview, [], ""
+	items = [
+		(
+			"sufficient reason (" + _reason_strength_text(reason) + ")",
+			_constraint_summary_text(reason["constraint"]),
+		)
+		for reason in reasons[:2]
+	]
+	total_reasons = sum(len(reason_set["reasons"]) for reason_set in reason_sets)
+	omitted_parts: list[str] = []
+	omitted_reasons = total_reasons - len(items)
+	if omitted_reasons > 0:
+		omitted_parts.append(
+			f"{omitted_reasons} more sufficient "
+			f"{'reason' if omitted_reasons == 1 else 'reasons'} not shown"
+		)
+	remaining_families = len(reason_sets) - 1
+	if remaining_families > 0:
+		omitted_parts.append(
+			f"{remaining_families} more reason "
+			f"{'family' if remaining_families == 1 else 'families'} not shown"
+		)
+	omitted = ""
+	if omitted_parts:
+		omitted = "; ".join(omitted_parts) + "; full evidence: --detail standard."
+	return overview, items, omitted
+
+
+def _foil_reachability_summary_text(status: str) -> str:
+	"""Name foil reachability with its evidential status."""
+	if status == "reachable":
+		return "reachable (witnessed)"
+	if status == "unreachable_proven":
+		return "unreachable (proven)"
+	if status == "unknown":
+		return "unknown (unresolved)"
+	return status.replace("_", " ")
+
+
+def _foil_reason_strength_text(reason: dict[str, Any]) -> str:
+	"""Describe how strongly one cube excludes the requested foil."""
+	if reason["minimality"] == "proven_minimal":
+		minimality = "proven inclusion-minimal"
+	elif reason["minimality"] == "minimality_unknown":
+		minimality = "minimality unresolved"
+	else:
+		minimality = "not inclusion-minimal"
+	exclusion = str(reason["foil_exclusion"])
+	if exclusion == "foil_excluded_unconditionally":
+		exclusion_text = "excludes foil unconditionally"
+	elif exclusion == "foil_excluded_conditionally":
+		exclusion_text = "excludes foil conditionally on successful evaluations"
+	elif exclusion == "foil_excluded_vacuously":
+		exclusion_text = "excludes foil vacuously"
+	elif exclusion == "foil_possible":
+		exclusion_text = "foil remains possible"
+	else:
+		exclusion_text = "exclusion unresolved"
+	claim = str(reason["claim_strength"])
+	if claim == "exhaustive_declared_domain":
+		claim_text = "exhaustive over the declared finite domain"
+	elif claim == "empirical":
+		claim_text = "empirical sample; not a proof"
+	else:
+		claim_text = claim.replace("_", " ")
+	return f"{minimality}; {exclusion_text}; {claim_text}"
+
+
+def _requested_foil_summary(
+	engine_document: dict[str, Any],
+) -> tuple[str, list[tuple[str, str]], str]:
+	"""Return a concise principal foil summary from retained results."""
+	report = engine_document["foil_excluding"]
+	if report is None:
+		overview = "unavailable"
+		if engine_document["foil_note"] is not None:
+			overview += f": {engine_document['foil_note']}"
+		else:
+			overview += "; no foil report was retained"
+		return overview, [], ""
+	parts = [
+		f"foil {report['foil']}",
+		f"reachability {_foil_reachability_summary_text(report['foil_reachability'])}",
+	]
+	if report["target"] is not None:
+		parts.append(f"target {report['target']}")
+	if report["exhausted"]:
+		parts.append(
+			f"search budget-limited at {_display_value(report['exhausted_reason'])}; "
+			"results are partial"
+		)
+	elif report["complete"]:
+		parts.append("search complete")
+	elif report["unknown_subsets"]:
+		parts.append(f"{report['unknown_subsets']} unresolved subsets; results are partial")
+	else:
+		parts.append("search incomplete; results are partial")
+	overview = "; ".join(parts)
+	reasons: list[dict[str, Any]] = report["reasons"]
+	if not reasons:
+		overview += "; no foil-excluding reason was retained"
+	items = [
+		(
+			"foil-excluding reason (" + _foil_reason_strength_text(reason) + ")",
+			_constraint_summary_text(reason["constraint"]),
+		)
+		for reason in reasons[:1]
+	]
+	omitted_parts: list[str] = []
+	omitted_reasons = len(reasons) - len(items)
+	if omitted_reasons > 0:
+		omitted_parts.append(
+			f"{omitted_reasons} more foil-excluding "
+			f"{'reason' if omitted_reasons == 1 else 'reasons'} not shown"
+		)
+	vacuous_count = len(report["vacuous_reasons"])
+	if vacuous_count:
+		omitted_parts.append(
+			f"{vacuous_count} vacuous "
+			f"{'exclusion' if vacuous_count == 1 else 'exclusions'} not shown "
+			"(not established reasons)"
+		)
+	omitted = ""
+	if omitted_parts:
+		omitted = "; ".join(omitted_parts) + "; full evidence: --detail standard."
+	return overview, items, omitted
+
+
+def _requested_operation_summary_text(
+	document: dict[str, Any],
+	context: Presentation,
+	show_reasons: bool,
+	show_foil: bool,
+) -> list[str]:
+	"""Render explicitly requested reason and foil results for the summary."""
+	lines: list[str] = []
+	if show_reasons:
+		lines.append("")
+		lines.append(context.heading("Reasons (--reason)"))
+		for engine_document in document["engines"]:
+			overview, items, omitted = _requested_reason_summary(engine_document)
+			lines.extend(
+				context.wrap(
+					f"  {engine_document['name']} ({engine_document['id']}): {overview}",
+					subsequent="    ",
+				)
+			)
+			for label, assignment in items:
+				lines.extend(context.wrap(f"    {label}:", subsequent="      "))
+				lines.extend(context.wrap(f"      {assignment}", subsequent="        "))
+			if omitted:
+				lines.extend(context.wrap(f"    {omitted}", subsequent="      "))
+	if show_foil:
+		lines.append("")
+		lines.append(context.heading("Foil (--foil)"))
+		for engine_document in document["engines"]:
+			overview, items, omitted = _requested_foil_summary(engine_document)
+			lines.extend(
+				context.wrap(
+					f"  {engine_document['name']} ({engine_document['id']}): {overview}",
+					subsequent="    ",
+				)
+			)
+			for label, assignment in items:
+				lines.extend(context.wrap(f"    {label}:", subsequent="      "))
+				lines.extend(context.wrap(f"      {assignment}", subsequent="        "))
+			if omitted:
+				lines.extend(context.wrap(f"    {omitted}", subsequent="      "))
+	return lines
+
+
+def _requested_operation_summary_markdown(
+	document: dict[str, Any],
+	show_reasons: bool,
+	show_foil: bool,
+) -> list[str]:
+	"""Render explicitly requested reason and foil results for Markdown."""
+	lines: list[str] = []
+	if show_reasons:
+		lines.extend(["### Reasons (`--reason`)", ""])
+		for engine_document in document["engines"]:
+			overview, items, omitted = _requested_reason_summary(engine_document)
+			lines.append(f"- **{engine_document['name']} (`{engine_document['id']}`)**: {overview}")
+			for label, assignment in items:
+				lines.append(f"  - {label}: {assignment}")
+			if omitted:
+				lines.append(f"  - {omitted}")
+	if show_foil:
+		if lines:
+			lines.append("")
+		lines.extend(["### Foil (`--foil`)", ""])
+		for engine_document in document["engines"]:
+			overview, items, omitted = _requested_foil_summary(engine_document)
+			lines.append(f"- **{engine_document['name']} (`{engine_document['id']}`)**: {overview}")
+			for label, assignment in items:
+				lines.append(f"  - {label}: {assignment}")
+			if omitted:
+				lines.append(f"  - {omitted}")
+	return lines
 
 
 def _verdict_gloss(
@@ -2459,23 +2800,49 @@ def render_analyze(
 	output_format: str,
 	detail: str = "summary",
 	presentation: Optional[Presentation] = None,
+	requested_reasons: Optional[bool] = None,
+	requested_foil: Optional[bool] = None,
 ) -> str:
 	"""Render one sufficiency analysis as text, Markdown, or the full JSON document.
 
 	Summary leads with the conclusions, finite scope, judgment status, strict
-	gate, and completion state, then points to the evidence sections. Standard
-	and verbose present the retained evidence in order. Text and Markdown never
-	run a scan, classify a value, search for a reason, or infer a verdict that
-	the analysis did not establish.
+	gate, and completion state, then points to the evidence sections. When the
+	caller requested reasons or a foil, the summary also shows the principal
+	retained result of that request. Standard and verbose present the retained
+	evidence in order. Text and Markdown never run a scan, classify a value,
+	search for a reason, or infer a verdict that the analysis did not establish.
 	"""
 	if output_format == "json":
 		return render_json(document)
 	context = _DEFAULT_PRESENTATION if presentation is None else presentation
 	normalized = _normalized_detail(detail)
 	records = {record.engine_id: record for record in analysis.engines}
+	show_reasons = (
+		any(record.reasons_requested for record in records.values())
+		if requested_reasons is None
+		else requested_reasons
+	)
+	show_foil = (
+		any(record.foil_requested for record in records.values())
+		if requested_foil is None
+		else requested_foil
+	)
 	if output_format == "markdown":
-		return _render_analyze_markdown(document, records, normalized)
-	return _render_analyze_text(document, records, normalized, context)
+		return _render_analyze_markdown(
+			document,
+			records,
+			normalized,
+			show_reasons,
+			show_foil,
+		)
+	return _render_analyze_text(
+		document,
+		records,
+		normalized,
+		context,
+		show_reasons,
+		show_foil,
+	)
 
 
 def _budget_conclusion_line(document: dict[str, Any]) -> Optional[str]:
@@ -2502,6 +2869,8 @@ def _render_analyze_text(
 	records: dict[str, EngineSufficiency],
 	detail: str,
 	context: Presentation,
+	show_reasons: bool,
+	show_foil: bool,
 ) -> str:
 	header_lines = _analysis_header_lines_from_document(document, detail)
 	lines: list[str] = []
@@ -2525,6 +2894,15 @@ def _render_analyze_text(
 	profile_line = _profile_conclusion(document["profile"])
 	if profile_line is not None:
 		lines.extend(context.wrap(f"  {profile_line}", subsequent="    "))
+	if detail == "summary":
+		lines.extend(
+			_requested_operation_summary_text(
+				document,
+				context,
+				show_reasons,
+				show_foil,
+			)
+		)
 	lines.extend(context.wrap(f"  {_strict_determination_line(document)}", subsequent="    "))
 	lines.append("")
 	lines.append(
@@ -2580,6 +2958,8 @@ def _render_analyze_markdown(
 	document: dict[str, Any],
 	records: dict[str, EngineSufficiency],
 	detail: str,
+	show_reasons: bool,
+	show_foil: bool,
 ) -> str:
 	header = _analysis_header_lines_from_document(document, detail)
 	lines = [f"## {header[0]}", ""]
@@ -2607,6 +2987,15 @@ def _render_analyze_markdown(
 	if profile_line is not None:
 		lines.append("")
 		lines.append(f"- {profile_line}")
+	if detail == "summary":
+		requested = _requested_operation_summary_markdown(
+			document,
+			show_reasons,
+			show_foil,
+		)
+		if requested:
+			lines.append("")
+			lines.extend(requested)
 	lines.append("")
 	lines.append(f"**{_strict_determination_line(document)}**")
 	if detail == "summary":

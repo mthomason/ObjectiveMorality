@@ -613,3 +613,51 @@ def test_validation_reports_declared_completeness_not_evaluation_impossibility(
 	assert engine["partial_basis"] is True
 	assert engine["judgment_status"] == "determinate"
 	assert engine["verdict"]["member"] == "IMPERMISSIBLE_PERFECT_DUTY"
+
+
+def test_requirements_explicit_engine_summary_lists_keys_and_types() -> None:
+	completed = _run(["requirements", "--engine", "kantian"])
+	assert completed.returncode == 0, completed.stderr
+	lines = completed.stdout.splitlines()
+	assert 9 <= len(lines) <= 15, lines
+	assert "Kantian (kantian):" in completed.stdout
+	for key in (
+		"kantian.maxim_fails_conception",
+		"kantian.maxim_fails_will",
+		"kantian.omission_fails_conception",
+		"kantian.humanity_used_merely_as_means",
+		"kantian.humanity_end_adopted",
+		"kantian.motive",
+	):
+		assert key in completed.stdout, key
+	assert "boolean" in completed.stdout
+	assert "enum" in completed.stdout
+	assert "A declared requirement is not a claim of logical sufficiency." in completed.stdout
+	assert "kantian.maxim_fails_conception  boolean" in completed.stdout
+
+
+def test_requirements_multiple_explicit_engines_are_grouped() -> None:
+	completed = _run(["requirements", "--engine", "kantian,utilitarian"])
+	assert completed.returncode == 0, completed.stderr
+	kantian_index = completed.stdout.index("Kantian (kantian):")
+	utilitarian_index = completed.stdout.index("Utilitarian (utilitarian):")
+	assert kantian_index < utilitarian_index
+	assert "kantian.motive  enum" in completed.stdout
+	assert "consequences.net_utility  integer" in completed.stdout
+	assert "utilitarian.aggregation_rule  enum" in completed.stdout
+	assert "2 engines, 11 distinct premises" in completed.stdout
+
+
+def test_requirements_default_summary_and_json_are_unchanged() -> None:
+	default = _run(["requirements"])
+	assert default.returncode == 0, default.stderr
+	assert "Selected profile: 28 engines" in default.stdout
+	assert "Kantian" in default.stdout
+	assert "kantian.maxim_fails_conception" not in default.stdout
+
+	documents: list[str] = []
+	for detail in ("summary", "standard", "verbose"):
+		completed = _run(["requirements", "--engine", "kantian", "-f", "json", "--detail", detail])
+		assert completed.returncode == 0, completed.stderr
+		documents.append(completed.stdout)
+	assert documents[0] == documents[1] == documents[2]

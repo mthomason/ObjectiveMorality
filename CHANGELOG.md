@@ -46,6 +46,13 @@ untouched, and the new `tests/fixtures/canonical_keyed_profile.json` pins every 
 - `--detail summary|standard|verbose` is available on the human-facing commands, with `summary` as
   the default. Shared terminal presentation honors `COLUMNS`, terminal width, `NO_COLOR`,
   `TERM=dumb`, and `--no-color`.
+- `analyze --detail summary` now shows the principal retained result when `--reason` or `--foil`
+  is explicitly requested: the sufficient reason's constraint, establishment, and minimality; the
+  foil's reachability and principal established exclusion; and how many further results are
+  omitted, with a pointer to `--detail standard`. JSON and standard/verbose evidence are unchanged.
+- `morals requirements --engine ID` now lists each explicitly selected engine's premise keys and
+  value types in the default summary, grouped by engine for multiple selections. The unfiltered
+  summary remains the concise engine inventory.
 - A bare `morals` invocation prints a concise quick start with runnable examples.
 - `tests/fixtures/canonical_keyed_profile.json` is the current canonical keyed-case regression
   gate. `tests/fixtures/legacy_cases/` preserves the retired complete-case inputs.

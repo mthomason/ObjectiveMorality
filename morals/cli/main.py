@@ -1299,6 +1299,8 @@ def _command_analyze(args: argparse.Namespace) -> int:
 		args.format,
 		detail=_normalize_detail(args.detail),
 		presentation=_presentation_for(args),
+		requested_reasons=bool(args.reason),
+		requested_foil=args.foil is not None,
 	)
 	_write_output(
 		text,
@@ -1572,6 +1574,7 @@ def _command_requirements(args: argparse.Namespace) -> int:
 		args.format,
 		detail=_normalize_detail(args.detail),
 		presentation=_presentation_for(args),
+		explicit_selection=bool(tokens),
 	)
 	_write_output(text, args.output, ())
 	return EXIT_SUCCESS

@@ -1293,3 +1293,176 @@ def test_the_elementary_research_foil_completes_with_default_budgets() -> None:
 	)
 	assert exhausted.returncode == 0
 	assert "--budget candidates=" in exhausted.stdout
+
+
+def test_summary_shows_explicitly_requested_reasons(tmp_path: Path) -> None:
+	assessment = _partial_kantian(tmp_path)
+	completed = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--reason",
+			"--detail",
+			"summary",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	flat = " ".join(completed.stdout.split())
+	assert "Reasons (--reason)" in completed.stdout
+	assert (
+		"sufficient reason (proven inclusion-minimal; established; unconditional;"
+		" exhaustive over the declared finite domain)" in flat
+	)
+	assert "kantian.maxim_fails_conception = true" in completed.stdout
+	assert "1 more reason family not shown; full evidence: --detail standard." in flat
+
+	markdown = _run(
+		[
+			"analyze",
+			str(assessment),
+			"--engine",
+			"kantian",
+			"--reason",
+			"--detail",
+			"summary",
+			"-f",
+			"markdown",
+		]
+	)
+	assert markdown.returncode == 0, markdown.stderr
+	assert "### Reasons (`--reason`)" in markdown.stdout
+	assert "kantian.maxim_fails_conception = true" in markdown.stdout
+
+
+def test_summary_shows_requested_foil_without_implying_reasons_were_requested() -> None:
+	completed = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_fat_man",
+			"--engine",
+			"kantian",
+			"--preset",
+			"research",
+			"--foil",
+			"PERMISSIBLE_FROM_DUTY",
+			"--detail",
+			"summary",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	flat = " ".join(completed.stdout.split())
+	assert "Foil (--foil)" in completed.stdout
+	assert "Reasons (--reason)" not in completed.stdout
+	assert "foil PERMISSIBLE_FROM_DUTY; reachability reachable (witnessed)" in flat
+	assert (
+		"foil-excluding reason (proven inclusion-minimal; excludes foil unconditionally;"
+		" exhaustive over the declared finite domain)" in flat
+	)
+	assert "kantian.humanity_used_merely_as_means = true" in completed.stdout
+	assert "1 more foil-excluding reason not shown; full evidence: --detail standard." in flat
+
+
+def test_summary_without_requested_reasons_or_foil_has_no_requested_sections() -> None:
+	completed = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_fat_man",
+			"--engine",
+			"kantian",
+			"--preset",
+			"research",
+			"--detail",
+			"summary",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	assert "Reasons (--reason)" not in completed.stdout
+	assert "Foil (--foil)" not in completed.stdout
+
+
+def test_requested_summary_does_not_invent_reasons_for_unsupported_or_partial_search(
+	tmp_path: Path,
+) -> None:
+	unsupported = _run(
+		[
+			"analyze",
+			"--case",
+			"rawlsian_out_of_scope",
+			"--engine",
+			"rawlsian",
+			"--preset",
+			"research",
+			"--reason",
+			"--detail",
+			"summary",
+		]
+	)
+	assert unsupported.returncode == 0, unsupported.stderr
+	flat = " ".join(unsupported.stdout.split())
+	assert "finite analysis is unsupported; no reasons were established" in flat
+	assert "sufficient reason (" not in unsupported.stdout
+
+	budget_limited = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_fat_man",
+			"--engine",
+			"kantian",
+			"--preset",
+			"research",
+			"--reason",
+			"--budget",
+			"evaluations=0",
+			"--detail",
+			"summary",
+		]
+	)
+	assert budget_limited.returncode == 0, budget_limited.stderr
+	flat = " ".join(budget_limited.stdout.split())
+	assert "no sufficient reason was retained" in flat
+	assert "not reached before termination" in flat
+
+	foil_unavailable = _run(
+		[
+			"analyze",
+			str(_partial_kantian(tmp_path)),
+			"--engine",
+			"kantian",
+			"--foil",
+			"IMPERMISSIBLE_PERFECT_DUTY",
+			"--detail",
+			"summary",
+		]
+	)
+	assert foil_unavailable.returncode == 0, foil_unavailable.stderr
+	assert "unavailable" in foil_unavailable.stdout
+
+
+def test_requested_analysis_json_is_identical_across_detail_levels() -> None:
+	for operation in (["--reason"], ["--foil", "PERMISSIBLE_FROM_DUTY"]):
+		documents: list[str] = []
+		for detail in ("summary", "standard", "verbose"):
+			completed = _run(
+				[
+					"analyze",
+					"--case",
+					"trolley_fat_man",
+					"--engine",
+					"kantian",
+					"--preset",
+					"research",
+					*operation,
+					"-f",
+					"json",
+					"--detail",
+					detail,
+				]
+			)
+			assert completed.returncode == 0, completed.stderr
+			documents.append(completed.stdout)
+		assert documents[0] == documents[1] == documents[2]
