@@ -225,6 +225,9 @@ def test_release_workflow_requires_the_labelled_experimental_preset() -> None:
 	assert "Experimental research preset" in script
 	assert 'document["domain"]["strategies"] == ["experimental_preset"]' in script
 	assert "retired research preset unexpectedly succeeded" not in script
+	# The unsupported-analysis refusal must assert the engine the command selects.
+	assert "analyze --case rawlsian_out_of_scope --engine rawlsian --preset research" in script
+	assert 'document["engines"]}["rawlsian"]' in script
 
 
 def test_release_workflow_asserts_the_current_document_schemas() -> None:

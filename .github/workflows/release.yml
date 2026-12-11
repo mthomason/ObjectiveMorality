@@ -384,9 +384,9 @@ jobs:
 
           directory = Path(sys.argv[1])
           document = json.loads((directory / "analysis_unsupported.json").read_text(encoding="utf-8"))
-          entry = {item["id"]: item for item in document["engines"]}["utilitarian"]
+          entry = {item["id"]: item for item in document["engines"]}["rawlsian"]
           assert entry["status"] == "unsupported", entry
-          assert "no enumerated finite domain" in entry["reason"], entry["reason"]
+          assert "sufficiency semantics are not established" in entry["reason"], entry["reason"]
           assert document["strict_determination"]["satisfied"] is False, document["strict_determination"]
           print("The unsupported analysis is reported honestly and fails strict determination.")
           PY
