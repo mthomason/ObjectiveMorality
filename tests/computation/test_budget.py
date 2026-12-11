@@ -172,8 +172,8 @@ def test_measured_defaults_are_finite_and_documented() -> None:
 	assert budget.max_evaluations == 4_000_000
 	assert budget.max_validations == 20_000
 	assert budget.max_states == 200_000
-	assert budget.max_scans == 40
-	assert budget.max_candidates == 40
+	assert budget.max_scans == 200
+	assert budget.max_candidates == 200
 	assert budget.max_reasons == 10
 	assert budget.max_forks == 10
 	assert budget.max_profile_evaluations == 100_000

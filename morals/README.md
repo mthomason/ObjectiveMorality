@@ -23,7 +23,7 @@ change between releases.
 | `application/` | Provider policy, the authoritative evaluation report, audit record, and replay | `philosophy`, `adapters`, `computation` |
 | `adapters/` | The keyed case document and schema, legacy serialization, structured results, comparison, sensitivity analysis, batch evaluation, audit adapters, the engine revision, and the sufficiency document/input families | `philosophy`, `computation` |
 | `computation/` | Generic sufficiency computation: typed statuses, cumulative budgets, finite domains, scans, relevance, reasons, acquisition, symbolic proofs, and profile determination | standard library only |
-| `data/` | The bundled legacy cases, the keyed document cases, and the explicit public catalogs | `philosophy`, `adapters` |
+| `data/` | The bundled keyed document cases and the explicit public catalogs | `philosophy`, `adapters` |
 | `cli/` | The one-shot CLI, the demonstration command, and their rendering | `application`, `adapters`, `data`, `philosophy` |
 
 Dependencies point inward. Nothing in `philosophy/` imports a file I/O module, a
@@ -38,8 +38,7 @@ provider policy, or the CLI. That is what keeps the philosophy readable on its o
 - **A new structured document:** `adapters/results.py`, `adapters/comparison.py`, `adapters/sweep.py`, `adapters/batch.py`, or `application/evaluation_report.py`.
 - **A provider policy:** `application/guardrail.py`.
 - **A new command:** `cli/main.py`; the canonical demo is `cli/demo.py`.
-- **A bundled legacy case:** add the JSON file under `data/cases/` and its name to `data/catalog.py`.
-- **A bundled keyed document:** add the JSON file under `data/cases_v2/` and its name to `data/document_cases.py`.
+- **A bundled keyed document:** add the JSON file under `data/cases_v2/` and its name to `data/document_cases.py`. Public selection and the historical gallery tuples are in `data/catalog.py`.
 
 The package-root `__init__.py` re-exports anything consumers should rely on. Add new
 public names there and to `__all__`.

@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 import pytest
+from legacy_cases import legacy_case_names, load_legacy_case
 
 from morals import (
 	AssessedCase,
@@ -37,10 +38,8 @@ from morals import (
 	UtilitarianAggregationRule,
 	UtilitarianValueTheory,
 	builtin_engine_contract,
-	bundled_case_names,
-	load_bundled_case,
 )
-from morals.data.catalog import PUBLIC_GALLERY_CASES
+from morals.data.catalog import HISTORICAL_GALLERY_CASES
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "bundled_verdicts_before.json"
@@ -49,7 +48,7 @@ CANONICAL_FIXTURE = ROOT / "tests" / "fixtures" / "canonical_bundled_profile.jso
 
 def test_every_bundled_case_is_present_in_the_historical_fixture() -> None:
 	fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
-	assert set(fixture) == set(bundled_case_names())
+	assert set(fixture) == set(legacy_case_names())
 	for expected in fixture.values():
 		assert len(expected) == 8
 
@@ -60,15 +59,15 @@ def test_the_historical_fixture_is_not_reproducible_from_a_complete_context() ->
 	# explicitly rather than silently reusing a retired rule.
 	runner = MoralEngineRunner(select=["kantian"])
 	with pytest.raises(EngineSelectionError, match="undetermined"):
-		runner.run_engines("trolley_switch", load_bundled_case("trolley_switch"))
+		runner.run_engines("trolley_switch", load_legacy_case("trolley_switch"))
 
 
 def test_every_bundled_case_matches_the_canonical_profile_fixture() -> None:
 	fixture = json.loads(CANONICAL_FIXTURE.read_text(encoding="utf-8"))
-	assert set(fixture) == set(bundled_case_names())
+	assert set(fixture) == set(legacy_case_names())
 	runner = MoralEngineRunner()
 	for name, expected in fixture.items():
-		case = AssessedCase.from_context(load_bundled_case(name), label=name)
+		case = AssessedCase.from_context(load_legacy_case(name), label=name)
 		result = runner.run_case(name, case)
 		actual_determined = {}
 		actual_undetermined = []
@@ -199,7 +198,7 @@ def test_public_gallery_is_a_frozen_0_7_record() -> None:
 	file from the canonical engines.
 	"""
 	gallery = json.loads((ROOT / "docs" / "_data" / "gallery.json").read_text(encoding="utf-8"))
-	assert set(gallery) == set(PUBLIC_GALLERY_CASES)
+	assert set(gallery) == set(HISTORICAL_GALLERY_CASES)
 	for name, row in gallery.items():
 		assert len(row) == 8, name
 		assert all(isinstance(value, str) and value for value in row.values()), name

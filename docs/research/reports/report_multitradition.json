@@ -761,6 +761,10 @@
     "total": 28,
     "determined": 12,
     "undetermined": 16,
+    "engines_with_verdict": 12,
+    "engines_without_verdict": 16,
+    "determinate_judgments": 11,
+    "non_determinate_judgments": 17,
     "judgment_counts": {
       "determinate": 11,
       "inapplicable": 1,
@@ -2291,8 +2295,8 @@
     ]
   },
   "engine": {
-    "version": "0.8.1",
-    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
+    "version": "0.9.0",
+    "revision": "ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"

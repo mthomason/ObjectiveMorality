@@ -30,7 +30,7 @@ def main() -> None:
 	completed = run_cli(
 		[
 			"sweep",
-			"--document-case",
+			"--case",
 			"trolley_switch",
 			"--engine",
 			"kantian",

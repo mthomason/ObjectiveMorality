@@ -12,6 +12,8 @@ unavailable check as a passing one.
 from dataclasses import replace
 from typing import Any
 
+from legacy_cases import load_legacy_case
+
 from morals import (
 	DEFAULT_ENGINE_IDS,
 	PREMISE_DEFINITIONS,
@@ -31,7 +33,6 @@ from morals import (
 	MoralEngineRunner,
 	RossianMoralVerdict,
 	builtin_engine_contract,
-	load_bundled_case,
 	load_bundled_document_case,
 )
 from morals.philosophy.consistency import (
@@ -56,7 +57,7 @@ class CustomGoodEngine(MoralEngine[MoralContext, Any]):
 
 
 def _complete_case(name: str) -> AssessedCase:
-	return AssessedCase.from_context(load_bundled_case(name), label=name)
+	return AssessedCase.from_context(load_legacy_case(name), label=name)
 
 
 def _multitradition_case() -> AssessedCase:

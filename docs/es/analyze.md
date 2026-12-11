@@ -27,17 +27,17 @@ Para el vocabulario, lee [Semántica del análisis]({{ '/research/analysis-seman
 ## Inicio rápido
 
 ```sh
-morals analyze --document-case trolley_incomplete --engine kantian --reason
+morals analyze --case trolley_incomplete --engine kantian --reason
 morals analyze partial_kantian.json --engine kantian,rawlsian --reason
 morals analyze partial_kantian.json --domain domain.json --reason
-morals analyze --document-case contractualist_coerced_agreement --engine contractualist --domain domain.json --reason
+morals analyze --case contractualist_coerced_agreement --engine contractualist --domain domain.json --reason
 morals analyze partial_kantian.json --engine rawlsian --prior prior.json --costs costs.json
 morals analyze partial_kantian.json --engine rawlsian --require-determined -f json
 ```
 
 `INPUT` es un caso completo, un documento de caso con claves o un documento de evaluación, como
 archivo JSON o `-` para la entrada estándar. `--case NAME` selecciona un caso completo público
-incluido; `--document-case NAME` selecciona un documento incluido con claves. `--engine` se puede
+incluido; `--case NAME` selecciona un documento incluido con claves. `--engine` se puede
 repetir o separar con comas y usa por defecto los 28 motores canónicos. Selecciona un motor cuando
 quieras un informe enfocado: el perfil predeterminado gasta el presupuesto compartido en todos los
 motores.
@@ -91,7 +91,7 @@ autoritativa):
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.8.1; revision: <sha256>
+Engine version: 0.9.0
 Analysis revision: <sha256>
 Termination: none
 
@@ -328,7 +328,7 @@ existente de preparación del perfil seleccionado y no es una afirmación de con
 
 Con `-f json`, los errores de ejecución van a la salida estándar de error como `{"error": "..."}`. El
 documento JSON completo pertenece a la familia versionada de suficiencia: `"document": "sufficiency"`
-y `"schema_version": "1"`.
+y `"schema_version": "2"`.
 
 ## Alcance
 

@@ -22,15 +22,16 @@ from pathlib import Path
 from typing import Final, Optional
 
 from morals import (
+	BUNDLED_DOCUMENT_CASES,
 	DEFAULT_ENGINE_REGISTRY,
 	MoralEngineRunner,
 	MoralValue,
 	PhilosophicalMoralValue,
-	load_bundled_case,
+	load_bundled_document_case,
 )
+from morals.data.document_cases import document_case_kind
 from morals.philosophy import premises
 from morals.philosophy.base import MoralEnumBase
-from scripts.case_catalog import PUBLIC_CASES
 from scripts.generate_comparison import build_trolley_rows
 from scripts.localized_labels import LABELS, MEANINGS, localized_value
 
@@ -258,13 +259,17 @@ def render_premise_inventory() -> str:
 
 
 def render_case_inventory() -> str:
-	"""Render the curated public cases, never the private regression cases."""
-	lines = ["| Case | Premises | JSON |", "| --- | --- | --- |"]
-	for name in PUBLIC_CASES:
-		context = load_bundled_case(name)
-		premises = context.action_description.replace("|", "\\|").replace("\n", " ")
-		url = f"https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases/{name}.json"
-		lines.append(f"| `{name}` | {premises} | [open]({url}) |")
+	"""Render the curated public keyed cases, never the private regression case."""
+	lines = ["| Case | Kind | Premises | JSON |", "| --- | --- | --- | --- |"]
+	for name in BUNDLED_DOCUMENT_CASES:
+		loaded = load_bundled_document_case(name)
+		premises = str(len(loaded.case.assessed_keys()))
+		kind = document_case_kind(name)
+		url = (
+			"https://github.com/mthomason/ObjectiveMorality/blob/main/"
+			f"morals/data/cases_v2/{name}.json"
+		)
+		lines.append(f"| `{name}` | {kind} | {premises} | [open]({url}) |")
 	return "\n".join(lines) + "\n"
 
 

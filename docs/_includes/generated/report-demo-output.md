@@ -2,201 +2,168 @@
 === Summary text ===
 Evaluation report: vaccine_share
 
-Action: During a vaccine shortage, a nurse shares a small part of the clinic's surplus
-        doses with a neighboring elder-care home without authorization.
-Profile: 4 engines: Kantian, Confucian, Stoic, Ubuntu
+Action: During a vaccine shortage, a nurse shares a small part of the clinic's
+        surplus doses with a neighboring elder-care home without authorization.
+Profile: 4 selected engines
 Supplied premises: 16
 
-Outcome: 3 of 4 engines returned a result; 1 returned no verdict (undetermined).
-All-engine judgment statuses: 3 determinate, 1 undetermined.
+Outcome: 3 determinate, 1 undetermined.
 
 Verdicts:
-  Kantian: Permissible From Duty - Neither required nor forbidden; the reported motive
-           is duty. The engine records the motive, not a full verdict of moral worth.
-  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature and is
-         morally good, but falls short of the sage's right action (katorthōma): the
-         report lacks reservation or the sage's perfect understanding
-  Ubuntu: Harmonious - Promotes shared identity grounded on good-will, without denying
-          anyone's standing or harming members' flourishing
+  Kantian: Permissible From Duty
+  Stoic: Appropriate Action
+  Ubuntu: Harmonious
 
-Undetermined (not a neutral verdict): 1 engine
-  Not supplied (1 engine): Confucian
+No verdict (1 engine; not a neutral verdict):
+  Not supplied: Confucian
 
-Comparison projection: GOOD - Stoic, Ubuntu; NEUTRAL - Kantian
-Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
-        own verdict. Equal core values do not show that engines agree, and different
-        core values do not show that one engine is wrong. The authoritative verdict is
-        the engine's own verdict.
+Comparison projection (lossy): GOOD 2, BAD 0, NEUTRAL 1
+Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
+        replacement verdict.
 
-Engine: 0.8.1 (revision ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d; built-in sources only; not an authentication signature)
+Engine: 0.9.0 | Detail: --detail standard | JSON: --format json
 
 === Standard text (default) ===
 Evaluation report: vaccine_share
 
-Action: During a vaccine shortage, a nurse shares a small part of the clinic's surplus
-        doses with a neighboring elder-care home without authorization.
-Profile: 4 engines: Kantian, Confucian, Stoic, Ubuntu
+Action: During a vaccine shortage, a nurse shares a small part of the clinic's
+        surplus doses with a neighboring elder-care home without authorization.
+Profile: 4 selected engines
 Supplied premises: 16
 
-Outcome: 3 of 4 engines returned a result; 1 returned no verdict (undetermined).
-All-engine judgment statuses: 3 determinate, 1 undetermined.
+Outcome: 3 determinate, 1 undetermined.
+Engine results: 3 returned a verdict; 1 returned no verdict.
 
 Verdicts:
-  Kantian: Permissible From Duty - Neither required nor forbidden; the reported motive
-           is duty. The engine records the motive, not a full verdict of moral worth.
-  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature and is
-         morally good, but falls short of the sage's right action (katorthōma): the
-         report lacks reservation or the sage's perfect understanding
-  Ubuntu: Harmonious - Promotes shared identity grounded on good-will, without denying
-          anyone's standing or harming members' flourishing
+  Kantian: Permissible From Duty - Neither required nor forbidden; the reported
+    motive is duty. The engine records the motive, not a full verdict of moral
+    worth.
+  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature
+    and is morally good, but falls short of the sage's right action
+    (katorthōma): the report lacks reservation or the sage's perfect
+    understanding
+  Ubuntu: Harmonious - Promotes shared identity grounded on good-will, without
+    denying anyone's standing or harming members' flourishing
 
-Undetermined (not a neutral verdict): 1 engine
-  Confucian: not a verdict - missing: confucian.humane_concern, confucian.ritual_fit,
-             confucian.rightness_over_advantage, confucian.filial_conduct,
-             confucian.care_order, confucian.public_duty
+No verdict (1 engine; not a neutral verdict):
+  Confucian: not a verdict - missing: confucian.humane_concern,
+    confucian.ritual_fit, confucian.rightness_over_advantage,
+    confucian.filial_conduct, confucian.care_order, confucian.public_duty
 
-Comparison projection: GOOD - Stoic, Ubuntu; NEUTRAL - Kantian
-Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
-        own verdict. Equal core values do not show that engines agree, and different
-        core values do not show that one engine is wrong. The authoritative verdict is
-        the engine's own verdict.
+Comparison projection (lossy): GOOD - Stoic, Ubuntu; NEUTRAL - Kantian
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each
+        tradition's own verdict. Equal core values do not show that engines
+        agree, and different core values do not show that one engine is wrong.
+        The authoritative verdict is the engine's own verdict.
 
 Divergence notes:
-  - Projected core values differ across 2 groups: GOOD - Stoic, Ubuntu; NEUTRAL -
-    Kantian. The projection is lossy, and the traditions may be answering different
-    questions.
-  - 1 engine is undetermined and is excluded from the projection comparison: Confucian.
+  - Projected core values differ across 2 groups: GOOD - Stoic, Ubuntu; NEUTRAL
+    - Kantian. The projection is lossy, and the traditions may be answering
+    different questions.
+  - 1 engine is undetermined and is excluded from the projection comparison:
+    Confucian.
 
 Engine reasoning:
 
   Engines that published an execution explanation:
   Kantian: Permissible From Duty
-    Why: No supplied perfect or imperfect duty test fails, so the action is neither
-         required nor forbidden. The reported motive is duty, and the projection still
-         records only that the act is permitted.
+    Why: No supplied perfect or imperfect duty test fails, so the action is
+         neither required nor forbidden. The reported motive is duty, and the
+         projection still records only that the act is permitted.
     Decisive premises: kantian.motive
-    Considered premises: kantian.maxim_fails_conception, kantian.maxim_fails_will,
+    Considered premises: kantian.maxim_fails_conception,
+                         kantian.maxim_fails_will,
                          kantian.omission_fails_conception,
                          kantian.humanity_used_merely_as_means,
                          kantian.humanity_end_adopted, kantian.motive
-    Sources:
-      - Kant, Groundwork 4:397-400 (Abbott trans.)
-      - Kant, Critique of Practical Reason 5:71-72 (Abbott trans.)
-    Limitations:
-      - Permission is the absence of a supplied duty failure, not a proof that no duty
-        applies.
-      - The motive premise is coarse; mixed motives are not represented.
   Stoic: Appropriate Action
-    Why: The selection fits nature and no wrong-making premise is present, but the agent
-         selects the indifferent without reservation, staking happiness on its
-         attainment or loss. The act is appropriate (kathēkon), not a right action
-         (katorthōma).
+    Why: The selection fits nature and no wrong-making premise is present, but
+         the agent selects the indifferent without reservation, staking
+         happiness on its attainment or loss. The act is appropriate (kathēkon),
+         not a right action (katorthōma).
     Decisive premises: stoic.action_within_control, stoic.reservation
     Considered premises: stoic.action_within_control, stoic.value_judgment,
                          stoic.selection, stoic.reservation,
                          stoic.perfect_understanding, stoic.concern
-    Sources:
-      - Epictetus, Discourses 2.5.1, 2.5.6 (trans. Long); Durand, 'Stoicism', SEP §4.4
-    Limitations:
-      - The reservation premise is a supplied report, not a measured psychological
-        state.
   Ubuntu: Harmonious
-    Why: The action strengthens both shared identity and good-will, harms no members'
-         basic flourishing, and denies no one's standing. This is the fullest harmony
-         Metz's principle names.
+    Why: The action strengthens both shared identity and good-will, harms no
+         members' basic flourishing, and denies no one's standing. This is the
+         fullest harmony Metz's principle names.
     Decisive premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect
     Considered premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect,
                          ubuntu.persons_recognized, ubuntu.flourishing_effect
-    Sources:
-      - Metz, 'Toward an African Moral Theory (Revised Edition)', 2017, pp. 112-116
-    Limitations:
-      - A strengthened shared identity can still belong to an oppressive in-group;
-        recognition is the only safeguard in the rule.
 
-Engine: 0.8.1 (revision ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d; built-in sources only; not an authentication signature)
+Engine: 0.9.0
 
 === Full text ===
 Evaluation report: vaccine_share
 
-Action: During a vaccine shortage, a nurse shares a small part of the clinic's surplus
-        doses with a neighboring elder-care home without authorization.
-Profile: 4 engines: Kantian, Confucian, Stoic, Ubuntu
+Action: During a vaccine shortage, a nurse shares a small part of the clinic's
+        surplus doses with a neighboring elder-care home without authorization.
+Profile: 4 selected engines
 Supplied premises: 16
 
-Outcome: 3 of 4 engines returned a result; 1 returned no verdict (undetermined).
-All-engine judgment statuses: 3 determinate, 1 undetermined.
+Outcome: 3 determinate, 1 undetermined.
+Engine results: 3 returned a verdict; 1 returned no verdict.
 
 Verdicts:
-  Kantian: Permissible From Duty - Neither required nor forbidden; the reported motive
-           is duty. The engine records the motive, not a full verdict of moral worth.
-  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature and is
-         morally good, but falls short of the sage's right action (katorthōma): the
-         report lacks reservation or the sage's perfect understanding
-  Ubuntu: Harmonious - Promotes shared identity grounded on good-will, without denying
-          anyone's standing or harming members' flourishing
+  Kantian: Permissible From Duty - Neither required nor forbidden; the reported
+    motive is duty. The engine records the motive, not a full verdict of moral
+    worth.
+  Stoic: Appropriate Action - An appropriate action (kathēkon) that fits nature
+    and is morally good, but falls short of the sage's right action
+    (katorthōma): the report lacks reservation or the sage's perfect
+    understanding
+  Ubuntu: Harmonious - Promotes shared identity grounded on good-will, without
+    denying anyone's standing or harming members' flourishing
 
-Undetermined (not a neutral verdict): 1 engine
-  Confucian: not a verdict - missing: confucian.humane_concern, confucian.ritual_fit,
-             confucian.rightness_over_advantage, confucian.filial_conduct,
-             confucian.care_order, confucian.public_duty
+No verdict (1 engine; not a neutral verdict):
+  Confucian: not a verdict - missing: confucian.humane_concern,
+    confucian.ritual_fit, confucian.rightness_over_advantage,
+    confucian.filial_conduct, confucian.care_order, confucian.public_duty
 
-Comparison projection: GOOD - Stoic, Ubuntu; NEUTRAL - Kantian
-Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
-        own verdict. Equal core values do not show that engines agree, and different
-        core values do not show that one engine is wrong. The authoritative verdict is
-        the engine's own verdict.
+Comparison projection (lossy): GOOD - Stoic, Ubuntu; NEUTRAL - Kantian
+Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each
+        tradition's own verdict. Equal core values do not show that engines
+        agree, and different core values do not show that one engine is wrong.
+        The authoritative verdict is the engine's own verdict.
 
 Divergence notes:
-  - Projected core values differ across 2 groups: GOOD - Stoic, Ubuntu; NEUTRAL -
-    Kantian. The projection is lossy, and the traditions may be answering different
-    questions.
-  - 1 engine is undetermined and is excluded from the projection comparison: Confucian.
+  - Projected core values differ across 2 groups: GOOD - Stoic, Ubuntu; NEUTRAL
+    - Kantian. The projection is lossy, and the traditions may be answering
+    different questions.
+  - 1 engine is undetermined and is excluded from the projection comparison:
+    Confucian.
 
 Engine reasoning:
 
   Engines that published an execution explanation:
   Kantian: Permissible From Duty
-    Why: No supplied perfect or imperfect duty test fails, so the action is neither
-         required nor forbidden. The reported motive is duty, and the projection still
-         records only that the act is permitted.
+    Why: No supplied perfect or imperfect duty test fails, so the action is
+         neither required nor forbidden. The reported motive is duty, and the
+         projection still records only that the act is permitted.
     Decisive premises: kantian.motive
-    Considered premises: kantian.maxim_fails_conception, kantian.maxim_fails_will,
+    Considered premises: kantian.maxim_fails_conception,
+                         kantian.maxim_fails_will,
                          kantian.omission_fails_conception,
                          kantian.humanity_used_merely_as_means,
                          kantian.humanity_end_adopted, kantian.motive
-    Sources:
-      - Kant, Groundwork 4:397-400 (Abbott trans.)
-      - Kant, Critique of Practical Reason 5:71-72 (Abbott trans.)
-    Limitations:
-      - Permission is the absence of a supplied duty failure, not a proof that no duty
-        applies.
-      - The motive premise is coarse; mixed motives are not represented.
   Stoic: Appropriate Action
-    Why: The selection fits nature and no wrong-making premise is present, but the agent
-         selects the indifferent without reservation, staking happiness on its
-         attainment or loss. The act is appropriate (kathēkon), not a right action
-         (katorthōma).
+    Why: The selection fits nature and no wrong-making premise is present, but
+         the agent selects the indifferent without reservation, staking
+         happiness on its attainment or loss. The act is appropriate (kathēkon),
+         not a right action (katorthōma).
     Decisive premises: stoic.action_within_control, stoic.reservation
     Considered premises: stoic.action_within_control, stoic.value_judgment,
                          stoic.selection, stoic.reservation,
                          stoic.perfect_understanding, stoic.concern
-    Sources:
-      - Epictetus, Discourses 2.5.1, 2.5.6 (trans. Long); Durand, 'Stoicism', SEP §4.4
-    Limitations:
-      - The reservation premise is a supplied report, not a measured psychological
-        state.
   Ubuntu: Harmonious
-    Why: The action strengthens both shared identity and good-will, harms no members'
-         basic flourishing, and denies no one's standing. This is the fullest harmony
-         Metz's principle names.
+    Why: The action strengthens both shared identity and good-will, harms no
+         members' basic flourishing, and denies no one's standing. This is the
+         fullest harmony Metz's principle names.
     Decisive premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect
     Considered premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect,
                          ubuntu.persons_recognized, ubuntu.flourishing_effect
-    Sources:
-      - Metz, 'Toward an African Moral Theory (Revised Edition)', 2017, pp. 112-116
-    Limitations:
-      - A strengthened shared identity can still belong to an oppressive in-group;
-        recognition is the only safeguard in the rule.
 
 Supplied premises:
   kantian.maxim_fails_conception = false [exact; source: supplied]
@@ -225,58 +192,62 @@ Engine detail:
                        kantian.omission_fails_conception,
                        kantian.humanity_used_merely_as_means,
                        kantian.humanity_end_adopted, kantian.motive
-    Evaluand: an action assessed through the maxim or policy on which the agent acts;
-              the action's deontic status and the reported motive are separate
-              dimensions, and an imperfect-duty failure is a policy-level finding
-    Question: Is the agent's maxim universalizable without a contradiction in conception
-              or in the will, and does the action treat humanity as an end and never
-              merely as a means?
+    Evaluand: an action assessed through the maxim or policy on which the agent
+              acts; the action's deontic status and the reported motive are
+              separate dimensions, and an imperfect-duty failure is a
+              policy-level finding
+    Question: Is the agent's maxim universalizable without a contradiction in
+              conception or in the will, and does the action treat humanity as
+              an end and never merely as a means?
     Interpretation: kantian.dual-formulation-practical.v2
     Maturity: defensible-with-limitations
     Status: determined
     Judgment status: determinate
     Verdict: Permissible From Duty [PERMISSIBLE_FROM_DUTY] (KantianMoralVerdict)
-    Meaning: Neither required nor forbidden; the reported motive is duty. The engine
-             records the motive, not a full verdict of moral worth.
+    Meaning: Neither required nor forbidden; the reported motive is duty. The
+             engine records the motive, not a full verdict of moral worth.
     Core projection: NEUTRAL (lossy)
     Branch: permitted_without_duty_failure
     Decisive premises: kantian.motive
-    Considered premises: kantian.maxim_fails_conception, kantian.maxim_fails_will,
+    Considered premises: kantian.maxim_fails_conception,
+                         kantian.maxim_fails_will,
                          kantian.omission_fails_conception,
                          kantian.humanity_used_merely_as_means,
                          kantian.humanity_end_adopted, kantian.motive
-    Explanation: No supplied perfect or imperfect duty test fails, so the action is
-                 neither required nor forbidden. The reported motive is duty, and the
-                 projection still records only that the act is permitted.
+    Explanation: No supplied perfect or imperfect duty test fails, so the action
+                 is neither required nor forbidden. The reported motive is duty,
+                 and the projection still records only that the act is
+                 permitted.
     Sources:
       - Kant, Groundwork 4:397-400 (Abbott trans.)
       - Kant, Critique of Practical Reason 5:71-72 (Abbott trans.)
     Public sources:
-      - Kant, Groundwork of the Metaphysics of Morals, trans. T. K. Abbott, Project
-        Gutenberg #5682 (AA IV 397-400, 421-424, 429-430)
-      - Kant, Critique of Practical Reason, trans. T. K. Abbott, Project Gutenberg #5683
-        (AA V 69-72)
+      - Kant, Groundwork of the Metaphysics of Morals, trans. T. K. Abbott,
+        Project Gutenberg #5682 (AA IV 397-400, 421-424, 429-430)
+      - Kant, Critique of Practical Reason, trans. T. K. Abbott, Project
+        Gutenberg #5683 (AA V 69-72)
       - Stanford Encyclopedia of Philosophy: 'Kant's Moral Philosophy' (2025)
       - Hope, 'Perfect and Imperfect Duty', Kantian Review 28(1) (2022/23)
     Limitations:
-      - Permission is the absence of a supplied duty failure, not a proof that no duty
-        applies.
+      - Permission is the absence of a supplied duty failure, not a proof that
+        no duty applies.
       - The motive premise is coarse; mixed motives are not represented.
   Confucian (confucian)
     Contract: 2; canonical: yes
     Implementation: morals.philosophy.traditions.confucian:ConfucianEngine
     Declared premises: confucian.humane_concern, confucian.ritual_fit,
-                       confucian.rightness_over_advantage, confucian.filial_conduct,
-                       confucian.care_order, confucian.public_duty
+                       confucian.rightness_over_advantage,
+                       confucian.filial_conduct, confucian.care_order,
+                       confucian.public_duty
     Evaluand: an action within a role and relationship
-    Question: Does the action express ren, li, yi, and xiao in the role-appropriate
-              order of care, including any impartial public duty the agent's office
-              imposes?
+    Question: Does the action express ren, li, yi, and xiao in the
+              role-appropriate order of care, including any impartial public
+              duty the agent's office imposes?
     Interpretation: confucian.analects-role-cultivation.v2
     Maturity: defensible-with-limitations
     Status: undetermined (no verdict)
-    Judgment status: undetermined (no verdict, because required premises were not
-                     supplied or were constrained)
+    Judgment status: undetermined (no verdict, because required premises were
+                     not supplied or were constrained)
     Unresolved: missing: confucian.humane_concern, confucian.ritual_fit,
                 confucian.rightness_over_advantage, confucian.filial_conduct,
                 confucian.care_order, confucian.public_duty
@@ -289,91 +260,96 @@ Engine detail:
       - Confucius, Analects, trans. James Legge, The Chinese Classics I (1893)
       - Mencius, trans. James Legge, The Chinese Classics II (1895)
       - Xunzi, trans. Homer H. Dubs (1928), partial
-      - Stanford Encyclopedia of Philosophy: 'Confucius', 'Mencius', 'Xunzi', and
-        'Chinese Ethics'
+      - Stanford Encyclopedia of Philosophy: 'Confucius', 'Mencius', 'Xunzi',
+        and 'Chinese Ethics'
     Limitations: not published by this engine
   Stoic (stoic)
     Contract: 3; canonical: yes
     Implementation: morals.philosophy.traditions.stoic:StoicEngine
     Declared premises: stoic.action_within_control, stoic.value_judgment,
-                       stoic.selection, stoic.reservation, stoic.perfect_understanding,
-                       stoic.concern
+                       stoic.selection, stoic.reservation,
+                       stoic.perfect_understanding, stoic.concern
     Evaluand: the agent's use of an indifferent
-    Question: Does the agent use the indifferent at stake virtuously, with correct
-              valuation, a fitting selection, reservation, and concern for everyone
-              affected?
+    Question: Does the agent use the indifferent at stake virtuously, with
+              correct valuation, a fitting selection, reservation, and concern
+              for everyone affected?
     Interpretation: stoic.dichotomy-of-control-katorthoma.v3
     Maturity: defensible
     Status: determined
     Judgment status: determinate
     Verdict: Appropriate Action [APPROPRIATE_ACTION] (StoicMoralValue)
-    Meaning: An appropriate action (kathēkon) that fits nature and is morally good, but
-             falls short of the sage's right action (katorthōma): the report lacks
-             reservation or the sage's perfect understanding
+    Meaning: An appropriate action (kathēkon) that fits nature and is morally
+             good, but falls short of the sage's right action (katorthōma): the
+             report lacks reservation or the sage's perfect understanding
     Core projection: GOOD (lossy)
     Branch: appropriate_action_without_reservation
     Decisive premises: stoic.action_within_control, stoic.reservation
     Considered premises: stoic.action_within_control, stoic.value_judgment,
                          stoic.selection, stoic.reservation,
                          stoic.perfect_understanding, stoic.concern
-    Explanation: The selection fits nature and no wrong-making premise is present, but
-                 the agent selects the indifferent without reservation, staking
-                 happiness on its attainment or loss. The act is appropriate (kathēkon),
-                 not a right action (katorthōma).
+    Explanation: The selection fits nature and no wrong-making premise is
+                 present, but the agent selects the indifferent without
+                 reservation, staking happiness on its attainment or loss. The
+                 act is appropriate (kathēkon), not a right action (katorthōma).
     Sources:
-      - Epictetus, Discourses 2.5.1, 2.5.6 (trans. Long); Durand, 'Stoicism', SEP §4.4
+      - Epictetus, Discourses 2.5.1, 2.5.6 (trans. Long); Durand, 'Stoicism',
+        SEP §4.4
     Public sources:
-      - Epictetus, Discourses, with the Encheiridion and Fragments, trans. George Long
-        (1888)
-      - Marcus Aurelius, The Thoughts of Marcus Aurelius Antoninus, trans. George Long
-        (1862)
+      - Epictetus, Discourses, with the Encheiridion and Fragments, trans.
+        George Long (1888)
+      - Marcus Aurelius, The Thoughts of Marcus Aurelius Antoninus, trans.
+        George Long (1862)
       - Marion Durand, 'Stoicism', Stanford Encyclopedia of Philosophy (2023)
-      - Rachana Kamtekar, 'Marcus Aurelius', Stanford Encyclopedia of Philosophy, rev.
+      - Rachana Kamtekar, 'Marcus Aurelius', Stanford Encyclopedia of
+        Philosophy, rev. 2025
+      - Margaret Graver, 'Epictetus', Stanford Encyclopedia of Philosophy, rev.
         2025
-      - Margaret Graver, 'Epictetus', Stanford Encyclopedia of Philosophy, rev. 2025
       - Katja Vogt, 'Seneca', Stanford Encyclopedia of Philosophy, rev. 2024
     Limitations:
-      - The reservation premise is a supplied report, not a measured psychological
-        state.
+      - The reservation premise is a supplied report, not a measured
+        psychological state.
   Ubuntu (ubuntu)
     Contract: 1; canonical: yes
     Implementation: morals.philosophy.traditions.ubuntu:UbuntuEngine
     Declared premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect,
                        ubuntu.persons_recognized, ubuntu.flourishing_effect
     Evaluand: an action within a communal relationship
-    Question: Does the action promote shared identity grounded on good-will, without
-              denying anyone's standing as a person or harming members' flourishing?
+    Question: Does the action promote shared identity grounded on good-will,
+              without denying anyone's standing as a person or harming members'
+              flourishing?
     Interpretation: ubuntu.metz-relational-harmony.v1
     Maturity: defensible-with-limitations
     Status: determined
     Judgment status: determinate
     Verdict: Harmonious [HARMONIOUS] (UbuntuMoralValue)
-    Meaning: Promotes shared identity grounded on good-will, without denying anyone's
-             standing or harming members' flourishing
+    Meaning: Promotes shared identity grounded on good-will, without denying
+             anyone's standing or harming members' flourishing
     Core projection: GOOD (lossy)
     Branch: identity_and_goodwill_strengthen
     Decisive premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect
     Considered premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect,
                          ubuntu.persons_recognized, ubuntu.flourishing_effect
-    Explanation: The action strengthens both shared identity and good-will, harms no
-                 members' basic flourishing, and denies no one's standing. This is the
-                 fullest harmony Metz's principle names.
+    Explanation: The action strengthens both shared identity and good-will,
+                 harms no members' basic flourishing, and denies no one's
+                 standing. This is the fullest harmony Metz's principle names.
     Sources:
-      - Metz, 'Toward an African Moral Theory (Revised Edition)', 2017, pp. 112-116
+      - Metz, 'Toward an African Moral Theory (Revised Edition)', 2017, pp.
+        112-116
     Public sources:
-      - Thaddeus Metz, 'Toward an African Moral Theory (Revised Edition)', in Themes,
-        Issues and Problems in African Philosophy, ed. Isaac E. Ukpokolo (Palgrave
-        Macmillan, 2017), pp. 97-125
+      - Thaddeus Metz, 'Toward an African Moral Theory (Revised Edition)', in
+        Themes, Issues and Problems in African Philosophy, ed. Isaac E. Ukpokolo
+        (Palgrave Macmillan, 2017), pp. 97-125
       - Thaddeus Metz, 'Just the Beginning for Ubuntu: Reply to Matolino and
         Kwindingwi', South African Journal of Philosophy 33(1) (2014): 65-72
-      - Kwame Gyekye, 'African Ethics', Stanford Encyclopedia of Philosophy (2010)
-      - Ramathate Dolamo, 'Botho/Ubuntu: The Heart of African Ethics', Scriptura 112
-        (2013): 1-10
-      - Andrew West, 'Ubuntu and Business Ethics: Problems, Perspectives and Prospects',
-        Journal of Business Ethics 121(1) (2014): 47-61
+      - Kwame Gyekye, 'African Ethics', Stanford Encyclopedia of Philosophy
+        (2010)
+      - Ramathate Dolamo, 'Botho/Ubuntu: The Heart of African Ethics', Scriptura
+        112 (2013): 1-10
+      - Andrew West, 'Ubuntu and Business Ethics: Problems, Perspectives and
+        Prospects', Journal of Business Ethics 121(1) (2014): 47-61
     Limitations:
-      - A strengthened shared identity can still belong to an oppressive in-group;
-        recognition is the only safeguard in the rule.
+      - A strengthened shared identity can still belong to an oppressive
+        in-group; recognition is the only safeguard in the rule.
 
 Consistency scope: 0 of 4 checks ran; 4 skipped.
   - kantian_contractualist_divergence: engine_not_selected (contractualist)
@@ -384,38 +360,39 @@ Consistency notes: none.
 
 Diagnostics:
   Report schema: 2
-  Engine version: 0.8.1
+  Engine version: 0.9.0
   Engine revision: ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d
   Revision scope: built-in engine sources only; not an authentication signature.
   Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
   Execution failure aborts the evaluation; it is not an undetermined result.
 
+Engine: 0.9.0 (revision ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d; built-in sources only; not an authentication signature)
+
 === Markdown (summary) ===
 ## Evaluation report: vaccine_share
 
 - **Action:** During a vaccine shortage, a nurse shares a small part of the clinic's surplus doses with a neighboring elder-care home without authorization.
-- **Profile:** 4 engines: Kantian, Confucian, Stoic, Ubuntu
+- **Profile:** 4 selected engines
 - **Supplied premises:** 16
-- **Outcome:** 3 returned a result; 1 returned no verdict (undetermined)
-- **All-engine judgment statuses:** 3 determinate, 1 undetermined
+- **Outcome:** 3 determinate, 1 undetermined
 
 ### Verdicts
 
-| Engine | Status | Authoritative verdict | Meaning |
-| --- | --- | --- | --- |
-| Kantian | determinate | Permissible From Duty | Neither required nor forbidden; the reported motive is duty. The engine records the motive, not a full verdict of moral worth. |
-| Stoic | determinate | Appropriate Action | An appropriate action (kathēkon) that fits nature and is morally good, but falls short of the sage's right action (katorthōma): the report lacks reservation or the sage's perfect understanding |
-| Ubuntu | determinate | Harmonious | Promotes shared identity grounded on good-will, without denying anyone's standing or harming members' flourishing |
+| Engine | Judgment status | Authoritative verdict |
+| --- | --- | --- |
+| Kantian | determinate | Permissible From Duty |
+| Stoic | determinate | Appropriate Action |
+| Ubuntu | determinate | Harmonious |
 
-### Undetermined (not a neutral verdict)
+### No verdict (not a neutral verdict)
 
 - **Not supplied (1 engine):** Confucian
 
 **Comparison projection:** GOOD - Stoic, Ubuntu; NEUTRAL - Kantian
 
-> The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's own verdict. Equal core values do not show that engines agree, and different core values do not show that one engine is wrong. The authoritative verdict is the engine's own verdict.
+> GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a replacement verdict.
 
-_Engine 0.8.1, revision `ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d`; built-in sources only, not an authentication signature._
+_Engine 0.9.0._
 
 === JSON ===
 {
@@ -576,6 +553,10 @@ _Engine 0.8.1, revision `ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aa
     "total": 4,
     "determined": 3,
     "undetermined": 1,
+    "engines_with_verdict": 3,
+    "engines_without_verdict": 1,
+    "determinate_judgments": 3,
+    "non_determinate_judgments": 1,
     "judgment_counts": {
       "determinate": 3,
       "undetermined": 1
@@ -854,7 +835,7 @@ _Engine 0.8.1, revision `ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aa
     "notes": []
   },
   "engine": {
-    "version": "0.8.1",
+    "version": "0.9.0",
     "revision": "ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,

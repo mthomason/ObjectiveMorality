@@ -35,8 +35,8 @@ Readability is layered. The philosophical engines, premise views, and interpreta
 1. **Tabs in Python.** Indentation is tabs, four columns wide. `.editorconfig` and `ruff format` enforce it. Never reindent a Python file with spaces.
 2. **Type everything.** Every new or changed function, method, and data structure has annotations, including `-> None`. Use `dict[str, Any]` only at a JSON boundary. Add a `TypedDict` when a dictionary has a public shape.
 3. **Preserve the public API.** The public API is the set of names exported by `morals/__init__.py`. Module paths below the package root are internal and may change between releases. Engine registry keys, `value_str` labels, JSON field names, enum member names, CLI output sections, and URLs are compatibility promises. Add fields with defaults; do not rename existing ones.
-4. **Do not change a verdict silently.** `tests/fixtures/bundled_verdicts_before.json` preserves the historical version-1 eight-engine baseline, and `tests/fixtures/canonical_bundled_profile.json` pins the current canonical profile over every bundled case. If a change intentionally alters a current verdict, update the canonical fixture in the same commit, add a test for the new behavior, and explain the reason in the pull request. Never edit the historical baseline to look current.
-5. **Public case selection is deliberate.** `morals/data/catalog.py` lists `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES`; `morals/data/document_cases.py` lists `BUNDLED_DOCUMENT_CASES`. The `suicide` case stays bundled for regression but is excluded from every public inventory, gallery, document gallery, and the CLI's `cases` command. Never switch a public surface to a directory glob.
+4. **Do not change a verdict silently.** `tests/fixtures/bundled_verdicts_before.json` preserves the historical version-1 eight-engine baseline. `tests/fixtures/canonical_keyed_profile.json` is the current canonical profile gate over every public keyed case. `tests/fixtures/canonical_bundled_profile.json` retains the conversion behavior of the archived complete-case fixtures. If a change intentionally alters a current verdict, update the affected canonical fixture in the same commit, add a test, and explain the reason in the pull request. Never edit the historical baseline to look current.
+5. **Public case selection is deliberate.** `morals/data/document_cases.py` lists `BUNDLED_DOCUMENT_CASES` and the nonpublic `NONPUBLIC_DOCUMENT_CASES`; `morals/data/catalog.py` aliases the canonical public keyed inventory as `BUNDLED_CASES` and `PUBLIC_CASES`, and keeps the historical gallery tuples for documentation only. `--case NAME` is the sole bundled-case selector in every command. The `suicide` reconstruction stays nonpublic for regression and is excluded from every public inventory, gallery, document gallery, and the CLI's `cases` command. Never switch a public surface to a directory glob.
 6. **Every documented example runs.** Runnable examples live in `docs/assets/examples/`, are included by reference, are executed by `scripts.generate_docs`, and are tested. Inline fragments that are not complete are labeled as fragments. Do not add a runnable example outside that directory.
 7. **License history.** Current and future versions are MIT with a Michael Thomason copyright notice, and the current tree ships only `LICENSE`. Earlier revisions, through commit `26b824a`, were dedicated to the public domain under the Unlicense; that grant is preserved in Git at <https://github.com/mthomason/ObjectiveMorality/blob/26b824a42cd8cf14f9b54a8595b701c71b0263f0/LICENSE> and is not revoked. Keep the SPDX MIT header on every Python file and point license-history prose at that immutable commit, not at a tree file.
 8. **Lint locally, test in CI.** Run `python3 -m scripts.check` before opening a pull request. CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and 3.15, plus a non-blocking experimental 3.16 job. There is **no lint in CI**.
@@ -144,8 +144,8 @@ Changes to terminology that affect philosophical meaning or historical fidelity 
 - `morals/adapters/sweep.py` — one-premise sensitivity analysis and its versioned document.
 - `morals/adapters/batch.py` — batch evaluation and its versioned aggregate document.
 - `morals/adapters/revision.py` — SHA-256 engine source revision.
-- `morals/data/catalog.py` — the explicit `BUNDLED_CASES` and public case tuples.
-- `morals/data/cases/` — the 15 bundled legacy case JSON files, shipped as package data.
+- `morals/data/catalog.py` — the canonical public keyed case names and the historical documentation tuples.
+- `tests/fixtures/legacy_cases/` — the 15 archived version-1 complete-case JSON files, preserved as test fixtures and never shipped.
 - `morals/data/document_cases.py` — the explicit keyed document catalog and loader: demonstrations, the 0.7 reconstructions, and the 0.8 source-grounded case library. The `suicide` reconstruction is catalogued separately and never public.
 - `morals/data/cases_v2/` — the bundled keyed demonstration cases.
 - `morals/cli/main.py` — one-shot CLI; `reporting.py` — its presentation.
@@ -165,25 +165,25 @@ The full architecture is in `docs/reference.md`.
 ```sh
 morals --help                         # discover the commands
 morals demo                           # print the two keyed trolley reports
-morals run --document-case trolley_multitradition  # evaluate a keyed demonstration case
-morals run --case trolley_switch      # evaluate a legacy complete case
-morals analyze --document-case trolley_incomplete --engine kantian --reason  # sufficiency report
+morals run --case trolley_multitradition  # evaluate a keyed demonstration case
+morals run --case trolley_switch      # evaluate the canonical keyed reconstruction
+morals analyze --case trolley_incomplete --engine kantian --reason  # sufficiency report
 morals analyze partial.json --engine rawlsian --require-determined -f json
-morals validate --document-case trolley_incomplete # validate inputs without evaluating
+morals validate --case trolley_incomplete # validate inputs without evaluating
 morals new -o my_case.json            # write an editable keyed case template
 morals new --interactive              # author a case by answering generated questions
 morals new --interactive --resume my_case.json  # continue an incomplete interactive case
 morals new --interactive --plain -o my_case.json  # numbered-menu fallback, no optional dependency
-morals new --document-case trolley_multitradition -o my_case.json  # export a keyed case
+morals new --case trolley_multitradition -o my_case.json  # export a keyed case
 morals new --case trolley_switch --document-format complete -o my_case.json
 morals compare original.json modified.json        # compare two keyed or legacy cases
-morals sweep --document-case trolley_incomplete --premise aristotelian.coercion --values false,true
+morals sweep --case trolley_incomplete --premise aristotelian.coercion --values false,true
 morals batch --bundled -f json        # evaluate the public cases and aggregate
 morals schema                         # print the keyed case JSON Schema
 morals replay FILE                    # replay a keyed or historical audit record
 morals engines                        # canonical IDs, contracts, premise counts
 morals requirements --engine rawlsian # selected-profile premise requirements
-morals run --document-case rawlsian_out_of_scope --engine rawlsian
+morals run --case rawlsian_out_of_scope --engine rawlsian
 morals validate partial.json --engine rawlsian
 morals cases                          # list the public legacy cases and keyed documents
 python3 -m pytest                     # run the tests
@@ -233,7 +233,7 @@ python3 -m pip install -e ".[dev,interactive]"  # include Questionary for the en
 - The Pages build runs `scripts/check_localized_site.py` after building, which checks the rendered HTML language, selected language, localized header, self-canonical URL, and reciprocal equivalent-language links for every translated page.
 - The versioned build runs `scripts/check_site_links.py` after assembling the site, which checks every internal link, image, stylesheet, manifest, example, and fragment across all versions, and verifies that content links stay inside their version except for the selector, notice, and canonical/hreflang metadata.
 - Documentation versions: the root serves the latest stable release, `/dev/` serves unreleased development documentation, and each published release keeps a numbered archive. Versions are derived from Git tags by `scripts/build_versioned_docs.py`; never commit a built `_site` tree.
-- `tests/fixtures/canonical_bundled_profile.json` is the current regression gate; `tests/fixtures/bundled_verdicts_before.json` preserves the historical version-1 baseline and is never rewritten to look current.
+- `tests/fixtures/canonical_keyed_profile.json` is the current public keyed-case regression gate; `tests/fixtures/canonical_bundled_profile.json` retains archived complete-case conversion coverage. `tests/fixtures/bundled_verdicts_before.json` preserves the historical version-1 baseline and is never rewritten to look current.
 
 ## Git
 
@@ -247,7 +247,7 @@ python3 -m pip install -e ".[dev,interactive]"  # include Questionary for the en
 The full procedure and the versioning policy live in `RELEASING.md`. What every contributor and agent must know:
 
 - Bump `pyproject.toml` and `morals/_version.py` together; they must agree. Tests assert the agreement rather than a literal value.
-- Record the change in `CHANGELOG.md`. A change that intentionally alters evaluation behavior for any valid case (not only the bundled fixtures) must say so, update `tests/fixtures/canonical_bundled_profile.json` when a current bundled verdict changes, add a test, and carry an appropriate version increment. Leave the historical `tests/fixtures/bundled_verdicts_before.json` unchanged.
+- Record the change in `CHANGELOG.md`. A change that intentionally alters evaluation behavior for any valid case (not only the bundled fixtures) must say so, update `tests/fixtures/canonical_keyed_profile.json` when a current keyed verdict changes (and `canonical_bundled_profile.json` when archived complete-case conversion coverage changes), add a test, and carry an appropriate version increment. Leave the historical `tests/fixtures/bundled_verdicts_before.json` unchanged.
 - During 0.x, intentional evaluation-behavior changes and additive or breaking contract changes are **MINOR** increments; corrections with no verdict change are **PATCH**. A philosophical correction does not by itself justify 1.0.
 - `release.yml` builds, verifies, attests, and creates the GitHub Release. Publishing an existing release is the separate, manually dispatched `publish.yml`; it never rebuilds or moves the tag.
 - Agents never create tags, GitHub Releases, or publish to PyPI/TestPyPI. The maintainer authorizes releases and publication after review.

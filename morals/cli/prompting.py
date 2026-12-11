@@ -132,6 +132,8 @@ def build_prompter(force_plain: bool = False) -> Prompter:
 class PlainPrompter:
 	"""A numbered-menu prompt implementation with no third-party dependency."""
 
+	arrow_key_navigation = False
+
 	def __init__(self) -> None:
 		self._line = 0
 
@@ -358,6 +360,8 @@ def validate_integer_text(
 
 class QuestionaryPrompter:
 	"""The enhanced prompt implementation backed by optional questionary."""
+
+	arrow_key_navigation = True
 
 	SHORT_LIST_LIMIT = 12
 

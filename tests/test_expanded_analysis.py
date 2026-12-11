@@ -857,8 +857,12 @@ def test_comparison_projection_is_not_reported_as_the_complete_judgment() -> Non
 	assert engine_document["claim_strength_scope"] == "finite_scan"
 	assert engine_document["determination"] == "unconditional"
 	assert "core" not in _programmatic_document_keys(document)
-	assert document["strict_determination"]["scope"] == "per_engine_unconditional_determination"
-	assert "not selected-profile determination" in document["strict_determination"]["note"]
+	assert document["strict_determination"]["scope"] == "per_engine_determinate_moral_judgment"
+	assert (
+		document["strict_determination"]["computational_scope"]
+		== "per_engine_unconditional_determination"
+	)
+	assert "selected-profile consensus" in document["strict_determination"]["note"]
 	assert any("exact only over the declared finite domain" in note for note in document["notes"])
 	assert any(
 		"not evidence that a moral verdict is supported" in note for note in document["notes"]

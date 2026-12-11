@@ -85,13 +85,14 @@ interactive extra:
 brew install mthomason/tap/objective-morality
 ```
 
-Both commands install the `morals` console script and the `morals` Python package, including the
-15 bundled complete cases and the keyed case documents. `python3 -m morals` behaves identically.
+Both commands install the `morals` console script and the `morals` Python package, including the 35
+public bundled keyed cases and the nonpublic regression reconstruction. `python3 -m morals` behaves
+identically.
 
 The canonical 28-engine profile, the keyed `objective-morality-case` document, the
 `evaluation-report`, execution explanations, judgment status, partial judgments, the interactive
-authoring flow, and the keyed comparison, sweep, batch, and audit adapters are the 0.8.1 surface
-documented here and in the [reference](https://om.everydayapps.com/reference/). The published 0.8.0
+authoring flow, and the keyed comparison, sweep, batch, and audit adapters are the 0.9.0 surface
+documented here and in the [reference](https://om.everydayapps.com/reference/). The published 0.8.1
 artifact keeps its earlier noninteractive workflow, and 0.7.0 keeps its earlier eight-engine
 default and report. Use the
 [getting-started guide](https://om.everydayapps.com/guides/getting-started/). Contributors who want
@@ -134,30 +135,30 @@ the typed question controls, the adaptive behavior, and its limits.
 
 ## Try it in two minutes
 
-With a 0.8.1 installation, run the demo using Python 3.11 or later:
+With a 0.9.0 installation, run the demo using Python 3.11 or later:
 
 ```sh
 python3 -m morals demo
 ```
 
-The demo loads the two keyed trolley documents and prints one authoritative evaluation report for each through 13 selected traditions, including each engine's own verdict, its lossy good/bad/neutral projection, and the consistency scope. The package bundles 15 complete cases for compatibility, tests, and the historical gallery, plus the keyed case documents used by the current workflow. The full demo is optional; the shorter path below makes one case. From a clone, `python3 -m morals demo` also works without installing; [Contributing](https://om.everydayapps.com/contributing/) covers the editable setup.
+The demo compares the trolley switch and footbridge side by side for 13 selected traditions, one row per engine, preserving each tradition's own verdict and judgment status. The package ships 35 public keyed cases plus the nonpublic regression reconstruction; the deprecated legacy complete-case flag is gone, and archived complete-case JSON remains accepted as input. The full demo is optional; the shorter path below makes one case. From a clone, `python3 -m morals demo` also works without installing; [Contributing](https://om.everydayapps.com/contributing/) covers the editable setup.
 
 The same `morals` command evaluates one case and exposes a machine-readable interface. Run `python3 -m morals --help` for the command list, or try:
 
 ```sh
 python3 -m morals cases
-python3 -m morals new --document-case trolley_multitradition -o my_case.json
-python3 -m morals run --document-case trolley_multitradition --detail full
+python3 -m morals new --case trolley_multitradition -o my_case.json
+python3 -m morals run --case trolley_multitradition --detail full
 python3 -m morals compare my_case.json my_case.json
 python3 -m morals sweep my_case.json --premise kantian.maxim_fails_conception --values false,true
 python3 -m morals batch --bundled
 python3 -m morals schema
 ```
 
-`morals new` writes a valid, editable keyed case document: a blank template, a copy of a bundled keyed or complete case, or, with `--interactive`, the answers from the guided flow. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary`, `--detail standard` (the default), and `--detail verbose`; `full` is accepted as an alias for `verbose`. JSON is the complete versioned `evaluation-report` document. `morals compare` evaluates two cases and reports which premises differ, which verdicts changed, and each engine's determined or undetermined status. `morals sweep` varies one exact scalar premise across a tested domain and reports where statuses or verdicts transition and where they stay steady; `morals batch` evaluates many cases and reports descriptive distributions and agreement counts without pooling unrelated cases. All three accept `--engine`. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An undetermined engine is not a neutral verdict. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
+`morals new` writes a valid, editable keyed case document: a blank template, the same bundled keyed case that `run --case NAME` evaluates, or, with `--interactive`, the answers from the guided flow. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary` (the default), `--detail standard`, and `--detail verbose`; `full` is accepted as an alias for `verbose`. JSON is the complete versioned `evaluation-report` document. `morals compare` reports verdict and judgment-status differences first, then the premise differences and full engine table at standard detail. `morals sweep` varies one exact scalar premise across a tested domain and separates stable determinate verdicts, unchanged non-determinate outcomes, verdict transitions, and judgment-status transitions. `morals batch` evaluates many cases and reports one line per case plus descriptive distributions without pooling unrelated cases. All three accept `--engine` and bundled `--case` names directly. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An engine with no verdict is not neutral, and a determined conflict or insufficient-information finding is not a determinate moral judgment. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
 
-The separate sufficiency report was added in 0.7.0 and remains part of the 0.8.1 surface.
-With a 0.8.1 installation:
+The separate sufficiency report was added in 0.7.0 and remains part of the 0.9.0 surface.
+With a 0.9.0 installation:
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
@@ -174,9 +175,9 @@ audited fragment; general symbolic analysis is not available. Unsupported, incom
 stable documentation. Reviewers can use the
 [0.7.0 acceptance and publication record](https://om.everydayapps.com/design/0.7-acceptance/) and
 the [0.8.0 acceptance and publication record](https://om.everydayapps.com/design/0.8-acceptance/).
-The 0.8.1 release is recorded in the
-[changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) and its
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1).
+The 0.8.1 and 0.9.0 releases are recorded in the
+[changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) and their
+[GitHub Releases](https://github.com/mthomason/ObjectiveMorality/releases).
 Development documentation remains available under `/dev/`.
 
 ## Make an ethics case
@@ -268,26 +269,21 @@ Evaluation report output, as recorded by the generator:
 ```text
 Evaluation report: library_shift
 
-Action: I promised to cover a friend's library shift. I left to help a classmate study,
-        without arranging cover.
-Profile: 1 engines: Rossian
+Action: I promised to cover a friend's library shift. I left to help a classmate
+        study, without arranging cover.
+Profile: 1 selected engine
 Supplied premises: 4
 
-Outcome: all 1 engines returned a result.
-All-engine judgment statuses: 1 determinate.
+Outcome: 1 determinate.
 
 Verdicts:
-  Rossian: Prima Facie Overridden - A listed violated duty outweighs the upheld duties,
-           or stands with no upheld duty against it; the act is prima facie wrong, not
-           necessarily blameworthy
+  Rossian: Prima Facie Overridden
 
-Comparison projection: BAD - Rossian
-Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
-        own verdict. Equal core values do not show that engines agree, and different
-        core values do not show that one engine is wrong. The authoritative verdict is
-        the engine's own verdict.
+Comparison projection (lossy): GOOD 0, BAD 1, NEUTRAL 0
+Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
+        replacement verdict.
 
-Engine: 0.8.1 (revision ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d; built-in sources only; not an authentication signature)
+Engine: 0.9.0 | Detail: --detail standard | JSON: --format json
 ```
 <!-- END GENERATED: first-case-output -->
 

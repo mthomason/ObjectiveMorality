@@ -18,6 +18,7 @@ A case document supplies only assessed premises; an absent premise remains
 unknown and no default is substituted.
 """
 
+import difflib
 import json
 import re
 from importlib import resources
@@ -92,6 +93,75 @@ CANONICAL_DOCUMENT_PROFILE: Final[ProfileContract] = compose_engine_contracts(
 	tuple(registration.contract for registration in CANONICAL_ENGINE_REGISTRY)
 )
 
+# Documentation categories. They describe why a case exists; they do not
+# change its assessment or its public selection.
+_DEMONSTRATION_CASES: Final[frozenset[str]] = frozenset(
+	{
+		"trolley_multitradition",
+		"trolley_bridge_multitradition",
+		"trolley_incomplete",
+		"rawlsian_out_of_scope",
+		"contractualist_coerced_agreement",
+		"rossian_judgment_required",
+		"rossian_insufficient_information",
+	}
+)
+
+_HISTORICAL_CASES: Final[frozenset[str]] = frozenset(
+	{
+		"adultery",
+		"charitable_donation",
+		"cook_unwarned",
+		"cook_warned",
+		"library_shift",
+		"library_shift_released",
+		"mass_surveillance",
+		"pork_modern",
+		"pork_premodern",
+		"report_authorized",
+		"report_misaddressed",
+		"tell_a_lie",
+		"trolley_fat_man",
+		"trolley_switch",
+	}
+)
+
+
+def document_case_kind(name: str) -> str:
+	"""Return a short documentation category for one bundled case name."""
+	if name in _DEMONSTRATION_CASES:
+		return "demonstration"
+	if name in _HISTORICAL_CASES:
+		return "historical reconstruction"
+	return "case library"
+
+
+def public_document_case_names() -> tuple[str, ...]:
+	"""Return the public bundled case names in catalog order.
+
+	The nonpublic suicide reconstruction is never included. This is the one
+	public selector shared by every command.
+	"""
+	return BUNDLED_DOCUMENT_CASES
+
+
+def suggest_document_case_names(name: str, limit: int = 3) -> tuple[str, ...]:
+	"""Return close public case names for a mistaken selector, never the catalog."""
+	if not isinstance(name, str) or not name:
+		return ()
+	return tuple(difflib.get_close_matches(name, BUNDLED_DOCUMENT_CASES, n=limit, cutoff=0.55))
+
+
+def load_public_document_case(name: str) -> LoadedCase:
+	"""Load one public bundled case by name.
+
+	This is the shared ``--case`` resolver. It rejects the nonpublic regression
+	document just as every public inventory does.
+	"""
+	if name not in BUNDLED_DOCUMENT_CASES:
+		raise ValueError(f"{name!r} is not a public bundled case name.")
+	return load_bundled_document_case(name)
+
 
 def _document_directory() -> Any:
 	"""Return the bundled document directory as an importlib resource path."""
@@ -120,10 +190,7 @@ def load_bundled_document_case(
 		or not DOCUMENT_CASE_NAME_PATTERN.match(name)
 		or name not in ALL_DOCUMENT_CASES
 	):
-		available = ", ".join(ALL_DOCUMENT_CASES)
-		raise ValueError(
-			f"{name!r} is not a bundled document case name. Available documents: {available}"
-		)
+		raise ValueError(f"{name!r} is not a bundled case name.")
 	if profile is not None and not isinstance(profile, ProfileContract):
 		raise TypeError("profile must be a ProfileContract or None")
 	document_file = _document_directory().joinpath(f"{name}{DOCUMENT_CASE_SUFFIX}")
@@ -148,5 +215,9 @@ __all__ = [
 	"DOCUMENT_CASE_NAME_PATTERN",
 	"DOCUMENT_CASE_SUFFIX",
 	"NONPUBLIC_DOCUMENT_CASES",
+	"document_case_kind",
 	"load_bundled_document_case",
+	"load_public_document_case",
+	"public_document_case_names",
+	"suggest_document_case_names",
 ]

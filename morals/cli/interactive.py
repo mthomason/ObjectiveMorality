@@ -57,6 +57,7 @@ from ..application.guidance import (
 	tradition_description,
 	value_summary,
 )
+from ..application.presentation import Presentation, terminal_width
 from ..philosophy.assessment import Assessment, AssessmentKind
 from ..philosophy.canonical import CANONICAL_ENGINE_REGISTRY
 from ..philosophy.contracts import (
@@ -340,8 +341,9 @@ def _show_welcome(prompter: Prompter) -> None:
 	prompter.notify()
 	prompter.notify("Objective Morality - Twenty Questions")
 	prompter.notify("======================================")
-	prompter.notify(
-		"Answer what you can. Every question is optional, and an unfinished case is a valid result."
+	_notify_wrapped(
+		prompter,
+		"Answer what you can. Every question is optional, and an unfinished case is a valid result.",
 	)
 
 
@@ -356,8 +358,14 @@ def _question_and_finish(
 		result = session.evaluate()
 		report = build_evaluation_report(result)
 		prompter.notify()
-		prompter.notify(render_text(report, options.detail))
-		prompter.notify(_status_line(session))
+		prompter.notify(
+			render_text(
+				report,
+				options.detail,
+				presentation=Presentation(width=terminal_width()),
+			)
+		)
+		_notify_wrapped(prompter, _status_line(session))
 		choices = _finish_menu_choices(session)
 		action = prompter.select("What next?", choices)
 		if action == ACTION_SAVE:
@@ -527,14 +535,33 @@ def _assessment_summary(definition: PremiseDefinition, assessment: Assessment) -
 
 
 def _print_progress(prompter: Prompter, session: AuthoringSession) -> None:
+	"""Show one concise progress line between questions."""
 	progress = session.progress()
 	prompter.notify()
 	prompter.notify(
-		f"Answered {progress.answered} premises | Determined {progress.determined} "
-		f"of {progress.total_engines} traditions"
+		f"Progress: {progress.answered} answered; {progress.determined} of "
+		f"{progress.total_engines} traditions have a result."
 	)
-	if progress.undetermined_names:
-		prompter.notify("Still open: " + ", ".join(progress.undetermined_names))
+
+
+def _notify_wrapped(
+	prompter: Prompter,
+	text: str,
+	initial: str = "",
+) -> None:
+	"""Print one notice wrapped to the visible terminal width."""
+	width = max(terminal_width(), 40)
+	subsequent = " " * len(initial)
+	prompter.notify(
+		textwrap.fill(
+			text,
+			width=width,
+			initial_indent=initial,
+			subsequent_indent=subsequent,
+			break_long_words=False,
+			break_on_hyphens=False,
+		)
+	)
 
 
 def _print_panel(
@@ -545,25 +572,32 @@ def _print_panel(
 	prompter.notify()
 	prompter.notify("Question: " + premise_heading(plan.definition))
 	prompter.notify("-" * (9 + len(premise_heading(plan.definition))))
-	prompter.notify(premise_explanation(plan.definition))
+	_notify_wrapped(prompter, premise_explanation(plan.definition))
 	value_type = plan.definition.value_type
 	choices_already_show_values = isinstance(value_type, (BooleanType, EnumType))
 	if plan.definition.domain_note and not choices_already_show_values:
-		prompter.notify("Values: " + premise_domain_note(plan.definition))
-	prompter.notify(plan.explanation)
+		_notify_wrapped(prompter, premise_domain_note(plan.definition), initial="Values: ")
+	_notify_wrapped(prompter, plan.explanation)
 	if current is not None:
-		prompter.notify("Current answer: " + _assessment_summary(plan.definition, current))
-	prompter.notify("Premise: " + plan.key)
+		_notify_wrapped(
+			prompter,
+			_assessment_summary(plan.definition, current),
+			initial="Current answer: ",
+		)
+	_notify_wrapped(prompter, plan.key, initial="Premise: ")
 
 
 def _print_explanation(prompter: Prompter, definition: PremiseDefinition) -> None:
 	prompter.notify()
 	prompter.notify(premise_heading(definition))
 	prompter.notify()
-	for line in textwrap.wrap(definition.semantics, width=88):
-		prompter.notify(line)
+	_notify_wrapped(prompter, definition.semantics)
 	prompter.notify()
-	prompter.notify("Admissible values: " + premise_domain_note(definition))
+	_notify_wrapped(
+		prompter,
+		premise_domain_note(definition),
+		initial="Admissible values: ",
+	)
 
 
 def _current_assessment(session: AuthoringSession, plan: QuestionPlan) -> Optional[Assessment]:
@@ -603,6 +637,11 @@ def _repeat_panel(
 	_print_panel(prompter, plan, current)
 
 
+def _selection_instruction(prompter: Prompter, enhanced: str, plain: str) -> str:
+	"""Return guidance that matches the active prompting implementation."""
+	return enhanced if getattr(prompter, "arrow_key_navigation", False) else plain
+
+
 def _ask_boolean(
 	prompter: Prompter,
 	session: AuthoringSession,
@@ -630,7 +669,11 @@ def _ask_boolean(
 			premise_prompt(plan.definition),
 			choices,
 			default=default,
-			instruction="Up/down to move, Enter to choose.",
+			instruction=_selection_instruction(
+				prompter,
+				"Up/down to move, Enter to choose.",
+				"Type the number of your choice, then press Enter.",
+			),
 		)
 		if answer == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
@@ -690,7 +733,11 @@ def _ask_enum(
 			premise_prompt(plan.definition),
 			choices,
 			default=default,
-			instruction="Up/down to move, Enter to choose. Typing filters long lists.",
+			instruction=_selection_instruction(
+				prompter,
+				"Up/down to move, Enter to choose. Typing filters long lists.",
+				"Type the number of your choice, then press Enter.",
+			),
 		)
 		if answer == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
@@ -1045,7 +1092,11 @@ def _ask_enum_list(
 			premise_prompt(plan.definition),
 			choices,
 			checked=checked,
-			instruction="Space toggles a value; Enter confirms the selection.",
+			instruction=_selection_instruction(
+				prompter,
+				"Space toggles a value; Enter confirms the selection.",
+				"Type numbers separated by spaces or commas to toggle them, then 'done'.",
+			),
 		)
 		if not selected:
 			empty_choice = prompter.select(
@@ -1520,7 +1571,11 @@ def _checkbox_engines(
 			"Which traditions should answer?",
 			choices,
 			checked=checked,
-			instruction="Space toggles a tradition; Enter confirms the selection.",
+			instruction=_selection_instruction(
+				prompter,
+				"Space toggles a tradition; Enter confirms the selection.",
+				"Type numbers separated by spaces or commas to toggle them, then 'done'.",
+			),
 		)
 		if selected:
 			return tuple(selected)

@@ -8,7 +8,7 @@ These documents are reconstructions, not the original cases. The tests pin the
 current determined verdicts, the deliberately undetermined traditions, and the
 provenance rules: current premise keys only, hypothetical scenarios, and the
 nonpublic status of the suicide regression case. The old files under
-``morals/data/cases`` remain the untouched 0.7 record.
+``tests/fixtures/legacy_cases`` remain the untouched 0.7 record.
 """
 
 import json
@@ -26,7 +26,7 @@ from morals.data.document_cases import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES_DIR = ROOT / "morals" / "data" / "cases"
+CASES_DIR = ROOT / "tests" / "fixtures" / "legacy_cases"
 DOCUMENTS_DIR = ROOT / "morals" / "data" / "cases_v2"
 
 # The 14 reconstructed cases that may appear in a public inventory.
@@ -477,5 +477,5 @@ def test_provenance_page_maps_every_reconstruction() -> None:
 )
 def test_historical_loader_still_rejects_uncatalogued_names(name: str) -> None:
 	"""The explicit catalogs, not the directory, control what can be opened."""
-	with pytest.raises(ValueError, match="not a bundled document case name"):
+	with pytest.raises(ValueError, match="not a bundled case name"):
 		load_bundled_document_case(name)

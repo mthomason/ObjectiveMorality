@@ -9,10 +9,10 @@ untranslated: true
 ## Evaluation report: trolley_multitradition
 
 - **Action:** A bystander pulls a railway switch to divert a runaway trolley away from five people and onto a side track where it will kill one person.
-- **Profile:** 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean), Environmental (Leopold), Epicurean
+- **Profile:** 28 canonical engines
 - **Supplied premises:** 71
-- **Outcome:** 12 returned a result; 16 returned no verdict (undetermined)
-- **All-engine judgment statuses:** 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined
+- **Outcome:** 11 determinate, 1 inapplicable, 1 insufficient information, 15 undetermined
+- **Engine results:** 12 returned a verdict; 16 returned no verdict
 
 ### Verdicts
 
@@ -31,7 +31,7 @@ untranslated: true
 | Stoic | determinate | Appropriate Action | An appropriate action (kathēkon) that fits nature and is morally good, but falls short of the sage's right action (katorthōma): the report lacks reservation or the sage's perfect understanding |
 | Ubuntu | determinate | Relationally Idle | Leaves shared identity and good-will unchanged; neither promotes nor damages |
 
-### Undetermined (not a neutral verdict)
+### No verdict (not a neutral verdict)
 
 These engines have no verdict. Missing means not supplied; constrained means supplied only as a set; inapplicable means declared not to apply.
 
@@ -1095,9 +1095,9 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 ### Diagnostics
 
 - Report schema: `2`
-- Engine version: `0.8.1`
-- Engine revision: `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`
+- Engine version: `0.9.0`
+- Engine revision: `ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d`
 - Revision scope: built-in engine sources only; not an authentication signature.
 - Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
 
-_Engine 0.8.1, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._
+_Engine 0.9.0, revision `ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d`; built-in sources only, not an authentication signature._

@@ -19,13 +19,13 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Legacy complete-case model | Typed `MoralContext` and nested dataclasses, retained for compatibility and historical records |
 | Twenty-eight canonical engines | One implementation per tradition, from Kantian and Utilitarian through Epicurean, with a generated identity inventory |
 | JSON round-trip | Save a case, reload it, and reproduce the comparison |
-| One-shot CLI | `morals` runs `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints help |
-| Case authoring | `morals new` writes a valid, editable template or exports a bundled case, with overwrite protection |
+| One-shot CLI | `morals` runs `demo`, `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, `batch`, `schema`, `replay`, `engines`, and `cases`; no arguments prints a quick start, and `--help` prints the full reference |
+| Case authoring | `morals new` writes a valid, editable template or exports the bundled keyed case that `run --case` evaluates, with overwrite protection |
 | Comparative analysis | `morals compare` reports premise differences, side-by-side verdicts, verdict and core-value changes, consistency notes, and reproduction data |
 | Sensitivity analysis | `morals sweep` varies one scalar premise across a range or discrete values and reports verdict transitions, stable runs, and the tested-values-only scope |
-| Batch evaluation | `morals batch` evaluates a collection of cases and reports verdict and core distributions, unanimity counts, and core groupings without declaring a winner |
+| Batch evaluation | `morals batch` evaluates a collection of cases, prints one line per case, and reports non-pooled distributions and judgment statuses without declaring a winner |
 | Versioned contracts | A JSON Schema for inputs and a versioned JSON result document, reusable outside the CLI |
-| Packaged bundled cases | The 15 case files ship in the wheel; `morals run --case NAME` works without a checkout |
+| Packaged bundled cases | The 36 keyed case documents (35 public plus the nonpublic regression reconstruction) ship in the wheel; `morals run --case NAME` works without a checkout |
 | Generated data | Trolley table, gallery data, enum/value/case inventories, and example output |
 | Beginner guide | Two worked cases, a keyed case document, and the command-line path |
 | Light/dark documentation site | Readable code and prose in both themes |
@@ -33,7 +33,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and `dev` and `interactive` extras |
 | Tests and CI | pytest, generated-doc checks, the optional interactive extra, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.8.1 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
+| Release status | Objective Morality 0.8.1 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. Version 0.9.0 is in review as the CLI usability release. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Interactive authoring | Twenty Questions: typed questions generated from the premise contracts, adaptive re-evaluation, review and revision, canonical case save/resume, and a dependency-free numbered fallback |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
@@ -45,7 +45,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Selected research adapters | Version-2 comparison, sweep, and batch documents with contract identities, per-side or sweep consistency scope, selected-engine distributions, and single-engine agreement applicability |
 | Audit profile and replay | Version-2 selected-profile audit records, strict versus semantic replay, implementation-availability checks, and `--allow-semantic-match` |
 | Sufficiency analysis | Typed `analyze_sufficiency` API and `morals analyze` CLI over an explicit finite domain or audited symbolic fragment; separate finite, relevance, reason, acquisition, symbolic, and profile evidence |
-| Versioned sufficiency document | `"document": "sufficiency"`, schema `"1"`, exact rational fields, explicit claim-strength scope, and honest soft/hard termination records |
+| Versioned sufficiency document | `"document": "sufficiency"`, schema `"2"`, exact rational fields, explicit claim-strength scope, and honest soft/hard termination records |
 | Relevance and explanations | Established constraints versus hypothetical compatible completions; foil and permissive sets; axis-parallel relevance with witness pairs and failure scope |
 | Adaptive acquisition | Model-free minimax plus explicit-prior expected cost, with probability-one-under-model kept distinct from unconditional determination |
 | Symbolic proof machinery | An audited fragment executor with replay-verified proof documents and explicit unsupported, incomplete, and counterexample results. After the 0.8 corrections no canonical engine has an audited fragment, so every symbolic request returns `UNSUPPORTED`; general symbolic analysis is not available |

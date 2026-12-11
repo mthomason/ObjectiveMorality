@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import cast
 
 import pytest
+from legacy_cases import load_legacy_case
 
 from morals import (
 	ASSESSMENT_FORMAT,
@@ -30,7 +31,6 @@ from morals import (
 	PremiseDefinition,
 	build_profile_result_document,
 	build_result_document,
-	load_bundled_case,
 	load_bundled_document_case,
 )
 
@@ -411,7 +411,7 @@ def test_profile_result_rejects_a_decision_outside_the_contract_verdict_type() -
 
 
 def test_complete_result_document_is_rejected_for_a_selected_profile() -> None:
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	sample = EngineDecision(
 		"kantian",
 		"Kantian",

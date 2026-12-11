@@ -157,7 +157,7 @@ La demostración es opcional:
 python3 -m morals demo
 ```
 
-Carga los dos documentos del tranvía con claves e imprime un informe de evaluación para cada uno a través de 13 tradiciones seleccionadas. El repositorio incluye 15 casos completos; la demostración es una comparación enfocada del tranvía, no un inventario. No la necesitas para seguir esta guía.
+Carga los dos documentos del tranvía con claves e imprime un informe de evaluación para cada uno a través de 13 tradiciones seleccionadas. El repositorio incluye 35 casos públicos con claves; la demostración es una comparación enfocada del tranvía, no un inventario. No la necesitas para seguir esta guía.
 
 #### Lee el informe JSON
 

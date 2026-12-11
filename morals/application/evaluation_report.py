@@ -49,6 +49,7 @@ from ..philosophy.engine import DecisionStatus, EngineDecision
 from ..philosophy.registry import EngineRegistration
 from ..philosophy.runner import ProfileResult
 from ..philosophy.values import JudgmentStatus, PhilosophicalMoralValue
+from .presentation import Presentation
 
 REPORT_SCHEMA_VERSION = "2"
 REPORT_DOCUMENT_KIND = "evaluation-report"
@@ -61,6 +62,10 @@ PROJECTION_CAVEAT = (
 	"tradition's own verdict. Equal core values do not show that engines agree, "
 	"and different core values do not show that one engine is wrong. The "
 	"authoritative verdict is the engine's own verdict."
+)
+
+PROJECTION_CAVEAT_SHORT = (
+	"GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a replacement verdict."
 )
 
 # Presentation names. The machine document keeps the stable JudgmentStatus
@@ -925,6 +930,26 @@ def _projection_text(groups: tuple[ProjectionGroup, ...]) -> str:
 	return _group_text(groups)
 
 
+def _projection_count_text(groups: tuple[ProjectionGroup, ...]) -> str:
+	"""Render projection counts without repeating every engine name."""
+	if not groups:
+		return "no determinate engine"
+	counts = {core: 0 for core in CORE_VALUES}
+	for group in groups:
+		counts[group.core] += len(group.engines)
+	return ", ".join(f"{core} {counts[core]}" for core in CORE_VALUES)
+
+
+def _concise_action(action: str) -> str:
+	"""Strip the historical reconstruction preamble for a compact summary."""
+	marker = "Historical reconstruction (hypothetical) of the 0.7 bundled case"
+	if action.startswith(marker):
+		_separator, found, remainder = action.partition(": ")
+		if found and remainder:
+			return remainder.strip()
+	return action.strip()
+
+
 def _unresolved_group_label(engine: EngineReport) -> str:
 	"""Name the combination of unresolved premise categories for one engine."""
 	labels: list[str] = []
@@ -950,48 +975,89 @@ def _undetermined_groups(
 	return tuple((label, tuple(names)) for label, names in grouped.items())
 
 
-def _text_verdict_lines(report: EvaluationReport, detail: str) -> list[str]:
+def _wrap_names(
+	names: Sequence[str],
+	initial: str,
+	subsequent: str,
+	width: int,
+) -> list[str]:
+	"""Wrap a comma-separated engine list without splitting one display name."""
+	lines: list[str] = []
+	current = initial
+	for index, name in enumerate(names):
+		piece = name + (", " if index + 1 < len(names) else "")
+		if len(current) + len(piece) > width and current != initial:
+			lines.append(current.rstrip())
+			current = subsequent + piece
+		else:
+			current += piece
+	lines.append(current.rstrip())
+	return lines
+
+
+def _text_verdict_lines(
+	report: EvaluationReport,
+	detail: str,
+	presentation: Presentation,
+) -> list[str]:
 	"""Render the result and no-verdict blocks for plain text.
 
-	Summary groups undetermined engines by why they have no verdict. Standard
-	and verbose list the actual premise keys, because that is the unresolved
-	information a reader needs in order to supply it.
+	Summary gives one line per determined engine, naming the authoritative
+	verdict and any non-determinate judgment status. Standard adds the verdict's
+	meaning and the full unresolved premise keys.
 	"""
 	determined = [engine for engine in report.engines if engine.status is DecisionStatus.DETERMINED]
 	undetermined = [
 		engine for engine in report.engines if engine.status is DecisionStatus.UNDETERMINED
 	]
-	lines = ["Verdicts:"]
+	lines = [presentation.heading("Verdicts:")]
 	if determined:
 		for engine in determined:
-			lines.extend(
-				_wrapped_lines(
-					f"  {engine.display_name}{_engine_status_tag(engine)}: ",
-					_verdict_text(engine),
+			if engine.verdict is None:  # Defensive; EngineReport validates this.
+				raise ValueError(f"determined engine {engine.engine_id!r} has no verdict")
+			tag = _engine_status_tag(engine)
+			if detail == "summary":
+				wrapped = presentation.wrap(
+					engine.verdict.label + tag,
+					initial=f"  {engine.display_name}: ",
+					subsequent="    ",
 				)
-			)
+				lines.extend(
+					presentation.core(line, engine.verdict.core_projection) for line in wrapped
+				)
+			else:
+				lines.extend(
+					presentation.wrap(
+						engine.verdict.label + " - " + engine.verdict.quality,
+						initial=f"  {engine.display_name}{tag}: ",
+						subsequent="    ",
+					)
+				)
 	else:
 		lines.append("  none")
 	if undetermined:
 		lines.append("")
 		lines.append(
-			"Undetermined (not a neutral verdict): "
-			+ _counted(len(undetermined), "engine", "engines")
+			presentation.heading("No verdict")
+			+ f" ({_counted(len(undetermined), 'engine', 'engines')}; not a neutral verdict):"
 		)
 		if detail == "summary":
 			for label, names in _undetermined_groups(report):
 				lines.extend(
-					_wrapped_lines(
-						f"  {label} ({_counted(len(names), 'engine', 'engines')}): ",
-						", ".join(names),
+					_wrap_names(
+						names,
+						initial=f"  {label}: ",
+						subsequent="    ",
+						width=presentation.width,
 					)
 				)
 		else:
 			for engine in undetermined:
 				lines.extend(
-					_wrapped_lines(
-						f"  {engine.display_name}: ",
+					presentation.wrap(
 						f"not a verdict - {_unresolved_text(engine)}",
+						initial=f"  {engine.display_name}: ",
+						subsequent="    ",
 					)
 				)
 	return lines
@@ -1017,50 +1083,52 @@ def _published_text(value: tuple[str, ...], separator: str) -> str:
 	return separator.join(value) if value else "not published by this engine"
 
 
-def _text_published_items(prefix: str, items: tuple[str, ...]) -> list[str]:
+def _text_published_items(prefix: str, items: tuple[str, ...], width: int) -> list[str]:
 	"""Render one published citation list, or an explicit absence."""
 	if not items:
 		return [prefix + "not published by this engine"]
 	lines = [prefix.rstrip()]
 	for item in items:
-		lines.extend(_wrapped_lines("      - ", item))
+		lines.extend(_wrapped_lines("      - ", item, width))
 	return lines
 
 
-def _text_engine_detail(engine: EngineReport) -> list[str]:
+def _text_engine_detail(engine: EngineReport, width: int) -> list[str]:
 	"""Render one engine's full detail block for verbose text."""
+
+	def _wrap_width(prefix: str, text: str) -> list[str]:
+		return _wrapped_lines(prefix, text, width)
+
 	canonical = "yes" if engine.canonical else "no"
 	lines = [f"  {engine.display_name} ({engine.engine_id})"]
 	lines.extend(
-		_wrapped_lines(
+		_wrap_width(
 			"    Contract: ",
 			f"{engine.contract_version}; canonical: {canonical}",
 		)
 	)
-	lines.append(f"    Implementation: {engine.implementation_id}")
-	lines.extend(_wrapped_lines("    Declared premises: ", ", ".join(engine.premises) or "none"))
-	lines.extend(_wrapped_lines("    Evaluand: ", engine.evaluand))
-	lines.extend(_wrapped_lines("    Question: ", engine.question or "not declared"))
-	lines.extend(_wrapped_lines("    Interpretation: ", engine.interpretation_id or "not declared"))
-	lines.extend(_wrapped_lines("    Maturity: ", engine.maturity))
+	lines.extend(_wrap_width("    Implementation: ", engine.implementation_id))
+	lines.extend(_wrap_width("    Declared premises: ", ", ".join(engine.premises) or "none"))
+	lines.extend(_wrap_width("    Evaluand: ", engine.evaluand))
+	lines.extend(_wrap_width("    Question: ", engine.question or "not declared"))
+	lines.extend(_wrap_width("    Interpretation: ", engine.interpretation_id or "not declared"))
+	lines.extend(_wrap_width("    Maturity: ", engine.maturity))
 	if engine.status is DecisionStatus.DETERMINED:
 		if engine.verdict is None:  # Defensive; EngineReport validates this.
 			raise ValueError(f"determined engine {engine.engine_id!r} has no verdict")
 		lines.append("    Status: determined")
+		lines.extend(_wrap_width("    Judgment status: ", _judgment_label(engine.judgment_status)))
 		lines.extend(
-			_wrapped_lines("    Judgment status: ", _judgment_label(engine.judgment_status))
-		)
-		lines.extend(
-			_wrapped_lines(
+			_wrap_width(
 				"    Verdict: ",
 				f"{engine.verdict.label} [{engine.verdict.member}] ({engine.verdict.verdict_type})",
 			)
 		)
-		lines.extend(_wrapped_lines("    Meaning: ", engine.verdict.quality))
+		lines.extend(_wrap_width("    Meaning: ", engine.verdict.quality))
 		lines.append(f"    Core projection: {engine.verdict.core_projection} (lossy)")
 		if engine.partial_basis:
 			lines.extend(
-				_wrapped_lines(
+				_wrap_width(
 					"    Basis: ",
 					"partial basis; a sufficient supplied subset decided this result",
 				)
@@ -1069,7 +1137,7 @@ def _text_engine_detail(engine: EngineReport) -> list[str]:
 		lines.append("    Status: undetermined (no verdict)")
 		if engine.judgment_status is JudgmentStatus.INAPPLICABLE:
 			lines.extend(
-				_wrapped_lines(
+				_wrap_width(
 					"    Judgment status: ",
 					"inapplicable (no verdict, because the required premises were "
 					"declared inapplicable)",
@@ -1077,45 +1145,49 @@ def _text_engine_detail(engine: EngineReport) -> list[str]:
 			)
 		else:
 			lines.extend(
-				_wrapped_lines(
+				_wrap_width(
 					"    Judgment status: ",
 					"undetermined (no verdict, because required premises were not "
 					"supplied or were constrained)",
 				)
 			)
-		lines.extend(_wrapped_lines("    Unresolved: ", _unresolved_text(engine)))
+		lines.extend(_wrap_width("    Unresolved: ", _unresolved_text(engine)))
 	lines.extend(
-		_wrapped_lines(
+		_wrap_width(
 			"    Branch: ",
 			engine.branch_id or "not published by this engine",
 		)
 	)
 	lines.extend(
-		_wrapped_lines(
+		_wrap_width(
 			"    Decisive premises: ",
 			_published_text(engine.decisive_premises or (), ", "),
 		)
 	)
 	lines.extend(
-		_wrapped_lines(
+		_wrap_width(
 			"    Considered premises: ",
 			_published_text(engine.considered_premises, ", "),
 		)
 	)
 	lines.extend(
-		_wrapped_lines(
+		_wrap_width(
 			"    Explanation: ",
 			engine.explanation or "not published by this engine; none is inferred",
 		)
 	)
-	lines.extend(_text_published_items("    Sources: ", engine.sources))
-	lines.extend(_text_published_items("    Public sources: ", engine.public_sources))
-	lines.extend(_text_published_items("    Limitations: ", engine.limitations))
+	lines.extend(_text_published_items("    Sources: ", engine.sources, width))
+	lines.extend(_text_published_items("    Public sources: ", engine.public_sources, width))
+	lines.extend(_text_published_items("    Limitations: ", engine.limitations, width))
 	return lines
 
 
-def _text_consistency_scope(report: ConsistencyReport) -> list[str]:
+def _text_consistency_scope(report: ConsistencyReport, width: int) -> list[str]:
 	"""Render the consistency scope and findings for plain text."""
+
+	def _wrap_width(prefix: str, text: str) -> list[str]:
+		return _wrapped_lines(prefix, text, width)
+
 	total = len(report.checks_run) + len(report.checks_skipped)
 	lines = [
 		f"Consistency scope: {len(report.checks_run)} of {total} checks ran; "
@@ -1127,107 +1199,117 @@ def _text_consistency_scope(report: ConsistencyReport) -> list[str]:
 	if report.notes:
 		lines.append("Consistency notes:")
 		for note in report.notes:
-			lines.extend(_wrapped_lines("  - ", note.message))
+			lines.extend(_wrap_width("  - ", note.message))
 	else:
 		lines.append("Consistency notes: none.")
 	return lines
 
 
-def _text_engine_reasoning(engine: EngineReport, explanation_published: bool) -> list[str]:
+def _text_engine_reasoning(
+	engine: EngineReport, explanation_published: bool, width: int
+) -> list[str]:
 	"""Render one determined engine's published execution basis for standard text."""
+
+	def _wrap_width(prefix: str, text: str) -> list[str]:
+		return _wrapped_lines(prefix, text, width)
+
 	if engine.verdict is None:  # Defensive; EngineReport validates this.
 		raise ValueError(f"determined engine {engine.engine_id!r} has no verdict")
-	lines = _wrapped_lines(
+	lines = _wrap_width(
 		f"  {engine.display_name}{_engine_status_tag(engine)}: ",
 		engine.verdict.label,
 	)
 	if explanation_published and engine.explanation is not None:
-		lines.extend(_wrapped_lines("    Why: ", engine.explanation))
+		lines.extend(_wrap_width("    Why: ", engine.explanation))
 	if engine.partial_basis:
 		lines.extend(
-			_wrapped_lines(
+			_wrap_width(
 				"    Basis: ",
 				"partial basis; a sufficient supplied subset decided this result",
 			)
 		)
 	if engine.decisive_premises:
-		lines.extend(_wrapped_lines("    Decisive premises: ", ", ".join(engine.decisive_premises)))
+		lines.extend(_wrap_width("    Decisive premises: ", ", ".join(engine.decisive_premises)))
 	if engine.considered_premises:
 		lines.extend(
-			_wrapped_lines("    Considered premises: ", ", ".join(engine.considered_premises))
+			_wrap_width("    Considered premises: ", ", ".join(engine.considered_premises))
 		)
 	if engine.partial_basis and (engine.missing or engine.constrained or engine.inapplicable):
 		lines.extend(
-			_wrapped_lines(
+			_wrap_width(
 				"    Not needed for this result: ",
 				_unresolved_text(engine) + " (these premises did not decide the result)",
 			)
 		)
-	if engine.sources:
-		lines.append("    Sources:")
-		for source in engine.sources:
-			lines.extend(_wrapped_lines("      - ", source))
-	if engine.limitations:
-		lines.append("    Limitations:")
-		for limitation in engine.limitations:
-			lines.extend(_wrapped_lines("      - ", limitation))
+	# Sources and limitations are part of the verbose engine detail. Keeping
+	# standard to the published reasoning avoids repeating the same citations
+	# for every engine while preserving them where they are authoritative.
 	return lines
 
 
-def _text_standard_lines(report: EvaluationReport) -> list[str]:
+def _text_standard_lines(report: EvaluationReport, width: int) -> list[str]:
 	"""Render per-engine explanations without reconstructing an absent one.
 
 	Engines are grouped by whether they published an execution explanation.
 	This keeps a 28-engine report readable and makes it impossible to mistake a
 	missing explanation for a derived one.
 	"""
+
+	def _wrap_width(prefix: str, text: str) -> list[str]:
+		return _wrapped_lines(prefix, text, width)
+
 	determined = [engine for engine in report.engines if engine.status is DecisionStatus.DETERMINED]
 	explained = [engine for engine in determined if engine.explanation is not None]
 	unexplained = [engine for engine in determined if engine.explanation is None]
 	lines = ["", "Engine reasoning:"]
 	if explained:
-		lines.extend(["", "  Engines that published an execution explanation:"])
+		lines.append("")
+		lines.extend(_wrap_width("  ", "Engines that published an execution explanation:"))
 		for engine in explained:
-			lines.extend(_text_engine_reasoning(engine, explanation_published=True))
+			lines.extend(_text_engine_reasoning(engine, explanation_published=True, width=width))
 	if unexplained:
-		lines.extend(["", "  Engines that published no execution explanation:"])
+		lines.append("")
+		lines.extend(_wrap_width("  ", "Engines that published no execution explanation:"))
 		lines.extend(
-			_wrapped_lines(
+			_wrap_width(
 				"    ",
 				"No reason is reconstructed for these engines; each verdict above is "
 				"authoritative on its own.",
 			)
 		)
 		for engine in unexplained:
-			lines.extend(_text_engine_reasoning(engine, explanation_published=False))
+			lines.extend(_text_engine_reasoning(engine, explanation_published=False, width=width))
 	if not determined:
 		lines.append("  none (no engine returned a result)")
 	return lines
 
 
-def _text_outcome_lines(report: EvaluationReport) -> list[str]:
-	"""Render the result counts without calling an undetermined engine neutral."""
-	if report.summary.determined == 0:
-		lines = [
-			f"Outcome: no engine returned a result; all {report.summary.total} are "
-			"undetermined (no verdict)."
-		]
-	elif report.summary.undetermined == 0:
-		lines = [f"Outcome: all {report.summary.total} engines returned a result."]
-	else:
-		lines = [
-			f"Outcome: {report.summary.determined} of {report.summary.total} engines "
-			f"returned a result; {report.summary.undetermined} returned no verdict "
-			"(undetermined)."
-		]
+def _text_outcome_lines(report: EvaluationReport, detail: str) -> list[str]:
+	"""Render judgment statuses first, with execution counts at standard detail.
+
+	The philosophical judgment is the primary human-facing result. A determined
+	engine that publishes a conflict or insufficient information is not counted
+	as a determinate judgment merely because it returned a verdict.
+	"""
 	status_text = _judgment_status_text(report)
 	if status_text:
-		lines.append(f"All-engine judgment statuses: {status_text}.")
+		lines = [f"Outcome: {status_text}."]
+	else:
+		lines = [f"Outcome: {_counted(report.summary.total, 'engine', 'engines')}."]
+	if detail != "summary":
+		lines.append(
+			f"Engine results: {report.summary.determined} returned a verdict; "
+			f"{report.summary.undetermined} returned no verdict."
+		)
 	return lines
 
 
-def _text_full_lines(report: EvaluationReport) -> list[str]:
+def _text_full_lines(report: EvaluationReport, width: int) -> list[str]:
 	"""Render the verbose sections for plain text."""
+
+	def _wrap_width(prefix: str, text: str) -> list[str]:
+		return _wrapped_lines(prefix, text, width)
+
 	lines = ["", "Supplied premises:"]
 	if report.case.premises:
 		lines.extend(f"  {_text_premise_line(premise)}" for premise in report.case.premises)
@@ -1239,14 +1321,14 @@ def _text_full_lines(report: EvaluationReport) -> list[str]:
 		lines.append("  none")
 	lines.extend(["", "Engine detail:"])
 	for engine in report.engines:
-		lines.extend(_text_engine_detail(engine))
+		lines.extend(_text_engine_detail(engine, width))
 	lines.append("")
-	lines.extend(_text_consistency_scope(report.consistency))
+	lines.extend(_text_consistency_scope(report.consistency, width))
 	if report.analysis is not None:
 		lines.extend(["", f"Analysis: {report.analysis.title} ({report.analysis.status})"])
-		lines.extend(_wrapped_lines("  ", report.analysis.summary))
+		lines.extend(_wrap_width("  ", report.analysis.summary))
 		for analysis_detail in report.analysis.details:
-			lines.extend(_wrapped_lines("  - ", analysis_detail))
+			lines.extend(_wrap_width("  - ", analysis_detail))
 	lines.extend(
 		[
 			"",
@@ -1262,63 +1344,95 @@ def _text_full_lines(report: EvaluationReport) -> list[str]:
 	return lines
 
 
-def render_text(report: EvaluationReport, detail: str = "standard") -> str:
+def render_text(
+	report: EvaluationReport,
+	detail: str = "standard",
+	presentation: Optional[Presentation] = None,
+) -> str:
 	"""Render the report as readable plain text at the requested detail level.
 
-	Summary is compact; standard adds reasoning and unresolved premise keys;
-	verbose adds supplied premises, engine metadata, consistency scope, and
+	Summary is compact: the case, the judgment-status counts, one line per
+	determined engine, grouped no-verdict engines, and the lossy projection.
+	Standard adds reasoning and unresolved premise keys. Verbose adds supplied
+	premises, engine metadata, consistency scope, sources, limitations, and
 	diagnostics. No level reconstructs an explanation that an engine did not
 	publish, and no level changes the authoritative result.
 	"""
 	_require_report(report)
+	context = Presentation() if presentation is None else presentation
 	normalized_detail = _normalize_detail(detail)
-	display_names = ", ".join(engine.display_name for engine in report.engines)
-	lines: list[str] = [f"Evaluation report: {report.case.label}", ""]
-	lines.extend(_wrapped_lines("Action: ", report.case.action))
-	lines.extend(
-		_wrapped_lines(
-			"Profile: ",
-			f"{len(report.engines)} engines: {display_names}",
-		)
+	lines: list[str] = context.heading_lines(f"Evaluation report: {report.case.label}")
+	lines.append("")
+	action_text = (
+		_concise_action(report.case.action)
+		if normalized_detail == "summary"
+		else report.case.action
 	)
+	lines.extend(context.wrap(action_text, initial="Action: ", subsequent="        "))
+	profile_text = (
+		"1 selected engine"
+		if len(report.engines) == 1
+		else f"{len(report.engines)} selected engines"
+	)
+	if len(report.engines) == 28:
+		profile_text = "28 canonical engines"
+	lines.append(f"Profile: {profile_text}")
 	lines.append(f"Supplied premises: {len(report.case.premises)}")
 	lines.append("")
-	lines.extend(_text_outcome_lines(report))
+	lines.extend(context.wrap(_text_outcome_lines(report, normalized_detail)[0], initial=""))
+	for extra in _text_outcome_lines(report, normalized_detail)[1:]:
+		lines.extend(context.wrap(extra))
 	lines.append("")
-	lines.extend(_text_verdict_lines(report, normalized_detail))
+	lines.extend(_text_verdict_lines(report, normalized_detail, context))
 	lines.append("")
+	projection = (
+		_projection_count_text(report.projection_groups)
+		if normalized_detail == "summary"
+		else _projection_text(report.projection_groups)
+	)
 	lines.extend(
-		_wrapped_lines(
-			"Comparison projection: ",
-			_projection_text(report.projection_groups),
+		context.wrap(
+			projection,
+			initial="Comparison projection (lossy): ",
+			subsequent="        ",
 		)
 	)
-	lines.extend(_wrapped_lines("Caveat: ", report.projection_caveat))
+	caveat = PROJECTION_CAVEAT_SHORT if normalized_detail == "summary" else report.projection_caveat
+	lines.extend(context.wrap(caveat, initial="Caveat: ", subsequent="        "))
 	if normalized_detail == "summary":
 		if report.analysis is not None:
 			lines.append(f"Analysis: {report.analysis.title} ({report.analysis.status})")
+		lines.append("")
+		lines.extend(
+			context.wrap(
+				f"Engine: {report.engine_version} | Detail: --detail standard | JSON: --format json"
+			)
+		)
+		return "\n".join(lines).rstrip() + "\n"
 	else:
-		lines.extend(["", "Divergence notes:"])
+		lines.extend(["", context.heading("Divergence notes:")])
 		for divergence in report.divergence_notes:
-			lines.extend(_wrapped_lines("  - ", divergence))
-		lines.extend(_text_standard_lines(report))
+			lines.extend(context.wrap(divergence, initial="  - ", subsequent="    "))
+		lines.extend(_text_standard_lines(report, context.width))
 		if normalized_detail == "standard":
 			if report.consistency.notes:
-				lines.extend(["", "Consistency notes:"])
+				lines.extend(["", context.heading("Consistency notes:")])
 				for consistency_note in report.consistency.notes:
-					lines.extend(_wrapped_lines("  - ", consistency_note.message))
+					lines.extend(
+						context.wrap(consistency_note.message, initial="  - ", subsequent="    ")
+					)
 			if report.analysis is not None:
 				lines.append(f"Analysis: {report.analysis.title} ({report.analysis.status})")
 		else:
-			lines.extend(_text_full_lines(report))
-	if normalized_detail != "verbose":
-		lines.extend(
-			[
-				"",
-				f"Engine: {report.engine_version} (revision {report.engine_revision}; "
-				"built-in sources only; not an authentication signature)",
-			]
+			lines.extend(_text_full_lines(report, context.width))
+	lines.append("")
+	if normalized_detail == "verbose":
+		lines.append(
+			f"Engine: {report.engine_version} (revision {report.engine_revision}; "
+			"built-in sources only; not an authentication signature)"
 		)
+	else:
+		lines.append(f"Engine: {report.engine_version}")
 	return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1588,35 +1702,55 @@ def render_markdown(report: EvaluationReport, detail: str = "standard") -> str:
 	"""
 	_require_report(report)
 	normalized_detail = _normalize_detail(detail)
-	display_names = ", ".join(engine.display_name for engine in report.engines)
+	profile_text = (
+		"1 selected engine"
+		if len(report.engines) == 1
+		else f"{len(report.engines)} selected engines"
+	)
+	if len(report.engines) == 28:
+		profile_text = "28 canonical engines"
+	status_text = _judgment_status_text(report)
 	lines: list[str] = [
 		f"## Evaluation report: {report.case.label}",
 		"",
 		f"- **Action:** {report.case.action}",
-		f"- **Profile:** {len(report.engines)} engines: {display_names}",
+		f"- **Profile:** {profile_text}",
 		f"- **Supplied premises:** {len(report.case.premises)}",
-		f"- **Outcome:** {report.summary.determined} returned a result; "
-		f"{report.summary.undetermined} returned no verdict (undetermined)",
+		f"- **Outcome:** {status_text or 'no engines selected'}",
 	]
-	status_text = _judgment_status_text(report)
-	if status_text:
-		lines.append(f"- **All-engine judgment statuses:** {status_text}")
+	if normalized_detail != "summary":
+		lines.append(
+			f"- **Engine results:** {report.summary.determined} returned a verdict; "
+			f"{report.summary.undetermined} returned no verdict"
+		)
 	lines.extend(["", "### Verdicts", ""])
 	result_rows = _markdown_result_rows(report)
 	if result_rows:
-		lines.append(
-			_markdown_table(
-				("Engine", "Status", "Authoritative verdict", "Meaning"),
-				result_rows,
-			).rstrip()
-		)
+		if normalized_detail == "summary":
+			summary_rows = [
+				(engine.display_name, _judgment_label(engine.judgment_status), engine.verdict.label)
+				for engine in report.engines
+				if engine.status is DecisionStatus.DETERMINED and engine.verdict is not None
+			]
+			lines.append(
+				_markdown_table(
+					("Engine", "Judgment status", "Authoritative verdict"), summary_rows
+				).rstrip()
+			)
+		else:
+			lines.append(
+				_markdown_table(
+					("Engine", "Status", "Authoritative verdict", "Meaning"),
+					result_rows,
+				).rstrip()
+			)
 	else:
 		lines.append("No engine returned a result.")
 	undetermined = [
 		engine for engine in report.engines if engine.status is DecisionStatus.UNDETERMINED
 	]
 	if undetermined:
-		lines.extend(["", "### Undetermined (not a neutral verdict)", ""])
+		lines.extend(["", "### No verdict (not a neutral verdict)", ""])
 		if normalized_detail == "summary":
 			for label, names in _undetermined_groups(report):
 				lines.append(
@@ -1636,7 +1770,7 @@ def render_markdown(report: EvaluationReport, detail: str = "standard") -> str:
 			"",
 			f"**Comparison projection:** {_projection_text(report.projection_groups)}",
 			"",
-			f"> {report.projection_caveat}",
+			f"> {PROJECTION_CAVEAT_SHORT if normalized_detail == 'summary' else report.projection_caveat}",
 			"",
 		]
 	)
@@ -1658,10 +1792,13 @@ def render_markdown(report: EvaluationReport, detail: str = "standard") -> str:
 		lines.extend(_markdown_standard_lines(report))
 		if normalized_detail == "verbose":
 			lines.extend(_markdown_full_lines(report))
-	lines.append(
-		f"_Engine {report.engine_version}, revision `{report.engine_revision}`; "
-		"built-in sources only, not an authentication signature._"
-	)
+	if normalized_detail == "verbose":
+		lines.append(
+			f"_Engine {report.engine_version}, revision `{report.engine_revision}`; "
+			"built-in sources only, not an authentication signature._"
+		)
+	else:
+		lines.append(f"_Engine {report.engine_version}._")
 	return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1837,8 +1974,20 @@ def report_document(report: EvaluationReport) -> dict[str, Any]:
 		},
 		"summary": {
 			"total": report.summary.total,
+			# Execution-level counts. Retained under their existing names for
+			# compatibility; the explicit aliases below state their meaning.
 			"determined": report.summary.determined,
 			"undetermined": report.summary.undetermined,
+			"engines_with_verdict": report.summary.determined,
+			"engines_without_verdict": report.summary.undetermined,
+			# Philosophical judgment counts. A determined engine may publish a
+			# conflict or insufficient-information judgment.
+			"determinate_judgments": sum(
+				count for status, count in report.summary.judgment_counts if status == "determinate"
+			),
+			"non_determinate_judgments": sum(
+				count for status, count in report.summary.judgment_counts if status != "determinate"
+			),
 			"judgment_counts": {status: count for status, count in report.summary.judgment_counts},
 		},
 		"engines": [_engine_document(engine) for engine in report.engines],
@@ -1895,6 +2044,7 @@ def report_document(report: EvaluationReport) -> dict[str, Any]:
 __all__ = [
 	"CORE_VALUES",
 	"PROJECTION_CAVEAT",
+	"PROJECTION_CAVEAT_SHORT",
 	"REPORT_DETAIL_LEVELS",
 	"REPORT_DOCUMENT_KIND",
 	"REPORT_SCHEMA_VERSION",

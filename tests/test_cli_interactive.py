@@ -221,7 +221,7 @@ def test_a_non_determinate_result_is_not_presented_as_a_determinate_judgment(
 	)
 	options = InteractiveOptions(output=str(case_path), engine_tokens=("rossian",))
 	assert run_interactive(options, script) == 0
-	status = "\n".join(script.notices)
+	status = " ".join("\n".join(script.notices).split())
 	assert "non-determinate result" in status
 	assert "Insufficient Information" in status or "insufficient information" in status
 

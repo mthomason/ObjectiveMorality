@@ -22,7 +22,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	"add_case_full.py": (
 		"Evaluation report: my_full_case",
 		"Kantian: Permissible From Duty",
-		"Comparison projection: NEUTRAL - Kantian",
+		"Comparison projection (lossy):",
 		"Saved: my_full_case.json",
 		"Reloaded report matches: True",
 	),
@@ -30,12 +30,12 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"Loaded: my_case.json",
 		"Evaluation report: just_institution",
 		"Rawlsian: Just Basic Structure",
-		"Comparison projection: GOOD - Rawlsian",
+		"Comparison projection (lossy):",
 	),
 	"add_case_simple.py": (
 		"Action: Returned a lost wallet with the cash still inside.",
 		"Rossian: Not Overridden",
-		"Comparison projection: GOOD - Rossian",
+		"Comparison projection (lossy):",
 	),
 	"add_framework.py": (
 		"Evaluation report: returned_wallet",
@@ -107,12 +107,11 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	),
 	"cli_analyze.py": (
 		"Text exit code: 0",
-		"Text header: Moral sufficiency analysis: Historical reconstruction (hypothetical) "
-		"of the 0.7 bundled case 'trolley_switch'",
+		"Text header starts: True",
 		"Text reports unconditional determination: True",
 		"JSON exit code: 0",
 		"Document family: sufficiency",
-		"Document schema: 1",
+		"Document schema: 2",
 		"Engine determination: unconditional",
 		"Reason families: 1",
 		"Strict --require-determined exit code: 0",
@@ -137,7 +136,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	"cli_compare.py": (
 		"Export exit code: 0",
 		"Compare exit code: 0",
-		"Text header: Keyed comparison (schema version 4)",
+		"Text header: Comparison: coerced vs unforced",
 		"Comparison schema: 4",
 		"Document family: keyed-comparison",
 		"Left case: coerced",
@@ -147,7 +146,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"Contractualist: Not_Applicable -> Unjustifiable",
 	),
 	"cli_run.py": (
-		"Validate: contractualist_coerced_agreement: valid",
+		"Validate: contractualist_coerced_agreement: structurally valid",
 		"Validate exit code: 0",
 		"Run exit code: 0",
 		"Report schema: 2",
@@ -174,7 +173,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"Recorded Maxim fails contradiction in conception: True",
 		"Evaluation report: lying_case",
 		"Kantian: Impermissible Perfect Duty",
-		"Comparison projection: BAD - Kantian",
+		"Comparison projection (lossy):",
 		"Saved case: interactive_case.json",
 		"Saved report: interactive_case.report.md",
 		"Saved profile: interactive:kantian",
@@ -190,8 +189,8 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	),
 	"getting_started.py": (
 		"Evaluation report: trolley_incomplete",
-		"Ethics of Care: Uncaring - Harms or exploits relationships",
-		"Not supplied (2 engines): Kantian, Rawlsian",
+		"Ethics of Care: Uncaring",
+		"Not supplied: Kantian, Rawlsian",
 		"Scope case: rawlsian_out_of_scope",
 		"Rawlsian status: undetermined",
 		"Inapplicable premises: rawlsian.equal_basic_liberties",
@@ -233,17 +232,17 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"=== library_shift_released ===",
 		"Rossian: Prima Facie Overridden",
 		"Rossian: Not Overridden",
-		"Comparison projection: BAD - Rossian",
-		"Comparison projection: GOOD - Rossian",
+		"Comparison projection (lossy):",
+		"Comparison projection (lossy):",
 	),
 	"report_demo.py": (
 		"=== Summary text ===",
 		"Evaluation report: vaccine_share",
 		"Kantian: Permissible From Duty",
 		"Ubuntu: Harmonious",
-		"Not supplied (1 engine): Confucian",
+		"Not supplied: Confucian",
 		"Stoic: Appropriate Action",
-		"Comparison projection: GOOD - Stoic, Ubuntu; NEUTRAL - Kantian",
+		"Comparison projection (lossy):",
 		"=== Full text ===",
 		"Implementation: morals.philosophy.traditions.kantian:CorrectedKantianEngine",
 		"=== Markdown (summary) ===",
@@ -327,7 +326,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 	"study_case.py": (
 		"Evaluation report: library_shift",
 		"Rossian: Prima Facie Overridden",
-		"Comparison projection: BAD - Rossian",
+		"Comparison projection (lossy):",
 	),
 }
 

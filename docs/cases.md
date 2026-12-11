@@ -15,14 +15,14 @@ The current evaluation surface is the bundled **keyed case documents** in `moral
 
 ## Current keyed documents
 
-Run any of these with `morals run --document-case NAME`, optionally with `--engine` and `--detail verbose`:
+Run any of these with `morals run --case NAME`, optionally with `--engine` and `--detail verbose`:
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
-morals run --document-case trolley_incomplete
-morals run --document-case rawlsian_out_of_scope --engine rawlsian
-morals run --document-case rawlsian_fair_value_failure --engine rawlsian
-morals run --document-case discourse_fair_compromise --engine discourse_ethics
+morals run --case trolley_multitradition --detail verbose
+morals run --case trolley_incomplete
+morals run --case rawlsian_out_of_scope --engine rawlsian
+morals run --case rawlsian_fair_value_failure --engine rawlsian
+morals run --case discourse_fair_compromise --engine discourse_ethics
 ```
 
 | Document | What it demonstrates |
@@ -37,7 +37,11 @@ morals run --document-case discourse_fair_compromise --engine discourse_ethics
 | `rossian_judgment_required` | An upheld and a violated duty are both supplied, but the ordinal partial order does not rank them. The engine reports that judgment is required rather than inventing a weight. |
 | `rossian_insufficient_information` | A violated duty has no degree mapping. The engine returns `INSUFFICIENT_INFORMATION`, which is distinct from a genuine conflict. |
 
-`morals cases` lists the keyed documents and the older complete-case inventory separately. The `suicide` case remains bundled for regression but is never listed in a public inventory and cannot be loaded with `--case`; the current demo does not use it.
+`morals cases` lists the single 35-case public keyed inventory, one line per case, with
+`--detail standard` adding concise action descriptions and `--detail verbose` adding full
+provenance. The `suicide` case remains at `tests/fixtures/legacy_cases/` for regression and is
+never listed in a public inventory; the `suicide` name is refused by `--case`. The current demo
+uses the keyed trolley switch and footbridge cases.
 
 ## Historical 0.7 gallery
 

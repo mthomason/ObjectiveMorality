@@ -23,6 +23,12 @@ import morals
 from morals.cli.main import build_parser
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# 0.9.0 intentionally retired the bundled version-1 loader from the production
+# package. The archived complete-case inputs remain test fixtures and ordinary
+# complete-case documents are still accepted by run/validate. Every other 0.6
+# root name and signature remains a compatibility promise.
+RETIRED_IN_0_9: frozenset[str] = frozenset({"bundled_case_names", "load_bundled_case"})
 FIXTURES = ROOT / "tests" / "fixtures"
 SURFACE = FIXTURES / "public_surface_v0_6_0.json"
 RESULT = FIXTURES / "result_trolley_switch_v0_6_0.json"
@@ -94,14 +100,17 @@ def _parser_snapshot(parser: Any) -> dict[str, Any]:
 
 def test_every_v0_6_root_name_is_still_exported() -> None:
 	fixture = _load(SURFACE)
-	missing = sorted(set(fixture["public_names"]) - set(morals.__all__))
+	missing = sorted(set(fixture["public_names"]) - set(morals.__all__) - RETIRED_IN_0_9)
 	assert not missing, f"0.6 root names missing from 0.7: {missing}"
+	assert RETIRED_IN_0_9.isdisjoint(morals.__all__)
 
 
 def test_v0_6_function_signatures_are_unchanged() -> None:
 	fixture = _load(SURFACE)
 	changed: list[str] = []
 	for name, expected in fixture["function_signatures"].items():
+		if name in RETIRED_IN_0_9:
+			continue
 		value = getattr(morals, name)
 		if not inspect.isfunction(value):
 			changed.append(f"{name}: no longer a function")

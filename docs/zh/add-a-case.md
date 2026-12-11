@@ -157,7 +157,7 @@ Rawlsian 制度前提，所以报告是确定的。JSON 规则：
 5. 运行 `python3 -m scripts.generate_docs` 和 `python3 -m scripts.check`。
 
 目录选择是有意为之。`suicide` 案例保持捆绑，用于回归，但不公开，也无法用 `--case` 或
-`--document-case` 按名称加载。
+`--case` 按名称加载。
 
 ## 检查清单
 

@@ -17,6 +17,115 @@ The entries below **0.5.0** are development milestones reconstructed from the re
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
 
+## 0.9.0 — The Human Condition — unreleased
+
+**Version decision.** This is a MINOR increment under the 0.x policy: it intentionally changes
+public case selection, retires a bundled input inventory, changes default human-readable output,
+and adds machine-readable summary fields. No canonical philosophical rule or canonical keyed-case
+verdict changed; the historical `tests/fixtures/bundled_verdicts_before.json` baseline is
+untouched, and the new `tests/fixtures/canonical_keyed_profile.json` pins every public keyed case.
+
+### Added
+
+- `--use-case-profile` on `run` and `validate` explicitly reproduces the engine selection recorded
+  in an interactive case document. Without the flag the declared profile remains metadata.
+- Report JSON now names execution-level and judgment-level counts explicitly:
+  `engines_with_verdict`, `engines_without_verdict`, `determinate_judgments`, and
+  `non_determinate_judgments`, alongside the retained `determined`, `undetermined`, and
+  `judgment_counts`.
+- Sufficiency JSON records each engine's `established_verdict`, `judgment_status`, and
+  `judgment_determinate`. Sufficiency schema `"2"` makes `strict_determination.satisfied` the
+  philosophical gate that matches `--require-determined`, adds `computational_satisfied` for the
+  older per-engine unconditional-determination meaning, and adds explicit
+  `computationally_undetermined_engine_ids`, `determinate_judgment_satisfied`,
+  `non_determinate_judgment_engine_ids`, `scope`, `computational_scope`, and `gate` fields.
+- Keyed sweep JSON separates `determinate_verdict_transitions`, `judgment_status_transitions`, and
+  `execution_status_transitions`, and records stable determinate, non-determinate, and no-verdict
+  engines separately. Stable runs carry `judgment_determinate`, `reported_verdict`, and `outcome`.
+- Keyed batch JSON adds aggregate judgment counts while retaining per-group non-pooling.
+- `--detail summary|standard|verbose` is available on the human-facing commands, with `summary` as
+  the default. Shared terminal presentation honors `COLUMNS`, terminal width, `NO_COLOR`,
+  `TERM=dumb`, and `--no-color`.
+- `analyze --detail summary` now shows the principal retained result when `--reason` or `--foil`
+  is explicitly requested: the sufficient reason's constraint, establishment, and minimality; the
+  foil's reachability and principal established exclusion; and how many further results are
+  omitted, with a pointer to `--detail standard`. JSON and standard/verbose evidence are unchanged.
+- `morals requirements --engine ID` now lists each explicitly selected engine's premise keys and
+  value types in the default summary, grouped by engine for multiple selections. The unfiltered
+  summary remains the concise engine inventory.
+- A bare `morals` invocation prints a concise quick start with runnable examples.
+- `tests/fixtures/canonical_keyed_profile.json` is the current canonical keyed-case regression
+  gate. `tests/fixtures/legacy_cases/` preserves the retired complete-case inputs.
+
+### Changed
+
+- `--case NAME` is the sole bundled-case selector in `run`, `analyze`, `validate`, `new`,
+  `compare`, `sweep`, and `batch`. It resolves the canonical public keyed catalog in every command.
+  `compare` and `batch` now accept bundled keyed cases directly, and `batch --bundled` evaluates
+  the 35-case public keyed catalog.
+- Default text and Markdown reports are concise: judgment-status counts first, one line per engine
+  with a result, grouped engines without a verdict, and a lossy projection with a short caveat.
+  Standard adds published reasoning and premise keys; verbose retains citations, limitations,
+  contract metadata, consistency scope, and full revisions.
+- `demo` is a side-by-side switch/footbridge comparison with one row per selected tradition.
+- `engines` and `cases` default to one line per entry; `cases` lists only the 35 public keyed cases.
+- `sweep` distinguishes stable determinate verdicts from unchanged non-determinate and no-verdict
+  outcomes, and reports judgment-status transitions separately from verdict transitions.
+- `analyze` leads with computational determination, the established judgment status, the strict gate,
+  and completion. A finite proof of `NOT_ASSESSED` is reported as insufficient information, not as a
+  determinate moral judgment; `--require-determined` now matches `run`.
+- `batch` exits 0 for successfully evaluated cases with unresolved judgments. Genuine input or
+  execution errors still exit 1. `--require-determined` is the explicit strict gate.
+- Validation separates structural validity from declared-premise completeness. It no longer calls an
+  incomplete engine "not ready" or implies that it cannot evaluate a case; a sufficient partial
+  judgment may still be available.
+- An inapplicable premise's sufficiency remedy now says the premise is deliberately out of scope and
+  must not be given an invented value.
+- The default `scans` and `candidates` budgets are 200, sufficient for the documented elementary
+  Kantian research-preset foil example (which used 73 candidates and 48 scans) with headroom. A
+  budget-exhaustion message names the limiting pool and gives an actionable `--budget` example.
+- Interactive numbered-menu instructions describe typing numbers rather than arrow keys; progress
+  is one concise line between questions.
+- Runtime and usage errors are JSON when JSON output was requested. Unknown cases, engines, and
+  premise keys offer close-match suggestions instead of dumping catalogs. A closed downstream pipe
+  exits 141 without a traceback.
+- Deprecation warnings are structured too: a successful `-f json` invocation emits one JSON warning
+  document on stderr, and a failing invocation carries the warning list inside the single JSON error
+  document. Plain-text and Markdown invocations keep the concise text warning.
+- Archived complete-case inputs now preserve their recorded `action_description` in `run`, `analyze`,
+  `compare`, `sweep`, and `batch`, rather than substituting the file label as the evaluand.
+- Text written with `--output` never receives terminal styling, even when the command runs in a TTY.
+- The demo's standard and verbose action descriptions keep every wrapped line, including on narrow
+  terminals.
+- Wrapping, table widths, padding, and heading layout use visible width, so ANSI styling cannot
+  change alignment; colored and `--no-color` output have the same visible layout.
+- First-time quick-start and `cases` descriptions say "bundled cases" rather than implementation
+  terms such as "keyed"; the technical reference retains the precise terminology.
+- The analyze summary keeps the established verdict and judgment status but moves the full
+  possible-verdict quality prose to standard detail, retaining the evidence and uncertainty lines.
+
+### Removed or retired
+
+- The 15 bundled version-1 complete-case files and `load_bundled_case` / `bundled_case_names` /
+  `case_document_from_bundled_case` are retired from the production package. The files are preserved
+  under `tests/fixtures/legacy_cases/`; complete-case JSON remains accepted as archived input.
+- `new --case NAME --document-format complete` is retired; a bundled case exports its keyed document.
+  `new --document-format complete` without `--case` still writes a blank legacy template.
+- The old default `standard` detail for `run` is now explicit; the default is `summary`.
+
+### Compatibility and migration notes
+
+- `--document-case NAME` remains a deprecated alias for `--case NAME` and warns on standard error.
+- The evaluation-report schema remains version `"2"`; the new summary fields are additive.
+- Keyed comparison, sweep, and batch document versions remain `"4"`; their additions are additive.
+- `tests/fixtures/bundled_verdicts_before.json` is unchanged. The retired complete-case inputs no
+  longer select public cases, but archived complete-case documents still load through `run FILE`
+  and replay.
+- Consumers that relied on `--case` selecting a complete case must use `--case` for the canonical
+  keyed assessment or pass the archived complete-case file positionally. Consumers that imported
+  the retired loader names must load archived documents themselves or use
+  `load_bundled_document_case` for the keyed catalog.
+
 ## 0.8.1 — Twenty Questions — 2026-12-10
 
 **Published 2026-12-10.** Objective Morality 0.8.1 is available from the immutable

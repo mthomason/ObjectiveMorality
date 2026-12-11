@@ -72,10 +72,10 @@ def test_keyed_adapter_reports_use_schema_four() -> None:
 		assert document["schema_version"] == "4", name
 		assert document["document"] == family, name
 	for name, header in (
-		("comparison.txt", "Keyed comparison (schema version 4)"),
-		("sweep.txt", "Keyed sweep (schema version 4)"),
-		("batch.txt", "Keyed batch (schema version 4)"),
-		("comparison.md", "## Keyed comparison (schema version 4)"),
+		("comparison.txt", "Comparison:"),
+		("sweep.txt", "Sweep:"),
+		("batch.txt", "Batch:"),
+		("comparison.md", "## Comparison:"),
 	):
 		assert header in (REPORTS / name).read_text(encoding="utf-8"), name
 
@@ -83,5 +83,5 @@ def test_keyed_adapter_reports_use_schema_four() -> None:
 def test_analysis_report_uses_the_sufficiency_document() -> None:
 	document = json.loads((REPORTS / "analysis.json").read_text(encoding="utf-8"))
 	assert document["document"] == "sufficiency"
-	assert document["schema_version"] == "1"
+	assert document["schema_version"] == "2"
 	assert "analysis" in document

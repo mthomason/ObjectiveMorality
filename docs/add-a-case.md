@@ -138,7 +138,7 @@ determined. JSON rules:
 
 ### Legacy complete-case JSON
 
-The older complete-case shape is still accepted for compatibility. The checked-in
+The older complete-case shape is still accepted as an archived input. The checked-in
 `full_case.json` is an example:
 
 ```json
@@ -163,8 +163,8 @@ the package:
 4. Add a test that runs the case and pins each selected engine's status and verdict.
 5. Run `python3 -m scripts.generate_docs` and `python3 -m scripts.check`.
 
-The catalog is deliberate. The `suicide` case stays bundled for regression but is not public and
-cannot be loaded by name with `--case` or `--document-case`.
+The catalog is deliberate. The `suicide` case stays in the nonpublic regression catalog and in
+`tests/fixtures/legacy_cases/`, but it is not public and `--case suicide` is refused.
 
 ## Checklist
 

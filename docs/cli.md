@@ -29,11 +29,11 @@ The commands are:
 
 | Command | What it does |
 | --- | --- |
-| `morals demo` | Run the two keyed trolley demonstration reports through 13 selected traditions (text). |
-| `morals run INPUT` | Evaluate a keyed case document, complete case, or assessment document. `INPUT` is a JSON file, `-` for standard input, `--case NAME` for a bundled complete case, or `--document-case NAME` for a bundled keyed document. |
+| `morals demo` | Show the trolley switch and footbridge side by side for 13 selected traditions. |
+| `morals run INPUT` | Evaluate a keyed case document, complete case, or assessment document. `INPUT` is a JSON file, `-` for standard input, or `--case NAME` for a bundled public keyed case. |
 | `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic evidence, profile determination, and budget use. Symbolic requests currently return `UNSUPPORTED` for every canonical engine. |
 | `morals validate INPUT` | Validate a keyed case document, complete case, or assessment and report readiness. |
-| `morals new [--case NAME \| --document-case NAME]` | Write a keyed template, export a bundled complete case or keyed document, or author a case with `--interactive`. |
+| `morals new [--case NAME]` | Write a keyed template, export the bundled keyed case that `run --case NAME` evaluates, or author a case with `--interactive`. |
 | `morals compare INPUT INPUT` | Compare two cases' premises and per-engine statuses. |
 | `morals sweep INPUT` | Vary one exact scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many cases and report descriptive aggregates. |
@@ -41,7 +41,7 @@ The commands are:
 | `morals replay FILE [--allow-semantic-match]` | Replay a historical complete-case record or re-evaluate a keyed record. Strict by default. |
 | `morals engines` | List canonical engine IDs, names, contract versions, premise counts, and verdict values. |
 | `morals requirements` | Show the selected profile's premise requirements and interpretations. |
-| `morals cases` | List the keyed-document and complete-case inventories. |
+| `morals cases` | List the 35 public bundled keyed cases. |
 
 ## Read the evaluation report
 
@@ -49,11 +49,11 @@ The commands are:
 derived from it.
 
 ```sh
-morals run --document-case trolley_multitradition --detail summary
-morals run --document-case trolley_multitradition --detail standard
-morals run --document-case trolley_multitradition --detail verbose
-morals run --document-case trolley_multitradition --format json
-morals run --document-case trolley_multitradition --format markdown --detail verbose
+morals run --case trolley_multitradition --detail summary
+morals run --case trolley_multitradition --detail standard
+morals run --case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --format json
+morals run --case trolley_multitradition --format markdown --detail verbose
 ```
 
 The text and Markdown `summary` shows the case, the profile, the determined and undetermined
@@ -69,12 +69,16 @@ case, action, supplied premises, selected profile, per-engine statuses, judgment
 execution paths, verdicts, projection groups, divergence notes, consistency data, and the engine
 version and source revision. Detail changes presentation only; it never changes the JSON.
 
-An **undetermined** engine is not a neutral verdict. It means at least one premise the engine reads
-is absent, constrained, or inapplicable. The report lists which. `run` exits 0 for a valid partial
-evaluation. Add `--require-determined` for a strict gate: the report is still written, but the
-command exits 1 when any selected engine is undetermined or its judgment is not determinate. A
-determined conflict or insufficient-information finding therefore fails the gate; a produced
-verdict alone is not enough.
+An engine with **no verdict** is not a neutral verdict. It means at least one premise the engine reads is
+absent, constrained, or inapplicable. A determined engine can still publish a non-determinate
+judgment such as a conflict or insufficient information; that is not a determinate moral
+judgment. `run` exits 0 for a valid partial evaluation. Add `--require-determined` for a strict
+gate: the report is still written, but the command exits 1 with a concise reason when any selected
+engine lacks a determinate moral judgment. A produced verdict alone is not enough.
+
+If a saved interactive case records an `interactive:...` profile, `--use-case-profile` reproduces
+that engine selection explicitly. Without the flag the profile is metadata and the canonical
+profile is selected.
 
 The `suicide` case remains part of the regression tests, but it is never listed by `morals cases`
 and cannot be loaded with `--case`. The current demo uses the two keyed trolley documents instead.
@@ -114,12 +118,14 @@ document with a `premises` field but no family identity is an error.
 
 ```sh
 morals validate library_shift.json --engine rossian
-morals validate --document-case rawlsian_out_of_scope --engine rawlsian
+morals validate --case rawlsian_out_of_scope --engine rawlsian
 morals validate --case trolley_switch --engine rossian
 ```
 
-A structurally valid partial case exits 0 even when selected engines are undetermined. Invalid
-input exits 1.
+Validation reports structural validity and declared-premise completeness. It does not execute an
+engine, so an incomplete declared set is never described as "not ready" or as proof that the engine
+cannot evaluate the case: a sufficient partial judgment may still be available. A structurally
+valid partial case exits 0; invalid input exits 1.
 
 ## Select engines
 
@@ -127,7 +133,7 @@ input exits 1.
 comma-separated list:
 
 ```sh
-morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run --case contractualist_coerced_agreement --engine contractualist,rawlsian
 morals run library_shift.json --engine rossian
 morals run library_shift.json --engine rossian --detail verbose
 morals requirements --engine rossian --engine kantian
@@ -168,7 +174,7 @@ preserved partial report and exits 1. `--require-determined` exits 1 unless ever
 is unconditionally determined by a finite scan or a qualifying complete symbolic proof; no
 canonical engine currently qualifies for the symbolic path. The document
 is still written. The JSON format is the versioned sufficiency document (`"document":
-"sufficiency"`, `"schema_version": "1"`). The full walkthrough is [Analyze a
+"sufficiency"`, `"schema_version": "2"`). The full walkthrough is [Analyze a
 case]({{ '/guides/analyze/' | relative_url }}).
 
 ## Discover requirements
@@ -195,14 +201,16 @@ which is a starting point and not an evaluation of a real action:
 ```sh
 morals new
 morals new -o my_case.json
-morals new --document-case trolley_multitradition -o my_case.json
-morals new --case trolley_switch -o exported_complete.json
+morals new --case trolley_multitradition -o my_case.json
+morals new --case trolley_switch -o exported_keyed.json
 morals new --document-format complete -o legacy_template.json
 ```
 
-The output is always JSON. `--document-case NAME` exports a bundled keyed document;
-`--case NAME` exports a bundled complete case in the keyed form; `--document-format complete`
-writes the legacy complete-case shape. `new` protects your work: without `--force` it refuses to
+The output is always JSON. `--case NAME` exports the same keyed document that
+`morals run --case NAME` evaluates. `--document-format complete` without `--case` writes only a
+blank legacy complete-case template; complete-case files remain accepted as archived input, but
+the legacy bundled export is retired. `--document-case` remains a deprecated alias for `--case`
+and prints a warning on standard error. `new` protects your work: without `--force` it refuses to
 replace an existing file, and it never overwrites a case that ships with the package, even in an
 editable install.
 
@@ -239,7 +247,7 @@ The options are:
 
 | Option | Meaning |
 | --- | --- |
-| `--interactive` | Run the authoring flow. Cannot be combined with `--case`, `--document-case`, or `--document-format complete`. |
+| `--interactive` | Run the authoring flow. Cannot be combined with `--case` or `--document-format complete`. |
 | `--engine NAME` | Select a tradition by ID or exact display name; repeatable or comma-separated. Without it, the flow asks. |
 | `-o/--output FILE` | Save the case to `FILE`. Existing files are protected unless `--force` is given; the flow asks before overwriting. |
 | `--resume FILE` | Continue a keyed case document. The recorded `interactive:<engine-id>,...` profile restores the engine selection. Saves back to `FILE` unless `-o` names another path. |
@@ -265,7 +273,9 @@ The [Twenty Questions guide]({{ '/guides/interactive/' | relative_url }}) is the
 ## Compare two cases
 
 `morals compare` evaluates two cases and reports the observed differences. It accepts two file
-paths (with at most one `-` for standard input) or two bundled complete-case names.
+paths (with at most one `-` for standard input) or two bundled keyed case names. Verdict and
+judgment-status differences come first; premise differences appear at standard detail. A
+comparison of a case with itself says immediately that no differences were found.
 
 ```sh
 morals compare library_shift.json library_shift_released.json --engine rossian
@@ -274,7 +284,7 @@ morals compare original.json modified.json --format json
 ```
 
 File inputs may be keyed case documents, complete cases, or assessment documents. Bundled keyed
-documents can be exported first with `morals new --document-case NAME -o name.json`. The two cases
+cases need no export. The two cases
 must share a declared case profile and compatible premise definitions. Default labels are the file
 stem, `stdin`, or the case name; `--label` overrides them in order.
 
@@ -299,7 +309,7 @@ range or a set of values.
 ```sh
 morals sweep case.json --premise kantian.maxim_fails_conception --values false,true
 morals sweep case.json --premise consequences.net_utility --from -20 --to 20 --step 1
-morals sweep --document-case contractualist_coerced_agreement --premise contractualist.unforced --values false,true
+morals sweep --case contractualist_coerced_agreement --premise contractualist.unforced --values false,true
 ```
 
 Only exact integer, boolean, and enum premises are sweepable. A list, mapping, or text premise is
@@ -310,11 +320,14 @@ premises need `--values`; enum values are member names (`INCLINATION`, not `incl
 A single sweep is capped at 500 evaluations by default. `--max` raises the cap up to 5000, and the
 cap is checked before any evaluation runs. The report separates each engine's own verdict from its
 GOOD/BAD/NEUTRAL core, records every tested point, and reports transitions and stable runs.
-Transitions are observed differences between consecutive tested values; a status change counts as
-a transition. A repeated value is a separate point.
+Transitions are observed differences between consecutive tested values. Verdict transitions,
+judgment-status transitions, and execution-status changes are reported separately. A repeated
+value is a separate point.
 
-**Read "stable" carefully.** Stability is observed across the tested values only. An untested
-value may produce a different verdict. These are the behavior of the implemented models under
+**Read "stable" carefully.** The summary separates a stable determinate verdict from an unchanged
+non-determinate outcome and from an outcome with no verdict. An engine that never returned a
+determinate judgment is not described as stable on a verdict. Stability is observed across the
+tested values only; an untested value may produce a different outcome. These are the behavior of the implemented models under
 controlled premises, not a probability, a confidence interval, or a claim of philosophical
 certainty. The keyed JSON form is schema version 4.
 
@@ -330,16 +343,19 @@ morals batch --case trolley_switch --case trolley_fat_man
 ```
 
 Inputs are positional files (with at most one `-` for standard input), one or more `--case NAME`
-bundled complete cases, or `--bundled` for every public complete case. `--bundled` never includes
-`suicide`. File inputs may be keyed case documents, complete cases, or assessment documents.
+bundled keyed cases, or `--bundled` for every public keyed case. `--bundled` evaluates the 35-case
+public catalog and never includes `suicide`. File inputs may be keyed case documents, complete
+cases, or assessment documents.
 
 The keyed batch groups cases by declared case profile and action. It never pools unrelated actions
 or profiles. For each group it reports per-engine determined and undetermined counts, verdict-label
 distributions, and GOOD/BAD/NEUTRAL distributions. `partial` means some engines are determined and
 some are undetermined for a case. An invalid or unreadable case is recorded with its errors instead
-of aborting the run; the command exits 1 if any case failed or any engine is not determined, but it
-still writes the full report. An engine verdict-contract failure is an implementation error and
-propagates. The keyed JSON form is schema version 4.
+of aborting the run. A batch of successfully evaluated cases exits 0 even when some judgments are
+unresolved; add `--require-determined` to exit 1 unless every engine result is a determinate
+moral judgment. Genuine input or execution errors always exit 1. The full report is still written.
+An engine verdict-contract failure is an implementation error and propagates. The keyed JSON form
+is schema version 4.
 
 Agreement is a count over these cases, not a measure of correctness and not a statistical
 frequency.
@@ -378,15 +394,15 @@ reproducibility, not authentication of the record.
 
 ## For developers
 
-`run`, `validate`, and `analyze` need exactly one input: a JSON file, `-` for standard input,
-`--case NAME`, or `--document-case NAME`. A missing input is a usage error (exit 2); the command
+`run`, `validate`, and `analyze` need exactly one input: a JSON file, `-` for standard input, or
+`--case NAME`. A missing input is a usage error (exit 2); the command
 will not silently wait on standard input.
 
 ```sh
 morals run case.json
 cat case.json | morals run -
 morals run --case trolley_switch --format json --output report.json
-morals run --document-case trolley_multitradition --format markdown --detail verbose
+morals run --case trolley_multitradition --format markdown --detail verbose
 ```
 
 Output defaults to standard output. `-o/--output FILE` writes to a file and refuses to overwrite
@@ -394,14 +410,16 @@ the command's own input or a packaged case. Otherwise the output commands trunca
 existing output file without a prompt or backup. `new` is deliberately different: it creates
 exclusively and refuses an existing file unless `--force` is given.
 
-Formats are `text` (the default), `json`, and `markdown` for `run`, `analyze`, `replay`, `engines`,
-and `cases`; `validate` supports `text` and `json`. `run` also accepts
-`--detail summary|standard|verbose` (`full` is an alias for `verbose`) for text and Markdown; JSON
-is always the complete machine document.
+Formats are `text` (the default), `json`, and `markdown` for `run`, `analyze`, `replay`, `demo`,
+`engines`, and `cases`; `validate` supports `text` and `json`. `--detail
+summary|standard|verbose` (`full` is an alias for `verbose`) is accepted by the human-facing
+commands and changes presentation only. JSON is always the complete machine document.
 
 An unfavorable verdict or an undetermined decision still exits 0. A runtime problem, malformed
-input, or unsupported document family exits 1. A usage problem exits 2. With `--format json`, a
-runtime error appears on standard error as `{"error": "..."}`, so a script can parse it.
+input, unsupported document family, or unmet strict gate exits 1. A usage problem exits 2. With
+`--format json`, a runtime or usage error appears on standard error as a JSON document with an
+`error` and `error_type`, so a script can parse it. A closed downstream pipe exits 141 with no
+traceback. Detail is `summary` by default; `standard` and `verbose` are explicit.
 
 ## For AI agents
 
@@ -412,9 +430,9 @@ morals cases --format json
 morals engines --format json
 morals requirements --engine rossian --format json
 morals schema
-morals validate --document-case trolley_multitradition --format json
-morals run --document-case trolley_multitradition --format json
-morals new --document-case trolley_multitradition -o my_case.json
+morals validate --case trolley_multitradition --format json
+morals run --case trolley_multitradition --format json
+morals new --case trolley_multitradition -o my_case.json
 morals compare my_case.json my_case.json --format json
 ```
 
@@ -460,7 +478,7 @@ The JSON report is a versioned document:
   "projection": {"scale": "GOOD/BAD/NEUTRAL", "groups": [{"core": "BAD", "engines": ["Rossian"]}], "caveat": "..."},
   "divergence_notes": [],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.8.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.9.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 

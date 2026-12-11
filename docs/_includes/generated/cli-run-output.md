@@ -1,5 +1,5 @@
 ```text
-Validate: contractualist_coerced_agreement: valid
+Validate: contractualist_coerced_agreement: structurally valid
 Validate exit code: 0
 Run exit code: 0
 Report schema: 2

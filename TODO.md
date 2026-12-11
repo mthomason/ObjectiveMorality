@@ -31,6 +31,9 @@ checklist.
 - [x] Version-2 audit records and strict/semantic replay, including the historical v0.5.0 fixture
 - [x] 0.6 documentation, generated engine/premise inventories, executables, and localization updates
 - [x] Dedicated 0.6 performance review; see `research/benchmarks/2026-12-07-performance-review.md`
+- [x] 0.9 CLI usability: one `--case` resolver over the keyed catalog, retired bundled complete cases,
+  judgment-first summaries, progressive detail, shared terminal presentation, structured errors,
+  graceful broken pipes, and an explicit `--require-determined` batch gate
 
 ## 0.7 — sufficiency, relevance, and adaptive acquisition
 

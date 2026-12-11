@@ -9,10 +9,10 @@ untranslated: true
 ## Evaluation report: rossian_judgment_required
 
 - **Action:** Returned a borrowed car as promised, knowing that its faulty brakes made the drive dangerous to pedestrians.
-- **Profile:** 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian, Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean), Environmental (Leopold), Epicurean
+- **Profile:** 28 canonical engines
 - **Supplied premises:** 4
-- **Outcome:** 1 returned a result; 27 returned no verdict (undetermined)
-- **All-engine judgment statuses:** 1 conflict, 27 undetermined
+- **Outcome:** 1 conflict, 27 undetermined
+- **Engine results:** 1 returned a verdict; 27 returned no verdict
 
 ### Verdicts
 
@@ -20,7 +20,7 @@ untranslated: true
 | --- | --- | --- | --- |
 | Rossian | conflict | Judgment Required | The listed duties conflict and no general rule ranks them; Rossian judgment about the particular case is required |
 
-### Undetermined (not a neutral verdict)
+### No verdict (not a neutral verdict)
 
 These engines have no verdict. Missing means not supplied; constrained means supplied only as a set; inapplicable means declared not to apply.
 
@@ -105,4 +105,4 @@ These engines have no verdict. Missing means not supplied; constrained means sup
     - An exact empty duty list is read as the assessor's finding that no duty falls on that side; the premise vocabulary has no completeness flag, so a side that was not assessed but supplied empty cannot be distinguished from a genuine negative assessment.
     - The three degrees are a coarse modeling device; Ross supplies no three-point scale and denies general rules for comparative stringency (RG p. 41).
 
-_Engine 0.8.1, revision `80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2`; built-in sources only, not an authentication signature._
+_Engine 0.9.0._

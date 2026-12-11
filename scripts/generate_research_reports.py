@@ -69,26 +69,21 @@ def _write_markdown(path: Path, body: str) -> None:
 
 def _export_document(name: str, path: Path, work: Path) -> None:
 	"""Export one bundled keyed document to a temporary path."""
-	_run(["new", "--document-case", name, "-o", str(path)], work)
-
-
-def _export_complete_case(name: str, path: Path, work: Path) -> None:
-	"""Export one bundled complete case to a temporary path."""
-	_run(["new", "--case", name, "--document-format", "complete", "-o", str(path)], work)
+	_run(["new", "--case", name, "-o", str(path)], work)
 
 
 def _multitradition(work: Path) -> None:
 	"""Write the three presentation levels and the complete JSON document."""
 	for level in ("summary", "standard", "verbose"):
 		text = _run(
-			["run", "--document-case", "trolley_multitradition", "--detail", level],
+			["run", "--case", "trolley_multitradition", "--detail", level],
 			work,
 		)
 		_write(REPORTS / f"report_multitradition_{level}.txt", text)
 		markdown = _run(
 			[
 				"run",
-				"--document-case",
+				"--case",
 				"trolley_multitradition",
 				"--format",
 				"markdown",
@@ -99,7 +94,7 @@ def _multitradition(work: Path) -> None:
 		)
 		_write_markdown(REPORTS / f"report_multitradition_{level}.md", markdown)
 	document = _run(
-		["run", "--document-case", "trolley_multitradition", "--format", "json"],
+		["run", "--case", "trolley_multitradition", "--format", "json"],
 		work,
 	)
 	_write(REPORTS / "report_multitradition.json", document)
@@ -109,15 +104,15 @@ def _status_reports(work: Path) -> None:
 	"""Write the incomplete, inapplicable, and conflict examples."""
 	for level in ("summary", "standard"):
 		text = _run(
-			["run", "--document-case", "trolley_incomplete", "--detail", level],
+			["run", "--case", "trolley_incomplete", "--detail", level],
 			work,
 		)
 		_write(REPORTS / f"report_incomplete_{level}.txt", text)
-	document = _run(["run", "--document-case", "trolley_incomplete", "--format", "json"], work)
+	document = _run(["run", "--case", "trolley_incomplete", "--format", "json"], work)
 	_write(REPORTS / "report_incomplete.json", document)
 
 	summary = _run(
-		["run", "--document-case", "rawlsian_out_of_scope", "--detail", "summary"],
+		["run", "--case", "rawlsian_out_of_scope", "--detail", "summary"],
 		work,
 	)
 	_write(REPORTS / "report_inapplicable_undetermined_summary.txt", summary)
@@ -125,7 +120,7 @@ def _status_reports(work: Path) -> None:
 	standard = _run(
 		[
 			"run",
-			"--document-case",
+			"--case",
 			"contractualist_coerced_agreement",
 			"--detail",
 			"standard",
@@ -136,7 +131,7 @@ def _status_reports(work: Path) -> None:
 	document = _run(
 		[
 			"run",
-			"--document-case",
+			"--case",
 			"contractualist_coerced_agreement",
 			"--format",
 			"json",
@@ -146,14 +141,14 @@ def _status_reports(work: Path) -> None:
 	_write(REPORTS / "report_inapplicable_determined.json", document)
 
 	conflict_text = _run(
-		["run", "--document-case", "rossian_judgment_required", "--detail", "standard"],
+		["run", "--case", "rossian_judgment_required", "--detail", "standard"],
 		work,
 	)
 	_write(REPORTS / "report_conflict_standard.txt", conflict_text)
 	conflict_markdown = _run(
 		[
 			"run",
-			"--document-case",
+			"--case",
 			"rossian_judgment_required",
 			"--format",
 			"markdown",
@@ -164,7 +159,7 @@ def _status_reports(work: Path) -> None:
 	)
 	_write_markdown(REPORTS / "report_conflict.md", conflict_markdown)
 	conflict_json = _run(
-		["run", "--document-case", "rossian_judgment_required", "--format", "json"],
+		["run", "--case", "rossian_judgment_required", "--format", "json"],
 		work,
 	)
 	_write(REPORTS / "report_conflict.json", conflict_json)
@@ -194,7 +189,7 @@ def _sweep(work: Path) -> None:
 	text = _run(
 		[
 			"sweep",
-			"--document-case",
+			"--case",
 			"trolley_multitradition",
 			"--premise",
 			"consequences.net_utility",
@@ -206,7 +201,7 @@ def _sweep(work: Path) -> None:
 	document = _run(
 		[
 			"sweep",
-			"--document-case",
+			"--case",
 			"trolley_multitradition",
 			"--premise",
 			"consequences.net_utility",
@@ -238,9 +233,9 @@ def _batch(work: Path) -> None:
 
 
 def _analysis(work: Path) -> None:
-	"""Write one finite sufficiency analysis over the legacy library-shift case."""
+	"""Write one finite sufficiency analysis over the keyed library-shift case."""
 	library_shift = work / "library_shift.json"
-	_export_complete_case("library_shift", library_shift, work)
+	_export_document("library_shift", library_shift, work)
 	domain = REPORTS / "analysis_domain.json"
 	text = _run(
 		["analyze", str(library_shift), "--engine", "rawlsian", "--domain", str(domain)],

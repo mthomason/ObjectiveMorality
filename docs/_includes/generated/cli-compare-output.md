@@ -1,7 +1,7 @@
 ```text
 Export exit code: 0
 Compare exit code: 0
-Text header: Keyed comparison (schema version 4)
+Text header: Comparison: coerced vs unforced
 Comparison schema: 4
 Document family: keyed-comparison
 Left case: coerced

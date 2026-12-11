@@ -75,7 +75,7 @@ reference for future releases and recovery.
 | PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, 0.8.0, and 0.8.1 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | Post-0.8.1 agent and web integration. No next version is scheduled. |
+| Next release | 0.9.0 — The Human Condition (CLI usability correction) is in review. Agent and web integration remains future work. |
 
 ## First-release record (completed 2026-12-07)
 
@@ -628,7 +628,7 @@ python3 -m venv "/tmp/om published venv"
 "/tmp/om published venv/bin/python" -m pip install --no-deps objective-morality==X.Y.Z
 "/tmp/om published venv/bin/morals" --version
 "/tmp/om published venv/bin/python" -m morals --version
-"/tmp/om published venv/bin/morals" run --document-case trolley_multitradition --engine kantian --format json
+"/tmp/om published venv/bin/morals" run --case trolley_multitradition --engine kantian --format json
 "/tmp/om published venv/bin/python" -c "from morals import MoralEngineRunner, load_bundled_document_case; runner = MoralEngineRunner(select=['kantian']); loaded = load_bundled_document_case('trolley_multitradition'); print(runner.run_case(loaded.action, loaded.case).decisions[0].display_name)"
 ```
 
@@ -824,7 +824,7 @@ morals --version                 # 0.8.1
 morals --help
 morals engines --format json     # 28 canonical engines
 morals demo
-morals run --document-case trolley_multitradition --engine kantian -f json
+morals run --case trolley_multitradition --engine kantian -f json
 morals new --interactive --plain --engine kantian -o interactive_case.json
 ```
 

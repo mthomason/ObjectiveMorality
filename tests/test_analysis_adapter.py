@@ -425,7 +425,7 @@ def test_inapplicable_is_unsupported_and_never_substituted() -> None:
 	assert analysis.reason is not None
 	assert "no universalization question applies" in analysis.reason
 	assert "INAPPLICABLE" in analysis.reason
-	assert analysis.remedy is not None and "do not substitute" in analysis.remedy
+	assert analysis.remedy is not None and "do not invent" in analysis.remedy
 
 
 def test_declaration_for_boolean_and_enum_leaves_is_supported() -> None:

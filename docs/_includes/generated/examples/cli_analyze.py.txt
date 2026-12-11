@@ -53,18 +53,18 @@ def main() -> None:
 		)
 		case_arguments = [
 			"analyze",
-			"--document-case",
+			"--case",
 			"trolley_switch",
 			"--engine",
 			"kantian",
 		]
 
 		text = run_cli(
-			[*case_arguments, "--domain", str(domain), "--reason"],
+			[*case_arguments, "--domain", str(domain), "--reason", "--detail", "standard"],
 			directory,
 		)
 		print("Text exit code:", text.returncode)
-		print("Text header:", text.stdout.splitlines()[0])
+		print("Text header starts:", text.stdout.startswith("Moral sufficiency analysis:"))
 		print(
 			"Text reports unconditional determination:",
 			"Determination: unconditional" in text.stdout,
@@ -92,7 +92,7 @@ def main() -> None:
 		strict = run_cli(
 			[
 				"analyze",
-				"--document-case",
+				"--case",
 				"trolley_switch",
 				"--engine",
 				"kantian",

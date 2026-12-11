@@ -1,7 +1,7 @@
 {
   "document": "sufficiency",
-  "schema_version": "1",
-  "action": "library_shift",
+  "schema_version": "2",
+  "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'library_shift': a person promised to cover a friend's library shift, then left to help a classmate study without arranging cover.",
   "case": {
     "name": "library_shift",
     "assessment": {
@@ -9,166 +9,528 @@
       "version": "1",
       "label": "library_shift",
       "premises": {
-        "action_description": {
-          "value": "I promised to cover a friend's library shift. I left to help a classmate study, without arranging cover.",
-          "source": "converted"
+        "kantian.maxim_fails_conception": {
+          "value": true
         },
-        "universalized_result.self_collapse": {
-          "value": false,
-          "source": "converted"
+        "kantian.maxim_fails_will": {
+          "value": false
         },
-        "universalized_result.contradiction_in_will": {
-          "value": false,
-          "source": "converted"
+        "kantian.omission_fails_conception": {
+          "value": false
         },
-        "consequences.net_flourishing": {
-          "value": 0,
-          "source": "converted"
+        "kantian.humanity_used_merely_as_means": {
+          "value": false
+        },
+        "kantian.humanity_end_adopted": {
+          "value": true
+        },
+        "kantian.motive": {
+          "value": "INCLINATION"
         },
         "consequences.net_utility": {
-          "value": 0,
-          "source": "converted"
+          "value": -2
         },
-        "consequences.power_expression": {
-          "value": 0,
-          "source": "converted"
+        "utilitarian.alternative_utilities": {
+          "value": [
+            2
+          ]
         },
-        "consequences.time_horizon": {
-          "value": "MEDIUM",
-          "source": "converted"
+        "utilitarian.comparison_completeness": {
+          "value": "COMPLETE"
         },
-        "consequences.individual_impact": {
-          "value": {},
-          "source": "converted"
+        "utilitarian.value_theory": {
+          "value": "HEDONISTIC"
         },
-        "cooperative_outcome.stable": {
-          "value": true,
-          "source": "converted"
+        "utilitarian.aggregation_rule": {
+          "value": "TOTAL"
         },
-        "cooperative_outcome.societal_trust_change": {
-          "value": 0,
-          "source": "converted"
+        "aristotelian.action_mean": {
+          "value": "DEFICIENCY"
         },
-        "trust_impact.breach": {
-          "value": false,
-          "source": "converted"
+        "aristotelian.knowledge": {
+          "value": true
         },
-        "trust_impact.relationships_affected": {
-          "value": [],
-          "source": "converted"
+        "aristotelian.coercion": {
+          "value": false
         },
-        "trust_impact.impact_type": {
-          "value": [],
-          "source": "converted"
+        "aristotelian.for_its_own_sake": {
+          "value": false
         },
-        "agent.agent_type": {
-          "value": "FRIEND",
-          "source": "converted"
+        "aristotelian.stable_disposition": {
+          "value": false
         },
-        "agent.virtues": {
-          "value": [],
-          "source": "converted"
+        "aristotelian.desire_alignment": {
+          "value": "OPPOSED"
         },
-        "agent.vices": {
-          "value": [],
-          "source": "converted"
+        "contractualist.principle": {
+          "value": "A principle permitting a person to leave a promised shift without arranging cover in order to help someone else."
+        },
+        "contractualist.alternative_principle": {
+          "value": "A principle requiring a person either to keep the promised shift or arrange cover before leaving."
+        },
+        "contractualist.objection_burdens": {
+          "value": [
+            7,
+            0,
+            1
+          ]
+        },
+        "contractualist.alternative_burdens": {
+          "value": [
+            0,
+            4,
+            2
+          ]
+        },
+        "contractualist.standing": {
+          "value": [
+            "PERSONAL_COMPLAINT",
+            "PERSONAL_COMPLAINT",
+            "PERSONAL_COMPLAINT"
+          ]
+        },
+        "contractualist.objection_reasonableness": {
+          "value": [
+            "REASONABLE_BASIS",
+            "NOT_A_REASONABLE_BASIS",
+            "REASONABLE_BASIS"
+          ]
+        },
+        "contractualist.informed": {
+          "value": true
+        },
+        "contractualist.unforced": {
+          "value": true
+        },
+        "contractualist.general": {
+          "value": true
         },
         "duty_assessment.duties_upheld": {
           "value": [
             "BENEFICENCE"
-          ],
-          "source": "converted"
+          ]
         },
         "duty_assessment.duties_violated": {
           "value": [
             "FIDELITY"
-          ],
-          "source": "converted"
+          ]
+        },
+        "rossian.upheld_degrees": {
+          "value": {
+            "BENEFICENCE": "MODERATE"
+          }
+        },
+        "rossian.violated_degrees": {
+          "value": {
+            "FIDELITY": "SERIOUS"
+          }
+        },
+        "trust_impact.relationships_affected": {
+          "value": [
+            "FRIEND_FRIEND"
+          ]
+        },
+        "trust_impact.impact_type": {
+          "value": []
+        },
+        "consequences.individual_impact": {
+          "value": {
+            "FRIEND": -5
+          }
+        },
+        "buddhist.intention": {
+          "value": "NON_HARMFUL"
+        },
+        "buddhist.act_intention": {
+          "value": "FORESEEN_SIDE_EFFECT"
+        },
+        "buddhist.mental_root": {
+          "value": "NONE"
+        },
+        "buddhist.likely_harm": {
+          "value": true
+        },
+        "buddhist.precept_relation": {
+          "value": "NOT_COVERED"
+        },
+        "confucian.humane_concern": {
+          "value": true
+        },
+        "confucian.ritual_fit": {
+          "value": false
+        },
+        "confucian.rightness_over_advantage": {
+          "value": true
+        },
+        "confucian.filial_conduct": {
+          "value": "NOT_AT_ISSUE"
+        },
+        "confucian.care_order": {
+          "value": "NOT_AT_ISSUE"
+        },
+        "confucian.public_duty": {
+          "value": "NOT_AT_ISSUE"
+        },
+        "stoic.action_within_control": {
+          "value": true
+        },
+        "stoic.value_judgment": {
+          "value": "CORRECT"
+        },
+        "stoic.selection": {
+          "value": "PREFERRED_ACCORDING_TO_NATURE"
+        },
+        "stoic.reservation": {
+          "value": false
+        },
+        "stoic.perfect_understanding": {
+          "value": false
+        },
+        "stoic.concern": {
+          "value": "EXCLUDES_SOME_AFFECTED"
+        },
+        "rights.right_asserted": {
+          "value": true
+        },
+        "rights.incident_type": {
+          "value": "CLAIM"
+        },
+        "rights.directed": {
+          "value": true
+        },
+        "rights.duty_fulfilled": {
+          "value": false
+        },
+        "rights.infringed": {
+          "value": true
+        },
+        "rights.justification": {
+          "value": "NONE"
+        },
+        "rights.conflict": {
+          "value": false
+        },
+        "rights.priority_rule": {
+          "value": "NONE"
+        },
+        "rights.asserted_right_prevails": {
+          "value": false
+        },
+        "rights.liberty_interfered": {
+          "value": false
+        },
+        "rights.claim_right_against_interference": {
+          "value": false
+        },
+        "rights.power_removed": {
+          "value": false
+        },
+        "rights.immunity_breached": {
+          "value": false
+        },
+        "gita.svadharma_status": {
+          "value": "UNIVERSAL_DUTY"
+        },
+        "gita.universal_dharma_conflict": {
+          "value": true
+        },
+        "gita.attachment_to_fruits": {
+          "value": "NONE"
+        },
+        "gita.egoistic_desire_aversion": {
+          "value": false
+        },
+        "gita.harm_disregard": {
+          "value": false
+        },
+        "gita.lokasangraha_orientation": {
+          "value": false
+        },
+        "pragmatist.problematic_situation": {
+          "value": true
+        },
+        "pragmatist.inquiry_conducted": {
+          "value": false
+        },
+        "pragmatist.fallibly_held": {
+          "value": true
+        },
+        "pragmatist.forecloses_future_inquiry": {
+          "value": false
+        },
+        "pragmatist.demand_conflict": {
+          "value": true
+        },
+        "pragmatist.inclusive_resolution": {
+          "value": false
+        },
+        "pragmatist.consequences_tested": {
+          "value": false
+        },
+        "pragmatist.adequate_evidence": {
+          "value": false
+        },
+        "moral_sentimentalism.agreeable_to_agent": {
+          "value": "NEUTRAL"
+        },
+        "moral_sentimentalism.agreeable_to_others": {
+          "value": "NEGATIVE"
+        },
+        "moral_sentimentalism.useful_to_agent": {
+          "value": "NEUTRAL"
+        },
+        "moral_sentimentalism.useful_to_others": {
+          "value": "NEUTRAL"
+        },
+        "moral_sentimentalism.common_point_of_view": {
+          "value": true
+        },
+        "moral_sentimentalism.artificial_virtue": {
+          "value": true
         }
       }
     },
     "definitions": [
       {
-        "key": "action_description",
-        "version": "1",
-        "value_type": [
-          "text"
-        ],
-        "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.action_description.v1"
-      },
-      {
-        "key": "agent.agent_type",
+        "key": "aristotelian.action_mean",
         "version": "1",
         "value_type": [
           "enum",
-          "morals.philosophy.premises",
-          "AgentType",
+          "morals.philosophy.traditions.aristotelian",
+          "ActionMean",
           [
-            "STRANGER",
-            "FRIEND",
-            "FAMILY_MEMBER",
-            "STATE_OFFICIAL",
-            "MASTER",
-            "SLAVE",
-            "VIRTUOUS",
-            "VICIOUS"
+            "EXCESS",
+            "MEAN",
+            "DEFICIENCY",
+            "MIXED",
+            "UNSPECIFIED"
           ]
         ],
         "domain_constraint": null,
-        "owner": "rossian",
-        "semantics_id": "rossian.agent_type.v1"
+        "owner": "aristotelian",
+        "semantics_id": "aristotelian.action_mean.v1"
       },
       {
-        "key": "agent.vices",
+        "key": "aristotelian.coercion",
         "version": "1",
         "value_type": [
-          "list",
-          [
-            "enum",
-            "morals.philosophy.premises",
-            "Vice",
-            [
-              "DISHONESTY",
-              "COWARDICE",
-              "BETRAYAL",
-              "CRUELTY",
-              "UNFAIRNESS",
-              "INDULGENCE",
-              "FOOLISHNESS",
-              "DESPAIR",
-              "SELFISHNESS"
-            ]
-          ]
+          "boolean"
         ],
         "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.vices.v1"
+        "owner": "aristotelian",
+        "semantics_id": "aristotelian.coercion.v1"
       },
       {
-        "key": "agent.virtues",
+        "key": "aristotelian.desire_alignment",
         "version": "1",
         "value_type": [
-          "list",
+          "enum",
+          "morals.philosophy.traditions.aristotelian",
+          "DesireAlignment",
           [
-            "enum",
-            "morals.philosophy.premises",
-            "Virtue",
-            [
-              "HONESTY",
-              "COURAGE",
-              "LOYALTY",
-              "COMPASSION",
-              "JUSTICE",
-              "TEMPERANCE",
-              "WISDOM"
-            ]
+            "ALIGNED",
+            "OPPOSED",
+            "UNSPECIFIED"
           ]
         ],
         "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.virtues.v1"
+        "owner": "aristotelian",
+        "semantics_id": "aristotelian.desire_alignment.v1"
+      },
+      {
+        "key": "aristotelian.for_its_own_sake",
+        "version": "2",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "aristotelian",
+        "semantics_id": "aristotelian.for_its_own_sake.v2"
+      },
+      {
+        "key": "aristotelian.knowledge",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "aristotelian",
+        "semantics_id": "aristotelian.knowledge.v1"
+      },
+      {
+        "key": "aristotelian.stable_disposition",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "aristotelian",
+        "semantics_id": "aristotelian.stable_disposition.v1"
+      },
+      {
+        "key": "buddhist.act_intention",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.buddhist",
+          "BuddhistActIntention",
+          [
+            "DELIBERATE",
+            "FORESEEN_SIDE_EFFECT",
+            "NO_HARM",
+            "NOT_REPORTED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "buddhist",
+        "semantics_id": "buddhist.act_intention.v1"
+      },
+      {
+        "key": "buddhist.intention",
+        "version": "3",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.buddhist",
+          "BuddhistIntention",
+          [
+            "NON_HARMFUL",
+            "HARMFUL",
+            "SELF_REGARDING",
+            "MIXED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "buddhist",
+        "semantics_id": "buddhist.intention.v3"
+      },
+      {
+        "key": "buddhist.likely_harm",
+        "version": "2",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "buddhist",
+        "semantics_id": "buddhist.likely_harm.v2"
+      },
+      {
+        "key": "buddhist.mental_root",
+        "version": "3",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.buddhist",
+          "BuddhistMentalRoot",
+          [
+            "NONE",
+            "GREED",
+            "HATRED",
+            "DELUSION",
+            "SEVERAL",
+            "NOT_REPORTED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "buddhist",
+        "semantics_id": "buddhist.mental_root.v3"
+      },
+      {
+        "key": "buddhist.precept_relation",
+        "version": "2",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.buddhist",
+          "BuddhistPreceptRelation",
+          [
+            "NOT_COVERED",
+            "OBSERVED",
+            "BROKEN"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "buddhist",
+        "semantics_id": "buddhist.precept_relation.v2"
+      },
+      {
+        "key": "confucian.care_order",
+        "version": "3",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.confucian",
+          "CareOrder",
+          [
+            "KIN_FIRST",
+            "EQUAL_CARE",
+            "KIN_LAST",
+            "NOT_AT_ISSUE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "confucian",
+        "semantics_id": "confucian.care_order.v3"
+      },
+      {
+        "key": "confucian.filial_conduct",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.confucian",
+          "FilialConduct",
+          [
+            "HONORED",
+            "VIOLATED",
+            "NOT_AT_ISSUE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "confucian",
+        "semantics_id": "confucian.filial_conduct.v1"
+      },
+      {
+        "key": "confucian.humane_concern",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "confucian",
+        "semantics_id": "confucian.humane_concern.v1"
+      },
+      {
+        "key": "confucian.public_duty",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.confucian",
+          "PublicDuty",
+          [
+            "NOT_AT_ISSUE",
+            "UPHELD",
+            "VIOLATED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "confucian",
+        "semantics_id": "confucian.public_duty.v1"
+      },
+      {
+        "key": "confucian.rightness_over_advantage",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "confucian",
+        "semantics_id": "confucian.rightness_over_advantage.v1"
+      },
+      {
+        "key": "confucian.ritual_fit",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "confucian",
+        "semantics_id": "confucian.ritual_fit.v1"
       },
       {
         "key": "consequences.individual_impact",
@@ -222,16 +584,6 @@
         "semantics_id": "care.individual_impact.v1"
       },
       {
-        "key": "consequences.net_flourishing",
-        "version": "1",
-        "value_type": [
-          "integer"
-        ],
-        "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.net_flourishing.v1"
-      },
-      {
         "key": "consequences.net_utility",
         "version": "1",
         "value_type": [
@@ -242,51 +594,118 @@
         "semantics_id": "shared.net_utility.v1"
       },
       {
-        "key": "consequences.power_expression",
+        "key": "contractualist.alternative_burdens",
         "version": "1",
         "value_type": [
-          "integer"
-        ],
-        "domain_constraint": null,
-        "owner": "nietzschean",
-        "semantics_id": "nietzschean.power_expression.v1"
-      },
-      {
-        "key": "consequences.time_horizon",
-        "version": "1",
-        "value_type": [
-          "enum",
-          "morals.philosophy.premises",
-          "TimeHorizon",
+          "list",
           [
-            "SHORT",
-            "MEDIUM",
-            "LONG"
+            "integer"
           ]
         ],
         "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.time_horizon.v1"
+        "owner": "contractualist",
+        "semantics_id": "contractualist.alternative_burdens.v1"
       },
       {
-        "key": "cooperative_outcome.societal_trust_change",
+        "key": "contractualist.alternative_principle",
         "version": "1",
         "value_type": [
-          "integer"
+          "text"
         ],
         "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.societal_trust_change.v1"
+        "owner": "contractualist",
+        "semantics_id": "contractualist.alternative_principle.v1"
       },
       {
-        "key": "cooperative_outcome.stable",
+        "key": "contractualist.general",
         "version": "1",
         "value_type": [
           "boolean"
         ],
         "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.stable_cooperation.v1"
+        "owner": "contractualist",
+        "semantics_id": "contractualist.general.v1"
+      },
+      {
+        "key": "contractualist.informed",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "contractualist",
+        "semantics_id": "contractualist.informed.v1"
+      },
+      {
+        "key": "contractualist.objection_burdens",
+        "version": "1",
+        "value_type": [
+          "list",
+          [
+            "integer"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "contractualist",
+        "semantics_id": "contractualist.objection_burdens.v1"
+      },
+      {
+        "key": "contractualist.objection_reasonableness",
+        "version": "1",
+        "value_type": [
+          "list",
+          [
+            "enum",
+            "morals.philosophy.traditions.contractualist",
+            "ComplaintReasonableness",
+            [
+              "REASONABLE_BASIS",
+              "NOT_A_REASONABLE_BASIS"
+            ]
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "contractualist",
+        "semantics_id": "contractualist.objection_reasonableness.v1"
+      },
+      {
+        "key": "contractualist.principle",
+        "version": "1",
+        "value_type": [
+          "text"
+        ],
+        "domain_constraint": null,
+        "owner": "contractualist",
+        "semantics_id": "contractualist.principle.v1"
+      },
+      {
+        "key": "contractualist.standing",
+        "version": "1",
+        "value_type": [
+          "list",
+          [
+            "enum",
+            "morals.philosophy.traditions.contractualist",
+            "ComplaintStanding",
+            [
+              "PERSONAL_COMPLAINT",
+              "NO_STANDING"
+            ]
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "contractualist",
+        "semantics_id": "contractualist.standing.v1"
+      },
+      {
+        "key": "contractualist.unforced",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "contractualist",
+        "semantics_id": "contractualist.unforced.v1"
       },
       {
         "key": "duty_assessment.duties_upheld",
@@ -337,14 +756,618 @@
         "semantics_id": "rossian.duties_violated.v1"
       },
       {
-        "key": "trust_impact.breach",
+        "key": "gita.attachment_to_fruits",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.bhagavad_gita",
+          "AttachmentToFruits",
+          [
+            "NONE",
+            "PARTIAL",
+            "DOMINANT"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "gita",
+        "semantics_id": "gita.attachment_to_fruits.v1"
+      },
+      {
+        "key": "gita.egoistic_desire_aversion",
         "version": "1",
         "value_type": [
           "boolean"
         ],
         "domain_constraint": null,
-        "owner": "shared",
-        "semantics_id": "shared.trust_breach.v1"
+        "owner": "gita",
+        "semantics_id": "gita.egoistic_desire_aversion.v1"
+      },
+      {
+        "key": "gita.harm_disregard",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "gita",
+        "semantics_id": "gita.harm_disregard.v1"
+      },
+      {
+        "key": "gita.lokasangraha_orientation",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "gita",
+        "semantics_id": "gita.lokasangraha_orientation.v1"
+      },
+      {
+        "key": "gita.svadharma_status",
+        "version": "2",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.bhagavad_gita",
+          "SvadharmaStatus",
+          [
+            "OWN_DUTY",
+            "OTHER_DUTY",
+            "UNIVERSAL_DUTY",
+            "NO_DUTY_SPECIFIED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "gita",
+        "semantics_id": "gita.svadharma_status.v2"
+      },
+      {
+        "key": "gita.universal_dharma_conflict",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "gita",
+        "semantics_id": "gita.universal_dharma_conflict.v1"
+      },
+      {
+        "key": "kantian.humanity_end_adopted",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "kantian",
+        "semantics_id": "kantian.humanity_end_adopted.v1"
+      },
+      {
+        "key": "kantian.humanity_used_merely_as_means",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "kantian",
+        "semantics_id": "kantian.humanity_used_merely_as_means.v1"
+      },
+      {
+        "key": "kantian.maxim_fails_conception",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "kantian",
+        "semantics_id": "kantian.maxim_fails_conception.v1"
+      },
+      {
+        "key": "kantian.maxim_fails_will",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "kantian",
+        "semantics_id": "kantian.maxim_fails_will.v1"
+      },
+      {
+        "key": "kantian.motive",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.kantian",
+          "KantianMotive",
+          [
+            "DUTY",
+            "INCLINATION",
+            "SELF_INTEREST"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "kantian",
+        "semantics_id": "kantian.motive.v1"
+      },
+      {
+        "key": "kantian.omission_fails_conception",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "kantian",
+        "semantics_id": "kantian.omission_fails_conception.v1"
+      },
+      {
+        "key": "moral_sentimentalism.agreeable_to_agent",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.moral_sentimentalism",
+          "FeatureQuality",
+          [
+            "POSITIVE",
+            "NEUTRAL",
+            "NEGATIVE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "moral_sentimentalism",
+        "semantics_id": "moral_sentimentalism.agreeable_to_agent.v1"
+      },
+      {
+        "key": "moral_sentimentalism.agreeable_to_others",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.moral_sentimentalism",
+          "FeatureQuality",
+          [
+            "POSITIVE",
+            "NEUTRAL",
+            "NEGATIVE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "moral_sentimentalism",
+        "semantics_id": "moral_sentimentalism.agreeable_to_others.v1"
+      },
+      {
+        "key": "moral_sentimentalism.artificial_virtue",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "moral_sentimentalism",
+        "semantics_id": "moral_sentimentalism.artificial_virtue.v1"
+      },
+      {
+        "key": "moral_sentimentalism.common_point_of_view",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "moral_sentimentalism",
+        "semantics_id": "moral_sentimentalism.common_point_of_view.v1"
+      },
+      {
+        "key": "moral_sentimentalism.useful_to_agent",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.moral_sentimentalism",
+          "FeatureQuality",
+          [
+            "POSITIVE",
+            "NEUTRAL",
+            "NEGATIVE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "moral_sentimentalism",
+        "semantics_id": "moral_sentimentalism.useful_to_agent.v1"
+      },
+      {
+        "key": "moral_sentimentalism.useful_to_others",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.moral_sentimentalism",
+          "FeatureQuality",
+          [
+            "POSITIVE",
+            "NEUTRAL",
+            "NEGATIVE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "moral_sentimentalism",
+        "semantics_id": "moral_sentimentalism.useful_to_others.v1"
+      },
+      {
+        "key": "pragmatist.adequate_evidence",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.adequate_evidence.v1"
+      },
+      {
+        "key": "pragmatist.consequences_tested",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.consequences_tested.v1"
+      },
+      {
+        "key": "pragmatist.demand_conflict",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.demand_conflict.v1"
+      },
+      {
+        "key": "pragmatist.fallibly_held",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.fallibly_held.v1"
+      },
+      {
+        "key": "pragmatist.forecloses_future_inquiry",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.forecloses_future_inquiry.v1"
+      },
+      {
+        "key": "pragmatist.inclusive_resolution",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.inclusive_resolution.v1"
+      },
+      {
+        "key": "pragmatist.inquiry_conducted",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.inquiry_conducted.v1"
+      },
+      {
+        "key": "pragmatist.problematic_situation",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "pragmatist",
+        "semantics_id": "pragmatist.problematic_situation.v1"
+      },
+      {
+        "key": "rights.asserted_right_prevails",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.asserted_right_prevails.v2"
+      },
+      {
+        "key": "rights.claim_right_against_interference",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.claim_right_against_interference.v1"
+      },
+      {
+        "key": "rights.conflict",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.conflict.v1"
+      },
+      {
+        "key": "rights.directed",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.directed.v1"
+      },
+      {
+        "key": "rights.duty_fulfilled",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.duty_fulfilled.v1"
+      },
+      {
+        "key": "rights.immunity_breached",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.immunity_breached.v1"
+      },
+      {
+        "key": "rights.incident_type",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.rights_based",
+          "HohfeldIncident",
+          [
+            "CLAIM",
+            "LIBERTY",
+            "POWER",
+            "IMMUNITY"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.incident_type.v1"
+      },
+      {
+        "key": "rights.infringed",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.infringed.v1"
+      },
+      {
+        "key": "rights.justification",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.rights_based",
+          "JustificationType",
+          [
+            "NONE",
+            "COMPETING_RIGHT",
+            "NECESSITY",
+            "CONSENT",
+            "LEGAL_AUTHORIZATION",
+            "SPECIFICATION"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.justification.v2"
+      },
+      {
+        "key": "rights.liberty_interfered",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.liberty_interfered.v1"
+      },
+      {
+        "key": "rights.power_removed",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.power_removed.v1"
+      },
+      {
+        "key": "rights.priority_rule",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.rights_based",
+          "PriorityRule",
+          [
+            "NONE",
+            "HIERARCHY",
+            "SPECIFICATION",
+            "BALANCING"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.priority_rule.v2"
+      },
+      {
+        "key": "rights.right_asserted",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "rights",
+        "semantics_id": "rights.right_asserted.v1"
+      },
+      {
+        "key": "rossian.upheld_degrees",
+        "version": "1",
+        "value_type": [
+          "mapping",
+          [
+            "enum",
+            "morals.philosophy.premises",
+            "DutyType",
+            [
+              "FIDELITY",
+              "REPARATION",
+              "GRATITUDE",
+              "JUSTICE",
+              "BENEFICENCE",
+              "SELF_IMPROVEMENT",
+              "NON_MALEFICENCE"
+            ]
+          ],
+          [
+            "enum",
+            "morals.philosophy.traditions.rossian",
+            "DutyDegree",
+            [
+              "SLIGHT",
+              "MODERATE",
+              "SERIOUS"
+            ]
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "rossian",
+        "semantics_id": "rossian.upheld_degrees.v1"
+      },
+      {
+        "key": "rossian.violated_degrees",
+        "version": "1",
+        "value_type": [
+          "mapping",
+          [
+            "enum",
+            "morals.philosophy.premises",
+            "DutyType",
+            [
+              "FIDELITY",
+              "REPARATION",
+              "GRATITUDE",
+              "JUSTICE",
+              "BENEFICENCE",
+              "SELF_IMPROVEMENT",
+              "NON_MALEFICENCE"
+            ]
+          ],
+          [
+            "enum",
+            "morals.philosophy.traditions.rossian",
+            "DutyDegree",
+            [
+              "SLIGHT",
+              "MODERATE",
+              "SERIOUS"
+            ]
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "rossian",
+        "semantics_id": "rossian.violated_degrees.v1"
+      },
+      {
+        "key": "stoic.action_within_control",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "stoic",
+        "semantics_id": "stoic.action_within_control.v1"
+      },
+      {
+        "key": "stoic.concern",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.stoic",
+          "StoicConcern",
+          [
+            "NO_OTHERS_AFFECTED",
+            "INCLUDES_ALL_AFFECTED",
+            "EXCLUDES_SOME_AFFECTED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "stoic",
+        "semantics_id": "stoic.concern.v1"
+      },
+      {
+        "key": "stoic.perfect_understanding",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "stoic",
+        "semantics_id": "stoic.perfect_understanding.v1"
+      },
+      {
+        "key": "stoic.reservation",
+        "version": "1",
+        "value_type": [
+          "boolean"
+        ],
+        "domain_constraint": null,
+        "owner": "stoic",
+        "semantics_id": "stoic.reservation.v1"
+      },
+      {
+        "key": "stoic.selection",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.stoic",
+          "StoicSelection",
+          [
+            "PREFERRED_ACCORDING_TO_NATURE",
+            "DISPREFERRED_FOR_VIRTUE",
+            "DISPREFERRED_WITHOUT_VIRTUE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "stoic",
+        "semantics_id": "stoic.selection.v1"
+      },
+      {
+        "key": "stoic.value_judgment",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.stoic",
+          "StoicValueJudgment",
+          [
+            "CORRECT",
+            "FALSE"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "stoic",
+        "semantics_id": "stoic.value_judgment.v1"
       },
       {
         "key": "trust_impact.impact_type",
@@ -405,24 +1428,69 @@
         "semantics_id": "shared.relationships_affected.v1"
       },
       {
-        "key": "universalized_result.contradiction_in_will",
-        "version": "1",
+        "key": "utilitarian.aggregation_rule",
+        "version": "2",
         "value_type": [
-          "boolean"
+          "enum",
+          "morals.philosophy.traditions.utilitarian",
+          "UtilitarianAggregationRule",
+          [
+            "TOTAL",
+            "AVERAGE",
+            "UNSUPPORTED"
+          ]
         ],
         "domain_constraint": null,
-        "owner": "kantian",
-        "semantics_id": "kant.contradiction_in_will.v1"
+        "owner": "utilitarian",
+        "semantics_id": "utilitarian.aggregation_rule.v2"
       },
       {
-        "key": "universalized_result.self_collapse",
+        "key": "utilitarian.alternative_utilities",
         "version": "1",
         "value_type": [
-          "boolean"
+          "list",
+          [
+            "integer"
+          ]
         ],
         "domain_constraint": null,
-        "owner": "kantian",
-        "semantics_id": "kant.self_collapse.v1"
+        "owner": "utilitarian",
+        "semantics_id": "utilitarian.alternative_utilities.v1"
+      },
+      {
+        "key": "utilitarian.comparison_completeness",
+        "version": "1",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.utilitarian",
+          "ComparisonCompleteness",
+          [
+            "COMPLETE",
+            "PARTIAL",
+            "UNSPECIFIED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "utilitarian",
+        "semantics_id": "utilitarian.comparison_completeness.v1"
+      },
+      {
+        "key": "utilitarian.value_theory",
+        "version": "2",
+        "value_type": [
+          "enum",
+          "morals.philosophy.traditions.utilitarian",
+          "UtilitarianValueTheory",
+          [
+            "HEDONISTIC",
+            "PREFERENCE",
+            "OBJECTIVE_LIST",
+            "UNSUPPORTED"
+          ]
+        ],
+        "domain_constraint": null,
+        "owner": "utilitarian",
+        "semantics_id": "utilitarian.value_theory.v2"
       }
     ]
   },
@@ -480,14 +1548,14 @@
     }
   },
   "engine": {
-    "version": "0.8.1",
-    "revision": "80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2",
+    "version": "0.9.0",
+    "revision": "ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"
   },
   "analysis": {
-    "revision": "aa2d5a5df8740363460630937b1e812a6af8c72040a4c18cbe509c0021f11d6c",
+    "revision": "daa2fe44b6f243f2335fa01186dfb26eb03041d412d3465c1fbd1047a59dec39",
     "revision_scope": "analysis_sources_and_symbolic_manifest",
     "revision_authentication": false,
     "symbolic_manifest_version": "0.7-m6-1"
@@ -541,6 +1609,9 @@
       },
       "constraint": {},
       "determination": "not_determined",
+      "established_verdict": null,
+      "judgment_status": null,
+      "judgment_determinate": false,
       "claim_strength": "exhaustive_declared_domain",
       "claim_strength_scope": "finite_scan",
       "possible_verdicts": {
@@ -862,11 +1933,21 @@
   "profile": null,
   "strict_determination": {
     "satisfied": false,
+    "computational_satisfied": false,
+    "determinate_judgment_satisfied": false,
     "undetermined_engine_ids": [
       "rawlsian"
     ],
-    "scope": "per_engine_unconditional_determination",
-    "note": "Strict determination is per engine and is not selected-profile determination, a consensus, or an aggregate verdict."
+    "computationally_undetermined_engine_ids": [
+      "rawlsian"
+    ],
+    "non_determinate_judgment_engine_ids": [
+      "rawlsian"
+    ],
+    "scope": "per_engine_determinate_moral_judgment",
+    "computational_scope": "per_engine_unconditional_determination",
+    "gate": "cli_require_determined",
+    "note": "'satisfied' is the philosophical strict gate and matches --require-determined: every selected engine must establish a determinate moral judgment. 'computational_satisfied' records the older per-engine unconditional finite or symbolic determination and can be true while 'satisfied' is false, for example when an invariant NOT_ASSESSED outcome is insufficient information, not a determinate moral judgment. Neither gate is a selected-profile consensus or aggregate verdict."
   },
   "budget": {
     "caps": {
@@ -874,8 +1955,8 @@
       "max_evaluations": 4000000,
       "max_validations": 20000,
       "max_states": 200000,
-      "max_scans": 40,
-      "max_candidates": 40,
+      "max_scans": 200,
+      "max_candidates": 200,
       "max_reasons": 10,
       "max_forks": 10,
       "max_profile_evaluations": 100000

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 
+from legacy_cases import load_legacy_case
+
 from morals import (
 	COMPARISON_SELECTION_SCHEMA_VERSION,
 	DEFAULT_ENGINE_REGISTRY,
@@ -23,7 +25,6 @@ from morals import (
 	build_case_template,
 	build_comparison_document,
 	compare_premises,
-	load_bundled_case,
 	validate_case,
 )
 
@@ -48,13 +49,13 @@ def test_case_template_is_complete_valid_and_json_ready() -> None:
 
 
 def test_identical_cases_have_no_premise_differences() -> None:
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	assert compare_premises(context.to_dict(), context.to_dict()) == []
 
 
 def test_scalar_and_nested_differences_are_reported_at_leaf_paths() -> None:
-	left = load_bundled_case("trolley_switch").to_dict()
-	right = load_bundled_case("trolley_switch").to_dict()
+	left = load_legacy_case("trolley_switch").to_dict()
+	right = load_legacy_case("trolley_switch").to_dict()
 	right["consequences"]["net_utility"] = 10
 	right["consequences"]["individual_impact"]["AGENT"] = -9
 
@@ -99,7 +100,7 @@ def test_added_and_removed_keys_are_reported() -> None:
 
 
 def test_comparison_verdicts_follow_the_runner_registry_order() -> None:
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	document = build_comparison_document(
 		"left", context, "right", context, engine_ids=["ethics_of_care"]
 	)
@@ -235,8 +236,8 @@ def test_comparison_snapshots_each_default_side_consistency_notes() -> None:
 	# the corrected engines need assessed premises. The keyed comparison tests
 	# cover per-side note snapshots with assessed cases. Here the selected
 	# care comparison verifies that each side keeps its own consistency block.
-	left = load_bundled_case("trolley_switch")
-	right = load_bundled_case("trolley_fat_man")
+	left = load_legacy_case("trolley_switch")
+	right = load_legacy_case("trolley_fat_man")
 	document = build_comparison_document(
 		"left", left, "right", right, engine_ids=["ethics_of_care"]
 	)
@@ -247,8 +248,8 @@ def test_comparison_snapshots_each_default_side_consistency_notes() -> None:
 
 
 def test_comparison_snapshots_each_selected_side_consistency_notes() -> None:
-	left = load_bundled_case("trolley_switch")
-	right = load_bundled_case("trolley_fat_man")
+	left = load_legacy_case("trolley_switch")
+	right = load_legacy_case("trolley_fat_man")
 	document = build_comparison_document("left", left, "right", right, ["ethics_of_care"])
 	assert document["consistency"]["left"] == []
 	assert document["consistency"]["right"] == []
@@ -259,8 +260,8 @@ def test_comparison_keeps_different_notes_on_both_sides() -> None:
 	# The version-1 comparison path can only run the care engine to completion.
 	# Different assessed cases still produce independent per-side snapshots; the
 	# cross-engine divergence case is covered by the keyed comparison tests.
-	left = load_bundled_case("trolley_fat_man")
-	right = load_bundled_case("report_misaddressed")
+	left = load_legacy_case("trolley_fat_man")
+	right = load_legacy_case("report_misaddressed")
 	document = build_comparison_document(
 		"left", left, "right", right, engine_ids=["ethics_of_care"]
 	)

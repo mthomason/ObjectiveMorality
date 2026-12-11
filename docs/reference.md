@@ -83,7 +83,7 @@ ObjectiveMorality/
 │   │   ├── serialization.py       Legacy complete-case save/load manager
 │   │   ├── schema.py              Legacy complete-case JSON Schema and validator
 │   │   └── revision.py            Deterministic engine source revision
-│   ├── data/                      Bundled complete cases and the public catalog
+│   ├── data/                      Bundled keyed cases and the public catalog
 │   ├── cli/                       One-shot CLI, presentation, and the demo
 │   ├── __main__.py                `python3 -m morals`
 │   └── py.typed                   Typed-package marker
@@ -553,7 +553,7 @@ An absent key is unknown. The loader never substitutes a default for a missing p
 
 Definitions come from the selected profile. A case document cannot embed a definition and cannot silently replace the meaning of a premise another engine relies on. A key that the selected profile does not declare is an error. If two cases define the same key incompatibly, comparison and batch reject the comparison rather than pretending the keys mean the same thing.
 
-`morals schema --document-format case` prints the draft-07 schema for the canonical profile. `morals new` writes a blank template; `morals new --case NAME` exports a bundled public case in the keyed form; `morals new --document-case NAME` exports one of the bundled keyed documents. The exported complete case converts the eighteen classic `MoralContext` leaves to exact entries. It does not invent the corrected engines' new premises, so the corrected engines that need those premises will be undetermined on an exported complete case. That is the truthful result.
+`morals schema --document-format case` prints the draft-07 schema for the canonical profile. `morals new` writes a blank template. `morals new --case NAME` exports the same bundled keyed document that `morals run --case NAME` evaluates. `--document-format complete` without `--case` writes only a blank legacy complete-case template; the legacy bundled export is retired, but archived complete-case JSON documents remain accepted by `run`, `validate`, `analyze`, `compare`, `sweep`, and `batch`.
 
 The package ships the keyed documents in `morals/data/cases_v2/`, listed explicitly by `BUNDLED_DOCUMENT_CASES` and loaded with `load_bundled_document_case`. The `suicide` reconstruction is catalogued separately for regression and is never public:
 
@@ -566,9 +566,9 @@ The package ships the keyed documents in `morals/data/cases_v2/`, listed explici
 - Fourteen 0.8 source-grounded cases across medical, professional, environmental, technology, religious, institutional, and privacy categories, documented in [The 0.8 case library]({{ '/research/case-library/' | relative_url }}). The library includes a controlled rights pair, a Care counterexample, a genuine conflict, incomplete and inapplicable documents, and at least one determinate judgment from every canonical engine.
 - `suicide` is a nonpublic regression reconstruction. It is accepted by the loader for regression tests but excluded from `BUNDLED_DOCUMENT_CASES`, `morals cases`, the gallery, the homepage, and every public page.
 
-`morals cases` lists the complete-case inventory and the keyed-document inventory separately. `--document-case NAME` loads a bundled keyed document against the canonical profile; `--case NAME` loads a bundled complete case.
+`morals cases` lists the single 35-case public keyed inventory. `--case NAME` is the sole bundled-case selector in `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, and `batch`. `--document-case NAME` remains a deprecated alias and prints a warning on standard error.
 
-The complete-case JSON format in `morals/data/cases/` remains supported as a legacy compatibility input. A complete case has no `format`/`version`; its keys are the `MoralContext` fields. `morals run` converts it to an all-exact assessment and evaluates it through the same core. A complete case cannot express an absent premise, so it cannot express "unknown" in the canonical sense. `morals new --document-format complete` writes the legacy template.
+The complete-case JSON format remains supported as an archived input, not as a bundled public inventory. The original 15 files are preserved under `tests/fixtures/legacy_cases/` for regression and replay. A complete case has no `format`/`version`; its keys are the `MoralContext` fields. `morals run` converts it to an all-exact assessment and evaluates it through the same core. A complete case cannot express an absent premise, so it cannot express "unknown" in the canonical sense. `morals new --document-format complete` writes the blank legacy template.
 
 ### The premise profile
 
@@ -660,7 +660,7 @@ profile = runner.run_case("partial", case)
 
 ### Readiness and sufficiency
 
-Readiness means every premise the selected engine reads is exact. It does not mean the available information is logically sufficient for a defensible verdict. The separate sufficiency report (`morals analyze`, `analyze_sufficiency`, the `sufficiency` document) examines finite and symbolic sufficiency. After the 0.8 corrections the audited symbolic manifest set is empty, so every symbolic request returns `UNSUPPORTED`; finite evidence remains separate. Missing information is not neutral information.
+Readiness means every premise the selected engine reads is exact. It does not mean the available information is logically sufficient for a defensible verdict. The separate sufficiency report (`morals analyze`, `analyze_sufficiency`, the `sufficiency` document) examines finite and symbolic sufficiency. After the 0.8 corrections the audited symbolic manifest set is empty, so every symbolic request returns `UNSUPPORTED`; finite evidence remains separate. Missing information is not neutral information. In schema version 2, `strict_determination.satisfied` is the philosophical gate used by `--require-determined` (a determinate judgment for every selected engine), while `strict_determination.computational_satisfied` records per-engine unconditional finite or symbolic determination. The computational field can be true while the philosophical gate is false, for example for an invariant `NOT_ASSESSED` outcome.
 
 ### Consistency checks
 
@@ -674,11 +674,11 @@ Each check declares the engines and premises it needs. It runs only when every n
 
 `run` produces one authoritative `EvaluationReport` from the executed `ProfileResult`, and every presentation form is derived from that report rather than recomputed from the runner.
 
-- **Text** has three detail levels. `standard` is the default; it adds each engine's execution explanation, decisive and considered premises, unresolved keys, sources, and limitations. `summary` reports the case, the results, the judgment statuses, and the projection. `verbose` adds every supplied premise and assessment state, engine metadata, the full consistency scope, and diagnostics. `full` is an accepted alias for `verbose`.
+- **Text** has three detail levels. `summary` is the default; it reports the case, the judgment-status counts, one line per engine that returned a result, the grouped engines without a verdict, and the lossy projection. `standard` adds each engine's published reasoning, decisive and considered premises, and unresolved keys. `verbose` adds every supplied premise and assessment state, sources, limitations, engine metadata, the full consistency scope, and diagnostics. `full` is an accepted alias for `verbose`.
 - **Markdown** has the same three levels.
 - **JSON** is always the complete deterministic `evaluation-report` document with `schema_version` `"2"` and `"document": "evaluation-report"`. Detail changes presentation only; it never changes the JSON.
 
-The report carries the case label, action, supplied premises with assessment kind and source, the selected profile and premise keys, one entry per engine, summary judgment counts, projection groups over determinate judgments only, divergence notes, the consistency scope and notes, and the engine version and source revision.
+The report carries the case label, action, supplied premises with assessment kind and source, the selected profile and premise keys, one entry per engine, summary judgment counts, projection groups over determinate judgments only, divergence notes, the consistency scope and notes, and the engine version and source revision. The summary also names execution-level counts explicitly with `engines_with_verdict`, `engines_without_verdict`, `determinate_judgments`, and `non_determinate_judgments`; the existing `determined` and `undetermined` names are retained with their execution-level meaning.
 
 ```json
 {
@@ -734,7 +734,7 @@ The report carries the case label, action, supplied premises with assessment kin
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.8.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.9.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -773,7 +773,7 @@ A complete case input (legacy) looks like the bundled case files: `action_descri
 | Comparison | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
 | Sweep | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
 | Batch | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
-| Sufficiency analysis | `document: "sufficiency"`; `schema_version` | `1` |
+| Sufficiency analysis | `document: "sufficiency"`; `schema_version` | `2` |
 | Analysis domain/prior/cost input | `format` and `version` on the document | `1` |
 | Audit record | no `schema_version` for version 1; `"2"` selected complete; `"4"` keyed | `1` / `2` / `4` |
 
@@ -785,29 +785,29 @@ The `morals` command is a one-shot interface to the same engine. The installed c
 
 ```sh
 morals --help
-morals --version          # 0.8.1
+morals --version          # 0.9.0
 ```
 
-With no arguments, `morals` prints its help and exits 0. It does not run the demo; use `morals demo` for that.
+With no arguments, `morals` prints a concise quick start with runnable examples and exits 0. `morals --help` prints the full command reference. It does not run the demo; use `morals demo` for that.
 
 | Command | What it does |
 | --- | --- |
-| `morals demo` | Run the two keyed trolley demonstration reports through 13 selected traditions (text). |
-| `morals run INPUT` | Evaluate a keyed case document, complete case, or assessment document through the selected engines, or all canonical engines by default. `INPUT` is a JSON file, `-` for standard input, `--case NAME` for a bundled complete case, or `--document-case NAME` for a bundled keyed document. |
+| `morals demo` | Compare the trolley switch and footbridge side by side for 13 selected traditions. |
+| `morals run INPUT` | Evaluate a keyed case document, complete case, or assessment document through the selected engines, or all canonical engines by default. `INPUT` is a JSON file, `-` for standard input, or `--case NAME` for a bundled public keyed case. |
 | `morals analyze INPUT` | Report finite determination, relevance, reasons, acquisition, symbolic evidence, profile determination, and budget use. Symbolic requests currently return `UNSUPPORTED` for every canonical engine. |
 | `morals validate INPUT` | Validate a keyed case document, complete case, or assessment and report readiness. |
-| `morals new [--case NAME \| --document-case NAME]` | Write a keyed case template, export a bundled complete case, or export a bundled keyed document. `--document-format complete` writes the legacy complete-case form. |
-| `morals compare INPUT INPUT` | Compare two keyed case documents, complete cases, or assessment documents. Bundled complete cases can be named with `--case`. |
+| `morals new [--case NAME]` | Write a keyed case template, export the bundled keyed case, or author interactively. `--document-format complete` without `--case` writes a blank legacy template. |
+| `morals compare INPUT INPUT` | Compare two keyed case documents, complete cases, or assessment documents. Bundled keyed cases can be named with `--case`. |
 | `morals sweep INPUT` | Vary one exact scalar premise across a range or a set of values. |
 | `morals batch [INPUT ...]` | Evaluate many keyed case documents, complete cases, or assessment documents and report descriptive aggregates. |
 | `morals schema` | Print the JSON Schema for a case input. `--document-format complete` prints the legacy complete-case schema. |
 | `morals replay FILE [--allow-semantic-match]` | Replay or re-evaluate a saved audit record; strict by default. |
 | `morals engines` | List canonical engine IDs, names, contract versions, premise counts, and verdict values. |
 | `morals requirements` | Show the selected profile's premise requirements and interpretations. |
-| `morals cases` | List the public bundled cases. |
+| `morals cases` | List the 35 public bundled keyed cases, one line per case. |
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --detail verbose
 morals run --case trolley_switch
 morals run case.json --format json
 morals run case.json --engine rawlsian --detail verbose
@@ -819,7 +819,7 @@ morals requirements --engine rawlsian
 cat case.json | morals run - --engine rawlsian --format json
 morals new -o my_case.json
 morals new --case trolley_switch -o my_case.json
-morals new --document-case trolley_multitradition -o my_case.json
+morals new --case trolley_multitradition -o my_case.json
 morals compare case.json modified.json
 morals sweep case.json --premise kantian.maxim_fails_conception --values false,true
 morals batch --bundled
@@ -827,7 +827,7 @@ morals batch --bundled
 
 `--engine` is repeatable and accepts stable IDs or exact display names; `compare`, `sweep`, and `batch` accept it as well. Without `--engine`, `run` evaluates every canonical engine. An undetermined decision and a non-determinate judgment are valid outcomes and exit 0; `run --require-determined` still writes the report but exits 1 when any selected engine is undetermined or its judgment is not determinate. Malformed input, an unsupported document family or version, and an unknown engine exit 1.
 
-`compare` accepts keyed case documents, complete cases, and assessment documents as file inputs. It reports per-engine statuses: a row compares verdict values only when both sides are determinate judgments, and otherwise reports the status or judgment-status difference. A determined conflict or insufficient-information finding is not a comparable value. The two cases must share a declared case profile and compatible definitions. `sweep` requires the case entry for the swept key to be exact and supports only integer, boolean, and enum premises; a list, mapping, or text premise is refused rather than given an invented domain. A status change counts as a transition. `batch` accepts keyed documents, complete cases, and assessment documents; it groups cases by declared profile and action, and distributions are computed only inside a group and only over determinate judgments. A determined non-determinate finding is counted in `non_determinate`, never in the GOOD/BAD/NEUTRAL distributions. A batch exits 1 when a case has an input or evaluation error or when any engine is not determinate for any case; undetermined is never counted as `NEUTRAL`.
+`compare` accepts keyed case documents, complete cases, and assessment documents as file inputs, and bundled keyed cases directly with `--case`. It reports verdict and judgment-status differences first, followed by the full engine table and premise differences at standard detail. A row compares verdict values only when both sides are determinate judgments; a determined conflict or insufficient-information finding is not a comparable value. The two cases must share a declared case profile and compatible definitions. `sweep` requires the case entry for the swept key to be exact and supports only integer, boolean, and enum premises; a list, mapping, or text premise is refused rather than given an invented domain. Its summary separates stable determinate verdicts, unchanged non-determinate outcomes, unchanged no-verdict outcomes, verdict transitions, judgment-status transitions, and execution-status changes. `batch` accepts keyed documents, complete cases, and assessment documents; it groups cases by declared profile and action, and distributions are computed only inside a group and only over determinate judgments. A determined non-determinate finding is counted in `non_determinate`, never in the GOOD/BAD/NEUTRAL distributions. A batch of successfully evaluated cases exits 0 even when judgments are unresolved; `--require-determined` makes unresolved judgments exit 1. Genuine input or execution errors always exit 1; undetermined is never counted as `NEUTRAL`.
 
 Every output-producing command accepts `-o/--output FILE`; the default is standard output. `run` accepts `-f/--format text|json|markdown` and `--detail summary|standard|verbose` (`full` is an alias for `verbose`). `validate` supports `text` and `json`; `replay`, `engines`, `requirements`, and `cases` support `text`, `json`, and `markdown`. An output file that resolves to the command's own input file is refused, as is a path that would overwrite a packaged case.
 
@@ -836,12 +836,13 @@ Every output-producing command accepts `-o/--output FILE`; the default is standa
 | Code | Meaning |
 | --- | --- |
 | 0 | Success: help, version, demo, a completed evaluation (any verdict), validation, a written case file, schema, a matching replay or accepted semantic match, engines, requirements, cases, a valid analysis (including unsupported, conditional, incomplete, unknown, or counterexample results), or a soft budget stop |
-| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse, invalid case or document, malformed analysis input, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision, a sweep that cannot be built, a batch with a failed or undetermined case, a hard analysis budget stop, or an unmet `analyze --require-determined` |
+| 1 | Runtime error: missing or unreadable file, invalid UTF-8, invalid or too-deeply-nested JSON, a number too large to parse, invalid case or document, malformed analysis input, replay mismatch, output write failure, refusing to replace an existing file without `--force`, refusing to overwrite a packaged case, input/output collision, a sweep that cannot be built, a batch with a failed case or an unmet `--require-determined`, a hard analysis budget stop, or an unmet strict-determination gate |
 | 2 | Usage error: missing or conflicting input, mixed comparison inputs, an invalid sweep domain, an evaluation cap exceeded, unknown flag, conflicting analysis inputs, domain plus preset, prior/cost mismatch or multi-engine use, an empty engine token, multi-engine foil, or an invalid budget override |
+| 141 | A downstream pipe closed (128 + SIGPIPE). The command writes no traceback and silences the final flush. |
 
-An unfavorable moral verdict is not a failure. `morals run --case mass_surveillance` exits 0 even when the engines return unfavorable verdicts. With `--format json`, a runtime error is written to standard error as `{"error": "..."}`, with an added `"errors"` list when the case failed validation.
+An unfavorable moral verdict is not a failure. `morals run --case mass_surveillance` exits 0 even when the engines return unfavorable verdicts. With `--format json`, a runtime or usage error is written to standard error as a JSON document with an `error`, an `error_type`, and an `"errors"` list when the case failed validation. A strict-gate failure is also JSON on standard error when JSON output was requested; standard output remains a complete valid report.
 
-`morals cases` lists the curated complete-case inventory and the bundled keyed-document inventory separately. The `suicide` case stays bundled for regression but is never listed and cannot be loaded with `--case`; it can still be run from its file. The current demo uses the two keyed trolley documents, not `suicide`.
+`morals cases` lists only the public keyed inventory. The `suicide` reconstruction remains in `tests/fixtures/legacy_cases/` and in the nonpublic keyed document catalog for regression; it is never listed, and `--case suicide` is refused. The current demo uses the keyed trolley switch and footbridge cases.
 
 ## Scripts and generated docs
 
@@ -851,17 +852,17 @@ An unfavorable moral verdict is not a failure. `morals run --case mass_surveilla
 | `python3 -m scripts.generate_research_reports` | Regenerates the checked-in real CLI outputs under `docs/research/reports/` for every presentation level and document family, preserving each page's front matter. |
 | `python3 -m scripts.build_versioned_docs --staging build/pages --check` | Builds the root, `/dev/`, and archived documentation versions and runs the rendered localization and internal-link checks. |
 | `python3 -m scripts.generate_comparison` | Refreshes `docs/_data/trolley.json` for the homepage. |
-| `python3 -m scripts.generate_gallery` | Refreshes `docs/_data/gallery.json` for the curated gallery. |
+| `python3 -m scripts.generate_gallery` | Explains why the 0.7-era `docs/_data/gallery.json` is a frozen historical record; it does not regenerate the retired verdicts. |
 | `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, and `generate_docs --check`. |
 | `python3 -m scripts.benchmark` | Measures representative workloads with median timings and distinct memory metrics. |
 | `python3 -m scripts.replay_audit <file>` | Replays a saved complete-case audit record and reports the verdict, decision, profile, contract-identity, package-version, engine-revision, and policy-version comparisons. |
-| `morals/data/catalog.py` | Not a command; the module holds the explicit `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES`, and `PUBLIC_HOMEPAGE_CASES` tuples. |
+| `morals/data/catalog.py` | Not a command; the module exposes the canonical `BUNDLED_CASES`/`PUBLIC_CASES` keyed names and the historical documentation tuples. |
 
 CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and 3.15, with a non-blocking experimental 3.16 job. Linting is local only; `scripts.check` is the local gate.
 
 ## Packaging and Python API
 
-Objective Morality 0.8.1 was published on 2026-12-10 as an immutable GitHub Release, on TestPyPI, and on PyPI. The package requires Python 3.11 or later and has no runtime dependencies; the optional interactive authoring extra is installed by default by the Homebrew formula. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the formula is published in the public `mthomason/tap`.
+Objective Morality 0.8.1 was published on 2026-12-10 as an immutable GitHub Release, on TestPyPI, and on PyPI. Version 0.9.0 retires the bundled complete-case selection path while retaining archived complete-case input and replay. The package requires Python 3.11 or later and has no runtime dependencies; the optional interactive authoring extra is installed by default by the Homebrew formula. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the formula is published in the public `mthomason/tap`.
 
 ```sh
 python3 -m pip install objective-morality
@@ -871,10 +872,10 @@ morals --help     # console script, same as python3 -m morals
 
 The public API is the `morals` package root: `from morals import ...`. It exports the complete-case types (`MoralContext` and its nested types), the legacy verdict types, the engines and `MoralEngineRunner`, `MoralContextManager`, the guardrail policy and replay functions, the complete-case schema and result builders, and the contract/assessment surface (`PremiseDefinition`, `EngineContract`, `PremiseBinding`, `ProfileContract`, `AssessedCase`, `Assessment`, `IntegerRange`, `ValueSet`, `EngineDecision`, `ProfileResult`, `PREMISE_DEFINITIONS`, `build_assessment_schema`, `validate_assessment_for`, `build_profile_result_document`).
 
-The 0.8 surface adds:
+The 0.8 and 0.9 surfaces add:
 
 - The canonical-default aliases `DEFAULT_ENGINE_REGISTRY`, `EXPANDED_ENGINE_REGISTRY`, `EXPANDED_ENGINE_IDS`, `EXPANDED_DISPLAY_NAMES`, and `expanded_runner()`. The canonical registry itself is an internal module; consumers use the package-root aliases and `morals engines`.
-- `CASE_DOCUMENT_FORMAT`, `CASE_DOCUMENT_VERSION`, `CaseDocumentError`, `LoadedCase`, `load_case_document`, `parse_case_document`, `build_case_document_schema`, `build_case_document_template`, `definitions_from_profile`, `case_document_from_context`, `case_document_from_bundled_case`, `write_case_document`, `BUNDLED_DOCUMENT_CASES`, `CANONICAL_DOCUMENT_PROFILE`, and `load_bundled_document_case`.
+- `CASE_DOCUMENT_FORMAT`, `CASE_DOCUMENT_VERSION`, `CaseDocumentError`, `LoadedCase`, `load_case_document`, `parse_case_document`, `build_case_document_schema`, `build_case_document_template`, `definitions_from_profile`, `case_document_from_context`, `write_case_document`, `BUNDLED_DOCUMENT_CASES`, `CANONICAL_DOCUMENT_PROFILE`, and `load_bundled_document_case`.
 - `build_evaluation_report`, `EvaluationReport`, `render_text`, `render_markdown`, `report_document`, `REPORT_SCHEMA_VERSION`, `REPORT_DOCUMENT_KIND`, `REPORT_DETAIL_LEVELS`, and `PROJECTION_CAVEAT`.
 - The keyed adapters: `build_keyed_comparison_document`, `compare_keyed_assessments`, `build_keyed_sweep_document`, `keyed_sweep_support`, `keyed_sweep_premise_kind`, `build_keyed_batch_document`, and the `*_KEYED_SCHEMA_VERSION` constants; `status_verdicts`, `evaluation_document`, `normalize_keyed_case`, `KeyedCaseInput`, and `case_document_from_input`.
 - The keyed audit surface: `KeyedAuditRecord`, `build_keyed_audit_record`, `replay_keyed_audit`, `replay_keyed_audit_file`, `KeyedReplayReport`, and `AUDIT_KEYED_SCHEMA_VERSION`.

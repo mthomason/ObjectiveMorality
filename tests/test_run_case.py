@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
+from legacy_cases import load_legacy_case
 
 from morals import (
 	PREMISE_SOCIETAL_TRUST_CHANGE,
@@ -38,7 +39,6 @@ from morals import (
 	RelationshipImpact,
 	RelationshipType,
 	builtin_engine_contract,
-	load_bundled_case,
 )
 
 
@@ -138,14 +138,14 @@ class ScoreEngine(MoralEngine[ScorePremises, KantianMoralValue]):
 
 
 def _complete_case() -> AssessedCase:
-	return AssessedCase.from_context(load_bundled_case("trolley_switch"), label="trolley_switch")
+	return AssessedCase.from_context(load_legacy_case("trolley_switch"), label="trolley_switch")
 
 
 def test_run_case_matches_the_complete_case_adapter() -> None:
 	# The version-1 complete-context adapter remains valid for engines whose
 	# contracts still bind version-1 premises. Ethics of Care is the canonical
 	# engine that does; the other corrected engines require assessed premises.
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	case = AssessedCase.from_context(context, label="trolley_switch")
 	runner = MoralEngineRunner(select=["ethics_of_care"])
 	result = runner.run_case("trolley_switch", case)
@@ -219,10 +219,10 @@ def test_subset_execution_returns_only_selected_engines() -> None:
 	# The complete-context adapter rejects canonical engines that require
 	# assessed premises instead of inventing them.
 	with pytest.raises(EngineSelectionError, match="undetermined"):
-		runner.run_engines("subset", load_bundled_case("trolley_switch"))
+		runner.run_engines("subset", load_legacy_case("trolley_switch"))
 
 	care = MoralEngineRunner(select=["ethics_of_care"])
-	care_results = care.run_engines("subset", load_bundled_case("trolley_switch"))
+	care_results = care.run_engines("subset", load_legacy_case("trolley_switch"))
 	assert list(care_results) == ["Ethics of Care"]
 
 
@@ -298,7 +298,7 @@ def test_a_complete_source_reuses_cached_values_in_to_context() -> None:
 	from morals import builtin_engine_contract
 	from morals.philosophy.assessment import CompleteContextCase
 
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	source = CompleteContextCase(context, "snapshot")
 	source.readiness(builtin_engine_contract("rossian"))
 	cached = source.exact_value("trust_impact.relationships_affected")
@@ -310,7 +310,7 @@ def test_a_complete_source_reuses_cached_values_in_to_context() -> None:
 def test_a_complete_source_is_a_lazy_per_premise_snapshot() -> None:
 	from morals.philosophy.assessment import CompleteContextCase
 
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	source = CompleteContextCase(context, "lazy")
 	source.exact_value("cooperative_outcome.societal_trust_change")
 	context.trust_impact.relationships_affected.append(RelationshipType.STRANGER_STRANGER)
@@ -341,7 +341,7 @@ def test_changed_context_collections_are_observed_between_runs() -> None:
 
 
 def test_a_mutated_context_collection_is_validated_before_evaluation() -> None:
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	context.trust_impact.relationships_affected.append("FRIEND_FRIEND")  # type: ignore[arg-type]
 	runner = MoralEngineRunner(engines={"Care Probe": CareProbeEngine()})
 	with pytest.raises(ValueError, match="relationships_affected"):
@@ -349,7 +349,7 @@ def test_a_mutated_context_collection_is_validated_before_evaluation() -> None:
 
 
 def test_a_complete_case_snapshot_is_isolated_from_later_mutation() -> None:
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	case = AssessedCase.from_context(context)
 	before = case.entry("trust_impact.relationships_affected")
 	assert before is not None

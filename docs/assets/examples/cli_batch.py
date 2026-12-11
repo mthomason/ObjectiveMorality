@@ -36,7 +36,7 @@ def main() -> None:
 		created = run_cli(
 			[
 				"new",
-				"--document-case",
+				"--case",
 				"contractualist_coerced_agreement",
 				"--output",
 				str(coerced),

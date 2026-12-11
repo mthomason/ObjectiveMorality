@@ -10,8 +10,8 @@ import pytest
 from morals.cli.demo import main
 
 DOCUMENTS = (
-	"trolley_multitradition",
-	"trolley_bridge_multitradition",
+	"trolley_switch",
+	"trolley_fat_man",
 )
 
 
@@ -21,9 +21,10 @@ def test_demo_prints_every_case_in_order_without_writing_files(
 	monkeypatch.chdir(tmp_path)
 	main()
 	output = capsys.readouterr().out
-	positions = [output.index(f"Evaluation report: {name}") for name in DOCUMENTS]
-	assert positions == sorted(positions)
-	assert "13 canonical engines" in output
+	assert "Trolley switch (trolley_switch) vs footbridge (trolley_fat_man)" in output
+	assert "13 of 28 canonical engines" in output
+	assert "Kantian" in output
+	assert "Pull the lever" not in output  # the compact table uses Switch/Footbridge
 	# The JSON save/load round-trip happens in a temporary directory, so the demo
 	# gives the same verdicts regardless of files in the working directory.
 	assert not (tmp_path / "moral_data").exists()

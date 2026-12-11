@@ -9,7 +9,6 @@ import zipfile
 from pathlib import Path
 
 import morals
-from morals.data.catalog import BUNDLED_CASES
 from morals.data.document_cases import BUNDLED_DOCUMENT_CASES, NONPUBLIC_DOCUMENT_CASES
 from scripts import check_release
 
@@ -48,7 +47,7 @@ def _write_wheel(
 	requires_dist: tuple[str, ...] = (),
 	include_py_typed: bool = True,
 	include_license: bool = True,
-	cases: tuple[str, ...] = BUNDLED_CASES,
+	retired_cases: tuple[str, ...] = (),
 	document_cases: tuple[str, ...] = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES,
 	modules: tuple[str, ...] = (),
 ) -> Path:
@@ -63,7 +62,7 @@ def _write_wheel(
 			archive.writestr(f"{DIST_INFO}/licenses/LICENSE", "MIT License\n")
 		for module in modules:
 			archive.writestr(module, "")
-		for case in cases:
+		for case in retired_cases:
 			archive.writestr(f"morals/data/cases/{case}.json", "{}")
 		for case in document_cases:
 			archive.writestr(f"morals/data/cases_v2/{case}.json", "{}")
@@ -94,8 +93,6 @@ def _write_sdist(
 	}
 	for module in modules:
 		members[f"{top}/{module}"] = ""
-	for case in BUNDLED_CASES:
-		members[f"{top}/morals/data/cases/{case}.json"] = "{}"
 	for case in document_cases:
 		members[f"{top}/morals/data/cases_v2/{case}.json"] = "{}"
 	for extra in extra_members:
@@ -216,11 +213,10 @@ def test_a_wheel_missing_its_license_fails(tmp_path: Path) -> None:
 	assert any("LICENSE" in problem for problem in check_release.check_wheel(wheel, VERSION))
 
 
-def test_a_wheel_missing_a_case_fails(tmp_path: Path) -> None:
-	partial = tuple(name for name in BUNDLED_CASES if name != "trolley_switch")
-	wheel = _write_wheel(tmp_path, cases=partial)
+def test_a_wheel_with_a_retired_legacy_case_fails(tmp_path: Path) -> None:
+	wheel = _write_wheel(tmp_path, retired_cases=("trolley_switch",))
 	problems = check_release.check_wheel(wheel, VERSION)
-	assert any("missing bundled cases" in problem for problem in problems)
+	assert any("retired legacy bundled cases" in problem for problem in problems)
 
 
 def test_a_wheel_missing_a_document_case_fails(tmp_path: Path) -> None:

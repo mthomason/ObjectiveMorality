@@ -350,7 +350,7 @@ def check_page(
 			"gtag(",
 			"G-3CN00BD8NY",
 			"analytics-consent",
-			"consent.js",
+			"assets/js/consent.js",
 			"data-cookie-settings",
 		):
 			check(marker not in raw, f"development page contains analytics marker {marker}")

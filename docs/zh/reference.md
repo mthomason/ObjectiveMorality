@@ -555,7 +555,7 @@ ObjectiveMorality/
 
 定义来自所选画像。案例文档不能嵌入定义，也不能悄悄替换另一个引擎依赖的前提含义。所选画像未声明的键是错误。如果两个案例对同一键的定义不兼容，比较与批量会拒绝比较，而不是假装这些键含义相同。
 
-`morals schema --document-format case` 打印规范画像的 draft-07 schema。`morals new` 写出空白模板；`morals new --case NAME` 以键控形式导出捆绑公共案例；`morals new --document-case NAME` 导出捆绑键控文档之一。导出的完整案例把十八个经典 `MoralContext` 叶子转换为精确条目。它不会凭空发明修正引擎的新前提，因此需要这些前提的修正引擎在导出的完整案例上会未确定。这是真实的结果。
+`morals schema --document-format case` 打印规范画像的 draft-07 schema。`morals new` 写出空白模板；`morals new --case NAME` 以键控形式导出捆绑公共案例；`morals new --case NAME` 导出捆绑键控文档之一。导出的完整案例把十八个经典 `MoralContext` 叶子转换为精确条目。它不会凭空发明修正引擎的新前提，因此需要这些前提的修正引擎在导出的完整案例上会未确定。这是真实的结果。
 
 包在 `morals/data/cases_v2/` 中附带键控文档，由 `BUNDLED_DOCUMENT_CASES` 显式列出，并用 `load_bundled_document_case` 加载。`suicide` 重构为回归单独编目，绝不公开：
 
@@ -568,9 +568,9 @@ ObjectiveMorality/
 - 十四个 0.8 以来源为依据的案例，涵盖医疗、职业、环境、技术、宗教、制度与隐私类别，记录在[0.8 案例库]({{ '/research/case-library/' | relative_url }})中。该库包括受控权利对、关怀反例、真正的冲突、不完整与不适用文档，以及每个规范引擎至少一个确定判断。
 - `suicide` 是非公开回归重构。加载器接受它用于回归测试，但它被排除在 `BUNDLED_DOCUMENT_CASES`、`morals cases`、画廊、主页与每个公共页面之外。
 
-`morals cases` 分别列出完整案例清单与键控文档清单。`--document-case NAME` 按规范画像加载捆绑键控文档；`--case NAME` 加载捆绑完整案例。
+`morals cases` 分别列出完整案例清单与键控文档清单。`--case NAME` 按规范画像加载捆绑键控文档；`--case NAME` 加载捆绑完整案例。
 
-`morals/data/cases/` 中的完整案例 JSON 格式仍作为旧兼容输入受支持。完整案例没有 `format`/`version`；其键是 `MoralContext` 字段。`morals run` 把它转换为全精确评估，并通过同一核心评估。完整案例无法表达缺失前提，因此无法表达规范意义上的“未知”。`morals new --document-format complete` 写出旧模板。
+`tests/fixtures/legacy_cases/` 中的完整案例 JSON 格式仍作为旧兼容输入受支持。完整案例没有 `format`/`version`；其键是 `MoralContext` 字段。`morals run` 把它转换为全精确评估，并通过同一核心评估。完整案例无法表达缺失前提，因此无法表达规范意义上的“未知”。`morals new --document-format complete` 写出旧模板。
 
 ### 前提画像 {#the-premise-profile}
 
@@ -736,7 +736,7 @@ profile = runner.run_case("partial", case)
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.8.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.9.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -766,17 +766,17 @@ Python API 有键控适配器（`build_keyed_comparison_document`、`build_keyed
 
 | 输入或输出 | 身份 | 版本 |
 | --- | --- | --- |
-| 键控案例输入 | `format: "objective-morality-case"`，`version: "1"` | `1` |
-| 评估输入 | `format: "objective-morality-assessment"`，`version: "1"` | `1` |
+| 键控案例输入 | `format: "objective-morality-case"`，`version: "1"` | `2` |
+| 评估输入 | `format: "objective-morality-assessment"`，`version: "1"` | `2` |
 | 完整案例输入 | `MoralContext` JSON，无 `format`/`version` | 输入 schema `1` |
 | 评估报告 | `document: "evaluation-report"`；`schema_version` | `2` |
 | 画像结果 | `document: "profile-result"`；`schema_version` | `2` |
-| 完整结果 | 无 `document` 字段；`schema_version` | `1` |
+| 完整结果 | 无 `document` 字段；`schema_version` | `2` |
 | 比较 | 形状；`schema_version` | `1` 完整，`2` 已选，`4` 键控 |
 | 扫描 | 形状；`schema_version` | `1` 完整，`2` 已选，`4` 键控 |
 | 批量 | 形状；`schema_version` | `1` 完整，`2` 已选，`4` 键控 |
-| 充分性分析 | `document: "sufficiency"`；`schema_version` | `1` |
-| 分析域/先验/成本输入 | 文档上的 `format` 与 `version` | `1` |
+| 充分性分析 | `document: "sufficiency"`；`schema_version` | `2` |
+| 分析域/先验/成本输入 | 文档上的 `format` 与 `version` | `2` |
 | 审计记录 | 版本 1 无 `schema_version`；`"2"` 已选完整；`"4"` 键控 | `1` / `2` / `4` |
 
 显式所选画像在版本 2 适配器文档中由 `profile` 表示，在版本 2 审计记录中由 `profile` 块表示。键控文档由其 `format`/`version` 标识；键控适配器文档由其 `"document"` 字段标识。使用者应拒绝不支持的版本，而不是猜测。
@@ -795,10 +795,10 @@ morals --version          # 0.8.1
 | 命令 | 作用 |
 | --- | --- |
 | `morals demo` | 通过 13 个选定传统运行两份键控电车演示报告（文本）。 |
-| `morals run INPUT` | 通过所选引擎评估键控案例文档、完整案例或评估文档；默认评估所有规范引擎。`INPUT` 是 JSON 文件、表示标准输入的 `-`、捆绑完整案例的 `--case NAME`，或捆绑键控文档的 `--document-case NAME`。 |
+| `morals run INPUT` | 通过所选引擎评估键控案例文档、完整案例或评估文档；默认评估所有规范引擎。`INPUT` 是 JSON 文件、表示标准输入的 `-`、捆绑完整案例的 `--case NAME`，或捆绑键控文档的 `--case NAME`。 |
 | `morals analyze INPUT` | 报告有限确定、相关性、理由、获取、符号证据、画像确定与预算使用。目前每个规范引擎的符号请求都返回 `UNSUPPORTED`。 |
 | `morals validate INPUT` | 验证键控案例文档、完整案例或评估，并报告就绪。 |
-| `morals new [--case NAME \| --document-case NAME]` | 写出键控案例模板、导出捆绑完整案例，或导出捆绑键控文档。`--document-format complete` 写出旧完整案例形式。 |
+| `morals new [--case NAME \| --case NAME]` | 写出键控案例模板、导出捆绑完整案例，或导出捆绑键控文档。`--document-format complete` 写出旧完整案例形式。 |
 | `morals compare INPUT INPUT` | 比较两个键控案例文档、完整案例或评估文档。捆绑完整案例可用 `--case` 命名。 |
 | `morals sweep INPUT` | 在一个范围或一组值上改变一个精确标量前提。 |
 | `morals batch [INPUT ...]` | 评估多个键控案例文档、完整案例或评估文档，并报告描述性汇总。 |
@@ -809,7 +809,7 @@ morals --version          # 0.8.1
 | `morals cases` | 列出公共捆绑案例。 |
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --detail verbose
 morals run --case trolley_switch
 morals run case.json --format json
 morals run case.json --engine rawlsian --detail verbose
@@ -821,7 +821,7 @@ morals requirements --engine rawlsian
 cat case.json | morals run - --engine rawlsian --format json
 morals new -o my_case.json
 morals new --case trolley_switch -o my_case.json
-morals new --document-case trolley_multitradition -o my_case.json
+morals new --case trolley_multitradition -o my_case.json
 morals compare case.json modified.json
 morals sweep case.json --premise kantian.maxim_fails_conception --values false,true
 morals batch --bundled
@@ -857,7 +857,7 @@ morals batch --bundled
 | `python3 -m scripts.check` | 运行 ruff、ruff 格式检查、mypy、pytest 与 `generate_docs --check`。 |
 | `python3 -m scripts.benchmark` | 以中位计时与不同内存指标测量代表性工作负载。 |
 | `python3 -m scripts.replay_audit <file>` | 重放保存的完整案例审计记录，并报告判断、决定、画像、契约身份、包版本、引擎修订与策略版本比较。 |
-| `morals/data/catalog.py` | 不是命令；该模块保存显式的 `BUNDLED_CASES`、`PUBLIC_GALLERY_CASES` 与 `PUBLIC_HOMEPAGE_CASES` 元组。 |
+| `morals/data/catalog.py` | 不是命令；该模块保存显式的 `BUNDLED_CASES`、`PUBLIC_CASES` 与历史画廊元组 元组。 |
 
 CI 在 Python 3.11、3.12、3.13、3.14 与 3.15 上运行 pytest 与 `generate_docs --check`，并有一个非阻塞的实验性 3.16 作业。Lint 仅在本地运行；`scripts.check` 是本地门禁。
 
@@ -876,7 +876,7 @@ morals --help     # 控制台脚本，与 python3 -m morals 相同
 0.8 界面增加：
 
 - 规范默认别名 `DEFAULT_ENGINE_REGISTRY`、`EXPANDED_ENGINE_REGISTRY`、`EXPANDED_ENGINE_IDS`、`EXPANDED_DISPLAY_NAMES` 与 `expanded_runner()`。规范注册表本身是内部模块；使用者使用包根别名与 `morals engines`。
-- `CASE_DOCUMENT_FORMAT`、`CASE_DOCUMENT_VERSION`、`CaseDocumentError`、`LoadedCase`、`load_case_document`、`parse_case_document`、`build_case_document_schema`、`build_case_document_template`、`definitions_from_profile`、`case_document_from_context`、`case_document_from_bundled_case`、`write_case_document`、`BUNDLED_DOCUMENT_CASES`、`CANONICAL_DOCUMENT_PROFILE` 与 `load_bundled_document_case`。
+- `CASE_DOCUMENT_FORMAT`、`CASE_DOCUMENT_VERSION`、`CaseDocumentError`、`LoadedCase`、`load_case_document`、`parse_case_document`、`build_case_document_schema`、`build_case_document_template`、`definitions_from_profile`、`case_document_from_context`、`write_case_document`、`BUNDLED_DOCUMENT_CASES`、`CANONICAL_DOCUMENT_PROFILE` 与 `load_bundled_document_case`。
 - `build_evaluation_report`、`EvaluationReport`、`render_text`、`render_markdown`、`report_document`、`REPORT_SCHEMA_VERSION`、`REPORT_DOCUMENT_KIND`、`REPORT_DETAIL_LEVELS` 与 `PROJECTION_CAVEAT`。
 - 键控适配器：`build_keyed_comparison_document`、`compare_keyed_assessments`、`build_keyed_sweep_document`、`keyed_sweep_support`、`keyed_sweep_premise_kind`、`build_keyed_batch_document` 与 `*_KEYED_SCHEMA_VERSION` 常量；`status_verdicts`、`evaluation_document`、`normalize_keyed_case`、`KeyedCaseInput` 与 `case_document_from_input`。
 - 键控审计界面：`KeyedAuditRecord`、`build_keyed_audit_record`、`replay_keyed_audit`、`replay_keyed_audit_file`、`KeyedReplayReport` 与 `AUDIT_KEYED_SCHEMA_VERSION`。

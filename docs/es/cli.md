@@ -32,10 +32,10 @@ Los comandos son:
 | Comando | Qué hace |
 | --- | --- |
 | `morals demo` | Ejecuta los dos informes de demostración del tranvía con claves a través de 13 tradiciones seleccionadas (texto). |
-| `morals run INPUT` | Evalúa un documento de caso con claves, un caso completo o un documento de evaluación. `INPUT` es un archivo JSON, `-` para la entrada estándar, `--case NAME` para un caso completo incluido, o `--document-case NAME` para un documento con claves incluido. |
+| `morals run INPUT` | Evalúa un documento de caso con claves, un caso completo o un documento de evaluación. `INPUT` es un archivo JSON, `-` para la entrada estándar, `--case NAME` para un caso completo incluido, o `--case NAME` para un documento con claves incluido. |
 | `morals analyze INPUT` | Informa determinación finita, relevancia, razones, adquisición, evidencia simbólica, determinación del perfil y uso del presupuesto. Las solicitudes simbólicas devuelven actualmente `UNSUPPORTED` para cada motor canónico. |
 | `morals validate INPUT` | Valida un documento de caso con claves, un caso completo o una evaluación, e informa la preparación. |
-| `morals new [--case NAME \| --document-case NAME]` | Escribe una plantilla con claves, exporta un caso completo o documento con claves incluido, o crea un caso con `--interactive`. |
+| `morals new [--case NAME \| --case NAME]` | Escribe una plantilla con claves, exporta un caso completo o documento con claves incluido, o crea un caso con `--interactive`. |
 | `morals compare INPUT INPUT` | Compara las premisas y los estados por motor de dos casos. |
 | `morals sweep INPUT` | Varía una premisa escalar exacta en un rango o un conjunto de valores. |
 | `morals batch [INPUT ...]` | Evalúa muchos casos e informa agregados descriptivos. |
@@ -51,11 +51,11 @@ Los comandos son:
 presentación deriva de él.
 
 ```sh
-morals run --document-case trolley_multitradition --detail summary
-morals run --document-case trolley_multitradition --detail standard
-morals run --document-case trolley_multitradition --detail verbose
-morals run --document-case trolley_multitradition --format json
-morals run --document-case trolley_multitradition --format markdown --detail verbose
+morals run --case trolley_multitradition --detail summary
+morals run --case trolley_multitradition --detail standard
+morals run --case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --format json
+morals run --case trolley_multitradition --format markdown --detail verbose
 ```
 
 El nivel `summary` en texto y Markdown muestra el caso, el perfil, los recuentos de motores
@@ -120,7 +120,7 @@ exacta/restringida/inaplicable. El comando detecta la familia del documento por 
 
 ```sh
 morals validate library_shift.json --engine rossian
-morals validate --document-case rawlsian_out_of_scope --engine rawlsian
+morals validate --case rawlsian_out_of_scope --engine rawlsian
 morals validate --case trolley_switch --engine rossian
 ```
 
@@ -133,7 +133,7 @@ indeterminados. Una entrada inválida sale con 1.
 opción o usa una lista separada por comas:
 
 ```sh
-morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run --case contractualist_coerced_agreement --engine contractualist,rawlsian
 morals run library_shift.json --engine rossian
 morals run library_shift.json --engine rossian --detail verbose
 morals requirements --engine rossian --engine kantian
@@ -175,7 +175,7 @@ una parada dura escribe el informe parcial conservado y sale con 1. `--require-d
 a menos que cada motor seleccionado quede determinado incondicionalmente por un escaneo finito o una
 prueba simbólica completa que califique; actualmente ningún motor canónico califica para la ruta
 simbólica. El documento se escribe igualmente. El formato JSON es el documento de suficiencia
-versionado (`"document": "sufficiency"`, `"schema_version": "1"`). El recorrido completo está en
+versionado (`"document": "sufficiency"`, `"schema_version": "2"`). El recorrido completo está en
 [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}).
 
 ## Descubre los requisitos
@@ -203,12 +203,12 @@ plantilla vacía, que es un punto de partida y no una evaluación de una acción
 ```sh
 morals new
 morals new -o my_case.json
-morals new --document-case trolley_multitradition -o my_case.json
+morals new --case trolley_multitradition -o my_case.json
 morals new --case trolley_switch -o exported_complete.json
 morals new --document-format complete -o legacy_template.json
 ```
 
-La salida es siempre JSON. `--document-case NAME` exporta un documento con claves incluido;
+La salida es siempre JSON. `--case NAME` exporta un documento con claves incluido;
 `--case NAME` exporta un caso completo incluido en forma de claves; `--document-format complete`
 escribe la forma heredada del caso completo. `new` protege tu trabajo: sin `--force` se niega a
 reemplazar un archivo existente y nunca sobrescribe un caso que se distribuye con el paquete, ni
@@ -247,7 +247,7 @@ de varios motores.
 Las opciones son `--engine NAME` (repetible o separada por comas), `-o/--output FILE`,
 `--resume FILE`, `--report FILE`, `--report-format text|markdown|json`,
 `--detail summary|standard|verbose`, `--plain` y `--force`. `--interactive` no se puede combinar con
-`--case`, `--document-case` ni `--document-format complete`.
+`--case`, `--case` ni `--document-format complete`.
 
 El archivo guardado es el documento canónico `objective-morality-case` y funciona con `run`,
 `validate`, `compare`, `sweep`, `batch` y `replay`. El perfil declarado registra solo la selección
@@ -275,7 +275,7 @@ morals compare original.json modified.json --format json
 
 Las entradas de archivo pueden ser documentos de caso con claves, casos completos o documentos de
 evaluación. Los documentos incluidos con claves pueden exportarse primero con
-`morals new --document-case NAME -o name.json`. Los dos casos deben compartir un perfil de caso
+`morals new --case NAME -o name.json`. Los dos casos deben compartir un perfil de caso
 declarado y definiciones de premisa compatibles. Las etiquetas predeterminadas son el nombre del
 archivo, `stdin` o el nombre del caso; `--label` las sobrescribe en orden.
 
@@ -301,7 +301,7 @@ un conjunto de valores.
 ```sh
 morals sweep case.json --premise kantian.maxim_fails_conception --values false,true
 morals sweep case.json --premise consequences.net_utility --from -20 --to 20 --step 1
-morals sweep --document-case contractualist_coerced_agreement --premise contractualist.unforced --values false,true
+morals sweep --case contractualist_coerced_agreement --premise contractualist.unforced --values false,true
 ```
 
 Solo pueden variarse premisas exactas de tipo entero, booleano y enumeración. Una premisa de lista,
@@ -385,14 +385,14 @@ Una coincidencia semántica, cuando está disponible, es reproducibilidad, no au
 ## Para desarrolladores
 
 `run`, `validate` y `analyze` necesitan exactamente una entrada: un archivo JSON, `-` para la entrada
-estándar, `--case NAME` o `--document-case NAME`. Una entrada ausente es un error de uso (salida 2);
+estándar, `--case NAME` o `--case NAME`. Una entrada ausente es un error de uso (salida 2);
 el comando no esperará en silencio a la entrada estándar.
 
 ```sh
 morals run case.json
 cat case.json | morals run -
 morals run --case trolley_switch --format json --output report.json
-morals run --document-case trolley_multitradition --format markdown --detail verbose
+morals run --case trolley_multitradition --format markdown --detail verbose
 ```
 
 La salida va a la salida estándar de forma predeterminada. `-o/--output FILE` escribe en un archivo y
@@ -420,9 +420,9 @@ morals cases --format json
 morals engines --format json
 morals requirements --engine rossian --format json
 morals schema
-morals validate --document-case trolley_multitradition --format json
-morals run --document-case trolley_multitradition --format json
-morals new --document-case trolley_multitradition -o my_case.json
+morals validate --case trolley_multitradition --format json
+morals run --case trolley_multitradition --format json
+morals new --case trolley_multitradition -o my_case.json
 morals compare my_case.json my_case.json --format json
 ```
 

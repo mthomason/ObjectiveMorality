@@ -40,6 +40,7 @@ from morals import (
 )
 from morals.application.evaluation_report import (
 	PROJECTION_CAVEAT,
+	PROJECTION_CAVEAT_SHORT,
 	REPORT_DOCUMENT_KIND,
 	REPORT_SCHEMA_VERSION,
 	AnalysisReport,
@@ -192,10 +193,9 @@ def test_incomplete_case_is_undetermined_not_neutral() -> None:
 	assert confucian.explanation is None
 
 	summary = render_text(report, "summary")
-	assert "1 of 2 engines returned a result; 1 returned no verdict (undetermined)" in summary
-	assert "All-engine judgment statuses: 1 determinate, 1 undetermined." in summary
-	assert "Undetermined (not a neutral verdict): 1 engine" in summary
-	assert "Not supplied (1 engine): Confucian" in summary
+	assert "Outcome: 1 determinate, 1 undetermined." in summary
+	assert "No verdict (1 engine; not a neutral verdict):" in summary
+	assert "Not supplied: Confucian" in summary
 	# The compact summary does not repeat every premise key.
 	assert "confucian.humane_concern" not in summary
 
@@ -359,15 +359,11 @@ def test_determined_finding_statuses_are_distinct() -> None:
 	assert report.divergence_notes[0].startswith("No engine reports a determinate judgment")
 
 	summary = render_text(report, "summary")
-	assert "Outcome: all 3 engines returned a result." in summary
-	assert (
-		"All-engine judgment statuses: 1 inapplicable, 1 insufficient information, 1 conflict."
-		in summary
-	)
-	assert "Conflict Finding [conflict]" in summary
-	assert "Inapplicable Finding [inapplicable]" in summary
-	assert "Insufficient Finding [insufficient information]" in summary
-	assert "Comparison projection: no determinate engine" in summary
+	assert "Outcome: 1 inapplicable, 1 insufficient information, 1 conflict." in summary
+	assert "Conflicting [conflict]" in summary
+	assert "Not Applicable [inapplicable]" in summary
+	assert "Insufficient Information [insufficient information]" in summary
+	assert "Comparison projection (lossy): no determinate engine" in summary
 
 	document = report_document(report)
 	entries = {entry["engine_id"]: entry for entry in document["engines"]}
@@ -402,9 +398,9 @@ def test_undetermined_inapplicable_premise_is_distinct_from_missing() -> None:
 	assert engine.inapplicable == ("conflict_finding.flag",)
 
 	summary = render_text(report, "summary")
-	assert "Undetermined (not a neutral verdict): 1 engine" in summary
-	assert "Declared inapplicable (1 engine): Conflict Finding" in summary
-	assert "Not supplied" not in summary
+	assert "No verdict (1 engine; not a neutral verdict):" in summary
+	assert "Declared inapplicable: Conflict Finding" in summary
+	assert "not supplied" not in summary
 
 	standard = render_text(report, "standard")
 	assert "Conflict Finding: not a verdict - inapplicable: conflict_finding.flag" in standard
@@ -482,16 +478,16 @@ def test_all_28_engines_are_reported_in_every_level() -> None:
 		assert display_name in summary
 		assert display_name in standard
 		assert display_name in verbose
-	assert "Undetermined (not a neutral verdict): 28 engines" in summary
-	assert "Not supplied (28 engines):" in summary
+	assert "No verdict (28 engines; not a neutral verdict):" in summary
+	assert "Not supplied:" in summary
 	assert "Engine detail:" not in summary
 	assert "Engine detail:" in verbose
 	assert "Supplied premises:" in verbose
 	assert "Diagnostics:" in verbose
 	assert "Report schema: 2" in verbose
 	# Text levels use headings and lists, not one undifferentiated table.
-	assert " | " not in summary
-	assert " | " not in standard
+	assert "---+---" not in summary
+	assert "---+---" not in standard
 	assert len(summary) < len(standard) < len(verbose)
 
 	markdown_summary = render_markdown(report, "summary")
@@ -547,7 +543,7 @@ def test_summary_standard_verbose_and_full_alias() -> None:
 	assert len(verbose) > len(standard) > len(summary)
 	assert "Kantian: Permissible From Duty" in summary
 	assert "Kantian: Permissible From Duty" in verbose
-	assert summary.count("Comparison projection:") == 1
+	assert summary.count("Comparison projection (lossy):") == 1
 
 	markdown_summary = render_markdown(report, "summary")
 	markdown_standard = render_markdown(report, "standard")
@@ -589,23 +585,28 @@ def test_text_markdown_and_json_agree() -> None:
 		assert engine.verdict.label in document_text
 		assert engine.verdict.member in document_text
 
-	assert "Outcome: all 3 engines returned a result." in summary
-	assert "All-engine judgment statuses: 3 determinate." in summary
-	assert "- **Outcome:** 3 returned a result" in listing
+	assert "Outcome: 3 determinate." in summary
+	assert "Outcome: 3 determinate." in summary
+	assert "- **Outcome:** 3 determinate" in listing
 	assert document["summary"] == {
 		"total": 3,
 		"determined": 3,
 		"undetermined": 0,
+		"engines_with_verdict": 3,
+		"engines_without_verdict": 0,
+		"determinate_judgments": 3,
+		"non_determinate_judgments": 0,
 		"judgment_counts": {"determinate": 3},
 	}
 	summary_flat = " ".join(summary.split())
-	assert PROJECTION_CAVEAT in summary_flat
-	assert PROJECTION_CAVEAT in listing
+	assert PROJECTION_CAVEAT_SHORT in summary_flat
+	assert PROJECTION_CAVEAT in " ".join(render_text(report, "standard").split())
+	assert PROJECTION_CAVEAT_SHORT in listing
 	assert document["projection"]["caveat"] == PROJECTION_CAVEAT
 
 	# The readable summary states the projection once; it does not repeat a
 	# GOOD/BAD/NEUTRAL label on every engine line.
-	assert summary.count("Comparison projection:") == 1
+	assert summary.count("Comparison projection (lossy):") == 1
 	assert "Core projection:" not in summary
 	assert summary.count("GOOD") <= 3
 
@@ -790,8 +791,10 @@ def test_optional_verdict_reporting_fields() -> None:
 	assert "Engines that published an execution explanation:" in standard
 	assert "Why: The score was present" in standard
 	assert "Decisive premises: reporting.score" in standard
-	assert "Test source, passage 1." in standard
-	assert "This is a test-only verdict." in standard
+	assert "Test source, passage 1." in render_text(report, "verbose")
+	assert "Test source, passage 1." not in standard
+	assert "This is a test-only verdict." in render_text(report, "verbose")
+	assert "This is a test-only verdict." not in standard
 
 	verbose = render_text(report, "verbose")
 	full = render_text(report, "full")
@@ -826,7 +829,7 @@ def test_no_explanation_is_invented_when_none_was_published() -> None:
 	assert "Why:" not in standard
 	assert "Explanation: not published by this engine; none is inferred" in verbose
 	# The compact summary still states the lossy-projection caveat.
-	assert summary.count("Comparison projection:") == 1
+	assert summary.count("Comparison projection (lossy):") == 1
 	for entry in document["engines"]:
 		assert entry["explanation"] is None
 		assert entry["branch_id"] is None

@@ -89,14 +89,14 @@ def test_cli_guide_covers_the_keyed_workflow() -> None:
 	):
 		assert command in text
 	for fragment in (
-		"morals run --document-case trolley_multitradition --detail summary",
-		"morals run --document-case trolley_multitradition --format json",
-		"morals validate --document-case rawlsian_out_of_scope --engine rawlsian",
+		"morals run --case trolley_multitradition --detail summary",
+		"morals run --case trolley_multitradition --format json",
+		"morals validate --case rawlsian_out_of_scope --engine rawlsian",
 		"morals compare library_shift.json library_shift_released.json --engine rossian",
-		"morals sweep --document-case contractualist_coerced_agreement "
+		"morals sweep --case contractualist_coerced_agreement "
 		"--premise contractualist.unforced --values false,true",
 		"morals batch --bundled --format markdown",
-		"morals new --document-case trolley_multitradition -o my_case.json",
+		"morals new --case trolley_multitradition -o my_case.json",
 	):
 		assert fragment in text
 	assert "not a neutral verdict" in text.lower()
@@ -190,7 +190,7 @@ def test_getting_started_guide_is_complete_and_executable() -> None:
 	assert "permalink: /guides/getting-started/" in text
 	assert "canonical 0.8 architecture" in text
 	assert "28 canonical IDs" in text
-	assert "--document-case trolley_multitradition" in text
+	assert "--case trolley_multitradition" in text
 	assert "library_shift_released.json" in text
 	assert "evaluation-report" in text
 	assert "neutral verdict" in text.lower()

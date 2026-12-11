@@ -171,7 +171,7 @@ Para agregar tu caso al paquete:
 5. Ejecuta `python3 -m scripts.generate_docs` y `python3 -m scripts.check`.
 
 El catálogo es deliberado. El caso `suicide` sigue incluido para regresión, pero no es público y no
-se puede cargar por nombre con `--case` ni con `--document-case`.
+se puede cargar por nombre con `--case` ni con `--case`.
 
 ## Lista de verificación
 

@@ -66,27 +66,27 @@ show every canonical engine and every premise definition.
 
 ## 2. Run a bundled keyed case
 
-The package ships keyed case documents alongside the older complete cases. Start with the
-multi-tradition trolley case:
+The package ships one public catalog of 35 keyed case documents. Start with the multi-tradition
+trolley case:
 
 ```sh
-morals run --document-case trolley_multitradition --detail summary
+morals run --case trolley_multitradition --detail summary
 ```
 
-The text report shows the case label and action, the selected profile, how many engines are
-determined and undetermined, each determined engine's own verdict and meaning, each undetermined
-engine's unresolved premise keys, the lossy GOOD/BAD/NEUTRAL projection, divergence notes, and the
-consistency scope. Add `--detail verbose` to see every supplied premise and each engine's contract,
-implementation identity, declared premises, and unresolved keys:
+The default `summary` text report shows the case and action, the judgment-status counts, one line
+per engine that returned a result, the grouped engines without a verdict, and the lossy projection.
+`--detail standard` adds each engine's published reasoning and unresolved premise keys. Add
+`--detail verbose` to see every supplied premise, citations, limitations, and each engine's
+contract and implementation identity:
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --detail verbose
 ```
 
 The JSON form is always the complete versioned `evaluation-report` document:
 
 ```sh
-morals run --document-case trolley_multitradition --format json
+morals run --case trolley_multitradition --format json
 ```
 
 An undetermined engine is **not** a neutral verdict. It means at least one premise that engine
@@ -154,7 +154,7 @@ premise, not the prose. That is the comparison the engine exists to make explici
 Run the bundled Rawlsian scope case:
 
 ```sh
-morals run --document-case rawlsian_out_of_scope --engine rawlsian
+morals run --case rawlsian_out_of_scope --engine rawlsian
 ```
 
 All five institutional premises are supplied as inapplicable with a reason. The Rawlsian engine is
@@ -165,7 +165,7 @@ assign this object a basic-structure judgment.
 Run the incomplete trolley case with all engines:
 
 ```sh
-morals run --document-case trolley_multitradition
+morals run --case trolley_multitradition
 ```
 
 The premises the document supplies determine some engines; the rest are undetermined. Read the two
@@ -176,7 +176,7 @@ groups separately. The report never fills a missing premise with a default.
 `--engine` is repeatable or comma-separated:
 
 ```sh
-morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run --case contractualist_coerced_agreement --engine contractualist,rawlsian
 morals run library_shift.json --engine rossian --engine rawlsian
 ```
 
@@ -201,16 +201,17 @@ case.
 
 ```sh
 morals new -o blank_case.json
-morals new --document-case contractualist_coerced_agreement -o contractualist_case.json
-morals new --case trolley_switch -o legacy_case.json
+morals new --case contractualist_coerced_agreement -o contractualist_case.json
+morals new --case trolley_switch -o trolley_case.json
 morals schema
 morals validate contractualist_case.json
 ```
 
-`morals new` writes a keyed template by default. `--document-case NAME` exports a bundled keyed
-document; `--case NAME` exports a bundled complete case in the keyed form; `--document-format
-complete` writes the legacy complete-case shape. `morals schema` prints the keyed case document's
-draft-07 schema; `--document-format complete` prints the legacy schema.
+`morals new` writes a keyed template by default. `--case NAME` exports the same keyed document
+that `morals run --case NAME` evaluates. `--document-format complete` without `--case` writes a
+blank legacy complete-case template; archived complete-case files remain accepted as input.
+`morals schema` prints the keyed case document's draft-07 schema; `--document-format complete`
+prints the legacy schema.
 
 A keyed entry is exactly one of `{"value": ...}` (exact), `{"constraint": ...}` (constrained), or
 `{"inapplicable": "reason"}`. An absent key is unknown. The loader rejects a premise key the

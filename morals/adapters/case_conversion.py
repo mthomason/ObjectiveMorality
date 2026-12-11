@@ -14,7 +14,6 @@ assessed and their own premises as unknown, which is the truthful result.
 import json
 from typing import Any, Mapping, Optional, Sequence
 
-from ..data.cases import load_bundled_case
 from ..philosophy.assessment import AssessedCase, AssessmentKind
 from ..philosophy.premises import MoralContext
 from .case_document import CASE_DOCUMENT_FORMAT, CASE_DOCUMENT_VERSION, CaseDocumentError
@@ -98,20 +97,6 @@ def _canonical_premise_keys() -> frozenset[str]:
 	return frozenset(premise.definition.key for premise in CANONICAL_DOCUMENT_PROFILE.premises)
 
 
-def case_document_from_bundled_case(
-	name: str,
-	profile: Optional[str] = None,
-) -> dict[str, Any]:
-	"""Convert one bundled classic case by catalog name.
-
-	Only premises declared by a canonical engine are exported. The complete
-	context's other leaves remain part of the historical case and are not
-	claims a canonical engine can read.
-	"""
-	context = load_bundled_case(name)
-	return case_document_from_context(context, label=name, profile=profile)
-
-
 def write_case_document(filepath: str, document: Mapping[str, Any]) -> None:
 	"""Write a case document as UTF-8 JSON with a trailing newline."""
 	if not isinstance(document, Mapping):
@@ -122,7 +107,6 @@ def write_case_document(filepath: str, document: Mapping[str, Any]) -> None:
 
 
 __all__ = [
-	"case_document_from_bundled_case",
 	"case_document_from_context",
 	"write_case_document",
 ]

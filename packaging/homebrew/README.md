@@ -94,7 +94,7 @@ morals --version                       # prints 0.8.0
 morals --help
 morals engines --format json           # must list 28 canonical engines
 morals demo
-morals run --document-case trolley_multitradition --engine kantian --format json
+morals run --case trolley_multitradition --engine kantian --format json
 ```
 
 `morals engines --format json` must list 28 canonical engines. The `run` command selects one

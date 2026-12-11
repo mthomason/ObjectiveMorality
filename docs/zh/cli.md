@@ -30,10 +30,10 @@ morals --help
 | 命令 | 作用 |
 | --- | --- |
 | `morals demo` | 通过 13 个选定传统运行两份键控电车演示报告（文本）。 |
-| `morals run INPUT` | 评估键控案例文档、完整案例或评估文档。`INPUT` 是 JSON 文件、表示标准输入的 `-`、捆绑完整案例的 `--case NAME`，或捆绑键控文档的 `--document-case NAME`。 |
+| `morals run INPUT` | 评估键控案例文档、完整案例或评估文档。`INPUT` 是 JSON 文件、表示标准输入的 `-`、捆绑完整案例的 `--case NAME`，或捆绑键控文档的 `--case NAME`。 |
 | `morals analyze INPUT` | 报告有限确定、相关性、理由、获取、符号证据、画像确定与预算使用。对于每个规范引擎，符号请求目前返回 `UNSUPPORTED`。 |
 | `morals validate INPUT` | 验证键控案例文档、完整案例或评估，并报告就绪状态。 |
-| `morals new [--case NAME \| --document-case NAME]` | 写出键控模板、导出捆绑完整案例或键控文档，或用 `--interactive` 交互式编写案例。 |
+| `morals new [--case NAME \| --case NAME]` | 写出键控模板、导出捆绑完整案例或键控文档，或用 `--interactive` 交互式编写案例。 |
 | `morals compare INPUT INPUT` | 比较两个案例的前提与各引擎状态。 |
 | `morals sweep INPUT` | 在一个范围或一组值上改变一个精确标量前提。 |
 | `morals batch [INPUT ...]` | 评估多个案例并报告描述性汇总。 |
@@ -48,11 +48,11 @@ morals --help
 `run` 从执行后的画像结果构建一份 `EvaluationReport`。每种呈现形式都由它派生。
 
 ```sh
-morals run --document-case trolley_multitradition --detail summary
-morals run --document-case trolley_multitradition --detail standard
-morals run --document-case trolley_multitradition --detail verbose
-morals run --document-case trolley_multitradition --format json
-morals run --document-case trolley_multitradition --format markdown --detail verbose
+morals run --case trolley_multitradition --detail summary
+morals run --case trolley_multitradition --detail standard
+morals run --case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --format json
+morals run --case trolley_multitradition --format markdown --detail verbose
 ```
 
 文本和 Markdown 的 `summary` 显示案例、画像、已确定与未确定引擎计数、每个已确定引擎自己的判断
@@ -105,7 +105,7 @@ JSON 形式始终是完整的带版本 `evaluation-report` 文档。它标识案
 
 ```sh
 morals validate library_shift.json --engine rossian
-morals validate --document-case rawlsian_out_of_scope --engine rawlsian
+morals validate --case rawlsian_out_of_scope --engine rawlsian
 morals validate --case trolley_switch --engine rossian
 ```
 
@@ -116,7 +116,7 @@ morals validate --case trolley_switch --engine rossian
 `--engine` 按稳定 ID 或精确显示名称选择一个或多个引擎。可以重复该选项，或使用逗号分隔列表：
 
 ```sh
-morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run --case contractualist_coerced_agreement --engine contractualist,rawlsian
 morals run library_shift.json --engine rossian
 morals run library_shift.json --engine rossian --detail verbose
 morals requirements --engine rossian --engine kantian
@@ -150,7 +150,7 @@ morals analyze partial.json --engine kantian --budget evaluations=0
 报告并以 0 退出；硬停止会写出保留的部分报告并以 1 退出。除非每个所选引擎都被有限扫描或合格的
 完整符号证明无条件确定，`--require-determined` 会以 1 退出；目前没有规范引擎符合符号路径。
 文档仍会写出。JSON 格式是带版本的充分性文档（`"document": "sufficiency"`、
-`"schema_version": "1"`）。完整演练见[分析案例]({{ '/zh/guides/analyze/' | relative_url }})。
+`"schema_version": "2"`）。完整演练见[分析案例]({{ '/zh/guides/analyze/' | relative_url }})。
 
 ## 查看前提要求
 
@@ -173,12 +173,12 @@ morals requirements --engine rawlsian -f json
 ```sh
 morals new
 morals new -o my_case.json
-morals new --document-case trolley_multitradition -o my_case.json
+morals new --case trolley_multitradition -o my_case.json
 morals new --case trolley_switch -o exported_complete.json
 morals new --document-format complete -o legacy_template.json
 ```
 
-输出始终是 JSON。`--document-case NAME` 导出捆绑的键控文档；`--case NAME` 以键控形式导出捆绑
+输出始终是 JSON。`--case NAME` 导出捆绑的键控文档；`--case NAME` 以键控形式导出捆绑
 完整案例；`--document-format complete` 写出旧完整案例形状。`new` 保护你的工作：不加 `--force`
 时它拒绝替换已存在的文件，而且即使在可编辑安装中，也绝不会覆盖随包发布的案例。
 
@@ -206,7 +206,7 @@ morals new --interactive --resume my_case.json
 
 选项包括：`--engine NAME`（可重复或逗号分隔）、`-o/--output FILE`、`--resume FILE`、
 `--report FILE`、`--report-format text|markdown|json`、`--detail summary|standard|verbose`、
-`--plain` 与 `--force`。`--interactive` 不能与 `--case`、`--document-case` 或
+`--plain` 与 `--force`。`--interactive` 不能与 `--case`、`--case` 或
 `--document-format complete` 组合。
 
 保存的文件是规范的 `objective-morality-case` 文档，可用于 `run`、`validate`、`compare`、
@@ -231,7 +231,7 @@ morals compare original.json modified.json --format json
 ```
 
 文件输入可以是键控案例文档、完整案例或评估文档。捆绑键控文档可以先用
-`morals new --document-case NAME -o name.json` 导出。两个案例必须共享声明的案例画像和兼容的
+`morals new --case NAME -o name.json` 导出。两个案例必须共享声明的案例画像和兼容的
 前提定义。默认标签是文件名主干、`stdin` 或案例名称；`--label` 按顺序覆盖它们。
 
 报告包含：
@@ -251,7 +251,7 @@ schema 版本 4；旧完整案例的调用方仍可使用较早的比较家族�
 ```sh
 morals sweep case.json --premise kantian.maxim_fails_conception --values false,true
 morals sweep case.json --premise consequences.net_utility --from -20 --to 20 --step 1
-morals sweep --document-case contractualist_coerced_agreement --premise contractualist.unforced --values false,true
+morals sweep --case contractualist_coerced_agreement --premise contractualist.unforced --values false,true
 ```
 
 只有精确的整数、布尔和枚举前提可以扫描。列表、映射或文本前提会被拒绝，而不是赋予一个凭空发明的
@@ -317,14 +317,14 @@ morals replay report_audit.json --allow-semantic-match
 ## 面向开发者
 
 `run`、`validate` 与 `analyze` 需要恰好一个输入：JSON 文件、表示标准输入的 `-`、
-`--case NAME` 或 `--document-case NAME`。缺少输入是用法错误（退出码 2）；命令不会默默等待
+`--case NAME` 或 `--case NAME`。缺少输入是用法错误（退出码 2）；命令不会默默等待
 标准输入。
 
 ```sh
 morals run case.json
 cat case.json | morals run -
 morals run --case trolley_switch --format json --output report.json
-morals run --document-case trolley_multitradition --format markdown --detail verbose
+morals run --case trolley_multitradition --format markdown --detail verbose
 ```
 
 输出默认到标准输出。`-o/--output FILE` 写入文件，并拒绝覆盖命令自己的输入或包内案例。其他情况
@@ -349,9 +349,9 @@ morals cases --format json
 morals engines --format json
 morals requirements --engine rossian --format json
 morals schema
-morals validate --document-case trolley_multitradition --format json
-morals run --document-case trolley_multitradition --format json
-morals new --document-case trolley_multitradition -o my_case.json
+morals validate --case trolley_multitradition --format json
+morals run --case trolley_multitradition --format json
+morals new --case trolley_multitradition -o my_case.json
 morals compare my_case.json my_case.json --format json
 ```
 

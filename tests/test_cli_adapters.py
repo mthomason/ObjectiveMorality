@@ -12,13 +12,14 @@ import sys
 from pathlib import Path
 from typing import Any, Optional
 
+from legacy_cases import load_legacy_case
+
 from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
 	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
-	load_bundled_case,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +42,7 @@ def _run(
 
 
 def _selected_audit(tmp_path: Path) -> Path:
-	context = load_bundled_case("report_misaddressed")
+	context = load_legacy_case("report_misaddressed")
 	runner = MoralEngineRunner(select=["ethics_of_care"])
 	results = runner.run_engines("REQ-CLI", context)
 	evidence = AuthorizationEvidence(
@@ -127,12 +128,13 @@ def test_compare_sweep_and_batch_accept_a_selected_profile() -> None:
 			"json",
 		]
 	)
-	# The version-1 cases leave the corrected Kantian reading undetermined, so
-	# the batch is evaluated successfully but exits 1 for unresolved cases.
-	assert batch.returncode == 1
+	# The canonical keyed cases supply the Kantian premises, and unresolved
+	# judgments are valid results rather than batch failures.
+	assert batch.returncode == 0
 	document = json.loads(batch.stdout)
 	assert document["schema_version"] == "4"
-	assert document["summary"]["undetermined"] == 2
+	assert document["summary"]["determinate_judgments"] == 2
+	assert document["summary"]["undetermined_judgments"] == 0
 	assert list(document["groups"][0]["verdict_distributions"]) == ["Kantian"]
 	assert all("case" in case for case in document["cases"])
 
@@ -163,7 +165,7 @@ def test_default_adapter_commands_emit_the_keyed_documents() -> None:
 	assert sweep.returncode == 0
 	assert json.loads(sweep.stdout)["schema_version"] == "4"
 	batch = _run(["batch", "--case", "trolley_switch", "-f", "json"])
-	assert batch.returncode == 1
+	assert batch.returncode == 0
 	assert json.loads(batch.stdout)["schema_version"] == "4"
 
 

@@ -163,7 +163,7 @@ def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
 	assert ClaimStrength is not None
 	assert Reason is not None
 	assert SUFFICIENCY_DOCUMENT_KIND == "sufficiency"
-	assert SUFFICIENCY_SCHEMA_VERSION == "1"
+	assert SUFFICIENCY_SCHEMA_VERSION == "2"
 	assert isinstance(analysis_revision(), str)
 	assert isinstance(SYMBOLIC_MANIFEST_VERSION, str)
 

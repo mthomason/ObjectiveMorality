@@ -37,7 +37,6 @@ from packaging.markers import UndefinedEnvironmentName, default_environment
 from packaging.requirements import InvalidRequirement, Requirement
 
 from morals import __version__
-from morals.data.catalog import BUNDLED_CASES
 from morals.data.document_cases import BUNDLED_DOCUMENT_CASES, NONPUBLIC_DOCUMENT_CASES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +44,6 @@ DISTRIBUTION_NAME = "objective-morality"
 EXPECTED_REQUIRES_PYTHON = ">=3.11"
 EXPECTED_LICENSE = "MIT"
 SUPPORTED_PYTHON_VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
-LEGACY_CASE_DIRECTORY = "morals/data/cases"
 DOCUMENT_CASE_DIRECTORY = "morals/data/cases_v2"
 
 # The suicide reconstruction ships as package data for regression, but it is
@@ -258,16 +256,11 @@ def check_wheel(path: Path, version: str) -> list[str]:
 			problems.append(f"{path.name}: morals/py.typed is missing.")
 
 		problems.extend(_module_problems(packaged, path.name))
-		problems.extend(
-			_case_problems(
-				packaged,
-				BUNDLED_CASES,
-				LEGACY_CASE_DIRECTORY,
-				path.name,
-				"cases",
-				reject_extra=True,
-			)
-		)
+		if any(
+			name.startswith("morals/data/cases/") or name == "morals/data/cases.py"
+			for name in packaged
+		):
+			problems.append(f"{path.name}: the retired legacy bundled cases are still packaged.")
 		problems.extend(
 			_case_problems(
 				packaged,
@@ -319,16 +312,10 @@ def check_sdist(path: Path, version: str) -> list[str]:
 
 	packaged = set(relative)
 	problems.extend(_module_problems(packaged, path.name))
-	problems.extend(
-		_case_problems(
-			packaged,
-			BUNDLED_CASES,
-			LEGACY_CASE_DIRECTORY,
-			path.name,
-			"cases",
-			reject_extra=False,
-		)
-	)
+	if any(
+		name.startswith("morals/data/cases/") or name == "morals/data/cases.py" for name in packaged
+	):
+		problems.append(f"{path.name}: the retired legacy bundled cases are still packaged.")
 	problems.extend(
 		_case_problems(
 			packaged,
