@@ -12,11 +12,11 @@ permalink: /zh/guides/getting-started/
 本教程使用规范的 0.8 架构：键控前提案例文档、28 引擎画像、确定与未确定的判断、一份权威评估
 报告，以及独立的充分性报告。案例只提供它评估过的前提；缺失的前提是未知。
 
-**版本说明。** Objective Morality 0.8.1 已于 2026-12-10 发布。规范 28 引擎画像、键控案例文档
+**版本说明。** Objective Morality 0.9.0 已于 2026-12-11 发布。规范 28 引擎画像、键控案例文档
 与交互式编写流程是当前工作流。用 `python3 -m pip install objective-morality` 安装已发布的包；
 用 `python3 -m pip install 'objective-morality[interactive]'` 添加可选的交互额外项。Homebrew
 公式 `brew install mthomason/tap/objective-morality` 默认安装交互额外项。下面的克隆路径面向
-需要源代码树和开发工具的贡献者。0.8.0、0.7.0 与 0.6.0 发布仍可获取。Objective Morality 要求
+需要源代码树和开发工具的贡献者。0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取。Objective Morality 要求
 Python 3.11 或更高版本；引擎和现有的非交互命令没有运行时依赖。
 
 **更喜欢回答问题而不是编辑 JSON？** 交互流程会根据前提契约生成通俗问题，并保存普通的键控案例

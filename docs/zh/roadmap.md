@@ -35,7 +35,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 打包 | PyPI 与 Homebrew 安装、`pip install -e .`、`morals` 控制台脚本以及 `dev` 附加项 |
 | 测试与 CI | pytest、生成文档检查以及 Python 3.11–3.15，并实验性地验证 3.16 |
 | 发布工程 | 变更日志、1.0 之前的版本策略、构建与验证工作流，以及维护者发布流程 |
-| 发布状态 | Objective Morality 0.8.1 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布并包含交互额外项。0.8.0、0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |
+| 发布状态 | Objective Morality 0.9.0 于 2026-12-11 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布并包含交互额外项。0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |
 | 护栏与重放 | 授权策略、审计记录、引擎修订以及严格/语义重放 |
 | 前提契约与类型化视图 | 28 个引擎契约中的 175 个不同前提定义与 176 个绑定、类型化引擎前提视图与画像组合 |
 | 键控案例文档与报告 | `objective-morality-case` 版本 1、捆绑键控文档库、`evaluation-report` 文本/Markdown/JSON 文档，以及键控比较/扫描/批量适配器 |
@@ -57,7 +57,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 
 ## 后续
 
-0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 于 2026-12-10 发布，新增交互式案例编写；更晚的工作是智能体与网页集成。
+0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 于 2026-12-10 发布，新增交互式案例编写。0.9.0 于 2026-12-11 发布，统一案例选择，区分计算确定性与道德判断，并使默认人类可读输出更简洁；更晚的工作是智能体与网页集成。
 
 ### 0.7 — 充分性、相关性与自适应获取
 
@@ -126,6 +126,23 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 尽管 1.0 之前的惯例会把新增功能计为 MINOR 版本，本次发布仍由维护者决定编号为 0.8.1。该决定
 仅适用于本版本；[RELEASING.md](https://github.com/mthomason/ObjectiveMorality/blob/main/RELEASING.md)
 中的一般政策不变。
+
+### 0.9.0 — The Human Condition（已发布）
+
+0.9.0 版本于 2026-12-11 发布。它使 `--case` 成为唯一的捆绑案例选择器，从 wheel 中退役旧的完整
+案例清单，同时保留归档输入与重放；它区分计算确定性与哲学判断，并使默认人类可读输出简洁且
+适应终端宽度。[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)
+记录了不可变的工件。
+
+- `run`、`analyze`、`validate`、`new`、`compare`、`sweep` 与 `batch` 共享公开的键控案例目录；
+  `--document-case` 仍是已弃用的别名。
+- 默认输出为摘要（`--detail summary|standard|verbose`）；`demo` 并排比较道岔与天桥案例。
+- `analyze` 区分计算确定性与确定的道德判断，`run`、`analyze` 与 `batch` 的
+  `--require-determined` 语义一致。
+- `analyze --reason` 与 `--foil` 在默认摘要中显示主要结果，`requirements --engine` 列出所选
+  引擎的前提键与类型。
+- 充分性文档为 schema `"2"`；`satisfied` 是哲学门，`computational_satisfied` 保留先前的
+  计算含义。
 
 ### 稍后 — 智能体与网页集成
 

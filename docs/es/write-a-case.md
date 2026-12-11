@@ -83,7 +83,7 @@ Instala el paquete publicado:
 python3 -m pip install objective-morality
 ```
 
-La versión publicada 0.8.1 contiene el flujo canónico con claves de esta guía. Si prefieres trabajar desde un clon del código, clona el repositorio e instálalo en modo editable:
+La versión publicada 0.9.0 contiene el flujo canónico con claves de esta guía. Si prefieres trabajar desde un clon del código, clona el repositorio e instálalo en modo editable:
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

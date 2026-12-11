@@ -3,11 +3,12 @@
 
 """Build the versioned documentation site from tagged Git revisions.
 
-The site at https://om.everydayapps.com is assembled from seven independent
+The site at https://om.everydayapps.com is assembled from eight independent
 Jekyll builds, each derived from a Git ref and written under a URL prefix:
 
-    root (latest stable)  v0.8.1  baseurl ""       -> /
+    root (latest stable)  v0.9.0  baseurl ""       -> /
     development           main    baseurl /dev     -> /dev/
+    archived 0.9          v0.9.0  baseurl /0.9     -> /0.9/
     archived 0.8.1        v0.8.1  baseurl /0.8.1   -> /0.8.1/
     archived 0.8          v0.8.0  baseurl /0.8     -> /0.8/
     archived 0.7          v0.7.0  baseurl /0.7     -> /0.7/
@@ -90,10 +91,10 @@ class Version:
 VERSIONS: Final[tuple[Version, ...]] = (
 	Version(
 		key="latest",
-		label="0.8.1",
+		label="0.9.0",
 		path="",
-		ref="v0.8.1",
-		release="0.8.1",
+		ref="v0.9.0",
+		release="0.9.0",
 	),
 	Version(
 		key="dev",
@@ -106,13 +107,22 @@ VERSIONS: Final[tuple[Version, ...]] = (
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(
+		key="v0.9",
+		label="0.9",
+		path="/0.9",
+		ref="v0.9.0",
+		release="0.9.0",
+		archived=True,
+		canonical_root=True,
+		exclude_extra=("404.html", "CNAME", "robots.txt"),
+	),
+	Version(
 		key="v0.8.1",
 		label="0.8.1",
 		path="/0.8.1",
 		ref="v0.8.1",
 		release="0.8.1",
 		archived=True,
-		canonical_root=True,
 		exclude_extra=("404.html", "CNAME", "robots.txt"),
 	),
 	Version(
@@ -188,10 +198,11 @@ def _overlay_text(*lines: str) -> str:
 	return "\n".join(lines)
 
 
-# The 0.8.0 and 0.8.1 publication-status corrections were generated from the
-# exact documentation diff between each tag and its post-publication main tree.
-# They replace only the sentences and sections that changed from "prepared" to
-# "published"; the tag's philosophical and verification content is untouched.
+# The 0.8.0, 0.8.1, and 0.9.0 publication-status corrections were generated from
+# the exact documentation diff between each tag and its post-publication main
+# tree. They replace only the sentences and sections that changed from
+# "prepared" to "published"; the tag's philosophical and verification content
+# is untouched.
 _V080_OVERLAY: Final[tuple[tuple[str, str, str], ...]] = tuple(
 	(entry[0], entry[1], entry[2])
 	for entry in json.loads(
@@ -204,6 +215,12 @@ _V081_OVERLAY: Final[tuple[tuple[str, str, str], ...]] = tuple(
 		(Path(__file__).with_name("publication_overlays_v081.json")).read_text(encoding="utf-8")
 	)
 )
+_V090_OVERLAY: Final[tuple[tuple[str, str, str], ...]] = tuple(
+	(entry[0], entry[1], entry[2])
+	for entry in json.loads(
+		(Path(__file__).with_name("publication_overlays_v090.json")).read_text(encoding="utf-8")
+	)
+)
 
 # Narrow, reproducible publication-status corrections applied while a frozen
 # tag is materialized. They change only statements about whether a release had
@@ -211,6 +228,7 @@ _V081_OVERLAY: Final[tuple[tuple[str, str, str], ...]] = tuple(
 # same pages are corrected directly on main, so the development build needs no
 # overlay.
 PUBLICATION_OVERLAYS: Final[dict[str, tuple[tuple[str, str, str], ...]]] = {
+	"v0.9.0": _V090_OVERLAY,
 	"v0.8.1": _V081_OVERLAY,
 	"v0.8.0": _V080_OVERLAY,
 	"v0.7.0": (

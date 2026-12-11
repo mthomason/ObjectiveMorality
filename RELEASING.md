@@ -8,6 +8,32 @@ reference for future releases and recovery.
 
 ## Status and scope
 
+- **0.9.0** is published as an immutable
+  [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0), on
+  [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/), and on
+  [PyPI](https://pypi.org/project/objective-morality/0.9.0/). The GitHub Release, both indexes,
+  and the original artifacts carry the same SHA-256 digests:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `objective_morality-0.9.0-py3-none-any.whl` | `f12d0597c105dbaac47177c8e14134b26849a43fa17df8597aee59577597bf5c` |
+  | `objective_morality-0.9.0.tar.gz` | `f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9` |
+
+  The formula is published in `mthomason/homebrew-tap` and installs the same verified sdist.
+
+- **0.8.1** is published as an immutable
+  [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), on
+  [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.1/), and on
+  [PyPI](https://pypi.org/project/objective-morality/0.8.1/). The GitHub Release, both indexes,
+  and the original artifacts carry the same SHA-256 digests:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `objective_morality-0.8.1-py3-none-any.whl` | `2e00e3f1025bec7d9b8e059af99cf20b01d14e637491bd006b2dc5a3dea75f85` |
+  | `objective_morality-0.8.1.tar.gz` | `af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098` |
+
+  The formula is published in `mthomason/homebrew-tap` and installs the same verified sdist.
+
 - **0.8.0** is published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.0), on
   [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.0/), and on
@@ -59,7 +85,7 @@ reference for future releases and recovery.
   `TESTPYPI_PUBLISH_ENABLED` are `false` until a maintainer enables them for an authorized
   publication, then returns them to `false`.
 
-## Current repository state (verified 2026-12-10)
+## Current repository state (verified 2026-12-11)
 
 | Item | Current state |
 | --- | --- |
@@ -67,15 +93,15 @@ reference for future releases and recovery.
 | Default `GITHUB_TOKEN` permissions | Read-only |
 | Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
 | Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.8.1 publication), `PAGES_DEPLOY_ENABLED=true` |
-| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.8.1 maintenance change promotes the root to `v0.8.1`, adds `/0.8.1/`, and makes `/0.8/` self-canonical; deployment occurs when that change merges |
-| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, and `v0.8.1` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
-| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, and `v0.8.1`, published and immutable |
+| Repository variables | `PYPI_PUBLISH_ENABLED=true` and `TESTPYPI_PUBLISH_ENABLED=false` (the PyPI switch is disabled after final verification of the 0.9.0 publication), `PAGES_DEPLOY_ENABLED=true` |
+| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.9.0 maintenance change promotes the root to `v0.9.0`, adds `/0.9/`, makes `/0.8.1/` self-canonical, and preserves every earlier archive; deployment occurs when that change merges |
+| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, and `v0.9.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
+| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, and `v0.9.0`, published and immutable |
 | Immutable releases | `enabled: true` |
-| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, 0.8.0, and 0.8.1 published on both |
+| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.8.1, and 0.9.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | 0.9.0 — The Human Condition (CLI usability correction) is in review. Agent and web integration remains future work. |
+| Next release | Agent and web integration remains future work. |
 
 ## First-release record (completed 2026-12-07)
 
@@ -162,6 +188,34 @@ Verified after publication without rebuilding, moving, or recreating anything:
     Deployment occurs when that maintenance change merges.
 11. The 0.7.0 release shipped through PyPI, TestPyPI, and GitHub Releases only. No Homebrew
     formula was part of 0.7.0; Homebrew preparation begins with 0.8.0.
+
+## 0.9.0 publication record (completed 2026-12-11)
+
+1. The maintainer accepted the implementation in PR #58 and merged it as
+   `ae6fcc1c76674997f2470ba9476abc63f9b881d8`; the accepted head
+   `4fdd0c6eeecd2a0bd5b4b51a9a8590876a5f4bfe` is its parent.
+2. `pyproject.toml` and `morals/_version.py` declare `0.9.0`; the annotated tag `v0.9.0`
+   (tag object `255243de593aa87e22b0cc78b3670767b4c18fda`) points at the merge commit.
+3. Release workflow `48806621528` built, verified, attested, and published the immutable
+   GitHub Release with wheel digest
+   `f12d0597c105dbaac47177c8e14134b26849a43fa17df8597aee59577597bf5c` (676,314 bytes)
+   and sdist digest
+   `f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9` (887,880 bytes).
+4. TestPyPI publication `48808040794` and PyPI publication `48809530322` succeeded through the
+   protected environments. `TESTPYPI_PUBLISH_ENABLED` returned to `false`; the PyPI switch is
+   disabled after final verification.
+5. Fresh PyPI installations of `objective-morality==0.9.0` and
+   `objective-morality[interactive]==0.9.0` were verified. The standard install has no
+   dependencies; the interactive install provides Questionary 2.1.1. The published commands,
+   JSON report, audit replay, and strict-determination gate were exercised.
+6. The Homebrew formula is published in `mthomason/homebrew-tap` at commit `5478032`. It installs
+   the verified sdist plus `questionary`, `prompt-toolkit`, and `wcwidth` resources. `brew audit
+   --strict`, upgrade from source, and `brew test` passed. The MAD Designer cask is unchanged.
+7. The documentation promotion sets the root to `v0.9.0`, adds `/0.9/` as the duplicate canonical
+   archive, and makes `/0.8.1/` self-canonical. A `v0.9.0` publication overlay corrects the frozen
+   tag's publication-status prose on the homepage, getting-started, roadmap, reference, and
+   write-a-case pages in English, Simplified Chinese, and Spanish. The eight-tree build and
+   internal-link checks pass.
 
 ## 0.8.1 publication record (completed 2026-12-10)
 

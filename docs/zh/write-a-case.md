@@ -81,7 +81,7 @@ permalink: /zh/write-a-case/
 python3 -m pip install objective-morality
 ```
 
-已发布的 0.8.1 版本包含本指南中的规范键控流程。如果你更愿意使用源代码检出副本，请克隆仓库并以可编辑模式安装：
+已发布的 0.9.0 版本包含本指南中的规范键控流程。如果你更愿意使用源代码检出副本，请克隆仓库并以可编辑模式安装：
 
 ```sh
 git clone https://github.com/mthomason/ObjectiveMorality.git

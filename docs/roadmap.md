@@ -33,7 +33,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and `dev` and `interactive` extras |
 | Tests and CI | pytest, generated-doc checks, the optional interactive extra, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.8.1 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. Version 0.9.0 is in review as the CLI usability release. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
+| Release status | Objective Morality 0.9.0 was published on 2026-12-11 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. The 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Interactive authoring | Twenty Questions: typed questions generated from the premise contracts, adaptive re-evaluation, review and revision, canonical case save/resume, and a dependency-free numbered fallback |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
@@ -59,8 +59,9 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 The 0.6.0 release implemented the premise, assessment, selection, adapter, and replay layer. The
 0.7.0 release, published on 2026-12-09, implemented the sufficiency product surface. The 0.8.0
 release, published on 2026-12-10, completes the canonical philosophical foundation. The 0.8.1
-release, published on 2026-12-10, adds interactive case authoring; later work is agent and web
-integration.
+release, published on 2026-12-10, adds interactive case authoring. The 0.9.0 release, published on
+2026-12-11, unifies case selection, separates computational determination from moral judgment, and
+makes the default human output concise; later work is agent and web integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -141,6 +142,25 @@ The release is numbered 0.8.1 by maintainer decision even though the pre-1.0 con
 an additive feature as a MINOR release. That decision applies to this release only; the general
 policy in [RELEASING.md](https://github.com/mthomason/ObjectiveMorality/blob/main/RELEASING.md) is
 unchanged.
+
+### 0.9.0 — The Human Condition (published)
+
+The 0.9.0 release was published on 2026-12-11. It makes `--case` the single bundled-case selector,
+retires the legacy complete-case inventory from the wheel while preserving archived input and
+replay, separates computational determination from philosophical judgment, and makes the default
+human output concise and width-aware. The [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)
+records the immutable artifacts.
+
+- `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, and `batch` share the public keyed case
+  catalog; `--document-case` remains a deprecated alias.
+- Summary-by-default output (`--detail summary|standard|verbose`) and a `demo` that compares the
+  switch and footbridge cases side by side.
+- `analyze` distinguishes computational determination from a determinate moral judgment, and
+  `--require-determined` is consistent across `run`, `analyze`, and `batch`.
+- `analyze --reason` and `--foil` show their principal results in the default summary, and
+  `requirements --engine` lists the selected engine's premise keys and types.
+- The sufficiency document is schema `"2"`; `satisfied` is the philosophical gate and
+  `computational_satisfied` preserves the earlier computational meaning.
 
 ### Later — agent and web integration
 

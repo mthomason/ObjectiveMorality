@@ -1,0 +1,122 @@
+[
+	[
+		"index.md",
+		"Install the package with `python3 -m pip install objective-morality`, or with `brew install mthomason/tap/objective-morality`. Objective Morality 0.8.1 was published on 2026-12-10. The package requires Python 3.11 or later and has no runtime dependencies; the interactive authoring extra is optional, and the Homebrew formula installs it by default. Version 0.9.0 — The Human Condition — is in review as the CLI usability and case-selection release. The 0.8.0, 0.7.0, and 0.6.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.\n",
+		"Install the package with `python3 -m pip install objective-morality`, or with `brew install mthomason/tap/objective-morality`. Objective Morality 0.9.0 was published on 2026-12-11. The package requires Python 3.11 or later and has no runtime dependencies; the interactive authoring extra is optional, and the Homebrew formula installs it by default. The 0.8.1, 0.8.0, 0.7.0, and 0.6.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.\n"
+	],
+	[
+		"getting-started.md",
+		"**Version notice.** Objective Morality 0.8.1 was published on 2026-12-10. The canonical 28-engine\n",
+		"**Version notice.** Objective Morality 0.9.0 was published on 2026-12-11. The canonical 28-engine\n"
+	],
+	[
+		"getting-started.md",
+		"clone below is for contributors who want the source tree and development tools. The 0.8.0, 0.7.0,\n",
+		"clone below is for contributors who want the source tree and development tools. The 0.8.1, 0.8.0, 0.7.0,\n"
+	],
+	[
+		"roadmap.md",
+		"| Release status | Objective Morality 0.8.1 was published on 2026-12-10 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. Version 0.9.0 is in review as the CLI usability release. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |\n",
+		"| Release status | Objective Morality 0.9.0 was published on 2026-12-11 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. The 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |\n"
+	],
+	[
+		"roadmap.md",
+		"release, published on 2026-12-10, adds interactive case authoring; later work is agent and web\nintegration.\n",
+		"release, published on 2026-12-10, adds interactive case authoring. The 0.9.0 release, published on\n2026-12-11, unifies case selection, separates computational determination from moral judgment, and\nmakes the default human output concise; later work is agent and web integration.\n"
+	],
+	[
+		"roadmap.md",
+		"### Later — agent and web integration\n",
+		"### 0.9.0 — The Human Condition (published)\n\nThe 0.9.0 release was published on 2026-12-11. It makes `--case` the single bundled-case selector,\nretires the legacy complete-case inventory from the wheel while preserving archived input and\nreplay, separates computational determination from philosophical judgment, and makes the default\nhuman output concise and width-aware. The [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)\nrecords the immutable artifacts.\n\n- `run`, `analyze`, `validate`, `new`, `compare`, `sweep`, and `batch` share the public keyed case\n  catalog; `--document-case` remains a deprecated alias.\n- Summary-by-default output (`--detail summary|standard|verbose`) and a `demo` that compares the\n  switch and footbridge cases side by side.\n- `analyze` distinguishes computational determination from a determinate moral judgment, and\n  `--require-determined` is consistent across `run`, `analyze`, and `batch`.\n- `analyze --reason` and `--foil` show their principal results in the default summary, and\n  `requirements --engine` lists the selected engine's premise keys and types.\n- The sufficiency document is schema `\"2\"`; `satisfied` is the philosophical gate and\n  `computational_satisfied` preserves the earlier computational meaning.\n\n### Later — agent and web integration\n"
+	],
+	[
+		"reference.md",
+		"Objective Morality 0.8.1 was published on 2026-12-10 as an immutable GitHub Release, on TestPyPI, and on PyPI. Version 0.9.0 retires the bundled complete-case selection path while retaining archived complete-case input and replay. The package requires Python 3.11 or later and has no runtime dependencies; the optional interactive authoring extra is installed by default by the Homebrew formula. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the formula is published in the public `mthomason/tap`.\n",
+		"Objective Morality 0.9.0 was published on 2026-12-11 as an immutable GitHub Release, on TestPyPI, and on PyPI. Version 0.9.0 retires the bundled complete-case selection path while retaining archived complete-case input and replay. The package requires Python 3.11 or later and has no runtime dependencies; the optional interactive authoring extra is installed by default by the Homebrew formula. The 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the formula is published in the public `mthomason/tap`.\n"
+	],
+	[
+		"write-a-case.md",
+		"The published 0.8.1 release contains the canonical keyed workflow in this guide. If you prefer to\n",
+		"The published 0.9.0 release contains the canonical keyed workflow in this guide. If you prefer to\n"
+	],
+	[
+		"zh/index.md",
+		"用 `python3 -m pip install objective-morality` 安装，或用 `brew install mthomason/tap/objective-morality` 安装。Objective Morality 0.8.1 已于 2026-12-10 发布。该包要求 Python 3.11 或更高版本，且没有运行时依赖；交互式编写额外项是可选的，Homebrew 公式默认安装它。0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。\n",
+		"用 `python3 -m pip install objective-morality` 安装，或用 `brew install mthomason/tap/objective-morality` 安装。Objective Morality 0.9.0 已于 2026-12-11 发布。该包要求 Python 3.11 或更高版本，且没有运行时依赖；交互式编写额外项是可选的，Homebrew 公式默认安装它。0.8.1、0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。\n"
+	],
+	[
+		"zh/getting-started.md",
+		"**版本说明。** Objective Morality 0.8.1 已于 2026-12-10 发布。规范 28 引擎画像、键控案例文档\n",
+		"**版本说明。** Objective Morality 0.9.0 已于 2026-12-11 发布。规范 28 引擎画像、键控案例文档\n"
+	],
+	[
+		"zh/getting-started.md",
+		"需要源代码树和开发工具的贡献者。0.8.0、0.7.0 与 0.6.0 发布仍可获取。Objective Morality 要求\n",
+		"需要源代码树和开发工具的贡献者。0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取。Objective Morality 要求\n"
+	],
+	[
+		"zh/roadmap.md",
+		"| 发布状态 | Objective Morality 0.8.1 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布并包含交互额外项。0.8.0、0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |\n",
+		"| 发布状态 | Objective Morality 0.9.0 于 2026-12-11 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布并包含交互额外项。0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |\n"
+	],
+	[
+		"zh/roadmap.md",
+		"0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 于 2026-12-10 发布，新增交互式案例编写；更晚的工作是智能体与网页集成。\n",
+		"0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 于 2026-12-10 发布，新增交互式案例编写。0.9.0 于 2026-12-11 发布，统一案例选择，区分计算确定性与道德判断，并使默认人类可读输出更简洁；更晚的工作是智能体与网页集成。\n"
+	],
+	[
+		"zh/roadmap.md",
+		"### 稍后 — 智能体与网页集成\n",
+		"### 0.9.0 — The Human Condition（已发布）\n\n0.9.0 版本于 2026-12-11 发布。它使 `--case` 成为唯一的捆绑案例选择器，从 wheel 中退役旧的完整\n案例清单，同时保留归档输入与重放；它区分计算确定性与哲学判断，并使默认人类可读输出简洁且\n适应终端宽度。[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)\n记录了不可变的工件。\n\n- `run`、`analyze`、`validate`、`new`、`compare`、`sweep` 与 `batch` 共享公开的键控案例目录；\n  `--document-case` 仍是已弃用的别名。\n- 默认输出为摘要（`--detail summary|standard|verbose`）；`demo` 并排比较道岔与天桥案例。\n- `analyze` 区分计算确定性与确定的道德判断，`run`、`analyze` 与 `batch` 的\n  `--require-determined` 语义一致。\n- `analyze --reason` 与 `--foil` 在默认摘要中显示主要结果，`requirements --engine` 列出所选\n  引擎的前提键与类型。\n- 充分性文档为 schema `\"2\"`；`satisfied` 是哲学门，`computational_satisfied` 保留先前的\n  计算含义。\n\n### 稍后 — 智能体与网页集成\n"
+	],
+	[
+		"zh/reference.md",
+		"Objective Morality 0.8.1 已于 2026-12-10 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。该包要求 Python 3.11 或更高版本，且没有运行时依赖；可选的交互式编写额外项由 Homebrew 公式默认安装。0.8.0、0.7.0 与 0.6.0 发布仍可获取，公式已在公共 `mthomason/tap` 中发布。\n",
+		"Objective Morality 0.9.0 已于 2026-12-11 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。该包要求 Python 3.11 或更高版本，且没有运行时依赖；可选的交互式编写额外项由 Homebrew 公式默认安装。0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取，公式已在公共 `mthomason/tap` 中发布。\n"
+	],
+	[
+		"zh/write-a-case.md",
+		"已发布的 0.8.1 版本包含本指南中的规范键控流程。如果你更愿意使用源代码检出副本，请克隆仓库并以可编辑模式安装：\n",
+		"已发布的 0.9.0 版本包含本指南中的规范键控流程。如果你更愿意使用源代码检出副本，请克隆仓库并以可编辑模式安装：\n"
+	],
+	[
+		"es/index.md",
+		"Instala el paquete con `python3 -m pip install objective-morality`, o con `brew install mthomason/tap/objective-morality`. Objective Morality 0.8.1 se publicó el 2026-12-10. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución; el extra de creación interactiva es opcional y la fórmula de Homebrew lo instala por defecto. Los artefactos 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.\n",
+		"Instala el paquete con `python3 -m pip install objective-morality`, o con `brew install mthomason/tap/objective-morality`. Objective Morality 0.9.0 se publicó el 2026-12-11. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución; el extra de creación interactiva es opcional y la fórmula de Homebrew lo instala por defecto. Los artefactos 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.\n"
+	],
+	[
+		"es/getting-started.md",
+		"**Aviso de versión.** Objective Morality 0.8.1 se publicó el 2026-12-10. El perfil canónico de\n",
+		"**Aviso de versión.** Objective Morality 0.9.0 se publicó el 2026-12-11. El perfil canónico de\n"
+	],
+	[
+		"es/getting-started.md",
+		"desarrollo. Las versiones 0.8.0, 0.7.0 y 0.6.0 siguen disponibles. Objective Morality requiere\n",
+		"desarrollo. Las versiones 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles. Objective Morality requiere\n"
+	],
+	[
+		"es/roadmap.md",
+		"| Estado de publicación | Objective Morality 0.8.1 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap` que incluye el extra interactivo. Las versiones 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |\n",
+		"| Estado de publicación | Objective Morality 0.9.0 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap` que incluye el extra interactivo. Las versiones 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |\n"
+	],
+	[
+		"es/roadmap.md",
+		"La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos; el trabajo posterior es la integración con agentes y web.\n",
+		"La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos. La versión 0.9.0, publicada el 2026-12-11, unifica la selección de casos, separa la determinación computacional del juicio moral y hace más concisa la salida humana predeterminada; el trabajo posterior es la integración con agentes y web.\n"
+	],
+	[
+		"es/roadmap.md",
+		"### Más adelante — integración con agentes y web\n",
+		"### 0.9.0 — The Human Condition (publicada)\n\nLa versión 0.9.0 se publicó el 2026-12-11. Hace de `--case` el único selector de casos incluidos,\nretira del wheel el inventario antiguo de casos completos y conserva la entrada archivada y la\nrepetición, separa la determinación computacional del juicio filosófico y hace concisa y adaptable\nal ancho la salida humana predeterminada. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)\nregistra los artefactos inmutables.\n\n- `run`, `analyze`, `validate`, `new`, `compare`, `sweep` y `batch` comparten el catálogo público\n  de casos con claves; `--document-case` sigue siendo un alias obsoleto.\n- Salida de resumen por defecto (`--detail summary|standard|verbose`) y una `demo` que compara los\n  casos del cambio de aguja y del puente lado a lado.\n- `analyze` distingue la determinación computacional de un juicio moral determinado, y\n  `--require-determined` es coherente en `run`, `analyze` y `batch`.\n- `analyze --reason` y `--foil` muestran sus resultados principales en el resumen\n  predeterminado, y `requirements --engine` enumera las claves y los tipos de premisa del motor\n  seleccionado.\n- El documento de suficiencia es schema `\"2\"`; `satisfied` es la puerta filosófica y\n  `computational_satisfied` conserva el significado computacional anterior.\n\n### Más adelante — integración con agentes y web\n"
+	],
+	[
+		"es/reference.md",
+		"Objective Morality 0.8.1 se publicó el 2026-12-10 como una GitHub Release inmutable, en TestPyPI y en PyPI. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución; la fórmula de Homebrew instala por defecto el extra opcional de creación interactiva. Las versiones 0.8.0, 0.7.0 y 0.6.0 siguen disponibles, y la fórmula está publicada en el tap público `mthomason/tap`.\n",
+		"Objective Morality 0.9.0 se publicó el 2026-12-11 como una GitHub Release inmutable, en TestPyPI y en PyPI. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución; la fórmula de Homebrew instala por defecto el extra opcional de creación interactiva. Las versiones 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles, y la fórmula está publicada en el tap público `mthomason/tap`.\n"
+	],
+	[
+		"es/write-a-case.md",
+		"La versión publicada 0.8.1 contiene el flujo canónico con claves de esta guía. Si prefieres trabajar desde un clon del código, clona el repositorio e instálalo en modo editable:\n",
+		"La versión publicada 0.9.0 contiene el flujo canónico con claves de esta guía. Si prefieres trabajar desde un clon del código, clona el repositorio e instálalo en modo editable:\n"
+	]
+]

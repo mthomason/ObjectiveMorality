@@ -862,7 +862,7 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 
 ## Packaging and Python API
 
-Objective Morality 0.8.1 was published on 2026-12-10 as an immutable GitHub Release, on TestPyPI, and on PyPI. Version 0.9.0 retires the bundled complete-case selection path while retaining archived complete-case input and replay. The package requires Python 3.11 or later and has no runtime dependencies; the optional interactive authoring extra is installed by default by the Homebrew formula. The 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the formula is published in the public `mthomason/tap`.
+Objective Morality 0.9.0 was published on 2026-12-11 as an immutable GitHub Release, on TestPyPI, and on PyPI. Version 0.9.0 retires the bundled complete-case selection path while retaining archived complete-case input and replay. The package requires Python 3.11 or later and has no runtime dependencies; the optional interactive authoring extra is installed by default by the Homebrew formula. The 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the formula is published in the public `mthomason/tap`.
 
 ```sh
 python3 -m pip install objective-morality
