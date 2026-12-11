@@ -14,6 +14,7 @@ not two versions of the same one.
 from typing import Any
 
 from ..adapters.comparison import build_keyed_comparison_document
+from ..application.evaluation_report import PARTIAL_BASIS_NOTE
 from ..application.presentation import Presentation
 from ..data.document_cases import load_bundled_document_case
 from ..philosophy.runner import MoralEngineRunner
@@ -65,6 +66,7 @@ def _cell(verdict: dict[str, Any], presentation: Presentation) -> str:
 			return "no verdict (constrained)"
 		return "no verdict (not supplied)"
 	label = _presented(verdict.get("value"))
+	basis = " [partial basis]" if verdict.get("partial_basis") else ""
 	status = verdict.get("judgment_status", "determinate")
 	if status != "determinate":
 		short_status = {
@@ -73,9 +75,9 @@ def _cell(verdict: dict[str, Any], presentation: Presentation) -> str:
 			"conflict": "conflict",
 			"undetermined": "undetermined",
 		}.get(str(status), str(status).replace("_", " "))
-		return presentation.style(f"{label} [{short_status}]", "status")
+		return presentation.style(f"{label} [{short_status}]{basis}", "status")
 	core = str(verdict.get("core"))
-	return presentation.core(label, core)
+	return presentation.core(label + basis, core)
 
 
 def render_demo(
@@ -139,11 +141,15 @@ def _render_demo_text(
 		)
 	)
 	lines.append("")
+	if reporting._document_has_partial_basis(document):
+		lines.extend(presentation.wrap(PARTIAL_BASIS_NOTE))
+		lines.append("")
 	lines.extend(
 		presentation.wrap(
 			"The columns are different cases evaluated by the same selected profile. "
 			"Each cell is that tradition's own authoritative verdict; brackets name a "
-			"non-determinate judgment status, and 'no verdict' is not neutral."
+			"non-determinate judgment status or a partial basis, and 'no verdict' is "
+			"not neutral."
 		)
 	)
 	if detail != "summary":
@@ -193,11 +199,14 @@ def _render_demo_markdown(document: dict[str, Any], detail: str) -> str:
 			rows,
 		).rstrip()
 	)
+	if reporting._document_has_partial_basis(document):
+		lines.extend(["", f"> {PARTIAL_BASIS_NOTE}"])
 	lines.extend(
 		[
 			"",
 			"The columns are different cases evaluated by the same selected profile. "
-			"Brackets name a non-determinate judgment status; 'no verdict' is not neutral.",
+			"Brackets name a non-determinate judgment status or a partial basis; "
+			"'no verdict' is not neutral.",
 			"",
 			"> GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement between "
 			"traditions and not a replacement verdict.",

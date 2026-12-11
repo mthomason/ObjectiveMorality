@@ -21,7 +21,7 @@ Comparison projection (lossy): GOOD 2, BAD 0, NEUTRAL 1
 Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
         replacement verdict.
 
-Engine: 0.9.0 | Detail: --detail standard | JSON: --format json
+Engine: 0.9.1 | Detail: --detail standard | JSON: --format json
 
 === Standard text (default) ===
 Evaluation report: vaccine_share
@@ -93,7 +93,7 @@ Engine reasoning:
     Considered premises: ubuntu.shared_identity_effect, ubuntu.goodwill_effect,
                          ubuntu.persons_recognized, ubuntu.flourishing_effect
 
-Engine: 0.9.0
+Engine: 0.9.1
 
 === Full text ===
 Evaluation report: vaccine_share
@@ -360,13 +360,13 @@ Consistency notes: none.
 
 Diagnostics:
   Report schema: 2
-  Engine version: 0.9.0
-  Engine revision: ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d
+  Engine version: 0.9.1
+  Engine revision: 98f26f42dbb880a89f8f36e3b40d056a47a723c861ad0c0aed72200190e82cdd
   Revision scope: built-in engine sources only; not an authentication signature.
   Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
   Execution failure aborts the evaluation; it is not an undetermined result.
 
-Engine: 0.9.0 (revision ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d; built-in sources only; not an authentication signature)
+Engine: 0.9.1 (revision 98f26f42dbb880a89f8f36e3b40d056a47a723c861ad0c0aed72200190e82cdd; built-in sources only; not an authentication signature)
 
 === Markdown (summary) ===
 ## Evaluation report: vaccine_share
@@ -392,7 +392,7 @@ Engine: 0.9.0 (revision ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac
 
 > GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a replacement verdict.
 
-_Engine 0.9.0._
+_Engine 0.9.1._
 
 === JSON ===
 {
@@ -835,8 +835,8 @@ _Engine 0.9.0._
     "notes": []
   },
   "engine": {
-    "version": "0.9.0",
-    "revision": "ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d",
+    "version": "0.9.1",
+    "revision": "98f26f42dbb880a89f8f36e3b40d056a47a723c861ad0c0aed72200190e82cdd",
     "revision_scope": "builtin_engine_sources_only",
     "revision_authentication": false,
     "premise_contract_version": "1"

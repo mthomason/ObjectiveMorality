@@ -97,7 +97,7 @@ output is authoritative):
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.9.0
+Engine version: 0.9.1
 Termination: none
 
 Conclusion

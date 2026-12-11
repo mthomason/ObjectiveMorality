@@ -360,23 +360,49 @@ def _load_unchecked(
 	return AssessedCase._from_validated(label, entries, definition_map)
 
 
-def _constraint_kind_errors(
+def _schema_error_path(message: str) -> str:
+	"""Return the instance path at the start of one schema error message."""
+	path, separator, _detail = message.partition(": ")
+	return path if separator else message
+
+
+def _path_is_within(candidate: str, container: str) -> bool:
+	"""Return whether one schema error path is at or below another path."""
+	if candidate == container:
+		return True
+	return candidate.startswith(container + ".") or candidate.startswith(container + "[")
+
+
+def _constraint_error_message(path: str, error: Exception) -> str:
+	"""Render one constraint construction error with the offending premise."""
+	message = str(error)
+	if message.startswith(path):
+		return message
+	return f"{path}: {message}"
+
+
+def _constraint_diagnostics(
 	data: Any,
 	definition_map: Mapping[str, PremiseDefinition],
-) -> list[str]:
-	"""Return specific errors for a constraint kind the premise cannot use.
+	schema_errors: Sequence[str],
+) -> tuple[list[str], tuple[str, ...]]:
+	"""Return specific constraint errors and the paths they replace.
 
 	The generated schema rejects a wrong constraint form as an unexpected
 	field, which does not explain the actual problem. When the document has a
 	well-formed constraint whose kind is invalid for the premise's value type,
-	the runtime check names the kind and type instead.
+	the runtime check names the kind and type instead. A schema-valid
+	constraint that cannot be constructed is also reported, unless the schema
+	already reported that premise's constraint in detail, so no independent
+	defect is hidden and no diagnostic is repeated.
 	"""
 	if not isinstance(data, Mapping):
-		return []
+		return [], ()
 	premises = data.get("premises")
 	if not isinstance(premises, Mapping):
-		return []
+		return [], ()
 	errors: list[str] = []
+	suppressed_paths: list[str] = []
 	for key, entry in premises.items():
 		if not isinstance(key, str) or key not in definition_map:
 			continue
@@ -386,13 +412,44 @@ def _constraint_kind_errors(
 		if not isinstance(constraint_document, Mapping):
 			continue
 		definition = definition_map[key]
+		path = f"$.premises.{key}.constraint"
 		try:
 			constraint = _constraint_from_document(definition, constraint_document)
-		except (TypeError, ValueError):
+		except (TypeError, ValueError) as error:
+			schema_reports_this_constraint = any(
+				_path_is_within(_schema_error_path(item), path) for item in schema_errors
+			)
+			if not schema_reports_this_constraint:
+				errors.append(_constraint_error_message(path, error))
 			continue
-		path = f"$.premises.{key}.constraint"
-		errors.extend(definition.validate_constraint(constraint, path))
-	return errors
+		specific_errors = definition.validate_constraint(constraint, path)
+		if not specific_errors:
+			continue
+		errors.extend(specific_errors)
+		suppressed_paths.append(path)
+		if "value" not in entry:
+			# The schema's closest-form report adds a missing-value error for
+			# the exact-entry form. When the constraint error is the real
+			# problem, that companion error is misleading.
+			suppressed_paths.append(f"$.premises.{key}.value")
+	return errors, tuple(suppressed_paths)
+
+
+def _merge_validation_errors(
+	schema_errors: Sequence[str],
+	constraint_errors: Sequence[str],
+	suppressed_paths: Sequence[str],
+) -> list[str]:
+	"""Combine schema and constraint diagnostics without losing a defect."""
+	merged = [
+		error
+		for error in schema_errors
+		if not any(_path_is_within(_schema_error_path(error), path) for path in suppressed_paths)
+	]
+	for error in constraint_errors:
+		if error not in merged:
+			merged.append(error)
+	return merged
 
 
 def _load_with_validation(
@@ -403,10 +460,8 @@ def _load_with_validation(
 	schema = _schema_for_definitions(definition_map)
 	errors = _validate_against(schema, schema, data, "$")
 	if errors:
-		kind_errors = _constraint_kind_errors(data, definition_map)
-		if kind_errors:
-			return None, kind_errors
-		return None, errors
+		constraint_errors, suppressed_paths = _constraint_diagnostics(data, definition_map, errors)
+		return None, _merge_validation_errors(errors, constraint_errors, suppressed_paths)
 	try:
 		return _load_unchecked(data, definition_map), []
 	except (KeyError, TypeError, ValueError) as error:

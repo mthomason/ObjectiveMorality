@@ -615,6 +615,107 @@ def test_validation_reports_declared_completeness_not_evaluation_impossibility(
 	assert engine["verdict"]["member"] == "IMPERMISSIBLE_PERFECT_DUTY"
 
 
+def test_default_summary_marks_a_partial_basis_judgment(tmp_path: Path) -> None:
+	path = _write(
+		tmp_path,
+		"partial basis.json",
+		_assessment(
+			{"kantian.maxim_fails_conception": {"value": True}},
+			label="partial basis",
+		),
+	)
+	text = _run(["run", str(path), "--engine", "kantian"])
+	assert text.returncode == 0, text.stderr
+	assert "Kantian: Impermissible Perfect Duty [partial basis]" in text.stdout
+	assert text.stdout.count("Partial basis:") == 1
+	assert "although not all declared premises were assessed" in " ".join(text.stdout.split())
+
+	markdown = _run(["run", str(path), "--engine", "kantian", "-f", "markdown"])
+	assert markdown.returncode == 0, markdown.stderr
+	assert "Impermissible Perfect Duty [partial basis]" in markdown.stdout
+	assert markdown.stdout.count("Partial basis:") == 1
+
+	machine = _run(["run", str(path), "--engine", "kantian", "-f", "json"])
+	assert machine.returncode == 0, machine.stderr
+	assert json.loads(machine.stdout)["engines"][0]["partial_basis"] is True
+
+
+def test_an_incomplete_assessment_without_a_sufficient_subset_has_no_verdict(
+	tmp_path: Path,
+) -> None:
+	path = _write(
+		tmp_path,
+		"incomplete without a verdict.json",
+		_assessment(
+			{"consequences.net_utility": {"constraint": {"kind": "integer_range", "minimum": 0}}},
+			label="incomplete without a verdict",
+		),
+	)
+	text = _run(["run", str(path), "--engine", "kantian"])
+	assert text.returncode == 0, text.stderr
+	assert "No verdict" in text.stdout
+	assert "partial basis" not in text.stdout
+
+	machine = _run(["run", str(path), "--engine", "kantian", "-f", "json"])
+	assert machine.returncode == 0, machine.stderr
+	engine = json.loads(machine.stdout)["engines"][0]
+	assert engine["status"] == "undetermined"
+	assert "verdict" not in engine
+
+	strict = _run(["run", str(path), "--engine", "kantian", "--require-determined", "-f", "json"])
+	assert strict.returncode == 1
+	assert json.loads(strict.stderr)["error_type"] == "strict_determination"
+
+
+def test_an_invalid_assessment_never_produces_a_report(tmp_path: Path) -> None:
+	path = _write(
+		tmp_path,
+		"invalid assessment.json",
+		_assessment(
+			{
+				"consequences.net_utility": {
+					"constraint": {"kind": "integer_range", "minimum": 1, "maximum": 0}
+				},
+				"not.a.premise": {"value": True},
+			},
+			label="invalid assessment",
+		),
+	)
+	completed = _run(["run", str(path), "--engine", "kantian", "-f", "json"])
+	assert completed.returncode == 1
+	assert completed.stdout == ""
+	error = json.loads(completed.stderr)
+	assert error["error"] == "The assessment document is not valid."
+	details = " ".join(error["errors"])
+	assert "minimum must not exceed maximum" in details
+	assert "not.a.premise" in details
+
+
+def test_an_invalid_keyed_document_never_produces_a_report(tmp_path: Path) -> None:
+	path = _write(
+		tmp_path,
+		"invalid case document.json",
+		{
+			"format": "objective-morality-case",
+			"version": "1",
+			"label": "invalid case document",
+			"action": "A person acts.",
+			"premises": {
+				"consequences.net_utility": {
+					"constraint": {"kind": "integer_range", "minimum": 1, "maximum": 0}
+				}
+			},
+		},
+	)
+	completed = _run(["run", str(path), "--engine", "kantian", "-f", "json"])
+	assert completed.returncode == 1
+	assert completed.stdout == ""
+	error = json.loads(completed.stderr)
+	details = " ".join(error.get("errors", [error["error"]]))
+	assert "consequences.net_utility" in details
+	assert "minimum must not exceed maximum" in details
+
+
 def test_requirements_explicit_engine_summary_lists_keys_and_types() -> None:
 	completed = _run(["requirements", "--engine", "kantian"])
 	assert completed.returncode == 0, completed.stderr

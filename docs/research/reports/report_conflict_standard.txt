@@ -152,4 +152,4 @@ Engine reasoning:
                          duty_assessment.duties_violated,
                          rossian.upheld_degrees, rossian.violated_degrees
 
-Engine: 0.9.0
+Engine: 0.9.1

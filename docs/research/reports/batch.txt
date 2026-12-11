@@ -15,4 +15,4 @@ that engine.
 GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
 replacement verdict.
 Per-engine outcomes: --detail standard
-Engine version: 0.9.0; built-in sources only, not an authentication signature.
+Engine version: 0.9.1; built-in sources only, not an authentication signature.

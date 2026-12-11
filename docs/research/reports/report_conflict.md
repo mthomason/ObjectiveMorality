@@ -105,4 +105,4 @@ These engines have no verdict. Missing means not supplied; constrained means sup
     - An exact empty duty list is read as the assessor's finding that no duty falls on that side; the premise vocabulary has no completeness flag, so a side that was not assessed but supplied empty cannot be distinguished from a genuine negative assessment.
     - The three degrees are a coarse modeling device; Ross supplies no three-point scale and denies general rules for comparative stringency (RG p. 41).
 
-_Engine 0.9.0._
+_Engine 0.9.1._

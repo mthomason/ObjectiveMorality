@@ -16,6 +16,7 @@ from morals import (
 	ImpactSubject,
 	IntegerRange,
 	IntegerType,
+	MoralEngineRunner,
 	PremiseDefinition,
 	assessment_document_from_case,
 	build_assessment_schema,
@@ -190,6 +191,84 @@ def test_invalid_constraints_are_rejected() -> None:
 			}
 		)
 	)
+
+
+def test_a_schema_valid_but_unconstructible_range_is_rejected_precisely() -> None:
+	document = _document(
+		{
+			"consequences.net_utility": {
+				"constraint": {
+					"kind": "integer_range",
+					"minimum": 1,
+					"maximum": 0,
+				}
+			}
+		}
+	)
+	# Draft-07 accepts the two integer bounds; construction rejects the interval.
+	assert _accepts(document)
+	errors = validate_assessment_document(document)
+	assert errors == [
+		"$.premises.consequences.net_utility.constraint: "
+		"IntegerRange minimum must not exceed maximum"
+	]
+	with pytest.raises(ValueError, match="consequences.net_utility"):
+		load_assessment_document(document)
+
+
+def test_independent_constraint_and_schema_errors_are_both_reported() -> None:
+	document = _document(
+		{
+			"universalized_result.self_collapse": {
+				"constraint": {"kind": "integer_range", "minimum": 0}
+			},
+			"not.a.premise": {"value": True},
+		}
+	)
+	errors = validate_assessment_document(document)
+	assert any("an integer_range is not valid for BooleanType" in error for error in errors)
+	assert any("not.a.premise" in error and "unexpected field" in error for error in errors)
+	assert len(errors) == 2
+
+
+def test_a_malformed_constraint_is_not_concealed_by_a_schema_error() -> None:
+	document = _document(
+		{
+			"consequences.net_utility": {
+				"constraint": {
+					"kind": "integer_range",
+					"minimum": 1,
+					"maximum": 0,
+				}
+			},
+			"not.a.premise": {"value": True},
+		}
+	)
+	errors = validate_assessment_document(document)
+	assert any("minimum must not exceed maximum" in error for error in errors)
+	assert any("not.a.premise" in error for error in errors)
+	assert len(errors) == 2
+
+
+def test_a_valid_incomplete_assessment_remains_acceptable() -> None:
+	document = _document(
+		{"consequences.net_utility": {"constraint": {"kind": "integer_range", "minimum": 0}}}
+	)
+	assert validate_assessment_document(document) == []
+	loaded = load_assessment_document(document)
+	assert loaded.assessed_keys() == ("consequences.net_utility",)
+
+
+def test_a_valid_incomplete_assessment_can_establish_a_partial_basis() -> None:
+	document = _document({"kantian.maxim_fails_conception": {"value": True}})
+	assert validate_assessment_document(document) == []
+	runner = MoralEngineRunner(select=["kantian"])
+	decision = runner.run_case(
+		"A maxim cannot be universalized.",
+		load_assessment_document(document),
+	).decisions[0]
+	assert decision.partial_basis is True
+	assert str(decision.value) == "Impermissible_Perfect_Duty"
 
 
 def test_constraint_errors_name_the_premise() -> None:

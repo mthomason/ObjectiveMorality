@@ -70,6 +70,33 @@ def test_integer_range_constraint() -> None:
 	assert not entry.constraint.allows(11)
 
 
+def test_a_schema_valid_but_unconstructible_range_names_the_premise() -> None:
+	document = _document()
+	premises = document["premises"]
+	assert isinstance(premises, dict)
+	premises["consequences.net_utility"] = {
+		"constraint": {"kind": "integer_range", "minimum": 1, "maximum": 0}
+	}
+	runner = MoralEngineRunner()
+	with pytest.raises(CaseDocumentError, match="consequences.net_utility"):
+		parse_case_document(document, runner.profile)
+
+
+def test_a_wrong_constraint_kind_names_the_premise_and_type() -> None:
+	document = _document()
+	premises = document["premises"]
+	assert isinstance(premises, dict)
+	premises["utilitarian.comparison_completeness"] = {
+		"constraint": {"kind": "integer_range", "minimum": 0}
+	}
+	runner = MoralEngineRunner()
+	with pytest.raises(
+		CaseDocumentError,
+		match="utilitarian.comparison_completeness: an integer_range is not valid",
+	):
+		parse_case_document(document, runner.profile)
+
+
 def test_value_set_constraint_converts_enum_names() -> None:
 	"""A value set converts its JSON names through the premise's enum type."""
 	document = _document()

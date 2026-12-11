@@ -97,6 +97,14 @@ from ..philosophy.runner import MoralEngineRunner
 from ..philosophy.values import JudgmentStatus
 from . import reporting
 from .demo import render_demo
+from .file_safety import (
+	FileSafetyError,
+	PathExistence,
+	PathRelation,
+	packaged_json_files,
+	path_existence,
+	path_relation,
+)
 
 # The packaged document directory is writable in an editable install. ``morals
 # new`` and every other output command must never overwrite a case that ships
@@ -748,16 +756,19 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _paths_collide(first: Path, second: Path) -> bool:
-	"""Return whether two paths refer to the same file, following aliases."""
-	try:
-		if first.resolve() == second.resolve():
-			return True
-	except OSError:
-		pass
-	try:
-		return first.exists() and second.exists() and os.path.samefile(first, second)
-	except OSError:
-		return False
+	"""Return whether two paths refer to the same file, following aliases.
+
+	This is a protective check. If the operating system prevents the identity
+	from being established, this raises rather than reporting that the paths
+	are different.
+	"""
+	relation = path_relation(first, second)
+	if relation.relation is PathRelation.UNKNOWN:
+		raise CommandError(
+			f"Could not determine whether {first} and {second} are the same file; "
+			f"refusing to write. {relation.detail}"
+		)
+	return relation.relation is PathRelation.SAME
 
 
 def _refuse_packaged_overwrite(output_path: Path) -> None:
@@ -1598,23 +1609,51 @@ def _packaged_case_conflict(output_path: Path) -> Optional[Path]:
 
 	An editable install puts the case documents in a writable directory, so a
 	plain exclusive-create is not enough. Resolve aliases and compare with
-	``os.path.samefile`` so a symbolic or hard link to a packaged case is caught.
+	``os.path.samefile`` so a symbolic or hard link to a packaged case is
+	caught. If the filesystem cannot establish that identity, this raises
+	rather than assuming the write is safe.
 	"""
-	bundled_directory = BUNDLED_DOCUMENTS_DIRECTORY.resolve()
+	try:
+		bundled_directory = BUNDLED_DOCUMENTS_DIRECTORY.resolve()
+	except OSError as error:
+		raise CommandError(f"Could not resolve the packaged case directory: {error}") from error
 	try:
 		resolved_output = output_path.resolve()
-	except OSError:
-		resolved_output = output_path
+	except OSError as error:
+		raise CommandError(
+			f"Could not determine whether {output_path} would overwrite a packaged case: {error}"
+		) from error
 	if resolved_output.parent == bundled_directory:
 		return resolved_output
-	if output_path.exists():
-		for case_name in BUNDLED_DOCUMENT_CASES:
-			case_path = BUNDLED_DOCUMENTS_DIRECTORY / f"{case_name}.json"
-			try:
-				if case_path.exists() and os.path.samefile(output_path, case_path):
-					return case_path
-			except OSError:
-				continue
+	output_existence = path_existence(output_path)
+	if output_existence.state is PathExistence.UNKNOWN:
+		raise CommandError(
+			f"Could not determine whether {output_path} exists; refusing to write. "
+			f"{output_existence.detail}"
+		)
+	if output_existence.state is PathExistence.MISSING:
+		return None
+	try:
+		case_paths = packaged_json_files(BUNDLED_DOCUMENTS_DIRECTORY)
+	except FileSafetyError as error:
+		raise CommandError(f"Could not check the packaged cases before writing: {error}") from error
+	for case_path in case_paths:
+		case_existence = path_existence(case_path)
+		if case_existence.state is PathExistence.UNKNOWN:
+			raise CommandError(
+				f"Could not inspect the packaged case {case_path}; refusing to write. "
+				f"{case_existence.detail}"
+			)
+		if case_existence.state is PathExistence.MISSING:
+			continue
+		relation = path_relation(output_path, case_path)
+		if relation.relation is PathRelation.UNKNOWN:
+			raise CommandError(
+				f"Could not determine whether {output_path} is the packaged case "
+				f"{case_path}; refusing to write. {relation.detail}"
+			)
+		if relation.relation is PathRelation.SAME:
+			return case_path
 	return None
 
 

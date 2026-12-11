@@ -17,6 +17,51 @@ The entries below **0.5.0** are development milestones reconstructed from the re
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
 
+## 0.9.1 — Review Corrections — 2026-12-11
+
+**Prepared for maintainer review; not yet published.** This is a PATCH increment under the 0.x
+policy: it corrects diagnostics and protective filesystem handling without changing a philosophical
+rule, premise definition, canonical verdict, case selection, or document schema. The current
+`tests/fixtures/canonical_keyed_profile.json` and `tests/fixtures/canonical_bundled_profile.json`
+gates, and the historical `tests/fixtures/bundled_verdicts_before.json` baseline, are unchanged.
+
+### Fixed
+
+- Assessment-document validation now combines schema errors with constraint diagnostics. A
+  constraint that is schema-valid but cannot be constructed (for example an integer range whose
+  minimum exceeds its maximum) is reported instead of being silently dropped, and a specific
+  wrong-kind constraint message no longer replaces an unrelated schema error in the same document.
+  The schema's companion "missing value" artifact for a constrained entry is suppressed when the
+  constraint diagnostic is the real problem.
+- Keyed case-document parsing now prefixes a constraint construction failure with the offending
+  premise key, matching the other constraint diagnostics.
+- Noninteractive filesystem protection now fails closed. `_paths_collide()` and
+  `_packaged_case_conflict()` refuse a write when file identity cannot be established instead of
+  treating the failure as two different files. Existence checks distinguish genuine absence from an
+  unexpected `OSError`, and packaged-case protection covers hard-link aliases of every packaged
+  JSON case.
+- Interactive authoring protection uses the same fail-closed identity checks. Package-data,
+  report/case collision, resume, and draft-recovery writes refuse to proceed when identity is
+  unknown; package-data detection now also catches hard-link aliases. Atomic temporary-file
+  replacement and exclusive creation are unchanged.
+- Default text and Markdown evaluation summaries annotate a determinate judgment reached on a
+  partial basis, using the authoritative `partial_basis` field, and print one shared explanatory
+  sentence. Keyed comparison, demonstration, batch, and sweep detail presentations show the same
+  inline annotation where their documents already carry the field. No verbosity level expands into
+  a premise inventory; JSON and standard/verbose evidence are unchanged.
+
+### Verification
+
+- Regression tests cover schema-valid but unconstructible ranges through both the assessment and
+  keyed case-document paths, multiple independent validation defects, valid incomplete assessments,
+  a partial-basis judgment, an incomplete assessment with no verdict, default-summary annotations,
+  and the strict-determination gate.
+- Fault-injection tests make file identity raise `OSError` and verify that noninteractive and
+  interactive writes are refused, protected files stay byte-identical, JSON-mode errors remain
+  structured, normal writes still succeed, and hard-link package aliases are detected.
+- The shipped audit example and generated documentation outputs were regenerated for the new
+  engine source revision and version.
+
 ## 0.9.0 — The Human Condition — 2026-12-11
 
 **Version decision.** This is a MINOR increment under the 0.x policy: it intentionally changes

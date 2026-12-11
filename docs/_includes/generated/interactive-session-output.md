@@ -11,6 +11,6 @@ Saved profile: interactive:kantian
 Recorded premises: 1
 Run exit code: 0
 Verdicts:
-Kantian: Impermissible Perfect Duty
+Kantian: Impermissible Perfect Duty [partial basis]
 Comparison projection (lossy): GOOD 0, BAD 1, NEUTRAL 0
 ```

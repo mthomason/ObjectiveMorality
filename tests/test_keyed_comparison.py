@@ -23,6 +23,7 @@ from morals.adapters.comparison import (
 	build_keyed_comparison_document,
 	compare_keyed_assessments,
 )
+from morals.cli import reporting
 from morals.philosophy.assessment import AssessedCase, Assessment
 from morals.philosophy.contracts import PremiseDefinition
 
@@ -110,6 +111,19 @@ def test_keyed_comparison_reports_status_verdict_and_core() -> None:
 			runner,
 		)
 	)
+
+
+def test_a_partial_basis_is_named_in_a_keyed_comparison() -> None:
+	runner = MoralEngineRunner(select=["kantian"])
+	partial_premises = {"kantian.maxim_fails_conception": {"value": True}}
+	left = parse_case_document(_document("left", partial_premises), runner.profile)
+	right = parse_case_document(_document("right", partial_premises), runner.profile)
+	document = build_keyed_comparison_document(left, right, runner)
+	assert document["cases"]["left"]["verdicts"]["Kantian"]["partial_basis"] is True
+
+	text = reporting.render_compare(document, "text", detail="standard")
+	assert "Impermissible Perfect Duty [BAD] [partial basis]" in text
+	assert text.count("Partial basis:") == 1
 
 
 def test_keyed_comparison_never_invents_a_verdict_for_an_undetermined_side() -> None:
