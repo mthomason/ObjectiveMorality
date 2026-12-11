@@ -242,7 +242,7 @@ def test_translated_readmes_are_navigable_and_complete() -> None:
 		assert "<!-- BEGIN GENERATED: first-case-output -->" in text
 		assert "Evaluation report: library_shift" in text
 		assert "Rossian: Prima Facie Overridden" in text
-		assert "Comparison projection: BAD - Rossian" in text
+		assert "Comparison projection (lossy):" in text
 
 
 def test_translated_readme_relative_links_resolve() -> None:

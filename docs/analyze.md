@@ -27,24 +27,27 @@ For a first case, start with
 ## Quick start
 
 ```sh
-morals analyze --document-case trolley_incomplete --engine kantian --reason
+morals analyze --case trolley_incomplete --engine kantian --reason
 morals analyze partial_kantian.json --engine kantian,rawlsian --reason
 morals analyze partial_kantian.json --domain domain.json --reason
-morals analyze --document-case contractualist_coerced_agreement --engine contractualist --domain domain.json --reason
+morals analyze --case contractualist_coerced_agreement --engine contractualist --domain domain.json --reason
 morals analyze partial_kantian.json --engine rawlsian --prior prior.json --costs costs.json
 morals analyze partial_kantian.json --engine rawlsian --require-determined -f json
 ```
 
 `INPUT` is a complete case, a keyed case document, or an assessment document, as
 a JSON file or `-` for standard input. `--case NAME` selects a bundled public
-complete case; `--document-case NAME` selects a bundled keyed document.
+keyed case. `--document-case` remains a deprecated alias for `--case`.
 `--engine` is repeatable or comma-separated and defaults to all 28 canonical
 engines. Select an engine when you want a focused report: the default profile
 spends the shared budget across every engine.
 
-The default output is deterministic text. `-f json` writes the full versioned
-sufficiency document; `-f markdown` writes a conclusion summary table and the
-same evidence as Markdown sections. `-o FILE` writes to a file and protects the input and packaged
+The default output is deterministic text at `--detail summary`: the conclusion,
+finite scope, judgment status, strict-gate result, and completion state.
+`--detail standard` adds the retained evidence sections; `--detail verbose` adds
+the full revisions. `-f json` writes the full versioned sufficiency document;
+`-f markdown` writes a conclusion summary table and the same evidence as
+Markdown sections. `-o FILE` writes to a file and protects the input and packaged
 cases from overwrite.
 
 ## Read the report
@@ -94,16 +97,16 @@ output is authoritative):
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.8.1; revision: <sha256>
-Analysis revision: <sha256>
+Engine version: 0.9.0
 Termination: none
 
 Conclusion
-  Kantian: unconditionally determined IMPERMISSIBLE_PERFECT_DUTY (BAD) ...
+  Kantian: computationally determined IMPERMISSIBLE_PERFECT_DUTY (BAD) ...
     Finite evidence: exhaustive scan; 48 completions; no evaluation failures.
-    Relevance: every remaining leaf is proven irrelevant over the declared finite domain ...
-  Strict determination: met for every selected engine. This is per-engine unconditional
-    determination, not selected-profile determination or a consensus.
+      The established outcome is a determinate moral judgment.
+  Strict determination (--require-determined): met; every selected engine has a
+    computationally unconditional outcome and every established outcome is a
+    determinate moral judgment.
 
 Engine: Kantian (kantian)
 
@@ -305,17 +308,24 @@ morals analyze partial.json --engine rawlsian --budget completions=500000
 morals analyze partial.json --engine rawlsian --budget evaluations=0
 ```
 
-A soft exhaustion returns an honest partial report and exits 0. A hard
-exhaustion writes the preserved partial report and exits 1. A skipped
+The defaults for `scans` and `candidates` are 200, large enough for the
+documented elementary research-preset foil analysis with headroom. A soft
+exhaustion returns an honest partial report and exits 0. A hard exhaustion
+writes the preserved partial report and exits 1. When a budget is exhausted, the
+conclusion names the limiting pool and gives an actionable `--budget` example;
+an incomplete search is never presented as a proven conclusion. A skipped
 acquisition preflight charges nothing and does not terminate the ledger; the
 document records the required and remaining state counts and states that the
 bound is conservative, not a proof that acquisition is impossible.
 
 ## Strict determination
 
-`--require-determined` exits 1 unless every selected engine is unconditionally
-determined. A finite exhaustive scan with one verdict and no failures satisfies
-it. So does a complete symbolic proof that establishes one target over the
+`--require-determined` exits 1 unless every selected engine is computationally
+unconditionally determined **and** every established outcome is a determinate
+moral judgment. A finite proof that an engine invariably returns `NOT_ASSESSED`
+proves the computational outcome, not a determinate judgment: its status is
+insufficient information and the strict gate is not met. A finite exhaustive
+scan with one determinate verdict and no failures satisfies it. So does a complete symbolic proof that establishes one target over the
 applicable assessment and requested finite declaration with no narrowing claim
 constraint. A conditional scan, a failure, an unsupported engine, a
 counterexample, an incomplete proof, a proof over a narrower claim, or a

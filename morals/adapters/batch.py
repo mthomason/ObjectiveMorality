@@ -619,6 +619,19 @@ def build_keyed_batch_document(
 	status_totals = _empty_status_counts()
 	for entry in cases:
 		status_totals[entry["status"]] += 1
+	evaluated_judgments = 0
+	determinate_judgments = 0
+	non_determinate_judgments = 0
+	undetermined_judgments = 0
+	for entry in cases:
+		for verdict in entry.get("verdicts", {}).values():
+			evaluated_judgments += 1
+			if verdict.get("status") != "determined":
+				undetermined_judgments += 1
+			elif is_determinate_verdict(verdict):
+				determinate_judgments += 1
+			else:
+				non_determinate_judgments += 1
 	notes: list[str] = []
 	for entry in cases:
 		notes.extend(note["message"] for note in entry.get("consistency", []))
@@ -638,6 +651,10 @@ def build_keyed_batch_document(
 		"undetermined": status_totals["undetermined"],
 		"inapplicable": status_totals["inapplicable"],
 		"constrained": status_totals["constrained"],
+		"evaluated_judgments": evaluated_judgments,
+		"determinate_judgments": determinate_judgments,
+		"non_determinate_judgments": non_determinate_judgments,
+		"undetermined_judgments": undetermined_judgments,
 		"groups": len(groups),
 		"aggregation_scope": "same_declared_profile_and_evaluand_only",
 		"verdict_distributions_scope": "grouped_not_pooled",

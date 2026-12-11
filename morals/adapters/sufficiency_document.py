@@ -701,10 +701,14 @@ def _strict_determination_document(analysis: SufficiencyAnalysis) -> dict[str, A
 	return {
 		"satisfied": analysis.strictly_determined,
 		"undetermined_engine_ids": list(analysis.undetermined_engine_ids),
+		"determinate_judgment_satisfied": analysis.strictly_determined_judgments,
+		"non_determinate_judgment_engine_ids": list(analysis.non_determinate_judgment_engine_ids),
 		"scope": "per_engine_unconditional_determination",
 		"note": (
 			"Strict determination is per engine and is not selected-profile "
-			"determination, a consensus, or an aggregate verdict."
+			"determination, a consensus, or an aggregate verdict. Computational "
+			"determination of a non-determinate outcome such as NOT_ASSESSED is "
+			"not a determinate moral judgment."
 		),
 	}
 
@@ -857,6 +861,7 @@ def _engine_document(
 	permissive: Optional[list[dict[str, Any]]] = None
 	if record.permissive_requested:
 		permissive = [_permissive_document(result, contract) for result in record.permissive]
+	judgment_status = record.judgment_status()
 	return {
 		"id": record.engine_id,
 		"name": contract.display_name,
@@ -877,6 +882,9 @@ def _engine_document(
 		if finite.constraint is None
 		else _constraint_document(finite.constraint, definitions),
 		"determination": determination,
+		"established_verdict": record.established_verdict_name(),
+		"judgment_status": None if judgment_status is None else judgment_status.value,
+		"judgment_determinate": record.determinate_judgment(),
 		"claim_strength": None if scan is None else scan.claim_strength.value,
 		"claim_strength_scope": "finite_scan" if scan is not None else "none",
 		"possible_verdicts": possible_verdicts,

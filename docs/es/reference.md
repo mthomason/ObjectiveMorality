@@ -555,7 +555,7 @@ Una clave ausente es desconocida. El cargador nunca sustituye un valor predeterm
 
 Las definiciones provienen del perfil seleccionado. Un documento de caso no puede incrustar una definición ni reemplazar en silencio el significado de una premisa de la que depende otro motor. Una clave que el perfil seleccionado no declara es un error. Si dos casos definen la misma clave de forma incompatible, la comparación y el lote rechazan la comparación en lugar de pretender que las claves significan lo mismo.
 
-`morals schema --document-format case` imprime el esquema draft-07 del perfil canónico. `morals new` escribe una plantilla vacía; `morals new --case NAME` exporta un caso público incluido en forma de claves; `morals new --document-case NAME` exporta uno de los documentos con claves incluidos. El caso completo exportado convierte las dieciocho hojas clásicas de `MoralContext` en entradas exactas. No inventa las nuevas premisas de los motores corregidos, así que los motores corregidos que necesitan esas premisas quedarán indeterminados en un caso completo exportado. Ese es el resultado verdadero.
+`morals schema --document-format case` imprime el esquema draft-07 del perfil canónico. `morals new` escribe una plantilla vacía; `morals new --case NAME` exporta un caso público incluido en forma de claves; `morals new --case NAME` exporta uno de los documentos con claves incluidos. El caso completo exportado convierte las dieciocho hojas clásicas de `MoralContext` en entradas exactas. No inventa las nuevas premisas de los motores corregidos, así que los motores corregidos que necesitan esas premisas quedarán indeterminados en un caso completo exportado. Ese es el resultado verdadero.
 
 El paquete incluye los documentos con claves en `morals/data/cases_v2/`, listados explícitamente por `BUNDLED_DOCUMENT_CASES` y cargados con `load_bundled_document_case`. La reconstrucción `suicide` se cataloga por separado para regresión y nunca es pública:
 
@@ -568,9 +568,9 @@ El paquete incluye los documentos con claves en `morals/data/cases_v2/`, listado
 - Catorce casos 0.8 basados en fuentes en categorías médica, profesional, ambiental, tecnológica, religiosa, institucional y de privacidad, documentados en [La biblioteca de casos 0.8]({{ '/research/case-library/' | relative_url }}). La biblioteca incluye un par de derechos controlado, un contraejemplo de cuidado, un conflicto genuino, documentos incompletos e inaplicables, y al menos un juicio determinado de cada motor canónico.
 - `suicide` es una reconstrucción de regresión no pública. El cargador la acepta para pruebas de regresión, pero queda excluida de `BUNDLED_DOCUMENT_CASES`, `morals cases`, la galería, la página de inicio y toda página pública.
 
-`morals cases` lista por separado el inventario de casos completos y el de documentos con claves. `--document-case NAME` carga un documento con claves incluido contra el perfil canónico; `--case NAME` carga un caso completo incluido.
+`morals cases` lista por separado el inventario de casos completos y el de documentos con claves. `--case NAME` carga un documento con claves incluido contra el perfil canónico; `--case NAME` carga un caso completo incluido.
 
-El formato JSON de caso completo en `morals/data/cases/` sigue admitido como entrada de compatibilidad heredada. Un caso completo no tiene `format`/`version`; sus claves son los campos de `MoralContext`. `morals run` lo convierte en una evaluación totalmente exacta y lo evalúa mediante el mismo núcleo. Un caso completo no puede expresar una premisa ausente, así que no puede expresar "desconocido" en el sentido canónico. `morals new --document-format complete` escribe la plantilla heredada.
+El formato JSON de caso completo en `tests/fixtures/legacy_cases/` sigue admitido como entrada de compatibilidad heredada. Un caso completo no tiene `format`/`version`; sus claves son los campos de `MoralContext`. `morals run` lo convierte en una evaluación totalmente exacta y lo evalúa mediante el mismo núcleo. Un caso completo no puede expresar una premisa ausente, así que no puede expresar "desconocido" en el sentido canónico. `morals new --document-format complete` escribe la plantilla heredada.
 
 ### El perfil de premisas {#the-premise-profile}
 
@@ -736,7 +736,7 @@ El informe lleva la etiqueta del caso, la acción, las premisas aportadas con su
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.8.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.9.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -795,10 +795,10 @@ Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostraci
 | Comando | Qué hace |
 | --- | --- |
 | `morals demo` | Ejecuta los dos informes de demostración del tranvía con claves a través de 13 tradiciones seleccionadas (texto). |
-| `morals run INPUT` | Evalúa un documento de caso con claves, un caso completo o un documento de evaluación mediante los motores seleccionados, o todos los motores canónicos por defecto. `INPUT` es un archivo JSON, `-` para la entrada estándar, `--case NAME` para un caso completo incluido, o `--document-case NAME` para un documento con claves incluido. |
+| `morals run INPUT` | Evalúa un documento de caso con claves, un caso completo o un documento de evaluación mediante los motores seleccionados, o todos los motores canónicos por defecto. `INPUT` es un archivo JSON, `-` para la entrada estándar, `--case NAME` para un caso completo incluido, o `--case NAME` para un documento con claves incluido. |
 | `morals analyze INPUT` | Informa determinación finita, relevancia, razones, adquisición, evidencia simbólica, determinación del perfil y uso del presupuesto. Las solicitudes simbólicas devuelven actualmente `UNSUPPORTED` para cada motor canónico. |
 | `morals validate INPUT` | Valida un documento de caso con claves, un caso completo o una evaluación, e informa la preparación. |
-| `morals new [--case NAME \| --document-case NAME]` | Escribe una plantilla de caso con claves, exporta un caso completo incluido o exporta un documento con claves incluido. `--document-format complete` escribe la forma heredada del caso completo. |
+| `morals new [--case NAME \| --case NAME]` | Escribe una plantilla de caso con claves, exporta un caso completo incluido o exporta un documento con claves incluido. `--document-format complete` escribe la forma heredada del caso completo. |
 | `morals compare INPUT INPUT` | Compara dos documentos de caso con claves, casos completos o documentos de evaluación. Los casos completos incluidos pueden nombrarse con `--case`. |
 | `morals sweep INPUT` | Varía una premisa escalar exacta en un rango o un conjunto de valores. |
 | `morals batch [INPUT ...]` | Evalúa muchos documentos de caso con claves, casos completos o documentos de evaluación e informa agregados descriptivos. |
@@ -809,7 +809,7 @@ Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostraci
 | `morals cases` | Lista los casos incluidos públicos. |
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --detail verbose
 morals run --case trolley_switch
 morals run case.json --format json
 morals run case.json --engine rawlsian --detail verbose
@@ -821,7 +821,7 @@ morals requirements --engine rawlsian
 cat case.json | morals run - --engine rawlsian --format json
 morals new -o my_case.json
 morals new --case trolley_switch -o my_case.json
-morals new --document-case trolley_multitradition -o my_case.json
+morals new --case trolley_multitradition -o my_case.json
 morals compare case.json modified.json
 morals sweep case.json --premise kantian.maxim_fails_conception --values false,true
 morals batch --bundled
@@ -857,7 +857,7 @@ Un veredicto moral desfavorable no es un fallo. `morals run --case mass_surveill
 | `python3 -m scripts.check` | Ejecuta ruff, comprobación de formato de ruff, mypy, pytest y `generate_docs --check`. |
 | `python3 -m scripts.benchmark` | Mide cargas de trabajo representativas con tiempos medianos y métricas de memoria distintas. |
 | `python3 -m scripts.replay_audit <file>` | Reproduce un registro de auditoría de caso completo guardado e informa las comparaciones de veredicto, decisión, perfil, identidad de contrato, versión del paquete, revisión del motor y versión de política. |
-| `morals/data/catalog.py` | No es un comando; el módulo contiene las tuplas explícitas `BUNDLED_CASES`, `PUBLIC_GALLERY_CASES` y `PUBLIC_HOMEPAGE_CASES`. |
+| `morals/data/catalog.py` | No es un comando; el módulo contiene las tuplas explícitas `BUNDLED_CASES`, `PUBLIC_CASES` y las tuplas históricas de la galería. |
 
 CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3.15, con un trabajo experimental 3.16 no bloqueante. El lint es solo local; `scripts.check` es la puerta local.
 
@@ -876,7 +876,7 @@ La API pública es la raíz del paquete `morals`: `from morals import ...`. Expo
 La superficie 0.8 añade:
 
 - Los alias canónicos predeterminados `DEFAULT_ENGINE_REGISTRY`, `EXPANDED_ENGINE_REGISTRY`, `EXPANDED_ENGINE_IDS`, `EXPANDED_DISPLAY_NAMES` y `expanded_runner()`. El registro canónico en sí es un módulo interno; los consumidores usan los alias de la raíz y `morals engines`.
-- `CASE_DOCUMENT_FORMAT`, `CASE_DOCUMENT_VERSION`, `CaseDocumentError`, `LoadedCase`, `load_case_document`, `parse_case_document`, `build_case_document_schema`, `build_case_document_template`, `definitions_from_profile`, `case_document_from_context`, `case_document_from_bundled_case`, `write_case_document`, `BUNDLED_DOCUMENT_CASES`, `CANONICAL_DOCUMENT_PROFILE` y `load_bundled_document_case`.
+- `CASE_DOCUMENT_FORMAT`, `CASE_DOCUMENT_VERSION`, `CaseDocumentError`, `LoadedCase`, `load_case_document`, `parse_case_document`, `build_case_document_schema`, `build_case_document_template`, `definitions_from_profile`, `case_document_from_context`, `write_case_document`, `BUNDLED_DOCUMENT_CASES`, `CANONICAL_DOCUMENT_PROFILE` y `load_bundled_document_case`.
 - `build_evaluation_report`, `EvaluationReport`, `render_text`, `render_markdown`, `report_document`, `REPORT_SCHEMA_VERSION`, `REPORT_DOCUMENT_KIND`, `REPORT_DETAIL_LEVELS` y `PROJECTION_CAVEAT`.
 - Los adaptadores con claves: `build_keyed_comparison_document`, `compare_keyed_assessments`, `build_keyed_sweep_document`, `keyed_sweep_support`, `keyed_sweep_premise_kind`, `build_keyed_batch_document` y las constantes `*_KEYED_SCHEMA_VERSION`; `status_verdicts`, `evaluation_document`, `normalize_keyed_case`, `KeyedCaseInput` y `case_document_from_input`.
 - La superficie de auditoría con claves: `KeyedAuditRecord`, `build_keyed_audit_record`, `replay_keyed_audit`, `replay_keyed_audit_file`, `KeyedReplayReport` y `AUDIT_KEYED_SCHEMA_VERSION`.

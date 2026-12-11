@@ -1,23 +1,23 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Compatibility shim: the case catalog now lives in :mod:`morals.data.catalog`.
+"""Compatibility shim: the case catalog lives in :mod:`morals.data.catalog`.
 
-The canonical tuples moved into the package so that bundled cases and the public
-case selection travel with an installed wheel. This module re-exports them so the
-existing ``from scripts.case_catalog import ...`` imports keep working.
+The canonical ``BUNDLED_CASES`` and ``PUBLIC_CASES`` tuples are the bundled
+keyed document names. The historical gallery tuples remain only for the
+checked-in 0.7-era documentation record; they never select input.
 """
 
 from morals.data.catalog import (
 	BUNDLED_CASES,
+	HISTORICAL_GALLERY_CASES,
+	HISTORICAL_HOMEPAGE_CASES,
 	PUBLIC_CASES,
-	PUBLIC_GALLERY_CASES,
-	PUBLIC_HOMEPAGE_CASES,
 )
 
 __all__ = [
 	"BUNDLED_CASES",
+	"HISTORICAL_GALLERY_CASES",
+	"HISTORICAL_HOMEPAGE_CASES",
 	"PUBLIC_CASES",
-	"PUBLIC_GALLERY_CASES",
-	"PUBLIC_HOMEPAGE_CASES",
 ]

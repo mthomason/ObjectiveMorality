@@ -89,7 +89,7 @@ def test_engines_exposes_registry_metadata() -> None:
 	text = _run(["engines"])
 	assert text.returncode == 0
 	assert "ID" in text.stdout
-	assert "Premises" in text.stdout
+	assert "premises" in text.stdout
 
 
 def test_requirements_default_and_selected_profiles() -> None:
@@ -128,11 +128,10 @@ def test_requirements_default_and_selected_profiles() -> None:
 	assert [premise["key"] for premise in document["consistency_only_premises"]] == []
 	assert document["engine_ids"] == ["aristotelian", "ethics_of_care"]
 
-	text = _run(["requirements", "--engine", "rawlsian"])
+	text = _run(["requirements", "--engine", "rawlsian", "--detail", "standard"])
 	assert text.returncode == 0
-	assert "Type: boolean" in text.stdout
-	assert "Semantics:" in text.stdout
-	assert "Required by: rawlsian" in text.stdout
+	assert "(boolean)" in text.stdout
+	assert "required by rawlsian" in text.stdout
 	assert "logical sufficiency" in text.stdout
 
 
@@ -148,6 +147,10 @@ def test_run_minimal_single_engine_assessment(tmp_path: Path) -> None:
 		"total": 1,
 		"determined": 1,
 		"undetermined": 0,
+		"engines_with_verdict": 1,
+		"engines_without_verdict": 0,
+		"determinate_judgments": 1,
+		"non_determinate_judgments": 0,
 		"judgment_counts": {"determinate": 1},
 	}
 	engine = document["engines"][0]
@@ -324,9 +327,20 @@ def test_evaluation_report_text_and_markdown_distinguish_undetermined(
 	tmp_path: Path,
 ) -> None:
 	path = _write(tmp_path, "partial.json", _assessment(KANTIAN_PREMISES))
-	text = _run(["run", str(path), "--engine", "kantian", "--engine", "rawlsian"])
+	text = _run(
+		[
+			"run",
+			str(path),
+			"--engine",
+			"kantian",
+			"--engine",
+			"rawlsian",
+			"--detail",
+			"standard",
+		]
+	)
 	assert text.returncode == 0
-	assert "Undetermined (not a neutral verdict)" in text.stdout
+	assert "No verdict (1 engine; not a neutral verdict)" in text.stdout
 	assert "Rawlsian: not a verdict" in text.stdout
 	assert "Kantian: Permissible From Inclination" in text.stdout
 	assert "Divergence notes:" in text.stdout
@@ -341,6 +355,8 @@ def test_evaluation_report_text_and_markdown_distinguish_undetermined(
 			"rawlsian",
 			"-f",
 			"markdown",
+			"--detail",
+			"standard",
 		]
 	)
 	assert markdown.returncode == 0
@@ -348,7 +364,7 @@ def test_evaluation_report_text_and_markdown_distinguish_undetermined(
 	assert "undetermined" in markdown.stdout
 	assert "### Divergence notes" in markdown.stdout
 	assert "### Engine reasoning" in markdown.stdout
-	assert "not an authentication signature" in markdown.stdout
+	assert "_Engine " in markdown.stdout
 
 
 def test_run_detail_levels_change_only_presentation(tmp_path: Path) -> None:
@@ -405,15 +421,17 @@ def test_execution_failure_is_not_an_undetermined_result(
 
 
 def test_requirements_markdown_and_text_shapes() -> None:
-	markdown = _run(["requirements", "--engine", "rawlsian", "-f", "markdown"])
+	markdown = _run(
+		["requirements", "--engine", "rawlsian", "-f", "markdown", "--detail", "verbose"]
+	)
 	assert markdown.returncode == 0
 	assert "## Selected engine requirements" in markdown.stdout
 	assert "rawlsian.least_advantaged_position" in markdown.stdout
 
-	text = _run(["requirements", "--engine", "rawlsian"])
+	text = _run(["requirements", "--engine", "rawlsian", "--detail", "standard"])
 	assert text.returncode == 0
-	assert "Profile: 1 engine" in text.stdout
-	assert "Required by: rawlsian" in text.stdout
+	assert "Selected profile: 1 engine" in text.stdout
+	assert "required by rawlsian" in text.stdout
 
 
 def test_require_determined_is_an_opt_in_strict_gate(tmp_path: Path) -> None:
@@ -505,8 +523,10 @@ def test_validate_assessment_and_complete_readiness(tmp_path: Path) -> None:
 	report = json.loads(completed.stdout)
 	assert report["valid"] is True
 	assert report["document"] == "assessment"
-	assert report["readiness"]["kantian"] == {"ready": True}
+	assert report["readiness"]["kantian"]["ready"] is True
+	assert report["readiness"]["kantian"]["declared_set_complete"] is True
 	assert report["readiness"]["rawlsian"]["ready"] is False
+	assert report["readiness"]["rawlsian"]["declared_set_complete"] is False
 
 	invalid = _write(tmp_path, "invalid.json", _assessment({"not.a.premise": {"value": 1}}))
 	completed = _run(["validate", str(invalid)])
@@ -516,7 +536,7 @@ def test_validate_assessment_and_complete_readiness(tmp_path: Path) -> None:
 	complete = _run(["validate", "--case", "trolley_switch", "--engine", "rawlsian", "-f", "json"])
 	assert complete.returncode == 0
 	report = json.loads(complete.stdout)
-	assert report["document"] == "complete-case"
+	assert report["document"] == "case-document"
 	assert report["readiness"]["rawlsian"]["ready"] is False
 
 	unknown = _run(["validate", "--case", "trolley_switch", "--engine", "nope"])
@@ -562,3 +582,34 @@ def test_help_lists_new_commands_and_options() -> None:
 	top = _run(["--help"])
 	assert top.returncode == 0
 	assert "requirements" in top.stdout
+
+
+def test_validation_reports_declared_completeness_not_evaluation_impossibility(
+	tmp_path: Path,
+) -> None:
+	path = _write(
+		tmp_path,
+		"sufficient_partial.json",
+		_assessment(
+			{"kantian.maxim_fails_conception": {"value": True}},
+			label="sufficient partial",
+		),
+	)
+	validated = _run(["validate", str(path), "--engine", "kantian"])
+	assert validated.returncode == 0
+	assert "1 of 6 exact" in validated.stdout
+	assert "may still reach" not in validated.stdout
+	assert "not ready" not in validated.stdout
+	assert "cannot evaluate" not in validated.stdout
+	assert "run the case to see the actual outcome" in " ".join(validated.stdout.split())
+
+	evaluated = _run(
+		["run", str(path), "--engine", "kantian", "--require-determined", "-f", "json"]
+	)
+	assert evaluated.returncode == 0
+	document = json.loads(evaluated.stdout)
+	engine = document["engines"][0]
+	assert engine["status"] == "determined"
+	assert engine["partial_basis"] is True
+	assert engine["judgment_status"] == "determinate"
+	assert engine["verdict"]["member"] == "IMPERMISSIBLE_PERFECT_DUTY"

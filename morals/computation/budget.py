@@ -22,17 +22,20 @@ operations in each pool. It is not an absolute guarantee on memory bytes or
 wall-clock: those are measured separately by the benchmark harness, not by this
 ledger.
 
-**Measured defaults.** The default caps are the benchmark-derived 0.7 defaults.
-They are twice the largest cumulative ``BudgetUsage`` observed across the
-required shared-ledger analysis workloads, including profile composition,
-rounded up to one significant figure, with a floor of ten for the small pools.
-The required workloads themselves complete under these caps; the full public
-analysis over the 0.7 eight-engine profile with minimax acquisition is diagnostic
-and may honestly preflight-skip or hard-stop. The benchmark record predates the
-twenty-eight-engine profile, and these defaults are unchanged in 0.8.
-The measured maxima and per-interpreter baselines are recorded in
-``research/benchmarks/``. These remain operation counts, not time or memory
-guarantees.
+**Measured defaults.** Most caps are the benchmark-derived 0.7 defaults: twice
+the largest cumulative ``BudgetUsage`` observed across the required
+shared-ledger analysis workloads, including profile composition, rounded up to
+one significant figure, with a floor of ten for the small pools. The 0.8.1
+walkthrough showed that the original 40-scan and 40-candidate caps were too
+small for an elementary single-engine research-preset foil analysis, which used
+73 candidates and 48 scans. Those two caps are therefore 200 in 0.9.0: large
+enough for the documented elementary example with headroom, and still a bounded
+operation count rather than an unbounded search. The required workloads
+themselves complete under these caps; the full public analysis over the 0.7
+eight-engine profile with minimax acquisition is diagnostic and may honestly
+preflight-skip or hard-stop. The measured maxima and per-interpreter baselines
+are recorded in ``research/benchmarks/``. These remain operation counts, not
+time or memory guarantees.
 """
 
 from __future__ import annotations
@@ -103,8 +106,8 @@ class ResourceBudget:
 	max_evaluations: Optional[int] = 4_000_000
 	max_validations: Optional[int] = 20_000
 	max_states: Optional[int] = 200_000
-	max_scans: Optional[int] = 40
-	max_candidates: Optional[int] = 40
+	max_scans: Optional[int] = 200
+	max_candidates: Optional[int] = 200
 	max_reasons: Optional[int] = 10
 	max_forks: Optional[int] = 10
 	max_profile_evaluations: Optional[int] = 100_000

@@ -14,12 +14,11 @@ import copy
 from typing import Any
 
 import jsonschema
+from legacy_cases import legacy_case_names, load_legacy_case
 
 from morals import (
 	INPUT_SCHEMA_VERSION,
 	build_case_schema,
-	bundled_case_names,
-	load_bundled_case,
 	validate_case,
 )
 
@@ -43,14 +42,14 @@ def test_schema_is_valid_draft7_and_versioned() -> None:
 
 def test_every_bundled_case_passes_both_validators() -> None:
 	schema = build_case_schema()
-	for name in bundled_case_names():
-		data = load_bundled_case(name).to_dict()
+	for name in legacy_case_names():
+		data = load_legacy_case(name).to_dict()
 		assert validate_case(data) == [], name
 		assert _accepts(schema, data), name
 
 
 def _base_case() -> dict[str, Any]:
-	return copy.deepcopy(load_bundled_case("trolley_switch").to_dict())
+	return copy.deepcopy(load_legacy_case("trolley_switch").to_dict())
 
 
 def test_agreement_on_invalid_inputs() -> None:

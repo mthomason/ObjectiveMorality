@@ -39,7 +39,7 @@ class ObjectiveMorality < Formula
     assert_equal 28, engines.fetch("engines").length
 
     report = JSON.parse(
-      shell_output("#{bin}/morals run --document-case trolley_multitradition " \
+      shell_output("#{bin}/morals run --case trolley_multitradition " \
                    "--engine kantian --format json"),
     )
     assert_equal "evaluation-report", report.fetch("document")

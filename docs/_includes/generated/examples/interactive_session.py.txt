@@ -92,7 +92,7 @@ def main() -> None:
 	print("Run exit code:", replayed.returncode)
 	for line in replayed.stdout.splitlines():
 		stripped = line.strip()
-		if stripped.startswith(("Verdicts:", "Kantian:", "Comparison projection:")):
+		if stripped.startswith(("Verdicts:", "Kantian:", "Comparison projection")):
 			print(stripped)
 
 

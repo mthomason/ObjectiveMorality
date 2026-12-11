@@ -17,6 +17,8 @@ module checks the property directly:
   together.
 """
 
+from legacy_cases import load_legacy_case
+
 from morals import (
 	DEFAULT_ENGINE_REGISTRY,
 	AssessedCase,
@@ -31,7 +33,6 @@ from morals import (
 	MoralEngineRunner,
 	PremiseDefinition,
 	TextType,
-	load_bundled_case,
 )
 
 ENGINE_IDS = tuple(item.contract.engine_id for item in DEFAULT_ENGINE_REGISTRY)
@@ -85,7 +86,7 @@ def _cases() -> tuple[tuple[str, str, AssessedCase], ...]:
 		(
 			"trolley_switch",
 			"trolley_switch",
-			AssessedCase.from_context(load_bundled_case("trolley_switch"), label="trolley_switch"),
+			AssessedCase.from_context(load_legacy_case("trolley_switch"), label="trolley_switch"),
 		),
 	)
 

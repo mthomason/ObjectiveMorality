@@ -12,7 +12,9 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from morals import __version__, load_bundled_case
+from legacy_cases import load_legacy_case
+
+from morals import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = __version__
@@ -38,7 +40,7 @@ def _run(
 
 def _write_trolley(directory: Path) -> Path:
 	path = directory / "trolley_switch.json"
-	path.write_text(json.dumps(load_bundled_case("trolley_switch").to_dict()), encoding="utf-8")
+	path.write_text(json.dumps(load_legacy_case("trolley_switch").to_dict()), encoding="utf-8")
 	return path
 
 
@@ -75,9 +77,20 @@ def test_sweep_json_contract() -> None:
 	assert document["summary"]["evaluations"] == 5
 	assert document["summary"]["engines"] == 28
 	assert document["summary"]["stability_scope"] == "tested_values_only"
-	# The version-1 case leaves the corrected comparative rule undetermined, so
-	# no engine transition is observed across the tested values.
-	assert document["transitions"] == []
+	# The canonical keyed reconstruction supplies the Utilitarian premises, so
+	# the elementary sensitivity transition is observed.
+	assert [entry["engine"] for entry in document["transitions"]] == [
+		"Utilitarian",
+		"Utilitarian",
+	]
+	assert [entry["from_verdict"] for entry in document["transitions"]] == [
+		"Suboptimal",
+		"Tied_Optimal",
+	]
+	assert [entry["to_verdict"] for entry in document["transitions"]] == [
+		"Tied_Optimal",
+		"Optimal",
+	]
 
 
 def test_sweep_text_and_markdown_state_observed_stability() -> None:
@@ -94,12 +107,14 @@ def test_sweep_text_and_markdown_state_observed_stability() -> None:
 			"1",
 			"--step",
 			"1",
+			"--detail",
+			"verbose",
 		]
 	)
 	assert text.returncode == 0
 	assert "tested values only; exact scalar or enum premises only" in text.stdout
 	assert f"Engine version: {VERSION}; revision:" in text.stdout
-	assert "Stable runs:" in text.stdout
+	assert "Stable-run detail:" in text.stdout
 
 	markdown = _run(
 		[
@@ -116,17 +131,19 @@ def test_sweep_text_and_markdown_state_observed_stability() -> None:
 			"1",
 			"--format",
 			"markdown",
+			"--detail",
+			"verbose",
 		]
 	)
 	assert markdown.returncode == 0
 	for heading in (
-		"## Keyed sweep (schema version 4)",
+		"## Sweep: trolley_switch",
 		"### Point 0: -1",
 		"### Transitions",
 		"### Stable runs",
 	):
 		assert heading in markdown.stdout
-	assert "engines stable across every tested value" in markdown.stdout
+	assert "stable on a determinate verdict" in markdown.stdout
 	assert f"Engine version: {VERSION}" in markdown.stdout
 
 
@@ -354,4 +371,48 @@ def test_sweep_rejects_a_private_case() -> None:
 		["sweep", "--case", "suicide", "--premise", "consequences.net_utility", "--values", "0,1"]
 	)
 	assert completed.returncode == 1
-	assert "Unknown public case" in completed.stderr
+	assert "Unknown case" in completed.stderr
+
+
+def test_sweep_separates_a_stable_non_determinate_outcome_from_a_verdict() -> None:
+	completed = _run(
+		[
+			"sweep",
+			"--case",
+			"trolley_bridge_multitradition",
+			"--engine",
+			"aristotelian",
+			"--premise",
+			"aristotelian.desire_alignment",
+			"--values",
+			"ALIGNED,OPPOSED,UNSPECIFIED",
+			"--format",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	run = document["stable_runs"][0]
+	assert run["judgment_determinate"] is False
+	assert run["reported_verdict"] == "Not_Assessed"
+	assert run["verdict"] is None
+	assert document["summary"]["stable_determinate_engines"] == 0
+	assert document["summary"]["stable_non_determinate_engines"] == 1
+
+	text = _run(
+		[
+			"sweep",
+			"--case",
+			"trolley_bridge_multitradition",
+			"--engine",
+			"aristotelian",
+			"--premise",
+			"aristotelian.desire_alignment",
+			"--values",
+			"ALIGNED,OPPOSED,UNSPECIFIED",
+		]
+	)
+	assert text.returncode == 0
+	assert "Stable non-determinate outcomes (1)" in text.stdout
+	assert "Not Assessed [insufficient information]" in text.stdout
+	assert "stable on a determinate verdict" in text.stdout

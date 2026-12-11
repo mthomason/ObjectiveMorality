@@ -13,18 +13,18 @@ permalink: /es/cases/
 
 La [biblioteca de casos 0.8]({{ '/research/case-library/' | relative_url }}) explica los nuevos documentos basados en fuentes, sus categorías, el par controlado y qué está estipulado en lugar de tomado de las fuentes.
 
-La superficie de evaluación actual son los **documentos de caso con claves** incluidos en `morals/data/cases_v2/`. La galería anterior es un registro histórico de la era 0.7 incluido en el repositorio: sus veredictos provienen de las reglas retiradas de ocho motores y no se han reevaluado bajo el perfil canónico 0.8. Los dos inventarios se mantienen separados para que una etiqueta histórica nunca se confunda con la salida actual del motor.
+La superficie de evaluación actual son los **documentos de caso con claves** incluidos en `morals/data/cases_v2/`. La galería anterior es un registro histórico de la era 0.7 incluido en el repositorio: sus veredictos provienen de las reglas retiradas de ocho motores y no se han reevaluado bajo el perfil canónico 0.8. La galería histórica se mantiene separada para que una etiqueta histórica nunca se confunda con la salida actual del motor.
 
 ## Documentos actuales con claves
 
-Ejecuta cualquiera de ellos con `morals run --document-case NAME`, opcionalmente con `--engine` y `--detail verbose`:
+Ejecuta cualquiera de ellos con `morals run --case NAME`, opcionalmente con `--engine` y `--detail verbose`:
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
-morals run --document-case trolley_incomplete
-morals run --document-case rawlsian_out_of_scope --engine rawlsian
-morals run --document-case rawlsian_fair_value_failure --engine rawlsian
-morals run --document-case discourse_fair_compromise --engine discourse_ethics
+morals run --case trolley_multitradition --detail verbose
+morals run --case trolley_incomplete
+morals run --case rawlsian_out_of_scope --engine rawlsian
+morals run --case rawlsian_fair_value_failure --engine rawlsian
+morals run --case discourse_fair_compromise --engine discourse_ethics
 ```
 
 | Documento | Qué demuestra |
@@ -39,7 +39,7 @@ morals run --document-case discourse_fair_compromise --engine discourse_ethics
 | `rossian_judgment_required` | Se aportan un deber respetado y otro violado, pero el orden parcial ordinal no los clasifica. El motor informa que se requiere juicio en lugar de inventar un peso. |
 | `rossian_insufficient_information` | Un deber violado no tiene mapeo de grado. El motor devuelve `INSUFFICIENT_INFORMATION`, distinto de un conflicto genuino. |
 
-`morals cases` lista por separado los documentos con claves y el inventario anterior de casos completos. El caso `suicide` sigue incluido para regresión, pero nunca aparece en un inventario público y no puede cargarse con `--case`; la demostración actual no lo usa.
+`morals cases` lista el único inventario público de 35 casos con claves. El caso `suicide` sigue en el catálogo no público para regresión, pero nunca aparece en un inventario público y el nombre `suicide` se rechaza con `--case`.
 
 ## Galería histórica de 0.7
 

@@ -12,6 +12,7 @@ from enum import auto
 from typing import Any
 
 import pytest
+from legacy_cases import legacy_case_names, load_legacy_case
 
 from morals import (
 	AssessedCase,
@@ -34,9 +35,7 @@ from morals import (
 	PremiseContractConflict,
 	PremiseDefinition,
 	builtin_engine_contract,
-	bundled_case_names,
 	compose_engine_contracts,
-	load_bundled_case,
 	premise_definition,
 )
 from morals.philosophy.assessment import CompleteContextCase
@@ -201,7 +200,7 @@ def test_the_complete_plan_matches_the_generic_core_for_every_subset() -> None:
 	# view over the shared built-in definitions. The canonical registry has one
 	# such engine today (Ethics of Care); the probes exercise every subset of a
 	# multi-engine plan without depending on that count.
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	engine_ids = tuple(registration.contract.engine_id for registration in CANONICAL_PROBES)
 	runner = MoralEngineRunner(registrations=CANONICAL_PROBES)
 	for mask in range(1, 1 << len(engine_ids)):
@@ -215,8 +214,8 @@ def test_the_complete_plan_matches_the_generic_core_for_every_subset() -> None:
 
 def test_the_complete_plan_matches_the_generic_core_on_every_bundled_case() -> None:
 	engine_ids = tuple(registration.contract.engine_id for registration in CANONICAL_PROBES)
-	for case_name in bundled_case_names():
-		context = load_bundled_case(case_name)
+	for case_name in legacy_case_names():
+		context = load_legacy_case(case_name)
 		for mask in range(1, 1 << len(engine_ids)):
 			selected = [
 				engine_ids[index] for index in range(len(engine_ids)) if mask & (1 << index)
@@ -255,7 +254,7 @@ def test_the_assessed_plan_matches_the_generic_core_for_a_partial_case() -> None
 
 def test_plan_reads_changed_context_values_on_the_next_run() -> None:
 	runner = MoralEngineRunner(engines={"Trust Probe": TrustProbeEngine()})
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	first = runner.run_engines("changed", context)
 	object.__setattr__(context.cooperative_outcome, "societal_trust_change", -3)
 	second = runner.run_engines("changed", context)
@@ -264,7 +263,7 @@ def test_plan_reads_changed_context_values_on_the_next_run() -> None:
 
 def test_plan_validates_a_mutated_scalar_before_evaluation() -> None:
 	runner = MoralEngineRunner(engines={"Utility Probe": UtilityProbeEngine()})
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	object.__setattr__(context.consequences, "net_utility", "not an integer")
 	with pytest.raises(ValueError, match="net_utility"):
 		runner.run_engines("mutated", context)
@@ -275,7 +274,7 @@ def test_plan_readers_accept_valid_integer_subclasses() -> None:
 		pass
 
 	runner = MoralEngineRunner(engines={"Utility Probe": UtilityProbeEngine()})
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	object.__setattr__(context.consequences, "net_utility", IntegerSubclass(7))
 	results = runner.run_engines("subclass", context)
 	assert results["Utility Probe"]["value_obj"] is not None
@@ -286,7 +285,7 @@ def test_plan_readers_accept_valid_string_subclasses() -> None:
 		pass
 
 	runner = MoralEngineRunner(engines={"Text Probe": TextProbeEngine()})
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	object.__setattr__(context, "action_description", TextSubclass("A caring act"))
 	results = runner.run_engines("subclass", context)
 	assert results["Text Probe"]["value_obj"] is not None
@@ -294,12 +293,12 @@ def test_plan_readers_accept_valid_string_subclasses() -> None:
 
 def test_plan_readers_keep_invalid_scalars_and_booleans_invalid() -> None:
 	runner = MoralEngineRunner(engines={"Utility Probe": UtilityProbeEngine()})
-	scalar_context = load_bundled_case("trolley_switch")
+	scalar_context = load_legacy_case("trolley_switch")
 	object.__setattr__(scalar_context.consequences, "net_utility", "not an integer")
 	with pytest.raises(ValueError, match="net_utility"):
 		runner.run_engines("invalid", scalar_context)
 
-	boolean_context = load_bundled_case("trolley_switch")
+	boolean_context = load_legacy_case("trolley_switch")
 	object.__setattr__(boolean_context.consequences, "net_utility", True)
 	with pytest.raises(ValueError, match="net_utility"):
 		runner.run_engines("invalid", boolean_context)
@@ -312,11 +311,11 @@ def test_plan_caches_are_bounded() -> None:
 
 def test_the_complete_plan_clears_the_consistency_log_before_a_failure() -> None:
 	runner = MoralEngineRunner(registrations=CANONICAL_PROBES)
-	runner.run_engines("tell_a_lie", load_bundled_case("tell_a_lie"))
+	runner.run_engines("tell_a_lie", load_legacy_case("tell_a_lie"))
 	# The probes cannot run a canonical cross-engine check, so seed the log to
 	# prove the plan clears stale entries before a failing run.
 	runner.consistency_log.append("stale note from an earlier run")
-	broken = load_bundled_case("trolley_switch")
+	broken = load_legacy_case("trolley_switch")
 	object.__setattr__(broken.consequences, "net_utility", "not an integer")
 	with pytest.raises(ValueError, match="net_utility"):
 		runner.run_engines("broken", broken)
@@ -397,7 +396,7 @@ def test_the_assessed_plan_validates_every_contract_before_any_engine(
 
 def test_plan_reads_changed_collections_and_freezes_them() -> None:
 	runner = MoralEngineRunner(engines={"Relationship Probe": RelationshipProbeEngine()})
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	first = runner.run_engines("changed", context)
 	context.trust_impact.relationships_affected.append("not-a-relationship")  # type: ignore[arg-type]
 	with pytest.raises(ValueError, match="relationships_affected"):
@@ -410,11 +409,11 @@ def test_changing_selection_or_registration_invalidates_the_plan() -> None:
 		engines={"Utility Probe": UtilityProbeEngine(), "Trust Probe": TrustProbeEngine()}
 	)
 	runner.select(["Utility Probe"])
-	assert set(runner.run_engines("x", load_bundled_case("trolley_switch"))) == {"Utility Probe"}
+	assert set(runner.run_engines("x", load_legacy_case("trolley_switch"))) == {"Utility Probe"}
 	runner.select(["Trust Probe"])
-	assert set(runner.run_engines("x", load_bundled_case("trolley_switch"))) == {"Trust Probe"}
+	assert set(runner.run_engines("x", load_legacy_case("trolley_switch"))) == {"Trust Probe"}
 	runner.register_engine("Extra", ExtraLegacyEngine())
-	assert set(runner.run_engines("x", load_bundled_case("trolley_switch"))) == {"Trust Probe"}
+	assert set(runner.run_engines("x", load_legacy_case("trolley_switch"))) == {"Trust Probe"}
 
 
 def test_custom_definitions_and_profiles_are_collectible() -> None:
@@ -481,7 +480,7 @@ def test_custom_engines_are_collectible_after_runner_use() -> None:
 
 	engine = TransientEngine()
 	runner = MoralEngineRunner(engines={"Transient": engine})
-	runner.run_engines("transient", load_bundled_case("trolley_switch"))
+	runner.run_engines("transient", load_legacy_case("trolley_switch"))
 	reference = weakref.ref(engine)
 	del engine, runner
 	gc.collect()

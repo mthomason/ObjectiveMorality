@@ -72,10 +72,10 @@ def test_keyed_adapter_reports_use_schema_four() -> None:
 		assert document["schema_version"] == "4", name
 		assert document["document"] == family, name
 	for name, header in (
-		("comparison.txt", "Keyed comparison (schema version 4)"),
-		("sweep.txt", "Keyed sweep (schema version 4)"),
-		("batch.txt", "Keyed batch (schema version 4)"),
-		("comparison.md", "## Keyed comparison (schema version 4)"),
+		("comparison.txt", "Comparison:"),
+		("sweep.txt", "Sweep:"),
+		("batch.txt", "Batch:"),
+		("comparison.md", "## Comparison:"),
 	):
 		assert header in (REPORTS / name).read_text(encoding="utf-8"), name
 

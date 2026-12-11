@@ -64,7 +64,7 @@ morals requirements --engine rossian
 包在旧完整案例之外还附带键控案例文档。先从这个多传统电车案例开始：
 
 ```sh
-morals run --document-case trolley_multitradition --detail summary
+morals run --case trolley_multitradition --detail summary
 ```
 
 文本报告显示案例标签与行动、所选画像、有多少引擎确定与未确定、每个确定引擎自己的判断与含义、
@@ -72,13 +72,13 @@ morals run --document-case trolley_multitradition --detail summary
 添加 `--detail verbose` 可查看每个提供的前提，以及每个引擎的契约、实现身份、声明前提与未解决键：
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --detail verbose
 ```
 
 JSON 形式始终是完整的带版本 `evaluation-report` 文档：
 
 ```sh
-morals run --document-case trolley_multitradition --format json
+morals run --case trolley_multitradition --format json
 ```
 
 未确定的引擎**不是**中性判断。它意味着该引擎读取的至少一个前提缺失、受约束或不适用。报告会
@@ -143,7 +143,7 @@ morals run library_shift_released.json --engine rossian
 运行捆绑的罗尔斯范围案例：
 
 ```sh
-morals run --document-case rawlsian_out_of_scope --engine rawlsian
+morals run --case rawlsian_out_of_scope --engine rawlsian
 ```
 
 五个制度前提都以带原因的方式提供为不适用。Rawlsian 引擎未确定，报告列出不适用键。不适用不是
@@ -153,7 +153,7 @@ morals run --document-case rawlsian_out_of_scope --engine rawlsian
 用全部引擎运行不完整的电车案例：
 
 ```sh
-morals run --document-case trolley_multitradition
+morals run --case trolley_multitradition
 ```
 
 文档提供的前提确定了若干引擎；其余未确定。请分别阅读两组。报告绝不会用默认值填充缺失前提。
@@ -163,7 +163,7 @@ morals run --document-case trolley_multitradition
 `--engine` 可重复或逗号分隔：
 
 ```sh
-morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run --case contractualist_coerced_agreement --engine contractualist,rawlsian
 morals run library_shift.json --engine rossian --engine rawlsian
 ```
 
@@ -183,13 +183,13 @@ GOOD/BAD/NEUTRAL 行是**有损比较投影**。相同的核心值并不表明�
 
 ```sh
 morals new -o blank_case.json
-morals new --document-case contractualist_coerced_agreement -o contractualist_case.json
+morals new --case contractualist_coerced_agreement -o contractualist_case.json
 morals new --case trolley_switch -o legacy_case.json
 morals schema
 morals validate contractualist_case.json
 ```
 
-`morals new` 默认写出键控模板。`--document-case NAME` 导出一份捆绑的键控文档；`--case NAME`
+`morals new` 默认写出键控模板。`--case NAME` 导出一份捆绑的键控文档；`--case NAME`
 以键控形式导出一份捆绑的完整案例；`--document-format complete` 写出旧完整案例形状。
 `morals schema` 打印键控案例文档的 draft-07 schema；`--document-format complete` 打印旧
 schema。

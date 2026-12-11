@@ -202,10 +202,15 @@ The interactive flow introduces no second case format and no second evaluator:
 ```sh
 morals validate my_case.json --engine kantian
 morals run my_case.json --engine kantian --detail verbose
+morals run my_case.json --use-case-profile
 morals compare my_case.json my_case_revised.json --engine kantian
 morals sweep my_case.json --premise kantian.maxim_fails_conception --values false,true
 morals batch my_case.json
 ```
+
+Without `--engine`, `run` and `validate` select the canonical profile: the declared
+`interactive:...` profile is metadata, not an implicit selection. `--use-case-profile` explicitly
+uses the recorded selection and cannot be combined with `--engine`.
 
 The saved case retains canonical premise keys, enum identifiers, and values. The prompts and
 explanations are English strings in this release and are structured for a future localization pass;

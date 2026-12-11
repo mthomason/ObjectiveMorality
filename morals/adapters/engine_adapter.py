@@ -826,7 +826,9 @@ def _resolve_leaf(
 			leaf,
 			f"{leaf}: INAPPLICABLE assessment ({assessment.reason}); sufficiency "
 			f"semantics are not established for an inapplicable premise",
-			"supply an exact or constrained assessment; do not substitute a value",
+			"this premise is deliberately inapplicable, so do not invent a value. "
+			"The finite analysis lies outside this premise's scope; consult the "
+			"engine's interpretation or analyze a case where the premise applies",
 		)
 	if assessment is not None and assessment.kind is AssessmentKind.EXACT:
 		exact = _freeze_candidate(

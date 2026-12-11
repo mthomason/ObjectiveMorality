@@ -1,53 +1,78 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2025-2026 Michael Thomason
 
-"""Curated public-case selection and catalog integrity."""
+"""The single canonical case catalog and the historical documentation record."""
 
 import json
 from pathlib import Path
 
-from morals import bundled_case_names
-from scripts.case_catalog import (
+from legacy_cases import legacy_case_names
+
+from morals.data.catalog import (
 	BUNDLED_CASES,
+	HISTORICAL_GALLERY_CASES,
+	HISTORICAL_HOMEPAGE_CASES,
 	PUBLIC_CASES,
-	PUBLIC_GALLERY_CASES,
-	PUBLIC_HOMEPAGE_CASES,
+)
+from morals.data.document_cases import (
+	BUNDLED_DOCUMENT_CASES,
+	NONPUBLIC_DOCUMENT_CASES,
+	load_bundled_document_case,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+DOCUMENTS_DIR = ROOT / "morals" / "data" / "cases_v2"
 
 
-def test_bundled_cases_match_the_packaged_files() -> None:
-	assert tuple(bundled_case_names()) == BUNDLED_CASES
+def test_the_canonical_catalog_is_the_keyed_document_catalog() -> None:
+	assert BUNDLED_CASES == BUNDLED_DOCUMENT_CASES
+	assert PUBLIC_CASES == BUNDLED_DOCUMENT_CASES
 
 
-def test_suicide_is_bundled_but_never_public() -> None:
-	assert "suicide" in BUNDLED_CASES
-	assert "suicide" not in PUBLIC_GALLERY_CASES
-	assert "suicide" not in PUBLIC_HOMEPAGE_CASES
+def test_suicide_is_nonpublic_and_never_selected() -> None:
+	assert "suicide" in NONPUBLIC_DOCUMENT_CASES
+	assert "suicide" not in BUNDLED_CASES
 	assert "suicide" not in PUBLIC_CASES
+	assert "suicide" not in HISTORICAL_GALLERY_CASES
+	assert "suicide" not in HISTORICAL_HOMEPAGE_CASES
 
 
-def test_every_public_case_exists_and_is_bundled() -> None:
-	bundled = bundled_case_names()
+def test_every_public_case_is_a_packaged_keyed_document() -> None:
 	for name in PUBLIC_CASES:
 		assert name in BUNDLED_CASES
-		assert name in bundled
+		assert (DOCUMENTS_DIR / f"{name}.json").is_file(), name
+		loaded = load_bundled_document_case(name)
+		assert loaded.case.label == name
 
 
-def test_public_cases_are_the_deduplicated_union() -> None:
-	expected: list[str] = []
-	for name in PUBLIC_GALLERY_CASES + PUBLIC_HOMEPAGE_CASES:
-		if name not in expected:
-			expected.append(name)
-	assert PUBLIC_CASES == tuple(expected)
+def test_archived_legacy_cases_are_preserved_only_as_fixtures() -> None:
+	assert legacy_case_names() == sorted(
+		(
+			"adultery",
+			"charitable_donation",
+			"cook_unwarned",
+			"cook_warned",
+			"library_shift",
+			"library_shift_released",
+			"mass_surveillance",
+			"pork_modern",
+			"pork_premodern",
+			"report_authorized",
+			"report_misaddressed",
+			"suicide",
+			"tell_a_lie",
+			"trolley_fat_man",
+			"trolley_switch",
+		)
+	)
+	assert not (ROOT / "morals" / "data" / "cases").exists()
 
 
 def test_library_shift_pair_is_public() -> None:
-	assert "library_shift" in PUBLIC_GALLERY_CASES
-	assert "library_shift_released" in PUBLIC_GALLERY_CASES
+	assert "library_shift" in BUNDLED_DOCUMENT_CASES
+	assert "library_shift_released" in BUNDLED_DOCUMENT_CASES
 
 
-def test_gallery_json_matches_the_curated_list() -> None:
+def test_gallery_json_matches_the_historical_documentation_record() -> None:
 	gallery = json.loads((ROOT / "docs" / "_data" / "gallery.json").read_text(encoding="utf-8"))
-	assert tuple(gallery) == PUBLIC_GALLERY_CASES
+	assert tuple(gallery) == HISTORICAL_GALLERY_CASES

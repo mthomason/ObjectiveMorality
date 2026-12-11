@@ -1,27 +1,24 @@
 ```text
 Evaluation report: trolley_incomplete
 
-Action: A bystander pulls a railway switch to divert a runaway trolley away from five
-        people and onto a side track where it will kill one person.
-Profile: 3 engines: Kantian, Ethics of Care, Rawlsian
+Action: A bystander pulls a railway switch to divert a runaway trolley away from
+        five people and onto a side track where it will kill one person.
+Profile: 3 selected engines
 Supplied premises: 13
 
-Outcome: 1 of 3 engines returned a result; 2 returned no verdict (undetermined).
-All-engine judgment statuses: 1 determinate, 2 undetermined.
+Outcome: 1 determinate, 2 undetermined.
 
 Verdicts:
-  Ethics of Care: Uncaring - Harms or exploits relationships
+  Ethics of Care: Uncaring
 
-Undetermined (not a neutral verdict): 2 engines
-  Not supplied (2 engines): Kantian, Rawlsian
+No verdict (2 engines; not a neutral verdict):
+  Not supplied: Kantian, Rawlsian
 
-Comparison projection: BAD - Ethics of Care
-Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
-        own verdict. Equal core values do not show that engines agree, and different
-        core values do not show that one engine is wrong. The authoritative verdict is
-        the engine's own verdict.
+Comparison projection (lossy): GOOD 0, BAD 1, NEUTRAL 0
+Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
+        replacement verdict.
 
-Engine: 0.8.1 (revision ca3957cfbdd951bfe504176792fdf3fb1aae04f51f0b92cfdff46aac6853976d; built-in sources only; not an authentication signature)
+Engine: 0.9.0 | Detail: --detail standard | JSON: --format json
 
 Scope case: rawlsian_out_of_scope
 Rawlsian status: undetermined

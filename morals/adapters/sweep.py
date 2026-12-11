@@ -497,8 +497,14 @@ class KeyedSweepTransition(TypedDict, total=False):
 	to_value: Any
 	from_status: str
 	to_status: str
+	from_judgment_status: str
+	to_judgment_status: str
+	execution_status_changed: bool
+	judgment_status_changed: bool
 	from_verdict: Optional[str]
 	to_verdict: Optional[str]
+	from_reported_verdict: Optional[str]
+	to_reported_verdict: Optional[str]
 	from_core: Optional[str]
 	to_core: Optional[str]
 	status_changed: bool
@@ -507,7 +513,12 @@ class KeyedSweepTransition(TypedDict, total=False):
 
 
 class KeyedSweepStableRun(TypedDict, total=False):
-	"""A maximal run of tested values with one unchanged status and verdict."""
+	"""A maximal run of tested values with one unchanged status and verdict.
+
+	``verdict`` and ``core`` are ``None`` unless the run is a determinate moral
+	judgment. ``reported_verdict`` keeps the engine's own determined vocabulary
+	(for example ``NOT_ASSESSED``) even when the judgment is not determinate.
+	"""
 
 	engine: str
 	start_index: int
@@ -516,6 +527,10 @@ class KeyedSweepStableRun(TypedDict, total=False):
 	end_value: Any
 	count: int
 	status: str
+	outcome: Optional[str]
+	judgment_status: str
+	judgment_determinate: bool
+	reported_verdict: Optional[str]
 	verdict: Optional[str]
 	core: Optional[str]
 
@@ -767,6 +782,10 @@ def build_keyed_sweep_document(
 			)
 			if not status_changed and not value_changed:
 				continue
+			from_judgment_status = str(previous.get("judgment_status", "undetermined"))
+			to_judgment_status = str(current.get("judgment_status", "undetermined"))
+			from_reported = previous["value"] if previous["status"] == "determined" else None
+			to_reported = current["value"] if current["status"] == "determined" else None
 			transitions.append(
 				{
 					"engine": engine_name,
@@ -776,8 +795,14 @@ def build_keyed_sweep_document(
 					"to_value": points[index]["value"],
 					"from_status": previous["status"],
 					"to_status": current["status"],
+					"from_judgment_status": from_judgment_status,
+					"to_judgment_status": to_judgment_status,
+					"execution_status_changed": previous["status"] != current["status"],
+					"judgment_status_changed": (from_judgment_status != to_judgment_status),
 					"from_verdict": previous["value"] if previous_determined else None,
 					"to_verdict": current["value"] if current_determined else None,
+					"from_reported_verdict": from_reported,
+					"to_reported_verdict": to_reported,
 					"from_core": previous["core"] if previous_determined else None,
 					"to_core": current["core"] if current_determined else None,
 					"status_changed": status_changed,
@@ -806,7 +831,12 @@ def build_keyed_sweep_document(
 						"end_value": points[index - 1]["value"],
 						"count": index - start,
 						"status": verdict["status"],
+						"outcome": verdict.get("outcome"),
 						"judgment_status": verdict.get("judgment_status", "undetermined"),
+						"judgment_determinate": determinate,
+						"reported_verdict": (
+							verdict["value"] if verdict["status"] == "determined" else None
+						),
 						"verdict": verdict["value"] if determinate else None,
 						"core": verdict["core"] if determinate else None,
 					}
@@ -816,8 +846,32 @@ def build_keyed_sweep_document(
 	status_transitions = sum(1 for entry in transitions if entry["status_changed"])
 	value_transitions = sum(1 for entry in transitions if entry["value_changed"])
 	core_transitions = sum(1 for entry in transitions if entry["core_changed"])
+	execution_status_transitions = sum(
+		1 for entry in transitions if entry["execution_status_changed"]
+	)
+	judgment_status_transitions = sum(
+		1 for entry in transitions if entry["judgment_status_changed"]
+	)
 	transition_engines = {entry["engine"] for entry in transitions}
 	stable_engines = sum(1 for engine_name in engine_names if engine_name not in transition_engines)
+	stable_determinate = 0
+	stable_non_determinate = 0
+	stable_undetermined = 0
+	for engine_name in engine_names:
+		if engine_name in transition_engines:
+			continue
+		run = next(
+			(entry for entry in stable_runs if entry["engine"] == engine_name),
+			None,
+		)
+		if run is None:  # Defensive; every engine has at least one stable run.
+			continue
+		if run["judgment_determinate"]:
+			stable_determinate += 1
+		elif run["status"] == "determined":
+			stable_non_determinate += 1
+		else:
+			stable_undetermined += 1
 	notes: list[str] = []
 	for point in points:
 		notes.extend(note["message"] for note in point["consistency"])
@@ -845,11 +899,24 @@ def build_keyed_sweep_document(
 			"engines": len(engine_names),
 			"status_transitions": status_transitions,
 			"value_transitions": value_transitions,
+			"determinate_verdict_transitions": value_transitions,
 			"core_transitions": core_transitions,
 			"value_only_transitions": value_transitions - core_transitions,
+			"execution_status_transitions": execution_status_transitions,
+			"judgment_status_transitions": judgment_status_transitions,
 			"stable_engines": stable_engines,
+			"stable_determinate_engines": stable_determinate,
+			"stable_non_determinate_engines": stable_non_determinate,
+			"stable_undetermined_engines": stable_undetermined,
 			"points_with_undetermined_engines": sum(
 				1 for point in points if point["status"] != "determined"
+			),
+			"points_with_non_determinate_judgments": sum(
+				1
+				for point in points
+				if any(
+					not is_determinate_verdict(verdict) for verdict in point["verdicts"].values()
+				)
 			),
 			"stability_scope": "tested_values_only",
 			"value_scope": "exact_scalar_or_enum_only",

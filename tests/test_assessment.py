@@ -6,6 +6,7 @@
 from types import MappingProxyType
 
 import pytest
+from legacy_cases import legacy_case_names, load_legacy_case
 
 from morals import (
 	ASSESSMENT_FORMAT,
@@ -32,9 +33,7 @@ from morals import (
 	assessment_document_from_case,
 	build_assessment_schema,
 	builtin_engine_contract,
-	bundled_case_names,
 	load_assessment_document,
-	load_bundled_case,
 	validate_assessment_document,
 )
 
@@ -289,7 +288,7 @@ def test_constraints_must_be_valid_and_intersect_the_domain() -> None:
 
 
 def test_from_context_is_all_exact_and_converted() -> None:
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	case = AssessedCase.from_context(context)
 	assert len(case.entries) == 18
 	assert all(
@@ -309,8 +308,8 @@ def test_from_context_is_all_exact_and_converted() -> None:
 
 
 def test_all_bundled_cases_round_trip() -> None:
-	for name in bundled_case_names():
-		case = AssessedCase.from_context(load_bundled_case(name), label=name)
+	for name in legacy_case_names():
+		case = AssessedCase.from_context(load_legacy_case(name), label=name)
 		document = assessment_document_from_case(case)
 		assert validate_assessment_document(document) == [], name
 		assert load_assessment_document(document).entries == case.entries, name
@@ -343,7 +342,7 @@ def test_from_context_validates_the_label() -> None:
 
 
 def test_document_round_trip_preserves_values_and_source() -> None:
-	original = AssessedCase.from_context(load_bundled_case("trolley_fat_man"), label="fat")
+	original = AssessedCase.from_context(load_legacy_case("trolley_fat_man"), label="fat")
 	document = assessment_document_from_case(original)
 	assert document["format"] == ASSESSMENT_FORMAT
 	assert document["version"] == ASSESSMENT_SCHEMA_VERSION

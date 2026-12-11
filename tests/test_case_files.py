@@ -15,11 +15,10 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pytest
-
-from morals import bundled_case_names, load_bundled_case
+from legacy_cases import legacy_case_names, load_legacy_case
 
 ROOT = Path(__file__).resolve().parents[1]
-CASE_COUNT = 15
+DOCUMENT_CASE_COUNT = 36
 
 # Keep throwaway directories alive for the whole session; TemporaryDirectory
 # removes them when it is garbage-collected at process exit.
@@ -31,21 +30,21 @@ _INSTALLED_VENV: Optional[Path] = None
 def test_bundled_cases_are_listed_and_loaded_from_any_directory(
 	tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-	names = bundled_case_names()
-	assert len(names) == CASE_COUNT
+	names = legacy_case_names()
+	assert len(names) == 15
 	assert "trolley_switch" in names
 	assert "suicide" in names
 
 	monkeypatch.chdir(tmp_path)
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	assert context.action_description.startswith("Pulled a lever")
 
 
-def test_unknown_bundled_case_names_the_available_cases() -> None:
+def test_unknown_legacy_case_is_rejected_concisely() -> None:
 	with pytest.raises(ValueError) as error:
-		load_bundled_case("not_a_case")
-	assert "Available cases" in str(error.value)
-	assert "trolley_switch" in str(error.value)
+		load_legacy_case("not_a_case")
+	assert "not an archived legacy case name" in str(error.value)
+	assert len(str(error.value)) < 200
 
 
 def test_bundled_case_lookup_rejects_paths_and_traversal() -> None:
@@ -62,7 +61,7 @@ def test_bundled_case_lookup_rejects_paths_and_traversal() -> None:
 		"trolley_switch\x00",
 	):
 		with pytest.raises(ValueError):
-			load_bundled_case(name)
+			load_legacy_case(name)
 
 
 def _new_temporary_directory(prefix: str) -> Path:
@@ -159,12 +158,13 @@ def _run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 	)
 
 
-def test_wheel_contains_every_bundled_case() -> None:
+def test_wheel_contains_every_bundled_document_case() -> None:
 	with zipfile.ZipFile(_built_wheel()) as archive:
 		names = archive.namelist()
-	case_files = [name for name in names if name.startswith("morals/data/cases/")]
-	assert len(case_files) == CASE_COUNT
-	assert "morals/data/cases/trolley_switch.json" in case_files
+	case_files = [name for name in names if name.startswith("morals/data/cases_v2/")]
+	assert len(case_files) == DOCUMENT_CASE_COUNT
+	assert "morals/data/cases_v2/trolley_switch.json" in case_files
+	assert not any(name.startswith("morals/data/cases/") for name in names)
 	assert "morals/py.typed" in names
 
 
@@ -224,7 +224,8 @@ def test_installed_case_runs_outside_the_repository(tmp_path: Path) -> None:
 	assert document["case"]["label"] == "trolley_switch"
 	assert document["summary"]["total"] == 28
 	kantian = next(engine for engine in document["engines"] if engine["engine_id"] == "kantian")
-	assert kantian["status"] == "undetermined"
+	assert kantian["status"] == "determined"
+	assert kantian["verdict"]["member"] == "PERMISSIBLE_FROM_INCLINATION"
 
 
 def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -> None:
@@ -241,8 +242,6 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 			"new",
 			"--case",
 			"trolley_switch",
-			"--document-format",
-			"complete",
 			"--output",
 			str(template_path),
 		],
@@ -262,7 +261,7 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 	)
 	assert compared.returncode == 0, compared.stderr
 	comparison: dict[str, Any] = json.loads(compared.stdout)
-	assert comparison["summary"]["unchanged"] == 1
+	assert comparison["summary"]["unchanged"] == 19
 	assert comparison["summary"]["engines"] == 28
 	assert comparison["premise_diff"] == []
 
@@ -292,10 +291,9 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 	batched = _run(
 		[console_script, "batch", str(template_path), "--format", "json"], working_directory
 	)
-	# The version-1 complete case is partial under the canonical profile, so the
-	# batch command reports success of evaluation but exits 1 for unresolved
-	# cases.
-	assert batched.returncode == 1, batched.stderr
+	# A valid evaluation with unresolved judgments is not a failure unless
+	# --require-determined is requested.
+	assert batched.returncode == 0, batched.stderr
 	batch_document: dict[str, Any] = json.loads(batched.stdout)
 	assert batch_document["summary"]["evaluated"] == 1
 	assert batch_document["summary"]["errors"] == 0

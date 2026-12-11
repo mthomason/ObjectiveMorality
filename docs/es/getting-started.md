@@ -70,11 +70,11 @@ motor canónico y cada definición de premisa.
 
 ## 2. Ejecutar un caso incluido con claves
 
-El paquete incluye documentos de caso con claves junto a los casos completos antiguos. Empieza con
+El paquete incluye documentos de caso con claves con un único catálogo público de 35 documentos de caso con claves. Empieza con
 el caso del tranvía multi-tradición:
 
 ```sh
-morals run --document-case trolley_multitradition --detail summary
+morals run --case trolley_multitradition --detail summary
 ```
 
 El informe de texto muestra la etiqueta y la acción del caso, el perfil seleccionado, cuántos
@@ -85,13 +85,13 @@ ver cada premisa aportada y el contrato, la identidad de implementación, las pr
 las claves sin resolver de cada motor:
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
+morals run --case trolley_multitradition --detail verbose
 ```
 
 La forma JSON es siempre el documento versionado completo `evaluation-report`:
 
 ```sh
-morals run --document-case trolley_multitradition --format json
+morals run --case trolley_multitradition --format json
 ```
 
 Un motor indeterminado **no** es un veredicto neutral. Significa que al menos una premisa que lee
@@ -159,7 +159,7 @@ entró en la premisa, no en la prosa. Esa es la comparación que el motor existe
 Ejecuta el caso incluido del alcance rawlsiano:
 
 ```sh
-morals run --document-case rawlsian_out_of_scope --engine rawlsian
+morals run --case rawlsian_out_of_scope --engine rawlsian
 ```
 
 Las cinco premisas institucionales se aportan como inaplicables con una razón. El motor Rawlsian
@@ -170,7 +170,7 @@ asigna a este objeto un juicio de estructura básica.
 Ejecuta el caso incompleto del tranvía con todos los motores:
 
 ```sh
-morals run --document-case trolley_multitradition
+morals run --case trolley_multitradition
 ```
 
 Las premisas que aporta el documento determinan varios motores; el resto quedan indeterminados. Lee
@@ -182,7 +182,7 @@ predeterminado.
 `--engine` se puede repetir o separar con comas:
 
 ```sh
-morals run --document-case contractualist_coerced_agreement --engine contractualist,rawlsian
+morals run --case contractualist_coerced_agreement --engine contractualist,rawlsian
 morals run library_shift.json --engine rossian --engine rawlsian
 ```
 
@@ -207,13 +207,13 @@ interesante de un caso.
 
 ```sh
 morals new -o blank_case.json
-morals new --document-case contractualist_coerced_agreement -o contractualist_case.json
+morals new --case contractualist_coerced_agreement -o contractualist_case.json
 morals new --case trolley_switch -o legacy_case.json
 morals schema
 morals validate contractualist_case.json
 ```
 
-`morals new` escribe una plantilla con claves de forma predeterminada. `--document-case NAME` exporta
+`morals new` escribe una plantilla con claves de forma predeterminada. `--case NAME` exporta
 un documento incluido con claves; `--case NAME` exporta un caso completo incluido en forma de claves;
 `--document-format complete` escribe la forma heredada de caso completo. `morals schema` imprime el
 esquema draft-07 del documento de caso con claves; `--document-format complete` imprime el esquema

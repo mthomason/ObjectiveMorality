@@ -13,18 +13,18 @@ permalink: /zh/cases/
 
 [0.8 案例库]({{ '/research/case-library/' | relative_url }})解释了新的、以来源为依据的文档、它们的类别、受控对照对，以及哪些内容是规定而非取材于文献。
 
-当前的评估界面是 `morals/data/cases_v2/` 中捆绑的**键控案例文档**。下面的旧画廊是一份签入的 0.7 时代历史记录：它的判断来自已退役的八引擎规则，并没有在 0.8 规范画像下重新评估。两个清单分开保存，这样历史标签就不会被误认为当前引擎输出。
+当前的评估界面是 `morals/data/cases_v2/` 中捆绑的**键控案例文档**。下面的旧画廊是一份签入的 0.7 时代历史记录：它的判断来自已退役的八引擎规则，并没有在 0.8 规范画像下重新评估。历史画廊单独保存，这样历史标签就不会被误认为当前引擎输出。
 
 ## 当前的键控文档
 
-用 `morals run --document-case NAME` 运行其中任意一份，可选用 `--engine` 和 `--detail verbose`：
+用 `morals run --case NAME` 运行其中任意一份，可选用 `--engine` 和 `--detail verbose`：
 
 ```sh
-morals run --document-case trolley_multitradition --detail verbose
-morals run --document-case trolley_incomplete
-morals run --document-case rawlsian_out_of_scope --engine rawlsian
-morals run --document-case rawlsian_fair_value_failure --engine rawlsian
-morals run --document-case discourse_fair_compromise --engine discourse_ethics
+morals run --case trolley_multitradition --detail verbose
+morals run --case trolley_incomplete
+morals run --case rawlsian_out_of_scope --engine rawlsian
+morals run --case rawlsian_fair_value_failure --engine rawlsian
+morals run --case discourse_fair_compromise --engine discourse_ethics
 ```
 
 | 文档 | 演示内容 |

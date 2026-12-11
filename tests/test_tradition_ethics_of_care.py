@@ -5,6 +5,8 @@
 
 from typing import Mapping, Optional
 
+from legacy_cases import load_legacy_case
+
 from morals import (
 	AssessedCase,
 	Assessment,
@@ -17,7 +19,6 @@ from morals import (
 	MoralValue,
 	RelationshipImpact,
 	RelationshipType,
-	load_bundled_case,
 )
 from morals.philosophy.premise_views import CarePremises
 
@@ -558,7 +559,7 @@ def test_tell_a_lie_reports_insufficient_information_about_the_citizen_relation(
 	# unknown, so the public verdict is insufficient information rather than
 	# a guessed relational harm.
 	result = MoralEngineRunner(select=["ethics_of_care"]).run_engines(
-		"tell_a_lie", load_bundled_case("tell_a_lie")
+		"tell_a_lie", load_legacy_case("tell_a_lie")
 	)
 	decision = result["Ethics of Care"]["value_obj"]
 	assert decision is CareMoralValue.INSUFFICIENT_INFORMATION

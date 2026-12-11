@@ -218,7 +218,8 @@ def _resolve_leaf_background(
 		raise _UnsupportedLeaf(
 			leaf,
 			"an INAPPLICABLE premise cannot be analysed",
-			"do not substitute a value; supply an applicable assessment or declaration",
+			"do not invent a value for a deliberately inapplicable premise; "
+			"consult the interpretation or use a case where the premise applies",
 		)
 	source = _finite_contract_source(definition)
 	if source is not None:
@@ -256,7 +257,8 @@ def _resolve_leaf_background(
 		raise _UnsupportedLeaf(
 			leaf,
 			"an INAPPLICABLE premise cannot be analysed",
-			"do not substitute a value; supply an applicable assessment or declaration",
+			"do not invent a value for a deliberately inapplicable premise; "
+			"consult the interpretation or use a case where the premise applies",
 		)
 	# Infinite background: only exact assessments and finite ValueSet constraints
 	# provide a finite analysis restriction.
@@ -270,7 +272,8 @@ def _resolve_leaf_background(
 		raise _UnsupportedLeaf(
 			leaf,
 			"an INAPPLICABLE premise cannot be analysed",
-			"do not substitute a value; supply an applicable assessment or declaration",
+			"do not invent a value for a deliberately inapplicable premise; "
+			"consult the interpretation or use a case where the premise applies",
 		)
 	if assessment.kind is AssessmentKind.EXACT:
 		exact = _freeze_candidate(

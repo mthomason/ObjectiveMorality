@@ -527,14 +527,13 @@ def _assessment_summary(definition: PremiseDefinition, assessment: Assessment) -
 
 
 def _print_progress(prompter: Prompter, session: AuthoringSession) -> None:
+	"""Show one concise progress line between questions."""
 	progress = session.progress()
 	prompter.notify()
 	prompter.notify(
-		f"Answered {progress.answered} premises | Determined {progress.determined} "
-		f"of {progress.total_engines} traditions"
+		f"Progress: {progress.answered} answered; {progress.determined} of "
+		f"{progress.total_engines} traditions have a result."
 	)
-	if progress.undetermined_names:
-		prompter.notify("Still open: " + ", ".join(progress.undetermined_names))
 
 
 def _print_panel(
@@ -603,6 +602,11 @@ def _repeat_panel(
 	_print_panel(prompter, plan, current)
 
 
+def _selection_instruction(prompter: Prompter, enhanced: str, plain: str) -> str:
+	"""Return guidance that matches the active prompting implementation."""
+	return enhanced if getattr(prompter, "arrow_key_navigation", False) else plain
+
+
 def _ask_boolean(
 	prompter: Prompter,
 	session: AuthoringSession,
@@ -630,7 +634,11 @@ def _ask_boolean(
 			premise_prompt(plan.definition),
 			choices,
 			default=default,
-			instruction="Up/down to move, Enter to choose.",
+			instruction=_selection_instruction(
+				prompter,
+				"Up/down to move, Enter to choose.",
+				"Type the number of your choice, then press Enter.",
+			),
 		)
 		if answer == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
@@ -690,7 +698,11 @@ def _ask_enum(
 			premise_prompt(plan.definition),
 			choices,
 			default=default,
-			instruction="Up/down to move, Enter to choose. Typing filters long lists.",
+			instruction=_selection_instruction(
+				prompter,
+				"Up/down to move, Enter to choose. Typing filters long lists.",
+				"Type the number of your choice, then press Enter.",
+			),
 		)
 		if answer == ACTION_EXPLAIN:
 			_print_explanation(prompter, plan.definition)
@@ -1045,7 +1057,11 @@ def _ask_enum_list(
 			premise_prompt(plan.definition),
 			choices,
 			checked=checked,
-			instruction="Space toggles a value; Enter confirms the selection.",
+			instruction=_selection_instruction(
+				prompter,
+				"Space toggles a value; Enter confirms the selection.",
+				"Type numbers separated by spaces or commas to toggle them, then 'done'.",
+			),
 		)
 		if not selected:
 			empty_choice = prompter.select(
@@ -1520,7 +1536,11 @@ def _checkbox_engines(
 			"Which traditions should answer?",
 			choices,
 			checked=checked,
-			instruction="Space toggles a tradition; Enter confirms the selection.",
+			instruction=_selection_instruction(
+				prompter,
+				"Space toggles a tradition; Enter confirms the selection.",
+				"Type numbers separated by spaces or commas to toggle them, then 'done'.",
+			),
 		)
 		if selected:
 			return tuple(selected)

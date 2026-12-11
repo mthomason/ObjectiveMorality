@@ -7,6 +7,7 @@ from typing import Any
 
 import jsonschema
 import pytest
+from legacy_cases import load_legacy_case
 
 from morals import (
 	ASSESSMENT_FORMAT,
@@ -19,7 +20,6 @@ from morals import (
 	assessment_document_from_case,
 	build_assessment_schema,
 	load_assessment_document,
-	load_bundled_case,
 	validate_assessment_document,
 )
 
@@ -73,7 +73,7 @@ def test_schema_is_valid_draft7_and_versioned() -> None:
 
 
 def test_valid_documents_pass_both_validators() -> None:
-	context = load_bundled_case("trolley_switch")
+	context = load_legacy_case("trolley_switch")
 	complete = assessment_document_from_case(AssessedCase.from_context(context))
 	partial = _document(
 		{
@@ -271,7 +271,7 @@ def test_malformed_entries_are_rejected() -> None:
 
 
 def test_complete_case_conversion_round_trips() -> None:
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	case = AssessedCase.from_context(context)
 	document = assessment_document_from_case(case)
 	assert validate_assessment_document(document) == []

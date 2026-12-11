@@ -108,6 +108,7 @@ from ..philosophy.registry import (
 	default_engine_registrations,
 )
 from ..philosophy.runner import MoralEngineRunner
+from ..philosophy.values import JudgmentStatus, PhilosophicalMoralValue
 from .analysis_revision import analysis_revision
 from .declared_domains import (
 	FiniteDomainDeclaration,
@@ -584,6 +585,53 @@ class EngineSufficiency:
 			return True
 		return False
 
+	def established_verdict_name(self) -> Optional[str]:
+		"""Return the computationally established verdict member name, if any.
+
+		This is the unique outcome the finite scan or a complete unnarrowed
+		symbolic proof establishes. It is not itself a claim of philosophical
+		determination: ``NOT_ASSESSED`` is a real established outcome whose
+		judgment status is insufficient information.
+		"""
+		if not self.unconditionally_determined():
+			return None
+		scan = self.scan
+		if scan is not None and scan.determination is Determination.UNCONDITIONAL:
+			return next(iter(scan.witnessed))
+		for proof in self.symbolic:
+			if proof.proved and proof.complete and proof.constraint is None:
+				return proof.target
+		return None
+
+	def established_verdict(self) -> Optional[PhilosophicalMoralValue]:
+		"""Return the established verdict member, or None when none is established."""
+		name = self.established_verdict_name()
+		if name is None:
+			return None
+		verdict_type = self.finite_analysis.contract.verdict_type
+		try:
+			return verdict_type[name]
+		except KeyError:
+			raise ValueError(
+				f"Established verdict {name!r} is not a member of "
+				f"{verdict_type.__name__} for {self.engine_id!r}"
+			) from None
+
+	def judgment_status(self) -> Optional[JudgmentStatus]:
+		"""Return the established outcome's judgment status, or None."""
+		verdict = self.established_verdict()
+		if verdict is None:
+			return None
+		return verdict.judgment_status()
+
+	def determinate_judgment(self) -> bool:
+		"""Return whether the established outcome is a determinate moral judgment.
+
+		A finite proof that an engine invariably returns ``NOT_ASSESSED`` proves
+		the computational outcome, not a determinate philosophical judgment.
+		"""
+		return self.judgment_status() is JudgmentStatus.DETERMINATE
+
 
 @dataclass(frozen=True)
 class SufficiencyAnalysis:
@@ -717,6 +765,32 @@ class SufficiencyAnalysis:
 	def strictly_determined(self) -> bool:
 		"""Return whether every selected engine is unconditionally determined."""
 		return not self.undetermined_engine_ids
+
+	@property
+	def determinate_judgment_engine_ids(self) -> Tuple[str, ...]:
+		"""Return selected engines whose established outcome is a determinate judgment."""
+		records = {record.engine_id: record for record in self.engines}
+		return tuple(
+			engine_id
+			for engine_id in self.engine_ids
+			if engine_id in records and records[engine_id].determinate_judgment()
+		)
+
+	@property
+	def non_determinate_judgment_engine_ids(self) -> Tuple[str, ...]:
+		"""Return selected engines without a determinate moral judgment."""
+		determinate = set(self.determinate_judgment_engine_ids)
+		return tuple(engine_id for engine_id in self.engine_ids if engine_id not in determinate)
+
+	@property
+	def strictly_determined_judgments(self) -> bool:
+		"""Whether every selected engine established a determinate moral judgment.
+
+		This is the strict gate used by ``--require-determined``. It is stronger
+		than computational strict determination: an invariant ``NOT_ASSESSED``
+		outcome is not a determinate judgment.
+		"""
+		return not self.non_determinate_judgment_engine_ids
 
 
 ACQUISITION_NOT_ATTEMPTED = "Acquisition has not been attempted for this engine."

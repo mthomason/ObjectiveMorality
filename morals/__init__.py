@@ -34,7 +34,6 @@ from .adapters.batch import (
 	build_keyed_batch_document,
 )
 from .adapters.case_conversion import (
-	case_document_from_bundled_case,
 	case_document_from_context,
 	write_case_document,
 )
@@ -140,7 +139,6 @@ from .application.guardrail import (
 	replay_keyed_audit,
 	replay_keyed_audit_file,
 )
-from .data.cases import bundled_case_names, load_bundled_case
 from .data.document_cases import (
 	BUNDLED_DOCUMENT_CASES,
 	CANONICAL_DOCUMENT_PROFILE,
@@ -881,7 +879,6 @@ __all__ = [
 	"build_assessment_schema",
 	"builtin_engine_contract",
 	"builtin_engine_contracts",
-	"case_document_from_bundled_case",
 	"case_document_from_context",
 	"compose_engine_contracts",
 	"definition_mapping",
@@ -935,8 +932,6 @@ __all__ = [
 	# Bundled case data
 	"BUNDLED_DOCUMENT_CASES",
 	"CANONICAL_DOCUMENT_PROFILE",
-	"bundled_case_names",
-	"load_bundled_case",
 	"load_bundled_document_case",
 	# Provider policy and replay
 	"POLICY_VERSION",

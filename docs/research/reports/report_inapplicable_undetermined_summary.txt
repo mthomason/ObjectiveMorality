@@ -1,37 +1,26 @@
 Evaluation report: rawlsian_out_of_scope
 
 Action: A person chooses which friend to invite to a birthday dinner.
-Profile: 28 engines: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian,
-         Nietzschean, Ethics of Care, Rawlsian, Buddhist, Confucian, Mohist, Natural
-         Law, Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre),
-         Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain
-         (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey), Capabilities (Nussbaum),
-         Rights (Hohfeldian), Discourse Ethics (Habermas), Sentimentalism (Humean),
-         Environmental (Leopold), Epicurean
+Profile: 28 canonical engines
 Supplied premises: 5
 
-Outcome: no engine returned a result; all 28 are undetermined (no verdict).
-All-engine judgment statuses: 1 inapplicable, 27 undetermined.
+Outcome: 1 inapplicable, 27 undetermined.
 
 Verdicts:
   none
 
-Undetermined (not a neutral verdict): 28 engines
-  Not supplied (27 engines): Kantian, Utilitarian, Aristotelian, Contractualist,
-                             Rossian, Nietzschean, Ethics of Care, Buddhist, Confucian,
-                             Mohist, Natural Law, Stoic, Ubuntu, Divine Command (Adams),
-                             Existentialist (Beauvoir/Sartre), Islamic (Ashʿarī), Jewish
-                             (Maimonidean), Bhagavad Gītā (Nishkama Karma), Jain
-                             (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey),
-                             Capabilities (Nussbaum), Rights (Hohfeldian), Discourse
-                             Ethics (Habermas), Sentimentalism (Humean), Environmental
-                             (Leopold), Epicurean
-  Declared inapplicable (1 engine): Rawlsian
+No verdict (28 engines; not a neutral verdict):
+  Not supplied: Kantian, Utilitarian, Aristotelian, Contractualist, Rossian,
+    Nietzschean, Ethics of Care, Buddhist, Confucian, Mohist, Natural Law,
+    Stoic, Ubuntu, Divine Command (Adams), Existentialist (Beauvoir/Sartre),
+    Islamic (Ashʿarī), Jewish (Maimonidean), Bhagavad Gītā (Nishkama Karma),
+    Jain (Ahimsa), Daoist (Wuwei/Ziran), Pragmatist (Dewey),
+    Capabilities (Nussbaum), Rights (Hohfeldian), Discourse Ethics (Habermas),
+    Sentimentalism (Humean), Environmental (Leopold), Epicurean
+  Declared inapplicable: Rawlsian
 
-Comparison projection: no determinate engine
-Caveat: The GOOD/BAD/NEUTRAL core is a lossy comparison projection of each tradition's
-        own verdict. Equal core values do not show that engines agree, and different
-        core values do not show that one engine is wrong. The authoritative verdict is
-        the engine's own verdict.
+Comparison projection (lossy): no determinate engine
+Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
+        replacement verdict.
 
-Engine: 0.8.1 (revision 80873c4440f4b91260933942d4917ccb49b73cdd648a6fa143c047b05531fae2; built-in sources only; not an authentication signature)
+Engine: 0.9.0 | Detail: --detail standard | JSON: --format json

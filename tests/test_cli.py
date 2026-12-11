@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from legacy_cases import load_legacy_case
+
 from morals import (
 	AuthorizationEvidence,
 	AuthorizationStatus,
@@ -20,7 +22,6 @@ from morals import (
 	build_audit_record,
 	case_document_from_input,
 	decide_release,
-	load_bundled_case,
 	load_bundled_document_case,
 	normalize_keyed_case,
 )
@@ -50,15 +51,16 @@ def _run(
 
 def _write_trolley(directory: Path) -> Path:
 	path = directory / "trolley_switch.json"
-	path.write_text(json.dumps(load_bundled_case("trolley_switch").to_dict()), encoding="utf-8")
+	path.write_text(json.dumps(load_legacy_case("trolley_switch").to_dict()), encoding="utf-8")
 	return path
 
 
 def test_help_and_version_exit_zero() -> None:
 	bare = _run([])
 	assert bare.returncode == 0
-	assert "usage: morals" in bare.stdout
-	assert "demo" in bare.stdout
+	assert "Objective Morality" in bare.stdout
+	assert "morals demo" in bare.stdout
+	assert "morals run --case" in bare.stdout
 
 	for argument in ("--help", "-h"):
 		completed = _run([argument])
@@ -73,8 +75,9 @@ def test_help_and_version_exit_zero() -> None:
 def test_demo_runs_without_writing_to_the_working_directory(tmp_path: Path) -> None:
 	completed = _run(["demo"], cwd=tmp_path)
 	assert completed.returncode == 0
-	assert "Evaluation report: trolley_multitradition" in completed.stdout
-	assert "Evaluation report: trolley_bridge_multitradition" in completed.stdout
+	assert "Trolley switch (trolley_switch) vs footbridge (trolley_fat_man)" in completed.stdout
+	assert "Kantian" in completed.stdout
+	assert "Rawlsian" in completed.stdout
 	assert not (tmp_path / "moral_data").exists()
 
 
@@ -106,10 +109,12 @@ def test_run_json_markdown_and_output_file(tmp_path: Path) -> None:
 	assert document["summary"]["total"] == 28
 	assert set(document["consistency"]) == {"checks_run", "checks_skipped", "notes"}
 
-	markdown = _run(["run", "--case", "trolley_switch", "--format", "markdown"])
+	markdown = _run(
+		["run", "--case", "trolley_switch", "--format", "markdown", "--detail", "standard"]
+	)
 	assert markdown.returncode == 0
 	assert "| Engine | Status | Authoritative verdict | Meaning |" in markdown.stdout
-	assert f"Engine {VERSION}, revision `" in markdown.stdout
+	assert f"_Engine {VERSION}._" in markdown.stdout
 	assert "### Verdicts" in markdown.stdout
 	assert "### Engine reasoning" in markdown.stdout
 	assert "undetermined" in markdown.stdout
@@ -168,7 +173,7 @@ def test_invalid_utf8_is_a_runtime_error(tmp_path: Path) -> None:
 
 
 def test_non_finite_numbers_are_rejected(tmp_path: Path) -> None:
-	case = load_bundled_case("trolley_switch").to_dict()
+	case = load_legacy_case("trolley_switch").to_dict()
 	case["consequences"]["net_utility"] = float("nan")
 	completed = _run(["run", "-", "--format", "json"], stdin=json.dumps(case))
 	assert completed.returncode == 1
@@ -181,7 +186,7 @@ def test_a_large_unread_integer_does_not_crash_the_report() -> None:
 	# The canonical rules that read net utility need additional premises that
 	# this version-1 case does not carry, so the value is preserved and reported
 	# without inventing a verdict or an arithmetic failure.
-	case = load_bundled_case("trolley_switch").to_dict()
+	case = load_legacy_case("trolley_switch").to_dict()
 	case["consequences"]["net_utility"] = 10**400
 	completed = _run(["run", "-", "--format", "json"], stdin=json.dumps(case))
 	assert completed.returncode == 0
@@ -201,7 +206,7 @@ def test_invalid_case_reports_every_error(tmp_path: Path) -> None:
 	assert error["error"] == "The case is not valid."
 	assert any("required field is missing" in item for item in error["errors"])
 
-	unexpected = load_bundled_case("trolley_switch").to_dict()
+	unexpected = load_legacy_case("trolley_switch").to_dict()
 	unexpected["extra"] = True
 	case_path.write_text(json.dumps(unexpected), encoding="utf-8")
 	completed = _run(["validate", str(case_path), "--format", "json"])
@@ -225,7 +230,7 @@ def test_usage_errors_exit_two(tmp_path: Path) -> None:
 def test_validate_valid_and_invalid(tmp_path: Path) -> None:
 	valid = _run(["validate", "--case", "trolley_switch"])
 	assert valid.returncode == 0
-	assert "trolley_switch: valid" in valid.stdout
+	assert "trolley_switch: structurally valid" in valid.stdout
 
 	invalid = tmp_path / "invalid.json"
 	invalid.write_text("{}", encoding="utf-8")
@@ -270,7 +275,7 @@ def test_schema_is_a_valid_draft7_document() -> None:
 
 
 def test_replay_reports_a_matching_record(tmp_path: Path) -> None:
-	context = load_bundled_case("report_misaddressed")
+	context = load_legacy_case("report_misaddressed")
 	results = MoralEngineRunner(select=["ethics_of_care"]).run_engines(
 		"report_misaddressed", context
 	)
@@ -367,26 +372,21 @@ def test_new_writes_a_valid_template_and_exports_a_case(tmp_path: Path) -> None:
 
 	validated = _run(["validate", "-"], stdin=default.stdout)
 	assert validated.returncode == 0
-	assert "case_label: valid" in validated.stdout
+	assert "case_label: structurally valid" in validated.stdout
 
 	target = tmp_path / "my_case.json"
-	created = _run(
-		[
-			"new",
-			"--case",
-			"trolley_switch",
-			"--document-format",
-			"complete",
-			"--output",
-			str(target),
-		]
-	)
+	created = _run(["new", "--case", "trolley_switch", "--output", str(target)])
 	assert created.returncode == 0
 	assert created.stdout == ""
-	assert (
-		json.loads(target.read_text(encoding="utf-8"))
-		== load_bundled_case("trolley_switch").to_dict()
-	)
+	exported = json.loads(target.read_text(encoding="utf-8"))
+	assert exported["format"] == "objective-morality-case"
+	assert exported["label"] == "trolley_switch"
+	assert len(exported["premises"]) == 135
+
+	from_run = _run(["run", str(target), "--format", "json"])
+	from_case = _run(["run", "--case", "trolley_switch", "--format", "json"])
+	assert from_run.returncode == 0 and from_case.returncode == 0
+	assert json.loads(from_run.stdout)["engines"] == json.loads(from_case.stdout)["engines"]
 
 
 def test_new_refuses_to_overwrite_without_force(tmp_path: Path) -> None:
@@ -405,7 +405,7 @@ def test_new_refuses_to_overwrite_without_force(tmp_path: Path) -> None:
 
 
 def test_new_never_overwrites_a_packaged_case() -> None:
-	packaged = ROOT / "morals" / "data" / "cases" / "trolley_switch.json"
+	packaged = ROOT / "morals" / "data" / "cases_v2" / "trolley_switch.json"
 	original = packaged.read_text(encoding="utf-8")
 	completed = _run(["new", "--case", "trolley_switch", "--output", str(packaged), "--force"])
 	assert completed.returncode == 1
@@ -414,7 +414,7 @@ def test_new_never_overwrites_a_packaged_case() -> None:
 
 
 def test_output_commands_refuse_to_overwrite_a_packaged_case(tmp_path: Path) -> None:
-	packaged = ROOT / "morals" / "data" / "cases" / "trolley_switch.json"
+	packaged = ROOT / "morals" / "data" / "cases_v2" / "trolley_switch.json"
 	original = packaged.read_text(encoding="utf-8")
 	try:
 		through_run = _run(["run", "--case", "trolley_switch", "--output", str(packaged)])
@@ -469,7 +469,7 @@ def test_output_commands_refuse_to_overwrite_a_packaged_case(tmp_path: Path) -> 
 def test_new_rejects_a_private_or_unknown_case(tmp_path: Path) -> None:
 	completed = _run(["new", "--case", "suicide", "-o", str(tmp_path / "nope.json")])
 	assert completed.returncode == 1
-	assert "Unknown public case" in completed.stderr
+	assert "Unknown case" in completed.stderr
 
 
 def test_compare_bundled_cases_json(tmp_path: Path) -> None:
@@ -486,20 +486,23 @@ def test_compare_bundled_cases_json(tmp_path: Path) -> None:
 	assert document["engine"]["version"] == VERSION
 	assert document["summary"]["engines"] == 28
 	care = next(entry for entry in document["verdicts"] if entry["engine"] == "Ethics of Care")
-	assert care["left"]["core"] == "NEUTRAL"
+	assert care["left"]["core"] == "BAD"
 	assert care["right"]["core"] == "BAD"
-	assert care["core_changed"] is True
+	assert care["core_changed"] is False
+	kantian = next(entry for entry in document["verdicts"] if entry["engine"] == "Kantian")
+	assert kantian["left"]["core"] == "NEUTRAL"
+	assert kantian["right"]["core"] == "BAD"
+	assert kantian["core_changed"] is True
 	assert any(
-		difference["key"] == "consequences.power_expression"
-		for difference in document["premise_diff"]
+		difference["key"] == "contractualist.principle" for difference in document["premise_diff"]
 	)
 
 
 def test_compare_files_labels_and_markdown(tmp_path: Path) -> None:
 	left = tmp_path / "original.json"
 	right = tmp_path / "modified.json"
-	left.write_text(json.dumps(load_bundled_case("trolley_switch").to_dict()), encoding="utf-8")
-	modified = load_bundled_case("trolley_switch").to_dict()
+	left.write_text(json.dumps(load_legacy_case("trolley_switch").to_dict()), encoding="utf-8")
+	modified = load_legacy_case("trolley_switch").to_dict()
 	modified["consequences"]["net_utility"] = 10
 	right.write_text(json.dumps(modified), encoding="utf-8")
 
@@ -519,27 +522,37 @@ def test_compare_files_labels_and_markdown(tmp_path: Path) -> None:
 	assert document["cases"]["left"]["case"]["label"] == "original"
 	assert document["cases"]["right"]["case"]["label"] == "modified"
 
-	markdown = _run(["compare", str(left), str(right), "-f", "markdown"])
+	markdown = _run(["compare", str(left), str(right), "-f", "markdown", "--detail", "verbose"])
 	assert markdown.returncode == 0
 	for heading in (
 		"### Premise differences",
-		"### Verdicts",
-		"### Summary",
+		"### All engines",
 		"### Consistency notes: left",
 		"### Consistency notes: right",
 	):
 		assert heading in markdown.stdout
 	assert "consequences.net_utility: changed" in markdown.stdout
-	assert "Verdict changes:" in markdown.stdout
 	assert f"Engine version: {VERSION}" in markdown.stdout
 
-	text = _run(["compare", str(left), str(right)])
+	text = _run(["compare", str(left), str(right), "--detail", "verbose"])
 	assert text.returncode == 0
 	assert f"Engine version: {VERSION}; revision:" in text.stdout
 	assert "lossy comparison projection" in text.stdout
 
 	output = tmp_path / "comparison.md"
-	exported = _run(["compare", str(left), str(right), "-f", "markdown", "-o", str(output)])
+	exported = _run(
+		[
+			"compare",
+			str(left),
+			str(right),
+			"-f",
+			"markdown",
+			"--detail",
+			"standard",
+			"-o",
+			str(output),
+		]
+	)
 	assert exported.returncode == 0
 	assert exported.stdout == ""
 	assert "### Premise differences" in output.read_text(encoding="utf-8")
@@ -548,7 +561,7 @@ def test_compare_files_labels_and_markdown(tmp_path: Path) -> None:
 def test_compare_protects_either_input_from_output_overwrite(tmp_path: Path) -> None:
 	left = tmp_path / "left.json"
 	right = tmp_path / "right.json"
-	case = json.dumps(load_bundled_case("trolley_switch").to_dict())
+	case = json.dumps(load_legacy_case("trolley_switch").to_dict())
 	left.write_text(case, encoding="utf-8")
 	right.write_text(case, encoding="utf-8")
 
@@ -676,14 +689,16 @@ def test_compare_renders_asymmetric_consistency_notes_in_every_format(
 	assert any("Kantian-Contractualist divergence" in note for note in left_notes)
 	assert not any("Kantian-Contractualist divergence" in note for note in right_notes)
 
-	markdown = _run(["compare", str(left_path), str(right_path), "--format", "markdown"])
+	markdown = _run(
+		["compare", str(left_path), str(right_path), "--format", "markdown", "--detail", "verbose"]
+	)
 	assert markdown.returncode == 0
 	sections = markdown.stdout.split("### Consistency notes: ")
 	assert len(sections) == 3
 	assert "Kantian-Contractualist divergence" in sections[1]
 	assert "None." in sections[2]
 
-	text = _run(["compare", str(left_path), str(right_path)])
+	text = _run(["compare", str(left_path), str(right_path), "--detail", "verbose"])
 	assert text.returncode == 0
 	assert text.stdout.count("Kantian-Contractualist divergence") == 1
 

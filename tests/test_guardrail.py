@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import pytest
+from legacy_cases import load_legacy_case
 
 from morals import (
 	AuditRecord,
@@ -18,7 +19,6 @@ from morals import (
 	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
-	load_bundled_case,
 	replay_audit,
 	replay_audit_file,
 )
@@ -66,7 +66,7 @@ def _version_one_results() -> dict[str, Any]:
 
 
 def test_audit_record_round_trip(tmp_path: Path) -> None:
-	context = load_bundled_case("report_misaddressed")
+	context = load_legacy_case("report_misaddressed")
 	results = _version_one_results()
 	evidence = AuthorizationEvidence(
 		AuthorizationStatus.KNOWN_UNAUTHORIZED, "access-list", "ext-9931"
@@ -139,7 +139,7 @@ def _variant(tmp_path: Path, mutate: Callable[[dict[str, Any]], None]) -> Path:
 
 def _current_record(tmp_path: Path) -> Path:
 	"""Build a record under the current package and engine revision."""
-	context = load_bundled_case("report_misaddressed")
+	context = load_legacy_case("report_misaddressed")
 	results = MoralEngineRunner(select=["ethics_of_care"]).run_engines(
 		"report_misaddressed", context
 	)

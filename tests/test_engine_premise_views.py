@@ -17,6 +17,7 @@ from itertools import product
 from typing import Any, Mapping, cast, get_args, get_origin
 
 import pytest
+from legacy_cases import load_legacy_case
 
 from morals import (
 	DEFAULT_ENGINE_REGISTRY,
@@ -34,7 +35,6 @@ from morals import (
 	RelationshipType,
 	TextType,
 	builtin_engine_contracts,
-	load_bundled_case,
 )
 
 ENGINE_TYPES: dict[str, type[MoralEngine[Any, Any]]] = {
@@ -226,7 +226,7 @@ def _complete_case(contract: Any) -> Any:
 
 
 def test_only_version_one_contracts_project_a_complete_context() -> None:
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	for contract in builtin_engine_contracts():
 		if contract.uses_builtin_definitions:
 			view = contract.premise_from_context(context)
@@ -237,7 +237,7 @@ def test_only_version_one_contracts_project_a_complete_context() -> None:
 
 
 def test_care_evaluate_matches_the_assessed_view() -> None:
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	contract = _contract("ethics_of_care")
 	engine = EthicsOfCareEngine()
 	view = contract.premise_from_context(context)
@@ -245,7 +245,7 @@ def test_care_evaluate_matches_the_assessed_view() -> None:
 
 
 def test_projection_does_not_share_mutable_collections() -> None:
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	care = _contract("ethics_of_care").premise_from_context(context)
 
 	context.trust_impact.relationships_affected.append(RelationshipType.STRANGER_STRANGER)
@@ -260,7 +260,7 @@ def test_projection_does_not_share_mutable_collections() -> None:
 
 
 def test_projection_validates_mutated_collections() -> None:
-	context = load_bundled_case("tell_a_lie")
+	context = load_legacy_case("tell_a_lie")
 	context.trust_impact.relationships_affected.append("FRIEND_FRIEND")  # type: ignore[arg-type]
 	with pytest.raises(ValueError, match="relationships_affected"):
 		_contract("ethics_of_care").premise_from_context(context)

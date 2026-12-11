@@ -23,16 +23,16 @@ permalink: /zh/guides/analyze/
 ## 快速开始
 
 ```sh
-morals analyze --document-case trolley_incomplete --engine kantian --reason
+morals analyze --case trolley_incomplete --engine kantian --reason
 morals analyze partial_kantian.json --engine kantian,rawlsian --reason
 morals analyze partial_kantian.json --domain domain.json --reason
-morals analyze --document-case contractualist_coerced_agreement --engine contractualist --domain domain.json --reason
+morals analyze --case contractualist_coerced_agreement --engine contractualist --domain domain.json --reason
 morals analyze partial_kantian.json --engine rawlsian --prior prior.json --costs costs.json
 morals analyze partial_kantian.json --engine rawlsian --require-determined -f json
 ```
 
 `INPUT` 是完整案例、键控案例文档或评估文档，可以是 JSON 文件，或用 `-` 表示标准输入。
-`--case NAME` 选择捆绑的公开完整案例；`--document-case NAME` 选择捆绑的键控文档。`--engine`
+`--case NAME` 选择捆绑的公开键控案例。`--document-case` 是已弃用的别名。`--engine`
 可重复或用逗号分隔，默认使用全部 28 个规范引擎。想要聚焦报告时请选择引擎：默认画像会把共享
 预算花在每个引擎上。
 
@@ -69,7 +69,7 @@ morals analyze partial_kantian.json --engine rawlsian --require-determined -f js
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.8.1; revision: <sha256>
+Engine version: 0.9.0
 Analysis revision: <sha256>
 Termination: none
 

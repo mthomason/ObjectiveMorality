@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, cast
 
 import pytest
+from legacy_cases import load_legacy_case
 
 from morals import (
 	AUDIT_SELECTED_SCHEMA_VERSION,
@@ -27,7 +28,6 @@ from morals import (
 	MoralEngineRunner,
 	build_audit_record,
 	decide_release,
-	load_bundled_case,
 	replay_audit,
 )
 
@@ -38,7 +38,7 @@ HISTORICAL_AUDIT = ROOT / "tests" / "fixtures" / "report_audit_v0.6.0.json"
 def _selected_record() -> AuditRecord:
 	# Ethics of Care is the canonical engine that still binds version-1
 	# premises, so the version-2 complete-context audit path remains testable.
-	context = load_bundled_case("report_misaddressed")
+	context = load_legacy_case("report_misaddressed")
 	runner = MoralEngineRunner(select=["ethics_of_care"])
 	results = runner.run_engines("REQ-SELECTED-001", context)
 	evidence = AuthorizationEvidence(
@@ -56,7 +56,7 @@ def _selected_record() -> AuditRecord:
 
 
 def test_default_audit_record_keeps_the_version_one_shape() -> None:
-	context = load_bundled_case("report_misaddressed")
+	context = load_legacy_case("report_misaddressed")
 	sample = EngineDecision(
 		"kantian",
 		"Kantian",
@@ -339,7 +339,7 @@ def test_unsupported_and_inconsistent_record_shapes_fail_explicitly() -> None:
 
 
 def test_build_selected_audit_rejects_a_mismatched_verdict_set() -> None:
-	context = load_bundled_case("report_misaddressed")
+	context = load_legacy_case("report_misaddressed")
 	results = MoralEngineRunner(select=["ethics_of_care"]).run_engines("REQ", context)
 	evidence = AuthorizationEvidence(
 		AuthorizationStatus.VERIFIED_AUTHORIZED, "access-list", "acct-1042"

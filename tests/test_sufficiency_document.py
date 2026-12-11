@@ -131,15 +131,15 @@ def test_document_kind_and_schema_are_frozen_strings() -> None:
 def test_strict_determination_record_matches_the_authoritative_api() -> None:
 	analysis = _partial_result()
 	document = build_sufficiency_document(analysis)
-	assert document["strict_determination"] == {
-		"satisfied": analysis.strictly_determined,
-		"undetermined_engine_ids": list(analysis.undetermined_engine_ids),
-		"scope": "per_engine_unconditional_determination",
-		"note": (
-			"Strict determination is per engine and is not selected-profile "
-			"determination, a consensus, or an aggregate verdict."
-		),
-	}
+	strict = document["strict_determination"]
+	assert strict["satisfied"] == analysis.strictly_determined
+	assert strict["undetermined_engine_ids"] == list(analysis.undetermined_engine_ids)
+	assert strict["determinate_judgment_satisfied"] == analysis.strictly_determined_judgments
+	assert strict["non_determinate_judgment_engine_ids"] == list(
+		analysis.non_determinate_judgment_engine_ids
+	)
+	assert strict["scope"] == "per_engine_unconditional_determination"
+	assert "not a determinate moral judgment" in strict["note"]
 
 	undetermined = analyze_sufficiency(
 		"undetermined action",

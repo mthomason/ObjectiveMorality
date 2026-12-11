@@ -290,5 +290,5 @@ def test_a_supplied_profile_controls_the_validation() -> None:
 )
 def test_loader_rejects_names_outside_the_catalog(name: str) -> None:
 	"""The loader accepts catalogued snake-case stems only, never paths."""
-	with pytest.raises(ValueError, match="not a bundled document case name"):
+	with pytest.raises(ValueError, match="not a bundled case name"):
 		load_bundled_document_case(name)

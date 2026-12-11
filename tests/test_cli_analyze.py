@@ -28,6 +28,12 @@ def _run(
 	stdin: Optional[str] = None,
 	cwd: Optional[Path] = None,
 ) -> subprocess.CompletedProcess[str]:
+	# These tests exercise the retained evidence sections. The command default
+	# is now the concise summary, so ask for standard detail on text/Markdown
+	# invocations unless the test chooses a format or detail explicitly.
+	is_json = "json" in arguments and ("-f" in arguments or "--format" in arguments)
+	if arguments and arguments[0] == "analyze" and not is_json and "--detail" not in arguments:
+		arguments = [*arguments, "--detail", "standard"]
 	environment = dict(os.environ)
 	environment["PYTHONPATH"] = str(ROOT) + os.pathsep + environment.get("PYTHONPATH", "")
 	return subprocess.run(
@@ -120,7 +126,8 @@ def test_default_engines_and_json_document_contract() -> None:
 	document = json.loads(completed.stdout)
 	assert document["document"] == "sufficiency"
 	assert document["schema_version"] == "1"
-	assert document["action"] == "trolley_switch"
+	assert "trolley_switch" in document["action"]
+	assert document["action"] != "trolley_switch"
 	expected_ids = [registration.contract.engine_id for registration in DEFAULT_ENGINE_REGISTRY]
 	assert document["selection"]["engine_ids"] == expected_ids
 	assert [engine["id"] for engine in document["engines"]] == expected_ids
@@ -217,8 +224,8 @@ def test_text_output_has_every_required_section(tmp_path: Path) -> None:
 		"Expected cost:",
 		"Symbolic proof",
 		"Conclusion",
-		"unconditionally determined",
-		"Strict determination: met",
+		"computationally determined",
+		"Strict determination (--require-determined): met",
 		"Status: supported (finite domain constructed",
 		"Search outcome:",
 		"Budget",
@@ -228,7 +235,6 @@ def test_text_output_has_every_required_section(tmp_path: Path) -> None:
 	)
 	for phrase in required:
 		assert phrase in text, phrase
-	assert "Budget usage:" not in text
 
 
 def test_markdown_output_is_deterministic_and_labelled(tmp_path: Path) -> None:
@@ -240,9 +246,9 @@ def test_markdown_output_is_deterministic_and_labelled(tmp_path: Path) -> None:
 	markdown = completed.stdout
 	assert markdown.startswith("## Moral sufficiency analysis: partial kantian\n")
 	assert "### Conclusion" in markdown
-	assert "| Engine | Determination and result |" in markdown
-	assert "| Kantian | unconditionally determined" in markdown
-	assert "**Strict determination: met" in markdown
+	assert "| Engine | Determination, judgment, and result |" in markdown
+	assert "| Kantian | computationally determined" in markdown
+	assert "**Strict determination (--require-determined): met" in markdown
 	assert "### Engine: Kantian (`kantian`)" in markdown
 	assert "#### Finite determination" in markdown
 	assert "#### Verdict" in markdown
@@ -704,7 +710,7 @@ def test_conclusions_cover_refused_symbolic_and_undetermined_cases(tmp_path: Pat
 	assert symbolic_text.returncode == 0, symbolic_text.stderr
 	assert "not determined; no finite analysis is available" in symbolic_text.stdout
 	assert "Finite analysis unsupported" in symbolic_text.stdout
-	assert "Strict determination: not met" in symbolic_text.stdout
+	assert "Strict determination (--require-determined): not met" in symbolic_text.stdout
 	assert "by a complete symbolic proof" not in symbolic_text.stdout
 
 	empty = _write(
@@ -717,7 +723,7 @@ def test_conclusions_cover_refused_symbolic_and_undetermined_cases(tmp_path: Pat
 	assert "not determined; no unconditional verdict is established" in undetermined_text.stdout
 	assert "Remaining uncertainty:" in undetermined_text.stdout
 	assert "next model-free minimax question" in undetermined_text.stdout
-	assert "Strict determination: not met" in undetermined_text.stdout
+	assert "Strict determination (--require-determined): not met" in undetermined_text.stdout
 
 
 def test_require_determined_finite_symbolic_and_unmet(tmp_path: Path) -> None:
@@ -1153,7 +1159,7 @@ def test_output_cannot_overwrite_inputs_or_packaged_cases(tmp_path: Path) -> Non
 			"--engine",
 			"kantian",
 			"-o",
-			str(ROOT / "morals" / "data" / "cases" / "trolley_switch.json"),
+			str(ROOT / "morals" / "data" / "cases_v2" / "trolley_switch.json"),
 		]
 	)
 	assert overwrite_packaged.returncode == 1
@@ -1179,3 +1185,110 @@ def test_output_file_receives_the_document(tmp_path: Path) -> None:
 	assert completed.stdout == ""
 	document = json.loads(output.read_text(encoding="utf-8"))
 	assert document["action"] == "partial kantian"
+
+
+def test_non_determinate_not_assessed_is_not_a_determinate_judgment() -> None:
+	"""A finite proof of NOT_ASSESSED is computational, not philosophical, determination."""
+	completed = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_bridge_multitradition",
+			"--engine",
+			"aristotelian",
+			"--preset",
+			"research",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	engine = document["engines"][0]
+	assert engine["determination"] == "unconditional"
+	assert engine["established_verdict"] == "NOT_ASSESSED"
+	assert engine["judgment_status"] == "insufficient_information"
+	assert engine["judgment_determinate"] is False
+	strict = document["strict_determination"]
+	assert strict["satisfied"] is True
+	assert strict["determinate_judgment_satisfied"] is False
+	assert strict["non_determinate_judgment_engine_ids"] == ["aristotelian"]
+
+	text = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_bridge_multitradition",
+			"--engine",
+			"aristotelian",
+			"--preset",
+			"research",
+		]
+	)
+	assert text.returncode == 0
+	assert "computationally determined NOT_ASSESSED" in text.stdout
+	assert "not a determinate moral judgment" in text.stdout
+	assert "Strict determination (--require-determined): not met" in text.stdout
+
+	strict = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_bridge_multitradition",
+			"--engine",
+			"aristotelian",
+			"--preset",
+			"research",
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert strict.returncode == 1
+	error = json.loads(strict.stderr)
+	assert error["error_type"] == "strict_determination"
+	assert "aristotelian" in error["error"]
+	assert json.loads(strict.stdout)["strict_determination"]["satisfied"] is True
+
+
+def test_the_elementary_research_foil_completes_with_default_budgets() -> None:
+	"""The documented Kantian foil example fits the bounded default caps."""
+	completed = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_fat_man",
+			"--engine",
+			"kantian",
+			"--preset",
+			"research",
+			"--foil",
+			"PERMISSIBLE_FROM_DUTY",
+			"-f",
+			"json",
+		]
+	)
+	assert completed.returncode == 0, completed.stderr
+	document = json.loads(completed.stdout)
+	assert document["budget"]["terminated"] is False
+	assert document["engines"][0]["foil_excluding"]["foil"] == "PERMISSIBLE_FROM_DUTY"
+	assert document["budget"]["usage"]["candidates"] < document["budget"]["caps"]["max_candidates"]
+	assert document["budget"]["usage"]["scans"] < document["budget"]["caps"]["max_scans"]
+
+	exhausted = _run(
+		[
+			"analyze",
+			"--case",
+			"trolley_fat_man",
+			"--engine",
+			"kantian",
+			"--preset",
+			"research",
+			"--foil",
+			"PERMISSIBLE_FROM_DUTY",
+			"--budget",
+			"candidates=1",
+		]
+	)
+	assert exhausted.returncode == 0
+	assert "--budget candidates=" in exhausted.stdout

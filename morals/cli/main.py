@@ -15,14 +15,13 @@ script ``morals`` and ``python -m morals`` behave identically.
 """
 
 import argparse
+import difflib
 import json
 import os
 import sys
-from contextlib import redirect_stdout
 from dataclasses import replace
-from io import StringIO
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional, Sequence
+from typing import Any, Callable, Mapping, NoReturn, Optional, Sequence
 
 from .._version import __version__
 from ..adapters.assessment import (
@@ -33,7 +32,6 @@ from ..adapters.assessment import (
 	validate_assessment_for,
 )
 from ..adapters.batch import KeyedBatchEntrySource, build_keyed_batch_document
-from ..adapters.case_conversion import case_document_from_bundled_case
 from ..adapters.case_document import (
 	CASE_DOCUMENT_FORMAT,
 	CASE_DOCUMENT_VERSION,
@@ -79,27 +77,39 @@ from ..application.guardrail import (
 	replay_audit,
 	replay_keyed_audit,
 )
-from ..data.cases import load_bundled_case
-from ..data.catalog import BUNDLED_CASES, PUBLIC_CASES
+from ..application.presentation import Presentation, text_presentation
 from ..data.document_cases import (
 	BUNDLED_DOCUMENT_CASES,
 	CANONICAL_DOCUMENT_PROFILE,
-	load_bundled_document_case,
+	load_public_document_case,
 )
 from ..philosophy.assessment import AssessedCase
 from ..philosophy.contracts import EngineContract
 from ..philosophy.engine import DecisionStatus, EngineVerdictError
 from ..philosophy.expanded_registry import expanded_runner
 from ..philosophy.premises import MoralContext
-from ..philosophy.registry import EngineSelectionError
+from ..philosophy.registry import (
+	DEFAULT_DISPLAY_NAMES,
+	DEFAULT_ENGINE_IDS,
+	EngineSelectionError,
+)
 from ..philosophy.runner import MoralEngineRunner
 from ..philosophy.values import JudgmentStatus
 from . import reporting
-from .demo import main as demo_main
+from .demo import render_demo
 
-# The packaged case directory is writable in an editable install. ``morals new``
-# must never overwrite a case that ships with the package.
-BUNDLED_CASES_DIRECTORY = Path(__file__).resolve().parents[1] / "data" / "cases"
+# The packaged document directory is writable in an editable install. ``morals
+# new`` and every other output command must never overwrite a case that ships
+# with the package.
+BUNDLED_DOCUMENTS_DIRECTORY = Path(__file__).resolve().parents[1] / "data" / "cases_v2"
+
+EXIT_SUCCESS = 0
+EXIT_FAILURE = 1
+EXIT_USAGE = 2
+EXIT_BROKEN_PIPE = 141
+
+# The built-in engines a user can select by ID or exact display name.
+_ENGINE_IDENTITIES: tuple[str, ...] = DEFAULT_ENGINE_IDS + DEFAULT_DISPLAY_NAMES
 
 # The default ceiling for a single sweep, smaller than the adapter's hard limit.
 # A user can raise it with --max up to SWEEP_MAX_EVALUATIONS.
@@ -118,6 +128,48 @@ class CommandError(Exception):
 		self.errors = errors
 
 
+def _close_matches(token: str, candidates: Sequence[str], limit: int = 3) -> tuple[str, ...]:
+	"""Return close suggestions without ever dumping the whole candidate list.
+
+	Substring hits are included because a short tradition nickname such as
+	``care`` should suggest ``ethics_of_care`` even though the edit distance is
+	large.
+	"""
+	normalized = token.strip().lower().replace(" ", "_")
+	found: list[str] = []
+	for candidate in candidates:
+		candidate_key = candidate.lower().replace(" ", "_")
+		if normalized and normalized in candidate_key:
+			found.append(candidate)
+	for match in difflib.get_close_matches(token, list(candidates), n=limit, cutoff=0.55):
+		if match not in found:
+			found.append(match)
+	return tuple(found[:limit])
+
+
+def _suggestion_sentence(token: str, candidates: Sequence[str]) -> str:
+	"""Return a concise did-you-mean sentence, or an empty string."""
+	matches = _close_matches(token, candidates)
+	if not matches:
+		return ""
+	if len(matches) == 1:
+		return f" Did you mean {matches[0]!r}?"
+	return " Did you mean one of: " + ", ".join(repr(match) for match in matches) + "?"
+
+
+def _unknown_case_error(name: str) -> CommandError:
+	"""Describe an unknown case without printing the catalog."""
+	return CommandError(
+		f"Unknown case {name!r}.{_suggestion_sentence(name, BUNDLED_DOCUMENT_CASES)} "
+		"Run 'morals cases' to list the public cases."
+	)
+
+
+def _warn_deprecated_document_case(name: str) -> None:
+	"""Warn once on standard error when the deprecated alias is used."""
+	sys.stderr.write(f"warning: --document-case is deprecated; use --case {name} instead.\n")
+
+
 def _add_format_option(subparser: argparse.ArgumentParser, formats: tuple[str, ...]) -> None:
 	subparser.add_argument(
 		"-f",
@@ -125,6 +177,30 @@ def _add_format_option(subparser: argparse.ArgumentParser, formats: tuple[str, .
 		choices=formats,
 		default="text",
 		help="Output format (default: text).",
+	)
+
+
+def _add_detail_option(
+	subparser: argparse.ArgumentParser,
+	default: str = "summary",
+) -> None:
+	subparser.add_argument(
+		"--detail",
+		choices=("summary", "standard", "verbose", "full"),
+		default=default,
+		help=(
+			"Presentation detail for human-readable output: summary (default), "
+			"standard, or verbose. 'full' is accepted as an alias for verbose. "
+			"JSON is always the complete machine document."
+		),
+	)
+
+
+def _add_no_color_option(subparser: argparse.ArgumentParser) -> None:
+	subparser.add_argument(
+		"--no-color",
+		action="store_true",
+		help="Disable ANSI styling even when writing to a terminal.",
 	)
 
 
@@ -150,6 +226,18 @@ def _add_engine_option(subparser: argparse.ArgumentParser) -> None:
 	)
 
 
+def _add_case_profile_option(subparser: argparse.ArgumentParser) -> None:
+	subparser.add_argument(
+		"--use-case-profile",
+		action="store_true",
+		help=(
+			"Use the case document's declared interactive profile as the engine "
+			"selection. Cannot be combined with --engine. Without this flag the "
+			"declared profile is metadata and the canonical profile is selected."
+		),
+	)
+
+
 def _add_input_options(subparser: argparse.ArgumentParser) -> None:
 	subparser.add_argument(
 		"input",
@@ -160,25 +248,44 @@ def _add_input_options(subparser: argparse.ArgumentParser) -> None:
 	subparser.add_argument(
 		"--case",
 		metavar="NAME",
-		help="Use a bundled public v1 case by name (see 'morals cases').",
+		help="Use a bundled public keyed case by name (see 'morals cases').",
 	)
 	subparser.add_argument(
 		"--document-case",
 		metavar="NAME",
-		help=(
-			"Use a bundled keyed case document by name (see 'morals cases'). "
-			"It is loaded against the canonical profile."
-		),
+		help=("Deprecated alias for --case. It will be removed in a future release."),
 	)
+
+
+class _ArgumentParser(argparse.ArgumentParser):
+	"""An argparse parser that can emit a structured usage error.
+
+	Argparse normally prints plain-text usage. A machine consumer that asked
+	for JSON must receive JSON even when the arguments themselves are wrong.
+	"""
+
+	json_errors = False
+
+	def error(self, message: str) -> NoReturn:
+		if self.json_errors:
+			sys.stderr.write(reporting.render_json({"error": message, "error_type": "usage"}))
+			raise SystemExit(EXIT_USAGE)
+		super().error(message)
 
 
 def build_parser() -> argparse.ArgumentParser:
 	"""Build the top-level parser and its subcommands."""
-	parser = argparse.ArgumentParser(
+	parser = _ArgumentParser(
 		prog="morals",
 		description=(
 			"Evaluate a moral case with the canonical ethical traditions. "
-			"Run 'morals --help' to list the commands."
+			"Run 'morals --help' to list every command."
+		),
+		epilog=(
+			"Exit status: 0 for a valid evaluation (even an unfavorable or "
+			"undetermined outcome), 1 for invalid input, a runtime failure, or an "
+			"unmet strict-determination gate, 2 for a usage error, and 141 when a "
+			"downstream pipe closes. Run bare 'morals' for a quick start."
 		),
 	)
 	parser.add_argument(
@@ -190,8 +297,17 @@ def build_parser() -> argparse.ArgumentParser:
 	subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 
 	demo_parser = subparsers.add_parser(
-		"demo", help="Compare the canonical traditions on the bundled trolley pair."
+		"demo",
+		help="Compare the canonical traditions on the trolley switch and footbridge.",
+		description=(
+			"Show a side-by-side comparison of the bundled trolley switch and "
+			"footbridge assessments for a small demonstration profile. The two "
+			"verdict columns are the same traditions evaluating different cases."
+		),
 	)
+	_add_detail_option(demo_parser)
+	_add_format_option(demo_parser, reporting.FORMATS)
+	_add_no_color_option(demo_parser)
 	_add_output_option(demo_parser)
 
 	run_parser = subparsers.add_parser(
@@ -204,29 +320,26 @@ def build_parser() -> argparse.ArgumentParser:
 			"evaluation report. An undetermined decision is a valid outcome and "
 			"exits 0 unless --require-determined is given."
 		),
+		epilog=(
+			"Exit status: 0 for a valid evaluation; 1 for invalid input or a runtime "
+			"failure, or when --require-determined is unmet; 2 for a usage error."
+		),
 	)
 	_add_input_options(run_parser)
 	run_parser.add_argument("--label", help="Name recorded for the case in the report.")
 	_add_engine_option(run_parser)
+	_add_case_profile_option(run_parser)
 	run_parser.add_argument(
 		"--require-determined",
 		action="store_true",
 		help=(
-			"Exit 1 if any selected engine is undetermined. The report is still "
-			"written. The default exits 0 for a valid evaluation."
+			"Exit 1 if any selected engine lacks a determinate moral judgment. The "
+			"report is still written. The default exits 0 for a valid evaluation."
 		),
 	)
-	run_parser.add_argument(
-		"--detail",
-		choices=("summary", "standard", "verbose", "full"),
-		default="standard",
-		help=(
-			"Presentation detail for text and Markdown: summary, standard (default), "
-			"or verbose. 'full' is accepted as an alias for verbose. JSON is always "
-			"the complete machine document."
-		),
-	)
+	_add_detail_option(run_parser)
 	_add_format_option(run_parser, reporting.FORMATS)
+	_add_no_color_option(run_parser)
 	_add_output_option(run_parser)
 
 	analyze_parser = subparsers.add_parser(
@@ -245,6 +358,12 @@ def build_parser() -> argparse.ArgumentParser:
 			"from that explicit model. An unsupported, inconsistent, conditional, or "
 			"counterexample result is documented and exits 0 unless "
 			"--require-determined is unmet or the shared budget terminates hard."
+		),
+		epilog=(
+			"Exit status: 0 for a completed analysis; 1 for invalid input, a hard "
+			"budget termination, or an unmet --require-determined gate; 2 for a usage "
+			"error. When a soft budget is exhausted, identify the limiting pool and "
+			"raise that pool with --budget NAME=VALUE."
 		),
 	)
 	_add_input_options(analyze_parser)
@@ -303,11 +422,13 @@ def build_parser() -> argparse.ArgumentParser:
 		"--require-determined",
 		action="store_true",
 		help=(
-			"Exit 1 unless every selected engine is unconditionally determined. The "
-			"document is still written."
+			"Exit 1 unless every selected engine's computationally determined outcome "
+			"is also a determinate moral judgment. The document is still written."
 		),
 	)
+	_add_detail_option(analyze_parser)
 	_add_format_option(analyze_parser, reporting.FORMATS)
+	_add_no_color_option(analyze_parser)
 	_add_output_option(analyze_parser)
 
 	validate_parser = subparsers.add_parser(
@@ -315,13 +436,21 @@ def build_parser() -> argparse.ArgumentParser:
 		help="Check a complete case or assessment without evaluating it.",
 		description=(
 			"Check structural validity and, with --engine or an assessment "
-			"document, report each selected engine's readiness. A valid partial "
-			"assessment may leave selected engines undetermined and still exit 0."
+			"document, report each selected engine's declared-premise readiness. "
+			"Missing premises do not by themselves prevent a sufficient partial "
+			"judgment; a structurally valid case still exits 0."
+		),
+		epilog=(
+			"Exit status: 0 when the document is structurally valid, 1 when it is "
+			"not, and 2 for a usage error. Validation does not execute an engine."
 		),
 	)
 	_add_input_options(validate_parser)
 	_add_engine_option(validate_parser)
+	_add_case_profile_option(validate_parser)
+	_add_detail_option(validate_parser)
 	_add_format_option(validate_parser, ("text", "json"))
+	_add_no_color_option(validate_parser)
 	_add_output_option(validate_parser)
 
 	schema_parser = subparsers.add_parser("schema", help="Print the JSON Schema for a case input.")
@@ -334,6 +463,7 @@ def build_parser() -> argparse.ArgumentParser:
 			"The case document is the keyed-premise format."
 		),
 	)
+	_add_no_color_option(schema_parser)
 	_add_output_option(schema_parser)
 
 	requirements_parser = subparsers.add_parser(
@@ -342,12 +472,14 @@ def build_parser() -> argparse.ArgumentParser:
 		description=(
 			"Show the premises each selected engine reads, their types, domains, "
 			"versions, semantic identities, and interpretations. Without --engine, "
-			"the expanded canonical profile is shown. A declared requirement is "
-			"not a claim of logical sufficiency."
+			"the canonical profile is shown. A declared requirement is not a claim "
+			"of logical sufficiency."
 		),
 	)
 	_add_engine_option(requirements_parser)
+	_add_detail_option(requirements_parser)
 	_add_format_option(requirements_parser, reporting.FORMATS)
+	_add_no_color_option(requirements_parser)
 	_add_output_option(requirements_parser)
 
 	replay_parser = subparsers.add_parser("replay", help="Replay and verify a saved audit record.")
@@ -362,16 +494,21 @@ def build_parser() -> argparse.ArgumentParser:
 		),
 	)
 	_add_format_option(replay_parser, reporting.FORMATS)
+	_add_no_color_option(replay_parser)
 	_add_output_option(replay_parser)
 
 	engines_parser = subparsers.add_parser(
 		"engines", help="List canonical engines, identities, and premise counts."
 	)
+	_add_detail_option(engines_parser)
 	_add_format_option(engines_parser, reporting.FORMATS)
+	_add_no_color_option(engines_parser)
 	_add_output_option(engines_parser)
 
-	cases_parser = subparsers.add_parser("cases", help="List the public bundled cases.")
+	cases_parser = subparsers.add_parser("cases", help="List the public bundled keyed cases.")
+	_add_detail_option(cases_parser)
 	_add_format_option(cases_parser, reporting.FORMATS)
+	_add_no_color_option(cases_parser)
 	_add_output_option(cases_parser)
 
 	new_parser = subparsers.add_parser(
@@ -415,35 +552,29 @@ def build_parser() -> argparse.ArgumentParser:
 		default="markdown",
 		help="Format for --report (default: markdown).",
 	)
-	new_parser.add_argument(
-		"--detail",
-		choices=("summary", "standard", "verbose", "full"),
-		default="standard",
-		help=(
-			"Report detail shown in the terminal and written to --report "
-			"(default: standard; 'full' is an alias for verbose)."
-		),
-	)
+	_add_detail_option(new_parser, default="standard")
 	_add_engine_option(new_parser)
 	new_parser.add_argument(
 		"--case",
 		metavar="NAME",
 		help=(
-			"Start from a bundled public case (see 'morals cases'). A keyed "
-			"document-case name exports that document when --document-format is "
-			"'case'."
+			"Start from a bundled public keyed case (see 'morals cases'). The export "
+			"is the same keyed document that 'morals run --case NAME' evaluates."
 		),
 	)
 	new_parser.add_argument(
 		"--document-case",
 		metavar="NAME",
-		help="Export one bundled keyed case document by name.",
+		help="Deprecated alias for --case.",
 	)
 	new_parser.add_argument(
 		"--document-format",
 		choices=("case", "complete"),
 		default="case",
-		help=("Write the keyed case document (default) or the legacy complete-case format."),
+		help=(
+			"Write the keyed case document (default) or a blank legacy complete-case "
+			"template. A bundled --case export is always the keyed document."
+		),
 	)
 	_add_output_option(new_parser)
 	new_parser.add_argument(
@@ -467,7 +598,15 @@ def build_parser() -> argparse.ArgumentParser:
 		action="append",
 		default=[],
 		metavar="NAME",
-		help="Use a bundled public case; give it twice to compare two bundled cases.",
+		help="Use a bundled public keyed case; give it twice to compare two bundled cases.",
+	)
+	compare_parser.add_argument(
+		"--document-case",
+		dest="document_cases",
+		action="append",
+		default=[],
+		metavar="NAME",
+		help="Deprecated alias for --case.",
 	)
 	compare_parser.add_argument(
 		"--label",
@@ -478,7 +617,9 @@ def build_parser() -> argparse.ArgumentParser:
 		help="Label the left and right case, in that order.",
 	)
 	_add_engine_option(compare_parser)
+	_add_detail_option(compare_parser)
 	_add_format_option(compare_parser, reporting.FORMATS)
+	_add_no_color_option(compare_parser)
 	_add_output_option(compare_parser)
 
 	sweep_parser = subparsers.add_parser(
@@ -522,7 +663,9 @@ def build_parser() -> argparse.ArgumentParser:
 		help=f"Evaluation cap (default {SWEEP_DEFAULT_MAX}, hard limit {SWEEP_MAX_EVALUATIONS}).",
 	)
 	_add_engine_option(sweep_parser)
+	_add_detail_option(sweep_parser)
 	_add_format_option(sweep_parser, reporting.FORMATS)
+	_add_no_color_option(sweep_parser)
 	_add_output_option(sweep_parser)
 
 	batch_parser = subparsers.add_parser(
@@ -540,15 +683,34 @@ def build_parser() -> argparse.ArgumentParser:
 		action="append",
 		default=[],
 		metavar="NAME",
-		help="Add a bundled public case; repeatable.",
+		help="Add a bundled public keyed case; repeatable.",
+	)
+	batch_parser.add_argument(
+		"--document-case",
+		dest="document_cases",
+		action="append",
+		default=[],
+		metavar="NAME",
+		help="Deprecated alias for --case.",
 	)
 	batch_parser.add_argument(
 		"--bundled",
 		action="store_true",
-		help="Evaluate every bundled public case.",
+		help="Evaluate every bundled public keyed case.",
 	)
 	_add_engine_option(batch_parser)
+	batch_parser.add_argument(
+		"--require-determined",
+		action="store_true",
+		help=(
+			"Exit 1 unless every evaluated case contains only determinate moral "
+			"judgments for every selected engine. Genuine input or execution errors "
+			"always exit 1."
+		),
+	)
+	_add_detail_option(batch_parser)
 	_add_format_option(batch_parser, reporting.FORMATS)
+	_add_no_color_option(batch_parser)
 	_add_output_option(batch_parser)
 
 	return parser
@@ -640,6 +802,11 @@ def _load_file_input(source: str) -> tuple[str, Any, Optional[Path]]:
 		return "stdin", _parse_json(_read_standard_input(), "standard input"), None
 	input_path = Path(source)
 	if not input_path.is_file():
+		if input_path.stem in BUNDLED_DOCUMENT_CASES:
+			raise CommandError(
+				f"Input file not found: {input_path}. The name {input_path.stem!r} is a "
+				f"bundled case; use --case {input_path.stem} instead."
+			)
 		raise CommandError(f"Input file not found: {input_path}")
 	try:
 		text = input_path.read_text(encoding="utf-8")
@@ -651,15 +818,14 @@ def _load_file_input(source: str) -> tuple[str, Any, Optional[Path]]:
 
 
 def _load_document_case(name: str) -> LoadedCase:
-	"""Load one bundled keyed case document against the canonical profile."""
+	"""Load one public bundled case through the shared keyed resolver."""
+	if name not in BUNDLED_DOCUMENT_CASES:
+		raise _unknown_case_error(name)
 	try:
-		return load_bundled_document_case(name)
+		return load_public_document_case(name)
 	except (OSError, TypeError, ValueError) as error:
-		available = ", ".join(BUNDLED_DOCUMENT_CASES)
-		raise CommandError(
-			f"Unknown or unreadable bundled document case {name!r}. "
-			f"Available documents: {available}. ({error})"
-		) from error
+		# The loader's message is concise; do not append a catalog or repeat it.
+		raise CommandError(f"Could not load bundled case {name!r}: {error}") from error
 
 
 def _read_case_document(
@@ -667,9 +833,9 @@ def _read_case_document(
 ) -> tuple[str, Any, Optional[Path]]:
 	"""Resolve exactly one input source and return its label, data, and path.
 
-	A ``--document-case`` is already a validated :class:`LoadedCase`; the other
-	forms return JSON-ready data and their input path. Exactly one of the
-	positional input, ``--case``, and ``--document-case`` may be given.
+	``--case`` and its deprecated ``--document-case`` alias are already a
+	validated :class:`LoadedCase`; a positional file or standard input returns
+	JSON-ready data. Exactly one source may be given.
 	"""
 	document_case_name = getattr(args, "document_case", None)
 	sources_given = sum(
@@ -677,19 +843,16 @@ def _read_case_document(
 	)
 	if sources_given > 1:
 		raise UsageError("Provide only one of an INPUT file, --case, or --document-case.")
-	if document_case_name is not None:
-		loaded = _load_document_case(document_case_name)
+	selected_name = args.case if args.case is not None else document_case_name
+	if selected_name is not None:
+		if document_case_name is not None:
+			_warn_deprecated_document_case(document_case_name)
+		loaded = _load_document_case(selected_name)
 		return label_override or loaded.case.label, loaded, None
-	if args.case is not None:
-		if args.case not in PUBLIC_CASES:
-			available = ", ".join(PUBLIC_CASES)
-			raise CommandError(f"Unknown public case {args.case!r}. Available cases: {available}")
-		label = label_override or args.case
-		return label, load_bundled_case(args.case).to_dict(), None
 	if args.input is None:
 		raise UsageError(
 			"A case input is required: give a JSON file, '-' for standard input, "
-			"--case NAME, or --document-case NAME."
+			"or --case NAME. Run 'morals cases' to list the public cases."
 		)
 	default_label, data, input_path = _load_file_input(args.input)
 	label = label_override or default_label
@@ -708,8 +871,22 @@ def _engine_tokens(values: Sequence[str]) -> list[str]:
 	return tokens
 
 
+def _validate_engine_tokens(tokens: Sequence[str]) -> None:
+	"""Reject an unknown or repeated engine with a concise suggestion."""
+	for token in tokens:
+		if token in _ENGINE_IDENTITIES:
+			continue
+		raise CommandError(
+			f"Unknown engine {token!r}.{_suggestion_sentence(token, _ENGINE_IDENTITIES)} "
+			"Run 'morals engines' to list canonical engines and exact display names."
+		)
+	# Repeated IDs and exact display names are equivalent selections. The
+	# resolver deduplicates them in registry order, so they are accepted.
+
+
 def _runner_for(tokens: Sequence[str]) -> MoralEngineRunner:
 	"""Build a runner for the expanded canonical profile or a selected subset."""
+	_validate_engine_tokens(tokens)
 	try:
 		return expanded_runner(select=tokens or None)
 	except EngineSelectionError as error:
@@ -792,15 +969,12 @@ def _selected_engine_ids(tokens: Sequence[str], runner: MoralEngineRunner) -> li
 	for token in tokens:
 		engine_id = identity_to_engine_id.get(token)
 		if engine_id is None:
-			available = ", ".join(
-				f"{registration.contract.engine_id} ({registration.contract.display_name})"
-				for registration in runner.registrations
-			)
 			raise CommandError(
-				f"Unknown engine {token!r}; available IDs (display names): {available}"
+				f"Unknown engine {token!r}.{_suggestion_sentence(token, tuple(identity_to_engine_id))} "
+				"Run 'morals engines' to list canonical engines."
 			)
 		if engine_id in selected:
-			raise CommandError(f"Engine {engine_id!r} is selected more than once.")
+			continue
 		selected.append(engine_id)
 	return selected
 
@@ -816,6 +990,23 @@ def _contracts_for_selected(
 	return {engine_id: by_id[engine_id] for engine_id in engine_ids}
 
 
+def _strict_failure(result: Any) -> Optional[str]:
+	"""Return why a result fails strict determination, or None when it passes."""
+	unresolved = [
+		decision.display_name
+		for decision in result.decisions
+		if (
+			decision.status is DecisionStatus.UNDETERMINED
+			or decision.judgment_status is not JudgmentStatus.DETERMINATE
+		)
+	]
+	if not unresolved:
+		return None
+	return "strict determination not met; no determinate moral judgment for: " + ", ".join(
+		unresolved
+	)
+
+
 def _result_exit_code(args: argparse.Namespace, result: Any) -> int:
 	"""Return 1 only when strict determination was requested and is unmet.
 
@@ -824,24 +1015,36 @@ def _result_exit_code(args: argparse.Namespace, result: Any) -> int:
 	is a determined engine result and still fails ``--require-determined``.
 	"""
 	if not args.require_determined:
-		return 0
-	undetermined = [
-		decision.display_name
-		for decision in result.decisions
-		if (
-			decision.status is DecisionStatus.UNDETERMINED
-			or decision.judgment_status is not JudgmentStatus.DETERMINATE
-		)
-	]
-	return 1 if undetermined else 0
+		return EXIT_SUCCESS
+	message = _strict_failure(result)
+	if message is None:
+		return EXIT_SUCCESS
+	_emit_gate_failure(args, message)
+	return EXIT_FAILURE
+
+
+def _presentation_for(args: argparse.Namespace) -> Presentation:
+	"""Build the rendering context for one command invocation."""
+	return text_presentation(
+		output_format=getattr(args, "format", "text"),
+		no_color=getattr(args, "no_color", False),
+	)
+
+
+def _normalize_detail(detail: str) -> str:
+	"""Normalize the ``full`` alias to ``verbose``."""
+	return "verbose" if detail == "full" else detail
 
 
 def _command_demo(args: argparse.Namespace) -> int:
-	buffer = StringIO()
-	with redirect_stdout(buffer):
-		demo_main()
-	_write_output(buffer.getvalue(), args.output, ())
-	return 0
+	presentation = _presentation_for(args)
+	text = render_demo(
+		output_format=args.format,
+		detail=_normalize_detail(args.detail),
+		presentation=presentation,
+	)
+	_write_output(text, args.output, ())
+	return EXIT_SUCCESS
 
 
 def _render_evaluation_report(report: Any, args: argparse.Namespace) -> str:
@@ -849,13 +1052,50 @@ def _render_evaluation_report(report: Any, args: argparse.Namespace) -> str:
 	if args.format == "json":
 		return reporting.render_json(report_document(report))
 	if args.format == "markdown":
-		return render_report_markdown(report, args.detail)
-	return render_report_text(report, args.detail)
+		return render_report_markdown(report, _normalize_detail(args.detail))
+	return render_report_text(
+		report,
+		_normalize_detail(args.detail),
+		presentation=_presentation_for(args),
+	)
+
+
+def _declared_profile_tokens(data: Any) -> list[str]:
+	"""Resolve a case document's declared interactive profile to engine IDs."""
+	from ..application.authoring import engine_ids_from_profile
+
+	if isinstance(data, LoadedCase):
+		profile = data.profile
+	elif isinstance(data, dict):
+		profile = data.get("profile")
+	else:
+		profile = None
+	if not isinstance(profile, str) or not profile:
+		raise CommandError(
+			"This case does not declare an interactive profile; select engines with --engine."
+		)
+	engine_ids = engine_ids_from_profile(profile)
+	if engine_ids is None:
+		raise CommandError(
+			f"The case declares profile {profile!r}, which is not an interactive "
+			"engine selection; select engines with --engine."
+		)
+	return list(engine_ids)
+
+
+def _selected_tokens(args: argparse.Namespace, data: Any) -> list[str]:
+	"""Resolve --engine, or an explicitly requested case profile."""
+	tokens = _engine_tokens(args.engine)
+	if getattr(args, "use_case_profile", False):
+		if tokens:
+			raise UsageError("--use-case-profile cannot be combined with --engine.")
+		return _declared_profile_tokens(data)
+	return tokens
 
 
 def _command_run(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, args.label)
-	tokens = _engine_tokens(args.engine)
+	tokens = _selected_tokens(args, data)
 	family = _document_family(data, _source_name(input_path))
 	runner = _runner_for(tokens)
 	if isinstance(data, LoadedCase):
@@ -927,6 +1167,16 @@ def _load_analyzed_case(
 		context = MoralContext.from_dict(data)
 		action = args.label or label
 		return action, AssessedCase.from_context(context, label=action)
+	if family == "case-document":
+		try:
+			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
+		except (KeyError, TypeError, ValueError) as error:
+			raise CommandError("The case document is not valid.", [str(error)]) from error
+		action = args.label or loaded.action
+		case = loaded.case
+		if args.label is not None and case.label != args.label:
+			case = replace(case, label=args.label)
+		return action, case
 	try:
 		case = load_assessment_document(data)
 	except (KeyError, TypeError, ValueError) as error:
@@ -1006,22 +1256,60 @@ def _command_analyze(args: argparse.Namespace) -> int:
 		raise CommandError(f"The sufficiency analysis could not be evaluated: {error}") from error
 
 	document = build_sufficiency_document(analysis)
-	text = reporting.render_analyze(analysis, document, args.format)
+	text = reporting.render_analyze(
+		analysis,
+		document,
+		args.format,
+		detail=_normalize_detail(args.detail),
+		presentation=_presentation_for(args),
+	)
 	_write_output(
 		text,
 		args.output,
 		(input_path, domain_path, prior_path, costs_path),
 	)
 	if analysis.termination_kind is TerminationKind.HARD:
-		return 1
-	if args.require_determined and not analysis.strictly_determined:
-		return 1
-	return 0
+		_emit_gate_failure(
+			args,
+			"the shared analysis budget terminated hard at "
+			f"{analysis.termination_reason}; see the Budget section",
+			error_type="budget_termination",
+		)
+		return EXIT_FAILURE
+	if args.require_determined and not analysis.strictly_determined_judgments:
+		_emit_gate_failure(
+			args,
+			"strict determination not met; no determinate moral judgment for: "
+			+ ", ".join(analysis.non_determinate_judgment_engine_ids),
+		)
+		return EXIT_FAILURE
+	return EXIT_SUCCESS
 
 
-def _readiness_document(readiness: Any) -> dict[str, Any]:
-	"""Render one engine's readiness in the validation document's shape."""
-	document: dict[str, Any] = {"ready": readiness.ready}
+def _readiness_document(readiness: Any, declared_premises: int) -> dict[str, Any]:
+	"""Render one engine's declared-premise completeness for validation.
+
+	``ready`` is retained for compatibility and means "every declared premise
+	is exact". It is not a claim that the engine cannot evaluate the case: a
+	sufficient partial judgment may still be available. The added fields state
+	that distinction explicitly.
+	"""
+	document: dict[str, Any] = {
+		"ready": readiness.ready,
+		"declared_set_complete": readiness.ready,
+		"declared_premises": declared_premises,
+		"exact_premises": (
+			declared_premises
+			- len(readiness.missing)
+			- len(readiness.constrained)
+			- len(readiness.inapplicable)
+		),
+		"meaning": (
+			"all declared premises are exact"
+			if readiness.ready
+			else "the declared premise set is incomplete; a sufficient partial judgment may still be available"
+		),
+	}
 	if readiness.missing:
 		document["missing"] = list(readiness.missing)
 	if readiness.constrained:
@@ -1031,9 +1319,37 @@ def _readiness_document(readiness: Any) -> dict[str, Any]:
 	return document
 
 
+def _enrich_readiness(
+	readiness: dict[str, Any],
+	contracts: Mapping[str, EngineContract],
+) -> dict[str, Any]:
+	"""Add declared-premise totals to a readiness entry from the validator."""
+	enriched: dict[str, Any] = {}
+	for engine_id, report in readiness.items():
+		contract = contracts.get(engine_id)
+		if contract is None:
+			enriched[engine_id] = report
+			continue
+		document = dict(report)
+		declared = len(contract.bindings)
+		missing = document.get("missing", [])
+		constrained = document.get("constrained", [])
+		inapplicable = document.get("inapplicable", [])
+		document["declared_premises"] = declared
+		document["declared_set_complete"] = bool(document.get("ready"))
+		document["exact_premises"] = declared - len(missing) - len(constrained) - len(inapplicable)
+		document["meaning"] = (
+			"all declared premises are exact"
+			if document.get("ready")
+			else "the declared premise set is incomplete; a sufficient partial judgment may still be available"
+		)
+		enriched[engine_id] = document
+	return enriched
+
+
 def _command_validate(args: argparse.Namespace) -> int:
 	label, data, input_path = _read_case_document(args, None)
-	tokens = _engine_tokens(args.engine)
+	tokens = _selected_tokens(args, data)
 	family = _document_family(data, _source_name(input_path))
 	runner = _runner_for(tokens)
 	if isinstance(data, LoadedCase):
@@ -1044,13 +1360,18 @@ def _command_validate(args: argparse.Namespace) -> int:
 				data.case.validate_contract(contract)
 			except (TypeError, ValueError) as error:
 				errors.append(str(error))
-			readiness[contract.engine_id] = _readiness_document(data.case.readiness(contract))
+			readiness[contract.engine_id] = _readiness_document(
+				data.case.readiness(contract),
+				len(contract.bindings),
+			)
 		text = reporting.render_validation(
 			data.case.label,
 			errors,
 			args.format,
 			document_family="case-document",
 			readiness=readiness,
+			detail=_normalize_detail(args.detail),
+			presentation=_presentation_for(args),
 		)
 		_write_output(text, args.output, (input_path,))
 		return 0 if not errors else 1
@@ -1063,6 +1384,8 @@ def _command_validate(args: argparse.Namespace) -> int:
 				args.format,
 				document_family="complete-case",
 				readiness={},
+				detail=_normalize_detail(args.detail),
+				presentation=_presentation_for(args),
 			)
 			_write_output(text, args.output, (input_path,))
 			return 1
@@ -1081,6 +1404,8 @@ def _command_validate(args: argparse.Namespace) -> int:
 				args.format,
 				document_family="case-document",
 				readiness={},
+				detail=_normalize_detail(args.detail),
+				presentation=_presentation_for(args),
 			)
 			_write_output(text, args.output, (input_path,))
 			return 1
@@ -1104,12 +1429,18 @@ def _command_validate(args: argparse.Namespace) -> int:
 		contracts=CANONICAL_DOCUMENT_PROFILE,
 	)
 	errors = report["errors"]
+	contracts_by_id = {
+		contract.engine_id: contract for contract in CANONICAL_DOCUMENT_PROFILE.engines
+	}
+	readiness = _enrich_readiness(report["readiness"], contracts_by_id)
 	text = reporting.render_validation(
 		actual_label,
 		errors,
 		args.format,
 		document_family=document_family,
-		readiness=report["readiness"],
+		readiness=readiness,
+		detail=_normalize_detail(args.detail),
+		presentation=_presentation_for(args),
 	)
 	_write_output(text, args.output, (input_path,))
 	return 0 if not errors else 1
@@ -1184,39 +1515,52 @@ def _command_replay(args: argparse.Namespace) -> int:
 
 
 def _command_engines(args: argparse.Namespace) -> int:
-	_write_output(reporting.render_engines(args.format), args.output, ())
-	return 0
+	_write_output(
+		reporting.render_engines(
+			args.format,
+			detail=_normalize_detail(args.detail),
+			presentation=_presentation_for(args),
+		),
+		args.output,
+		(),
+	)
+	return EXIT_SUCCESS
 
 
 def _command_requirements(args: argparse.Namespace) -> int:
 	tokens = _engine_tokens(args.engine)
 	runner = _runner_for(tokens)
-	text = reporting.render_requirements(runner.profile, args.format)
+	text = reporting.render_requirements(
+		runner.profile,
+		args.format,
+		detail=_normalize_detail(args.detail),
+		presentation=_presentation_for(args),
+	)
 	_write_output(text, args.output, ())
-	return 0
+	return EXIT_SUCCESS
 
 
 def _command_cases(args: argparse.Namespace) -> int:
-	_write_output(reporting.render_cases(args.format), args.output, ())
-	return 0
-
-
-def _public_case_document(name: str) -> dict[str, Any]:
-	"""Load one bundled public case as a JSON-ready dict."""
-	if name not in PUBLIC_CASES:
-		available = ", ".join(PUBLIC_CASES)
-		raise CommandError(f"Unknown public case {name!r}. Available cases: {available}")
-	return load_bundled_case(name).to_dict()
+	_write_output(
+		reporting.render_cases(
+			args.format,
+			detail=_normalize_detail(args.detail),
+			presentation=_presentation_for(args),
+		),
+		args.output,
+		(),
+	)
+	return EXIT_SUCCESS
 
 
 def _packaged_case_conflict(output_path: Path) -> Optional[Path]:
 	"""Return the packaged case an output path would overwrite, if any.
 
-	An editable install puts the case files in a writable directory, so a plain
-	exclusive-create is not enough. Resolve aliases and compare with
+	An editable install puts the case documents in a writable directory, so a
+	plain exclusive-create is not enough. Resolve aliases and compare with
 	``os.path.samefile`` so a symbolic or hard link to a packaged case is caught.
 	"""
-	bundled_directory = BUNDLED_CASES_DIRECTORY.resolve()
+	bundled_directory = BUNDLED_DOCUMENTS_DIRECTORY.resolve()
 	try:
 		resolved_output = output_path.resolve()
 	except OSError:
@@ -1224,8 +1568,8 @@ def _packaged_case_conflict(output_path: Path) -> Optional[Path]:
 	if resolved_output.parent == bundled_directory:
 		return resolved_output
 	if output_path.exists():
-		for case_name in BUNDLED_CASES:
-			case_path = BUNDLED_CASES_DIRECTORY / f"{case_name}.json"
+		for case_name in BUNDLED_DOCUMENT_CASES:
+			case_path = BUNDLED_DOCUMENTS_DIRECTORY / f"{case_name}.json"
 			try:
 				if case_path.exists() and os.path.samefile(output_path, case_path):
 					return case_path
@@ -1277,44 +1621,32 @@ def _command_new(args: argparse.Namespace) -> int:
 	if args.engine:
 		raise UsageError("--engine requires --interactive with 'new'.")
 	document_case_name = getattr(args, "document_case", None)
+	if document_case_name is not None and args.case is not None:
+		raise UsageError("Provide either --case or --document-case, not both.")
 	if document_case_name is not None:
-		if args.case is not None:
-			raise UsageError("Provide either --case or --document-case, not both.")
+		_warn_deprecated_document_case(document_case_name)
+	selected_name = args.case if args.case is not None else document_case_name
+	if selected_name is not None:
 		if args.document_format == "complete":
+			# The legacy complete export depended on the retired bundled v1
+			# files. A keyed export is the one canonical export; archived
+			# complete inputs are still accepted by run and validate.
 			raise UsageError(
-				"--document-case exports a keyed case document; do not combine it "
-				"with --document-format complete."
+				"A bundled case now exports its keyed document. Omit "
+				"--document-format complete to export --case NAME."
 			)
-		loaded = _load_document_case(document_case_name)
+		loaded = _load_document_case(selected_name)
 		document = case_document_from_input(normalize_keyed_case(loaded))
 	elif args.document_format == "complete":
-		if args.case is not None:
-			document = _public_case_document(args.case)
-		else:
-			document = build_case_template()
+		# A blank legacy template is still available for authors who need the
+		# archived complete-case input format; no bundled values are invented.
+		document = build_case_template()
 	else:
-		if args.case is not None:
-			if args.case in BUNDLED_DOCUMENT_CASES:
-				loaded = _load_document_case(args.case)
-				document = case_document_from_input(normalize_keyed_case(loaded))
-			elif args.case in PUBLIC_CASES:
-				try:
-					document = case_document_from_bundled_case(args.case)
-				except (KeyError, TypeError, ValueError) as error:
-					raise CommandError(
-						f"The bundled case {args.case!r} could not be converted: {error}"
-					) from error
-			else:
-				available = ", ".join(PUBLIC_CASES)
-				raise CommandError(
-					f"Unknown public case {args.case!r}. Available cases: {available}"
-				)
-		else:
-			document = build_case_document_template()
+		document = build_case_document_template()
 	text = reporting.render_json(document)
 	if args.output is None:
 		sys.stdout.write(text)
-		return 0
+		return EXIT_SUCCESS
 	output_path = Path(args.output)
 	_refuse_packaged_overwrite(output_path)
 	try:
@@ -1344,7 +1676,10 @@ def _read_comparison_inputs(
 	and right sides are never ambiguous.
 	"""
 	file_inputs: list[str] = args.inputs
-	case_inputs: list[str] = args.cases
+	alias_inputs: list[str] = getattr(args, "document_cases", [])
+	for name in alias_inputs:
+		_warn_deprecated_document_case(name)
+	case_inputs: list[str] = list(args.cases) + alias_inputs
 	if file_inputs and case_inputs:
 		raise UsageError("compare takes either two file inputs or two --case names, not a mixture.")
 	if len(file_inputs) + len(case_inputs) != 2:
@@ -1357,7 +1692,8 @@ def _read_comparison_inputs(
 	entries: list[tuple[str, Any, Optional[Path]]] = []
 	if case_inputs:
 		for name in case_inputs:
-			entries.append((name, _public_case_document(name), None))
+			loaded = _load_document_case(name)
+			entries.append((loaded.case.label, loaded, None))
 	else:
 		for source in file_inputs:
 			entries.append(_load_file_input(source))
@@ -1437,9 +1773,14 @@ def _command_compare(args: argparse.Namespace) -> int:
 		raise CommandError(f"The comparison could not be built: {error}") from error
 	except ArithmeticError as error:
 		raise CommandError(f"The cases could not be evaluated: {error}") from error
-	text = reporting.render_compare(document, args.format)
+	text = reporting.render_compare(
+		document,
+		args.format,
+		detail=_normalize_detail(args.detail),
+		presentation=_presentation_for(args),
+	)
 	_write_output(text, args.output, tuple(input_paths))
-	return 0
+	return EXIT_SUCCESS
 
 
 def _resolve_sweep_values(args: argparse.Namespace, kind: str, cap: int) -> list[Any]:
@@ -1542,10 +1883,10 @@ def _command_sweep(args: argparse.Namespace) -> int:
 	support = {entry["key"]: entry for entry in keyed_sweep_support(runner.profile)}
 	premise_support = support.get(args.premise)
 	if premise_support is None:
-		available = ", ".join(sorted(support))
 		raise CommandError(
-			f"Unknown premise key {args.premise!r} for the selected profile. "
-			f"Available keys: {available}"
+			f"Unknown premise key {args.premise!r} for the selected profile."
+			f"{_suggestion_sentence(args.premise, tuple(support))} "
+			"Run 'morals requirements --engine ID' to list the selected premises."
 		)
 	if not premise_support["supported"]:
 		raise CommandError(f"Cannot sweep {args.premise!r}: {premise_support['reason']}")
@@ -1567,9 +1908,14 @@ def _command_sweep(args: argparse.Namespace) -> int:
 		raise CommandError(f"The sweep could not be built: {error}") from error
 	except ArithmeticError as error:
 		raise CommandError(f"The cases could not be evaluated: {error}") from error
-	text = reporting.render_sweep(document, args.format)
+	text = reporting.render_sweep(
+		document,
+		args.format,
+		detail=_normalize_detail(args.detail),
+		presentation=_presentation_for(args),
+	)
 	_write_output(text, args.output, (input_path,))
-	return 0
+	return EXIT_SUCCESS
 
 
 def _keyed_batch_item(
@@ -1583,6 +1929,8 @@ def _keyed_batch_item(
 	def failure(messages: list[str]) -> KeyedBatchEntrySource:
 		return {"label": label, "source": source, "errors": messages}
 
+	if isinstance(data, LoadedCase):
+		return data
 	try:
 		family = _document_family(data, source)
 	except CommandError as error:
@@ -1612,8 +1960,11 @@ def _read_batch_inputs(
 	runner: MoralEngineRunner,
 ) -> tuple[list[KeyedBatchEntrySource], list[str], list[Optional[Path]]]:
 	"""Resolve every batch input and collect the source labels and paths."""
-	bundled_names = list(PUBLIC_CASES) if args.bundled else []
-	case_names = list(args.cases)
+	bundled_names = list(BUNDLED_DOCUMENT_CASES) if args.bundled else []
+	alias_names: list[str] = getattr(args, "document_cases", [])
+	for name in alias_names:
+		_warn_deprecated_document_case(name)
+	case_names = list(args.cases) + alias_names
 	file_sources = list(args.inputs)
 	if not bundled_names and not case_names and not file_sources:
 		raise UsageError(
@@ -1626,25 +1977,17 @@ def _read_batch_inputs(
 	items: list[KeyedBatchEntrySource] = []
 	sources: list[str] = []
 	input_paths: list[Optional[Path]] = []
-	available = ", ".join(PUBLIC_CASES)
 	for name in bundled_names + case_names:
-		if name not in PUBLIC_CASES:
+		if name not in BUNDLED_DOCUMENT_CASES:
 			items.append(
 				{
 					"label": name,
 					"source": name,
-					"errors": [f"Unknown public case {name!r}. Available cases: {available}"],
+					"errors": [str(_unknown_case_error(name))],
 				}
 			)
 		else:
-			items.append(
-				_keyed_batch_item(
-					name,
-					name,
-					load_bundled_case(name).to_dict(),
-					runner,
-				)
-			)
+			items.append(_keyed_batch_item(name, name, _load_document_case(name), runner))
 		sources.append(name)
 		input_paths.append(None)
 
@@ -1679,11 +2022,34 @@ def _command_batch(args: argparse.Namespace) -> int:
 		document = build_keyed_batch_document(items, runner, sources=sources)
 	except ValueError as error:
 		raise CommandError(f"The batch could not be built: {error}") from error
-	text = reporting.render_batch(document, args.format)
+	text = reporting.render_batch(
+		document,
+		args.format,
+		detail=_normalize_detail(args.detail),
+		presentation=_presentation_for(args),
+	)
 	_write_output(text, args.output, tuple(input_paths))
 	summary = document["summary"]
-	unresolved = summary["total_cases"] - summary["determined"]
-	return 0 if summary["errors"] == 0 and unresolved == 0 else 1
+	if summary["errors"] != 0:
+		_emit_gate_failure(
+			args,
+			f"{summary['errors']} of {summary['total_cases']} cases could not be evaluated; "
+			"see the case errors",
+			error_type="evaluation_error",
+		)
+		return EXIT_FAILURE
+	if (
+		args.require_determined
+		and summary["determinate_judgments"] < summary["evaluated_judgments"]
+	):
+		_emit_gate_failure(
+			args,
+			"strict determination not met; "
+			f"{summary['evaluated_judgments'] - summary['determinate_judgments']} engine "
+			"results are not determinate moral judgments",
+		)
+		return EXIT_FAILURE
+	return EXIT_SUCCESS
 
 
 COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
@@ -1706,30 +2072,138 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 def _emit_error(args: argparse.Namespace, error: CommandError) -> None:
 	"""Write a runtime error to standard error, as JSON when asked."""
 	if getattr(args, "format", "text") == "json":
-		document: dict[str, object] = {"error": str(error)}
+		document: dict[str, object] = {"error": str(error), "error_type": "runtime"}
 		if error.errors:
 			document["errors"] = error.errors
 		sys.stderr.write(reporting.render_json(document))
-	else:
-		sys.stderr.write(f"error: {error}\n")
-		for item in error.errors or []:
-			sys.stderr.write(f"  - {item}\n")
+		return
+	presentation = _presentation_for(args)
+	sys.stderr.write(presentation.error("error:") + " " + str(error) + "\n")
+	for item in error.errors or []:
+		for line in presentation.wrap(f"- {item}", initial="  ", subsequent="    "):
+			sys.stderr.write(line + "\n")
+
+
+def _emit_gate_failure(
+	args: argparse.Namespace,
+	message: str,
+	error_type: str = "strict_determination",
+) -> None:
+	"""Explain a nonzero gate or evaluation exit without corrupting stdout."""
+	if getattr(args, "format", "text") == "json":
+		sys.stderr.write(reporting.render_json({"error": message, "error_type": error_type}))
+		return
+	presentation = _presentation_for(args)
+	for line in presentation.wrap(message, initial="error: "):
+		sys.stderr.write(line + "\n")
+
+
+def _requests_json(argv: Sequence[str]) -> bool:
+	"""Return whether the raw arguments ask for JSON output."""
+	for index, token in enumerate(argv):
+		if token in ("-f", "--format"):
+			if index + 1 < len(argv) and argv[index + 1] == "json":
+				return True
+		if token == "--format=json" or token == "-fjson":
+			return True
+	return False
+
+
+def _iter_subparsers(parser: argparse.ArgumentParser) -> list[argparse.ArgumentParser]:
+	"""Return every subparser reachable from one parser."""
+	found: list[argparse.ArgumentParser] = []
+	for action in parser._actions:
+		if isinstance(action, argparse._SubParsersAction):
+			for subparser in action.choices.values():
+				found.append(subparser)
+				found.extend(_iter_subparsers(subparser))
+	return found
+
+
+def _subparser_for(
+	parser: argparse.ArgumentParser, command: Optional[str]
+) -> Optional[argparse.ArgumentParser]:
+	"""Return the selected command's parser, or None when there is no selection."""
+	if command is None:
+		return None
+	for action in parser._actions:
+		if isinstance(action, argparse._SubParsersAction):
+			return action.choices.get(command)
+	return None
+
+
+def _render_quick_start() -> str:
+	"""Return the concise bare-command quick start with runnable examples."""
+	return (
+		f"Objective Morality {__version__} - a deterministic ethics engine.\n"
+		"\n"
+		"Try:\n"
+		"  morals cases                       list the public bundled keyed cases\n"
+		"  morals engines                     list the canonical traditions\n"
+		"  morals run --case trolley_fat_man  evaluate one bundled case\n"
+		"  morals demo                        compare the trolley switch and footbridge\n"
+		"  morals new --interactive           author a case question by question\n"
+		"\n"
+		"More detail:  morals run --case trolley_fat_man --detail standard\n"
+		"All commands: morals --help\n"
+	)
+
+
+def _flush_standard_output() -> None:
+	"""Flush standard output so a broken downstream pipe is detected and handled."""
+	sys.stdout.flush()
+
+
+def _handle_broken_pipe() -> None:
+	"""Silence the interpreter's shutdown flush after a downstream pipe closes."""
+	try:
+		descriptor = sys.stdout.fileno()
+	except (AttributeError, OSError, ValueError):
+		sys.stdout = open(os.devnull, "w", encoding="utf-8")
+		return
+	null_descriptor = os.open(os.devnull, os.O_WRONLY)
+	try:
+		os.dup2(null_descriptor, descriptor)
+	finally:
+		os.close(null_descriptor)
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-	"""Run the CLI and return a process exit code."""
+	"""Run the CLI and return a process exit code.
+
+	A closed downstream pipe is a normal Unix boundary, not a traceback. The
+	command exits 141 (128 + SIGPIPE) and silences the interpreter's final
+	flush, so ``morals schema | head`` is quiet. Other I/O failures still
+	propagate as ordinary runtime errors.
+	"""
 	parser = build_parser()
-	args = parser.parse_args(argv)
-	if args.command is None:
-		parser.print_help()
-		return 0
+	raw_arguments = list(sys.argv[1:] if argv is None else argv)
+	json_errors = _requests_json(raw_arguments)
+	for candidate in [parser] + _iter_subparsers(parser):
+		setattr(candidate, "json_errors", json_errors)
+	args: Optional[argparse.Namespace] = None
 	try:
-		return COMMANDS[args.command](args)
+		args = parser.parse_args(raw_arguments)
+		if args.command is None:
+			sys.stdout.write(_render_quick_start())
+			_flush_standard_output()
+			return EXIT_SUCCESS
+		exit_code = COMMANDS[args.command](args)
+		_flush_standard_output()
+		return exit_code
+	except BrokenPipeError:
+		_handle_broken_pipe()
+		return EXIT_BROKEN_PIPE
 	except UsageError as error:
-		parser.error(str(error))
+		selected = _subparser_for(parser, args.command if args is not None else None)
+		(selected if selected is not None else parser).error(str(error))
+		return EXIT_USAGE
 	except CommandError as error:
-		_emit_error(args, error)
-		return 1
+		if args is not None:
+			_emit_error(args, error)
+		else:
+			sys.stderr.write(f"error: {error}\n")
+		return EXIT_FAILURE
 
 
 if __name__ == "__main__":

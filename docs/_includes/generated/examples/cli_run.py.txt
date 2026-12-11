@@ -32,7 +32,7 @@ def main() -> None:
 	validated = run_cli(
 		[
 			"validate",
-			"--document-case",
+			"--case",
 			"contractualist_coerced_agreement",
 			"--engine",
 			"contractualist",
@@ -46,7 +46,7 @@ def main() -> None:
 		completed = run_cli(
 			[
 				"run",
-				"--document-case",
+				"--case",
 				"contractualist_coerced_agreement",
 				"--engine",
 				"contractualist",
