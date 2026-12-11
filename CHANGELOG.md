@@ -148,11 +148,12 @@ untouched, and the new `tests/fixtures/canonical_keyed_profile.json` pins every 
 - **Homebrew:** tap commit `5478032`; the formula installs the verified sdist plus `questionary`,
   `prompt-toolkit`, and `wcwidth` resources. `brew audit --strict`, upgrade from source, and
   `brew test` passed. The MAD Designer cask is unchanged.
-- **Publication switches:** `TESTPYPI_PUBLISH_ENABLED` returned to `false`; the PyPI switch is
-  disabled after final verification.
+- **Publication switches:** `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` returned to
+  `false` after publication.
 - **Documentation:** the root is promoted to `v0.9.0`, `/0.9/` is the duplicate canonical archive,
   and `/0.8.1/` becomes self-canonical. English, Simplified Chinese, and Spanish pages are
-  promoted from the release tag with a publication overlay.
+  promoted from the release tag with a publication overlay. The maintenance PR merged as
+  `fd2ae39` and the Pages deployment `48813389662` published the eight-tree site.
 
 ## 0.8.1 — Twenty Questions — 2026-12-10
 

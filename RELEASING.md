@@ -93,7 +93,7 @@ reference for future releases and recovery.
 | Default `GITHUB_TOKEN` permissions | Read-only |
 | Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
 | Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=true` and `TESTPYPI_PUBLISH_ENABLED=false` (the PyPI switch is disabled after final verification of the 0.9.0 publication), `PAGES_DEPLOY_ENABLED=true` |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.9.0 publication), `PAGES_DEPLOY_ENABLED=true` |
 | Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.9.0 maintenance change promotes the root to `v0.9.0`, adds `/0.9/`, makes `/0.8.1/` self-canonical, and preserves every earlier archive; deployment occurs when that change merges |
 | Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, and `v0.9.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
 | GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, and `v0.9.0`, published and immutable |
@@ -202,8 +202,8 @@ Verified after publication without rebuilding, moving, or recreating anything:
    and sdist digest
    `f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9` (887,880 bytes).
 4. TestPyPI publication `48808040794` and PyPI publication `48809530322` succeeded through the
-   protected environments. `TESTPYPI_PUBLISH_ENABLED` returned to `false`; the PyPI switch is
-   disabled after final verification.
+   protected environments. `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` returned to
+   `false`.
 5. Fresh PyPI installations of `objective-morality==0.9.0` and
    `objective-morality[interactive]==0.9.0` were verified. The standard install has no
    dependencies; the interactive install provides Questionary 2.1.1. The published commands,
@@ -216,6 +216,10 @@ Verified after publication without rebuilding, moving, or recreating anything:
    tag's publication-status prose on the homepage, getting-started, roadmap, reference, and
    write-a-case pages in English, Simplified Chinese, and Spanish. The eight-tree build and
    internal-link checks pass.
+8. PR #59 merged as `fd2ae39f30b795306b29e5546acdf527df967808`; the Pages workflow
+   `48813389662` deployed the root, `/dev/`, and every archive. Live-site checks verified the
+   canonical policy, version selector, localized navigation, installation text, and representative
+   deep links.
 
 ## 0.8.1 publication record (completed 2026-12-10)
 
