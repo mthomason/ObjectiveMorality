@@ -33,7 +33,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and `dev` and `interactive` extras |
 | Tests and CI | pytest, generated-doc checks, the optional interactive extra, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.9.0 was published on 2026-12-11 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. The 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
+| Release status | Objective Morality 0.9.1 was published on 2026-12-11 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. The 0.9.0, 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Interactive authoring | Twenty Questions: typed questions generated from the premise contracts, adaptive re-evaluation, review and revision, canonical case save/resume, and a dependency-free numbered fallback |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
@@ -61,7 +61,9 @@ The 0.6.0 release implemented the premise, assessment, selection, adapter, and r
 release, published on 2026-12-10, completes the canonical philosophical foundation. The 0.8.1
 release, published on 2026-12-10, adds interactive case authoring. The 0.9.0 release, published on
 2026-12-11, unifies case selection, separates computational determination from moral judgment, and
-makes the default human output concise; later work is agent and web integration.
+makes the default human output concise. The 0.9.1 release, published on 2026-12-11, is a
+patch-level maintenance correction to validation diagnostics, write protection, and partial-basis
+presentation; later work is agent and web integration.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -142,6 +144,22 @@ The release is numbered 0.8.1 by maintainer decision even though the pre-1.0 con
 an additive feature as a MINOR release. That decision applies to this release only; the general
 policy in [RELEASING.md](https://github.com/mthomason/ObjectiveMorality/blob/main/RELEASING.md) is
 unchanged.
+
+### 0.9.1 — Review Corrections (published)
+
+The 0.9.1 release was published on 2026-12-11. It is a patch-level maintenance correction:
+assessment validation reports every independent defect, writes fail closed when file identity
+cannot be established, and concise summaries label authoritative partial-basis judgments. No
+philosophical rule, premise definition, canonical verdict, case selection, or document schema
+changed. The [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1)
+records the immutable artifacts.
+
+- Assessment diagnostics merge schema and constraint errors; an unconstructible range is no longer
+  hidden behind an unrelated error.
+- Noninteractive and interactive writes refuse when path identity is unknown, including circular
+  symbolic links, hard links, and packaged-case aliases.
+- Default text and Markdown summaries annotate `[partial basis]` once, using the authoritative
+  `partial_basis` field.
 
 ### 0.9.0 — The Human Condition (published)
 

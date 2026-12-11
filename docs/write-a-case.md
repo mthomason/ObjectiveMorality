@@ -81,7 +81,7 @@ Install the published package:
 python3 -m pip install objective-morality
 ```
 
-The published 0.9.0 release contains the canonical keyed workflow in this guide. If you prefer to
+The published 0.9.1 release contains the canonical keyed workflow in this guide. If you prefer to
 work from a source checkout, clone the repository and install it editable:
 
 ```sh

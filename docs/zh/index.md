@@ -13,7 +13,7 @@ permalink: /zh/
 
 Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方可以在助手回复之前向它咨询。给定一个提议的行动和明确的前提，它会返回二十八种伦理推理模型各自的判断。提供方可以把这项检查内置到产品中，并保留前提、判断以及处理分歧方式的记录。这样，负责该产品的人就有具体内容可以解释，其他人也有材料可以审查。
 
-用 `python3 -m pip install objective-morality` 安装，或用 `brew install mthomason/tap/objective-morality` 安装。Objective Morality 0.9.0 已于 2026-12-11 发布。该包要求 Python 3.11 或更高版本，且没有运行时依赖；交互式编写额外项是可选的，Homebrew 公式默认安装它。0.8.1、0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
+用 `python3 -m pip install objective-morality` 安装，或用 `brew install mthomason/tap/objective-morality` 安装。Objective Morality 0.9.1 已于 2026-12-11 发布，这是对诊断、写入保护与部分依据摘要的维护修正。该包要求 Python 3.11 或更高版本，且没有运行时依赖；交互式编写额外项是可选的，Homebrew 公式默认安装它。0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT 许可证"></a>

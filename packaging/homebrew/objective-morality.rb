@@ -6,8 +6,8 @@ class ObjectiveMorality < Formula
 
   desc "Deterministic ethics engine for AI agents and philosophy students"
   homepage "https://om.everydayapps.com/"
-  url "https://files.pythonhosted.org/packages/57/1f/799da3a6e13b988c3a773d6803e3c5a370cea77c8851eb02eedd2829e2da/objective_morality-0.9.0.tar.gz"
-  sha256 "f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9"
+  url "https://files.pythonhosted.org/packages/81/6d/7930c6af35192360aaf2681e51c003fac0a63ee66ac9cdd60da8db313431/objective_morality-0.9.1.tar.gz"
+  sha256 "f6c1eb63aabd3f397e6f64870b12e7c32fec276d625b666c4cff804153490a1b"
   license "MIT"
 
   depends_on "python@3.15"

@@ -8,6 +8,20 @@ reference for future releases and recovery.
 
 ## Status and scope
 
+- **0.9.1** is published as an immutable
+  [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), on
+  [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/), and on
+  [PyPI](https://pypi.org/project/objective-morality/0.9.1/). The GitHub Release, both indexes,
+  and the original artifacts carry the same SHA-256 digests:
+
+  | Artifact | SHA-256 |
+  | --- | --- |
+  | `objective_morality-0.9.1-py3-none-any.whl` | `c484bf5ad0dd9d6720e2cf1e076c3dc39f73d5e98322afb3674b7c28b6f65d4a` |
+  | `objective_morality-0.9.1.tar.gz` | `f6c1eb63aabd3f397e6f64870b12e7c32fec276d625b666c4cff804153490a1b` |
+
+  The formula is published in `mthomason/homebrew-tap` at commit `991fd0c` and installs the same
+  verified sdist.
+
 - **0.9.0** is published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0), on
   [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/), and on
@@ -93,12 +107,12 @@ reference for future releases and recovery.
 | Default `GITHUB_TOKEN` permissions | Read-only |
 | Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
 | Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.9.0 publication), `PAGES_DEPLOY_ENABLED=true` |
-| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.9.0 maintenance change promotes the root to `v0.9.0`, adds `/0.9/`, makes `/0.8.1/` self-canonical, and preserves every earlier archive; deployment occurs when that change merges |
-| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, and `v0.9.0` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
-| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, and `v0.9.0`, published and immutable |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.9.1 publication), `PAGES_DEPLOY_ENABLED=true` |
+| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.9.1 maintenance change promotes the root to `v0.9.1`, adds `/0.9.1/`, makes `/0.9/` self-canonical, and preserves every earlier archive; deployment occurs when that change merges |
+| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, `v0.9.0`, and `v0.9.1` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
+| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, `v0.9.0`, and `v0.9.1`, published and immutable |
 | Immutable releases | `enabled: true` |
-| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.8.1, and 0.9.0 published on both |
+| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.8.1, 0.9.0, and 0.9.1 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
 | Next release | Agent and web integration remains future work. |
@@ -188,6 +202,35 @@ Verified after publication without rebuilding, moving, or recreating anything:
     Deployment occurs when that maintenance change merges.
 11. The 0.7.0 release shipped through PyPI, TestPyPI, and GitHub Releases only. No Homebrew
     formula was part of 0.7.0; Homebrew preparation begins with 0.8.0.
+
+## 0.9.1 publication record (completed 2026-12-11)
+
+1. The maintainer accepted PR #61 and merged it as
+   `d7b57ba0a26cbb9bbca66d0275a4c0aadcaed733`; the accepted head
+   `650b2659c7bda43a82db8b5c26d80f23257f0baf` is its parent.
+2. `pyproject.toml` and `morals/_version.py` declare `0.9.1`; the annotated tag `v0.9.1`
+   (tag object `8e1b942214aa35446b2d7fc985e697edc6a86497`) points at the merge commit.
+3. Release workflow `48896498612` built, verified, attested, and published the immutable
+   GitHub Release with wheel digest
+   `c484bf5ad0dd9d6720e2cf1e076c3dc39f73d5e98322afb3674b7c28b6f65d4a` (680,636 bytes)
+   and sdist digest
+   `f6c1eb63aabd3f397e6f64870b12e7c32fec276d625b666c4cff804153490a1b` (895,179 bytes).
+4. TestPyPI publication `48897437765` and PyPI publication `48897843490` succeeded through the
+   protected environments. `PYPI_PUBLISH_ENABLED` and `TESTPYPI_PUBLISH_ENABLED` returned to
+   `false`.
+5. Fresh PyPI installations of `objective-morality==0.9.1` and
+   `objective-morality[interactive]==0.9.1` were verified. The standard install has no
+   dependencies; the interactive install provides Questionary 2.1.1. The published commands,
+   partial-basis summaries, invalid-input diagnostics, JSON report, and strict-determination gate
+   were exercised.
+6. The Homebrew formula is published in `mthomason/homebrew-tap` at commit `991fd0c`. It installs
+   the verified sdist plus `questionary`, `prompt-toolkit`, and `wcwidth` resources. `brew audit
+   --strict`, upgrade from source, clean install, and `brew test` passed. The MAD Designer cask is
+   unchanged.
+7. The documentation promotion sets the root to `v0.9.1`, adds `/0.9.1/` as the duplicate canonical
+   archive, and makes `/0.9/` self-canonical. A `v0.9.1` publication overlay corrects the frozen
+   tag's publication-status prose in English, Simplified Chinese, and Spanish. The nine-tree build
+   and internal-link checks pass.
 
 ## 0.9.0 publication record (completed 2026-12-11)
 

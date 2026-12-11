@@ -35,7 +35,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 | Empaquetado | Instalación por PyPI y Homebrew, `pip install -e .`, un script de consola `morals` y un extra `dev` |
 | Pruebas y CI | pytest, comprobaciones de documentos generados y Python 3.11–3.15, con 3.16 experimental |
 | Ingeniería de publicación | Un changelog, una política de versiones pre-1.0, un flujo de construcción y verificación, y un procedimiento de publicación para el mantenedor |
-| Estado de publicación | Objective Morality 0.9.0 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap` que incluye el extra interactivo. Las versiones 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |
+| Estado de publicación | Objective Morality 0.9.1 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap` que incluye el extra interactivo. Las versiones 0.9.0, 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |
 | Barrera y reproducción | Política de autorización, registros de auditoría, revisión del motor y reproducción estricta/semántica |
 | Contratos de premisa y vistas tipadas | 175 definiciones de premisa distintas en 176 vinculaciones dentro de 28 contratos de motor, vistas de premisa tipadas y composición de perfil |
 | Documentos de caso e informes con claves | `objective-morality-case` versión 1, la galería de documentos incluidos con claves, el documento `evaluation-report` texto/Markdown/JSON y los adaptadores de comparación/barrido/lote con claves |
@@ -57,7 +57,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 
 ## Próximos pasos
 
-La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos. La versión 0.9.0, publicada el 2026-12-11, unifica la selección de casos, separa la determinación computacional del juicio moral y hace más concisa la salida humana predeterminada; el trabajo posterior es la integración con agentes y web.
+La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos. La versión 0.9.0, publicada el 2026-12-11, unifica la selección de casos, separa la determinación computacional del juicio moral y hace más concisa la salida humana predeterminada. La versión 0.9.1, publicada el 2026-12-11, es una corrección de mantenimiento de nivel parche de los diagnósticos de validación, la protección de escritura y la presentación de base parcial; el trabajo posterior es la integración con agentes y web.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
@@ -122,6 +122,14 @@ La versión se numera 0.8.1 por decisión del mantenedor aunque la convención a
 una función aditiva como versión MINOR. Esa decisión se aplica solo a esta versión; la política
 general de [RELEASING.md](https://github.com/mthomason/ObjectiveMorality/blob/main/RELEASING.md) no
 cambia.
+
+### 0.9.1 — Review Corrections (publicada)
+
+La versión 0.9.1 se publicó el 2026-12-11. Es una corrección de mantenimiento de nivel parche: la validación de evaluaciones informa cada defecto independiente, las escrituras fallan de forma segura cuando no se puede establecer la identidad de un archivo, y los resúmenes concisos etiquetan los juicios autoritativos de base parcial. No cambió ninguna regla filosófica, definición de premisa, veredicto canónico, selección de casos ni esquema de documento. La [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1) registra los artefactos inmutables.
+
+- Los diagnósticos de evaluación combinan errores de esquema y de restricción; un rango no construible ya no queda oculto tras un error no relacionado.
+- Las escrituras no interactivas e interactivas se rechazan cuando la identidad de la ruta es desconocida, incluidos enlaces simbólicos circulares, enlaces duros y alias de casos del paquete.
+- Los resúmenes de texto y Markdown anotan `[partial basis]` una vez, usando el campo autoritativo `partial_basis`.
 
 ### 0.9.0 — The Human Condition (publicada)
 
