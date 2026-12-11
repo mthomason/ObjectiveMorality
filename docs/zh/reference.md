@@ -863,7 +863,7 @@ CI 在 Python 3.11、3.12、3.13、3.14 与 3.15 上运行 pytest 与 `generate_
 
 ## 打包与 Python API {#packaging-and-python-api}
 
-Objective Morality 0.9.0 已于 2026-12-11 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。该包要求 Python 3.11 或更高版本，且没有运行时依赖；可选的交互式编写额外项由 Homebrew 公式默认安装。0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取，公式已在公共 `mthomason/tap` 中发布。
+Objective Morality 0.9.1 已于 2026-12-11 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。这是对评估诊断、写入失败保护与部分依据摘要呈现的维护修正；没有改变哲学规则或规范判断。0.9.0 版本退役了捆绑的完整案例选择路径，同时保留归档的完整案例输入与重放。该包要求 Python 3.11 或更高版本，且没有运行时依赖；可选的交互式编写额外项由 Homebrew 公式默认安装。0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取，公式已在公共 `mthomason/tap` 中发布。
 
 ```sh
 python3 -m pip install objective-morality

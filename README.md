@@ -62,15 +62,16 @@ The utilitarian verdict holds because both scenarios assign the same positive ne
 
 ## Install
 
-Objective Morality 0.9.0 was published on 2026-12-11 as an immutable
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0),
-on [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/), and on
-[PyPI](https://pypi.org/project/objective-morality/0.9.0/). It adds the CLI usability, judgment
-semantics, and case-selection work described below. The package requires Python 3.11 or later; the
-engine and the existing noninteractive commands have no runtime dependencies. The interactive extra
-is optional, and the Homebrew formula installs it by default. The 0.8.1, 0.8.0, 0.7.0, and 0.6.0
-artifacts remain available with their historical workflows; 0.5.0 retains its historical Python 3.9
-compatibility.
+Objective Morality 0.9.1 was published on 2026-12-11 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1),
+on [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/), and on
+[PyPI](https://pypi.org/project/objective-morality/0.9.1/). It is a maintenance release: it
+corrects assessment diagnostics and fail-closed filesystem protection, and annotates partial-basis
+judgments in concise summaries. No philosophical rule, premise definition, or canonical verdict
+changed. The package requires Python 3.11 or later; the engine and the existing noninteractive
+commands have no runtime dependencies. The interactive extra is optional, and the Homebrew formula
+installs it by default. The 0.9.0, 0.8.1, 0.8.0, 0.7.0, and 0.6.0 artifacts remain available with
+their historical workflows; 0.5.0 retains its historical Python 3.9 compatibility.
 
 ```sh
 python3 -m pip install objective-morality
@@ -92,10 +93,11 @@ identically.
 
 The canonical 28-engine profile, the keyed `objective-morality-case` document, the
 `evaluation-report`, execution explanations, judgment status, partial judgments, the interactive
-authoring flow, and the keyed comparison, sweep, batch, and audit adapters are the 0.9.0 surface
-documented here and in the [reference](https://om.everydayapps.com/reference/). The published 0.9.0
-artifact includes this surface; 0.8.1 keeps its earlier noninteractive workflow, and 0.7.0 keeps
-its earlier eight-engine default and report. Use the
+authoring flow, and the keyed comparison, sweep, batch, and audit adapters are the 0.9 surface
+documented here and in the [reference](https://om.everydayapps.com/reference/). The published 0.9.1
+package includes this surface and the review corrections; 0.9.0 keeps its earlier diagnostic and
+summary behavior, 0.8.1 keeps its earlier noninteractive workflow, and 0.7.0 keeps its earlier
+eight-engine default and report. Use the
 [getting-started guide](https://om.everydayapps.com/guides/getting-started/). Contributors who want
 to change the engine should clone the repository and install it editable; see
 [Contributing](https://om.everydayapps.com/contributing/).
@@ -136,7 +138,7 @@ the typed question controls, the adaptive behavior, and its limits.
 
 ## Try it in two minutes
 
-With a 0.9.0 installation, run the demo using Python 3.11 or later:
+With a 0.9.1 installation, run the demo using Python 3.11 or later:
 
 ```sh
 python3 -m morals demo
@@ -158,8 +160,8 @@ python3 -m morals schema
 
 `morals new` writes a valid, editable keyed case document: a blank template, the same bundled keyed case that `run --case NAME` evaluates, or, with `--interactive`, the answers from the guided flow. `morals run` evaluates every canonical engine unless `--engine` selects a subset. Text and Markdown have `--detail summary` (the default), `--detail standard`, and `--detail verbose`; `full` is accepted as an alias for `verbose`. JSON is the complete versioned `evaluation-report` document. `morals compare` reports verdict and judgment-status differences first, then the premise differences and full engine table at standard detail. `morals sweep` varies one exact scalar premise across a tested domain and separates stable determinate verdicts, unchanged non-determinate outcomes, verdict transitions, and judgment-status transitions. `morals batch` evaluates many cases and reports one line per case plus descriptive distributions without pooling unrelated cases. All three accept `--engine` and bundled `--case` names directly. An unfavorable verdict is a result, not an error: `run` exits 0 whether an engine says the action is permissible or impermissible. An engine with no verdict is not neutral, and a determined conflict or insufficient-information finding is not a determinate moral judgment. The [CLI guide](https://om.everydayapps.com/guides/cli/) covers authoring, comparison, sensitivity analysis, batch evaluation, the report formats, the input schema, and the exit codes.
 
-The separate sufficiency report was added in 0.7.0 and remains part of the 0.9.0 surface.
-With a 0.9.0 installation:
+The separate sufficiency report was added in 0.7.0 and remains part of the 0.9.1 surface.
+With a 0.9.1 installation:
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
@@ -176,7 +178,7 @@ audited fragment; general symbolic analysis is not available. Unsupported, incom
 stable documentation. Reviewers can use the
 [0.7.0 acceptance and publication record](https://om.everydayapps.com/design/0.7-acceptance/) and
 the [0.8.0 acceptance and publication record](https://om.everydayapps.com/design/0.8-acceptance/).
-The 0.8.1 and 0.9.0 releases are recorded in the
+The 0.8.1, 0.9.0, and 0.9.1 releases are recorded in the
 [changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) and their
 [GitHub Releases](https://github.com/mthomason/ObjectiveMorality/releases).
 Development documentation remains available under `/dev/`.
@@ -360,7 +362,7 @@ Comparing these judgments lets students ask where independent traditions converg
 - [Explore the cases](https://om.everydayapps.com/cases/) — curated comparisons with premises you can inspect.
 - [Roadmap](https://om.everydayapps.com/roadmap/) — what is done, what is next, and what the project will not do.
 - [PyPI package](https://pypi.org/project/objective-morality/) — install the published package and inspect its metadata.
-- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the 0.9.0 release record and earlier releases.
+- [Changelog](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — the 0.9.1, 0.9.0, and earlier release records.
 - [Contributing](https://om.everydayapps.com/contributing/) — setup, standards, and how to add a case or engine.
 
 ## Authorship

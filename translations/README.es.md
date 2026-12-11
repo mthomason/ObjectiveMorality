@@ -62,7 +62,7 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.9.0 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/) y [PyPI](https://pypi.org/project/objective-morality/0.9.0/). Añade el trabajo de usabilidad de la CLI, semántica de juicio y selección de casos. El paquete requiere Python 3.11 o posterior; el motor y los comandos no interactivos existentes no tienen dependencias de ejecución. El extra interactivo es opcional y la fórmula de Homebrew lo instala por defecto. Los artefactos 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
+Objective Morality 0.9.1 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/) y [PyPI](https://pypi.org/project/objective-morality/0.9.1/). Es una versión de mantenimiento: corrige los diagnósticos de evaluación y la protección del sistema de archivos ante fallos de escritura, y anota los juicios de base parcial en los resúmenes concisos. No cambió ninguna regla filosófica, definición de premisa ni veredicto canónico. El paquete requiere Python 3.11 o posterior; el motor y los comandos no interactivos existentes no tienen dependencias de ejecución. El extra interactivo es opcional y la fórmula de Homebrew lo instala por defecto. Los artefactos 0.9.0, 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
 
 ```sh
 python3 -m pip install objective-morality
@@ -79,7 +79,7 @@ brew install mthomason/tap/objective-morality
 
 Ambos comandos instalan el script de consola `morals` y el paquete Python `morals`, incluidos los 35 casos públicos con premisas por clave y los documentos de caso con premisas por clave. `python3 -m morals` se comporta de forma idéntica.
 
-Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie publicada de 0.9.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie publicada de 0.9.1; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
 <a id="twenty-questions"></a>
 ## Responder veinte preguntas
@@ -112,7 +112,7 @@ Con el paquete instalado, ejecuta la demostración con Python 3.11 o posterior:
 python3 -m morals demo
 ```
 
-La demostración carga dos documentos de caso del tranvía con premisas por clave y, a través de 13 tradiciones seleccionadas, imprime un informe de evaluación autoritativo para cada uno. El paquete incluye 35 casos públicos con premisas por clave para compatibilidad, pruebas y la galería histórica, además de los documentos con premisas por clave del flujo actual. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso. El perfil canónico de 28 motores y el documento de caso con premisas por clave son la superficie evaluada de 0.9.0. Desde un clon, `python3 -m morals demo` también funciona sin instalar; [Contribuir](https://om.everydayapps.com/es/contributing/) explica la configuración editable.
+La demostración carga dos documentos de caso del tranvía con premisas por clave y, a través de 13 tradiciones seleccionadas, imprime un informe de evaluación autoritativo para cada uno. El paquete incluye 35 casos públicos con premisas por clave para compatibilidad, pruebas y la galería histórica, además de los documentos con premisas por clave del flujo actual. La demostración completa es opcional; la ruta más corta de abajo crea un solo caso. El perfil canónico de 28 motores y el documento de caso con premisas por clave son la superficie evaluada de 0.9.1. Desde un clon, `python3 -m morals demo` también funciona sin instalar; [Contribuir](https://om.everydayapps.com/es/contributing/) explica la configuración editable.
 
 El mismo comando `morals` evalúa un caso y ofrece una interfaz legible por máquina. Ejecuta `python3 -m morals --help` para ver la lista de comandos, o prueba:
 
@@ -128,7 +128,7 @@ python3 -m morals schema
 
 `morals new` escribe un documento de caso con premisas por clave válido y editable: una plantilla vacía o una copia de un caso incluido, con claves o completo. Salvo que `--engine` seleccione un subconjunto, `morals run` evalúa todos los motores canónicos. El texto y Markdown admiten `--detail summary`, `--detail summary` (predeterminado) y `--detail verbose`; `full` es un alias de `verbose`. JSON es el documento completo y versionado `evaluation-report`. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si cada motor está determinado o indeterminado. `morals sweep` varía una premisa escalar exacta dentro de un dominio probado e informa dónde cambian los estados o veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas sin agrupar casos no relacionados. Los tres aceptan `--engine`. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. Un motor indeterminado no es un veredicto neutral. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, los formatos de informe, el esquema de entrada y los códigos de salida.
 
-La versión 0.7.0 añadió el informe de suficiencia separado, que se mantiene en 0.8.0, 0.8.1 y 0.9.0. Con el paquete publicado:
+La versión 0.7.0 añadió el informe de suficiencia separado, que se mantiene en 0.8.0, 0.8.1, 0.9.0 y 0.9.1. Con el paquete publicado:
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
@@ -319,7 +319,7 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
 - [Paquete en PyPI](https://pypi.org/project/objective-morality/) — instala el paquete publicado e inspecciona sus metadatos.
-- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de la versión 0.9.0 y anteriores.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de las versiones 0.9.1, 0.9.0 y anteriores.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>

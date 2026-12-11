@@ -194,8 +194,8 @@ def test_getting_started_guide_is_complete_and_executable() -> None:
 	assert "library_shift_released.json" in text
 	assert "evaluation-report" in text
 	assert "neutral verdict" in text.lower()
-	assert "0.9.0 was published on 2026-12-11" in text
-	assert "0.8.1, 0.8.0, 0.7.0," in text
+	assert "0.9.1 was published on 2026-12-11" in text
+	assert "0.9.0, 0.8.1," in text
 	assert "and 0.6.0 releases remain available" in text
 	assert "0.5.0" in text
 	assert "objective-morality-assessment" in text

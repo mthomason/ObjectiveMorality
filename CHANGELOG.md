@@ -4,24 +4,24 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** Objective Morality 0.9.0 was published on 2026-12-11 as an immutable
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0), to
-[TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/), and to
-[PyPI](https://pypi.org/project/objective-morality/0.9.0/). The published wheel has SHA-256
-`f12d0597c105dbaac47177c8e14134b26849a43fa17df8597aee59577597bf5c`; the sdist has SHA-256
-`f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9`. The verified formula is
-published in `mthomason/homebrew-tap` at commit `5478032`; it installs the interactive extra by
-default. 0.8.1 was published on 2026-12-10, 0.8.0 on 2026-12-10, 0.7.0 on 2026-12-09, 0.6.0 on
-2026-12-08, and 0.5.0 on 2026-12-07. All remain available with the same digests on each surface.
-The entries below **0.5.0** are development milestones reconstructed from the repository history;
-they were never tagged or published at the time, and they now carry retrospective `milestone-*`
-tags that are not releases.
+**Publication status.** Objective Morality 0.9.1 was published on 2026-12-11 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), to
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/), and to
+[PyPI](https://pypi.org/project/objective-morality/0.9.1/). The published wheel has SHA-256
+`c484bf5ad0dd9d6720e2cf1e076c3dc39f73d5e98322afb3674b7c28b6f65d4a`; the sdist has SHA-256
+`f6c1eb63aabd3f397e6f64870b12e7c32fec276d625b666c4cff804153490a1b`. The verified formula is
+published in `mthomason/homebrew-tap` at commit `991fd0c`; it installs the interactive extra by
+default. 0.9.0 was published on 2026-12-11, 0.8.1 and 0.8.0 on 2026-12-10, 0.7.0 on 2026-12-09,
+0.6.0 on 2026-12-08, and 0.5.0 on 2026-12-07. All remain available with the same digests on each
+surface. The entries below **0.5.0** are development milestones reconstructed from the repository
+history; they were never tagged or published at the time, and they now carry retrospective
+`milestone-*` tags that are not releases.
 
 ## 0.9.1 — Review Corrections — 2026-12-11
 
-**Prepared for maintainer review; not yet published.** This is a PATCH increment under the 0.x
-policy: it corrects diagnostics and protective filesystem handling without changing a philosophical
-rule, premise definition, canonical verdict, case selection, or document schema. The current
+**Published 2026-12-11.** This is a PATCH increment under the 0.x policy: it corrects diagnostics
+and protective filesystem handling without changing a philosophical rule, premise definition,
+canonical verdict, case selection, or document schema. The current
 `tests/fixtures/canonical_keyed_profile.json` and `tests/fixtures/canonical_bundled_profile.json`
 gates, and the historical `tests/fixtures/bundled_verdicts_before.json` baseline, are unchanged.
 
@@ -63,6 +63,32 @@ gates, and the historical `tests/fixtures/bundled_verdicts_before.json` baseline
   package aliases are detected, and a circular symbolic link produces a controlled refusal.
 - The shipped audit example and generated documentation outputs were regenerated for the new
   engine source revision and version.
+
+### Publication
+
+- **Source revision:** `d7b57ba0a26cbb9bbca66d0275a4c0aadcaed733` (merge of PR #61).
+- **Tag:** annotated `v0.9.1`, tag object `8e1b942214aa35446b2d7fc985e697edc6a86497`.
+- **GitHub Release:** immutable, published `2026-12-11T23:21:41Z`; release workflow run
+  [48896498612](https://github.com/mthomason/ObjectiveMorality/actions/runs/48896498612).
+- **Artifacts:** wheel `objective_morality-0.9.1-py3-none-any.whl` (680,636 bytes, SHA-256
+  `c484bf5ad0dd9d6720e2cf1e076c3dc39f73d5e98322afb3674b7c28b6f65d4a`); sdist
+  `objective_morality-0.9.1.tar.gz` (895,179 bytes, SHA-256
+  `f6c1eb63aabd3f397e6f64870b12e7c32fec276d625b666c4cff804153490a1b`); `SHA256SUMS` SHA-256
+  `decc556b306156ef2c785437939754263b446fdf62ac4ea89f2de1a7a09df249`.
+- **TestPyPI:** publish run
+  [48897437765](https://github.com/mthomason/ObjectiveMorality/actions/runs/48897437765); both
+  artifacts match the GitHub Release digests.
+- **PyPI:** publish run
+  [48897843490](https://github.com/mthomason/ObjectiveMorality/actions/runs/48897843490); fresh
+  standard and interactive installs were verified. Both publication enable variables returned to
+  `false`.
+- **Homebrew:** tap commit `991fd0cd9c6d5249ec97c2313d84162aeecfc95c`; the formula installs the
+  verified sdist plus `questionary`, `prompt-toolkit`, and `wcwidth`. `brew audit --strict`, upgrade
+  from source, clean install, and `brew test` passed. The MAD Designer cask is unchanged.
+- **Documentation:** the root is promoted to `v0.9.1`, `/0.9.1/` is the duplicate canonical archive,
+  and `/0.9/` becomes self-canonical. A `v0.9.1` publication overlay corrects the frozen tag's
+  publication-status prose in English, Simplified Chinese, and Spanish. The nine-tree build and
+  internal-link checks pass.
 
 ## 0.9.0 — The Human Condition — 2026-12-11
 
