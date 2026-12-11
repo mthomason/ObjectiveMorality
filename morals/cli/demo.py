@@ -148,11 +148,15 @@ def _render_demo_text(
 	)
 	if detail != "summary":
 		differences = document.get("premise_diff", [])
-		lines.append(f"Premise differences between the two cases: {len(differences)}.")
+		lines.extend(
+			presentation.wrap(f"Premise differences between the two cases: {len(differences)}.")
+		)
 		summary = document.get("summary", {})
-		lines.append(
-			f"Verdict changes: {summary.get('value_changed', 0)}; "
-			f"status changes: {summary.get('status_changed', 0)}."
+		lines.extend(
+			presentation.wrap(
+				f"Verdict changes: {summary.get('value_changed', 0)}; "
+				f"status changes: {summary.get('status_changed', 0)}."
+			)
 		)
 	lines.extend(
 		presentation.wrap(

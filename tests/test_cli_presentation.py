@@ -350,6 +350,12 @@ def test_pty_visible_widths_and_table_alignment_at_40_80_160() -> None:
 		assert status == 0
 		visible_demo = _visible(demo)
 		assert _maximum_visible_line_length(visible_demo) <= max(columns, 45)
+		status, detailed_demo = _run_in_pty(
+			["demo", "--detail", "standard"],
+			environment,
+		)
+		assert status == 0
+		assert _maximum_visible_line_length(_visible(detailed_demo)) <= max(columns, 45)
 		if columns >= 80:
 			separator_rows = [
 				line
