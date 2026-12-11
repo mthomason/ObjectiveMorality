@@ -337,10 +337,15 @@ the applicable domain is unbounded may be certified by a qualifying symbolic
 proof.
 
 The document is still written when strict determination is unmet. The text and
-Markdown conclusion states whether strict determination is met, and the JSON
-document records it under `strict_determination`. This flag is about per-engine
-unconditional determination; it is not the same as the existing
-selected-profile readiness flag, and it is not a consensus claim.
+Markdown conclusion states whether strict determination is met. Schema version 2
+makes the machine contract explicit: `strict_determination.satisfied` is the
+philosophical gate and matches `--require-determined`; it requires a determinate
+moral judgment for every selected engine. `strict_determination.computational_satisfied`
+records per-engine unconditional finite or symbolic determination and may be true
+while `satisfied` is false, for example for an invariant `NOT_ASSESSED` outcome.
+The record also includes `computationally_undetermined_engine_ids`,
+`non_determinate_judgment_engine_ids`, and the two scopes. Neither field is a
+selected-profile consensus or an aggregate verdict.
 
 ## Exit codes and errors
 
@@ -352,7 +357,7 @@ selected-profile readiness flag, and it is not a consensus claim.
 
 With `-f json`, runtime errors go to standard error as `{"error": "..."}`.
 The full JSON document is the versioned sufficiency family:
-`"document": "sufficiency"`, `"schema_version": "1"`.
+`"document": "sufficiency"`, `"schema_version": "2"`.
 
 ## Scope
 

@@ -122,7 +122,7 @@ def _domain_bound(engine_document: Mapping[str, object]) -> int:
 
 def test_document_kind_and_schema_are_frozen_strings() -> None:
 	assert SUFFICIENCY_DOCUMENT_KIND == "sufficiency"
-	assert SUFFICIENCY_SCHEMA_VERSION == "1"
+	assert SUFFICIENCY_SCHEMA_VERSION == "2"
 	document = build_sufficiency_document(_partial_result())
 	assert document["document"] == SUFFICIENCY_DOCUMENT_KIND
 	assert document["schema_version"] == SUFFICIENCY_SCHEMA_VERSION
@@ -132,13 +132,19 @@ def test_strict_determination_record_matches_the_authoritative_api() -> None:
 	analysis = _partial_result()
 	document = build_sufficiency_document(analysis)
 	strict = document["strict_determination"]
-	assert strict["satisfied"] == analysis.strictly_determined
+	assert strict["satisfied"] == analysis.strictly_determined_judgments
+	assert strict["computational_satisfied"] == analysis.strictly_determined
 	assert strict["undetermined_engine_ids"] == list(analysis.undetermined_engine_ids)
+	assert strict["computationally_undetermined_engine_ids"] == list(
+		analysis.undetermined_engine_ids
+	)
 	assert strict["determinate_judgment_satisfied"] == analysis.strictly_determined_judgments
 	assert strict["non_determinate_judgment_engine_ids"] == list(
 		analysis.non_determinate_judgment_engine_ids
 	)
-	assert strict["scope"] == "per_engine_unconditional_determination"
+	assert strict["scope"] == "per_engine_determinate_moral_judgment"
+	assert strict["computational_scope"] == "per_engine_unconditional_determination"
+	assert strict["gate"] == "cli_require_determined"
 	assert "not a determinate moral judgment" in strict["note"]
 
 	undetermined = analyze_sufficiency(
@@ -167,7 +173,7 @@ def test_document_notes_gloss_supported_status_and_strict_scope() -> None:
 	assert any(
 		"not evidence that a moral verdict is supported" in note for note in document["notes"]
 	)
-	assert document["strict_determination"]["scope"] == ("per_engine_unconditional_determination")
+	assert document["strict_determination"]["scope"] == ("per_engine_determinate_moral_judgment")
 
 
 def test_every_engine_record_carries_the_required_keys() -> None:

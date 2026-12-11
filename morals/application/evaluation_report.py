@@ -1016,14 +1016,14 @@ def _text_verdict_lines(
 			if engine.verdict is None:  # Defensive; EngineReport validates this.
 				raise ValueError(f"determined engine {engine.engine_id!r} has no verdict")
 			tag = _engine_status_tag(engine)
-			label = presentation.core(engine.verdict.label, engine.verdict.core_projection)
 			if detail == "summary":
+				wrapped = presentation.wrap(
+					engine.verdict.label + tag,
+					initial=f"  {engine.display_name}: ",
+					subsequent="    ",
+				)
 				lines.extend(
-					presentation.wrap(
-						label + tag,
-						initial=f"  {engine.display_name}: ",
-						subsequent="    ",
-					)
+					presentation.core(line, engine.verdict.core_projection) for line in wrapped
 				)
 			else:
 				lines.extend(
@@ -1361,7 +1361,8 @@ def render_text(
 	_require_report(report)
 	context = Presentation() if presentation is None else presentation
 	normalized_detail = _normalize_detail(detail)
-	lines: list[str] = [context.heading(f"Evaluation report: {report.case.label}"), ""]
+	lines: list[str] = context.heading_lines(f"Evaluation report: {report.case.label}")
+	lines.append("")
 	action_text = (
 		_concise_action(report.case.action)
 		if normalized_detail == "summary"
@@ -1402,8 +1403,10 @@ def render_text(
 		if report.analysis is not None:
 			lines.append(f"Analysis: {report.analysis.title} ({report.analysis.status})")
 		lines.append("")
-		lines.append(
-			f"Engine: {report.engine_version} | Detail: --detail standard | JSON: --format json"
+		lines.extend(
+			context.wrap(
+				f"Engine: {report.engine_version} | Detail: --detail standard | JSON: --format json"
+			)
 		)
 		return "\n".join(lines).rstrip() + "\n"
 	else:

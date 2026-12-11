@@ -45,7 +45,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Selected research adapters | Version-2 comparison, sweep, and batch documents with contract identities, per-side or sweep consistency scope, selected-engine distributions, and single-engine agreement applicability |
 | Audit profile and replay | Version-2 selected-profile audit records, strict versus semantic replay, implementation-availability checks, and `--allow-semantic-match` |
 | Sufficiency analysis | Typed `analyze_sufficiency` API and `morals analyze` CLI over an explicit finite domain or audited symbolic fragment; separate finite, relevance, reason, acquisition, symbolic, and profile evidence |
-| Versioned sufficiency document | `"document": "sufficiency"`, schema `"1"`, exact rational fields, explicit claim-strength scope, and honest soft/hard termination records |
+| Versioned sufficiency document | `"document": "sufficiency"`, schema `"2"`, exact rational fields, explicit claim-strength scope, and honest soft/hard termination records |
 | Relevance and explanations | Established constraints versus hypothetical compatible completions; foil and permissive sets; axis-parallel relevance with witness pairs and failure scope |
 | Adaptive acquisition | Model-free minimax plus explicit-prior expected cost, with probability-one-under-model kept distinct from unconditional determination |
 | Symbolic proof machinery | An audited fragment executor with replay-verified proof documents and explicit unsupported, incomplete, and counterexample results. After the 0.8 corrections no canonical engine has an audited fragment, so every symbolic request returns `UNSUPPORTED`; general symbolic analysis is not available |

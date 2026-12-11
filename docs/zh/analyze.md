@@ -277,7 +277,7 @@ morals analyze partial_kantian.json --engine rawlsian --budget evaluations=0
 | 2 | 用法错误：输入冲突、`--domain` 与 `--preset` 同时使用、先验/成本不匹配或用于多个引擎、空的引擎标记、多引擎反衬，或无效的预算覆盖。 |
 
 使用 `-f json` 时，运行时错误以 `{"error": "..."}` 写入标准错误。完整 JSON 文档属于带版本的
-充分性家族：`"document": "sufficiency"`、`"schema_version": "1"`。
+充分性家族：`"document": "sufficiency"`、`"schema_version": "2"`。
 
 ## 范围
 

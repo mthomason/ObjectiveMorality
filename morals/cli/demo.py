@@ -105,24 +105,22 @@ def _render_demo_text(
 	cases = document["cases"]
 	left_name = cases["left"]["case"]["label"]
 	right_name = cases["right"]["case"]["label"]
-	lines = [
-		presentation.heading(f"Trolley switch ({left_name}) vs footbridge ({right_name})"),
-		f"Profile: {len(DEMO_ENGINE_IDS)} of {DEMO_PROFILE_SIZE} canonical engines",
-	]
+	lines = presentation.heading_lines(f"Trolley switch ({left_name}) vs footbridge ({right_name})")
+	lines.append(f"Profile: {len(DEMO_ENGINE_IDS)} of {DEMO_PROFILE_SIZE} canonical engines")
 	if detail != "summary":
 		lines.extend(
-			[
-				presentation.wrap(
-					cases["left"]["case"]["action"],
-					initial="Switch: ",
-					subsequent="        ",
-				)[0],
-				presentation.wrap(
-					cases["right"]["case"]["action"],
-					initial="Footbridge: ",
-					subsequent="            ",
-				)[0],
-			]
+			presentation.wrap(
+				cases["left"]["case"]["action"],
+				initial="Switch: ",
+				subsequent="        ",
+			)
+		)
+		lines.extend(
+			presentation.wrap(
+				cases["right"]["case"]["action"],
+				initial="Footbridge: ",
+				subsequent="            ",
+			)
 		)
 	lines.append("")
 	rows = [
@@ -162,9 +160,11 @@ def _render_demo_text(
 			"traditions and not a replacement verdict."
 		)
 	)
-	lines.append(
-		f"Engine: {document['engine']['version']}   |   "
-		"More detail: --detail standard   |   JSON: --format json"
+	lines.extend(
+		presentation.wrap(
+			f"Engine: {document['engine']['version']} | "
+			"More detail: --detail standard | JSON: --format json"
+		)
 	)
 	return "\n".join(lines).rstrip() + "\n"
 

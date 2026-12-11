@@ -58,7 +58,7 @@ from .sufficiency import (
 from .symbolic_manifest import SYMBOLIC_MANIFEST_VERSION
 
 SUFFICIENCY_DOCUMENT_KIND = "sufficiency"
-SUFFICIENCY_SCHEMA_VERSION = "1"
+SUFFICIENCY_SCHEMA_VERSION = "2"
 
 
 def _budget_usage_document(usage: BudgetUsage) -> dict[str, Any]:
@@ -697,18 +697,36 @@ def _engine_metadata(analysis: SufficiencyAnalysis) -> dict[str, Any]:
 
 
 def _strict_determination_document(analysis: SufficiencyAnalysis) -> dict[str, Any]:
-	"""Serialize the authoritative per-engine strict-determination result."""
+	"""Serialize both the computational and philosophical strict gates.
+
+	Schema version 2 migrates ``satisfied`` to the philosophical gate that the CLI
+	``--require-determined`` flag uses. The older computational meaning is
+	available as ``computational_satisfied`` and
+	``computationally_undetermined_engine_ids``. A consumer that needs to know
+	whether every established outcome is a determinate moral judgment must read
+	``satisfied`` (or ``determinate_judgment_satisfied``); a consumer that needs
+	the finite/symbolic determination evidence must read
+	``computational_satisfied``.
+	"""
 	return {
-		"satisfied": analysis.strictly_determined,
-		"undetermined_engine_ids": list(analysis.undetermined_engine_ids),
+		"satisfied": analysis.strictly_determined_judgments,
+		"computational_satisfied": analysis.strictly_determined,
 		"determinate_judgment_satisfied": analysis.strictly_determined_judgments,
+		"undetermined_engine_ids": list(analysis.undetermined_engine_ids),
+		"computationally_undetermined_engine_ids": list(analysis.undetermined_engine_ids),
 		"non_determinate_judgment_engine_ids": list(analysis.non_determinate_judgment_engine_ids),
-		"scope": "per_engine_unconditional_determination",
+		"scope": "per_engine_determinate_moral_judgment",
+		"computational_scope": "per_engine_unconditional_determination",
+		"gate": "cli_require_determined",
 		"note": (
-			"Strict determination is per engine and is not selected-profile "
-			"determination, a consensus, or an aggregate verdict. Computational "
-			"determination of a non-determinate outcome such as NOT_ASSESSED is "
-			"not a determinate moral judgment."
+			"'satisfied' is the philosophical strict gate and matches "
+			"--require-determined: every selected engine must establish a "
+			"determinate moral judgment. 'computational_satisfied' records the "
+			"older per-engine unconditional finite or symbolic determination and "
+			"can be true while 'satisfied' is false, for example when an invariant "
+			"NOT_ASSESSED outcome is insufficient information, not a determinate "
+			"moral judgment. Neither gate is a selected-profile consensus or "
+			"aggregate verdict."
 		),
 	}
 

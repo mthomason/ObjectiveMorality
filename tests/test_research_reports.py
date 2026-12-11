@@ -83,5 +83,5 @@ def test_keyed_adapter_reports_use_schema_four() -> None:
 def test_analysis_report_uses_the_sufficiency_document() -> None:
 	document = json.loads((REPORTS / "analysis.json").read_text(encoding="utf-8"))
 	assert document["document"] == "sufficiency"
-	assert document["schema_version"] == "1"
+	assert document["schema_version"] == "2"
 	assert "analysis" in document

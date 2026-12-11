@@ -34,8 +34,11 @@ untouched, and the new `tests/fixtures/canonical_keyed_profile.json` pins every 
   `non_determinate_judgments`, alongside the retained `determined`, `undetermined`, and
   `judgment_counts`.
 - Sufficiency JSON records each engine's `established_verdict`, `judgment_status`, and
-  `judgment_determinate`, and adds `determinate_judgment_satisfied` and
-  `non_determinate_judgment_engine_ids` to the strict-determination record.
+  `judgment_determinate`. Sufficiency schema `"2"` makes `strict_determination.satisfied` the
+  philosophical gate that matches `--require-determined`, adds `computational_satisfied` for the
+  older per-engine unconditional-determination meaning, and adds explicit
+  `computationally_undetermined_engine_ids`, `determinate_judgment_satisfied`,
+  `non_determinate_judgment_engine_ids`, `scope`, `computational_scope`, and `gate` fields.
 - Keyed sweep JSON separates `determinate_verdict_transitions`, `judgment_status_transitions`, and
   `execution_status_transitions`, and records stable determinate, non-determinate, and no-verdict
   engines separately. Stable runs carry `judgment_determinate`, `reported_verdict`, and `outcome`.
@@ -79,6 +82,20 @@ untouched, and the new `tests/fixtures/canonical_keyed_profile.json` pins every 
 - Runtime and usage errors are JSON when JSON output was requested. Unknown cases, engines, and
   premise keys offer close-match suggestions instead of dumping catalogs. A closed downstream pipe
   exits 141 without a traceback.
+- Deprecation warnings are structured too: a successful `-f json` invocation emits one JSON warning
+  document on stderr, and a failing invocation carries the warning list inside the single JSON error
+  document. Plain-text and Markdown invocations keep the concise text warning.
+- Archived complete-case inputs now preserve their recorded `action_description` in `run`, `analyze`,
+  `compare`, `sweep`, and `batch`, rather than substituting the file label as the evaluand.
+- Text written with `--output` never receives terminal styling, even when the command runs in a TTY.
+- The demo's standard and verbose action descriptions keep every wrapped line, including on narrow
+  terminals.
+- Wrapping, table widths, padding, and heading layout use visible width, so ANSI styling cannot
+  change alignment; colored and `--no-color` output have the same visible layout.
+- First-time quick-start and `cases` descriptions say "bundled cases" rather than implementation
+  terms such as "keyed"; the technical reference retains the precise terminology.
+- The analyze summary keeps the established verdict and judgment status but moves the full
+  possible-verdict quality prose to standard detail, retaining the evidence and uncertainty lines.
 
 ### Removed or retired
 

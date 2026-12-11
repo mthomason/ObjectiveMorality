@@ -111,7 +111,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
 		"Text reports unconditional determination: True",
 		"JSON exit code: 0",
 		"Document family: sufficiency",
-		"Document schema: 1",
+		"Document schema: 2",
 		"Engine determination: unconditional",
 		"Reason families: 1",
 		"Strict --require-determined exit code: 0",

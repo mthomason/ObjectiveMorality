@@ -1,6 +1,6 @@
 {
   "document": "sufficiency",
-  "schema_version": "1",
+  "schema_version": "2",
   "action": "Historical reconstruction (hypothetical) of the 0.7 bundled case 'library_shift': a person promised to cover a friend's library shift, then left to help a classmate study without arranging cover.",
   "case": {
     "name": "library_shift",
@@ -1933,15 +1933,21 @@
   "profile": null,
   "strict_determination": {
     "satisfied": false,
+    "computational_satisfied": false,
+    "determinate_judgment_satisfied": false,
     "undetermined_engine_ids": [
       "rawlsian"
     ],
-    "determinate_judgment_satisfied": false,
+    "computationally_undetermined_engine_ids": [
+      "rawlsian"
+    ],
     "non_determinate_judgment_engine_ids": [
       "rawlsian"
     ],
-    "scope": "per_engine_unconditional_determination",
-    "note": "Strict determination is per engine and is not selected-profile determination, a consensus, or an aggregate verdict. Computational determination of a non-determinate outcome such as NOT_ASSESSED is not a determinate moral judgment."
+    "scope": "per_engine_determinate_moral_judgment",
+    "computational_scope": "per_engine_unconditional_determination",
+    "gate": "cli_require_determined",
+    "note": "'satisfied' is the philosophical strict gate and matches --require-determined: every selected engine must establish a determinate moral judgment. 'computational_satisfied' records the older per-engine unconditional finite or symbolic determination and can be true while 'satisfied' is false, for example when an invariant NOT_ASSESSED outcome is insufficient information, not a determinate moral judgment. Neither gate is a selected-profile consensus or aggregate verdict."
   },
   "budget": {
     "caps": {

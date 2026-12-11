@@ -125,7 +125,7 @@ def test_default_engines_and_json_document_contract() -> None:
 	assert completed.returncode == 0, completed.stderr
 	document = json.loads(completed.stdout)
 	assert document["document"] == "sufficiency"
-	assert document["schema_version"] == "1"
+	assert document["schema_version"] == "2"
 	assert "trolley_switch" in document["action"]
 	assert document["action"] != "trolley_switch"
 	expected_ids = [registration.contract.engine_id for registration in DEFAULT_ENGINE_REGISTRY]
@@ -272,7 +272,7 @@ def test_json_is_the_full_versioned_document(tmp_path: Path) -> None:
 	assert completed.returncode == 0, completed.stderr
 	document = json.loads(completed.stdout)
 	assert document["document"] == "sufficiency"
-	assert document["schema_version"] == "1"
+	assert document["schema_version"] == "2"
 	assert document["case"]["assessment"]["format"] == "objective-morality-assessment"
 	assert document["engines"][0]["id"] == "kantian"
 	assert "budget_usage" in document["engines"][0]
@@ -1210,7 +1210,8 @@ def test_non_determinate_not_assessed_is_not_a_determinate_judgment() -> None:
 	assert engine["judgment_status"] == "insufficient_information"
 	assert engine["judgment_determinate"] is False
 	strict = document["strict_determination"]
-	assert strict["satisfied"] is True
+	assert strict["satisfied"] is False
+	assert strict["computational_satisfied"] is True
 	assert strict["determinate_judgment_satisfied"] is False
 	assert strict["non_determinate_judgment_engine_ids"] == ["aristotelian"]
 
@@ -1248,7 +1249,7 @@ def test_non_determinate_not_assessed_is_not_a_determinate_judgment() -> None:
 	error = json.loads(strict.stderr)
 	assert error["error_type"] == "strict_determination"
 	assert "aristotelian" in error["error"]
-	assert json.loads(strict.stdout)["strict_determination"]["satisfied"] is True
+	assert json.loads(strict.stdout)["strict_determination"]["satisfied"] is False
 
 
 def test_the_elementary_research_foil_completes_with_default_budgets() -> None:

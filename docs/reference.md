@@ -660,7 +660,7 @@ profile = runner.run_case("partial", case)
 
 ### Readiness and sufficiency
 
-Readiness means every premise the selected engine reads is exact. It does not mean the available information is logically sufficient for a defensible verdict. The separate sufficiency report (`morals analyze`, `analyze_sufficiency`, the `sufficiency` document) examines finite and symbolic sufficiency. After the 0.8 corrections the audited symbolic manifest set is empty, so every symbolic request returns `UNSUPPORTED`; finite evidence remains separate. Missing information is not neutral information.
+Readiness means every premise the selected engine reads is exact. It does not mean the available information is logically sufficient for a defensible verdict. The separate sufficiency report (`morals analyze`, `analyze_sufficiency`, the `sufficiency` document) examines finite and symbolic sufficiency. After the 0.8 corrections the audited symbolic manifest set is empty, so every symbolic request returns `UNSUPPORTED`; finite evidence remains separate. Missing information is not neutral information. In schema version 2, `strict_determination.satisfied` is the philosophical gate used by `--require-determined` (a determinate judgment for every selected engine), while `strict_determination.computational_satisfied` records per-engine unconditional finite or symbolic determination. The computational field can be true while the philosophical gate is false, for example for an invariant `NOT_ASSESSED` outcome.
 
 ### Consistency checks
 
@@ -773,7 +773,7 @@ A complete case input (legacy) looks like the bundled case files: `action_descri
 | Comparison | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
 | Sweep | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
 | Batch | shape; `schema_version` | `1` complete, `2` selected, `4` keyed |
-| Sufficiency analysis | `document: "sufficiency"`; `schema_version` | `1` |
+| Sufficiency analysis | `document: "sufficiency"`; `schema_version` | `2` |
 | Analysis domain/prior/cost input | `format` and `version` on the document | `1` |
 | Audit record | no `schema_version` for version 1; `"2"` selected complete; `"4"` keyed | `1` / `2` / `4` |
 

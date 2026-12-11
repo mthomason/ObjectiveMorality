@@ -7,15 +7,30 @@ from __future__ import annotations
 
 import json
 import os
-import pty
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import pytest
 
+_pty: Any
+try:
+	import pty as _pty
+except ImportError:  # pragma: no cover - Windows collection
+	_pty = None
+
 ROOT = Path(__file__).resolve().parents[1]
+PTY_AVAILABLE = _pty is not None and sys.platform != "win32"
+BASH = shutil.which("bash")
+_ANSI_PATTERN = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _visible(text: str) -> str:
+	"""Return text without ANSI styling for width assertions."""
+	return _ANSI_PATTERN.sub("", text)
 
 
 def _environment(**overrides: str) -> dict[str, str]:
@@ -50,8 +65,8 @@ def _run(
 	)
 
 
-def _maximum_line_length(text: str) -> int:
-	return max((len(line) for line in text.splitlines()), default=0)
+def _maximum_visible_line_length(text: str) -> int:
+	return max((len(_visible(line)) for line in text.splitlines()), default=0)
 
 
 def test_width_changes_human_readable_wrapping() -> None:
@@ -84,7 +99,9 @@ def test_redirected_output_never_contains_escape_sequences() -> None:
 
 
 def _run_in_pty(arguments: list[str], environment: dict[str, str]) -> tuple[int, str]:
-	master, slave = pty.openpty()
+	if _pty is None:  # pragma: no cover - guarded by the test skip
+		raise pytest.skip("POSIX pseudo-terminal only")
+	master, slave = _pty.openpty()
 	process = subprocess.Popen(
 		[sys.executable, "-m", "morals", *arguments],
 		cwd=ROOT,
@@ -109,7 +126,7 @@ def _run_in_pty(arguments: list[str], environment: dict[str, str]) -> tuple[int,
 
 
 @pytest.mark.skipif(  # type: ignore[untyped-decorator]
-	sys.platform == "win32", reason="POSIX pseudo-terminal only"
+	not PTY_AVAILABLE, reason="POSIX pseudo-terminal only"
 )
 def test_color_requires_a_terminal_and_is_suppressed_explicitly() -> None:
 	colored_environment = _environment(TERM="xterm-256color")
@@ -145,9 +162,11 @@ def test_color_requires_a_terminal_and_is_suppressed_explicitly() -> None:
 
 
 def test_a_closed_downstream_pipe_is_quiet_and_exits_141() -> None:
+	if BASH is None:  # pragma: no cover - guarded by the test skip
+		raise pytest.skip("requires a POSIX shell")
 	command = f"set -o pipefail; {sys.executable} -m morals schema | head -n 5"
 	completed = subprocess.run(
-		["/bin/bash", "-c", command],
+		[BASH, "-c", command],
 		cwd=ROOT,
 		env=_environment(),
 		capture_output=True,
@@ -225,3 +244,137 @@ def test_use_case_profile_selects_the_declared_interactive_engines(tmp_path: Pat
 	combined = _run(["run", str(path), "--use-case-profile", "--engine", "kantian", "-f", "json"])
 	assert combined.returncode == 2
 	assert json.loads(combined.stderr)["error_type"] == "usage"
+
+
+def test_deprecated_alias_warnings_are_structured_in_json_mode() -> None:
+	success = _run(["run", "--document-case", "trolley_switch", "-f", "json"])
+	assert success.returncode == 0
+	assert json.loads(success.stdout)["document"] == "evaluation-report"
+	warning_document = json.loads(success.stderr)
+	assert warning_document["warning_type"] == "deprecation"
+	assert any("--document-case is deprecated" in item for item in warning_document["warnings"])
+
+	failure = _run(["run", "--document-case", "no_such_case", "-f", "json"])
+	assert failure.returncode == 1
+	error_document = json.loads(failure.stderr)
+	assert error_document["error_type"] == "runtime"
+	assert any("--document-case is deprecated" in item for item in error_document["warnings"])
+
+	validate = _run(
+		[
+			"validate",
+			"--document-case",
+			"trolley_switch",
+			"--engine",
+			"nonexistent",
+			"-f",
+			"json",
+		]
+	)
+	assert validate.returncode == 1
+	validate_document = json.loads(validate.stderr)
+	assert validate_document["error_type"] == "runtime"
+	assert any("--document-case is deprecated" in item for item in validate_document["warnings"])
+
+	strict = _run(
+		[
+			"run",
+			"--document-case",
+			"trolley_fat_man",
+			"--engine",
+			"aristotelian",
+			"--require-determined",
+			"-f",
+			"json",
+		]
+	)
+	assert strict.returncode == 1
+	strict_document = json.loads(strict.stderr)
+	assert strict_document["error_type"] == "strict_determination"
+	assert any("--document-case is deprecated" in item for item in strict_document["warnings"])
+	assert json.loads(strict.stdout)["document"] == "evaluation-report"
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	not PTY_AVAILABLE, reason="POSIX pseudo-terminal only"
+)
+def test_output_files_never_receive_terminal_styling(tmp_path: Path) -> None:
+	output = tmp_path / "styled.txt"
+	status, terminal_text = _run_in_pty(
+		[
+			"run",
+			"--case",
+			"trolley_fat_man",
+			"--engine",
+			"kantian",
+			"--output",
+			str(output),
+		],
+		_environment(TERM="xterm-256color"),
+	)
+	assert status == 0
+	assert terminal_text.strip() == ""
+	assert output.is_file()
+	assert "\x1b[" not in output.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	not PTY_AVAILABLE, reason="POSIX pseudo-terminal only"
+)
+def test_colored_and_plain_output_have_the_same_visible_layout() -> None:
+	colored_environment = _environment(TERM="xterm-256color", COLUMNS="80")
+	plain_environment = _environment(TERM="xterm-256color", COLUMNS="80")
+	status, colored = _run_in_pty(
+		["run", "--case", "trolley_fat_man", "--engine", "kantian"],
+		colored_environment,
+	)
+	assert status == 0
+	status, plain = _run_in_pty(
+		["run", "--case", "trolley_fat_man", "--engine", "kantian", "--no-color"],
+		plain_environment,
+	)
+	assert status == 0
+	assert "\x1b[" in colored
+	assert "\x1b[" not in plain
+	assert _visible(colored) == plain
+	assert _maximum_visible_line_length(colored) <= 80
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	not PTY_AVAILABLE, reason="POSIX pseudo-terminal only"
+)
+def test_pty_visible_widths_and_table_alignment_at_40_80_160() -> None:
+	for columns in (40, 80, 160):
+		environment = _environment(TERM="xterm-256color", COLUMNS=str(columns))
+		status, demo = _run_in_pty(["demo"], environment)
+		assert status == 0
+		visible_demo = _visible(demo)
+		assert _maximum_visible_line_length(visible_demo) <= max(columns, 45)
+		if columns >= 80:
+			separator_rows = [
+				line
+				for line in visible_demo.splitlines()
+				if " | " in line and not line.startswith("Engine:")
+			]
+			assert separator_rows
+			separator_positions = {
+				tuple(index for index, character in enumerate(line) if character == "|")
+				for line in separator_rows
+			}
+			assert len(separator_positions) == 1
+
+		status, report = _run_in_pty(
+			["run", "--case", "trolley_fat_man", "--engine", "kantian"],
+			environment,
+		)
+		assert status == 0
+		assert _maximum_visible_line_length(_visible(report)) <= max(columns, 45)
+
+
+def test_demo_standard_detail_keeps_every_wrapped_action_line() -> None:
+	completed = _run(["demo", "--detail", "standard"], columns=40)
+	assert completed.returncode == 0
+	flat = " ".join(completed.stdout.split())
+	assert "Switch: Historical reconstruction" in flat
+	assert "saving the five people below" in flat
+	assert "Footbridge: Historical reconstruction" in flat

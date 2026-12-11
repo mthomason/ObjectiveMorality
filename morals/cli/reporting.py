@@ -973,10 +973,10 @@ def render_engines(
 				for row in rows
 			],
 		)
-	lines = [context.heading(f"Canonical engines ({len(rows)}), in public profile order:")]
+	lines = context.heading_lines(f"Canonical engines ({len(rows)}), in public profile order:")
 	for row in rows:
-		line = f"  {row['id']:<20} {row['name']} ({row['premise_count']} premises)"
-		lines.extend(context.wrap(line, width=context.width))
+		line = f"{row['id']}: {row['name']} ({row['premise_count']} premises)"
+		lines.extend(context.wrap(line, initial="  ", subsequent="  "))
 		if normalized == "standard" and row["description"]:
 			lines.extend(context.wrap(row["description"], initial="      ", subsequent="      "))
 	if normalized == "verbose":
@@ -999,9 +999,9 @@ def render_engines(
 			)
 		)
 	lines.append("")
-	lines.append("Run one with: morals run --case NAME --engine ID")
+	lines.extend(context.wrap("Run one with: morals run --case NAME --engine ID"))
 	if normalized == "summary":
-		lines.append("Descriptions: --detail standard   Contracts: --detail verbose")
+		lines.extend(context.wrap("Descriptions: --detail standard | Contracts: --detail verbose"))
 	return "\n".join(lines).rstrip() + "\n"
 
 
@@ -1068,7 +1068,7 @@ def render_cases(
 				for row in rows
 			],
 		)
-	lines = [context.heading(f"Public bundled keyed cases ({len(rows)}):")]
+	lines = context.heading_lines(f"Public bundled cases ({len(rows)}):")
 	for row in rows:
 		line = f"  {row['name']:<28} {row['kind']:<26} {row['premises']:>3} premises"
 		lines.extend(context.wrap(line, width=context.width))
@@ -1336,13 +1336,11 @@ def render_requirements(
 		return _markdown_table(("Engine", "ID", "Premises"), engine_table_rows)
 	engine_count = len(document["engine_ids"])
 	premise_count = len(document["premises"])
-	lines = [
-		context.heading(
-			f"Selected profile: {engine_count} "
-			f"{'engine' if engine_count == 1 else 'engines'}, "
-			f"{premise_count} distinct {'premise' if premise_count == 1 else 'premises'}"
-		)
-	]
+	lines = context.heading_lines(
+		f"Selected profile: {engine_count} "
+		f"{'engine' if engine_count == 1 else 'engines'}, "
+		f"{premise_count} distinct {'premise' if premise_count == 1 else 'premises'}"
+	)
 	if normalized == "summary":
 		premise_counts: dict[str, int] = {}
 		for premise in document["premises"]:
@@ -1644,7 +1642,11 @@ def _display_names(values: Any) -> str:
 	return ", ".join(str(value) for value in values)
 
 
-def _verdict_gloss(record: Optional[EngineSufficiency], name: str) -> str:
+def _verdict_gloss(
+	record: Optional[EngineSufficiency],
+	name: str,
+	include_quality: bool = True,
+) -> str:
 	"""Render a verdict name with its judgment status and fixed gloss.
 
 	A non-determinate member is never presented as if its lossy core projection
@@ -1658,10 +1660,14 @@ def _verdict_gloss(record: Optional[EngineSufficiency], name: str) -> str:
 	if member is None:
 		return f"{name} (not a member of {verdict_type.__name__})"
 	judgment_status = member.judgment_status().value.replace("_", " ")
-	quality = member.moral_quality().rstrip(".")
-	if judgment_status == "determinate":
-		return f"{name} ({member.to_core().name}) — {quality}"
-	return f"{name} ({judgment_status}; lossy core {member.to_core().name}) — {quality}"
+	identity = (
+		f"{name} ({member.to_core().name})"
+		if judgment_status == "determinate"
+		else f"{name} ({judgment_status}; lossy core {member.to_core().name})"
+	)
+	if not include_quality:
+		return identity
+	return f"{identity} — {member.moral_quality().rstrip('.')}"
 
 
 def _symbolic_conclusion_proof(
@@ -1747,6 +1753,7 @@ def _acquisition_uncertainty(engine_document: dict[str, Any]) -> Optional[str]:
 def _engine_conclusion(
 	engine_document: dict[str, Any],
 	record: EngineSufficiency,
+	include_quality: bool = True,
 ) -> tuple[str, str, str]:
 	"""Return a deterministic conclusion, evidence line, and uncertainty line."""
 	name = engine_document["name"]
@@ -1779,7 +1786,7 @@ def _engine_conclusion(
 	)
 
 	if determination == "unconditional" and scan is not None and witnessed:
-		verdict = _verdict_gloss(record, witnessed[0])
+		verdict = _verdict_gloss(record, witnessed[0], include_quality)
 		return (
 			f"{name}: computationally determined {verdict} over the declared finite domain.",
 			f"Finite evidence: exhaustive scan; {_evidence_counts(scan)}. {judgment_sentence}",
@@ -1787,7 +1794,7 @@ def _engine_conclusion(
 		)
 
 	if proof is not None and record.unconditionally_determined():
-		verdict = _verdict_gloss(record, proof["target"])
+		verdict = _verdict_gloss(record, proof["target"], include_quality)
 		finite_evidence = (
 			f"Finite evidence remains {status}: {engine_document['reason']}."
 			if status != "supported"
@@ -1805,7 +1812,7 @@ def _engine_conclusion(
 		)
 
 	if determination == "conditional_on_success" and scan is not None and witnessed:
-		verdict = _verdict_gloss(record, witnessed[0])
+		verdict = _verdict_gloss(record, witnessed[0], include_quality)
 		return (
 			f"{name}: conditionally determined on successful completions as {verdict}; "
 			"admissible evaluation failures remain possible.",
@@ -1814,7 +1821,9 @@ def _engine_conclusion(
 		)
 
 	if determination == "not_determined":
-		witnessed_text = ", ".join(_verdict_gloss(record, name) for name in witnessed)
+		witnessed_text = ", ".join(
+			_verdict_gloss(record, name, include_quality) for name in witnessed
+		)
 		return (
 			f"{name}: not determined; no unconditional verdict is established.",
 			"Finite scan witnessed possible verdicts as a lower bound: "
@@ -1908,11 +1917,14 @@ def _strict_determination_line(document: dict[str, Any]) -> str:
 def _analysis_conclusion_rows(
 	document: dict[str, Any],
 	records: dict[str, EngineSufficiency],
+	include_quality: bool = True,
 ) -> list[tuple[str, str, str]]:
 	rows: list[tuple[str, str, str]] = []
 	for engine_document in document["engines"]:
 		record = records[engine_document["id"]]
-		headline, evidence, uncertainty = _engine_conclusion(engine_document, record)
+		headline, evidence, uncertainty = _engine_conclusion(
+			engine_document, record, include_quality
+		)
 		rows.append((engine_document["name"], headline, f"{evidence} {uncertainty}"))
 	return rows
 
@@ -2502,7 +2514,9 @@ def _render_analyze_text(
 		lines.append(f"  {budget_line}")
 	for engine_document in document["engines"]:
 		record = records[engine_document["id"]]
-		headline, evidence, uncertainty = _engine_conclusion(engine_document, record)
+		headline, evidence, uncertainty = _engine_conclusion(
+			engine_document, record, include_quality=detail != "summary"
+		)
 		lines.extend(context.wrap(f"  {headline}", subsequent="    "))
 		lines.extend(context.wrap(f"    {evidence}", subsequent="      "))
 		lines.extend(context.wrap(f"    {uncertainty}", subsequent="      "))
@@ -2576,7 +2590,7 @@ def _render_analyze_markdown(
 	budget_line = _budget_conclusion_line(document)
 	if budget_line is not None:
 		lines.append(f"- {budget_line}")
-	rows = _analysis_conclusion_rows(document, records)
+	rows = _analysis_conclusion_rows(document, records, include_quality=detail != "summary")
 	if rows:
 		table_rows = [
 			(name, headline.removeprefix(f"{name}: "), uncertainty)
@@ -2864,12 +2878,10 @@ def _render_keyed_compare_text(
 	summary = document.get("summary", {})
 	differences = document.get("premise_diff", [])
 	difference_rows = _keyed_difference_rows(document)
-	lines = [
-		context.heading(
-			f"Comparison: {document['cases']['left']['case']['label']} vs "
-			f"{document['cases']['right']['case']['label']}"
-		),
-	]
+	lines = context.heading_lines(
+		f"Comparison: {document['cases']['left']['case']['label']} vs "
+		f"{document['cases']['right']['case']['label']}"
+	)
 	lines.extend(context.wrap(_keyed_case_status_line("left", document), subsequent="       "))
 	lines.extend(context.wrap(_keyed_case_status_line("right", document), subsequent="        "))
 	same_case = (
@@ -3199,7 +3211,7 @@ def _render_keyed_sweep_text(
 	swept = document["swept"]
 	case = document["case"]
 	base_value = "unknown" if swept["base_value"] is None else _keyed_display(swept["base_value"])
-	lines = [context.heading(f"Sweep: {case['name']}")]
+	lines = context.heading_lines(f"Sweep: {case['name']}")
 	lines.extend(
 		context.wrap(
 			f"{swept['key']} ({swept['kind']}); base value: {base_value} "

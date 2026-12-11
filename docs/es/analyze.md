@@ -328,7 +328,7 @@ existente de preparación del perfil seleccionado y no es una afirmación de con
 
 Con `-f json`, los errores de ejecución van a la salida estándar de error como `{"error": "..."}`. El
 documento JSON completo pertenece a la familia versionada de suficiencia: `"document": "sufficiency"`
-y `"schema_version": "1"`.
+y `"schema_version": "2"`.
 
 ## Alcance
 

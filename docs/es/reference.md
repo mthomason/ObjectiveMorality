@@ -766,17 +766,17 @@ Una entrada de caso completo (heredada) se parece a los archivos de casos inclui
 
 | Entrada o salida | Identidad | Versión |
 | --- | --- | --- |
-| Entrada de caso con claves | `format: "objective-morality-case"`, `version: "1"` | `1` |
-| Entrada de evaluación | `format: "objective-morality-assessment"`, `version: "1"` | `1` |
+| Entrada de caso con claves | `format: "objective-morality-case"`, `version: "1"` | `2` |
+| Entrada de evaluación | `format: "objective-morality-assessment"`, `version: "1"` | `2` |
 | Entrada de caso completo | JSON de `MoralContext`, sin `format`/`version` | esquema de entrada `1` |
 | Informe de evaluación | `document: "evaluation-report"`; `schema_version` | `2` |
 | Resultado de perfil | `document: "profile-result"`; `schema_version` | `2` |
-| Resultado completo | Sin campo `document`; `schema_version` | `1` |
+| Resultado completo | Sin campo `document`; `schema_version` | `2` |
 | Comparación | forma; `schema_version` | `1` completo, `2` seleccionado, `4` con claves |
 | Barrido | forma; `schema_version` | `1` completo, `2` seleccionado, `4` con claves |
 | Lote | forma; `schema_version` | `1` completo, `2` seleccionado, `4` con claves |
-| Análisis de suficiencia | `document: "sufficiency"`; `schema_version` | `1` |
-| Entrada de dominio/prior/costo del análisis | `format` y `version` en el documento | `1` |
+| Análisis de suficiencia | `document: "sufficiency"`; `schema_version` | `2` |
+| Entrada de dominio/prior/costo del análisis | `format` y `version` en el documento | `2` |
 | Registro de auditoría | sin `schema_version` para versión 1; `"2"` completo seleccionado; `"4"` con claves | `1` / `2` / `4` |
 
 Un perfil seleccionado explícito se señala con `profile` en los documentos adaptadores de versión 2 y con el bloque `profile` en el registro de auditoría de versión 2. Un documento con claves se identifica por su `format`/`version`; un documento adaptador con claves por su campo `"document"`. Un consumidor debe rechazar una versión no admitida en lugar de adivinar.

@@ -165,9 +165,40 @@ def _unknown_case_error(name: str) -> CommandError:
 	)
 
 
-def _warn_deprecated_document_case(name: str) -> None:
-	"""Warn once on standard error when the deprecated alias is used."""
-	sys.stderr.write(f"warning: --document-case is deprecated; use --case {name} instead.\n")
+def _machine_warnings(args: argparse.Namespace) -> list[str]:
+	"""Return warnings collected for a JSON invocation."""
+	warnings = getattr(args, "machine_warnings", None)
+	if warnings is None:
+		warnings = []
+		setattr(args, "machine_warnings", warnings)
+	return warnings
+
+
+def _mark_warnings_emitted(args: argparse.Namespace) -> None:
+	"""Record that the warning list already travelled in an error document."""
+	setattr(args, "machine_warnings_emitted", True)
+
+
+def _warnings_emitted(args: argparse.Namespace) -> bool:
+	return bool(getattr(args, "machine_warnings_emitted", False))
+
+
+def _record_warning(args: argparse.Namespace, message: str) -> None:
+	"""Record a warning for JSON output, or print it for human output.
+
+	A JSON invocation emits at most one machine-readable stderr document. On
+	success it is a warning document; on failure the warning list is carried by
+	the error document, so stderr never mixes a plain warning line with JSON.
+	"""
+	if getattr(args, "format", "text") == "json":
+		_machine_warnings(args).append(message)
+		return
+	sys.stderr.write(f"warning: {message}\n")
+
+
+def _warn_deprecated_document_case(args: argparse.Namespace, name: str) -> None:
+	"""Warn when the deprecated alias is used."""
+	_record_warning(args, f"--document-case is deprecated; use --case {name} instead.")
 
 
 def _add_format_option(subparser: argparse.ArgumentParser, formats: tuple[str, ...]) -> None:
@@ -248,7 +279,7 @@ def _add_input_options(subparser: argparse.ArgumentParser) -> None:
 	subparser.add_argument(
 		"--case",
 		metavar="NAME",
-		help="Use a bundled public keyed case by name (see 'morals cases').",
+		help="Use a bundled public case by name (see 'morals cases').",
 	)
 	subparser.add_argument(
 		"--document-case",
@@ -314,7 +345,7 @@ def build_parser() -> argparse.ArgumentParser:
 		"run",
 		help="Evaluate one case document, complete case, or assessment document.",
 		description=(
-			"Evaluate a keyed case document, a complete case, or an assessment "
+			"Evaluate a case document, a complete case, or an assessment "
 			"document through every selected engine. Without --engine, all canonical "
 			"engines are evaluated. Every presentation form is derived from one "
 			"evaluation report. An undetermined decision is a valid outcome and "
@@ -349,7 +380,7 @@ def build_parser() -> argparse.ArgumentParser:
 			"explicit prior/cost model."
 		),
 		description=(
-			"Analyse a complete case, a keyed case document, or an assessment "
+			"Analyse a complete case, a case document, or an assessment "
 			"document over declared finite premise domains. Without --domain or "
 			"--preset, no unbounded slice is invented: engines whose premises have no "
 			"finite contract domain are reported UNSUPPORTED. --reason computes "
@@ -505,7 +536,7 @@ def build_parser() -> argparse.ArgumentParser:
 	_add_no_color_option(engines_parser)
 	_add_output_option(engines_parser)
 
-	cases_parser = subparsers.add_parser("cases", help="List the public bundled keyed cases.")
+	cases_parser = subparsers.add_parser("cases", help="List the public bundled cases.")
 	_add_detail_option(cases_parser)
 	_add_format_option(cases_parser, reporting.FORMATS)
 	_add_no_color_option(cases_parser)
@@ -558,8 +589,8 @@ def build_parser() -> argparse.ArgumentParser:
 		"--case",
 		metavar="NAME",
 		help=(
-			"Start from a bundled public keyed case (see 'morals cases'). The export "
-			"is the same keyed document that 'morals run --case NAME' evaluates."
+			"Start from a bundled public case (see 'morals cases'). The export "
+			"is the same case document that 'morals run --case NAME' evaluates."
 		),
 	)
 	new_parser.add_argument(
@@ -572,8 +603,8 @@ def build_parser() -> argparse.ArgumentParser:
 		choices=("case", "complete"),
 		default="case",
 		help=(
-			"Write the keyed case document (default) or a blank legacy complete-case "
-			"template. A bundled --case export is always the keyed document."
+			"Write the case document (default) or a blank legacy complete-case "
+			"template. A bundled --case export is always the case document."
 		),
 	)
 	_add_output_option(new_parser)
@@ -598,7 +629,7 @@ def build_parser() -> argparse.ArgumentParser:
 		action="append",
 		default=[],
 		metavar="NAME",
-		help="Use a bundled public keyed case; give it twice to compare two bundled cases.",
+		help="Use a bundled public case; give it twice to compare two bundled cases.",
 	)
 	compare_parser.add_argument(
 		"--document-case",
@@ -683,7 +714,7 @@ def build_parser() -> argparse.ArgumentParser:
 		action="append",
 		default=[],
 		metavar="NAME",
-		help="Add a bundled public keyed case; repeatable.",
+		help="Add a bundled public case; repeatable.",
 	)
 	batch_parser.add_argument(
 		"--document-case",
@@ -696,7 +727,7 @@ def build_parser() -> argparse.ArgumentParser:
 	batch_parser.add_argument(
 		"--bundled",
 		action="store_true",
-		help="Evaluate every bundled public keyed case.",
+		help="Evaluate every bundled public case.",
 	)
 	_add_engine_option(batch_parser)
 	batch_parser.add_argument(
@@ -846,7 +877,7 @@ def _read_case_document(
 	selected_name = args.case if args.case is not None else document_case_name
 	if selected_name is not None:
 		if document_case_name is not None:
-			_warn_deprecated_document_case(document_case_name)
+			_warn_deprecated_document_case(args, document_case_name)
 		loaded = _load_document_case(selected_name)
 		return label_override or loaded.case.label, loaded, None
 	if args.input is None:
@@ -1024,10 +1055,15 @@ def _result_exit_code(args: argparse.Namespace, result: Any) -> int:
 
 
 def _presentation_for(args: argparse.Namespace) -> Presentation:
-	"""Build the rendering context for one command invocation."""
+	"""Build the rendering context for one command invocation.
+
+	An output file is never a terminal, even when the command itself runs in
+	one. Styling is disabled for ``--output`` so generated files stay plain.
+	"""
+	output_is_file = getattr(args, "output", None) is not None
 	return text_presentation(
 		output_format=getattr(args, "format", "text"),
-		no_color=getattr(args, "no_color", False),
+		no_color=getattr(args, "no_color", False) or output_is_file,
 	)
 
 
@@ -1111,7 +1147,7 @@ def _command_run(args: argparse.Namespace) -> int:
 			raise CommandError("The case is not valid.", errors)
 		context = MoralContext.from_dict(data)
 		case = AssessedCase.from_context(context, label=label)
-		action = label
+		action = context.action_description
 	elif family == "case-document":
 		try:
 			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
@@ -1165,8 +1201,9 @@ def _load_analyzed_case(
 		if errors:
 			raise CommandError("The case is not valid.", errors)
 		context = MoralContext.from_dict(data)
-		action = args.label or label
-		return action, AssessedCase.from_context(context, label=action)
+		case_label = args.label or label
+		action = args.label or context.action_description
+		return action, AssessedCase.from_context(context, label=case_label)
 	if family == "case-document":
 		try:
 			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
@@ -1624,7 +1661,7 @@ def _command_new(args: argparse.Namespace) -> int:
 	if document_case_name is not None and args.case is not None:
 		raise UsageError("Provide either --case or --document-case, not both.")
 	if document_case_name is not None:
-		_warn_deprecated_document_case(document_case_name)
+		_warn_deprecated_document_case(args, document_case_name)
 	selected_name = args.case if args.case is not None else document_case_name
 	if selected_name is not None:
 		if args.document_format == "complete":
@@ -1678,7 +1715,7 @@ def _read_comparison_inputs(
 	file_inputs: list[str] = args.inputs
 	alias_inputs: list[str] = getattr(args, "document_cases", [])
 	for name in alias_inputs:
-		_warn_deprecated_document_case(name)
+		_warn_deprecated_document_case(args, name)
 	case_inputs: list[str] = list(args.cases) + alias_inputs
 	if file_inputs and case_inputs:
 		raise UsageError("compare takes either two file inputs or two --case names, not a mixture.")
@@ -1726,7 +1763,11 @@ def _comparison_case_source(
 		errors = validate_case(data)
 		if errors:
 			raise CommandError(f"The case {label!r} is not valid.", errors)
-		return AssessedCase.from_context(MoralContext.from_dict(data), label=label)
+		context = MoralContext.from_dict(data)
+		return LoadedCase(
+			action=context.action_description,
+			case=AssessedCase.from_context(context, label=label),
+		)
 	if family == "case-document":
 		try:
 			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
@@ -1851,7 +1892,11 @@ def _sweep_case_source(
 		errors = validate_case(data)
 		if errors:
 			raise CommandError("The case is not valid.", errors)
-		return AssessedCase.from_context(MoralContext.from_dict(data), label=label)
+		context = MoralContext.from_dict(data)
+		return LoadedCase(
+			action=context.action_description,
+			case=AssessedCase.from_context(context, label=label),
+		)
 	if family == "case-document":
 		try:
 			loaded = parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
@@ -1939,7 +1984,11 @@ def _keyed_batch_item(
 		errors = validate_case(data)
 		if errors:
 			return failure(errors)
-		return AssessedCase.from_context(MoralContext.from_dict(data), label=label)
+		context = MoralContext.from_dict(data)
+		return LoadedCase(
+			action=context.action_description,
+			case=AssessedCase.from_context(context, label=label),
+		)
 	if family == "case-document":
 		try:
 			return parse_case_document(data, CANONICAL_DOCUMENT_PROFILE)
@@ -1963,7 +2012,7 @@ def _read_batch_inputs(
 	bundled_names = list(BUNDLED_DOCUMENT_CASES) if args.bundled else []
 	alias_names: list[str] = getattr(args, "document_cases", [])
 	for name in alias_names:
-		_warn_deprecated_document_case(name)
+		_warn_deprecated_document_case(args, name)
 	case_names = list(args.cases) + alias_names
 	file_sources = list(args.inputs)
 	if not bundled_names and not case_names and not file_sources:
@@ -2075,6 +2124,10 @@ def _emit_error(args: argparse.Namespace, error: CommandError) -> None:
 		document: dict[str, object] = {"error": str(error), "error_type": "runtime"}
 		if error.errors:
 			document["errors"] = error.errors
+		warnings = _machine_warnings(args)
+		if warnings:
+			document["warnings"] = list(warnings)
+			_mark_warnings_emitted(args)
 		sys.stderr.write(reporting.render_json(document))
 		return
 	presentation = _presentation_for(args)
@@ -2091,7 +2144,12 @@ def _emit_gate_failure(
 ) -> None:
 	"""Explain a nonzero gate or evaluation exit without corrupting stdout."""
 	if getattr(args, "format", "text") == "json":
-		sys.stderr.write(reporting.render_json({"error": message, "error_type": error_type}))
+		document: dict[str, object] = {"error": message, "error_type": error_type}
+		warnings = _machine_warnings(args)
+		if warnings:
+			document["warnings"] = list(warnings)
+			_mark_warnings_emitted(args)
+		sys.stderr.write(reporting.render_json(document))
 		return
 	presentation = _presentation_for(args)
 	for line in presentation.wrap(message, initial="error: "):
@@ -2138,7 +2196,7 @@ def _render_quick_start() -> str:
 		f"Objective Morality {__version__} - a deterministic ethics engine.\n"
 		"\n"
 		"Try:\n"
-		"  morals cases                       list the public bundled keyed cases\n"
+		"  morals cases                       list the public bundled cases\n"
 		"  morals engines                     list the canonical traditions\n"
 		"  morals run --case trolley_fat_man  evaluate one bundled case\n"
 		"  morals demo                        compare the trolley switch and footbridge\n"
@@ -2168,6 +2226,34 @@ def _handle_broken_pipe() -> None:
 		os.close(null_descriptor)
 
 
+def _emit_machine_warnings(args: argparse.Namespace) -> None:
+	"""Write the collected warnings as one JSON document, when any exist."""
+	if getattr(args, "format", "text") != "json":
+		return
+	if _warnings_emitted(args):
+		return
+	warnings = _machine_warnings(args)
+	if not warnings:
+		return
+	sys.stderr.write(
+		reporting.render_json({"warnings": list(warnings), "warning_type": "deprecation"})
+	)
+	_mark_warnings_emitted(args)
+
+
+def _emit_usage_error(args: Optional[argparse.Namespace], message: str) -> None:
+	"""Write a usage error, structured when the caller requested JSON."""
+	if args is not None and getattr(args, "format", "text") == "json":
+		document: dict[str, object] = {"error": message, "error_type": "usage"}
+		warnings = _machine_warnings(args)
+		if warnings:
+			document["warnings"] = list(warnings)
+			_mark_warnings_emitted(args)
+		sys.stderr.write(reporting.render_json(document))
+		return
+	sys.stderr.write(f"error: {message}\n")
+
+
 def main(argv: Optional[list[str]] = None) -> int:
 	"""Run the CLI and return a process exit code.
 
@@ -2189,12 +2275,16 @@ def main(argv: Optional[list[str]] = None) -> int:
 			_flush_standard_output()
 			return EXIT_SUCCESS
 		exit_code = COMMANDS[args.command](args)
+		_emit_machine_warnings(args)
 		_flush_standard_output()
 		return exit_code
 	except BrokenPipeError:
 		_handle_broken_pipe()
 		return EXIT_BROKEN_PIPE
 	except UsageError as error:
+		if args is not None and getattr(args, "format", "text") == "json":
+			_emit_usage_error(args, str(error))
+			return EXIT_USAGE
 		selected = _subparser_for(parser, args.command if args is not None else None)
 		(selected if selected is not None else parser).error(str(error))
 		return EXIT_USAGE

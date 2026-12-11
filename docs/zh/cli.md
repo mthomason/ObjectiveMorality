@@ -150,7 +150,7 @@ morals analyze partial.json --engine kantian --budget evaluations=0
 报告并以 0 退出；硬停止会写出保留的部分报告并以 1 退出。除非每个所选引擎都被有限扫描或合格的
 完整符号证明无条件确定，`--require-determined` 会以 1 退出；目前没有规范引擎符合符号路径。
 文档仍会写出。JSON 格式是带版本的充分性文档（`"document": "sufficiency"`、
-`"schema_version": "1"`）。完整演练见[分析案例]({{ '/zh/guides/analyze/' | relative_url }})。
+`"schema_version": "2"`）。完整演练见[分析案例]({{ '/zh/guides/analyze/' | relative_url }})。
 
 ## 查看前提要求
 

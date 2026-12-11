@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pytest
-from legacy_cases import legacy_case_names, load_legacy_case
+from legacy_cases import LEGACY_CASES_DIR, legacy_case_names, load_legacy_case
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENT_CASE_COUNT = 36
@@ -303,3 +303,57 @@ def test_installed_new_and_compare_work_outside_the_repository(tmp_path: Path) -
 	refused = _run([console_script, "new", "--output", str(template_path)], working_directory)
 	assert refused.returncode == 1
 	assert "use --force" in refused.stderr
+
+
+def test_archived_complete_case_action_descriptions_are_preserved() -> None:
+	path = LEGACY_CASES_DIR / "trolley_switch.json"
+	action_prefix = "Pulled a lever to divert a runaway trolley"
+
+	run = _run(
+		[sys.executable, "-m", "morals", "run", str(path), "-f", "json"],
+		ROOT,
+	)
+	assert run.returncode == 0, run.stderr
+	assert json.loads(run.stdout)["case"]["action"].startswith(action_prefix)
+
+	analyze = _run(
+		[sys.executable, "-m", "morals", "analyze", str(path), "--engine", "kantian"],
+		ROOT,
+	)
+	assert analyze.returncode == 0, analyze.stderr
+	assert action_prefix in " ".join(analyze.stdout.split())
+
+	compare = _run(
+		[sys.executable, "-m", "morals", "compare", str(path), str(path), "-f", "json"],
+		ROOT,
+	)
+	assert compare.returncode == 0, compare.stderr
+	comparison = json.loads(compare.stdout)
+	assert comparison["comparison_group"]["left_evaluand"].startswith(action_prefix)
+	assert comparison["comparison_group"]["right_evaluand"].startswith(action_prefix)
+
+	sweep = _run(
+		[
+			sys.executable,
+			"-m",
+			"morals",
+			"sweep",
+			str(path),
+			"--premise",
+			"consequences.net_utility",
+			"--values",
+			"0,1",
+			"-f",
+			"json",
+		],
+		ROOT,
+	)
+	assert sweep.returncode == 0, sweep.stderr
+	assert json.loads(sweep.stdout)["case"]["document"]["action"].startswith(action_prefix)
+
+	batch = _run(
+		[sys.executable, "-m", "morals", "batch", str(path), "-f", "json"],
+		ROOT,
+	)
+	assert batch.returncode == 0, batch.stderr
+	assert json.loads(batch.stdout)["cases"][0]["case"]["action"].startswith(action_prefix)

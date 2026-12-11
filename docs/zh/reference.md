@@ -766,17 +766,17 @@ Python API 有键控适配器（`build_keyed_comparison_document`、`build_keyed
 
 | 输入或输出 | 身份 | 版本 |
 | --- | --- | --- |
-| 键控案例输入 | `format: "objective-morality-case"`，`version: "1"` | `1` |
-| 评估输入 | `format: "objective-morality-assessment"`，`version: "1"` | `1` |
+| 键控案例输入 | `format: "objective-morality-case"`，`version: "1"` | `2` |
+| 评估输入 | `format: "objective-morality-assessment"`，`version: "1"` | `2` |
 | 完整案例输入 | `MoralContext` JSON，无 `format`/`version` | 输入 schema `1` |
 | 评估报告 | `document: "evaluation-report"`；`schema_version` | `2` |
 | 画像结果 | `document: "profile-result"`；`schema_version` | `2` |
-| 完整结果 | 无 `document` 字段；`schema_version` | `1` |
+| 完整结果 | 无 `document` 字段；`schema_version` | `2` |
 | 比较 | 形状；`schema_version` | `1` 完整，`2` 已选，`4` 键控 |
 | 扫描 | 形状；`schema_version` | `1` 完整，`2` 已选，`4` 键控 |
 | 批量 | 形状；`schema_version` | `1` 完整，`2` 已选，`4` 键控 |
-| 充分性分析 | `document: "sufficiency"`；`schema_version` | `1` |
-| 分析域/先验/成本输入 | 文档上的 `format` 与 `version` | `1` |
+| 充分性分析 | `document: "sufficiency"`；`schema_version` | `2` |
+| 分析域/先验/成本输入 | 文档上的 `format` 与 `version` | `2` |
 | 审计记录 | 版本 1 无 `schema_version`；`"2"` 已选完整；`"4"` 键控 | `1` / `2` / `4` |
 
 显式所选画像在版本 2 适配器文档中由 `profile` 表示，在版本 2 审计记录中由 `profile` 块表示。键控文档由其 `format`/`version` 标识；键控适配器文档由其 `"document"` 字段标识。使用者应拒绝不支持的版本，而不是猜测。

@@ -62,6 +62,8 @@ remains a compatibility fixture for `AssessedCase.from_context` over the archive
 ## `canonical_keyed_profile.json`
 
 The current canonical profile over every public keyed case: each engine's determined verdict name,
-undetermined engine IDs, and judgment status. This is the 0.9.0 keyed-case regression gate. A
-deliberate rule change that alters a current keyed verdict must update this fixture, add a test, and
+undetermined engine IDs, and judgment status. This is the 0.9.0 case-verdict regression gate. It
+was generated from and independently verified against pre-0.9.0 `main` revision
+`55031716879b9af34fbc885c01c0623c5f2893fe`; the current implementation must continue to match it.
+A deliberate rule change that alters a current verdict must update this fixture, add a test, and
 explain the change.

@@ -175,7 +175,7 @@ una parada dura escribe el informe parcial conservado y sale con 1. `--require-d
 a menos que cada motor seleccionado quede determinado incondicionalmente por un escaneo finito o una
 prueba simbólica completa que califique; actualmente ningún motor canónico califica para la ruta
 simbólica. El documento se escribe igualmente. El formato JSON es el documento de suficiencia
-versionado (`"document": "sufficiency"`, `"schema_version": "1"`). El recorrido completo está en
+versionado (`"document": "sufficiency"`, `"schema_version": "2"`). El recorrido completo está en
 [Analizar un caso]({{ '/es/guides/analyze/' | relative_url }}).
 
 ## Descubre los requisitos

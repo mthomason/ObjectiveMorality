@@ -174,7 +174,7 @@ preserved partial report and exits 1. `--require-determined` exits 1 unless ever
 is unconditionally determined by a finite scan or a qualifying complete symbolic proof; no
 canonical engine currently qualifies for the symbolic path. The document
 is still written. The JSON format is the versioned sufficiency document (`"document":
-"sufficiency"`, `"schema_version": "1"`). The full walkthrough is [Analyze a
+"sufficiency"`, `"schema_version": "2"`). The full walkthrough is [Analyze a
 case]({{ '/guides/analyze/' | relative_url }}).
 
 ## Discover requirements

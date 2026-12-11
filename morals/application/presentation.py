@@ -15,6 +15,7 @@ no ``--no-color`` flag.
 """
 
 import os
+import re
 import shutil
 import sys
 import textwrap
@@ -38,6 +39,10 @@ ROLE_CODES = {
 }
 
 _CORE_ROLES = {"GOOD": "good", "BAD": "bad", "NEUTRAL": "neutral"}
+
+# The presentation layer emits SGR styling only. Embedded escape sequences from
+# other sources are treated as zero-width so they cannot distort wrapping.
+_ANSI_PATTERN = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def terminal_width(stream: Optional[TextIO] = None) -> int:
@@ -82,17 +87,33 @@ def color_allowed(stream: Optional[TextIO] = None, no_color: bool = False) -> bo
 
 def _visible_width(text: str) -> int:
 	"""Return the printable width of one line, ignoring ANSI escape sequences."""
-	width = 0
-	index = 0
-	while index < len(text):
-		if text[index] == "\x1b" and index + 1 < len(text) and text[index + 1] == "[":
-			end = text.find("m", index + 2)
-			if end != -1:
-				index = end + 1
-				continue
-		width += 1
-		index += 1
-	return width
+	return len(_ANSI_PATTERN.sub("", text))
+
+
+def _strip_ansi(text: str) -> str:
+	"""Return text without SGR escape sequences."""
+	return _ANSI_PATTERN.sub("", text)
+
+
+def _split_whole_style(text: str) -> tuple[str, str, str]:
+	"""Split whole-string styling into leading escapes, visible body, and trailing escapes.
+
+	The presentation layer styles a whole label or cell. Preserving that wrapper
+	around each wrapped line keeps color while wrapping on visible width. If the
+	body itself contains embedded styling, the body is flattened for layout; no
+	escape sequence is ever counted as a printable column.
+	"""
+	if not text.startswith("\x1b[") or not text.endswith("\x1b[0m"):
+		# Mixed styling (or a style with a plain suffix): flatten it for layout
+		# rather than duplicating a trailing label on every wrapped line.
+		return "", _strip_ansi(text), ""
+	matches = list(_ANSI_PATTERN.finditer(text))
+	first_visible = matches[0].end()
+	last_visible = matches[-1].start()
+	leading = text[:first_visible]
+	trailing = text[last_visible:]
+	body = _strip_ansi(text[first_visible:last_visible])
+	return leading, body, trailing
 
 
 @dataclass(frozen=True)
@@ -126,6 +147,10 @@ class Presentation:
 		"""Style a heading."""
 		return self.style(text, "heading")
 
+	def heading_lines(self, text: str, width: Optional[int] = None) -> list[str]:
+		"""Wrap a heading and style each line without counting escape sequences."""
+		return [self.heading(line) for line in self.wrap(text, width=width)]
+
 	def label(self, text: str) -> str:
 		"""Style a field label."""
 		return self.style(text, "label")
@@ -156,23 +181,26 @@ class Presentation:
 		"""Wrap text to the available width, preserving an optional indent.
 
 		The initial and subsequent indents are not counted twice: content wraps
-		inside the remaining columns. Long words are not split, because a premise
-		key or URL is more useful intact than visually broken.
+		inside the remaining columns. ANSI escape sequences are zero-width, and a
+		whole-string style is reapplied to every wrapped line. Long words are not
+		split, because a premise key or URL is more useful intact than visually
+		broken.
 		"""
 		if not isinstance(text, str):
 			raise TypeError("text must be a string")
 		available = self.width if width is None else max(width, 1)
 		if subsequent is None:
 			subsequent = " " * _visible_width(initial)
+		leading, body, trailing = _split_whole_style(text)
 		initial_width = max(available - _visible_width(initial), 1)
 		subsequent_width = max(available - _visible_width(subsequent), 1)
 		first_lines = textwrap.wrap(
-			text,
+			body,
 			width=initial_width,
 			break_long_words=False,
 			break_on_hyphens=False,
 		) or [""]
-		lines = [initial + first_lines[0]]
+		lines = [initial + leading + first_lines[0] + trailing]
 		if len(first_lines) > 1:
 			rest = " ".join(first_lines[1:])
 			for line in textwrap.wrap(
@@ -181,7 +209,7 @@ class Presentation:
 				break_long_words=False,
 				break_on_hyphens=False,
 			):
-				lines.append(subsequent + line)
+				lines.append(subsequent + leading + line + trailing)
 		return lines
 
 	def table(
@@ -202,10 +230,10 @@ class Presentation:
 			if len(row) != len(headers):
 				raise ValueError("every table row needs one cell per header")
 		column_cap = self._table_cap if cap is None else cap
-		natural = [len(header) for header in headers]
+		natural = [_visible_width(header) for header in headers]
 		for row in rows:
 			for index, cell in enumerate(row):
-				natural[index] = max(natural[index], len(cell))
+				natural[index] = max(natural[index], _visible_width(cell))
 		widths = [min(value, column_cap) for value in natural]
 		total = sum(widths) + 3 * (len(headers) - 1)
 		if total <= self.width:
@@ -213,16 +241,22 @@ class Presentation:
 		return self._stacked_table(headers, rows)
 
 	def _cell_lines(self, text: str, width: int) -> list[str]:
-		"""Wrap one cell without breaking a premise key or URL."""
+		"""Wrap one cell without breaking a premise key or URL.
+
+		The visible body is wrapped, then a whole-cell style is reapplied to each
+		line. Column measurement uses visible width, so styling never changes the
+		table geometry.
+		"""
 		if not text:
 			return [""]
+		leading, body, trailing = _split_whole_style(text)
 		lines = textwrap.wrap(
-			text,
+			body,
 			width=max(width, 1),
 			break_long_words=False,
 			break_on_hyphens=False,
-		)
-		return lines or [""]
+		) or [""]
+		return [leading + line + trailing for line in lines]
 
 	def _aligned_table(
 		self,
@@ -242,7 +276,7 @@ class Presentation:
 			segments = list(header_cells[index])
 			for cells in row_cells:
 				segments.extend(cells[index])
-			column_widths.append(max(len(segment) for segment in segments))
+			column_widths.append(max(_visible_width(segment) for segment in segments))
 
 		def render_cells(cells: Sequence[list[str]]) -> list[str]:
 			height = max(len(cell_lines) for cell_lines in cells)
@@ -251,7 +285,8 @@ class Presentation:
 				parts: list[str] = []
 				for column_index, cell_lines in enumerate(cells):
 					text = cell_lines[line_index] if line_index < len(cell_lines) else ""
-					parts.append(text.ljust(column_widths[column_index]))
+					padding = " " * max(column_widths[column_index] - _visible_width(text), 0)
+					parts.append(text + padding)
 				rendered.append(" | ".join(parts).rstrip())
 			return rendered
 
