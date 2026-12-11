@@ -62,7 +62,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.8.1 于 2026-12-10 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1)，并发布到 [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.1/) 和 [PyPI](https://pypi.org/project/objective-morality/0.8.1/)。它新增交互式编写流程。该包要求 Python 3.11 或更高版本；引擎和现有的非交互命令没有运行时依赖。交互额外项是可选的，Homebrew 公式默认安装它。0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
+Objective Morality 0.9.0 于 2026-12-11 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0)，并发布到 [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.9.0/)。它新增命令行可用性、判断语义与案例选择方面的工作。该包要求 Python 3.11 或更高版本；引擎和现有的非交互命令没有运行时依赖。交互额外项是可选的，Homebrew 公式默认安装它。0.8.1、0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 ```sh
 python3 -m pip install objective-morality
@@ -320,7 +320,7 @@ morals replay report_audit.json
 - [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
 - [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
 - [PyPI 包](https://pypi.org/project/objective-morality/)——安装已发布的包并查看其元数据。
-- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.8.1、0.9.0 发布记录及更早版本。
+- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.9.0 发布记录及更早版本。
 - [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
 
 <a id="authorship"></a>

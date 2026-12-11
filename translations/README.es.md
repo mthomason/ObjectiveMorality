@@ -62,7 +62,7 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 <a id="install"></a>
 ## Instalación
 
-Objective Morality 0.8.1 se publicó el 2026-12-10 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.8.1/) y [PyPI](https://pypi.org/project/objective-morality/0.8.1/). Añade el flujo de creación interactiva. El paquete requiere Python 3.11 o posterior; el motor y los comandos no interactivos existentes no tienen dependencias de ejecución. El extra interactivo es opcional y la fórmula de Homebrew lo instala por defecto. Los artefactos 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
+Objective Morality 0.9.0 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/) y [PyPI](https://pypi.org/project/objective-morality/0.9.0/). Añade el trabajo de usabilidad de la CLI, semántica de juicio y selección de casos. El paquete requiere Python 3.11 o posterior; el motor y los comandos no interactivos existentes no tienen dependencias de ejecución. El extra interactivo es opcional y la fórmula de Homebrew lo instala por defecto. Los artefactos 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
 
 ```sh
 python3 -m pip install objective-morality
@@ -79,7 +79,7 @@ brew install mthomason/tap/objective-morality
 
 Ambos comandos instalan el script de consola `morals` y el paquete Python `morals`, incluidos los 35 casos públicos con premisas por clave y los documentos de caso con premisas por clave. `python3 -m morals` se comporta de forma idéntica.
 
-Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie publicada de 0.8.1; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
+Los comandos de evaluación, selección, requisitos, adaptadores seleccionados y suficiencia forman parte de la superficie publicada de 0.9.0; usa la [guía de inicio](https://om.everydayapps.com/es/guides/getting-started/). Quienes quieran cambiar el motor deben clonar el repositorio e instalarlo en modo editable; consulta [Contribuir](https://om.everydayapps.com/es/contributing/).
 
 <a id="twenty-questions"></a>
 ## Responder veinte preguntas
@@ -319,7 +319,7 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
 - [Paquete en PyPI](https://pypi.org/project/objective-morality/) — instala el paquete publicado e inspecciona sus metadatos.
-- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de las versiones 0.8.1, 0.9.0 y anteriores.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de la versión 0.9.0 y anteriores.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>

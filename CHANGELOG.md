@@ -4,20 +4,20 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** Objective Morality 0.8.1 was published on 2026-12-10 as an immutable
-[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.8.1), to
-[TestPyPI](https://test.pypi.org/project/objective-morality/0.8.1/), and to
-[PyPI](https://pypi.org/project/objective-morality/0.8.1/). The published wheel has SHA-256
-`2e00e3f1025bec7d9b8e059af99cf20b01d14e637491bd006b2dc5a3dea75f85`; the sdist has SHA-256
-`af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098`. The verified formula is
-published in `mthomason/homebrew-tap` at commit `5856b37`; it installs the interactive extra by
-default. 0.8.0 was published on 2026-12-10, 0.7.0 on 2026-12-09, 0.6.0 on 2026-12-08, and
-0.5.0 on 2026-12-07. All remain available with the same digests on each surface.
+**Publication status.** Objective Morality 0.9.0 was published on 2026-12-11 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.0), to
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.9.0/), and to
+[PyPI](https://pypi.org/project/objective-morality/0.9.0/). The published wheel has SHA-256
+`f12d0597c105dbaac47177c8e14134b26849a43fa17df8597aee59577597bf5c`; the sdist has SHA-256
+`f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9`. The verified formula is
+published in `mthomason/homebrew-tap` at commit `5478032`; it installs the interactive extra by
+default. 0.8.1 was published on 2026-12-10, 0.8.0 on 2026-12-10, 0.7.0 on 2026-12-09, 0.6.0 on
+2026-12-08, and 0.5.0 on 2026-12-07. All remain available with the same digests on each surface.
 The entries below **0.5.0** are development milestones reconstructed from the repository history;
 they were never tagged or published at the time, and they now carry retrospective `milestone-*`
 tags that are not releases.
 
-## 0.9.0 — The Human Condition — unreleased
+## 0.9.0 — The Human Condition — 2026-12-11
 
 **Version decision.** This is a MINOR increment under the 0.x policy: it intentionally changes
 public case selection, retires a bundled input inventory, changes default human-readable output,
@@ -125,6 +125,34 @@ untouched, and the new `tests/fixtures/canonical_keyed_profile.json` pins every 
   keyed assessment or pass the archived complete-case file positionally. Consumers that imported
   the retired loader names must load archived documents themselves or use
   `load_bundled_document_case` for the keyed catalog.
+
+### Publication
+
+- **Source revision:** `ae6fcc1c76674997f2470ba9476abc63f9b881d8` (merge of PR #58).
+- **Tag:** annotated `v0.9.0`, tag object `255243de593aa87e22b0cc78b3670767b4c18fda`.
+- **GitHub Release:** immutable, published 2026-12-11; release workflow run
+  [48806621528](https://github.com/mthomason/ObjectiveMorality/actions/runs/48806621528).
+- **Artifacts:** wheel `objective_morality-0.9.0-py3-none-any.whl` (676,314 bytes, SHA-256
+  `f12d0597c105dbaac47177c8e14134b26849a43fa17df8597aee59577597bf5c`); sdist
+  `objective_morality-0.9.0.tar.gz` (887,880 bytes, SHA-256
+  `f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9`); `SHA256SUMS` SHA-256
+  `557109e884ad984efa6be88979e759628d8ce5f43d0c57dd488317701e8d2a72`.
+- **TestPyPI:** published through the protected `testpypi` environment; run
+  [48808040794](https://github.com/mthomason/ObjectiveMorality/actions/runs/48808040794).
+- **PyPI:** published through the protected `pypi` environment; run
+  [48809530322](https://github.com/mthomason/ObjectiveMorality/actions/runs/48809530322).
+- **Fresh installs:** the standard wheel installs with no dependencies; the interactive extra
+  installs Questionary 2.1.1 and its two dependencies. The published wheel and sdist both report
+  `0.9.0`, and clean installs exercise the corrected summaries, JSON reports, audit replay, and
+  strict-determination gate.
+- **Homebrew:** tap commit `5478032`; the formula installs the verified sdist plus `questionary`,
+  `prompt-toolkit`, and `wcwidth` resources. `brew audit --strict`, upgrade from source, and
+  `brew test` passed. The MAD Designer cask is unchanged.
+- **Publication switches:** `TESTPYPI_PUBLISH_ENABLED` returned to `false`; the PyPI switch is
+  disabled after final verification.
+- **Documentation:** the root is promoted to `v0.9.0`, `/0.9/` is the duplicate canonical archive,
+  and `/0.8.1/` becomes self-canonical. English, Simplified Chinese, and Spanish pages are
+  promoted from the release tag with a publication overlay.
 
 ## 0.8.1 — Twenty Questions — 2026-12-10
 

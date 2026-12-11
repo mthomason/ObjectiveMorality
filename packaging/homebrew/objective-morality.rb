@@ -6,8 +6,8 @@ class ObjectiveMorality < Formula
 
   desc "Deterministic ethics engine for AI agents and philosophy students"
   homepage "https://om.everydayapps.com/"
-  url "https://files.pythonhosted.org/packages/97/23/83c835c637972a3aeb4244c271508129f7fd184802c600cb7af1da57bbe2/objective_morality-0.8.1.tar.gz"
-  sha256 "af60fa4a0ace87f21e79be5ac3ea25ee5a343607e941a8c5f49a9e8baf604098"
+  url "https://files.pythonhosted.org/packages/57/1f/799da3a6e13b988c3a773d6803e3c5a370cea77c8851eb02eedd2829e2da/objective_morality-0.9.0.tar.gz"
+  sha256 "f1300def2acb927b5665c5bea71328e60725a0e4e7bf1068df1145dd88c2caa9"
   license "MIT"
 
   depends_on "python@3.15"
@@ -47,6 +47,23 @@ class ObjectiveMorality < Formula
     assert_equal ["kantian"], report.fetch("profile").fetch("engine_ids")
     assert_equal "Kantian", report.fetch("engines").first.fetch("display_name")
 
+    requirements = shell_output("#{bin}/morals requirements --engine kantian")
+    assert_match "kantian.humanity_used_merely_as_means", requirements
+
+    reasons = shell_output(
+      "#{bin}/morals analyze --case trolley_fat_man --engine kantian " \
+      "--preset research --reason",
+    )
+    assert_match "Reasons (--reason)", reasons
+    assert_match "kantian.humanity_used_merely_as_means = true", reasons
+
+    foil = shell_output(
+      "#{bin}/morals analyze --case trolley_fat_man --engine kantian " \
+      "--preset research --foil PERMISSIBLE_FROM_DUTY",
+    )
+    assert_match "Foil (--foil)", foil
+    assert_match(/reachability reachable\s+\(witnessed\)/, foil)
+
     assert_match "2.", shell_output(
       "#{libexec}/bin/python -c 'import questionary; print(questionary.__version__)'",
     )
@@ -64,6 +81,6 @@ class ObjectiveMorality < Formula
     ).fetch("value")
 
     demo = shell_output("#{bin}/morals demo")
-    assert_match "Evaluation report: trolley_multitradition", demo
+    assert_match "Trolley switch (trolley_switch) vs footbridge", demo
   end
 end
