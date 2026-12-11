@@ -39,7 +39,8 @@ gates, and the historical `tests/fixtures/bundled_verdicts_before.json` baseline
   `_packaged_case_conflict()` refuse a write when file identity cannot be established instead of
   treating the failure as two different files. Existence checks distinguish genuine absence from an
   unexpected `OSError`, and packaged-case protection covers hard-link aliases of every packaged
-  JSON case.
+  JSON case. A circular symbolic link whose resolution raises `RuntimeError` on Python 3.11 or 3.12
+  is treated as unknown identity and refused, not raised as an unhandled traceback.
 - Interactive authoring protection uses the same fail-closed identity checks. Package-data,
   report/case collision, resume, and draft-recovery writes refuse to proceed when identity is
   unknown; package-data detection now also catches hard-link aliases. Atomic temporary-file
@@ -56,9 +57,10 @@ gates, and the historical `tests/fixtures/bundled_verdicts_before.json` baseline
   keyed case-document paths, multiple independent validation defects, valid incomplete assessments,
   a partial-basis judgment, an incomplete assessment with no verdict, default-summary annotations,
   and the strict-determination gate.
-- Fault-injection tests make file identity raise `OSError` and verify that noninteractive and
-  interactive writes are refused, protected files stay byte-identical, JSON-mode errors remain
-  structured, normal writes still succeed, and hard-link package aliases are detected.
+- Fault-injection tests make file identity raise `OSError` or path resolution raise `RuntimeError`
+  and verify that noninteractive and interactive writes are refused, protected files stay
+  byte-identical, JSON-mode errors remain structured, normal writes still succeed, hard-link
+  package aliases are detected, and a circular symbolic link produces a controlled refusal.
 - The shipped audit example and generated documentation outputs were regenerated for the new
   engine source revision and version.
 

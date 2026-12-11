@@ -2015,7 +2015,7 @@ def _is_package_path(path: Path) -> bool:
 	"""
 	try:
 		resolved = path.resolve()
-	except OSError as error:
+	except (OSError, RuntimeError) as error:
 		raise InteractiveError(
 			f"Could not resolve {path} to check whether it is package data; "
 			f"refusing to write. {error}"
@@ -2023,7 +2023,7 @@ def _is_package_path(path: Path) -> bool:
 	for directory in PACKAGE_CASE_DIRECTORIES:
 		try:
 			directory_resolved = directory.resolve()
-		except OSError as error:
+		except (OSError, RuntimeError) as error:
 			raise InteractiveError(
 				f"Could not resolve the package case directory {directory}: {error}"
 			) from error

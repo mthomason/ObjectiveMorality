@@ -72,17 +72,18 @@ def path_relation(first: Path, second: Path) -> RelationResult:
 	"""Return whether two paths name the same file, or that it is unknown.
 
 	Resolution plus ``os.path.samefile`` catches symbolic links, hard links,
-	and relative-path aliases. An unexpected ``OSError`` while establishing
-	that identity produces ``UNKNOWN``; callers must treat that as unsafe
-	rather than as two different files.
+	and relative-path aliases. An unexpected ``OSError`` or ``RuntimeError``
+	while establishing that identity produces ``UNKNOWN``; callers must treat
+	that as unsafe rather than as two different files. Python 3.11 and 3.12
+	report a circular symbolic link during resolution as ``RuntimeError``.
 	"""
 	try:
 		first_resolved = first.resolve()
-	except OSError as error:
+	except (OSError, RuntimeError) as error:
 		return RelationResult(PathRelation.UNKNOWN, f"could not resolve {first}: {error}")
 	try:
 		second_resolved = second.resolve()
-	except OSError as error:
+	except (OSError, RuntimeError) as error:
 		return RelationResult(PathRelation.UNKNOWN, f"could not resolve {second}: {error}")
 	if first_resolved == second_resolved:
 		return RelationResult(PathRelation.SAME)

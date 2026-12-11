@@ -82,6 +82,138 @@ def test_path_relation_reports_unknown_identity(
 		cli._paths_collide(first, second)
 
 
+def test_path_relation_reports_unknown_resolution(
+	monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+	work = _work_directory(tmp_path)
+	first = work / "first.json"
+	second = work / "second.json"
+	first.write_text("first", encoding="utf-8")
+	second.write_text("second", encoding="utf-8")
+	real_resolve = Path.resolve
+
+	def failing_resolve(self: Path, strict: bool = False) -> Path:
+		if self == first:
+			raise RuntimeError("circular symbolic link")
+		return real_resolve(self, strict=strict)
+
+	monkeypatch.setattr(Path, "resolve", failing_resolve)
+	relation = path_relation(first, second)
+	assert relation.relation is PathRelation.UNKNOWN
+	assert "circular symbolic link" in relation.detail
+
+	with pytest.raises(cli.CommandError, match="refusing to write"):
+		cli._paths_collide(first, second)
+
+
+def test_output_write_refuses_when_resolution_raises_runtime_error(
+	monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+	work = _work_directory(tmp_path)
+	input_path = work / "input.json"
+	input_path.write_text("original input", encoding="utf-8")
+	output_path = work / "report.json"
+	output_path.write_text("original report", encoding="utf-8")
+	real_resolve = Path.resolve
+
+	def failing_resolve(self: Path, strict: bool = False) -> Path:
+		if self == output_path:
+			raise RuntimeError("circular symbolic link")
+		return real_resolve(self, strict=strict)
+
+	monkeypatch.setattr(Path, "resolve", failing_resolve)
+	with pytest.raises(cli.CommandError, match="refusing to write"):
+		cli._write_output("replacement", str(output_path), (input_path,))
+
+	assert input_path.read_text(encoding="utf-8") == "original input"
+	assert output_path.read_text(encoding="utf-8") == "original report"
+
+
+def test_json_run_refuses_when_resolution_raises_runtime_error(
+	monkeypatch: pytest.MonkeyPatch,
+	tmp_path: Path,
+	capsys: pytest.CaptureFixture[str],
+) -> None:
+	work = _work_directory(tmp_path)
+	input_path = work / "assessment.json"
+	input_path.write_text(json.dumps(_assessment_document()), encoding="utf-8")
+	output_path = work / "report.json"
+	output_path.write_text("original report", encoding="utf-8")
+	real_resolve = Path.resolve
+
+	def failing_resolve(self: Path, strict: bool = False) -> Path:
+		if self == output_path:
+			raise RuntimeError("circular symbolic link")
+		return real_resolve(self, strict=strict)
+
+	monkeypatch.setattr(Path, "resolve", failing_resolve)
+	exit_code = cli.main(
+		[
+			"run",
+			str(input_path),
+			"--engine",
+			"kantian",
+			"--output",
+			str(output_path),
+			"-f",
+			"json",
+		]
+	)
+	captured = capsys.readouterr()
+	assert exit_code == 1
+	assert captured.out == ""
+	error = json.loads(captured.err)
+	assert error["error_type"] == "runtime"
+	assert "refusing to write" in error["error"]
+	assert output_path.read_text(encoding="utf-8") == "original report"
+
+
+def test_circular_symlink_is_refused_without_a_traceback(tmp_path: Path) -> None:
+	work = _work_directory(tmp_path)
+	first = work / "first link.json"
+	second = work / "second link.json"
+	try:
+		first.symlink_to(second)
+		second.symlink_to(first)
+	except (OSError, NotImplementedError):
+		pytest.skip("symbolic links are not available on this filesystem")
+
+	protected = work / "protected.json"
+	protected.write_text("protected", encoding="utf-8")
+	with pytest.raises(cli.CommandError, match="refusing to write"):
+		cli._write_output("replacement", str(first), (protected,))
+	assert protected.read_text(encoding="utf-8") == "protected"
+
+	with pytest.raises(interaction.InteractiveError, match="refusing to write"):
+		interaction._write_text(first, "replacement")
+	assert protected.read_text(encoding="utf-8") == "protected"
+
+
+def test_interactive_write_refuses_when_resolution_raises_runtime_error(
+	monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+	work = _work_directory(tmp_path)
+	package = work / "package data"
+	package.mkdir()
+	(package / "case.json").write_text("packaged", encoding="utf-8")
+	target = work / "new case.json"
+	target.write_text("original", encoding="utf-8")
+	real_resolve = Path.resolve
+
+	def failing_resolve(self: Path, strict: bool = False) -> Path:
+		if self == target:
+			raise RuntimeError("circular symbolic link")
+		return real_resolve(self, strict=strict)
+
+	monkeypatch.setattr(interaction, "PACKAGE_CASE_DIRECTORIES", (package,))
+	monkeypatch.setattr(Path, "resolve", failing_resolve)
+	with pytest.raises(interaction.InteractiveError, match="refusing to write"):
+		interaction._write_text(target, "replacement")
+
+	assert target.read_text(encoding="utf-8") == "original"
+	assert (package / "case.json").read_text(encoding="utf-8") == "packaged"
+
+
 def test_output_write_refuses_when_input_identity_is_unknown(
 	monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

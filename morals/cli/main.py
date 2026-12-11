@@ -1615,11 +1615,11 @@ def _packaged_case_conflict(output_path: Path) -> Optional[Path]:
 	"""
 	try:
 		bundled_directory = BUNDLED_DOCUMENTS_DIRECTORY.resolve()
-	except OSError as error:
+	except (OSError, RuntimeError) as error:
 		raise CommandError(f"Could not resolve the packaged case directory: {error}") from error
 	try:
 		resolved_output = output_path.resolve()
-	except OSError as error:
+	except (OSError, RuntimeError) as error:
 		raise CommandError(
 			f"Could not determine whether {output_path} would overwrite a packaged case: {error}"
 		) from error
