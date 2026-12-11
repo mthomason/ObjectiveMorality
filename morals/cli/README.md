@@ -20,5 +20,9 @@ examples remain side by side with their comments.
 `reporting.py` turns already-built documents into text, Markdown, or JSON for the CLI.
 It contains no evaluation logic either.
 
+`file_safety.py` holds the fail-closed path existence and identity checks shared by the
+noninteractive and interactive write paths. An unknown filesystem result is refused, never
+treated as permission to overwrite.
+
 The CLI depends inward on `application/`, `adapters/`, `data/`, and `philosophy/`.
 Nothing in those layers imports the CLI.

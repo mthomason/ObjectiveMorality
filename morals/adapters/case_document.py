@@ -111,7 +111,10 @@ def _parse_constraint(
 		extra = set(raw) - {"kind", "minimum", "maximum"}
 		if extra:
 			raise CaseDocumentError(f"{key}: unknown integer_range fields {sorted(extra)}")
-		return IntegerRange(raw.get("minimum"), raw.get("maximum"))
+		try:
+			return IntegerRange(raw.get("minimum"), raw.get("maximum"))
+		except (TypeError, ValueError) as error:
+			raise CaseDocumentError(f"{key}: {error}") from None
 	if kind == "value_set":
 		extra = set(raw) - {"kind", "values"}
 		if extra:
@@ -123,7 +126,10 @@ def _parse_constraint(
 			converted = tuple(definition.value_type.from_json_value(value) for value in values)
 		except (TypeError, ValueError) as error:
 			raise CaseDocumentError(f"{key}: {error}") from None
-		return ValueSet(converted)
+		try:
+			return ValueSet(converted)
+		except (TypeError, ValueError) as error:
+			raise CaseDocumentError(f"{key}: {error}") from None
 	raise CaseDocumentError(
 		f"{key}: constraint kind must be 'integer_range' or 'value_set'; got {kind!r}"
 	)

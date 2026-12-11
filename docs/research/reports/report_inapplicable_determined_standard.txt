@@ -153,4 +153,4 @@ Engine reasoning:
                          contractualist.informed, contractualist.unforced,
                          contractualist.general
 
-Engine: 0.9.0
+Engine: 0.9.1

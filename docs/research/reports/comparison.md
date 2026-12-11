@@ -25,4 +25,4 @@ Right: trolley_multitradition_lower_utility - 11 determinate, 1 insufficient inf
 
 > GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a replacement verdict.
 
-_Engine version: 0.9.0; built-in sources only, not an authentication signature._
+_Engine version: 0.9.1; built-in sources only, not an authentication signature._

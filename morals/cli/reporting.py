@@ -17,6 +17,7 @@ from typing import Any, Optional, Sequence, cast
 
 from ..adapters.results import build_profile_result_document, build_result_document
 from ..adapters.sufficiency import EngineSufficiency, SufficiencyAnalysis
+from ..application.evaluation_report import PARTIAL_BASIS_NOTE
 from ..application.guardrail import KeyedReplayReport, ReplayReport
 from ..application.presentation import Presentation
 from ..data.document_cases import (
@@ -3121,19 +3122,32 @@ def _short_judgment_status_label(value: Any) -> str:
 	return _judgment_status_label(value)
 
 
+def _document_has_partial_basis(value: Any) -> bool:
+	"""Return whether a keyed document carries an authoritative partial basis."""
+	if isinstance(value, dict):
+		if value.get("partial_basis") is True:
+			return True
+		return any(_document_has_partial_basis(item) for item in value.values())
+	if isinstance(value, (list, tuple)):
+		return any(_document_has_partial_basis(item) for item in value)
+	return False
+
+
 def _keyed_verdict_text(verdict: dict[str, Any]) -> str:
 	"""Render one determined or undetermined keyed verdict entry.
 
 	A determined engine can still report a non-determinate judgment. That is
 	shown explicitly rather than being flattened into a verdict or called
-	undetermined execution.
+	undetermined execution. An authoritative partial basis is named on the
+	verdict itself; it is never inferred here.
 	"""
 	if verdict.get("status") == "determined":
 		value = _presented_keyed_verdict(verdict.get("value"))
 		status = verdict.get("judgment_status", "determinate")
+		basis = " [partial basis]" if verdict.get("partial_basis") else ""
 		if status == "determinate":
-			return value
-		return f"{value} [{_judgment_status_label(status)}]"
+			return value + basis
+		return f"{value} [{_judgment_status_label(status)}]{basis}"
 	outcome = verdict.get("outcome")
 	if outcome == "inapplicable":
 		return "no verdict (declared inapplicable)"
@@ -3147,7 +3161,10 @@ def _keyed_verdict_text(verdict: dict[str, Any]) -> str:
 def _keyed_verdict_detail_text(verdict: dict[str, Any]) -> str:
 	"""Render one verdict with its core projection when it is determinate."""
 	if verdict.get("status") == "determined" and verdict.get("judgment_status") == "determinate":
-		return f"{_presented_keyed_verdict(verdict.get('value'))} [{verdict.get('core')}]"
+		value = _presented_keyed_verdict(verdict.get("value"))
+		basis = " [partial basis]" if verdict.get("partial_basis") else ""
+		core = verdict.get("core")
+		return f"{value} [{core}]{basis}" if core else value + basis
 	return _keyed_verdict_text(verdict)
 
 
@@ -3199,6 +3216,21 @@ def _keyed_comparison_change(row: dict[str, Any]) -> str:
 	if row.get("core_changed"):
 		changes.append("core projection changed")
 	return "; ".join(changes)
+
+
+def _keyed_comparison_has_visible_partial_basis(
+	document: dict[str, Any],
+	changed_only: bool,
+) -> bool:
+	"""Return whether a displayed comparison row reports a partial basis."""
+	for row in document["verdicts"]:
+		if changed_only and not _keyed_row_changed(row):
+			continue
+		for side in ("left", "right"):
+			verdict = row[side]
+			if verdict.get("partial_basis"):
+				return True
+	return False
 
 
 def _keyed_premise_difference_text(entry: dict[str, Any]) -> str:
@@ -3303,6 +3335,9 @@ def _render_keyed_compare_text(
 			lines.append(
 				f"Premise differences: {len(differences)} (use --detail standard to list them)."
 			)
+	if _keyed_comparison_has_visible_partial_basis(document, detail == "summary"):
+		lines.append("")
+		lines.extend(context.wrap(PARTIAL_BASIS_NOTE))
 	if detail == "standard" or detail == "verbose":
 		lines.extend(["", context.heading("All engines:")])
 		rows = _keyed_comparison_rows(document)
@@ -3402,6 +3437,8 @@ def _render_keyed_compare_markdown(document: dict[str, Any], detail: str) -> str
 			else:
 				lines.append("None.")
 			lines.append("")
+	if _keyed_comparison_has_visible_partial_basis(document, detail == "summary"):
+		lines.extend([f"> {PARTIAL_BASIS_NOTE}", ""])
 	lines.extend(
 		[
 			f"> {KEYED_UNDETERMINED_NOTE}",
@@ -3669,6 +3706,9 @@ def _render_keyed_sweep_text(
 		lines.extend(["", context.heading("All tested points:")])
 		for point in document["points"]:
 			lines.extend(_keyed_sweep_point_lines(point))
+		if _document_has_partial_basis(document):
+			lines.append("")
+			lines.extend(context.wrap(PARTIAL_BASIS_NOTE))
 		lines.extend(["", context.heading("Stable-run detail:")])
 		stable_rows = _keyed_sweep_stable_rows(document)
 		if stable_rows:
@@ -3733,6 +3773,8 @@ def _render_keyed_sweep_markdown(document: dict[str, Any], detail: str) -> str:
 	if detail == "verbose":
 		for index, point in enumerate(document["points"]):
 			lines.extend(_keyed_sweep_point_markdown(point, index))
+		if _document_has_partial_basis(document):
+			lines.extend([f"> {PARTIAL_BASIS_NOTE}", ""])
 		lines.extend(["### Stable runs", ""])
 		stable_rows = _keyed_sweep_stable_rows(document)
 		if stable_rows:
@@ -3904,6 +3946,9 @@ def _render_keyed_batch_text(
 						subsequent="    ",
 					)
 				)
+		if _document_has_partial_basis(document):
+			lines.append("")
+			lines.extend(context.wrap(PARTIAL_BASIS_NOTE))
 	if detail == "verbose":
 		lines.extend(["", context.heading("Groups:")])
 		if document["groups"]:
@@ -3971,6 +4016,8 @@ def _render_keyed_batch_markdown(document: dict[str, Any], detail: str) -> str:
 			for engine_name, verdict in entry["verdicts"].items():
 				lines.append(f"- **{engine_name}:** {_keyed_verdict_detail_text(verdict)}")
 			lines.append("")
+		if _document_has_partial_basis(document):
+			lines.extend([f"> {PARTIAL_BASIS_NOTE}", ""])
 	if detail == "verbose":
 		lines.extend(["### Groups", ""])
 		if document["groups"]:

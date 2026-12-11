@@ -68,6 +68,11 @@ PROJECTION_CAVEAT_SHORT = (
 	"GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a replacement verdict."
 )
 
+PARTIAL_BASIS_NOTE = (
+	"Partial basis: the supplied premises were sufficient for this result, "
+	"although not all declared premises were assessed."
+)
+
 # Presentation names. The machine document keeps the stable JudgmentStatus
 # values (for example "insufficient_information"); these labels are for people.
 JUDGMENT_STATUS_LABELS = {
@@ -1017,8 +1022,9 @@ def _text_verdict_lines(
 				raise ValueError(f"determined engine {engine.engine_id!r} has no verdict")
 			tag = _engine_status_tag(engine)
 			if detail == "summary":
+				basis_tag = " [partial basis]" if engine.partial_basis else ""
 				wrapped = presentation.wrap(
-					engine.verdict.label + tag,
+					engine.verdict.label + tag + basis_tag,
 					initial=f"  {engine.display_name}: ",
 					subsequent="    ",
 				)
@@ -1035,6 +1041,9 @@ def _text_verdict_lines(
 				)
 	else:
 		lines.append("  none")
+	if detail == "summary" and any(engine.partial_basis for engine in determined):
+		lines.append("")
+		lines.extend(presentation.wrap(PARTIAL_BASIS_NOTE))
 	if undetermined:
 		lines.append("")
 		lines.append(
@@ -1728,7 +1737,11 @@ def render_markdown(report: EvaluationReport, detail: str = "standard") -> str:
 	if result_rows:
 		if normalized_detail == "summary":
 			summary_rows = [
-				(engine.display_name, _judgment_label(engine.judgment_status), engine.verdict.label)
+				(
+					engine.display_name,
+					_judgment_label(engine.judgment_status),
+					engine.verdict.label + (" [partial basis]" if engine.partial_basis else ""),
+				)
 				for engine in report.engines
 				if engine.status is DecisionStatus.DETERMINED and engine.verdict is not None
 			]
@@ -1737,6 +1750,12 @@ def render_markdown(report: EvaluationReport, detail: str = "standard") -> str:
 					("Engine", "Judgment status", "Authoritative verdict"), summary_rows
 				).rstrip()
 			)
+			if any(
+				engine.partial_basis
+				for engine in report.engines
+				if engine.status is DecisionStatus.DETERMINED
+			):
+				lines.extend(["", f"> {PARTIAL_BASIS_NOTE}"])
 		else:
 			lines.append(
 				_markdown_table(
@@ -2043,6 +2062,7 @@ def report_document(report: EvaluationReport) -> dict[str, Any]:
 
 __all__ = [
 	"CORE_VALUES",
+	"PARTIAL_BASIS_NOTE",
 	"PROJECTION_CAVEAT",
 	"PROJECTION_CAVEAT_SHORT",
 	"REPORT_DETAIL_LEVELS",

@@ -69,7 +69,7 @@ morals analyze partial_kantian.json --engine rawlsian --require-determined -f js
 
 ```text
 Moral sufficiency analysis: partial_kantian
-Engine version: 0.9.0
+Engine version: 0.9.1
 Analysis revision: <sha256>
 Termination: none
 

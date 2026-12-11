@@ -35,4 +35,4 @@ Comparison projection (lossy): GOOD 3, BAD 3, NEUTRAL 5
 Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
         replacement verdict.
 
-Engine: 0.9.0 | Detail: --detail standard | JSON: --format json
+Engine: 0.9.1 | Detail: --detail standard | JSON: --format json

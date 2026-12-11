@@ -18,7 +18,7 @@ Comparison projection (lossy): GOOD 0, BAD 1, NEUTRAL 0
 Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
         replacement verdict.
 
-Engine: 0.9.0 | Detail: --detail standard | JSON: --format json
+Engine: 0.9.1 | Detail: --detail standard | JSON: --format json
 
 Scope case: rawlsian_out_of_scope
 Rawlsian status: undetermined

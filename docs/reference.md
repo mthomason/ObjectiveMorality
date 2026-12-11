@@ -674,7 +674,7 @@ Each check declares the engines and premises it needs. It runs only when every n
 
 `run` produces one authoritative `EvaluationReport` from the executed `ProfileResult`, and every presentation form is derived from that report rather than recomputed from the runner.
 
-- **Text** has three detail levels. `summary` is the default; it reports the case, the judgment-status counts, one line per engine that returned a result, the grouped engines without a verdict, and the lossy projection. `standard` adds each engine's published reasoning, decisive and considered premises, and unresolved keys. `verbose` adds every supplied premise and assessment state, sources, limitations, engine metadata, the full consistency scope, and diagnostics. `full` is an accepted alias for `verbose`.
+- **Text** has three detail levels. `summary` is the default; it reports the case, the judgment-status counts, one line per engine that returned a result (annotated `[partial basis]` when the authoritative result used a sufficient supplied subset), the grouped engines without a verdict, and the lossy projection. `standard` adds each engine's published reasoning, decisive and considered premises, and unresolved keys. `verbose` adds every supplied premise and assessment state, sources, limitations, engine metadata, the full consistency scope, and diagnostics. `full` is an accepted alias for `verbose`.
 - **Markdown** has the same three levels.
 - **JSON** is always the complete deterministic `evaluation-report` document with `schema_version` `"2"` and `"document": "evaluation-report"`. Detail changes presentation only; it never changes the JSON.
 
@@ -734,7 +734,7 @@ The report carries the case label, action, supplied premises with assessment kin
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.9.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.9.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -785,7 +785,7 @@ The `morals` command is a one-shot interface to the same engine. The installed c
 
 ```sh
 morals --help
-morals --version          # 0.9.0
+morals --version          # 0.9.1
 ```
 
 With no arguments, `morals` prints a concise quick start with runnable examples and exits 0. `morals --help` prints the full command reference. It does not run the demo; use `morals demo` for that.

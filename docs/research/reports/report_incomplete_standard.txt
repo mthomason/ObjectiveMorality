@@ -144,4 +144,4 @@ Engine reasoning:
                          trust_impact.relationships_affected,
                          consequences.individual_impact
 
-Engine: 0.9.0
+Engine: 0.9.1

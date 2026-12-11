@@ -440,11 +440,20 @@ def test_partial_basis_reports_what_decided_the_result() -> None:
 	assert "trust_impact.relationships_affected" in engine.missing
 	assert "consequences.individual_impact" in engine.missing
 
+	summary = render_text(report, "summary")
+	assert "Uncaring [partial basis]" in summary
+	assert summary.count("Partial basis:") == 1
+	assert "although not all declared premises were assessed" in " ".join(summary.split())
+
 	standard = render_text(report, "standard")
 	assert "Basis: partial basis; a sufficient supplied subset decided this result" in standard
 	assert "Decisive premises: trust_impact.impact_type" in standard
 	assert "Not needed for this result: missing:" in standard
 	assert "Why: The assessor reports an explicit EXPLOITS relation." in standard
+
+	markdown_summary = render_markdown(report, "summary")
+	assert "Uncaring [partial basis]" in markdown_summary
+	assert markdown_summary.count("Partial basis:") == 1
 
 	document = report_document(report)
 	entry = document["engines"][0]

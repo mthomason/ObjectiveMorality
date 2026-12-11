@@ -16,7 +16,7 @@ Comparison projection (lossy): GOOD 1, BAD 0, NEUTRAL 0
 Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
         replacement verdict.
 
-Engine: 0.9.0 | Detail: --detail standard | JSON: --format json
+Engine: 0.9.1 | Detail: --detail standard | JSON: --format json
 
 Direct evaluate_case: Outside_Control
 ```

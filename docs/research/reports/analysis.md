@@ -11,7 +11,7 @@ untranslated: true
 - Case: library_shift
 - Document: sufficiency (schema version 2)
 - Selected engines: Rawlsian (rawlsian)
-- Engine version: 0.9.0
+- Engine version: 0.9.1
 - Termination: none
 
 ### Conclusion

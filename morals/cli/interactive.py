@@ -76,11 +76,26 @@ from ..philosophy.expanded_registry import expanded_runner
 from ..philosophy.registry import EngineSelectionError
 from ..philosophy.runner import MoralEngineRunner
 from . import reporting
+from .file_safety import (
+	FileSafetyError,
+	PathExistence,
+	PathRelation,
+	packaged_json_files,
+	path_existence,
+	path_relation,
+)
 from .prompting import (
 	Choice,
 	InteractiveCancelled,
 	Prompter,
 	build_prompter,
+)
+
+# Case documents shipped with the package. An editable install keeps them in a
+# writable directory, so every write path treats them as protected data.
+PACKAGE_CASE_DIRECTORIES: tuple[Path, ...] = (
+	Path(__file__).resolve().parents[1] / "data" / "cases",
+	Path(__file__).resolve().parents[1] / "data" / "cases_v2",
 )
 
 # Answer outcomes returned by the premise prompts.
@@ -260,6 +275,17 @@ def run_interactive(
 		raise InteractiveError(str(error)) from error
 
 
+def _existing_state(path: Path, action: str) -> PathExistence:
+	"""Return a path's existence, or refuse when it cannot be established."""
+	result = path_existence(path)
+	if result.state is PathExistence.UNKNOWN:
+		raise InteractiveError(
+			f"Could not determine whether {path} exists before {action}; "
+			f"refusing to continue. {result.detail}"
+		)
+	return result.state
+
+
 def _set_case_path(
 	state: _RunState,
 	path: Optional[Path],
@@ -268,7 +294,9 @@ def _set_case_path(
 ) -> None:
 	"""Record a draft path and whether it already existed when approved."""
 	state.case_path = path
-	state.case_path_preexisting = path is not None and path.exists()
+	state.case_path_preexisting = (
+		path is not None and _existing_state(path, "starting the session") is PathExistence.EXISTS
+	)
 	state.case_path_is_resume_target = is_resume_target
 
 
@@ -1648,22 +1676,23 @@ def _load_resume_document(path: Path) -> Mapping[str, Any]:
 
 def _refuse_private_case(path: Path) -> None:
 	"""Refuse to open the nonpublic suicide regression case by any packaged path."""
-	try:
-		resolved = path.resolve()
-	except OSError:
-		resolved = path
-	for directory in (
-		Path(__file__).resolve().parents[1] / "data" / "cases",
-		Path(__file__).resolve().parents[1] / "data" / "cases_v2",
-	):
+	for directory in PACKAGE_CASE_DIRECTORIES:
 		private = directory / "suicide.json"
-		if not private.is_file():
+		existence = path_existence(private)
+		if existence.state is PathExistence.UNKNOWN:
+			raise InteractiveError(
+				f"Could not check the private regression case {private}; "
+				f"refusing to open the case. {existence.detail}"
+			)
+		if existence.state is PathExistence.MISSING:
 			continue
-		try:
-			same_file = os.path.samefile(resolved, private)
-		except OSError:
-			same_file = False
-		if same_file or resolved == private.resolve():
+		relation = path_relation(path, private)
+		if relation.relation is PathRelation.UNKNOWN:
+			raise InteractiveError(
+				f"Could not determine whether {path} is private regression data; "
+				f"refusing to open it. {relation.detail}"
+			)
+		if relation.relation is PathRelation.SAME:
 			raise InteractiveError(
 				"That case is private regression data and is not available in the "
 				"interactive interface."
@@ -1680,7 +1709,7 @@ def _resolve_start_path(
 		return None
 	path = Path(raw_path)
 	_refuse_package_path(path)
-	if path.exists() and not force:
+	if _existing_state(path, "starting the session") is PathExistence.EXISTS and not force:
 		choice = prompter.select(
 			f"{path} already exists.",
 			[
@@ -1737,7 +1766,7 @@ def _save_case_and_report(
 		_refuse_package_path(case_path)
 
 	if (
-		case_path.exists()
+		_existing_state(case_path, "saving the case") is PathExistence.EXISTS
 		and not options.force
 		and not _is_resume_target(options, case_path)
 		and (case_path != state.case_path or not state.case_path_preexisting)
@@ -1765,7 +1794,7 @@ def _save_case_and_report(
 	if report_path is not None and report_text is not None:
 		try:
 			_write_text(report_path, report_text)
-		except OSError as error:
+		except (OSError, InteractiveError) as error:
 			prompter.notify(f"The case was saved, but the report could not be written: {error}")
 			report_path = None
 	state.case_path = case_path
@@ -1779,25 +1808,30 @@ def _save_case_and_report(
 
 
 def _same_path(first: Path, second: Path) -> bool:
-	"""Return whether two paths name the same file, following aliases."""
-	try:
-		if first.resolve() == second.resolve():
-			return True
-	except OSError:
-		pass
-	try:
-		return first.exists() and second.exists() and os.path.samefile(first, second)
-	except OSError:
-		return False
+	"""Return whether two paths name the same file, following aliases.
+
+	If the operating system prevents the identity from being established,
+	this raises rather than reporting that the paths are different.
+	"""
+	relation = path_relation(first, second)
+	if relation.relation is PathRelation.UNKNOWN:
+		raise InteractiveError(
+			f"Could not determine whether {first} and {second} are the same file; "
+			f"refusing to write. {relation.detail}"
+		)
+	return relation.relation is PathRelation.SAME
 
 
 def _is_resume_target(options: InteractiveOptions, case_path: Path) -> bool:
 	if options.resume is None:
 		return False
-	try:
-		return Path(options.resume).resolve() == case_path.resolve()
-	except OSError:
-		return False
+	relation = path_relation(Path(options.resume), case_path)
+	if relation.relation is PathRelation.UNKNOWN:
+		raise InteractiveError(
+			f"Could not determine whether {case_path} is the resume file; "
+			f"refusing to overwrite it. {relation.detail}"
+		)
+	return relation.relation is PathRelation.SAME
 
 
 def _confirm_overwrite(prompter: Prompter, path: Path) -> Optional[Path]:
@@ -1835,7 +1869,7 @@ def _confirm_overwrite(prompter: Prompter, path: Path) -> Optional[Path]:
 		return None
 	replacement_path = Path(replacement.strip())
 	_refuse_package_path(replacement_path)
-	if replacement_path.exists():
+	if _existing_state(replacement_path, "choosing a replacement file") is PathExistence.EXISTS:
 		return _confirm_overwrite(prompter, replacement_path)
 	return replacement_path
 
@@ -1848,7 +1882,10 @@ def _choose_report_path(
 	if options.report is not None:
 		report_path = Path(options.report)
 		_refuse_package_path(report_path)
-		if report_path.exists() and not options.force:
+		if (
+			_existing_state(report_path, "choosing the report file") is PathExistence.EXISTS
+			and not options.force
+		):
 			return _confirm_overwrite(prompter, report_path)
 		return report_path
 	default = _default_report_path(case_path, options.report_format)
@@ -1869,7 +1906,10 @@ def _choose_report_path(
 	)
 	if choice == "no":
 		return None
-	if default.exists() and not options.force:
+	if (
+		_existing_state(default, "choosing the report file") is PathExistence.EXISTS
+		and not options.force
+	):
 		return _confirm_overwrite(prompter, default)
 	return default
 
@@ -1900,10 +1940,11 @@ def _recover_draft(prompter: Prompter, state: _RunState) -> None:
 		return
 	try:
 		_refuse_package_path(path)
-	except InteractiveError as error:
-		prompter.notify(str(error))
+		path_exists = _existing_state(path, "saving the draft") is PathExistence.EXISTS
+	except (OSError, InteractiveError) as error:
+		prompter.notify(f"Could not safely save the draft: {error}")
 		return
-	if path.exists() and not state.case_path_preexisting and not state.case_path_is_resume_target:
+	if path_exists and not state.case_path_preexisting and not state.case_path_is_resume_target:
 		prompter.notify(
 			f"Not overwriting {path}: it appeared after the session started. "
 			"Use the save menu to replace it explicitly."
@@ -1931,8 +1972,10 @@ def _write_text(path: Path, text: str) -> None:
 	existing_mode: Optional[int] = None
 	try:
 		existing_mode = os.stat(path).st_mode & 0o777
-	except OSError:
+	except FileNotFoundError:
 		existing_mode = None
+	except OSError as error:
+		raise InteractiveError(f"Could not inspect {path} before writing: {error}") from error
 	descriptor = -1
 	temporary_name = ""
 	try:
@@ -1964,14 +2007,43 @@ def _write_text(path: Path, text: str) -> None:
 
 
 def _is_package_path(path: Path) -> bool:
-	"""Return whether a path is directly inside an installed case directory."""
-	resolved = path.resolve()
-	for directory in (
-		Path(__file__).resolve().parents[1] / "data" / "cases",
-		Path(__file__).resolve().parents[1] / "data" / "cases_v2",
-	):
-		if resolved.parent == directory.resolve():
+	"""Return whether a path would replace package data.
+
+	Package data includes a direct child of an installed case directory and
+	any symbolic-link or hard-link alias of a packaged case. If that identity
+	cannot be established, this raises rather than returning ``False``.
+	"""
+	try:
+		resolved = path.resolve()
+	except (OSError, RuntimeError) as error:
+		raise InteractiveError(
+			f"Could not resolve {path} to check whether it is package data; "
+			f"refusing to write. {error}"
+		) from error
+	for directory in PACKAGE_CASE_DIRECTORIES:
+		try:
+			directory_resolved = directory.resolve()
+		except (OSError, RuntimeError) as error:
+			raise InteractiveError(
+				f"Could not resolve the package case directory {directory}: {error}"
+			) from error
+		if resolved.parent == directory_resolved:
 			return True
+		try:
+			case_paths = packaged_json_files(directory)
+		except FileSafetyError as error:
+			raise InteractiveError(
+				f"Could not check the packaged cases before writing: {error}"
+			) from error
+		for case_path in case_paths:
+			relation = path_relation(path, case_path)
+			if relation.relation is PathRelation.UNKNOWN:
+				raise InteractiveError(
+					f"Could not determine whether {path} would replace package data; "
+					f"refusing to write. {relation.detail}"
+				)
+			if relation.relation is PathRelation.SAME:
+				return True
 	return False
 
 
