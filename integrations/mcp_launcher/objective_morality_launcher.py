@@ -25,10 +25,11 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, BinaryIO, Dict, List, Optional
 
 STATE_FILE_NAME = "launcher-state.json"
 LOCK_FILE_NAME = ".install.lock"
+LOCK_STATUS_FILE_NAME = ".install.lock.json"
 LOG_FILE_NAME = "provision.log"
 MARKER_PREFIX = "objective-morality: "
 
@@ -151,13 +152,36 @@ def _environment_is_ready(environment: Path, config: Dict[str, Any]) -> bool:
 	)
 
 
+def _verify_data_directory(data: Path) -> None:
+	"""Refuse to execute a private environment from an untrusted directory."""
+	if os.name == "nt":
+		return
+	stat = data.stat()
+	if stat.st_uid != os.geteuid():
+		raise LauncherError(
+			"The plugin data directory is not owned by the current user: "
+			+ str(data)
+			+ ". Set OBJECTIVE_MORALITY_MCP_DATA to a private directory."
+		)
+	if stat.st_mode & 0o022:
+		raise LauncherError(
+			"The plugin data directory is writable by other users: "
+			+ str(data)
+			+ ". Set OBJECTIVE_MORALITY_MCP_DATA to a private directory."
+		)
+
+
 def _prepare_data_directory(data: Path, config: Dict[str, Any]) -> None:
 	"""Create the data directory and remove abandoned temporary installs.
 
 	Environments for older server versions are kept for 30 days so a session
 	that is still running an older plugin version is not broken by cleanup.
 	"""
-	data.mkdir(parents=True, exist_ok=True)
+	try:
+		data.mkdir(parents=True, exist_ok=True, mode=0o700)
+	except OSError as error:
+		raise LauncherError("The plugin data directory cannot be created: " + str(error)) from None
+	_verify_data_directory(data)
 	current_name = _environment_directory(data, config).name
 	for entry in data.iterdir():
 		is_temporary = entry.name.startswith(".provision-")
@@ -315,7 +339,8 @@ def _install(
 		state = {
 			"server_version": config["server_version"],
 			"engine_version": config["engine_version"],
-			"python": str(python),
+			# Record the final path: the workspace is renamed into place.
+			"python": str(_venv_python(target)),
 			"created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
 		}
 		(environment / STATE_FILE_NAME).write_text(
@@ -329,105 +354,85 @@ def _install(
 		shutil.rmtree(workspace, ignore_errors=True)
 
 
-def _windows_process_is_alive(pid: int) -> bool:
-	"""Use the Win32 process API to check one process id."""
-	import ctypes
-
-	process_query_limited_information = 0x1000
-	still_active = 259
-	kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
-	handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
-	if not handle:
-		return False
-	try:
-		exit_code = ctypes.c_ulong()
-		if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
-			return False
-		return exit_code.value == still_active
-	finally:
-		kernel32.CloseHandle(handle)
+def _ensure_lock_byte(handle: BinaryIO) -> None:
+	"""Give the advisory lock file one byte to lock on Windows."""
+	handle.seek(0, os.SEEK_END)
+	if handle.tell() == 0:
+		handle.write(b"0")
+		handle.flush()
+	handle.seek(0)
 
 
-def _process_is_alive(pid: int) -> bool:
-	"""Return whether a recorded installer process still exists."""
-	if pid <= 0:
-		return False
-	if os.name == "nt":
-		try:
-			return _windows_process_is_alive(pid)
-		except (AttributeError, OSError):
-			return True
-	try:
-		os.kill(pid, 0)
-	except ProcessLookupError:
-		return False
-	except PermissionError:
-		return True
-	return True
+def _acquire_lock(data: Path, wait_seconds: float) -> Optional[BinaryIO]:
+	"""Acquire the kernel-backed install lock.
 
-
-def _lock_is_stale(lock_path: Path) -> bool:
-	"""Return whether an existing install lock can be removed safely."""
-	try:
-		document = json.loads(lock_path.read_text(encoding="utf-8"))
-	except (OSError, ValueError):
-		document = {}
-	try:
-		age = time.time() - lock_path.stat().st_mtime
-	except OSError:
-		return True
-	if age > 30 * 60:
-		return True
-	pid = document.get("pid")
-	if not isinstance(pid, int):
-		# A partially written lock cannot identify a live installer.
-		return age > 5 * 60
-	return not _process_is_alive(pid)
-
-
-def _acquire_lock(data: Path, wait_seconds: float) -> Optional[Path]:
-	"""Acquire the install lock, or wait for the holder to finish.
-
-	Returns the lock path when this process owns it. Returns ``None`` when
-	another process still owns it after the wait.
+	POSIX uses ``flock``; Windows uses ``msvcrt.locking``. Both release the
+	lock when the process exits, so there is no stale-lock heuristic and no
+	window in which two installers can both believe they own it. Returns the
+	locked handle, or ``None`` when another process still owns it after the
+	wait.
 	"""
 	lock_path = data / LOCK_FILE_NAME
+	try:
+		handle = lock_path.open("a+b")
+		_ensure_lock_byte(handle)
+	except OSError as error:
+		try:
+			handle.close()
+		except (OSError, UnboundLocalError):
+			pass
+		raise LauncherError("The installation lock cannot be opened: " + str(error)) from None
 	deadline = time.monotonic() + wait_seconds
 	while True:
 		try:
-			descriptor = os.open(
-				str(lock_path),
-				os.O_CREAT | os.O_EXCL | os.O_WRONLY,
-				0o600,
-			)
-			payload = json.dumps({"pid": os.getpid(), "created": time.time()})
-			os.write(descriptor, payload.encode("utf-8"))
-			os.close(descriptor)
-			return lock_path
-		except FileExistsError:
-			if _lock_is_stale(lock_path):
-				try:
-					lock_path.unlink()
-				except FileNotFoundError:
-					pass
-				except OSError:
-					pass
-				continue
+			if os.name == "nt":
+				import msvcrt
+
+				msvcrt_api: Any = msvcrt
+				handle.seek(0)
+				msvcrt_api.locking(handle.fileno(), msvcrt_api.LK_NBLCK, 1)
+			else:
+				import fcntl
+
+				fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+			break
+		except OSError:
 			if time.monotonic() >= deadline:
+				handle.close()
 				return None
 			time.sleep(0.25)
-		except OSError as error:
-			raise LauncherError("The installation lock cannot be created: " + str(error)) from None
-
-
-def _release_lock(lock_path: Optional[Path]) -> None:
-	"""Remove the install lock if this process created it."""
-	if lock_path is None:
-		return
 	try:
-		lock_path.unlink()
-	except FileNotFoundError:
+		(data / LOCK_STATUS_FILE_NAME).write_text(
+			json.dumps({"pid": os.getpid(), "created": time.time()}),
+			encoding="utf-8",
+		)
+	except OSError:
 		pass
+	return handle
+
+
+def _release_lock(handle: Optional[BinaryIO]) -> None:
+	"""Release the advisory install lock and close its handle."""
+	if handle is None:
+		return
+	status_path = Path(handle.name).with_name(LOCK_STATUS_FILE_NAME)
+	try:
+		if os.name == "nt":
+			import msvcrt
+
+			msvcrt_api: Any = msvcrt
+			handle.seek(0)
+			msvcrt_api.locking(handle.fileno(), msvcrt_api.LK_UNLCK, 1)
+		else:
+			import fcntl
+
+			fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+	except OSError:
+		pass
+	finally:
+		handle.close()
+	try:
+		status_path.unlink()
 	except OSError:
 		pass
 
@@ -444,12 +449,21 @@ def _cleanup_abandoned_workspaces(data: Path) -> None:
 
 
 def _exec_server(environment: Path) -> None:
-	"""Replace this process with the installed MCP server."""
+	"""Start the installed MCP server with the caller's standard streams."""
 	python = _venv_python(environment)
 	if not python.is_file():
 		raise LauncherError(
 			"The private environment is incomplete. Remove " + str(environment) + "."
 		)
+	if os.name == "nt":
+		# Windows exec* starts a new process and exits the caller, which would
+		# detach the server from the client's process tree. Keep the launcher
+		# as the direct child and wait for the server instead.
+		completed = subprocess.run(
+			[str(python), "-m", "objective_morality_mcp"],
+			env=_installer_environment(),
+		)
+		raise SystemExit(completed.returncode)
 	os.execve(
 		str(python),
 		[str(python), "-m", "objective_morality_mcp"],
@@ -487,8 +501,15 @@ def _doctor(config: Dict[str, Any]) -> int:
 		print("state: unavailable")
 	else:
 		print("state: " + json.dumps(state, sort_keys=True))
-	lock_path = data / LOCK_FILE_NAME
-	print("install lock: " + ("present" if lock_path.exists() else "absent"))
+	if not data.exists():
+		print("install lock: data directory not created")
+	else:
+		probe = _acquire_lock(data, 0.0)
+		if probe is None:
+			print("install lock: held")
+		else:
+			_release_lock(probe)
+			print("install lock: available")
 	log_path = data / LOG_FILE_NAME
 	print("log: " + (str(log_path) if log_path.exists() else "not created"))
 	for name in ("uv", "uvx"):
@@ -523,8 +544,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 			return 0
 		log_path = data / LOG_FILE_NAME
 		wait_seconds = float(config["startup_wait_seconds"])
-		lock_path = _acquire_lock(data, wait_seconds)
-		if lock_path is None:
+		lock_handle = _acquire_lock(data, wait_seconds)
+		if lock_handle is None:
 			_log(
 				"Another Objective Morality first-time setup is still running. "
 				"Start a new session in a moment; the private environment is at "
@@ -537,7 +558,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 				_cleanup_abandoned_workspaces(data)
 				_install(data, config, target, log_path)
 		finally:
-			_release_lock(lock_path)
+			_release_lock(lock_handle)
 		# Exec only after the lock is released: os.execve replaces this process,
 		# so a finally block around it would never run.
 		_exec_server(target)
@@ -549,6 +570,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 		except Exception:
 			pass
 		return 1
+	except KeyboardInterrupt:
+		_log("Interrupted before the private environment was activated.")
+		return 130
 	except Exception as error:
 		_log("Unexpected launcher failure: " + str(error))
 		return 1

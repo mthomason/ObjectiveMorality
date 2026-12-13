@@ -3,11 +3,12 @@ rem SPDX-License-Identifier: MIT
 rem Copyright (c) 2025-2026 Michael Thomason
 rem
 rem Find a Python 3.11+ interpreter and run the launcher, or fall back to an
-rem existing uv installation. This wrapper never installs Python, uv, or any
-rem system package. The plugin's private environment lives in the directory
-rem exported as CLAUDE_PLUGIN_DATA.
+rem existing uv installation. This wrapper never installs uv or changes the
+rem system Python. An existing uv may provision its own managed Python under
+rem the plugin data directory. The plugin's private environment lives in the
+rem directory exported as CLAUDE_PLUGIN_DATA.
 
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions
 
 set "HERE=%~dp0"
 set "SPEC="
@@ -25,30 +26,36 @@ if defined OBJECTIVE_MORALITY_PYTHON (
 		exit /b 1
 	)
 	"%OBJECTIVE_MORALITY_PYTHON%" "%HERE%objective_morality_launcher.py" %*
-	exit /b !ERRORLEVEL!
+	if errorlevel 1 exit /b 1
+	exit /b 0
 )
 
 for %%V in (3.15 3.14 3.13 3.12 3.11) do (
 	py -%%V "%HERE%check_python.py" >nul 2>nul
 	if not errorlevel 1 (
 		py -%%V "%HERE%objective_morality_launcher.py" %*
-		exit /b !ERRORLEVEL!
+		if errorlevel 1 exit /b 1
+		exit /b 0
 	)
 )
 
-where python.exe >nul 2>nul
-if not errorlevel 1 (
-	python.exe "%HERE%check_python.py" >nul 2>nul
-	if not errorlevel 1 (
-		python.exe "%HERE%objective_morality_launcher.py" %*
-		exit /b !ERRORLEVEL!
+rem Skip the Microsoft Store App Execution Alias, which can open the Store UI.
+for /f "delims=" %%P in ('where python.exe 2^>nul') do (
+	echo "%%P" | findstr /i /c:"\WindowsApps\" >nul
+	if errorlevel 1 (
+		"%%P" "%HERE%check_python.py" >nul 2>nul
+		if not errorlevel 1 (
+			"%%P" "%HERE%objective_morality_launcher.py" %*
+			if errorlevel 1 exit /b 1
+			exit /b 0
+		)
 	)
 )
 
-if defined CLAUDE_PLUGIN_DATA (
-	set "OM_DATA=%CLAUDE_PLUGIN_DATA%"
-) else if defined OBJECTIVE_MORALITY_MCP_DATA (
+if defined OBJECTIVE_MORALITY_MCP_DATA (
 	set "OM_DATA=%OBJECTIVE_MORALITY_MCP_DATA%"
+) else if defined CLAUDE_PLUGIN_DATA (
+	set "OM_DATA=%CLAUDE_PLUGIN_DATA%"
 ) else (
 	set "OM_DATA=%LOCALAPPDATA%\ObjectiveMorality\mcp"
 )
@@ -63,10 +70,12 @@ if not errorlevel 1 (
 	uvx.exe --offline -q --from "%SPEC%" python -c "import objective_morality_mcp" >nul 2>nul
 	if not errorlevel 1 (
 		uvx.exe --offline -q "%SPEC%"
-		exit /b !ERRORLEVEL!
+		if errorlevel 1 exit /b 1
+		exit /b 0
 	)
 	uvx.exe -q "%SPEC%"
-	exit /b !ERRORLEVEL!
+	if errorlevel 1 exit /b 1
+	exit /b 0
 )
 
 where uv.exe >nul 2>nul
@@ -74,10 +83,12 @@ if not errorlevel 1 (
 	uv.exe --offline -q tool run --from "%SPEC%" python -c "import objective_morality_mcp" >nul 2>nul
 	if not errorlevel 1 (
 		uv.exe --offline -q tool run --from "%SPEC%" objective-morality-mcp
-		exit /b !ERRORLEVEL!
+		if errorlevel 1 exit /b 1
+		exit /b 0
 	)
 	uv.exe -q tool run --from "%SPEC%" objective-morality-mcp
-	exit /b !ERRORLEVEL!
+	if errorlevel 1 exit /b 1
+	exit /b 0
 )
 
 echo objective-morality: no Python 3.11+ or uv installation was found. 1>&2

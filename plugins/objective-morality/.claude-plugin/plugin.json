@@ -17,7 +17,7 @@
     "guardrail"
   ],
   "engines": {
-    "claude-code": ">=2.1.324"
+    "claude-code": ">=2.1.328"
   },
   "network": {
     "hosts": [

@@ -3,10 +3,12 @@
 
 """Native agent manifests, launch pins, and the agent guide."""
 
+import importlib
 import json
 import re
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any, cast
@@ -112,10 +114,64 @@ def test_the_claude_marketplace_and_plugin_are_consistent() -> None:
 	server = bundle_manifest["server"]
 	assert server["type"] == "python"
 	assert server["mcp_config"]["command"] == "/bin/sh"
-	assert server["mcp_config"]["platform_overrides"]["win32"]["command"] == "cmd"
+	win32 = server["mcp_config"]["platform_overrides"]["win32"]
+	assert win32["command"] == "cmd"
+	assert win32["args"] == ["/d", "/c", "call", "${__dirname}/launcher/launch.cmd"]
 	assert config["server_version"] == "0.1.0"
 	assert config["engine_version"] == "0.10.0"
 	assert config["minimum_python"] == [3, 11]
+	with zipfile.ZipFile(bundle) as archive:
+		batch = archive.read("launcher/launch.cmd")
+		shell = archive.read("launcher/launch.sh")
+	assert b"\r\n" in batch
+	assert b"\r" not in shell
+
+
+def test_the_minimum_python_pin_is_consistent_everywhere() -> None:
+	launch = _json(ROOT / "integrations" / "launch.json")
+	minimum = launch["launcher"]["minimum_python"]
+	rendered = ".".join(str(part) for part in minimum)
+	check = (ROOT / "integrations" / "mcp_launcher" / "check_python.py").read_text(encoding="utf-8")
+	assert f"MINIMUM = ({minimum[0]}, {minimum[1]})" in check
+	for name in ("launch.sh", "launch.cmd"):
+		wrapper = (ROOT / "integrations" / "mcp_launcher" / name).read_text(encoding="utf-8")
+		assert f"Python {rendered}" in wrapper, name
+
+
+def test_the_plugin_version_appears_in_every_agent_guide() -> None:
+	launch = _json(ROOT / "integrations" / "launch.json")
+	plugin_version = launch["plugin"]["version"]
+	for path in (
+		ROOT / "docs" / "agents.md",
+		ROOT / "docs" / "es" / "agents.md",
+		ROOT / "docs" / "zh" / "agents.md",
+	):
+		assert plugin_version in path.read_text(encoding="utf-8"), path
+
+
+def test_plugin_generation_does_not_derive_the_plugin_version_from_the_server() -> None:
+	generator = importlib.import_module("scripts.generate_agent_integrations")
+	launch = _json(ROOT / "integrations" / "launch.json")
+	mutated = json.loads(json.dumps(launch))
+	mutated["server"]["version"] = "9.9.9"
+	manifest = generator._plugin_manifest(mutated, codex=False, with_bundle=True)
+	config = generator._launcher_config(mutated)
+	assert manifest["version"] == launch["plugin"]["version"]
+	assert config["server_version"] == "9.9.9"
+
+
+def test_the_bundle_is_stable_when_sources_are_checked_out_with_crlf() -> None:
+	generator = importlib.import_module("scripts.generate_agent_integrations")
+	launch = _json(ROOT / "integrations" / "launch.json")
+	expected = generator._bundle_bytes(launch)
+	with tempfile.TemporaryDirectory() as workspace:
+		copy = Path(workspace)
+		for source in sorted((ROOT / "integrations" / "mcp_launcher").iterdir()):
+			if not source.is_file():
+				continue
+			text = source.read_text(encoding="utf-8")
+			(copy / source.name).write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+		assert generator._bundle_bytes(launch, copy) == expected
 
 
 def test_the_codex_portable_plugin_uses_root_manifests() -> None:
@@ -180,6 +236,11 @@ def test_skills_refuse_to_invent_results_and_respect_declined_answers() -> None:
 	interview = _words(SKILLS / "interview" / "SKILL.md")
 	assert "selection.engine_ids" in interview
 	assert "never `engine_ids`" in interview
+	assert "required_by_names" in interview
+	assert "needed_by_names" not in interview
+	assert '"kind": "integer_range"' in interview
+	assert "start a new session" in interview
+	assert "--use-case-profile" in interview
 	assert "Do not answer a question for the user" in interview
 	assert "user-supplied fact" in interview
 	assert "interpretive judgment" in interview

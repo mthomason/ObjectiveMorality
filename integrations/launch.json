@@ -26,7 +26,7 @@
   },
   "launcher": {
     "minimum_python": [3, 11],
-    "startup_wait_seconds": 24,
+    "startup_wait_seconds": 28,
     "bundle_name": "objective-morality.mcpb"
   },
   "registry": {

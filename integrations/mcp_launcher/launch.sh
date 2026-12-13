@@ -3,9 +3,10 @@
 # Copyright (c) 2025-2026 Michael Thomason
 #
 # Find a Python 3.11+ interpreter and run the launcher, or fall back to an
-# existing uv installation. This wrapper never installs Python, uv, or any
-# system package. The plugin's private environment lives in the directory
-# exported as CLAUDE_PLUGIN_DATA.
+# existing uv installation. This wrapper never installs uv or changes the
+# system Python. An existing uv may provision its own managed Python under
+# the plugin data directory. The plugin's private environment lives in that
+# directory too.
 
 set -u
 
@@ -51,7 +52,14 @@ fi
 
 OM_DATA="${OBJECTIVE_MORALITY_MCP_DATA:-${CLAUDE_PLUGIN_DATA:-}}"
 if [ -z "$OM_DATA" ]; then
-	OM_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/objective-morality/mcp"
+	if [ -n "${XDG_DATA_HOME:-}" ]; then
+		OM_DATA="$XDG_DATA_HOME/objective-morality/mcp"
+	elif [ -n "${HOME:-}" ]; then
+		OM_DATA="$HOME/.local/share/objective-morality/mcp"
+	else
+		echo "objective-morality: HOME and XDG_DATA_HOME are not set; cannot choose a plugin data directory." >&2
+		exit 1
+	fi
 fi
 mkdir -p "$OM_DATA" 2>/dev/null || true
 export UV_CACHE_DIR="$OM_DATA/uv-cache"

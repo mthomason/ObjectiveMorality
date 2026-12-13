@@ -144,18 +144,19 @@ def test_the_install_lock_excludes_a_second_launcher(tmp_path: Path) -> None:
 	module._release_lock(second)
 
 
-def test_a_dead_installer_lock_is_stale(tmp_path: Path) -> None:
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name == "nt", reason="Windows data-directory ACLs are not checked here"
+)
+def test_the_private_data_directory_must_not_be_writable_by_others(tmp_path: Path) -> None:
 	module = _launcher_module()
-	lock = tmp_path / ".install.lock"
-	lock.write_text(json.dumps({"pid": 99999999, "created": time.time()}), encoding="utf-8")
-	assert module._lock_is_stale(lock) is True
-	lock.write_text(json.dumps({"pid": os.getpid(), "created": time.time()}), encoding="utf-8")
-	assert module._lock_is_stale(lock) is False
-	lock.write_text("not json", encoding="utf-8")
-	assert module._lock_is_stale(lock) is False
-	old = time.time() - 6 * 60
-	os.utime(lock, (old, old))
-	assert module._lock_is_stale(lock) is True
+	private = tmp_path / "private"
+	private.mkdir(mode=0o700)
+	module._verify_data_directory(private)
+	shared = tmp_path / "shared"
+	shared.mkdir()
+	os.chmod(shared, 0o777)
+	with pytest.raises(module.LauncherError):
+		module._verify_data_directory(shared)
 
 
 def test_abandoned_workspaces_are_removed(tmp_path: Path) -> None:
@@ -347,6 +348,12 @@ def test_an_install_failure_is_actionable_and_releases_the_lock(tmp_path: Path) 
 	assert "could not finish its one-time local setup" in completed.stderr
 	assert "provision.log" in completed.stderr
 	assert completed.stdout == ""
-	assert not (data / ".install.lock").exists()
+	# The advisory lock file persists, but its status marker and any partial
+	# workspace are gone, and the lock can be acquired again.
+	assert not (data / ".install.lock.json").exists()
 	assert not list(data.glob(".provision-*"))
 	assert (data / "provision.log").is_file()
+	module = _launcher_module()
+	handle = module._acquire_lock(data, 0.0)
+	assert handle is not None
+	module._release_lock(handle)

@@ -11,7 +11,7 @@ claude plugin install objective-morality@objective-morality-tools
 
 ## First use
 
-Claude Code 2.1.324 or later is required. The plugin bundles a local MCP launcher, so a separate `uv` installation is optional. On first launch the launcher looks for Python 3.11+ or an existing `uv`/`uvx`. With Python it creates a private environment under Claude Code's plugin data directory and installs the hash-pinned `objective-morality-mcp==0.1.0` from PyPI. With uv it uses uv's isolated environment. It never installs into the system Python, uses administrator rights, or edits a shell profile. After the first launch the server works offline.
+Claude Code 2.1.328 or later is required. The plugin bundles a local MCP launcher, so a separate `uv` installation is optional. On first launch the launcher looks for Python 3.11+ or an existing `uv`/`uvx`. With Python it creates a private environment under Claude Code's plugin data directory and installs the hash-pinned `objective-morality-mcp==0.1.0` from PyPI. With uv it uses uv's isolated environment; uv may provision its own managed Python under the plugin data directory. It never installs into the system Python, uses administrator rights, or edits a shell profile. After the first launch the server works offline.
 
 If neither Python 3.11+ nor uv is available, the server cannot start. Install Python from <https://www.python.org/downloads/> or uv from <https://docs.astral.sh/uv/>, then start a new session.
 

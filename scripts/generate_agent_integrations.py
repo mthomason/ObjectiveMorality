@@ -257,7 +257,7 @@ def _plugin_manifest(
 			"name": manifest["name"],
 			"displayName": plugin["display_name"],
 			**{key: value for key, value in manifest.items() if key != "name"},
-			"engines": {"claude-code": ">=2.1.324"},
+			"engines": {"claude-code": ">=2.1.328"},
 			"network": {
 				"hosts": [
 					"pypi.org",
@@ -302,7 +302,10 @@ def _bundle_manifest(launch: dict[str, Any]) -> dict[str, Any]:
 				"platform_overrides": {
 					"win32": {
 						"command": "cmd",
-						"args": ["/d", "/s", "/c", "${__dirname}/launcher/launch.cmd"],
+						# /s strips the outer quotes that the host adds around a
+						# path containing spaces. Keep /c and prefix call so cmd
+						# resolves the quoted batch path itself.
+						"args": ["/d", "/c", "call", "${__dirname}/launcher/launch.cmd"],
 					}
 				},
 			},
@@ -338,11 +341,28 @@ def _zip_bytes(files: dict[str, bytes]) -> bytes:
 	return buffer.getvalue()
 
 
-def _bundle_bytes(launch: dict[str, Any]) -> bytes:
+def _canonical_text(path: Path, *, crlf: bool = False) -> bytes:
+	"""Return text encoded with one platform-independent line ending.
+
+	Git may check out a text file with CRLF on Windows. The bundle must not
+	depend on the checkout's line endings, and a Windows batch file must ship
+	with CRLF because cmd.exe is unreliable with LF-only batch files.
+	"""
+	text = path.read_text(encoding="utf-8")
+	if crlf:
+		return text.replace("\n", "\r\n").encode("utf-8")
+	return text.encode("utf-8")
+
+
+def _bundle_bytes(
+	launch: dict[str, Any],
+	launcher_source_dir: Optional[Path] = None,
+) -> bytes:
 	"""Return the complete MCP bundle for the Claude Code plugin."""
+	source_dir = launcher_source_dir or LAUNCHER_SOURCE_DIR
 	files: dict[str, bytes] = {
 		"manifest.json": _json_text(_bundle_manifest(launch)).encode("utf-8"),
-		"LICENSE": (ROOT / "LICENSE").read_bytes(),
+		"LICENSE": _canonical_text(ROOT / "LICENSE"),
 		"launcher/config.json": _json_text(_launcher_config(launch)).encode("utf-8"),
 		"launcher/server-spec.txt": (
 			f"{launch['server']['distribution']}=={launch['server']['version']}\n"
@@ -352,10 +372,10 @@ def _bundle_bytes(launch: dict[str, Any]) -> bytes:
 		"check_python.py",
 		"objective_morality_launcher.py",
 		"launch.sh",
-		"launch.cmd",
 		"requirements.lock",
 	):
-		files["launcher/" + name] = (LAUNCHER_SOURCE_DIR / name).read_bytes()
+		files["launcher/" + name] = _canonical_text(source_dir / name)
+	files["launcher/launch.cmd"] = _canonical_text(source_dir / "launch.cmd", crlf=True)
 	return _zip_bytes(files)
 
 
@@ -465,7 +485,7 @@ def _plugin_readme(launch: dict[str, Any], local: bool) -> str:
 			f"claude plugin install {plugin['name']}@{plugin['marketplace_name']}"
 		)
 		setup = (
-			"Claude Code 2.1.324 or later is required. The plugin bundles a local MCP launcher, so "
+			"Claude Code 2.1.328 or later is required. The plugin bundles a local MCP launcher, so "
 			"a separate `uv` installation is optional. On first launch the launcher looks for Python "
 			+ ".".join(str(part) for part in launcher["minimum_python"])
 			+ "+ or an existing `uv`/`uvx`. With Python it creates a private environment under "
@@ -473,9 +493,10 @@ def _plugin_readme(launch: dict[str, Any], local: bool) -> str:
 			+ server["distribution"]
 			+ "=="
 			+ server["version"]
-			+ "` from PyPI. With uv it uses uv's isolated environment. It never installs into the "
-			"system Python, uses administrator rights, or edits a shell profile. After the first "
-			"launch the server works offline.\n\n"
+			+ "` from PyPI. With uv it uses uv's isolated environment; uv may provision its own "
+			"managed Python under the plugin data directory. It never installs into the system "
+			"Python, uses administrator rights, or edits a shell profile. After the first launch "
+			"the server works offline.\n\n"
 			"If neither Python 3.11+ nor uv is available, the server cannot start. Install Python "
 			"from <https://www.python.org/downloads/> or uv from "
 			"<https://docs.astral.sh/uv/>, then start a new session.\n\n"
