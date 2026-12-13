@@ -66,6 +66,12 @@ AUTHORING_PROTOCOL_VERSION = "1"
 # The answer forms one turn accepts. Exactly one is allowed per answer.
 ANSWER_FORMS: tuple[str, ...] = ("value", "constraint", "inapplicable", "skip", "remove")
 
+# Above this many selected engines, guided turns use the deterministic question
+# planner only. The finite minimax analysis is a per-engine aid; running it for
+# a large multi-engine selection can take many seconds per turn without changing
+# any verdict.
+MAX_MINIMAX_ENGINES = 4
+
 _ANSWER_KEYS = frozenset(ANSWER_FORMS) | {"key"}
 
 
@@ -227,8 +233,10 @@ def _answer_domain(definition: PremiseDefinition) -> dict[str, Any]:
 	if isinstance(value_type, IntegerType):
 		domain["kind"] = "integer"
 		if isinstance(definition.domain_constraint, IntegerRange):
-			domain["minimum"] = definition.domain_constraint.minimum
-			domain["maximum"] = definition.domain_constraint.maximum
+			if definition.domain_constraint.minimum is not None:
+				domain["minimum"] = definition.domain_constraint.minimum
+			if definition.domain_constraint.maximum is not None:
+				domain["maximum"] = definition.domain_constraint.maximum
 		return domain
 	if isinstance(value_type, TextType):
 		domain["kind"] = "text"
@@ -394,7 +402,10 @@ def start_agent_authoring(
 			"action",
 		)
 	if label is None:
-		actual_label = action
+		compact_action = " ".join(action.split())
+		actual_label = (
+			compact_action if len(compact_action) <= 120 else compact_action[:117].rstrip() + "..."
+		)
 	else:
 		if not isinstance(label, str) or not label.strip():
 			raise AgentAuthoringError(
@@ -410,7 +421,12 @@ def start_agent_authoring(
 		selected_ids = _validate_engine_ids(engine_ids)
 	runner = _runner_for(selected_ids)
 	try:
-		session = AuthoringSession(label=actual_label, action=action, runner=runner)
+		session = AuthoringSession(
+			label=actual_label,
+			action=action,
+			runner=runner,
+			use_minimax=len(selected_ids) <= MAX_MINIMAX_ENGINES,
+		)
 	except AuthoringError as error:
 		raise AgentAuthoringError("invalid_case", str(error)) from None
 	warnings: list[str] = []
@@ -655,6 +671,7 @@ def advance_agent_authoring(
 			entries=loaded.case.entries,
 			skipped_order=skipped,
 			citations=loaded.citations,
+			use_minimax=len(selected_ids) <= MAX_MINIMAX_ENGINES,
 		)
 	except AuthoringError as error:
 		raise AgentAuthoringError("invalid_document", str(error), "document") from None
@@ -678,6 +695,7 @@ __all__ = [
 	"ANSWER_FORMS",
 	"AUTHORING_PROTOCOL_VERSION",
 	"AgentAuthoringError",
+	"MAX_MINIMAX_ENGINES",
 	"advance_agent_authoring",
 	"start_agent_authoring",
 ]

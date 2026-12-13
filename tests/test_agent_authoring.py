@@ -5,11 +5,13 @@
 
 import copy
 import json
+import time
 
 import pytest
 
 from morals import (
 	AUTHORING_PROTOCOL_VERSION,
+	DEFAULT_ENGINE_REGISTRY,
 	STARTER_ENGINE_IDS,
 	AgentAuthoringError,
 	advance_agent_authoring,
@@ -262,6 +264,68 @@ def test_constraints_and_inapplicability_are_recorded() -> None:
 	}
 
 
+def test_a_stale_answer_is_rejected_after_a_partial_verdict() -> None:
+	turn = start_agent_authoring("A promised refund.", engine_ids=["kantian"])
+	decided = advance_agent_authoring(
+		turn["document"],
+		engine_ids=["kantian"],
+		skipped_keys=turn["skipped"],
+		answer={"key": "kantian.maxim_fails_conception", "value": True},
+	)
+	assert decided["progress"]["determined"] == 1
+	with pytest.raises(AgentAuthoringError) as stale:
+		advance_agent_authoring(
+			decided["document"],
+			engine_ids=["kantian"],
+			skipped_keys=decided["skipped"],
+			answer={"key": "kantian.motive", "value": "DUTY"},
+		)
+	assert stale.value.code == "stale_answer"
+
+
+def test_skip_conflict_not_answered_and_invalid_documents_are_rejected() -> None:
+	turn = start_agent_authoring("A promised refund.", engine_ids=["utilitarian"])
+	question = turn["question"]
+	assert question is not None
+	answered = advance_agent_authoring(
+		turn["document"],
+		engine_ids=["utilitarian"],
+		skipped_keys=turn["skipped"],
+		answer=_valid_answer(question),
+	)
+	with pytest.raises(AgentAuthoringError) as conflict:
+		advance_agent_authoring(
+			answered["document"],
+			engine_ids=["utilitarian"],
+			skipped_keys=[question["key"]],
+		)
+	assert conflict.value.code == "skip_conflicts_with_answer"
+
+	with pytest.raises(AgentAuthoringError) as not_answered:
+		advance_agent_authoring(
+			turn["document"],
+			engine_ids=["utilitarian"],
+			skipped_keys=turn["skipped"],
+			answer={"key": "consequences.net_utility", "remove": True},
+		)
+	assert not_answered.value.code == "not_answered"
+
+	with pytest.raises(AgentAuthoringError) as bad_profile:
+		advance_agent_authoring(
+			{**turn["document"], "profile": "interactive:not_an_engine"},
+			engine_ids=["utilitarian"],
+		)
+	assert bad_profile.value.code == "invalid_document_profile"
+
+	with pytest.raises(AgentAuthoringError) as bad_action:
+		start_agent_authoring("")
+	assert bad_action.value.code == "invalid_action"
+
+	with pytest.raises(AgentAuthoringError) as bad_label:
+		start_agent_authoring("A promised refund.", label="")
+	assert bad_label.value.code == "invalid_label"
+
+
 def test_invalid_and_stale_answers_are_rejected_with_codes() -> None:
 	turn = start_agent_authoring("A promised refund.", engine_ids=["utilitarian"])
 
@@ -320,6 +384,26 @@ def test_non_string_engine_and_skip_keys_raise_authoring_errors() -> None:
 			skipped_keys=[["not", "a", "string"]],
 		)
 	assert skipped.value.code == "invalid_skipped_keys"
+
+
+def test_a_large_guide_selection_stays_responsive() -> None:
+	engine_ids = [registration.contract.engine_id for registration in DEFAULT_ENGINE_REGISTRY]
+	started = time.perf_counter()
+	turn = start_agent_authoring(
+		"A promised refund.",
+		engine_ids=engine_ids,
+	)
+	elapsed = time.perf_counter() - started
+	assert turn["question"] is not None
+	assert turn["progress"]["total_engines"] == 28
+	assert elapsed < 5.0
+
+
+def test_a_long_action_gets_a_short_default_label() -> None:
+	action = "A promised refund. " * 3000
+	turn = start_agent_authoring(action, engine_ids=["utilitarian"])
+	assert len(turn["document"]["label"]) <= 120
+	assert turn["document"]["action"] == action
 
 
 def test_duplicate_canonical_selection_is_rejected() -> None:

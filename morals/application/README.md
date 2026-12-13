@@ -10,6 +10,13 @@ changed, and reports every comparison. `evaluation_report.py` is the one authori
 report for a selected-profile result; its text, Markdown, and JSON forms are derived
 from that report.
 
+`authoring.py` owns the interactive session, adaptive question planning, and keyed case
+assembly without a terminal. `agent_authoring.py` is the JSON-compatible,
+one-question-at-a-time protocol other programs use; each turn rehydrates the session from
+the returned document, carries skipped keys separately, and records only explicit
+answers. `guidance.py` supplies the plain-language labels and descriptions both paths
+share.
+
 This layer depends on `philosophy/` for the judgment and on `adapters/revision.py` for
 provenance. It does not render output and does not import the CLI.
 
