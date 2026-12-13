@@ -24,6 +24,21 @@ or TestPyPI is a separate, manually authorized step.
 - Claude Code marketplace and plugin manifests, Codex portable plugin manifests, a VS Code fallback
   configuration, three shared skills, and a generated MCP Registry `server.json`.
 
+### Changed
+
+- Unknown top-level tool arguments are rejected with a stable `unknown_argument` error instead of
+  being silently ignored. A typo such as `engine` cannot silently evaluate the full canonical
+  profile.
+- Guided-authoring turns with more than four selected engines use the deterministic question
+  planner. A 28-engine interview remains responsive; the same answers and verdicts are recorded.
+- A missing or malformed bundled case file returns `bundled_case_unavailable` or
+  `bundled_case_invalid` and logs the installation error, instead of being reported as an unknown
+  case name.
+- Codex manifests live in `plugins/objective-morality-codex`, separate from the Claude Code plugin,
+  so a client that reads both manifest families cannot register the server twice.
+- Compact results truncate long labels and actions, and error messages truncate long caller-supplied
+  names, keeping error envelopes bounded.
+
 ### Testing
 
 - In-process and real stdio clients; semantic parity with the Python and CLI surfaces; malformed
@@ -37,6 +52,11 @@ or TestPyPI is a separate, manually authorized step.
   configurations were validated statically.
 - The MCP SDK transport ignores unparseable JSON lines rather than returning a JSON-RPC `-32700`
   parse error. Valid but malformed requests return the expected protocol errors (`-32601`,
-  `-32602`).
+  `-32602`). The SDK parser also silently drops a request nested beyond its recursion limit
+  (roughly 198 containers); the server's documented 32-container budget applies below that limit.
+  Keep case documents shallow.
+- The MCP SDK pre-parses JSON-looking strings before argument validation. An action or label whose
+  entire value is valid JSON (for example `{"refund": true}`) may be coerced and rejected; pass
+  prose or quote it as part of a larger text value.
 - The registry `server.json` is prepared but was not submitted; publication requires the maintainer
   and the PyPI ownership marker already present in the server README.

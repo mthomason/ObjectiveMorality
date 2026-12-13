@@ -170,6 +170,12 @@ def catalog_document(
 			],
 		}
 	if section == "cases":
+		if engine_ids is not None:
+			raise DomainError(
+				"invalid_request",
+				"engines applies to the 'engines' and 'premises' sections, not 'cases'.",
+				"engines",
+			)
 		return _case_section()
 	if section == "engines":
 		return _engine_section(engine_ids)
@@ -186,8 +192,12 @@ def _allowed_values_summary(domain: dict[str, Any]) -> str:
 	if kind == "integer":
 		minimum = domain.get("minimum")
 		maximum = domain.get("maximum")
-		if minimum is not None or maximum is not None:
+		if minimum is not None and maximum is not None:
 			return f"integer from {minimum} to {maximum}"
+		if minimum is not None:
+			return f"integer >= {minimum}"
+		if maximum is not None:
+			return f"integer <= {maximum}"
 		return "whole number"
 	if kind in ("list", "mapping", "text"):
 		return kind

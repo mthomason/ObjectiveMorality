@@ -201,6 +201,20 @@ def test_unknown_and_private_cases_are_rejected_without_a_partial_result() -> No
 		assert payload["is_error"] is True
 
 
+def test_a_missing_bundled_file_is_an_installation_error(monkeypatch: object) -> None:
+	import objective_morality_mcp.common as common
+
+	def missing(name: str) -> object:
+		raise FileNotFoundError(f"Bundled document case {name!r} is missing from the package.")
+
+	monkeypatch.setattr(common, "load_public_document_case", missing)  # type: ignore[attr-defined]
+	result = call_tool("om_evaluate", {"case": {"name": "trolley_switch"}})
+	payload = error_payload(result)
+	assert payload["error"]["code"] == "bundled_case_unavailable"
+	assert payload["error"]["field"] == "case.name"
+	assert "Reinstall" in payload["error"]["message"]
+
+
 def test_ambiguous_or_non_object_sources_are_rejected() -> None:
 	both = call_tool(
 		"om_evaluate",
@@ -219,6 +233,9 @@ def test_ambiguous_or_non_object_sources_are_rejected() -> None:
 
 	bad_document = call_tool("om_evaluate", {"case": {"document": "case.json"}})
 	assert error_payload(bad_document)["error"]["code"] == "invalid_document"
+
+	bad_name = call_tool("om_evaluate", {"case": {"name": 17}})
+	assert error_payload(bad_name)["error"]["code"] == "invalid_case_name"
 
 
 def test_invalid_detail_and_engine_are_actionable() -> None:

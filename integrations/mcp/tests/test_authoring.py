@@ -4,7 +4,7 @@
 """om_next_question: guided state, skips, revisions, and errors."""
 
 import json
-from typing import Any
+from typing import Any, Optional
 
 from conftest import call_tool, error_payload
 
@@ -29,7 +29,7 @@ def _answer_for(question: dict[str, Any]) -> dict[str, Any]:
 	raise AssertionError(kind)
 
 
-def _start(engines: list[str] | None = None) -> dict[str, Any]:
+def _start(engines: Optional[list[str]] = None) -> dict[str, Any]:
 	arguments: dict[str, Any] = {
 		"action": "Our assistant promised a refund before checking the order.",
 	}
@@ -151,6 +151,48 @@ def test_skip_is_separate_and_can_be_revisited() -> None:
 	revisited_payload = revisited.structured_content
 	assert question["key"] in revisited_payload["document"]["premises"]
 	assert question["key"] not in revisited_payload["skipped"]
+
+
+def test_constraint_and_inapplicable_answers_are_recorded() -> None:
+	turn = _start(["utilitarian"])
+	document = turn["document"]
+	constrained = call_tool(
+		"om_next_question",
+		{
+			"document": document,
+			"engines": ["utilitarian"],
+			"skipped_keys": turn["skipped"],
+			"answer": {
+				"key": "consequences.net_utility",
+				"constraint": {"kind": "integer_range", "minimum": 0, "maximum": 10},
+			},
+		},
+	)
+	assert not constrained.is_error
+	constrained_payload = constrained.structured_content
+	assert constrained_payload["document"]["premises"]["consequences.net_utility"] == {
+		"constraint": {"kind": "integer_range", "minimum": 0, "maximum": 10}
+	}
+	assert "Recorded the constraint" in constrained_payload["text"]
+
+	inapplicable = call_tool(
+		"om_next_question",
+		{
+			"document": document,
+			"engines": ["utilitarian"],
+			"skipped_keys": turn["skipped"],
+			"answer": {
+				"key": "utilitarian.comparison_completeness",
+				"inapplicable": "The feasible alternatives are not enumerated in this case.",
+			},
+		},
+	)
+	assert not inapplicable.is_error
+	inapplicable_payload = inapplicable.structured_content
+	assert inapplicable_payload["document"]["premises"]["utilitarian.comparison_completeness"] == {
+		"inapplicable": "The feasible alternatives are not enumerated in this case."
+	}
+	assert "inapplicable" in inapplicable_payload["text"]
 
 
 def test_only_skipped_questions_offer_revisit_or_finish() -> None:

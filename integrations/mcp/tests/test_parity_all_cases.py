@@ -12,7 +12,7 @@ the 28-engine selection is compared row by row in the compact summary.
 import io
 import json
 from contextlib import redirect_stdout
-from typing import Any, cast
+from typing import Any, Optional, cast
 
 from mcp.types import CallToolResult
 
@@ -31,14 +31,14 @@ from morals.cli.main import main as cli_main
 _PARITY_ENGINES = ["kantian", "utilitarian", "rawlsian"]
 
 
-def _python_report(case_name: str, engine_ids: list[str] | None) -> dict[str, Any]:
+def _python_report(case_name: str, engine_ids: Optional[list[str]]) -> dict[str, Any]:
 	loaded = load_public_document_case(case_name)
 	runner = MoralEngineRunner() if engine_ids is None else MoralEngineRunner(select=engine_ids)
 	result = runner.run_case(loaded.action, loaded.case)
 	return report_document(build_evaluation_report(result))
 
 
-def _cli_report(case_name: str, engine_ids: list[str] | None) -> dict[str, Any]:
+def _cli_report(case_name: str, engine_ids: Optional[list[str]]) -> dict[str, Any]:
 	arguments = ["run", "--case", case_name, "-f", "json"]
 	if engine_ids is not None:
 		for engine_id in engine_ids:
@@ -147,6 +147,36 @@ def test_every_public_case_matches_the_complete_cli_report_for_three_engines() -
 		assert payload["report"] == expected, name
 		assert _cli_report(name, _PARITY_ENGINES) == expected, name
 		assert payload["server"]["engine_version"] == morals.__version__
+
+
+def test_standard_detail_keeps_every_engine_reason() -> None:
+	case_names = ("trolley_multitradition", "rossian_judgment_required")
+	results = call_tools(
+		[("om_evaluate", {"case": {"name": name}, "detail": "standard"}) for name in case_names]
+	)
+	for name, result in zip(case_names, results):
+		assert not result.is_error, (name, result.content)
+		payload = result.structured_content
+		assert payload is not None
+		expected = _python_report(name, None)
+		rows = {row["engine_id"]: row for row in payload["engines"]}
+		assert len(rows) == 28
+		for engine in expected["engines"]:
+			row = rows[engine["engine_id"]]
+			assert row["missing"] == engine["missing"], (name, engine["engine_id"])
+			assert row["constrained"] == engine["constrained"], (name, engine["engine_id"])
+			assert row["inapplicable"] == engine["inapplicable"], (name, engine["engine_id"])
+			assert row["decisive_premises"] == engine["decisive_premises"], (
+				name,
+				engine["engine_id"],
+			)
+			explanation = engine["explanation"]
+			if explanation is None:
+				assert row["explanation"] is None, (name, engine["engine_id"])
+			else:
+				compact = " ".join(explanation.split())
+				expected_text = compact if len(compact) <= 400 else compact[:397].rstrip() + "..."
+				assert row["explanation"] == expected_text, (name, engine["engine_id"])
 
 
 def test_every_public_case_compares_like_the_python_and_cli_surfaces() -> None:

@@ -84,6 +84,19 @@ def test_premise_index_is_compact_until_scoped() -> None:
 	assert "DUTY" in motive["answer_domain"]["values"]
 	assert motive["interpretations"]["kantian"]
 
+	rawlsian = call_tool(
+		"om_catalog",
+		{"section": "premises", "engines": ["rawlsian"]},
+	)
+	assert not rawlsian.is_error
+	rawlsian_payload = rawlsian.structured_content
+	rawlsian_premises = {premise["key"]: premise for premise in rawlsian_payload["premises"]}
+	position = rawlsian_premises["rawlsian.least_advantaged_position"]
+	assert position["answer_domain"]["minimum"] == 0
+	assert "maximum" not in position["answer_domain"]
+	assert "integer >= 0" in rawlsian_payload["text"]
+	assert "None" not in rawlsian_payload["text"]
+
 
 def test_invalid_sections_and_scopes_are_actionable() -> None:
 	bad_section = call_tool("om_catalog", {"section": "everything"})
@@ -97,6 +110,12 @@ def test_invalid_sections_and_scopes_are_actionable() -> None:
 		{"section": "index", "engines": ["kantian"]},
 	)
 	assert error_payload(index_scope)["error"]["code"] == "invalid_request"
+
+	cases_scope = call_tool(
+		"om_catalog",
+		{"section": "cases", "engines": ["kantian"]},
+	)
+	assert error_payload(cases_scope)["error"]["code"] == "invalid_request"
 
 	bad_engine = call_tool(
 		"om_catalog",

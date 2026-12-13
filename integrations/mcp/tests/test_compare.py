@@ -86,6 +86,7 @@ def test_one_premise_edit_changes_the_utilitarian_verdict_and_returns_the_case()
 	assert utilitarian["right"]["verdict"] == "Suboptimal"
 	assert utilitarian["value_changed"] is True
 	assert utilitarian["edited_keys_reported_decisive"] == ["consequences.net_utility"]
+	assert "net good 0" in utilitarian["right"]["explanation"]
 	kantian = _row(payload, "kantian")
 	assert kantian["value_changed"] is False
 	assert payload["edited_case"]["premises"]["consequences.net_utility"] == {"value": -1}
@@ -144,6 +145,27 @@ def test_constraint_inapplicable_and_removal_edits_are_typed() -> None:
 	assert payload["edited_case"]["premises"]["consequences.net_utility"] == {
 		"constraint": {"kind": "integer_range", "minimum": 0, "maximum": 10}
 	}
+
+	inapplicable = call_tool(
+		"om_compare",
+		{
+			"left": {"name": "trolley_switch"},
+			"edits": [
+				{
+					"key": "kantian.humanity_end_adopted",
+					"inapplicable": "The case does not assess how the agent regards humanity's ends.",
+				}
+			],
+			"engines": ["kantian"],
+			"return_edited_case": True,
+		},
+	)
+	assert not inapplicable.is_error
+	payload = inapplicable.structured_content
+	assert payload["edited_case"]["premises"]["kantian.humanity_end_adopted"] == {
+		"inapplicable": "The case does not assess how the agent regards humanity's ends."
+	}
+	assert payload["edited_premises"][0]["change"] == "inapplicable"
 
 	removed = call_tool(
 		"om_compare",
@@ -223,6 +245,18 @@ def test_edit_errors_are_precise_and_do_not_mutate_the_source() -> None:
 		},
 	)
 	assert error_payload(missing)["error"]["code"] == "invalid_edit"
+
+	private = call_tool(
+		"om_compare",
+		{
+			"left": {"name": "trolley_switch"},
+			"right": {"name": "suicide"},
+			"engines": ["kantian"],
+		},
+	)
+	private_payload = error_payload(private)
+	assert private_payload["error"]["code"] == "unknown_case"
+	assert private_payload["error"]["field"] == "right.name"
 
 
 def test_comparison_requires_one_route_and_an_explicit_selection() -> None:

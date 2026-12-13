@@ -11,9 +11,11 @@ for protocol traffic; diagnostics go to stderr.
 
 import json
 import logging
+from collections.abc import Mapping
 from typing import Any, Callable, Optional
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
@@ -79,16 +81,92 @@ def _error_text(tool: str, error: DomainError) -> str:
 	return "om_error: " + json.dumps(document, ensure_ascii=False, separators=(",", ":"))
 
 
+_TOOL_ARGUMENTS: dict[str, frozenset[str]] = {
+	"om_catalog": frozenset({"section", "engines"}),
+	"om_evaluate": frozenset({"case", "engines", "detail"}),
+	"om_compare": frozenset({"left", "engines", "right", "edits", "return_edited_case"}),
+	"om_next_question": frozenset(
+		{
+			"action",
+			"label",
+			"document",
+			"engines",
+			"skipped_keys",
+			"answer",
+			"finish",
+		}
+	),
+}
+
+
+def _reject_unknown_arguments(ctx: Optional[Context], tool: str) -> None:
+	"""Refuse misspelled top-level argument names.
+
+	The MCP SDK's argument model ignores keys it does not declare. That is
+	dangerous for an explicit engine selection: a typo would silently select
+	the full canonical profile. The raw request arguments remain available on
+	the request context, so the tool checks them before doing any work.
+	"""
+	if ctx is None:
+		return
+	params = ctx.request_context.params or {}
+	raw = params.get("arguments")
+	if not isinstance(raw, Mapping):
+		return
+	allowed = _TOOL_ARGUMENTS[tool]
+	unknown = sorted(str(name) for name in set(raw) - allowed)
+	if unknown:
+		raise DomainError(
+			"unknown_argument",
+			f"{tool} does not accept {', '.join(unknown)}; allowed arguments are "
+			f"{', '.join(sorted(allowed))}.",
+			f"arguments.{unknown[0]}",
+			{"unknown": unknown, "allowed": sorted(allowed)},
+		)
+
+
+def _response_suggestions(tool: str) -> list[str]:
+	"""Return tool-specific ways to fit the response budget."""
+	if tool == "om_compare":
+		return [
+			"Compare fewer engines.",
+			"Shorten the case actions or labels.",
+			"Omit return_edited_case.",
+		]
+	if tool == "om_next_question":
+		return [
+			"Use a shorter action or label.",
+			"Select fewer engines.",
+		]
+	if tool == "om_catalog":
+		return [
+			"Scope the premises section to fewer engines.",
+			"Request one catalog section at a time.",
+		]
+	return [
+		"Select fewer engines.",
+		"Use detail='summary'.",
+		"Shorten the case label or action.",
+	]
+
+
 def _run_tool(
 	tool: str,
 	call: Callable[[], dict[str, Any]],
 	response_limit: int,
+	ctx: Optional[Context] = None,
 ) -> CallToolResult:
 	"""Run one tool body, convert errors, and enforce the response budget."""
 	try:
+		_reject_unknown_arguments(ctx, tool)
 		payload = call()
 		envelope = _envelope(tool, payload)
-		enforce_response_budget(envelope, tool, response_limit)
+		enforce_response_budget(
+			envelope,
+			tool,
+			response_limit,
+			_response_suggestions(tool),
+		)
 	except DomainError as error:
 		raise ToolError(_error_text(tool, error)) from None
 	except Exception:
@@ -150,6 +228,7 @@ def create_server() -> MCPServer:
 	def om_catalog(
 		section: str = "index",
 		engines: Optional[list[str]] = None,
+		ctx: Optional[Context] = None,
 	) -> CallToolResult:
 		"""List public cases, engine IDs, or scoped premise definitions."""
 		arguments: dict[str, Any] = {"section": section, "engines": engines}
@@ -157,6 +236,7 @@ def create_server() -> MCPServer:
 			"om_catalog",
 			lambda: _catalog_payload(arguments, section, engines),
 			MAX_FULL_RESPONSE_BYTES,
+			ctx=ctx,
 		)
 
 	@server.tool(
@@ -174,6 +254,7 @@ def create_server() -> MCPServer:
 		case: dict[str, Any],
 		engines: Optional[list[str]] = None,
 		detail: str = "summary",
+		ctx: Optional[Context] = None,
 	) -> CallToolResult:
 		"""Evaluate one case and return independent verdicts."""
 		arguments: dict[str, Any] = {
@@ -185,6 +266,7 @@ def create_server() -> MCPServer:
 			"om_evaluate",
 			lambda: _evaluate_payload(arguments, case, engines, detail),
 			MAX_DEFAULT_RESPONSE_BYTES if detail == "summary" else MAX_FULL_RESPONSE_BYTES,
+			ctx=ctx,
 		)
 
 	@server.tool(
@@ -205,6 +287,7 @@ def create_server() -> MCPServer:
 		right: Optional[dict[str, Any]] = None,
 		edits: Optional[list[dict[str, Any]]] = None,
 		return_edited_case: bool = False,
+		ctx: Optional[Context] = None,
 	) -> CallToolResult:
 		"""Compare two cases or one case with typed premise edits."""
 		arguments: dict[str, Any] = {
@@ -218,6 +301,7 @@ def create_server() -> MCPServer:
 			"om_compare",
 			lambda: _compare_payload(arguments, left, right, edits, engines, return_edited_case),
 			MAX_FULL_RESPONSE_BYTES,
+			ctx=ctx,
 		)
 
 	@server.tool(
@@ -239,6 +323,7 @@ def create_server() -> MCPServer:
 		skipped_keys: Optional[list[str]] = None,
 		answer: Optional[dict[str, Any]] = None,
 		finish: bool = False,
+		ctx: Optional[Context] = None,
 	) -> CallToolResult:
 		"""Start or continue one guided premise interview."""
 		arguments: dict[str, Any] = {
@@ -263,6 +348,7 @@ def create_server() -> MCPServer:
 				finish,
 			),
 			MAX_STATE_RESPONSE_BYTES,
+			ctx=ctx,
 		)
 
 	return server

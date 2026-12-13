@@ -24,8 +24,10 @@ from morals import (
 	PremiseDefinition,
 	build_keyed_comparison_document,
 	case_document_from_input,
+	compatible_declared_profile,
 	normalize_keyed_case,
 	parse_premise_constraint,
+	validate_comparable_cases,
 )
 
 from .common import (
@@ -257,12 +259,17 @@ def compare_document(
 		edited_document = case_document_from_input(normalize_keyed_case(right_loaded))
 	else:
 		right_loaded, right_source = resolve_case_source(right, "right")
+	# Validate the one shared declared profile and the shared premise
+	# definitions before running the comparison. These public helpers raise an
+	# actionable ValueError only for invalid input; the builder itself runs
+	# outside this catch so an internal defect reaches the error guard and the
+	# stderr trace instead of masquerading as a domain error.
 	try:
-		comparison = build_keyed_comparison_document(left_loaded, right_loaded, runner)
+		left_input = normalize_keyed_case(left_loaded)
+		right_input = normalize_keyed_case(right_loaded)
+		compatible_declared_profile(left_input, right_input)
+		validate_comparable_cases(left_input.case, right_input.case)
 	except ValueError as error:
-		# A declared-profile or definition conflict is invalid domain input, not
-		# an execution failure. Keep the core's actionable message and add the
-		# profiles that made the comparison ambiguous.
 		raise DomainError(
 			"incompatible_cases",
 			str(error),
@@ -272,6 +279,7 @@ def compare_document(
 				"right_profile": right_loaded.profile,
 			},
 		) from None
+	comparison = build_keyed_comparison_document(left_loaded, right_loaded, runner)
 	edited_keys = frozenset(edit["key"] for edit in edits_applied)
 	rows = [_row(entry, edited_keys) for entry in comparison["verdicts"]]
 	changed = comparison["summary"]["value_changed"]

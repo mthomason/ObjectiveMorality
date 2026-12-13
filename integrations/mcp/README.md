@@ -24,16 +24,18 @@ This is the first server release, prepared for review. It pins the tested engine
 `pyproject.toml` (`objective-morality==0.10.0`). The server distribution is independent of the core
 package; installing it never adds a runtime dependency to `objective-morality`.
 
-The server was tested on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and Python
-3.11/3.13 on macOS. CI validates Linux, macOS, and Windows on Python 3.11 and 3.13. The Claude Code
-plugin was exercised live. The Codex direct-registration command was accepted by Codex CLI 0.177.4,
-but its agent session requires a login and was not run. The VS Code configuration was validated
-statically; no Copilot agent session was available.
+The server was exercised locally on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and
+Python 3.13.9 on macOS. The CI workflow is configured to validate Linux, macOS, and Windows on
+Python 3.11 and 3.13; local and CI evidence are reported separately. The Claude Code plugin was
+exercised live. The Codex direct-registration command was accepted by Codex CLI 0.177.4, but its
+agent session requires a login and was not run. The VS Code configuration was validated statically;
+no Copilot agent session was available.
 
 ## Requirements
 
 - Python 3.11 or later.
 - The pinned `objective-morality` release.
+- The tested MCP Python SDK range, `mcp>=2.3,<3`.
 - An MCP client that supports stdio tool calls.
 
 The Python MCP SDK brings its own dependencies (Pydantic, AnyIO, HTTP transport libraries, and

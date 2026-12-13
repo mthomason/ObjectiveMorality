@@ -212,17 +212,14 @@ def test_a_domain_error_over_stdio_carries_no_traceback() -> None:
 				"id": 5,
 				"method": "tools/call",
 				"params": {
-					"name": "om_compare",
-					"arguments": {
-						"left": {"name": "trolley_switch"},
-						"right": {"name": "trolley_fat_man"},
-						"engines": ["kantian"],
-					},
+					"name": "om_evaluate",
+					"arguments": {"case": {"name": "suicide"}},
 				},
 			},
 		)
 		response = json.loads(reader.read())
-		assert response["result"]["isError"] is False
+		assert response["result"]["isError"] is True
+		assert "om_error" in response["result"]["content"][0]["text"]
 	finally:
 		assert process.stdin is not None
 		process.stdin.close()

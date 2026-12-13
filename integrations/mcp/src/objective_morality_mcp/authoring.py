@@ -32,8 +32,12 @@ def _domain_text(domain: Mapping[str, Any]) -> str:
 	if kind == "integer":
 		minimum = domain.get("minimum")
 		maximum = domain.get("maximum")
-		if minimum is not None or maximum is not None:
+		if minimum is not None and maximum is not None:
 			return f"integer from {minimum} to {maximum}"
+		if minimum is not None:
+			return f"integer >= {minimum}"
+		if maximum is not None:
+			return f"integer <= {maximum}"
 		return "whole number"
 	return str(kind)
 
@@ -186,7 +190,7 @@ def next_question_document(
 	if skipped_keys is None:
 		payload["warnings"].append(
 			"skipped_keys was omitted; any premises skipped on an earlier turn are not "
-			"restored. Pass the skipped_keys array returned by the previous call."
+			"restored. Pass the `skipped` array returned by the previous call as `skipped_keys`."
 		)
 	payload["text"] = _turn_text(
 		payload,

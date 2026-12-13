@@ -11,6 +11,7 @@ a file path, a URL, or a private case selector.
 """
 
 import difflib
+import logging
 from typing import Any, Mapping, Optional, Sequence
 
 from morals import (
@@ -46,14 +47,17 @@ CONTRACT_BY_ID: dict[str, EngineContract] = {
 	contract.engine_id: contract for contract in CANONICAL_CONTRACTS
 }
 
+_logger = logging.getLogger("objective-morality-mcp")
+
 
 def canonical_contract(engine_id: str) -> EngineContract:
 	"""Return one canonical contract, or raise an actionable domain error."""
 	contract = CONTRACT_BY_ID.get(engine_id)
 	if contract is None:
+		name, _ = _compact_text(str(engine_id), 120)
 		raise DomainError(
 			"unknown_engine",
-			f"Unknown engine {engine_id!r}.",
+			f"Unknown engine {name!r}.",
 			"engines",
 			{"available": [contract.engine_id for contract in CANONICAL_CONTRACTS]},
 		)
@@ -165,18 +169,36 @@ def resolve_case_source(
 				f"{field}.name must be a non-empty public bundled case name.",
 				f"{field}.name",
 			)
-		try:
-			loaded = load_public_document_case(name)
-		except (ValueError, FileNotFoundError) as error:
+		if name not in BUNDLED_DOCUMENT_CASES:
+			display_name, _ = _compact_text(name, 120)
 			raise DomainError(
 				"unknown_case",
-				str(error),
+				f"{display_name!r} is not a public bundled case name.",
 				f"{field}.name",
 				{
-					"name": name,
+					"name": display_name,
 					"suggestions": _suggest_case_names(name),
 					"available": list(BUNDLED_DOCUMENT_CASES),
 				},
+			)
+		try:
+			loaded = load_public_document_case(name)
+		except FileNotFoundError:
+			_logger.exception("Bundled case %r is missing from the installed package", name)
+			raise DomainError(
+				"bundled_case_unavailable",
+				f"The bundled case {name!r} is missing from the installed package. "
+				"Reinstall objective-morality.",
+				f"{field}.name",
+				{"name": name},
+			) from None
+		except CaseDocumentError:
+			_logger.exception("Bundled case %r is malformed", name)
+			raise DomainError(
+				"bundled_case_invalid",
+				f"The bundled case {name!r} is malformed. Reinstall objective-morality.",
+				f"{field}.name",
+				{"name": name},
 			) from None
 		return loaded, {"kind": "name", "name": name}
 	if keys == {"document"}:
@@ -203,11 +225,33 @@ def resolve_case_source(
 	)
 
 
+def _compact_text(value: str, limit: int) -> tuple[str, bool]:
+	"""Return a chat-sized string and whether text was omitted."""
+	compact = " ".join(value.split())
+	if len(compact) <= limit:
+		return compact, False
+	return compact[: limit - 3].rstrip() + "...", True
+
+
+def _compact_action(action: str, limit: int = 400) -> tuple[str, bool]:
+	"""Return a chat-sized action and whether text was omitted."""
+	return _compact_text(action, limit)
+
+
 def case_metadata(loaded: LoadedCase) -> dict[str, Any]:
-	"""Return the small identity of a loaded case."""
+	"""Return the small identity of a loaded case.
+
+	The action is truncated for a compact result. A full evaluation report
+	carries the complete action, and an edited comparison can return the exact
+	case document.
+	"""
+	action, truncated = _compact_action(loaded.action)
+	label, label_truncated = _compact_text(loaded.case.label, 200)
 	return {
-		"label": loaded.case.label,
-		"action": loaded.action,
+		"label": label,
+		"label_truncated": label_truncated,
+		"action": action,
+		"action_truncated": truncated,
 		"supplied_premise_count": len(loaded.case.entries),
 		"declared_profile": loaded.profile,
 	}
@@ -263,8 +307,10 @@ def premise_answer_domain(definition: PremiseDefinition) -> dict[str, Any]:
 		return domain
 	if isinstance(value_type, IntegerType):
 		if isinstance(definition.domain_constraint, IntegerRange):
-			domain["minimum"] = definition.domain_constraint.minimum
-			domain["maximum"] = definition.domain_constraint.maximum
+			if definition.domain_constraint.minimum is not None:
+				domain["minimum"] = definition.domain_constraint.minimum
+			if definition.domain_constraint.maximum is not None:
+				domain["maximum"] = definition.domain_constraint.maximum
 		return domain
 	if isinstance(value_type, ListType):
 		domain["item_type"] = value_type.item_type.to_json_schema()

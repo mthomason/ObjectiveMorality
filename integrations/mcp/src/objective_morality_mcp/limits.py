@@ -13,7 +13,7 @@ verdict silently.
 """
 
 import json
-from typing import Any
+from typing import Any, Optional, Sequence
 
 from .errors import DomainError
 
@@ -91,7 +91,12 @@ def enforce_input_budget(arguments: dict[str, Any], tool: str) -> int:
 	return size
 
 
-def enforce_response_budget(value: Any, tool: str, limit: int) -> int:
+def enforce_response_budget(
+	value: Any,
+	tool: str,
+	limit: int,
+	suggestions: Optional[Sequence[str]] = None,
+) -> int:
 	"""Raise when a structured result exceeds its byte budget."""
 	if not isinstance(limit, int) or limit <= 0:
 		raise TypeError("limit must be a positive integer")
@@ -104,7 +109,9 @@ def enforce_response_budget(value: Any, tool: str, limit: int) -> int:
 				"tool": tool,
 				"bytes": size,
 				"limit_bytes": limit,
-				"suggestions": [
+				"suggestions": list(suggestions)
+				if suggestions is not None
+				else [
 					"Select fewer engines.",
 					"Use detail='summary' or detail='standard'.",
 					"Ask for one section of om_catalog at a time.",
