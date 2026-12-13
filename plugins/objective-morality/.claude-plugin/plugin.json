@@ -1,0 +1,25 @@
+{
+  "name": "objective-morality",
+  "displayName": "Objective Morality",
+  "version": "0.1.0",
+  "description": "Compare the canonical ethical traditions on explicit premises, evaluate one case, or ask one guided premise question at a time.",
+  "author": {
+    "name": "Michael Thomason"
+  },
+  "homepage": "https://om.everydayapps.com/agents/",
+  "repository": "https://github.com/mthomason/ObjectiveMorality",
+  "license": "MIT",
+  "keywords": [
+    "ethics",
+    "philosophy",
+    "mcp",
+    "moral-reasoning",
+    "guardrail"
+  ],
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  }
+}

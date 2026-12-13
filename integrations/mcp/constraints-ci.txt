@@ -1,0 +1,9 @@
+# Reproducible CI pins for the independently versioned MCP server.
+# The server's published dependency remains the tested range in pyproject.toml;
+# these constraints choose the exact versions this repository validates.
+mcp==2.3.0
+pytest==9.2.0
+mypy==1.20.2
+ruff==0.17.6
+build==1.6.1
+twine==7.0.0

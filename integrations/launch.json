@@ -1,0 +1,32 @@
+{
+  "schema_version": "1",
+  "server": {
+    "name": "objective-morality",
+    "distribution": "objective-morality-mcp",
+    "version": "0.1.0",
+    "engine_distribution": "objective-morality",
+    "engine_version": "0.10.0"
+  },
+  "launch": {
+    "published": {
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    },
+    "module": {
+      "command": "python3",
+      "args": ["-m", "objective_morality_mcp"]
+    }
+  },
+  "plugin": {
+    "name": "objective-morality",
+    "marketplace_name": "objective-morality-tools",
+    "display_name": "Objective Morality",
+    "description": "Compare the canonical ethical traditions on explicit premises, evaluate one case, or ask one guided premise question at a time.",
+    "version": "0.1.0"
+  },
+  "registry": {
+    "namespace": "io.github.mthomason/objective-morality",
+    "title": "Objective Morality",
+    "description": "A local, read-only ethics engine for comparing the canonical ethical traditions."
+  }
+}

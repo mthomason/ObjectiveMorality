@@ -1,0 +1,87 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "objective-morality-mcp"
+version = "0.1.0"
+description = "A local, read-only MCP server for the Objective Morality ethics engine."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Michael Thomason" }]
+keywords = ["ethics", "philosophy", "mcp", "model-context-protocol", "ai", "guardrail"]
+classifiers = [
+	"Development Status :: 3 - Alpha",
+	"Intended Audience :: Developers",
+	"Intended Audience :: Education",
+	"Programming Language :: Python :: 3",
+	"Programming Language :: Python :: 3.11",
+	"Programming Language :: Python :: 3.12",
+	"Programming Language :: Python :: 3.13",
+	"Programming Language :: Python :: 3.14",
+	"Programming Language :: Python :: 3.15",
+	"Topic :: Education",
+	"Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# The engine pin is the tested core release. The MCP server is a separate
+# distribution: installing it never changes the dependency-free core package.
+dependencies = [
+	"objective-morality==0.10.0",
+	"mcp>=2.3,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+	"pytest>=7",
+	"mypy>=1.8,<2",
+	"ruff>=0.6",
+	"build>=1.2",
+]
+
+[project.scripts]
+objective-morality-mcp = "objective_morality_mcp.__main__:main"
+
+[project.urls]
+Homepage = "https://om.everydayapps.com/"
+Repository = "https://github.com/mthomason/ObjectiveMorality"
+Documentation = "https://om.everydayapps.com/agents/"
+Issues = "https://github.com/mthomason/ObjectiveMorality/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["objective_morality_mcp*"]
+
+[tool.setuptools.package-data]
+objective_morality_mcp = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["morals", "conftest", "objective_morality_mcp"]
+
+[tool.ruff.format]
+indent-style = "tab"
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src", "tests"]
+strict = true
+warn_unused_ignores = true
+# The core engine is a sibling checkout in development. A built wheel provides
+# the same package to an installed interpreter; this path lets the local check
+# analyze the actual source instead of an editable-install shim.
+mypy_path = "../.."
+
+[[tool.mypy.overrides]]
+module = ["pytest", "_pytest", "pytest.*", "_pytest.*"]
+follow_imports = "skip"
