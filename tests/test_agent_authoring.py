@@ -322,6 +322,15 @@ def test_non_string_engine_and_skip_keys_raise_authoring_errors() -> None:
 	assert skipped.value.code == "invalid_skipped_keys"
 
 
+def test_duplicate_canonical_selection_is_rejected() -> None:
+	with pytest.raises(AgentAuthoringError) as duplicate:
+		start_agent_authoring(
+			"A promised refund.",
+			engine_ids=["kantian", "Kantian"],
+		)
+	assert duplicate.value.code == "invalid_engines"
+
+
 def test_reordered_equivalent_selection_is_accepted() -> None:
 	turn = start_agent_authoring(
 		"A promised refund.",

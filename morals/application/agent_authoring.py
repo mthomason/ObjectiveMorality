@@ -98,9 +98,17 @@ class AgentAuthoringError(ValueError):
 def _runner_for(engine_ids: Sequence[str]) -> MoralEngineRunner:
 	"""Build a canonical runner for one explicit selection."""
 	try:
-		return MoralEngineRunner(select=list(engine_ids))
+		runner = MoralEngineRunner(select=list(engine_ids))
 	except EngineSelectionError as error:
 		raise AgentAuthoringError("unknown_engine", str(error), "engines") from None
+	if len(runner.selected_engine_ids) != len(engine_ids):
+		raise AgentAuthoringError(
+			"invalid_engines",
+			"engine_ids names the same engine more than once.",
+			"engines",
+			{"resolved": list(runner.selected_engine_ids)},
+		)
+	return runner
 
 
 def _selected_premise_keys(runner: MoralEngineRunner) -> frozenset[str]:
