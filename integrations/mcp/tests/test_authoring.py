@@ -371,6 +371,31 @@ def test_answer_and_finish_together_are_rejected() -> None:
 	assert error_payload(result)["error"]["code"] == "ambiguous_request"
 
 
+def test_reordered_engine_selection_is_accepted_on_continuation() -> None:
+	started = call_tool(
+		"om_next_question",
+		{
+			"action": "Our assistant promised a refund before checking the order.",
+			"engines": ["utilitarian", "kantian"],
+		},
+	)
+	assert not started.is_error
+	state = started.structured_content
+	continued = call_tool(
+		"om_next_question",
+		{
+			"document": state["document"],
+			"engines": ["utilitarian", "kantian"],
+			"skipped_keys": state["skipped"],
+		},
+	)
+	assert not continued.is_error
+	assert continued.structured_content["selection"]["engine_ids"] == [
+		"kantian",
+		"utilitarian",
+	]
+
+
 def test_omitting_skipped_keys_is_disclosed() -> None:
 	payload = _start(["utilitarian"])
 	result = call_tool(
