@@ -46,7 +46,9 @@ or TestPyPI is a separate, manually authorized step.
   large lists instead of echoing every name.
 - A missing or wrong-typed tool argument is returned as a bounded `invalid_arguments` domain error
   with field paths and short messages, rather than the SDK's potentially very large Pydantic
-  validation text. Malformed JSON-RPC requests remain SDK protocol errors.
+  validation text. When only the first ten validation messages are shown, `details.truncated` is
+  true and `details.error_count` reports the full count. Malformed JSON-RPC requests remain SDK
+  protocol errors.
 - A guided-authoring `skip` answer cannot remove a confirmed assessment. A skip that names a
   recorded premise returns `skip_conflicts_with_answer` and leaves the document unchanged; revising
   or removing an answer must be explicit.

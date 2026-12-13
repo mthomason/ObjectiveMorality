@@ -147,7 +147,8 @@ python3 -m pytest
 The suite includes a real stdio client session, semantic parity with the Python and CLI surfaces,
 malformed protocol requests, invalid domain input, budgets, and isolated packaging checks. Every
 tool error is serialized through one bounded path: reflected input is compacted, and an error that
-had to have details or text shortened carries `truncated: true` with the affected fields.
+had to shorten details or text carries `truncated: true` on the error or its details, with the
+affected fields where available.
 
 ## License
 
