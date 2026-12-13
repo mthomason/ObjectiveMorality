@@ -98,12 +98,19 @@ def _definition_map(
 	return result
 
 
-def _parse_constraint(
+def parse_premise_constraint(
 	key: str,
 	raw: Any,
 	definition: PremiseDefinition,
 ) -> PremiseConstraint:
-	"""Parse the small constraint document forms the assessment layer supports."""
+	"""Parse one integer-range or value-set constraint document.
+
+	The accepted forms are the ones the keyed case document carries:
+	``{"kind": "integer_range", "minimum": ..., "maximum": ...}`` and
+	``{"kind": "value_set", "values": [...]}``. The value-set members are
+	converted with ``definition.value_type.from_json_value`` so a caller can
+	apply the same typed constraint the case loader would accept.
+	"""
 	if not isinstance(raw, Mapping):
 		raise CaseDocumentError(f"{key}: constraint must be an object")
 	kind = raw.get("kind")
@@ -155,7 +162,7 @@ def _parse_entry(key: str, raw: Any, definition: PremiseDefinition) -> Assessmen
 			raise CaseDocumentError(f"{key}: {error}") from None
 		return Assessment.exact(converted)
 	if name == "constraint":
-		return Assessment.constrained(_parse_constraint(key, raw["constraint"], definition))
+		return Assessment.constrained(parse_premise_constraint(key, raw["constraint"], definition))
 	reason = raw["inapplicable"]
 	if not isinstance(reason, str) or not reason.strip():
 		raise CaseDocumentError(f"{key}: inapplicable needs a non-empty reason")
@@ -350,4 +357,5 @@ __all__ = [
 	"definitions_from_profile",
 	"load_case_document",
 	"parse_case_document",
+	"parse_premise_constraint",
 ]

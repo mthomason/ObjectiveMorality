@@ -47,6 +47,7 @@ from .adapters.case_document import (
 	definitions_from_profile,
 	load_case_document,
 	parse_case_document,
+	parse_premise_constraint,
 )
 from .adapters.comparison import (
 	COMPARISON_KEYED_SCHEMA_VERSION,
@@ -142,7 +143,9 @@ from .application.guardrail import (
 from .data.document_cases import (
 	BUNDLED_DOCUMENT_CASES,
 	CANONICAL_DOCUMENT_PROFILE,
+	document_case_kind,
 	load_bundled_document_case,
+	load_public_document_case,
 )
 from .philosophy import (
 	ACT_UTILITY,
@@ -614,6 +617,13 @@ from .philosophy import (
 # defines the name; the first access imports that module and caches the value in
 # this module's globals.
 _LAZY_EXPORTS: dict[str, str] = {
+	# Guided authoring for non-terminal clients (kept lazy so importing the
+	# package root does not load the minimax acquisition machinery).
+	"AUTHORING_PROTOCOL_VERSION": "morals.application.agent_authoring",
+	"AgentAuthoringError": "morals.application.agent_authoring",
+	"STARTER_ENGINE_IDS": "morals.application.agent_authoring",
+	"advance_agent_authoring": "morals.application.agent_authoring",
+	"start_agent_authoring": "morals.application.agent_authoring",
 	# Orchestration and versioned document
 	"analyze_sufficiency": "morals.adapters.sufficiency",
 	"build_sufficiency_document": "morals.adapters.sufficiency_document",
@@ -888,6 +898,7 @@ __all__ = [
 	"load_assessment_document",
 	"load_case_document",
 	"parse_case_document",
+	"parse_premise_constraint",
 	"write_case_document",
 	"premise_definition",
 	"validate_assessment_document",
@@ -932,7 +943,15 @@ __all__ = [
 	# Bundled case data
 	"BUNDLED_DOCUMENT_CASES",
 	"CANONICAL_DOCUMENT_PROFILE",
+	"document_case_kind",
 	"load_bundled_document_case",
+	"load_public_document_case",
+	# Guided authoring for non-terminal clients
+	"AUTHORING_PROTOCOL_VERSION",
+	"AgentAuthoringError",
+	"STARTER_ENGINE_IDS",
+	"advance_agent_authoring",
+	"start_agent_authoring",
 	# Provider policy and replay
 	"POLICY_VERSION",
 	"AuditRecord",

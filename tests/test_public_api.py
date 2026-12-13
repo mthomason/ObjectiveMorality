@@ -57,6 +57,26 @@ def test_bundled_document_case_surface_is_exported() -> None:
 	assert "suicide" not in morals.BUNDLED_DOCUMENT_CASES
 	assert morals.CANONICAL_DOCUMENT_PROFILE is not None
 	assert morals.load_bundled_document_case is not None
+	assert morals.load_public_document_case is not None
+	assert morals.document_case_kind("trolley_switch") == "historical reconstruction"
+
+
+def test_guided_authoring_surface_is_exported() -> None:
+	from morals import (
+		AUTHORING_PROTOCOL_VERSION,
+		STARTER_ENGINE_IDS,
+		AgentAuthoringError,
+		advance_agent_authoring,
+		parse_premise_constraint,
+		start_agent_authoring,
+	)
+
+	assert AUTHORING_PROTOCOL_VERSION == "1"
+	assert AgentAuthoringError is not None
+	assert len(STARTER_ENGINE_IDS) == 4
+	assert start_agent_authoring is not None
+	assert advance_agent_authoring is not None
+	assert parse_premise_constraint is not None
 
 
 def test_consumers_can_import_the_documented_surface_from_the_root() -> None:
