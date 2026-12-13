@@ -45,12 +45,19 @@ separate distribution under `integrations/mcp/` and is not installed by the core
   workflows, and an English/Spanish/Simplified Chinese guide. The server pins this engine
   version and is not a dependency of the core package.
 
+### Fixed
+
+- A guided-authoring `skip` answer now applies only to an unanswered question. A skip that names a
+  premise with a recorded assessment is rejected with `skip_conflicts_with_answer` instead of
+  silently deleting the confirmed answer; the error directs the caller to an explicit revision or
+  `remove`. Skip rotation, revisiting a skipped question, revision, and removal are unchanged.
+
 ### Verification
 
 - New tests cover explicit and default selections, exact/constraint/inapplicable answers, skip
-  and revisit across turns, revision and removal, stale and mismatched answers, profile
-  continuation, JSON portability, input immutability, and the public resolver's rejection of the
-  nonpublic case.
+  and revisit across turns, revision and removal, confirmed-answer preservation against a
+  misdirected skip, stale and mismatched answers, profile continuation, JSON portability, input
+  immutability, and the public resolver's rejection of the nonpublic case.
 - The MCP package has its own tests, including a real stdio client session, semantic parity with
   the Python and CLI result surfaces, malformed-protocol and invalid-domain handling, input and
   response budgets, and isolated dependency checks.

@@ -134,6 +134,87 @@ def test_skip_is_carried_separately_and_can_be_revisited() -> None:
 	assert question["key"] not in revisited["skipped"]
 
 
+def test_a_skip_cannot_remove_a_confirmed_answer() -> None:
+	turn = start_agent_authoring("A promised refund.", engine_ids=["utilitarian"])
+	question = turn["question"]
+	assert question is not None
+	answered = advance_agent_authoring(
+		turn["document"],
+		engine_ids=["utilitarian"],
+		skipped_keys=turn["skipped"],
+		answer=_valid_answer(question),
+	)
+	confirmed_key = question["key"]
+	assert confirmed_key in answered["document"]["premises"]
+
+	with pytest.raises(AgentAuthoringError) as conflict:
+		advance_agent_authoring(
+			answered["document"],
+			engine_ids=["utilitarian"],
+			skipped_keys=answered["skipped"],
+			answer={"key": confirmed_key, "skip": True},
+		)
+	assert conflict.value.code == "skip_conflicts_with_answer"
+	assert conflict.value.field == "answer.key"
+	assert conflict.value.details["actions"] == ["revise", "remove"]
+
+	# The rejected skip changed nothing: continuing from the same document still
+	# carries the confirmed assessment.
+	continued = advance_agent_authoring(
+		answered["document"],
+		engine_ids=["utilitarian"],
+		skipped_keys=answered["skipped"],
+	)
+	assert confirmed_key in continued["document"]["premises"]
+	assert confirmed_key not in continued["skipped"]
+	assert continued["progress"]["answered"] == 1
+
+
+def test_skip_conflict_covers_constrained_and_inapplicable_answers() -> None:
+	turn = start_agent_authoring("A promised refund.", engine_ids=["utilitarian"])
+	constrained = advance_agent_authoring(
+		turn["document"],
+		engine_ids=["utilitarian"],
+		skipped_keys=turn["skipped"],
+		answer={
+			"key": "consequences.net_utility",
+			"constraint": {"kind": "integer_range", "minimum": 0, "maximum": 10},
+		},
+	)
+	with pytest.raises(AgentAuthoringError) as constrained_conflict:
+		advance_agent_authoring(
+			constrained["document"],
+			engine_ids=["utilitarian"],
+			skipped_keys=constrained["skipped"],
+			answer={"key": "consequences.net_utility", "skip": True},
+		)
+	assert constrained_conflict.value.code == "skip_conflicts_with_answer"
+	assert constrained["document"]["premises"]["consequences.net_utility"] == {
+		"constraint": {"kind": "integer_range", "minimum": 0, "maximum": 10}
+	}
+
+	inapplicable = advance_agent_authoring(
+		turn["document"],
+		engine_ids=["utilitarian"],
+		skipped_keys=turn["skipped"],
+		answer={
+			"key": "utilitarian.comparison_completeness",
+			"inapplicable": "The feasible alternatives are not enumerated in this case.",
+		},
+	)
+	with pytest.raises(AgentAuthoringError) as inapplicable_conflict:
+		advance_agent_authoring(
+			inapplicable["document"],
+			engine_ids=["utilitarian"],
+			skipped_keys=inapplicable["skipped"],
+			answer={"key": "utilitarian.comparison_completeness", "skip": True},
+		)
+	assert inapplicable_conflict.value.code == "skip_conflicts_with_answer"
+	assert inapplicable["document"]["premises"]["utilitarian.comparison_completeness"] == {
+		"inapplicable": "The feasible alternatives are not enumerated in this case."
+	}
+
+
 def test_only_skipped_questions_offer_revisit_or_finish() -> None:
 	turn = start_agent_authoring("A promised refund.", engine_ids=["rossian"])
 	for _ in range(20):

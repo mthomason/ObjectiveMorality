@@ -17,8 +17,10 @@ applies at most one explicit answer or skip, and returns:
 * at most one next question with its guidance and admissible domain.
 
 The helper never completes an unknown premise. It records only an answer the
-caller supplied. The terminal prompt helpers in :mod:`morals.application.guidance`
-supply the same plain-language labels and descriptions the CLI uses.
+caller supplied. A skip only defers a question that has no recorded assessment;
+changing a confirmed answer requires an explicit revision or ``remove`` answer.
+The terminal prompt helpers in :mod:`morals.application.guidance` supply the
+same plain-language labels and descriptions the CLI uses.
 """
 
 from typing import Any, Mapping, Optional, Sequence
@@ -63,7 +65,8 @@ from .guidance import (
 # request or response contract increments this version.
 AUTHORING_PROTOCOL_VERSION = "1"
 
-# The answer forms one turn accepts. Exactly one is allowed per answer.
+# The answer forms one turn accepts. Exactly one is allowed per answer. A skip
+# defers an unanswered question; it never removes a recorded assessment.
 ANSWER_FORMS: tuple[str, ...] = ("value", "constraint", "inapplicable", "skip", "remove")
 
 # Above this many selected engines, guided turns use the deterministic question
@@ -516,12 +519,18 @@ def _apply_answer(
 	selected_keys: frozenset[str],
 ) -> str:
 	"""Apply exactly one explicit answer and return the answered premise key."""
-	unknown = set(answer) - _ANSWER_KEYS
+	unknown = sorted(str(name) for name in set(answer) - _ANSWER_KEYS)
 	if unknown:
+		shown = unknown[:10]
+		more = len(unknown) - len(shown)
+		description = ", ".join(repr(name) for name in shown)
+		if more:
+			description += f", and {more} more"
 		raise AgentAuthoringError(
 			"invalid_answer",
-			f"Unknown answer fields {sorted(str(name) for name in unknown)}; use one of {sorted(ANSWER_FORMS)}.",
+			f"Unknown answer fields {description}; use one of {sorted(ANSWER_FORMS)}.",
 			"answer",
+			{"shown": shown, "count": len(unknown), "truncated": more > 0},
 		)
 	key = answer.get("key")
 	if not isinstance(key, str) or not key:
@@ -601,6 +610,15 @@ def _apply_answer(
 				"answer.skip",
 				{"premise": key},
 			)
+		if key in assessed:
+			raise AgentAuthoringError(
+				"skip_conflicts_with_answer",
+				f"Premise {key!r} already has a recorded assessment. A skip only "
+				"defers an unanswered question. Use remove=true to remove the answer, "
+				"or a value, constraint, or inapplicable answer to revise it.",
+				"answer.key",
+				{"premise": key, "actions": ["revise", "remove"]},
+			)
 		session.record_skip(key)
 		return key
 	if answer["remove"] is not True:
@@ -634,6 +652,11 @@ def advance_agent_authoring(
 	rotation returned by a previous call. Exactly one of ``answer`` or
 	``finish`` may be supplied; a call with neither simply returns the current
 	question for the document state.
+
+	A ``skip`` answer is accepted only for a question that has no recorded
+	assessment. A skip that names a recorded premise is rejected with
+	``skip_conflicts_with_answer``; removing or revising a recorded answer must
+	be explicit.
 	"""
 	if not isinstance(document, Mapping):
 		raise AgentAuthoringError(
