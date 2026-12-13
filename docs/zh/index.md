@@ -37,6 +37,10 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，AI 提供方
     <strong>集成引擎</strong>
     <span>检查一个影响重大的行动，应用发布策略，并保留可重放的审计记录。</span>
   </a>
+  <a href="{{ '/zh/agents/' | relative_url }}">
+    <strong>在你的智能体中试用</strong>
+    <span>将本地只读 MCP 服务器连接到 Claude Code、Codex 或 VS Code，用一句提示比较电车案例。</span>
+  </a>
 </div>
 
 ## 它面向谁

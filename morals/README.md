@@ -20,7 +20,7 @@ change between releases.
 | Folder | Responsibility | Depends on |
 |---|---|---|
 | `philosophy/` | Premises, verdict types, the canonical engines, the registry, the assessment model, and the runner | nothing outside itself |
-| `application/` | Provider policy, the authoritative evaluation report, audit record, and replay | `philosophy`, `adapters`, `computation` |
+| `application/` | Provider policy, the authoritative evaluation report, audit record and replay, and the terminal-free guided-authoring protocol | `philosophy`, `adapters`, `computation` |
 | `adapters/` | The keyed case document and schema, legacy serialization, structured results, comparison, sensitivity analysis, batch evaluation, audit adapters, the engine revision, and the sufficiency document/input families | `philosophy`, `computation` |
 | `computation/` | Generic sufficiency computation: typed statuses, cumulative budgets, finite domains, scans, relevance, reasons, acquisition, symbolic proofs, and profile determination | standard library only |
 | `data/` | The bundled keyed document cases and the explicit public catalogs | `philosophy`, `adapters` |
@@ -37,8 +37,13 @@ provider policy, or the CLI. That is what keeps the philosophy readable on its o
 - **A new file format or storage rule:** `adapters/case_document.py` for the keyed format, or `adapters/serialization.py` for the legacy complete context.
 - **A new structured document:** `adapters/results.py`, `adapters/comparison.py`, `adapters/sweep.py`, `adapters/batch.py`, or `application/evaluation_report.py`.
 - **A provider policy:** `application/guardrail.py`.
+- **A non-terminal question flow:** `application/agent_authoring.py`; the interactive session and question planning stay in `application/authoring.py`.
 - **A new command:** `cli/main.py`; the canonical demo is `cli/demo.py`.
 - **A bundled keyed document:** add the JSON file under `data/cases_v2/` and its name to `data/document_cases.py`. Public selection and the historical gallery tuples are in `data/catalog.py`.
 
 The package-root `__init__.py` re-exports anything consumers should rely on. Add new
 public names there and to `__all__`.
+
+The local MCP server and agent integrations are a separate distribution under
+`../integrations/mcp/`; they consume this package through the public root API. The base
+`objective-morality` package does not depend on them.

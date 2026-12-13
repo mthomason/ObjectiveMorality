@@ -1,0 +1,279 @@
+name: MCP server release
+
+# Build and verify the independently versioned MCP server, attest the
+# artifacts, and create the GitHub Release from an approved `mcp-v*` tag.
+# This workflow never publishes to a package index; that is the separate,
+# manually dispatched mcp-publish.yml.
+#
+# A core `v*` tag never triggers this workflow, and an `mcp-v*` tag never
+# triggers the core release workflow. The published server release is always
+# marked `--latest=false`; the core release keeps the repository's "Latest"
+# designation and the versioned documentation allowlist never selects mcp-v*.
+
+on:
+  push:
+    tags: ["mcp-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Server version to verify (no release is created)"
+        required: false
+        default: "0.1.0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify the MCP server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout with tags and history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install the core and server with locked CI constraints
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c integrations/mcp/constraints-ci.txt -c integrations/mcp/constraints-runtime-ci.txt -e ".[dev,build,interactive]"
+          python -m pip install -c integrations/mcp/constraints-ci.txt -c integrations/mcp/constraints-runtime-ci.txt -e "./integrations/mcp[dev]"
+
+      - name: Validate the release tag and source versions
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/mcp-v* ]]; then
+            version="${TAG_NAME#mcp-v}"
+            git fetch --no-tags origin main
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          elif [[ "${GITHUB_REF}" == refs/heads/* || "${GITHUB_REF}" == refs/pull/* ]]; then
+            version="${INPUT_VERSION}"
+          else
+            echo "Run this workflow from an mcp-v* tag, a branch, or a pull request." >&2
+            exit 1
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "The version must look like MAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          python - "$version" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          version = sys.argv[1]
+          server = re.search(
+              r'^__version__ = "([^"]+)"$',
+              Path("integrations/mcp/src/objective_morality_mcp/_version.py").read_text(),
+              re.M,
+          )
+          assert server is not None
+          assert server.group(1) == version, (server.group(1), version)
+          pyproject = Path("integrations/mcp/pyproject.toml").read_text()
+          assert f'version = "{version}"' in pyproject
+          assert 'objective-morality==0.10.0' in pyproject
+          print(f"MCP server {version} matches its distribution metadata.")
+          PY
+
+      - name: Require the pinned core release to be public
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          url = "https://pypi.org/pypi/objective-morality/0.10.0/json"
+          with urllib.request.urlopen(url, timeout=30) as response:
+              payload = json.load(response)
+          assert payload["info"]["version"] == "0.10.0"
+          print("The pinned core release objective-morality 0.10.0 is public.")
+          PY
+
+      - name: Run the repository and server checks
+        run: |
+          python -m scripts.check
+          python -m pytest integrations/mcp/tests -q
+          (cd integrations/mcp && python -m ruff check src tests)
+          (cd integrations/mcp && python -m mypy src tests)
+
+      - name: Build the server distributions
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          python -m build --outdir dist integrations/mcp
+          python -m twine check dist/*
+
+      - name: Inspect the server artifacts
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import tarfile
+          import zipfile
+          from pathlib import Path
+
+          for path in sorted(Path("dist").iterdir()):
+              if path.suffix == ".whl":
+                  with zipfile.ZipFile(path) as archive:
+                      names = archive.namelist()
+                  assert all(
+                      name.startswith(("objective_morality_mcp/", "objective_morality_mcp-")) for name in names
+                  ), names
+              else:
+                  with tarfile.open(path) as archive:
+                      names = archive.getnames()
+              for name in names:
+                  assert "morals/" not in name, f"{path.name} leaked the core package: {name}"
+                  assert not name.startswith("integrations/"), name
+              assert any("objective_morality_mcp/__main__.py" in name for name in names)
+          print("The server artifacts contain the server package and no core or repository files.")
+          PY
+          python - <<'PY'
+          import importlib.metadata as metadata
+          import zipfile
+          from pathlib import Path
+
+          wheel = next(Path("dist").glob("*.whl"))
+          with zipfile.ZipFile(wheel) as archive:
+              metadata_name = next(
+                  name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
+              )
+              text = archive.read(metadata_name).decode("utf-8")
+          assert "Requires-Dist: objective-morality==0.10.0" in text
+          assert "Requires-Dist: mcp<3,>=2.3" in text or "Requires-Dist: mcp>=2.3,<3" in text
+          print("The server wheel pins the tested engine and MCP SDK range.")
+          PY
+
+      - name: Generate checksums and release notes
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta
+          (cd dist && sha256sum *.whl *.tar.gz) > release-meta/SHA256SUMS
+          if [[ "${GITHUB_REF}" == refs/tags/mcp-v* ]]; then
+            version="${TAG_NAME#mcp-v}"
+          else
+            version="${INPUT_VERSION}"
+          fi
+          python - "$version" <<'PY'
+          import sys
+          from pathlib import Path
+
+          heading = "## " + sys.argv[1]
+          lines = Path("integrations/mcp/CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+          captured: list[str] = []
+          inside = False
+          for line in lines:
+              if line.startswith(heading):
+                  inside = True
+                  continue
+              if inside and line.startswith("## "):
+                  break
+              if inside:
+                  captured.append(line)
+          if not captured:
+              raise SystemExit(f"No server changelog section for {sys.argv[1]}.")
+          Path("release-meta/release-notes.md").write_text(
+              "\n".join(captured).strip() + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Upload the server distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+      - name: Upload the server release metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-release-meta
+          path: release-meta/*
+          if-no-files-found: error
+
+  attest:
+    name: Attest the server artifacts
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the server distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-dist
+          path: dist
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"
+
+  github-release:
+    name: Create the MCP server GitHub Release
+    needs: [build, attest]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mcp-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download the verified artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-dist
+          path: dist
+
+      - name: Download the release metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-release-meta
+          path: release-meta
+
+      - name: Verify the downloaded checksums
+        run: (cd dist && sha256sum --check --strict ../release-meta/SHA256SUMS)
+
+      # A draft cannot be the latest release. Publishing this draft explicitly
+      # clears the latest flag so the server release cannot displace the core.
+      - name: Create the server release draft
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          draft: true
+          body_path: release-meta/release-notes.md
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+            release-meta/SHA256SUMS
+          fail_on_unmatched_files: true
+
+      - name: Publish the server GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: gh release edit "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false

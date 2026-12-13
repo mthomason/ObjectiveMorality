@@ -1,0 +1,246 @@
+name: MCP server publish
+
+# Explicitly publish an existing `mcp-v*` GitHub Release to PyPI or TestPyPI.
+# This workflow never rebuilds distributions and never moves or recreates the
+# tag. It downloads the release assets, verifies their build provenance and
+# checksums, and selects only files the target index does not already have with
+# the same digest.
+#
+# Run it from the release tag itself (Actions -> MCP server publish -> Run
+# workflow -> "Use workflow from" the tag). The workflow rejects any other ref.
+# Publication remains disabled until the maintainer registers the independent
+# package's Trusted Publisher and sets the corresponding repository variable.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing MCP server release tag, for example mcp-v0.1.0"
+        required: true
+        type: string
+      index:
+        description: "Target package index"
+        required: true
+        type: choice
+        options:
+          - testpypi
+          - pypi
+        default: testpypi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-publish-${{ inputs.tag }}-${{ inputs.index }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the server release assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      has_files: ${{ steps.select.outputs.has_files }}
+    steps:
+      - name: Validate the tag and dispatch ref
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^mcp-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "The tag must look like mcp-vMAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          workflow_tag="mcp-publish-workflow-${TAG#mcp-v}"
+          if [[ "${GITHUB_REF}" != "refs/tags/${TAG}" && "${GITHUB_REF}" != "refs/tags/${workflow_tag}" ]]; then
+            echo "Run this workflow from the release tag ${TAG} or its dedicated" >&2
+            echo "publishing-workflow tag ${workflow_tag}, not ${GITHUB_REF}." >&2
+            exit 1
+          fi
+          echo "Publishing workflow revision: ${GITHUB_SHA}"
+
+      - name: Checkout the tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Confirm the release tag is on main
+        run: |
+          set -euo pipefail
+          release_commit="$(git rev-parse HEAD)"
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$release_commit" origin/main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          {
+            echo "### MCP server publication source"
+            echo "- Publishing workflow revision: \`${GITHUB_SHA}\`"
+            echo "- Distribution source revision: \`${release_commit}\`"
+            echo "- Release tag: \`${{ inputs.tag }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Download the release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir release-assets \
+            --pattern '*.whl' \
+            --pattern '*.tar.gz' \
+            --pattern 'SHA256SUMS'
+
+      - name: Verify build provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          source_digest="$(git rev-parse HEAD)"
+          for asset in release-assets/*.whl release-assets/*.tar.gz; do
+            gh attestation verify "$asset" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/mcp-release.yml" \
+              --source-ref "refs/tags/$TAG" \
+              --source-digest "$source_digest"
+          done
+
+      - name: Verify the release checksums
+        run: (cd release-assets && sha256sum --check --strict SHA256SUMS)
+
+      - name: Validate the server distribution identity
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet "packaging>=23"
+          version="${TAG#mcp-v}"
+          python3 - "$version" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          version = sys.argv[1]
+          wheel = next(Path("release-assets").glob("*.whl"))
+          with zipfile.ZipFile(wheel) as archive:
+              metadata_name = next(
+                  name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
+              )
+              metadata = archive.read(metadata_name).decode("utf-8")
+          assert "Name: objective-morality-mcp" in metadata
+          assert f"Version: {version}" in metadata
+          assert "Requires-Dist: objective-morality==0.10.0" in metadata
+          assert "Requires-Dist: mcp" in metadata
+          print(f"objective-morality-mcp {version} has the expected identity and pins.")
+          PY
+
+      - name: Select only the missing distributions
+        id: select
+        env:
+          INDEX: ${{ inputs.index }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#mcp-v}"
+          mkdir -p to-publish publish-meta
+          python3 -m scripts.select_unpublished \
+            --index "$INDEX" \
+            --project objective-morality-mcp \
+            --version "$version" \
+            --assets-dir release-assets \
+            --output-dir to-publish
+          if [ -n "$(find to-publish -type f -print -quit)" ]; then
+            (cd to-publish && sha256sum *) > publish-meta/SELECTED-SHA256SUMS
+            echo "has_files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_files=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the selected distributions
+        if: steps.select.outputs.has_files == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-to-publish
+          path: to-publish/*
+          if-no-files-found: error
+
+      - name: Upload the selected checksums
+        if: steps.select.outputs.has_files == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-publish-meta
+          path: publish-meta/*
+          if-no-files-found: error
+
+  publish-testpypi:
+    name: Publish the MCP server to TestPyPI
+    needs: verify
+    if: inputs.index == 'testpypi' && vars.MCP_TESTPYPI_PUBLISH_ENABLED == 'true' && needs.verify.outputs.has_files == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/objective-morality-mcp
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Download the selected distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-to-publish
+          path: to-publish
+
+      - name: Download the selected checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-publish-meta
+          path: publish-meta
+
+      - name: Verify the selected checksums
+        run: (cd to-publish && sha256sum --check --strict ../publish-meta/SELECTED-SHA256SUMS)
+
+      - name: Publish the verified distributions to TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: to-publish/
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish the MCP server to PyPI
+    needs: verify
+    if: inputs.index == 'pypi' && vars.MCP_PYPI_PUBLISH_ENABLED == 'true' && needs.verify.outputs.has_files == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/objective-morality-mcp
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - name: Download the selected distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-to-publish
+          path: to-publish
+
+      - name: Download the selected checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-publish-meta
+          path: publish-meta
+
+      - name: Verify the selected checksums
+        run: (cd to-publish && sha256sum --check --strict ../publish-meta/SELECTED-SHA256SUMS)
+
+      - name: Publish the verified distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: to-publish/

@@ -1,0 +1,277 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""Native agent manifests, launch pins, and the agent guide."""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, cast
+
+ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = ROOT / "plugins" / "objective-morality"
+CODEX_PLUGIN = ROOT / "plugins" / "objective-morality-codex"
+SKILLS = ROOT / "integrations" / "workflows" / "skills"
+
+
+def _json(path: Path) -> dict[str, Any]:
+	return cast(dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
+
+
+def _version(path: Path) -> str:
+	match = re.search(r'^__version__ = "([^"]+)"$', path.read_text(encoding="utf-8"), re.M)
+	assert match is not None
+	return match.group(1)
+
+
+def test_generated_agent_files_are_current() -> None:
+	completed = subprocess.run(
+		[sys.executable, "-m", "scripts.generate_agent_integrations", "--check"],
+		cwd=ROOT,
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	assert completed.returncode == 0, completed.stderr
+	assert "current" in completed.stdout
+
+
+def test_one_launch_specification_agrees_with_every_distribution() -> None:
+	launch = _json(ROOT / "integrations" / "launch.json")
+	server = launch["server"]
+	plugin = launch["plugin"]
+	assert server["version"] == _version(
+		ROOT / "integrations" / "mcp" / "src" / "objective_morality_mcp" / "_version.py"
+	)
+	assert server["engine_version"] == _version(ROOT / "morals" / "_version.py")
+	assert plugin["version"] == server["version"]
+	server_pyproject = (ROOT / "integrations" / "mcp" / "pyproject.toml").read_text(
+		encoding="utf-8"
+	)
+	assert f'version = "{server["version"]}"' in server_pyproject
+	assert f'"objective-morality=={server["engine_version"]}"' in server_pyproject
+	assert '"mcp>=2.3,<3"' in server_pyproject
+	assert '"pydantic>=2,<3"' in server_pyproject
+	published = launch["launch"]["published"]
+	assert published["command"] == "uvx"
+	assert published["args"] == [f"objective-morality-mcp=={server['version']}"]
+
+
+def test_the_claude_marketplace_and_plugin_are_consistent() -> None:
+	marketplace = _json(ROOT / ".claude-plugin" / "marketplace.json")
+	assert marketplace["name"] == "objective-morality-tools"
+	assert marketplace["owner"]["name"]
+	entry = marketplace["plugins"][0]
+	assert entry["name"] == "objective-morality"
+	assert entry["source"] == "./plugins/objective-morality"
+	assert (ROOT / entry["source"]).is_dir()
+	manifest = _json(PLUGIN / ".claude-plugin" / "plugin.json")
+	assert manifest["name"] == entry["name"]
+	assert manifest["version"] == "0.1.0"
+	assert manifest["license"] == "MIT"
+	assert manifest["network"]["hosts"]
+	mcp = _json(PLUGIN / ".mcp.json")
+	assert set(mcp) == {"mcpServers"}
+	server = mcp["mcpServers"]["objective-morality"]
+	assert server["command"] == "uvx"
+	assert server["args"] == ["objective-morality-mcp==0.1.0"]
+
+
+def test_the_codex_portable_plugin_uses_root_manifests() -> None:
+	manifest = _json(CODEX_PLUGIN / "plugin.json")
+	assert manifest["$schema"].startswith("https://agent-plugins.org/")
+	assert manifest["name"] == "objective-morality"
+	assert manifest["version"] == "0.1.0"
+	mcp = _json(CODEX_PLUGIN / "mcp.json")
+	assert mcp["$schema"].startswith("https://agent-plugins.org/")
+	server = mcp["mcpServers"]["objective-morality"]
+	assert server["type"] == "stdio"
+	assert server["command"] == "uvx"
+	assert server["args"] == ["objective-morality-mcp==0.1.0"]
+	# Codex manifests live in their own tree so a client that reads both
+	# manifest families cannot register the server twice.
+	assert not (PLUGIN / "plugin.json").exists()
+	assert not (PLUGIN / "mcp.json").exists()
+
+
+def test_vscode_uses_the_legacy_servers_key_and_no_root_mcp_json_duplicates_it() -> None:
+	vscode = _json(ROOT / ".vscode" / "mcp.json")
+	assert set(vscode) == {"servers"}
+	server = vscode["servers"]["objective-morality"]
+	assert server["type"] == "stdio"
+	assert server["command"] == "uvx"
+	assert server["args"] == ["objective-morality-mcp==0.1.0"]
+	readme = (ROOT / ".vscode" / "README.md").read_text(encoding="utf-8")
+	assert "Preview" in readme
+	assert "absolute Python interpreter" in readme
+	# A committed root .mcp.json would register the same server for every
+	# Claude Code project and duplicate the plugin-provided registration.
+	assert not (ROOT / ".mcp.json").exists()
+
+
+def test_the_shared_skills_are_copied_verbatim() -> None:
+	for name in ("demo", "interview", "what-if"):
+		source = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+		assert source.startswith("---\n")
+		assert f"name: {name}\n" in source
+		assert "description:" in source
+		for plugin in (PLUGIN, CODEX_PLUGIN):
+			target = (plugin / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+			assert source == target
+
+
+def _words(path: Path) -> str:
+	return " ".join(path.read_text(encoding="utf-8").split())
+
+
+def test_skills_refuse_to_invent_results_and_respect_declined_answers() -> None:
+	demo = _words(SKILLS / "demo" / "SKILL.md")
+	assert "Do not invent verdicts" in demo
+	assert "cannot report its result" in demo
+	interview = _words(SKILLS / "interview" / "SKILL.md")
+	assert "Never fill a skipped premise with a guess" in interview
+	assert "Do not answer it for the user" in interview
+	assert "enforcement mechanism" in interview
+	what_if = _words(SKILLS / "what-if" / "SKILL.md")
+	assert "Do not average the rows" in what_if
+	assert "do not guess the result" in what_if
+	assert "Do not say the edited premise caused a verdict change" in what_if
+
+
+def test_generated_files_carry_no_machine_specific_paths() -> None:
+	files = [
+		ROOT / ".claude-plugin" / "marketplace.json",
+		ROOT / ".vscode" / "mcp.json",
+		ROOT / ".vscode" / "README.md",
+		ROOT / "server.json",
+		PLUGIN / ".claude-plugin" / "plugin.json",
+		PLUGIN / ".mcp.json",
+		PLUGIN / "README.md",
+		CODEX_PLUGIN / "plugin.json",
+		CODEX_PLUGIN / "mcp.json",
+		CODEX_PLUGIN / "README.md",
+	]
+	for path in files:
+		text = path.read_text(encoding="utf-8")
+		for marker in ("/Users/", "C:\\\\", "/home/", "michael@", "venv/"):
+			assert marker not in text, f"{path} contains {marker!r}"
+
+
+def test_documented_version_pins_match_the_launch_specification() -> None:
+	launch = _json(ROOT / "integrations" / "launch.json")
+	server_version = launch["server"]["version"]
+	engine_version = launch["server"]["engine_version"]
+	for path in (
+		ROOT / "docs" / "agents.md",
+		ROOT / "docs" / "es" / "agents.md",
+		ROOT / "docs" / "zh" / "agents.md",
+	):
+		text = path.read_text(encoding="utf-8")
+		assert f"objective-morality-mcp=={server_version}" in text, path
+	server_readme = (ROOT / "integrations" / "mcp" / "README.md").read_text(encoding="utf-8")
+	assert f"objective-morality=={engine_version}" in server_readme
+	assert "mcp>=2.3,<3" in server_readme
+	releasing = (ROOT / "RELEASING.md").read_text(encoding="utf-8")
+	assert f"objective-morality=={engine_version}" in releasing
+	assert f"server {server_version}" in releasing.lower()
+	release_workflow = (ROOT / ".github" / "workflows" / "mcp-release.yml").read_text(
+		encoding="utf-8"
+	)
+	assert f"objective-morality/{engine_version}/json" in release_workflow
+	publish_workflow = (ROOT / ".github" / "workflows" / "mcp-publish.yml").read_text(
+		encoding="utf-8"
+	)
+	assert 'version="${TAG#mcp-v}"' in publish_workflow
+
+
+def test_the_installation_investigation_is_linked_and_present() -> None:
+	page = ROOT / "docs" / "research" / "standalone-installation.md"
+	assert page.is_file()
+	text = page.read_text(encoding="utf-8")
+	assert "permalink: /research/standalone-installation/" in text
+	for marker in ("PyInstaller", "cold", "warm", "offline", "Recommendation"):
+		assert marker.lower() in text.lower()
+	assert "om-standalone-wheelhouse" in text
+	assert "om-standalone-entry.py" in text
+	assert "pip download" in text
+	for guide in (
+		ROOT / "docs" / "agents.md",
+		ROOT / "docs" / "es" / "agents.md",
+		ROOT / "docs" / "zh" / "agents.md",
+	):
+		assert "/research/standalone-installation/" in guide.read_text(encoding="utf-8")
+
+
+def test_the_agent_guide_exists_in_three_languages_with_the_same_case_ids() -> None:
+	pages = {
+		ROOT / "docs" / "agents.md": ("/agents/", None),
+		ROOT / "docs" / "es" / "agents.md": ("/es/agents/", "es-419"),
+		ROOT / "docs" / "zh" / "agents.md": ("/zh/agents/", "zh-CN"),
+	}
+	for path, (permalink, language) in pages.items():
+		text = path.read_text(encoding="utf-8")
+		assert f"permalink: {permalink}" in text
+		if language is not None:
+			assert f"lang: {language}" in text
+			assert "locale: " in text
+		for case_name in (
+			"trolley_multitradition",
+			"trolley_bridge_multitradition",
+			"consequences.net_utility",
+		):
+			assert case_name in text
+		assert "objective-morality-mcp" in text
+		assert "om_next_question" in text
+
+
+def test_reference_documents_the_new_public_surface_and_repository_map() -> None:
+	for path in (
+		ROOT / "docs" / "reference.md",
+		ROOT / "docs" / "es" / "reference.md",
+		ROOT / "docs" / "zh" / "reference.md",
+	):
+		text = path.read_text(encoding="utf-8")
+		for name in (
+			"start_agent_authoring",
+			"advance_agent_authoring",
+			"AUTHORING_PROTOCOL_VERSION",
+			"AgentAuthoringError",
+			"STARTER_ENGINE_IDS",
+			"load_public_document_case",
+			"document_case_kind",
+			"parse_premise_constraint",
+		):
+			assert name in text, (path, name)
+		for entry in ("integrations/", "plugins/", "server.json", "agent_authoring.py"):
+			assert entry in text, (path, entry)
+
+
+def test_the_application_readme_documents_the_authoring_modules() -> None:
+	text = (ROOT / "morals" / "application" / "README.md").read_text(encoding="utf-8")
+	assert "agent_authoring.py" in text
+	assert "authoring.py" in text
+	assert "guidance.py" in text
+
+
+def test_readme_leads_with_try_it_in_your_agent() -> None:
+	english = (ROOT / "README.md").read_text(encoding="utf-8")
+	assert "## Try it in your agent" in english
+	assert "https://om.everydayapps.com/dev/agents/" in english
+	assert "[Try it in your agent](#try-it-in-your-agent)" in english
+	spanish = (ROOT / "translations" / "README.es.md").read_text(encoding="utf-8")
+	assert "## Pruébalo en tu agente" in spanish
+	assert "https://om.everydayapps.com/dev/es/agents/" in spanish
+	chinese = (ROOT / "translations" / "README.zh-CN.md").read_text(encoding="utf-8")
+	assert "## 在你的智能体中试用" in chinese
+	assert "https://om.everydayapps.com/dev/zh/agents/" in chinese
+
+
+def test_the_local_test_tree_keeps_production_manifests_separate() -> None:
+	check = _json(PLUGIN / ".mcp.json")
+	assert check["mcpServers"]["objective-morality"]["command"] == "uvx"
+	# The generator writes local overrides under build/, never into the
+	# committed plugin or marketplace.
+	assert not (PLUGIN / ".mcp.local.json").exists()
+	assert not (ROOT / ".claude-plugin" / "marketplace.local.json").exists()

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "objective-morality": {
+      "command": "uvx",
+      "args": [
+        "objective-morality-mcp==0.1.0"
+      ]
+    }
+  }
+}

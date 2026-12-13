@@ -57,7 +57,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 
 ## Próximos pasos
 
-La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos. La versión 0.9.0, publicada el 2026-12-11, unifica la selección de casos, separa la determinación computacional del juicio moral y hace más concisa la salida humana predeterminada. La versión 0.9.1, publicada el 2026-12-11, es una corrección de mantenimiento de nivel parche de los diagnósticos de validación, la protección de escritura y la presentación de base parcial; el trabajo posterior es la integración con agentes y web.
+La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos. La versión 0.9.0, publicada el 2026-12-11, unifica la selección de casos, separa la determinación computacional del juicio moral y hace más concisa la salida humana predeterminada. La versión 0.9.1, publicada el 2026-12-11, es una corrección de mantenimiento de nivel parche de los diagnósticos de validación, la protección de escritura y la presentación de base parcial. La línea de desarrollo 0.10.0 prepara para revisión un servidor MCP local de solo lectura y las integraciones con Claude Code, OpenAI Codex y VS Code; la integración web sigue siendo trabajo posterior.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
@@ -151,13 +151,22 @@ registra los artefactos inmutables.
 - El documento de suficiencia es schema `"2"`; `satisfied` es la puerta filosófica y
   `computational_satisfied` conserva el significado computacional anterior.
 
-### Más adelante — integración con agentes y web
+### Vista previa — integración local con agentes
 
-#### Un servidor MCP o definición de herramienta
+#### Un servidor MCP local y habilidades para agentes
 
-**Qué haría falta:** un pequeño servidor MCP que exponga `run_engines` y `replay_audit` como herramientas, más un esquema de herramienta y una configuración de agente de ejemplo.
+**Implementado para revisión en 0.10.0.** El paquete `objective-morality-mcp`, versionado por
+separado en `integrations/mcp/`, expone cuatro herramientas stdio de solo lectura: `om_catalog`,
+`om_evaluate`, `om_compare` y `om_next_question`. Reutiliza el runner público y el informe de
+evaluación, nunca promedia veredictos y no necesita cuenta, clave de API, telemetría ni puerto de
+escucha. Los manifiestos de Claude Code, OpenAI Codex y VS Code y las habilidades compartidas
+`demo`, `interview` y `what-if` se generan desde una sola especificación de lanzamiento. Consulta la
+[guía para agentes]({{ '/es/agents/' | relative_url }}).
 
-**Por qué importa:** un framework de agentes puede llamar al motor sin una integración personalizada.
+La publicación está pendiente de la próxima versión del motor. La rueda del servidor, la publicación
+en PyPI y la entrada del registro MCP están preparadas pero aún no publicadas.
+
+### Más adelante — integración web
 
 #### Un patio de juegos web
 

@@ -17,6 +17,51 @@ surface. The entries below **0.5.0** are development milestones reconstructed fr
 history; they were never tagged or published at the time, and they now carry retrospective
 `milestone-*` tags that are not releases.
 
+## 0.10.0 — Agent Integrations — Unreleased
+
+This is a MINOR increment under the 0.x policy: it adds a public guided-authoring protocol and
+small public helpers. No philosophical rule, premise definition, canonical verdict, case
+selection, or existing document schema changed. The historical and canonical verdict fixtures are
+unchanged. The core package remains free of required runtime dependencies; the MCP server is a
+separate distribution under `integrations/mcp/` and is not installed by the core package.
+
+### Added
+
+- **Public guided-authoring protocol.** `start_agent_authoring()` and
+  `advance_agent_authoring()` expose a JSON-compatible, one-question-at-a-time protocol on top of
+  the existing `AuthoringSession`. The helper rehydrates from a keyed case document, carries the
+  skip rotation separately, records only explicit answers, and returns one question with its
+  guidance and admissible domain. `AUTHORING_PROTOCOL_VERSION`, `AgentAuthoringError`, and
+  `STARTER_ENGINE_IDS` are exported from the package root (lazily, so importing `morals` does not
+  load the minimax acquisition machinery).
+- **Public resolver and constraint helper.** `load_public_document_case()` is the exported public
+  `--case` resolver; it rejects the nonpublic regression reconstruction. `document_case_kind()`
+  reports the documentation category. `parse_premise_constraint()` parses the integer-range and
+  value-set forms the keyed case loader accepts.
+- **Local MCP server and agent integrations.** An independently versioned
+  `objective-morality-mcp` distribution (read-only, stdio, no telemetry) lives in
+  `integrations/mcp/`. It exposes `om_catalog`, `om_evaluate`, `om_compare`, and
+  `om_next_question`, with Claude Code, OpenAI Codex, and VS Code configuration, shared
+  workflows, and an English/Spanish/Simplified Chinese guide. The server pins this engine
+  version and is not a dependency of the core package.
+
+### Fixed
+
+- A guided-authoring `skip` answer now applies only to an unanswered question. A skip that names a
+  premise with a recorded assessment is rejected with `skip_conflicts_with_answer` instead of
+  silently deleting the confirmed answer; the error directs the caller to an explicit revision or
+  `remove`. Skip rotation, revisiting a skipped question, revision, and removal are unchanged.
+
+### Verification
+
+- New tests cover explicit and default selections, exact/constraint/inapplicable answers, skip
+  and revisit across turns, revision and removal, confirmed-answer preservation against a
+  misdirected skip, stale and mismatched answers, profile continuation, JSON portability, input
+  immutability, and the public resolver's rejection of the nonpublic case.
+- The MCP package has its own tests, including a real stdio client session, semantic parity with
+  the Python and CLI result surfaces, malformed-protocol and invalid-domain handling, input and
+  response budgets, and isolated dependency checks.
+
 ## 0.9.1 — Review Corrections — 2026-12-11
 
 **Published 2026-12-11.** This is a PATCH increment under the 0.x policy: it corrects diagnostics

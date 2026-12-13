@@ -37,6 +37,10 @@ Instala el paquete con `python3 -m pip install objective-morality`, o con `brew 
     <strong>Integra el motor</strong>
     <span>Revisa una acción de gran consecuencia, aplica una política de liberación y conserva un registro de auditoría reproducible.</span>
   </a>
+  <a href="{{ '/es/agents/' | relative_url }}">
+    <strong>Pruébalo en tu agente</strong>
+    <span>Conecta un servidor MCP local de solo lectura a Claude Code, Codex o VS Code y compara los casos del tranvía con un solo enunciado.</span>
+  </a>
 </div>
 
 ## Para quién es

@@ -1095,9 +1095,9 @@ These engines have no verdict. Missing means not supplied; constrained means sup
 ### Diagnostics
 
 - Report schema: `2`
-- Engine version: `0.9.1`
+- Engine version: `0.10.0`
 - Engine revision: `98f26f42dbb880a89f8f36e3b40d056a47a723c861ad0c0aed72200190e82cdd`
 - Revision scope: built-in engine sources only; not an authentication signature.
 - Projection scale: GOOD/BAD/NEUTRAL (lossy comparison only).
 
-_Engine 0.9.1, revision `98f26f42dbb880a89f8f36e3b40d056a47a723c861ad0c0aed72200190e82cdd`; built-in sources only, not an authentication signature._
+_Engine 0.10.0, revision `98f26f42dbb880a89f8f36e3b40d056a47a723c861ad0c0aed72200190e82cdd`; built-in sources only, not an authentication signature._

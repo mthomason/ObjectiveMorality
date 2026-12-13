@@ -240,6 +240,7 @@ class AuthoringSession:
 		entries: Optional[Mapping[str, Assessment]] = None,
 		skipped_order: Optional[Sequence[str]] = None,
 		citations: Optional[Mapping[str, tuple[str, ...]]] = None,
+		use_minimax: bool = True,
 	) -> None:
 		if not isinstance(label, str) or not label.strip():
 			raise AuthoringError("A case needs a non-empty label")
@@ -247,6 +248,9 @@ class AuthoringSession:
 			raise AuthoringError("A case needs a non-empty action description")
 		if not isinstance(runner, MoralEngineRunner):
 			raise TypeError("runner must be a MoralEngineRunner")
+		if not isinstance(use_minimax, bool):
+			raise TypeError("use_minimax must be a boolean")
+		self._use_minimax = use_minimax
 		self.label = label
 		self.action = action
 		self.runner = runner
@@ -497,10 +501,11 @@ class AuthoringSession:
 		pool = unskipped if unskipped else list(candidates)
 		top_shared = len(missing[pool[0]])
 		leading = [key for key in pool if len(missing[key]) == top_shared]
-		for decision in undetermined:
-			proposed = self._minimax_question(decision.engine_id)
-			if proposed is not None and proposed in leading:
-				return proposed, "mathematical"
+		if self._use_minimax:
+			for decision in undetermined:
+				proposed = self._minimax_question(decision.engine_id)
+				if proposed is not None and proposed in leading:
+					return proposed, "mathematical"
 		return pool[0], "deterministic"
 
 	def _minimax_question(self, engine_id: str) -> Optional[str]:

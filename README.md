@@ -23,9 +23,28 @@ You can also author a case without touching JSON. The interactive **Twenty Quest
 
 Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om.everydayapps.com/reference/) · [Roadmap](https://om.everydayapps.com/roadmap/) · [Contributing](https://om.everydayapps.com/contributing/)
 
+## Try it in your agent
+
+**[Connect Claude Code, OpenAI Codex, or VS Code](https://om.everydayapps.com/dev/agents/)** to a
+local, read-only Model Context Protocol server. It exposes four tools — catalog, evaluate, compare,
+and one-question-at-a-time authoring — over stdio. It needs no account, API key, telemetry, or
+listening port; your AI client may still send the inputs and results to its provider.
+
+Once the server is installed and connected, ask:
+
+> Use Objective Morality to compare pulling the lever with pushing the man off the bridge. Show
+> Kant, utilitarianism and Rawls. Which judgments changed? Which assumptions did the case author
+> supply?
+
+The [agent guide](https://om.everydayapps.com/dev/agents/) (the development guide until the 0.10.0 documentation promotion) has the client selector, prerequisites,
+copyable setup, the tested result, a one-premise what-if, the refund interview, and removal
+instructions. The server (`objective-morality-mcp` 0.1.0) is prepared for review; the guide marks
+unpublished install commands as previews.
+
 ## Contents
 
 - [Would you pull the lever? Would you push the fat man?](#would-you-pull-the-lever-would-you-push-the-fat-man)
+- [Try it in your agent](#try-it-in-your-agent)
 - [Install](#install)
 - [Answer twenty questions](#answer-twenty-questions)
 - [Try it in two minutes](#try-it-in-two-minutes)
@@ -286,7 +305,7 @@ Comparison projection (lossy): GOOD 0, BAD 1, NEUTRAL 0
 Caveat: GOOD/BAD/NEUTRAL is a lossy comparison projection, not agreement or a
         replacement verdict.
 
-Engine: 0.9.1 | Detail: --detail standard | JSON: --format json
+Engine: 0.10.0 | Detail: --detail standard | JSON: --format json
 ```
 <!-- END GENERATED: first-case-output -->
 

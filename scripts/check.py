@@ -28,6 +28,10 @@ COMMANDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 		"generated docs",
 		(sys.executable, "-m", "scripts.generate_docs", "--check"),
 	),
+	(
+		"agent integrations",
+		(sys.executable, "-m", "scripts.generate_agent_integrations", "--check"),
+	),
 )
 
 

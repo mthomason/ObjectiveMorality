@@ -70,6 +70,9 @@ ObjectiveMorality/
 │   │   └── traditions/            One file per ethical tradition
 │   ├── application/
 │   │   ├── evaluation_report.py   One authoritative report and its text/Markdown/JSON forms
+│   │   ├── agent_authoring.py     JSON-compatible guided-authoring protocol for non-terminal clients
+│   │   ├── authoring.py           The interactive session, question planning, and case assembly
+│   │   ├── guidance.py            Plain-language labels and descriptions for premises and enums
 │   │   └── guardrail.py           Authorization policy, audit records, replay
 │   ├── adapters/
 │   │   ├── case_document.py       Keyed-premise case document parser and schema
@@ -87,6 +90,13 @@ ObjectiveMorality/
 │   ├── cli/                       One-shot CLI, presentation, and the demo
 │   ├── __main__.py                `python3 -m morals`
 │   └── py.typed                   Typed-package marker
+├── integrations/                  Agent launch specification, shared skills, and the MCP server
+│   ├── mcp/                       The independent objective-morality-mcp distribution
+│   └── workflows/skills/          Shared demo, interview, and what-if skills
+├── plugins/                       Generated native plugin directories
+├── .claude-plugin/                Claude Code marketplace index
+├── .vscode/mcp.json               Standalone VS Code MCP fallback
+├── server.json                    Prepared MCP Registry metadata
 ├── scripts/                       Generators, checks, and the replay CLI
 ├── docs/                          Jekyll site
 ├── tests/                         Pytest suite and regression fixtures
@@ -853,7 +863,7 @@ An unfavorable moral verdict is not a failure. `morals run --case mass_surveilla
 | `python3 -m scripts.build_versioned_docs --staging build/pages --check` | Builds the root, `/dev/`, and archived documentation versions and runs the rendered localization and internal-link checks. |
 | `python3 -m scripts.generate_comparison` | Refreshes `docs/_data/trolley.json` for the homepage. |
 | `python3 -m scripts.generate_gallery` | Explains why the 0.7-era `docs/_data/gallery.json` is a frozen historical record; it does not regenerate the retired verdicts. |
-| `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, and `generate_docs --check`. |
+| `python3 -m scripts.check` | Runs ruff, ruff format check, mypy, pytest, `generate_docs --check`, and `generate_agent_integrations --check`. |
 | `python3 -m scripts.benchmark` | Measures representative workloads with median timings and distinct memory metrics. |
 | `python3 -m scripts.replay_audit <file>` | Replays a saved complete-case audit record and reports the verdict, decision, profile, contract-identity, package-version, engine-revision, and policy-version comparisons. |
 | `morals/data/catalog.py` | Not a command; the module exposes the canonical `BUNDLED_CASES`/`PUBLIC_CASES` keyed names and the historical documentation tuples. |
@@ -879,6 +889,15 @@ The 0.8 and 0.9 surfaces add:
 - `build_evaluation_report`, `EvaluationReport`, `render_text`, `render_markdown`, `report_document`, `REPORT_SCHEMA_VERSION`, `REPORT_DOCUMENT_KIND`, `REPORT_DETAIL_LEVELS`, and `PROJECTION_CAVEAT`.
 - The keyed adapters: `build_keyed_comparison_document`, `compare_keyed_assessments`, `build_keyed_sweep_document`, `keyed_sweep_support`, `keyed_sweep_premise_kind`, `build_keyed_batch_document`, and the `*_KEYED_SCHEMA_VERSION` constants; `status_verdicts`, `evaluation_document`, `normalize_keyed_case`, `KeyedCaseInput`, and `case_document_from_input`.
 - The keyed audit surface: `KeyedAuditRecord`, `build_keyed_audit_record`, `replay_keyed_audit`, `replay_keyed_audit_file`, `KeyedReplayReport`, and `AUDIT_KEYED_SCHEMA_VERSION`.
+
+The 0.10 surface adds the public guided-authoring and resolver helpers used by the local MCP server:
+`start_agent_authoring`, `advance_agent_authoring`, `AUTHORING_PROTOCOL_VERSION`, `AgentAuthoringError`,
+`STARTER_ENGINE_IDS`, `load_public_document_case`, `document_case_kind`, and
+`parse_premise_constraint`. These are additive; no philosophical rule, premise definition, canonical
+verdict, or existing document schema changed. In the guided protocol, a `skip` only defers an
+unanswered question; changing a confirmed answer requires an explicit revision or `remove`, and a
+misdirected skip returns `skip_conflicts_with_answer`. The separately versioned MCP server lives in
+`integrations/mcp/` and is documented in the [agent guide]({{ '/agents/' | relative_url }}).
 
 The 0.7 sufficiency surface remains: `analyze_sufficiency`, `build_sufficiency_document`, `SufficiencyAnalysis`, `EngineSufficiency`, the analysis record and status types, the budget types, and the explicit prior/cost models. These names are resolved lazily on first access so `import morals` does not load the computation or analysis adapters.
 

@@ -1,0 +1,14 @@
+{
+  "name": "objective-morality-tools",
+  "description": "Agent integrations for the Objective Morality ethics engine.",
+  "owner": {
+    "name": "Michael Thomason"
+  },
+  "plugins": [
+    {
+      "name": "objective-morality",
+      "source": "./plugins/objective-morality",
+      "description": "Compare the canonical ethical traditions on explicit premises, evaluate one case, or ask one guided premise question at a time."
+    }
+  ]
+}

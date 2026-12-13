@@ -65,6 +65,12 @@ Consumers import from the package root, never from these internal paths. Each la
 has a README with a reading order; `morals/philosophy/README.md` is the place to send
 a philosophy student.
 
+Agent integrations live outside the engine package. The independently versioned MCP server
+and its tests are in `integrations/mcp/`; the shared launch specification and skills are in
+`integrations/launch.json` and `integrations/workflows/skills/`; generated native plugin
+directories are in `plugins/`; the prepared registry metadata is `server.json`. The base
+`objective-morality` distribution must never depend on the MCP SDK or on these directories.
+
 ## Judgment, explanations, and status
 
 A canonical engine implements `assess_case(action, premise_view) -> EngineAssessment`.
@@ -134,6 +140,7 @@ Changes to terminology that affect philosophical meaning or historical fidelity 
 - `morals/application/evaluation_report.py` — the authoritative report and its text, Markdown, and JSON forms.
 - `morals/application/guardrail.py` — authorization policy, keyed audit record, and replay.
 - `morals/application/authoring.py` — the interactive authoring session, adaptive question selection, and canonical case assembly.
+- `morals/application/agent_authoring.py` — the JSON-compatible guided-authoring protocol for non-terminal clients.
 - `morals/application/guidance.py` — reusable plain-language labels and descriptions for premise types and every canonical enum member.
 - `morals/adapters/case_document.py` — the keyed `objective-morality-case` document and its schema.
 - `morals/adapters/serialization.py` — JSON save/load manager for the legacy complete context.
@@ -151,7 +158,13 @@ Changes to terminology that affect philosophical meaning or historical fidelity 
 - `morals/cli/main.py` — one-shot CLI; `reporting.py` — its presentation.
 - `morals/cli/demo.py` — the two-document canonical demo; `render.py` — its output.
 - `morals/cli/interactive.py` — the Twenty Questions authoring flow; `prompting.py` — the optional Questionary prompter and the dependency-free numbered fallback.
-- `scripts/` — generators, checks, and the replay CLI. `build_versioned_docs.py` assembles the documentation versions; `check_site_links.py` verifies every internal link in the assembled site; `generate_research_reports.py` regenerates the checked-in real command outputs under `docs/research/reports/` after a rule, presentation, or schema change.
+- `integrations/launch.json` — the one tested server launch specification and version pins.
+- `integrations/workflows/skills/` — the shared `demo`, `interview`, and `what-if` agent skills.
+- `integrations/mcp/` — the independent `objective-morality-mcp` package, its locked CI constraints, and its tests.
+- `plugins/objective-morality/` — the generated Claude Code plugin and marketplace entry.
+- `plugins/objective-morality-codex/` — the generated Codex portable plugin.
+- `.claude-plugin/marketplace.json` — the Claude Code marketplace index; `.vscode/mcp.json` — the VS Code fallback; `server.json` — the prepared MCP Registry metadata.
+- `scripts/` — generators, checks, and the replay CLI. `generate_agent_integrations.py` writes the native plugin manifests from the launch specification; `build_versioned_docs.py` assembles the documentation versions; `check_site_links.py` verifies every internal link in the assembled site; `generate_research_reports.py` regenerates the checked-in real command outputs under `docs/research/reports/` after a rule, presentation, or schema change.
 - `docs/` — Jekyll site. Guide sources live at the `docs/` root with `/guides/...` permalinks so `include_relative` can reach `assets/examples/`. Its `_plugins/version_chrome.rb` injects the version selector at build time. `docs/maturity.md` publishes the generated maturity inventory; `docs/research/case-reconstruction.md` maps the 0.7 cases to their keyed reconstructions; `docs/research/reports/` holds real CLI outputs, not hand-written samples.
 - `.github/workflows/pages.yml` — builds and deploys the versioned documentation; it is separate from release and publication.
 - `translations/` — Simplified Chinese and Spanish READMEs. Their generated blocks are maintained by `scripts.generate_docs`.
@@ -189,11 +202,14 @@ morals cases                          # list the public legacy cases and keyed d
 python3 -m pytest                     # run the tests
 python3 -m scripts.generate_docs      # refresh data, README blocks, examples, inventories
 python3 -m scripts.generate_docs --check  # fail if generated files are stale
+python3 -m scripts.generate_agent_integrations  # refresh Claude, Codex, VS Code, registry manifests
+python3 -m scripts.generate_agent_integrations --check  # fail if a native manifest is stale
+python3 -m scripts.generate_agent_integrations --local-python /abs/python  # isolated local test tree
 python3 -m scripts.generate_research_reports  # refresh the checked-in representative CLI outputs
 python3 -m scripts.build_versioned_docs --staging build/pages --check  # build root, /dev, /0.5, /0.6 and check them
 # add --migrate-unmarked-output once if build/pages or build/version-work predates the ownership markers
 python3 -m scripts.check_site_links build/pages  # check every internal link in the assembled site
-python3 -m scripts.check              # ruff, format, mypy, pytest, docs check
+python3 -m scripts.check              # ruff, format, mypy, pytest, docs and agent-manifest checks
 python3 -m scripts.replay_audit FILE  # replay an audit record
 python3 -m pip install -e ".[dev]"    # install the dev extra
 python3 -m pip install -e ".[dev,interactive]"  # include Questionary for the enhanced prompts
@@ -229,7 +245,7 @@ python3 -m pip install -e ".[dev,interactive]"  # include Questionary for the en
 - Every new engine gets a test for each return value and a test for the default registry order.
 - Every example runs in a temporary directory whose path contains a space.
 - Interactive authoring tests cover the session, guidance coverage for every canonical enum member, the numbered fallback, the missing-extra fallback, invalid input, cancellation, save/resume, a real subprocess transcript, and a real PTY session where the platform provides one. The engine and noninteractive commands must remain testable without Questionary or a terminal.
-- `generate_docs --check` must pass; it is the guard against stale docs.
+- `generate_docs --check` and `generate_agent_integrations --check` must pass; they are the guards against stale docs and native manifests.
 - The Pages build runs `scripts/check_localized_site.py` after building, which checks the rendered HTML language, selected language, localized header, self-canonical URL, and reciprocal equivalent-language links for every translated page.
 - The versioned build runs `scripts/check_site_links.py` after assembling the site, which checks every internal link, image, stylesheet, manifest, example, and fragment across all versions, and verifies that content links stay inside their version except for the selector, notice, and canonical/hreflang metadata.
 - Documentation versions: the root serves the latest stable release, `/dev/` serves unreleased development documentation, and each published release keeps a numbered archive. Versions are derived from Git tags by `scripts/build_versioned_docs.py`; never commit a built `_site` tree.
@@ -250,6 +266,7 @@ The full procedure and the versioning policy live in `RELEASING.md`. What every 
 - Record the change in `CHANGELOG.md`. A change that intentionally alters evaluation behavior for any valid case (not only the bundled fixtures) must say so, update `tests/fixtures/canonical_keyed_profile.json` when a current keyed verdict changes (and `canonical_bundled_profile.json` when archived complete-case conversion coverage changes), add a test, and carry an appropriate version increment. Leave the historical `tests/fixtures/bundled_verdicts_before.json` unchanged.
 - During 0.x, intentional evaluation-behavior changes and additive or breaking contract changes are **MINOR** increments; corrections with no verdict change are **PATCH**. A philosophical correction does not by itself justify 1.0.
 - `release.yml` builds, verifies, attests, and creates the GitHub Release. Publishing an existing release is the separate, manually dispatched `publish.yml`; it never rebuilds or moves the tag.
+- The MCP server has its own `mcp-v*` release workflow. It publishes with `--latest=false`, and the versioned documentation allowlist never selects an `mcp-v*` tag, so a server release cannot displace the core release as GitHub's “Latest” or change the documentation version selection.
 - Agents never create tags, GitHub Releases, or publish to PyPI/TestPyPI. The maintainer authorizes releases and publication after review.
 
 ## Definition of done

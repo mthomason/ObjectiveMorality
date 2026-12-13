@@ -1,0 +1,76 @@
+# Changelog — objective-morality-mcp
+
+The MCP server is independently versioned and released. Its engine dependency is pinned to the
+tested core release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## 0.1.0 — First server release — Unreleased
+
+First review candidate. The package is prepared for a `mcp-v0.1.0` tag and a GitHub Release after
+the pinned core release (`objective-morality` 0.10.0) is published. Publishing the package to PyPI
+or TestPyPI is a separate, manually authorized step.
+
+### Added
+
+- A local, read-only Model Context Protocol server over stdio with four tools:
+  `om_catalog`, `om_evaluate`, `om_compare`, and `om_next_question`.
+- Versioned structured output with a short text equivalent; server, engine, and effective selection
+  metadata; independent statuses; native verdicts; warnings; and stable domain error codes.
+- Typed premise edits for controlled comparisons, exact edited-case return, and citations preserved
+  from the source document.
+- A guided authoring protocol that rehydrates from a portable keyed document, carries skipped keys
+  separately, and records only explicit answers.
+- Input and response budgets, read-only tool annotations, no telemetry, no caller-supplied file
+  path or URL access, no file writes, and no network or process access. Named public cases are read
+  from the bundled package data.
+- Claude Code marketplace and plugin manifests, Codex portable plugin manifests, a VS Code fallback
+  configuration, three shared skills, and a generated MCP Registry `server.json`.
+
+### Changed
+
+- Unknown top-level tool arguments are rejected with a stable `unknown_argument` error instead of
+  being silently ignored. A typo such as `engine` cannot silently evaluate the full canonical
+  profile.
+- Guided-authoring turns with more than four selected engines use the deterministic question
+  planner. A 28-engine interview remains responsive; the same answers and verdicts are recorded.
+- A missing or malformed bundled case file returns `bundled_case_unavailable` or
+  `bundled_case_invalid` and logs the installation error, instead of being reported as an unknown
+  case name.
+- Codex manifests live in `plugins/objective-morality-codex`, separate from the Claude Code plugin,
+  so a client that reads both manifest families cannot register the server twice.
+- Compact results truncate long labels and actions, and error messages truncate long caller-supplied
+  names, keeping error envelopes bounded.
+- Every tool error now passes through one bounded serializer. Reflected message text, field names,
+  details, and suggestion lists are compacted; if details must be dropped or a message shortened to
+  fit the 16 KiB error budget, the error carries `truncated: true` with the affected paths. Stable
+  error codes and fields are preserved, and unknown-argument and ambiguous-source messages summarize
+  large lists instead of echoing every name.
+- A missing or wrong-typed tool argument is returned as a bounded `invalid_arguments` domain error
+  with field paths and short messages, rather than the SDK's potentially very large Pydantic
+  validation text. When only the first ten validation messages are shown, `details.truncated` is
+  true and `details.error_count` reports the full count. Malformed JSON-RPC requests remain SDK
+  protocol errors.
+- A guided-authoring `skip` answer cannot remove a confirmed assessment. A skip that names a
+  recorded premise returns `skip_conflicts_with_answer` and leaves the document unchanged; revising
+  or removing an answer must be explicit.
+
+### Testing
+
+- In-process and real stdio clients; semantic parity with the Python and CLI surfaces; malformed
+  protocol requests; invalid domain input; skip/revisit/revision flows across process restarts;
+  budgets; isolated wheelhouse installation; and a core-only install with neither the MCP SDK nor
+  Questionary.
+
+### Known limitations
+
+- Codex and VS Code client sessions were not exercised live in this review; their manifests and
+  configurations were validated statically.
+- The MCP SDK transport ignores unparseable JSON lines rather than returning a JSON-RPC `-32700`
+  parse error. Valid but malformed requests return the expected protocol errors (`-32601`,
+  `-32602`). The SDK parser also silently drops a request nested beyond its recursion limit
+  (roughly 198 containers); the server's documented 32-container budget applies below that limit.
+  Keep case documents shallow.
+- The MCP SDK pre-parses JSON-looking strings before argument validation. An action or label whose
+  entire value is valid JSON (for example `{"refund": true}`) may be coerced and rejected; pass
+  prose or quote it as part of a larger text value.
+- The registry `server.json` is prepared but was not submitted; publication requires the maintainer
+  and the PyPI ownership marker already present in the server README.
