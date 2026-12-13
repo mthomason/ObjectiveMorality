@@ -77,7 +77,7 @@ indent-style = "tab"
 
 [tool.mypy]
 python_version = "3.11"
-files = ["morals", "scripts", "tests", "docs/assets/examples"]
+files = ["morals", "scripts", "tests", "docs/assets/examples", "integrations/mcp_launcher"]
 strict = true
 warn_unused_ignores = true
 exclude = ["venv", "docs/_site"]

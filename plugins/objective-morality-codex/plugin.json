@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "objective-morality",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Compare the canonical ethical traditions on explicit premises, evaluate one case, or ask one guided premise question at a time.",
   "author": {
     "name": "Michael Thomason"

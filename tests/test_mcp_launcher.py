@@ -1,0 +1,352 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2025-2026 Michael Thomason
+
+"""The plugin launcher: pins, reuse, locking, and failure messages."""
+
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+LAUNCHER_SOURCE = ROOT / "integrations" / "mcp_launcher" / "objective_morality_launcher.py"
+LAUNCH_SOURCE = ROOT / "integrations" / "mcp_launcher" / "launch.sh"
+BUNDLE = ROOT / "plugins" / "objective-morality" / "mcp" / "objective-morality.mcpb"
+LOCK = ROOT / "integrations" / "mcp_launcher" / "requirements.lock"
+
+
+def _launcher_module() -> ModuleType:
+	spec = importlib.util.spec_from_file_location("objective_morality_launcher", LAUNCHER_SOURCE)
+	assert spec is not None and spec.loader is not None
+	module = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(module)
+	return module
+
+
+def _pins(path: Path) -> dict[str, str]:
+	pins: dict[str, str] = {}
+	for line in path.read_text(encoding="utf-8").splitlines():
+		stripped = line.strip()
+		if not stripped or stripped.startswith("#"):
+			continue
+		match = re.match(r"([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+-]+)", stripped)
+		if match:
+			pins[match.group(1).lower().replace("_", "-")] = match.group(2)
+	return pins
+
+
+def _extract_bundle(destination: Path) -> Path:
+	with zipfile.ZipFile(BUNDLE) as archive:
+		archive.extractall(destination)
+	return destination / "launcher"
+
+
+def _ready_environment(module: ModuleType, data: Path, config: dict[str, Any]) -> Path:
+	environment = Path(module._environment_directory(data, config))
+	python = module._venv_python(environment)
+	python.parent.mkdir(parents=True, exist_ok=True)
+	if os.name == "nt":
+		shutil.copyfile(sys.executable, python)
+	else:
+		python.symlink_to(Path(sys.executable))
+	(python.parent / "dummy").write_text("", encoding="utf-8")
+	state = {
+		"server_version": config["server_version"],
+		"engine_version": config["engine_version"],
+		"python": str(python),
+		"created": "2026-12-13T00:00:00Z",
+	}
+	(environment / "launcher-state.json").write_text(json.dumps(state), encoding="utf-8")
+	return environment
+
+
+def test_the_hash_lock_covers_the_pinned_server_and_engine() -> None:
+	pins = _pins(LOCK)
+	assert pins["objective-morality-mcp"] == "0.1.0"
+	assert pins["objective-morality"] == "0.10.0"
+	assert pins["mcp"] == "2.3.0"
+	assert pins["mcp-types"] == "2.3.0"
+	assert pins["pydantic"] == "2.14.4"
+	assert pins["pydantic-core"] == "2.50.5"
+	assert pins["pywin32"] == "312"
+	text = LOCK.read_text(encoding="utf-8")
+	assert "pywin32==312 ; sys_platform == 'win32'" in text
+	# Every requirement block carries at least one SHA-256 hash. pip refuses
+	# an unpinned or unhashed requirement under --require-hashes.
+	for block in text.split("\n\n"):
+		if not block.strip() or block.lstrip().startswith("#"):
+			continue
+		assert "==" in block
+		assert "--hash=sha256:" in block
+
+
+def test_the_lock_agrees_with_the_ci_runtime_constraints() -> None:
+	lock_pins = _pins(LOCK)
+	constraints = _pins(ROOT / "integrations" / "mcp" / "constraints-runtime-ci.txt")
+	for name, version in constraints.items():
+		assert lock_pins.get(name) == version, name
+
+
+def test_a_ready_private_environment_is_reused(tmp_path: Path) -> None:
+	module = _launcher_module()
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	config = json.loads((launcher_dir / "config.json").read_text(encoding="utf-8"))
+	data = tmp_path / "plugin data"
+	environment = _ready_environment(module, data, config)
+	assert module._environment_is_ready(environment, config)
+	completed = subprocess.run(
+		[sys.executable, str(launcher_dir / "objective_morality_launcher.py"), "--doctor"],
+		env={**os.environ, "OBJECTIVE_MORALITY_MCP_DATA": str(data)},
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	assert completed.returncode == 0, completed.stderr
+	assert "environment ready: yes" in completed.stdout
+	assert str(data) in completed.stdout
+	assert "uvx:" in completed.stdout
+
+
+def test_a_missing_environment_is_reported_by_the_doctor(tmp_path: Path) -> None:
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	data = tmp_path / "no environment"
+	completed = subprocess.run(
+		[sys.executable, str(launcher_dir / "objective_morality_launcher.py"), "--doctor"],
+		env={**os.environ, "OBJECTIVE_MORALITY_MCP_DATA": str(data)},
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	assert completed.returncode == 0
+	assert "environment ready: no" in completed.stdout
+
+
+def test_the_install_lock_excludes_a_second_launcher(tmp_path: Path) -> None:
+	module = _launcher_module()
+	data = tmp_path / "data"
+	data.mkdir()
+	first = module._acquire_lock(data, 0.0)
+	assert first is not None
+	assert module._acquire_lock(data, 0.2) is None
+	module._release_lock(first)
+	second = module._acquire_lock(data, 0.0)
+	assert second is not None
+	module._release_lock(second)
+
+
+def test_a_dead_installer_lock_is_stale(tmp_path: Path) -> None:
+	module = _launcher_module()
+	lock = tmp_path / ".install.lock"
+	lock.write_text(json.dumps({"pid": 99999999, "created": time.time()}), encoding="utf-8")
+	assert module._lock_is_stale(lock) is True
+	lock.write_text(json.dumps({"pid": os.getpid(), "created": time.time()}), encoding="utf-8")
+	assert module._lock_is_stale(lock) is False
+	lock.write_text("not json", encoding="utf-8")
+	assert module._lock_is_stale(lock) is False
+	old = time.time() - 6 * 60
+	os.utime(lock, (old, old))
+	assert module._lock_is_stale(lock) is True
+
+
+def test_abandoned_workspaces_are_removed(tmp_path: Path) -> None:
+	module = _launcher_module()
+	data = tmp_path / "data"
+	data.mkdir()
+	abandoned = data / ".provision-abandoned"
+	abandoned.mkdir()
+	(abandoned / "partial").write_text("x", encoding="utf-8")
+	keep = data / "venv-0.1.0"
+	keep.mkdir()
+	module._cleanup_abandoned_workspaces(data)
+	assert not abandoned.exists()
+	assert keep.is_dir()
+
+
+def test_old_environments_age_out_but_the_current_one_stays(tmp_path: Path) -> None:
+	module = _launcher_module()
+	config = {"server_version": "0.1.0"}
+	data = tmp_path / "data"
+	data.mkdir()
+	current = data / "venv-0.1.0"
+	current.mkdir()
+	old = data / "venv-0.0.9"
+	old.mkdir()
+	current.touch()
+	old_time = time.time() - 31 * 24 * 60 * 60
+	os.utime(old, (old_time, old_time))
+	module._prepare_data_directory(data, config)
+	assert current.is_dir()
+	assert not old.exists()
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name == "nt", reason="The POSIX wrapper is not used on Windows"
+)
+def test_the_posix_wrapper_fails_clearly_without_python_or_uv(tmp_path: Path) -> None:
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	bin_dir = tmp_path / "bin"
+	bin_dir.mkdir()
+	for name in ("sed", "mkdir", "dirname"):
+		source = shutil.which(name)
+		assert source is not None, name
+		(bin_dir / name).symlink_to(source)
+	completed = subprocess.run(
+		["/bin/sh", str(launcher_dir / "launch.sh")],
+		env={
+			"PATH": str(bin_dir),
+			"HOME": str(tmp_path / "home"),
+			"CLAUDE_PLUGIN_DATA": str(tmp_path / "data"),
+		},
+		capture_output=True,
+		text=True,
+		check=False,
+		timeout=30,
+	)
+	assert completed.returncode == 1
+	assert "no Python 3.11+ or uv installation was found" in completed.stderr
+	assert "python.org" in completed.stderr
+	assert "docs.astral.sh/uv" in completed.stderr
+	assert completed.stdout == ""
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name == "nt", reason="The POSIX wrapper is not used on Windows"
+)
+def test_the_posix_wrapper_honors_an_explicit_python(tmp_path: Path) -> None:
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	true_command = shutil.which("true")
+	assert true_command is not None
+	completed = subprocess.run(
+		["/bin/sh", str(launcher_dir / "launch.sh")],
+		env={
+			**os.environ,
+			"OBJECTIVE_MORALITY_PYTHON": true_command,
+		},
+		capture_output=True,
+		text=True,
+		check=False,
+		timeout=30,
+	)
+	assert completed.returncode == 0
+	assert completed.stdout == ""
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name == "nt", reason="The POSIX wrapper is not used on Windows"
+)
+def test_the_posix_wrapper_rejects_an_unsupported_explicit_python(tmp_path: Path) -> None:
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	completed = subprocess.run(
+		["/bin/sh", str(launcher_dir / "launch.sh")],
+		env={
+			**os.environ,
+			"OBJECTIVE_MORALITY_PYTHON": "/bin/false",
+		},
+		capture_output=True,
+		text=True,
+		check=False,
+		timeout=30,
+	)
+	assert completed.returncode == 1
+	assert "OBJECTIVE_MORALITY_PYTHON is not Python 3.11 or later" in completed.stderr
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name == "nt", reason="The POSIX wrapper is not used on Windows"
+)
+def test_the_posix_wrapper_finds_python_without_xcode_select(tmp_path: Path) -> None:
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	bin_dir = tmp_path / "bin"
+	bin_dir.mkdir()
+	dirname = shutil.which("dirname")
+	assert dirname is not None
+	(bin_dir / "dirname").symlink_to(dirname)
+	marker = tmp_path / "python-args.txt"
+	python = bin_dir / "python3"
+	python.write_text(
+		"#!/bin/sh\nprintf '%s\\n' \"$@\" > " + str(marker) + "\nexit 0\n",
+		encoding="utf-8",
+	)
+	python.chmod(0o755)
+	completed = subprocess.run(
+		["/bin/sh", str(launcher_dir / "launch.sh")],
+		env={"PATH": str(bin_dir), "HOME": str(tmp_path / "home")},
+		capture_output=True,
+		text=True,
+		check=False,
+		timeout=30,
+	)
+	assert completed.returncode == 0, completed.stderr
+	assert "objective_morality_launcher.py" in marker.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name == "nt", reason="The POSIX wrapper is not used on Windows"
+)
+def test_the_posix_wrapper_uses_uvx_when_python_is_missing(tmp_path: Path) -> None:
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	bin_dir = tmp_path / "bin"
+	bin_dir.mkdir()
+	for name in ("sed", "mkdir", "dirname"):
+		source = shutil.which(name)
+		assert source is not None, name
+		(bin_dir / name).symlink_to(source)
+	marker = tmp_path / "uvx-args.txt"
+	uvx = bin_dir / "uvx"
+	uvx.write_text(
+		"#!/bin/sh\nprintf '%s\\n' \"$@\" > " + str(marker) + "\n",
+		encoding="utf-8",
+	)
+	uvx.chmod(0o755)
+	completed = subprocess.run(
+		["/bin/sh", str(launcher_dir / "launch.sh")],
+		env={
+			"PATH": str(bin_dir),
+			"HOME": str(tmp_path / "home"),
+			"CLAUDE_PLUGIN_DATA": str(tmp_path / "data"),
+		},
+		capture_output=True,
+		text=True,
+		check=False,
+		timeout=30,
+	)
+	assert completed.returncode == 0, completed.stderr
+	assert "objective-morality-mcp==0.1.0" in marker.read_text(encoding="utf-8")
+	assert "UV_CACHE_DIR" not in completed.stderr
+
+
+def test_an_install_failure_is_actionable_and_releases_the_lock(tmp_path: Path) -> None:
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	data = tmp_path / "plugin data"
+	completed = subprocess.run(
+		[sys.executable, str(launcher_dir / "objective_morality_launcher.py")],
+		env={
+			**os.environ,
+			"OBJECTIVE_MORALITY_MCP_DATA": str(data),
+			"PIP_INDEX_URL": "http://127.0.0.1:9/simple",
+			"PIP_RETRIES": "0",
+			"PIP_TIMEOUT": "1",
+		},
+		stdin=subprocess.DEVNULL,
+		capture_output=True,
+		text=True,
+		check=False,
+		timeout=120,
+	)
+	assert completed.returncode == 1
+	assert "could not finish its one-time local setup" in completed.stderr
+	assert "provision.log" in completed.stderr
+	assert completed.stdout == ""
+	assert not (data / ".install.lock").exists()
+	assert not list(data.glob(".provision-*"))
+	assert (data / "provision.log").is_file()

@@ -32,5 +32,20 @@ Use the `om_compare` tool once with exactly these arguments:
 
 ## If the tool is unavailable
 
-Say that Objective Morality is not connected and that you cannot report its result. Do not invent
-verdicts or reconstruct them from memory. Point to the guide at `/agents/`.
+Stop. Say that Objective Morality is installed but its local server is not connected, and that you
+cannot report its result. Do not search the source checkout, inspect repository files, create a
+temporary Python environment or script, install development dependencies, or reconstruct the
+engine or its verdicts. Do not present a CLI run or a hand-built document as a successful MCP call.
+
+If this is the first request immediately after installation, the one-time setup may still be
+running. Ask the user to wait a few seconds and send the request again before treating it as a
+failure.
+
+Otherwise, give one concise diagnosis and one next step: in Claude Code, run `/mcp` and read the
+`objective-morality` entry; in another client, check its MCP server status. Point to the guide at
+`https://om.everydayapps.com/agents/#if-the-server-does-not-connect`. The server needs Python 3.11+
+or an existing uv installation and a network connection on first launch.
+
+If the user explicitly asks you to troubleshoot the installation, you may inspect the connection
+error and the plugin's `provision.log`. Troubleshooting permission does not authorize inventing a
+verdict or answering an ordinary comparison request without the tools.

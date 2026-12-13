@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any, cast
 
@@ -46,7 +47,7 @@ def test_one_launch_specification_agrees_with_every_distribution() -> None:
 		ROOT / "integrations" / "mcp" / "src" / "objective_morality_mcp" / "_version.py"
 	)
 	assert server["engine_version"] == _version(ROOT / "morals" / "_version.py")
-	assert plugin["version"] == server["version"]
+	assert isinstance(plugin["version"], str) and plugin["version"]
 	server_pyproject = (ROOT / "integrations" / "mcp" / "pyproject.toml").read_text(
 		encoding="utf-8"
 	)
@@ -59,6 +60,20 @@ def test_one_launch_specification_agrees_with_every_distribution() -> None:
 	assert published["args"] == [f"objective-morality-mcp=={server['version']}"]
 
 
+def test_the_plugin_version_is_independent_of_the_server_version() -> None:
+	launch = _json(ROOT / "integrations" / "launch.json")
+	# A plugin correction must not require a PyPI release. The launcher pins
+	# the server version separately in its generated configuration; the two
+	# versions are allowed to coincide but are not required to.
+	assert launch["plugin"]["version"]
+	assert launch["server"]["version"]
+	lock = (ROOT / "integrations" / "mcp_launcher" / "requirements.lock").read_text(
+		encoding="utf-8"
+	)
+	assert f"objective-morality-mcp=={launch['server']['version']}" in lock
+	assert f"objective-morality=={launch['server']['engine_version']}" in lock
+
+
 def test_the_claude_marketplace_and_plugin_are_consistent() -> None:
 	marketplace = _json(ROOT / ".claude-plugin" / "marketplace.json")
 	assert marketplace["name"] == "objective-morality-tools"
@@ -69,27 +84,55 @@ def test_the_claude_marketplace_and_plugin_are_consistent() -> None:
 	assert (ROOT / entry["source"]).is_dir()
 	manifest = _json(PLUGIN / ".claude-plugin" / "plugin.json")
 	assert manifest["name"] == entry["name"]
-	assert manifest["version"] == "0.1.0"
+	assert manifest["version"] == "0.2.0"
 	assert manifest["license"] == "MIT"
 	assert manifest["network"]["hosts"]
-	mcp = _json(PLUGIN / ".mcp.json")
-	assert set(mcp) == {"mcpServers"}
-	server = mcp["mcpServers"]["objective-morality"]
-	assert server["command"] == "uvx"
-	assert server["args"] == ["objective-morality-mcp==0.1.0"]
+	assert manifest["engines"]["claude-code"].startswith(">=2.1.")
+	assert manifest["mcpServers"] == "./mcp/objective-morality.mcpb"
+	assert not (PLUGIN / ".mcp.json").exists()
+	bundle = PLUGIN / manifest["mcpServers"]
+	assert bundle.is_file()
+	with zipfile.ZipFile(bundle) as archive:
+		names = set(archive.namelist())
+		assert {
+			"LICENSE",
+			"manifest.json",
+			"launcher/check_python.py",
+			"launcher/config.json",
+			"launcher/launch.sh",
+			"launcher/launch.cmd",
+			"launcher/objective_morality_launcher.py",
+			"launcher/requirements.lock",
+			"launcher/server-spec.txt",
+		} == names
+		bundle_manifest = json.loads(archive.read("manifest.json"))
+		config = json.loads(archive.read("launcher/config.json"))
+	assert bundle_manifest["name"] == "objective-morality"
+	assert bundle_manifest["version"] == manifest["version"]
+	server = bundle_manifest["server"]
+	assert server["type"] == "python"
+	assert server["mcp_config"]["command"] == "/bin/sh"
+	assert server["mcp_config"]["platform_overrides"]["win32"]["command"] == "cmd"
+	assert config["server_version"] == "0.1.0"
+	assert config["engine_version"] == "0.10.0"
+	assert config["minimum_python"] == [3, 11]
 
 
 def test_the_codex_portable_plugin_uses_root_manifests() -> None:
 	manifest = _json(CODEX_PLUGIN / "plugin.json")
 	assert manifest["$schema"].startswith("https://agent-plugins.org/")
 	assert manifest["name"] == "objective-morality"
-	assert manifest["version"] == "0.1.0"
+	assert manifest["version"] == "0.2.0"
 	mcp = _json(CODEX_PLUGIN / "mcp.json")
 	assert mcp["$schema"].startswith("https://agent-plugins.org/")
 	server = mcp["mcpServers"]["objective-morality"]
 	assert server["type"] == "stdio"
 	assert server["command"] == "uvx"
 	assert server["args"] == ["objective-morality-mcp==0.1.0"]
+	readme = (CODEX_PLUGIN / "README.md").read_text(encoding="utf-8")
+	assert "Preview" not in readme
+	assert "uvx" in readme
+	assert "objective-morality-mcp==0.1.0" in readme
 	# Codex manifests live in their own tree so a client that reads both
 	# manifest families cannot register the server twice.
 	assert not (PLUGIN / "plugin.json").exists()
@@ -104,7 +147,8 @@ def test_vscode_uses_the_legacy_servers_key_and_no_root_mcp_json_duplicates_it()
 	assert server["command"] == "uvx"
 	assert server["args"] == ["objective-morality-mcp==0.1.0"]
 	readme = (ROOT / ".vscode" / "README.md").read_text(encoding="utf-8")
-	assert "Preview" in readme
+	assert "Preview" not in readme
+	assert "published server" in readme
 	assert "absolute Python interpreter" in readme
 	# A committed root .mcp.json would register the same server for every
 	# Claude Code project and duplicate the plugin-provided registration.
@@ -128,16 +172,73 @@ def _words(path: Path) -> str:
 
 def test_skills_refuse_to_invent_results_and_respect_declined_answers() -> None:
 	demo = _words(SKILLS / "demo" / "SKILL.md")
-	assert "Do not invent verdicts" in demo
 	assert "cannot report its result" in demo
+	assert "Do not search the source checkout" in demo
+	assert "Do not present a CLI run" in demo
+	assert "one-time setup may still be running" in demo
+	assert "provision.log" in demo
 	interview = _words(SKILLS / "interview" / "SKILL.md")
-	assert "Never fill a skipped premise with a guess" in interview
-	assert "Do not answer it for the user" in interview
+	assert "selection.engine_ids" in interview
+	assert "never `engine_ids`" in interview
+	assert "Do not answer a question for the user" in interview
+	assert "user-supplied fact" in interview
+	assert "interpretive judgment" in interview
+	assert "skipped premise stays unknown" in interview
 	assert "enforcement mechanism" in interview
+	assert "Do not present a CLI run" in interview
 	what_if = _words(SKILLS / "what-if" / "SKILL.md")
 	assert "Do not average the rows" in what_if
-	assert "do not guess the result" in what_if
+	assert "cannot report the experiment" in what_if
 	assert "Do not say the edited premise caused a verdict change" in what_if
+	assert "Do not present a CLI run" in what_if
+
+
+def test_the_agent_guides_map_interview_response_fields_to_request_fields() -> None:
+	for path in (
+		ROOT / "docs" / "agents.md",
+		ROOT / "docs" / "es" / "agents.md",
+		ROOT / "docs" / "zh" / "agents.md",
+	):
+		text = path.read_text(encoding="utf-8")
+		assert "selection.engine_ids" in text, path
+		assert "skipped_keys" in text, path
+		assert "`engines`" in text, path
+		assert "engine_ids" in text, path
+	english = (ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
+	assert "## If the server does not connect" in english
+	assert "provision.log" in english
+	assert "must not search this repository" in english
+
+
+def test_the_plugin_readme_describes_private_provisioning() -> None:
+	readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
+	for phrase in (
+		"plugin data directory",
+		"hash-pinned",
+		"Python 3.11+ or an existing `uv`",
+		"never installs into the system Python",
+		"provision.log",
+	):
+		assert phrase in readme, phrase
+
+
+def test_generated_documents_have_no_prepublication_language() -> None:
+	paths = (
+		PLUGIN / "README.md",
+		CODEX_PLUGIN / "README.md",
+		ROOT / ".vscode" / "README.md",
+	)
+	for path in paths:
+		text = path.read_text(encoding="utf-8")
+		for phrase in (
+			"Preview",
+			"prepared for publication",
+			"Until the server is published",
+			"unpublished preview",
+			"candidate wheels",
+			"local wheelhouse install",
+		):
+			assert phrase not in text, (path, phrase)
 
 
 def test_generated_files_carry_no_machine_specific_paths() -> None:
@@ -147,7 +248,6 @@ def test_generated_files_carry_no_machine_specific_paths() -> None:
 		ROOT / ".vscode" / "README.md",
 		ROOT / "server.json",
 		PLUGIN / ".claude-plugin" / "plugin.json",
-		PLUGIN / ".mcp.json",
 		PLUGIN / "README.md",
 		CODEX_PLUGIN / "plugin.json",
 		CODEX_PLUGIN / "mcp.json",
@@ -295,9 +395,9 @@ def test_readme_leads_with_try_it_in_your_agent() -> None:
 
 
 def test_the_local_test_tree_keeps_production_manifests_separate() -> None:
-	check = _json(PLUGIN / ".mcp.json")
-	assert check["mcpServers"]["objective-morality"]["command"] == "uvx"
-	# The generator writes local overrides under build/, never into the
-	# committed plugin or marketplace.
+	# Production uses the generated bundle; the local test tree generated
+	# under build/ uses a direct .mcp.json and never rewrites the plugin.
+	assert not (PLUGIN / ".mcp.json").exists()
+	assert (PLUGIN / "mcp" / "objective-morality.mcpb").is_file()
 	assert not (PLUGIN / ".mcp.local.json").exists()
 	assert not (ROOT / ".claude-plugin" / "marketplace.local.json").exists()

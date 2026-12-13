@@ -1,7 +1,7 @@
 {
   "name": "objective-morality",
   "displayName": "Objective Morality",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Compare the canonical ethical traditions on explicit premises, evaluate one case, or ask one guided premise question at a time.",
   "author": {
     "name": "Michael Thomason"
@@ -16,10 +16,17 @@
     "moral-reasoning",
     "guardrail"
   ],
+  "engines": {
+    "claude-code": ">=2.1.324"
+  },
   "network": {
     "hosts": [
       "pypi.org",
-      "files.pythonhosted.org"
+      "files.pythonhosted.org",
+      "github.com",
+      "objects.githubusercontent.com",
+      "release-assets.githubusercontent.com"
     ]
-  }
+  },
+  "mcpServers": "./mcp/objective-morality.mcpb"
 }
