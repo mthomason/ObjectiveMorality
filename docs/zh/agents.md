@@ -16,8 +16,9 @@ Objective Morality 可以作为本地、只读的
 不过，你所选的 AI 客户端仍可能把工具输入和结果发送给它的提供商。
 
 **已于 2026-12-13 发布。** 引擎（`objective-morality` 0.10.0）和独立的服务器
-（`objective-morality-mcp` 0.1.0）已发布到 PyPI 与 TestPyPI。下面的客户端命令使用已发布的包；
-贡献者可在本指南末尾构建本地 wheelhouse。
+（`objective-morality-mcp` 0.1.0）已发布到 PyPI 与 TestPyPI。Claude Code 插件为 0.2.0 版本：
+它自带启动器，因此安装插件不需要单独安装 `uv`。下面的客户端命令使用已发布的包；贡献者可在
+本指南末尾构建本地 wheelhouse。
 
 ## 安装前应该看到什么
 
@@ -54,9 +55,15 @@ Objective Morality 可以作为本地、只读的
 
 ## 前提条件
 
-- Python 3.11 或更高版本。
-- [uv](https://docs.astral.sh/uv/)（提供 `uvx`），或已安装服务器的 Python 环境。
-- 一个受支持的客户端：Claude Code、OpenAI Codex，或具备 MCP 智能体的 VS Code。
+对于 Claude Code 插件：
+
+- Claude Code 2.1.324 或更高版本，才能加载插件的 MCP 包。
+- **要么** Python 3.11 或更高版本，**要么** 已安装的 [uv](https://docs.astral.sh/uv/)。两者不需要
+  同时具备。插件启动器找到受支持的 Python 时使用 Python，否则使用 uv 的隔离环境。
+- 首次启动时需要网络连接，从 PyPI 下载固定版本的服务器包。此后服务器可离线运行。
+
+Codex 和 VS Code 的直接 `uvx` 方式需要 `PATH` 中有 `uv`；如果没有安装 Python，uv 可以提供兼容
+版本。这些客户端自行启动服务器，而不是通过插件包。
 
 服务器固定了经过测试的引擎版本（`objective-morality==0.10.0`）和经过测试的 MCP SDK 范围
 （`mcp>=2.3,<3`）。MCP SDK 自身的依赖属于服务器发行版。核心引擎包仍然没有必需的运行时依赖。
@@ -83,7 +90,19 @@ MCP 服务器。工具显示为
 `mcp__plugin_objective-morality_objective-morality__om_catalog`、
 `...__om_evaluate`、`...__om_compare` 和 `...__om_next_question`。
 
-如果你更愿意使用项目配置而不是插件，请把下面的内容加入项目的 `.mcp.json`（完整文件）：
+首次启动时，插件自带的 MCP 启动器会：
+
+1. 查找 Python 3.11+；如果找不到，则查找已有的 `uv`/`uvx`。
+2. 使用 Python 时，在 Claude Code 的插件数据目录中创建私有环境，并从 PyPI 安装带哈希锁定的
+   `objective-morality-mcp==0.1.0` 及其依赖。使用 uv 时，则使用 uv 的隔离环境。
+3. 验证服务器和引擎版本，然后启动服务器。
+
+它不会安装到系统 Python、不会请求管理员权限、不会修改 shell 配置文件，也不会在插件禁用时运行。
+私有环境在本机约占 62 MiB。卸载插件默认会删除它。本机首次启动（含下载）约 5.4 秒；后续启动约 0.4 秒。网络较慢时，
+首次启动可能超过客户端连接超时；重新开始一个会话即可复用已建好的环境。
+
+如果你更愿意使用项目配置而不是插件，请把下面的内容加入项目的 `.mcp.json`（完整文件）。
+这种方式使用 `uvx`，因此需要 `PATH` 中有 uv（uv 可提供 Python）：
 
 ```json
 {
@@ -195,22 +214,81 @@ VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`
 > 我们的助手在核对订单之前就承诺了退款。帮我评估这个承诺。一次问我一个问题。
 
 智能体应使用拟议行为和已披露的引擎选择启动 `om_next_question`，然后提出一个通俗语言问题。
-它不得替你回答。如果你拒绝一个尚未回答的提问，智能体会记录一次跳过；该前提保持未知。跳过不能
-删除已确认的回答：要修改它，智能体必须发送新的值、约束或不适用回答，或显式删除。当只剩被跳过的
-提问时，服务器会问你是要重访其中一个还是结束。返回的键控案例文档是可移植的：应用可以保存它、
-运行 `om_evaluate`，或用 CLI 复现它。
+它不得替你回答。它应解释选择了哪些传统及原因，把抽象前提翻译成关于你所给情境的问题，并在记录
+任何解释性判断之前请你确认。你提供的事实与智能体提出的解释是不同的输入；可靠的访谈会把二者分开。
+
+响应包含智能体所需的字段。请求字段名与某些响应字段名不同：
+
+| 上一响应 | 下一请求 |
+| --- | --- |
+| `document` | `document` |
+| `selection.engine_ids` | `engines` |
+| `skipped` | `skipped_keys` |
+| 你确认的回答 | `answer` |
+
+请求参数是 `engines`；`engine_ids` 会作为未知参数被拒绝。一个经过测试的继续调用如下（document
+是上一响应中的文档，保持不变）：
+
+```json
+{
+  "document": { "...": "上一响应中的 document" },
+  "engines": ["kantian", "utilitarian", "rossian", "ethics_of_care"],
+  "skipped_keys": [],
+  "answer": {"key": "kantian.maxim_fails_conception", "value": true}
+}
+```
+
+要结束，请发送相同的 `document`、`engines` 和 `skipped_keys`，并用 `"finish": true` 代替回答。
+回答也可以携带 `constraint`、`inapplicable`、`skip: true` 或 `remove: true`。
+
+如果你拒绝一个尚未回答的提问，智能体会记录一次跳过；该前提保持未知。跳过不能删除已确认的回答：
+要修改它，智能体必须发送新的值、约束或不适用回答，或显式删除。当只剩被跳过的提问时，服务器会问
+你是要重访其中一个还是结束。返回的键控案例文档是可移植的：应用可以保存它、运行 `om_evaluate`，
+或用 CLI 复现它。未回答的前提仍然未回答，因此结果可能是非确定的或信息不足的。这不是错误。
 
 发出退款的授权仍属于应用。引擎比较判断；它不行动、不批准、也不强制执行任何事。
 
+## 如果服务器未连接
+
+缺少 MCP 服务器是连接失败，不是工具结果。插件技能会让智能体停下：它不得搜索本仓库、创建临时
+Python 环境或脚本、安装开发依赖，或重建引擎来回答普通的评估请求。
+
+检查 `/mcp` 并查看 `objective-morality` 条目。启动器会把 `provision.log` 写入
+`~/.claude/plugins/data/<plugin-id>/`（Windows 为 `%USERPROFILE%\.claude\plugins\data\<plugin-id>\`）。
+常见原因包括：
+
+- 既没有 Python 3.11+ 也没有 uv。安装其一，然后开始新会话。
+- 首次启动尚未完成。等待几秒钟后重新连接；完成后会复用私有环境。在一次性的 `claude -p` 运行中，
+  第一个请求可能在配置完成前到达模型；请再次运行命令。
+- 首次启动时连接 `pypi.org`、`files.pythonhosted.org` 或 GitHub 发布主机（当 uv 提供 Python 时）
+  被阻止。
+- 客户端低于 2.1.324，无法加载 MCP 包。
+
+卸载并重新安装插件可以丢弃损坏的私有环境。如果你明确要求智能体排查安装问题，它可以查看连接错误
+和 `provision.log`；该许可不允许它编造道德判决，或用手工构建的报告替代工具结果。
+
 ## 本地验证了什么
 
-2026-12-12，插件从本地市场安装到干净的 Claude Code 2.1.346 配置中。演示提示调用了一次
-`om_compare`，并报告了预期的三个判决。访谈技能提出了一个问题，在第二个进程中记录了一个已确认的
-回答，然后提出下一个问题；它没有替用户回答。what-if 技能只把 `consequences.net_utility` 从 `4`
-改为 `-1`，报告 Utilitarian Optimal → Suboptimal 和不变的康德判决，并重复了非因果性提示。更新、
-禁用、启用、卸载、删除市场和重新安装均成功；卸载后没有留下活动的 MCP 注册。同名的项目
-`.mcp.json` 在存在期间遮蔽了插件注册，删除后插件恢复；没有发生重复的工具执行。这些是真实的
-客户端观察，不同于不涉及模型的协议测试。
+2026-12-13，插件 0.2.0 从本地市场安装到隔离的 Claude Code 2.1.346 配置中。该机器的 `PATH` 中
+没有 `uv` 或 `uvx`。插件加载了 MCP 包，启动器找到 Python 3.11+，在插件数据目录中创建私有环境，
+并安装了带哈希锁定的服务器。首次启动约 5.4 秒连接；同一配置重启约 0.4 秒连接，且没有重新安装。
+真实 MCP 会话列出了 `om_catalog`、`om_evaluate`、`om_compare` 和 `om_next_question`，对
+`trolley_switch` 的 `om_evaluate` 调用返回了引擎版本和预期的康德行。
+
+该验收运行的模型部分使用本地脚本化的 Anthropic 端点，未使用所有者登录。插件加载器、MCP 客户端、
+启动器、包安装和工具执行都是真实的 Claude Code 进程；只有生成的模型文本和工具选择是脚本化的。
+在该会话中，Claude Code 针对插件的服务器执行了 `om_catalog`、`om_evaluate`、`om_compare`，以及
+一次三回合的 `om_next_question` 访谈（开始、一个已确认回答、结束）。访谈把响应字段
+`selection.engine_ids` 作为请求字段 `engines` 传回，结束调用保留了已回答的前提。技能提示是以
+这种方式针对真实 MCP 工具演练的，而不是针对生产模型。2026-12-12 使用真实模型的观察对技能本身
+仍然有效：演示只调用一次 `om_compare`，访谈每轮记录一个已确认回答，what-if 只改变一个前提并
+重复非因果性提示。更新、禁用、启用、卸载、删除市场和重新安装也已演练。一个隔离配置安装了已发布的
+0.1.0 插件，重现了原始失败（`Executable not found in $PATH: "uvx"`）；在同一市场替换为 0.2.0 后，
+版本显示为 0.2.0，预置了私有环境，并在下一次会话中执行了 `om_catalog`。当 `PATH` 仅限 Python 3.9
+且没有 uv 时，插件在连接时以可操作的“no Python 3.11+ or uv”消息失败，且没有产生堆栈跟踪。
+当 `PATH` 中有隔离安装的 uv 0.13.15 且没有 Python 时，包装脚本使用 `uvx`，把 uv 的缓存、工具和
+托管 Python 保留在插件数据目录下，并在约 3.6 秒内连接。之后在 PyPI 不可达的情况下用 uv 启动时，
+它复用了缓存环境，并在约 0.8 秒内连接。
 
 Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入了预期的
 `[mcp_servers.objective-morality]` 条目，`codex mcp list` 显示其已启用。同一 CLI 已从本地市场安装、
@@ -249,9 +327,11 @@ Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入
   `om_compare` 缺少 `engines`）会以 `invalid_arguments` 报告，并在 `om_error:` 下给出有限的字段路径和
   简短消息。格式错误的 JSON-RPC 请求仍由 SDK 负责，并作为协议错误报告。
 - **MCP 封装错误**是单独的 JSON-RPC 错误：未知方法为 `-32601`，请求参数无效为 `-32602`。
-- **缺少前提条件**是客户端的启动或连接失败，不是工具结果。桌面客户端可能不会继承 shell 的 PATH。
-  在 macOS/Linux 上用 `command -v uvx`、在 Windows 上用 `where uvx` 查找可执行文件，并使用其绝对
-  路径，或使用已安装服务器的 Python 解释器绝对路径。
+- **缺少前提条件**是客户端的启动或连接失败，不是工具结果。Claude Code 插件会在 `/mcp` 中报告；
+  运行 `/mcp` 并查看 `objective-morality` 条目。插件启动器需要 Python 3.11+ 或已有的 `uv`。对于
+  直接 `uvx` 方式，桌面客户端可能不会继承 shell 的 PATH：在 macOS/Linux 上用 `command -v uvx`、
+  在 Windows 上用 `where uvx` 查找可执行文件并使用其绝对路径，或使用已安装服务器的 Python 解释器
+  绝对路径。
 - 如果某个工具在客户端中被禁用，智能体必须说明检查不可用。它不得编造结果。
 
 ## 隐私与信任
@@ -262,20 +342,23 @@ Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入
 
 ## 安装
 
-```sh
-python3 -m pip install objective-morality-mcp==0.1.0
-# 或使用隔离启动器：
-uvx objective-morality-mcp==0.1.0
-```
-
-对于 Claude Code 插件方式，添加仓库市场并安装插件：
+对于 Claude Code，安装插件即可。它自带启动器，不需要单独安装 `uv`：
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
 claude plugin install objective-morality@objective-morality-tools
 ```
 
-Codex 直接注册和 VS Code 配置使用相同的 `uvx` 命令。
+对于其他客户端或直接注册，安装服务器包：
+
+```sh
+python3 -m pip install objective-morality-mcp==0.1.0
+# 或使用隔离启动器：
+uvx objective-morality-mcp==0.1.0
+```
+
+Codex 直接注册和 VS Code 配置使用相同的 `uvx` 命令。它们需要在 `PATH` 中有 `uv`（uv 可提供
+Python），因为这些客户端直接启动服务器，而不是通过插件包。
 
 ## 从本地 wheelhouse 安装（开发）
 
@@ -368,8 +451,9 @@ claude plugin uninstall objective-morality
 claude plugin marketplace remove objective-morality-tools
 ```
 
-`uvx` 方式不会自动更新；请修改客户端配置中固定的版本。如果缓存了旧包，`uv cache clean` 会清理
-uv 缓存。
+插件的私有环境位于 Claude Code 的插件数据目录。从最后一个作用域卸载插件时，默认会删除该目录，
+因此之后重新安装会从干净状态开始。`uvx` 方式不会自动更新；请修改客户端配置中固定的版本。如果
+缓存了旧包，`uv cache clean` 会清理 uv 缓存。
 
 Codex：从 `~/.codex/config.toml` 删除 `[mcp_servers.objective-morality]` 表。
 
@@ -379,12 +463,14 @@ VS Code：从工作区或配置文件的 MCP 配置中删除 `objective-morality
 
 | 项目 | 值 |
 | --- | --- |
+| 插件 | 0.2.0（当前） |
 | 服务器发行版 | `objective-morality-mcp` 0.1.0（2026-12-13 发布） |
 | 已测试引擎 | `objective-morality` 0.10.0（2026-12-13 发布） |
+| Claude Code | 2.1.324 或更高，才能加载 MCP 包 |
 | MCP SDK 范围 | `mcp>=2.3,<3` |
-| Python | 3.11 或更高 |
+| Python | 3.11 或更高；插件方式也可使用已有 uv |
 | 传输 | 仅 stdio |
-| 网络 | 运行时无网络；`uvx` 可能在首次启动时下载包 |
+| 网络 | 运行时无网络；插件首次启动从 PyPI 下载固定包，`uvx` 也可能在首次启动时下载 |
 | MCP Registry | [`io.github.mthomason/objective-morality` 0.1.0 的活动条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) |
 
 服务器包有自己的测试：真实 stdio 客户端、与 Python 和 CLI 表面的语义一致性、畸形协议请求、无效领域

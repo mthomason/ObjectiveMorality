@@ -92,8 +92,10 @@ ObjectiveMorality/
 │   └── py.typed                   Typed-package marker
 ├── integrations/                  Agent launch specification, shared skills, and the MCP server
 │   ├── mcp/                       The independent objective-morality-mcp distribution
+│   ├── mcp_launcher/              Private-environment launcher and hash-pinned lock
 │   └── workflows/skills/          Shared demo, interview, and what-if skills
 ├── plugins/                       Generated native plugin directories
+│   └── objective-morality/mcp/    Generated MCP bundle for the Claude Code plugin
 ├── .claude-plugin/                Claude Code marketplace index
 ├── .vscode/mcp.json               Standalone VS Code MCP fallback
 ├── server.json                    Published MCP Registry metadata
@@ -902,7 +904,10 @@ The 0.10 surface adds the public guided-authoring and resolver helpers used by t
 verdict, or existing document schema changed. In the guided protocol, a `skip` only defers an
 unanswered question; changing a confirmed answer requires an explicit revision or `remove`, and a
 misdirected skip returns `skip_conflicts_with_answer`. The separately versioned MCP server lives in
-`integrations/mcp/` and is documented in the [agent guide]({{ '/agents/' | relative_url }}).
+`integrations/mcp/`. The Claude Code plugin's local provisioning launcher lives in
+`integrations/mcp_launcher/`; `scripts/generate_agent_integrations.py` packages it into the generated
+MCP bundle, and `scripts/generate_plugin_lock.py` maintains its hash-pinned runtime lock. The agent
+routes are documented in the [agent guide]({{ '/agents/' | relative_url }}).
 
 The 0.7 sufficiency surface remains: `analyze_sufficiency`, `build_sufficiency_document`, `SufficiencyAnalysis`, `EngineSufficiency`, the analysis record and status types, the budget types, and the explicit prior/cost models. These names are resolved lazily on first access so `import morals` does not load the computation or analysis adapters.
 

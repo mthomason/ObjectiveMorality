@@ -38,8 +38,16 @@ Once the server is installed and connected, ask:
 
 The [agent guide](https://om.everydayapps.com/agents/) has the client selector, prerequisites,
 copyable setup, the tested result, a one-premise what-if, the refund interview, and removal
-instructions. The server (`objective-morality-mcp` 0.1.0) was published on 2026-12-13. Install it
-with:
+instructions. The server (`objective-morality-mcp` 0.1.0) was published on 2026-12-13. Claude Code
+users can install the plugin, which sets up the server automatically and needs only Python 3.11+ or
+an existing uv installation:
+
+```sh
+claude plugin marketplace add mthomason/ObjectiveMorality
+claude plugin install objective-morality@objective-morality-tools
+```
+
+For another client, install the server directly:
 
 ```sh
 python3 -m pip install objective-morality-mcp==0.1.0

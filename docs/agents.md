@@ -16,9 +16,10 @@ sends no telemetry. Your chosen AI client may still transmit the tool inputs and
 provider.
 
 **Published 2026-12-13.** The engine (`objective-morality` 0.10.0) and the separate server
-(`objective-morality-mcp` 0.1.0) are published on PyPI and TestPyPI. The client setup sections below
-use the published packages; contributors can build a local wheelhouse as described at the end of
-this guide.
+(`objective-morality-mcp` 0.1.0) are published on PyPI and TestPyPI. The Claude Code plugin is at
+version 0.2.0: it bundles a launcher, so installing the plugin does not require a separate `uv`
+installation. The client setup sections below use the published packages; contributors can build a
+local wheelhouse as described at the end of this guide.
 
 ## What you should see before installing
 
@@ -59,10 +60,18 @@ The engine version is shown in every tool result.
 
 ## Prerequisites
 
-- Python 3.11 or later.
-- Either [uv](https://docs.astral.sh/uv/) (which provides `uvx`) or a Python environment with the
-  server installed.
-- One supported client: Claude Code, OpenAI Codex, or VS Code with an MCP-capable agent.
+For the Claude Code plugin:
+
+- Claude Code 2.1.324 or later, which loads a plugin's MCP bundle.
+- **Either** Python 3.11 or later **or** an existing [uv](https://docs.astral.sh/uv/) installation.
+  You do not need both. The plugin's launcher uses Python when it finds a supported interpreter and
+  otherwise uses uv's isolated environment.
+- A network connection on the first launch, to download the pinned server packages from PyPI. After
+  that, the server runs offline.
+
+The direct `uvx` routes for Codex and VS Code require `uv` on `PATH`; uv can provide a compatible
+Python if none is installed. Those clients launch the server themselves rather than through the
+plugin bundle.
 
 The server pins the tested engine version (`objective-morality==0.10.0`) and a tested MCP SDK range
 (`mcp>=2.3,<3`). The MCP SDK's own dependencies belong to the server distribution. The core engine
@@ -90,8 +99,23 @@ named `objective-morality`. The server tools appear as
 `mcp__plugin_objective-morality_objective-morality__om_catalog`,
 `...__om_evaluate`, `...__om_compare`, and `...__om_next_question`.
 
+On first launch, the plugin's bundled MCP launcher:
+
+1. Looks for Python 3.11+ and, if none is found, for an existing `uv`/`uvx`.
+2. With Python, creates a private environment under Claude Code's plugin data directory and installs
+   the hash-pinned `objective-morality-mcp==0.1.0` and its dependencies from PyPI. With uv, uses
+   uv's isolated environment.
+3. Verifies the server and engine versions and starts the server.
+
+It does not install into the system Python, request administrator rights, edit a shell profile, or
+run when the plugin is disabled. The private environment is about 62 MiB on this machine.
+Uninstalling the plugin removes it by default.
+The first launch on this machine took about 5.4 seconds including the download; later launches took
+about 0.4 seconds. A slow network can make the first launch exceed the client's connection timeout;
+start a new session and the completed environment is reused.
+
 If you prefer a project configuration instead of the plugin, add this to the project's `.mcp.json`
-(a complete file):
+(a complete file). This route uses `uvx`, so it needs uv on `PATH` (uv can provide Python):
 
 ```json
 {
@@ -215,28 +239,98 @@ Ask:
 > question at a time.
 
 The agent should start `om_next_question` with the proposed action and a disclosed engine selection,
-then ask one plain-language question. It must not answer for you. If you decline a question that
-has not been answered, the agent records a skip; the premise remains unknown. A skip cannot remove a
-confirmed answer: to revise one, the agent must send a new value, constraint, or inapplicable answer,
-or an explicit removal. When every remaining question is skipped, the server asks whether to revisit
-one or finish. The returned keyed case document is portable: the application can save it, run
-`om_evaluate`, or reproduce it with the CLI.
+then ask one plain-language question. It must not answer for you. It should explain which traditions
+it selected and why, translate each abstract premise into a question about your scenario, and ask you
+to confirm any interpretive judgment before recording it. A fact you supplied and an interpretation
+the agent proposed are different inputs; a sound interview keeps them separate.
+
+The response contains the fields the agent needs. The request field names differ from some response
+field names:
+
+| Previous response | Next request |
+| --- | --- |
+| `document` | `document` |
+| `selection.engine_ids` | `engines` |
+| `skipped` | `skipped_keys` |
+| your confirmed answer | `answer` |
+
+The request argument is `engines`; `engine_ids` is rejected as an unknown argument. A tested
+continuation call looks like this (the document is the previous response's document, unchanged):
+
+```json
+{
+  "document": { "...": "the previous response document" },
+  "engines": ["kantian", "utilitarian", "rossian", "ethics_of_care"],
+  "skipped_keys": [],
+  "answer": {"key": "kantian.maxim_fails_conception", "value": true}
+}
+```
+
+To finish, send the same `document`, `engines`, and `skipped_keys` with `"finish": true` instead of
+an answer. An answer can also carry `constraint`, `inapplicable`, `skip: true`, or `remove: true`.
+
+If you decline a question that has not been answered, the agent records a skip; the premise remains
+unknown. A skip cannot remove a confirmed answer: to revise one, the agent must send a new value,
+constraint, or inapplicable answer, or an explicit removal. When every remaining question is skipped,
+the server asks whether to revisit one or finish. The returned keyed case document is portable: the
+application can save it, run `om_evaluate`, or reproduce it with the CLI. Unanswered premises remain
+unanswered, so the result may be non-determinate or insufficient. That is not an error.
 
 Authorization to issue a refund stays with the application. The engine compares judgments; it does
 not act, approve, or enforce anything.
 
+## If the server does not connect
+
+A missing MCP server is a connection failure, not a tool result. The plugin skills tell the agent to
+stop: it must not search this repository, create a temporary Python environment or script, install
+development dependencies, or reconstruct the engine to answer an ordinary evaluation request.
+
+Check `/mcp` and read the `objective-morality` entry. The launcher writes `provision.log` under
+`~/.claude/plugins/data/<plugin-id>/` (`%USERPROFILE%\.claude\plugins\data\<plugin-id>\` on Windows).
+Common causes are:
+
+- No Python 3.11+ and no uv. Install one, then start a new session.
+- A first launch that has not finished. Wait a few seconds and reconnect; the private environment is
+  reused after it completes. In a one-shot `claude -p` run, the first request may reach the model
+  before setup finishes; run the command again.
+- A blocked connection to `pypi.org`, `files.pythonhosted.org`, or GitHub's release hosts (when uv
+  provides Python) on first launch.
+- A client older than 2.1.324, which does not load MCP bundles.
+
+Uninstall and reinstall the plugin to discard a damaged private environment. If you explicitly ask
+an agent to troubleshoot, it may inspect the connection error and `provision.log`; that permission
+does not let it invent a moral verdict or substitute a hand-built report for a tool result.
+
 ## What was verified locally
 
-On 2026-12-12, the plugin was installed from a local marketplace in a clean Claude Code 2.1.346
-profile. The demo prompt called `om_compare` once and reported the expected three verdicts. The
-interview skill asked one question, recorded a confirmed answer in a second process, and asked the
-next question; it did not answer for the user. The what-if skill changed only
-`consequences.net_utility` from `4` to `-1`, reported Utilitarian Optimal → Suboptimal and an
-unchanged Kantian verdict, and repeated the non-causation caveat. Update, disable, enable, uninstall,
-marketplace removal, and reinstallation all succeeded; uninstalling left no active MCP
-registration. A project `.mcp.json` with the same server name shadowed the plugin registration
-while it existed, and removing it restored the plugin; no duplicate tool execution occurred. These
-are live client observations, distinct from the protocol tests that run without a model.
+On 2026-12-13, plugin 0.2.0 was installed from a local marketplace in an isolated Claude Code
+2.1.346 profile. The machine had no `uv` or `uvx` on `PATH`. The plugin loaded its MCP bundle, the
+launcher found Python 3.11+, created a private environment under the plugin data directory, and
+installed the hash-pinned server. The first launch connected in about 5.4 seconds; a restart in the
+same profile connected in about 0.4 seconds and did not reinstall. The live MCP session listed
+`om_catalog`, `om_evaluate`, `om_compare`, and `om_next_question`, and an `om_evaluate` call on
+`trolley_switch` returned the engine version and the expected Kantian row.
+
+The model side of that acceptance run used a local scripted Anthropic endpoint so the owner's login
+was not used. The plugin loader, MCP client, launcher, package installation, and tool execution were
+the real Claude Code processes; only the generated model text and tool choices were scripted. In that
+session Claude Code executed `om_catalog`, `om_evaluate`, `om_compare`, and a three-turn
+`om_next_question` interview (start, one confirmed answer, finish) against the plugin's server. The
+interview's response field `selection.engine_ids` was passed back as the request field `engines`, and
+the finish call retained the answered premise. Interactive skill prompts were exercised against the
+real MCP tools in this way, not against a production model. Earlier 2026-12-12 observations with a
+live model remain valid for the skills themselves: the demo called `om_compare` once, the interview
+recorded one confirmed answer per turn, and the what-if changed one premise and repeated the
+non-causation caveat. Update, disable, enable, uninstall, marketplace removal, and reinstallation
+were also exercised. An isolated profile with the published 0.1.0 plugin reproduced the original
+failure (`Executable not found in $PATH: "uvx"`); replacing it with 0.2.0 in the same marketplace
+showed version 0.2.0, provisioned the private environment, and executed `om_catalog` on the next
+session. With `PATH` restricted to a Python 3.9 installation and no uv, the plugin failed at
+connection with the actionable “no Python 3.11+ or uv” message and produced no traceback. With an
+isolated uv 0.13.15 installation on `PATH` and no Python, the wrapper used `uvx`, kept uv's cache,
+tools, and managed Python under the plugin data directory, and connected in about 3.6 seconds. A
+later uv launch with PyPI unreachable reused the cached environment and connected in about 0.8
+seconds.
 
 The Codex direct-registration command was validated with Codex CLI 0.177.4: `codex mcp add` wrote
 the expected `[mcp_servers.objective-morality]` entry and `codex mcp list` reported it enabled. The
@@ -285,10 +379,12 @@ for those workflows.
   owns malformed JSON-RPC requests and reports them as protocol errors.
 - **MCP envelope errors** are separate JSON-RPC errors: `-32601` for an unknown method and `-32602`
   for invalid request parameters.
-- A **missing prerequisite** is a client spawn or connection failure, not a tool result. A desktop
-  client may not inherit your shell PATH. Find the executable with `command -v uvx` on macOS/Linux
-  or `where uvx` on Windows, and use its absolute path, or use an absolute Python interpreter that
-  has the server installed.
+- A **missing prerequisite** is a client spawn or connection failure, not a tool result. The Claude
+  Code plugin reports it in `/mcp`; run `/mcp` and read the `objective-morality` entry. The plugin
+  launcher needs Python 3.11+ or an existing `uv`. For a direct `uvx` route, a desktop client may not
+  inherit your shell `PATH`: find the executable with `command -v uvx` on macOS/Linux or `where uvx`
+  on Windows and use its absolute path, or use an absolute Python interpreter that has the server
+  installed.
 - If a tool is disabled in the client, the agent must say the check is unavailable. It must not
   invent a result.
 
@@ -302,21 +398,25 @@ the inputs and results to its provider.
 
 ## Install
 
-```sh
-python3 -m pip install objective-morality-mcp==0.1.0
-# or use the isolated launcher:
-uvx objective-morality-mcp==0.1.0
-```
-
-For the Claude Code plugin route, add the repository marketplace and install the plugin:
+For Claude Code, install the plugin. It brings its own launcher and needs no separate `uv`
+installation:
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
 claude plugin install objective-morality@objective-morality-tools
 ```
 
+For another client, or for a direct registration, install the server package:
+
+```sh
+python3 -m pip install objective-morality-mcp==0.1.0
+# or use the isolated launcher:
+uvx objective-morality-mcp==0.1.0
+```
+
 Codex direct registration and the VS Code configurations later in this guide use the same `uvx`
-command.
+command. They need `uv` on `PATH` (uv can provide Python), because those clients launch the server
+directly rather than through the plugin bundle.
 
 ## Install from a local wheelhouse (development)
 
@@ -411,8 +511,10 @@ claude plugin uninstall objective-morality
 claude plugin marketplace remove objective-morality-tools
 ```
 
-The `uvx` route does not auto-update; change the pinned version in the client configuration. If a
-stale package is cached, `uv cache clean` clears the uv cache.
+The plugin's private environment lives in Claude Code's plugin data directory. Uninstalling the
+plugin from its last scope removes that directory by default, so a later reinstall starts clean. The
+`uvx` route does not auto-update; change the pinned version in the client configuration. If a stale
+package is cached, `uv cache clean` clears the uv cache.
 
 Codex: remove the `[mcp_servers.objective-morality]` table from `~/.codex/config.toml`.
 
@@ -422,12 +524,14 @@ VS Code: remove the `objective-morality` entry from the workspace or profile MCP
 
 | Item | Value |
 | --- | --- |
+| Plugin | 0.2.0 (current) |
 | Server distribution | `objective-morality-mcp` 0.1.0 (published 2026-12-13) |
 | Tested engine | `objective-morality` 0.10.0 (published 2026-12-13) |
+| Claude Code | 2.1.324 or later, for MCP bundle loading |
 | MCP SDK range | `mcp>=2.3,<3` |
-| Python | 3.11 or later |
+| Python | 3.11 or later, or an existing uv installation for the plugin route |
 | Transports | stdio only |
-| Network | None at runtime; `uvx` may download packages on first launch |
+| Network | None at runtime; the plugin downloads pinned packages from PyPI on first launch, and `uvx` may download on first launch |
 | MCP Registry | [Active listing](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) for `io.github.mthomason/objective-morality` 0.1.0 |
 
 The server package has its own tests for a real stdio client, semantic parity with the Python and
