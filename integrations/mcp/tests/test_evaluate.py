@@ -9,7 +9,15 @@ import subprocess
 import sys
 
 import morals
-from conftest import ROOT, call_tool, engine_row, error_payload, result_size, result_text
+from conftest import (
+	ROOT,
+	call_tool,
+	call_tools,
+	engine_row,
+	error_payload,
+	result_size,
+	result_text,
+)
 from morals import (
 	MoralEngineRunner,
 	build_evaluation_report,
@@ -152,18 +160,14 @@ def test_an_inline_document_round_trips_and_is_not_mutated() -> None:
 
 
 def test_interleaved_cases_do_not_leak_state() -> None:
-	first = call_tool(
-		"om_evaluate",
-		{"case": {"name": "trolley_switch"}, "engines": ["kantian"]},
+	results = call_tools(
+		[
+			("om_evaluate", {"case": {"name": "trolley_switch"}, "engines": ["kantian"]}),
+			("om_evaluate", {"case": {"name": "trolley_fat_man"}, "engines": ["kantian"]}),
+			("om_evaluate", {"case": {"name": "trolley_switch"}, "engines": ["kantian"]}),
+		]
 	)
-	other = call_tool(
-		"om_evaluate",
-		{"case": {"name": "trolley_fat_man"}, "engines": ["kantian"]},
-	)
-	again = call_tool(
-		"om_evaluate",
-		{"case": {"name": "trolley_switch"}, "engines": ["kantian"]},
-	)
+	first, other, again = results
 	assert not first.is_error and not other.is_error and not again.is_error
 	assert first.structured_content == again.structured_content
 	assert first.structured_content["case"]["label"] != other.structured_content["case"]["label"]

@@ -62,8 +62,8 @@ Objective Morality 可以作为本地、只读的
 | 客户端 | 启动方式 | 本次审查中的状态 |
 | --- | --- | --- |
 | Claude Code | 项目自有的插件市场与插件 | 已在干净配置中本地验证并实际运行 |
-| OpenAI Codex | 直接 stdio 注册；已准备可移植本地插件 | 已记录配置；此处未进行实机测试 |
-| VS Code（GitHub Copilot） | 独立 MCP 配置；Claude 格式插件作为智能体插件 | 已记录配置；此处未进行实机测试 |
+| OpenAI Codex | 直接 stdio 注册；已准备可移植本地插件 | 已用 Codex CLI 0.177.4 验证注册；未运行智能体会话（需要登录） |
+| VS Code（GitHub Copilot） | 独立 MCP 配置；Claude 格式插件作为智能体插件 | 已记录配置；此处没有可用的 Copilot 智能体会话 |
 
 ### Claude Code
 
@@ -188,8 +188,10 @@ Optimal 变为 Suboptimal。康德行不变。返回的 `edited_case` 是产生�
 改为 `-1`，报告 Utilitarian Optimal → Suboptimal 和不变的康德判决，并重复了非因果性提示。更新、
 禁用、启用、卸载和删除市场均成功。这些是真实的客户端观察，不同于不涉及模型的协议测试。
 
-此处未对 Codex 和 VS Code 会话进行实机测试。它们的清单和配置已做静态验证，其方式标记为已准备而非
-已验证。
+Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入了预期的
+`[mcp_servers.objective-morality]` 条目，`codex mcp list` 显示其已启用。Codex 智能体会话需要登录，
+因此未能运行，其工具调用仍未验证。此处 VS Code 没有 Copilot 扩展或已认证的智能体会话；其清单和
+独立配置已做静态验证。
 
 ## 四个工具
 
@@ -212,9 +214,10 @@ Optimal 变为 Suboptimal。康德行不变。返回的 `edited_case` 是产生�
 - 请求限制为 64 KiB JSON 和 32 层嵌套容器。
 - 默认评估摘要目标为 16 KiB。标准、详细、完整报告和引导状态结果最多可使用 64 KiB。28 引擎的完整
   报告可能超出；服务器返回 `response_too_large` 并建议选择更少的引擎。它绝不会静默丢弃任何引擎行。
-- 无效的领域输入会产生工具错误（`isError: true`），其文本以 `om_error:` 开头，包含稳定的 `code`、
-  `field` 和可操作的 `details`。协议错误是单独的 JSON-RPC 错误（未知方法为 `-32601`，请求参数
-  无效为 `-32602`）。
+- 无效的领域输入会产生工具错误（`isError: true`），其文本包含 `om_error:` 标记。MCP SDK 会在文本块
+  前加上 `Error executing tool <name>:`，因此客户端应查找该标记，而不是要求它出现在开头。标记之后的
+  JSON 包含稳定的 `code`、`field` 和可操作的 `details`。协议错误是单独的 JSON-RPC 错误（未知方法为
+  `-32601`，请求参数无效为 `-32602`）。
 - 缺少前提条件也以同样方式报告：`command not found: uvx` 表示客户端的 PATH 中没有 `uv`。请使用
   `uvx` 或已安装 Python 解释器的绝对路径。
 - 如果某个工具在客户端中被禁用，智能体必须说明检查不可用。它不得编造结果。

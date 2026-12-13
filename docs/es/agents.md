@@ -69,8 +69,8 @@ paquete central del motor sigue sin dependencias de ejecución obligatorias.
 | Cliente | Ruta de lanzamiento | Estado en esta revisión |
 | --- | --- | --- |
 | Claude Code | Mercado de plugins del proyecto y plugin | Validado y ejercitado localmente con un perfil limpio |
-| OpenAI Codex | Registro directo por stdio; plugin local portátil preparado | Configuración documentada; no probado en vivo aquí |
-| VS Code (GitHub Copilot) | Configuración MCP independiente; plugin en formato Claude como plugin de agente | Configuración documentada; no probada en vivo aquí |
+| OpenAI Codex | Registro directo por stdio; plugin local portátil preparado | Registro validado con Codex CLI 0.177.4; sesión de agente no ejecutada (requiere inicio de sesión) |
+| VS Code (GitHub Copilot) | Configuración MCP independiente; plugin en formato Claude como plugin de agente | Configuración documentada; sesión de agente de Copilot no disponible aquí |
 
 ### Claude Code
 
@@ -212,8 +212,11 @@ kantiano sin cambios, y repitió la advertencia de no causalidad. Actualizar, de
 desinstalar y eliminar el mercado funcionaron. Son observaciones reales del cliente, distintas de las
 pruebas de protocolo que se ejecutan sin un modelo.
 
-Las sesiones de Codex y VS Code no se probaron en vivo aquí. Sus manifiestos y configuraciones se
-validaron estáticamente, y sus rutas se marcan como preparadas, no verificadas.
+El comando de registro directo de Codex se validó con Codex CLI 0.177.4: `codex mcp add` escribió la
+entrada esperada `[mcp_servers.objective-morality]` y `codex mcp list` la mostró habilitada. Una
+sesión de agente de Codex no pudo ejecutarse sin inicio de sesión, así que sus llamadas a
+herramientas siguen sin verificar. VS Code no tenía aquí una extensión de Copilot ni una sesión de
+agente autenticada; sus manifiestos y su configuración independiente se validaron estáticamente.
 
 ## Las cuatro herramientas
 
@@ -241,9 +244,11 @@ Python, para esos flujos.
   superarlo; el servidor devuelve `response_too_large` con la sugerencia de elegir menos motores.
   Nunca elimina una fila de motor en silencio.
 - Una entrada de dominio inválida produce un error de herramienta (`isError: true`) cuyo texto
-  empieza por `om_error:` y contiene un `code` estable, un `field` y `details` accionables. Los
-  errores de protocolo son errores JSON-RPC separados (`-32601` para un método desconocido, `-32602`
-  para parámetros de solicitud inválidos).
+  contiene el marcador `om_error:`. El SDK de MCP antepone al bloque de texto
+  `Error executing tool <name>:`, así que los clientes deben buscar el marcador y no exigirlo al
+  principio. El JSON que sigue al marcador contiene un `code` estable, un `field` y `details`
+  accionables. Los errores de protocolo son errores JSON-RPC separados (`-32601` para un método
+  desconocido, `-32602` para parámetros de solicitud inválidos).
 - Un requisito faltante se informa igual: `command not found: uvx` significa que `uv` no está en el
   PATH del cliente. Usa una ruta absoluta a `uvx` o a un intérprete de Python instalado.
 - Si una herramienta está desactivada en el cliente, el agente debe decir que la comprobación no

@@ -264,6 +264,43 @@ def test_comparison_requires_one_route_and_an_explicit_selection() -> None:
 	assert "engines" in result_text(no_engines)
 
 
+def test_declared_profile_conflicts_are_domain_errors_not_internal_errors() -> None:
+	authored = call_tool(
+		"om_next_question",
+		{"action": "A promised refund.", "engines": ["kantian"]},
+	).structured_content
+	assert authored is not None
+	result = call_tool(
+		"om_compare",
+		{
+			"left": {"document": authored["document"]},
+			"right": {"name": "trolley_switch"},
+			"engines": ["kantian"],
+		},
+	)
+	payload = error_payload(result)
+	assert payload["error"]["code"] == "incompatible_cases"
+	assert payload["error"]["field"] == "right"
+	assert payload["error"]["details"]["left_profile"] == "interactive:kantian"
+	assert payload["error"]["details"]["right_profile"] is None
+	assert "declared profile" in payload["error"]["message"]
+
+	other = call_tool(
+		"om_next_question",
+		{"action": "A promised refund.", "engines": ["utilitarian"]},
+	).structured_content
+	assert other is not None
+	second = call_tool(
+		"om_compare",
+		{
+			"left": {"document": authored["document"]},
+			"right": {"document": other["document"]},
+			"engines": ["kantian", "utilitarian"],
+		},
+	)
+	assert error_payload(second)["error"]["code"] == "incompatible_cases"
+
+
 def test_edit_only_output_is_only_returned_with_edits() -> None:
 	result = call_tool(
 		"om_compare",

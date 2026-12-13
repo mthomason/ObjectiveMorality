@@ -164,6 +164,35 @@ def test_only_skipped_questions_offer_revisit_or_finish() -> None:
 	assert finished["document"] == turn["document"]
 
 
+def test_constraint_only_state_offers_revision_or_finish() -> None:
+	turn = start_agent_authoring("A promised refund.", engine_ids=["kantian"])
+	for _ in range(20):
+		question = turn["question"]
+		if question is None:
+			break
+		domain = question["answer_domain"]
+		if domain["type"] == "boolean":
+			values = [False, True]
+		elif domain["type"] == "enum":
+			values = domain["values"]
+		else:
+			raise AssertionError(domain["type"])
+		turn = advance_agent_authoring(
+			turn["document"],
+			engine_ids=["kantian"],
+			skipped_keys=turn["skipped"],
+			answer={
+				"key": question["key"],
+				"constraint": {"kind": "value_set", "values": values},
+			},
+		)
+	assert turn["question"] is None
+	assert turn["stop"]["reason"] == "unresolved_non_exact_premises"
+	assert turn["stop"]["actions"] == ["revise", "finish"]
+	assert turn["stop"]["constrained"]
+	assert turn["progress"]["determined"] == 0
+
+
 def test_revision_replaces_an_answer_and_remove_clears_it() -> None:
 	turn = start_agent_authoring("A promised refund.", engine_ids=["utilitarian"])
 	question = turn["question"]
@@ -291,6 +320,26 @@ def test_non_string_engine_and_skip_keys_raise_authoring_errors() -> None:
 			skipped_keys=[["not", "a", "string"]],
 		)
 	assert skipped.value.code == "invalid_skipped_keys"
+
+
+def test_reordered_equivalent_selection_is_accepted() -> None:
+	turn = start_agent_authoring(
+		"A promised refund.",
+		engine_ids=["utilitarian", "kantian"],
+	)
+	assert turn["selection"]["engine_ids"] == ["kantian", "utilitarian"]
+	continued = advance_agent_authoring(
+		turn["document"],
+		engine_ids=["utilitarian", "kantian"],
+		skipped_keys=turn["skipped"],
+	)
+	assert continued["selection"]["engine_ids"] == ["kantian", "utilitarian"]
+	named = advance_agent_authoring(
+		turn["document"],
+		engine_ids=["Utilitarian", "Kantian"],
+		skipped_keys=turn["skipped"],
+	)
+	assert named["selection"]["engine_ids"] == ["kantian", "utilitarian"]
 
 
 def test_continuation_requires_a_compatible_selection() -> None:

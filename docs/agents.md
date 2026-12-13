@@ -67,8 +67,8 @@ package remains free of required runtime dependencies.
 | Client | Launch route | Status in this review |
 | --- | --- | --- |
 | Claude Code | Project-owned plugin marketplace and plugin | Validated and exercised locally in a clean profile |
-| OpenAI Codex | Direct stdio registration; portable local plugin prepared | Configuration documented; not live-tested here |
-| VS Code (GitHub Copilot) | Standalone MCP configuration; Claude-format plugin as an agent plugin | Configuration documented; not live-tested here |
+| OpenAI Codex | Direct stdio registration; portable local plugin prepared | Registration validated with Codex CLI 0.177.4; agent session not run (login required) |
+| VS Code (GitHub Copilot) | Standalone MCP configuration; Claude-format plugin as an agent plugin | Configuration documented; Copilot agent session unavailable here |
 
 ### Claude Code
 
@@ -211,8 +211,11 @@ unchanged Kantian verdict, and repeated the non-causation caveat. Update, disabl
 and marketplace removal all succeeded. These are live client observations, distinct from the
 protocol tests that run without a model.
 
-The Codex and VS Code sessions were not live-tested here. Their manifests and configurations were
-validated statically, and their routes are marked as prepared rather than verified.
+The Codex direct-registration command was validated with Codex CLI 0.177.4: `codex mcp add` wrote
+the expected `[mcp_servers.objective-morality]` entry and `codex mcp list` reported it enabled. A
+Codex agent session could not run without a login, so its tool calls remain unverified. VS Code had
+no Copilot extension or authenticated agent session available here; its manifests and standalone
+configuration were validated statically.
 
 ## The four tools
 
@@ -238,9 +241,11 @@ for those workflows.
   results may use 64 KiB. A full 28-engine report can exceed that; the server returns
   `response_too_large` with a suggestion to select fewer engines. It never drops an engine row
   silently.
-- Invalid domain input produces a tool error (`isError: true`) whose text starts with `om_error:`
-  and contains a stable `code`, a `field`, and actionable `details`. Protocol errors are separate
-  JSON-RPC errors (`-32601` for an unknown method, `-32602` for invalid request parameters).
+- Invalid domain input produces a tool error (`isError: true`) whose text contains the `om_error:`
+  marker. The MCP SDK prefixes the text block with `Error executing tool <name>:`, so clients should
+  find the marker rather than require it at the start. The JSON after the marker contains a stable
+  `code`, a `field`, and actionable `details`. Protocol errors are separate JSON-RPC errors
+  (`-32601` for an unknown method, `-32602` for invalid request parameters).
 - A missing prerequisite is reported the same way: `command not found: uvx` means `uv` is not on the
   client's PATH. Use an absolute path to `uvx` or to an installed Python interpreter.
 - If a tool is disabled in the client, the agent must say the check is unavailable. It must not

@@ -39,6 +39,7 @@ from ..philosophy.contracts import (
 	PremiseDefinition,
 	TextType,
 )
+from ..philosophy.engine import DecisionStatus
 from ..philosophy.registry import EngineSelectionError
 from ..philosophy.runner import MoralEngineRunner
 from .authoring import (
@@ -323,10 +324,32 @@ def _turn(
 					"Every selected engine has a verdict. Evaluate or save the returned document.",
 				)
 			else:
-				stop = _stop_document(
-					"no_question",
-					"No unresolved question remains for the selected engines.",
+				undetermined = [
+					decision
+					for decision in session.evaluate().decisions
+					if decision.status is DecisionStatus.UNDETERMINED
+				]
+				constrained = sorted(
+					{key for decision in undetermined for key in decision.constrained}
 				)
+				inapplicable = sorted(
+					{key for decision in undetermined for key in decision.inapplicable}
+				)
+				if constrained or inapplicable:
+					stop = _stop_document(
+						"unresolved_non_exact_premises",
+						"No missing-premise question remains, but constrained or "
+						"inapplicable premises still leave the selected engines without a "
+						"verdict. Revise one of them or finish the case.",
+						constrained=constrained,
+						inapplicable=inapplicable,
+						actions=["revise", "finish"],
+					)
+				else:
+					stop = _stop_document(
+						"no_question",
+						"No unresolved question remains for the selected engines.",
+					)
 		else:
 			question = _question_document(plan)
 	return {
@@ -424,17 +447,21 @@ def _resolve_continuation(
 			)
 		return declared_ids
 	selected_ids = _validate_engine_ids(engine_ids)
-	if declared_ids is not None and selected_ids != declared_ids:
+	# The profile records canonical IDs in registry order. Resolve the request
+	# the same way the runner does, so a reordered or display-name selection that
+	# names the same engines is not rejected as a mismatch.
+	resolved_ids = _runner_for(selected_ids).selected_engine_ids
+	if declared_ids is not None and resolved_ids != declared_ids:
 		raise AgentAuthoringError(
 			"profile_mismatch",
 			"engine_ids does not match the document's recorded interactive profile.",
 			"engines",
 			{
-				"requested": list(selected_ids),
+				"requested": list(resolved_ids),
 				"recorded": list(declared_ids),
 			},
 		)
-	return selected_ids
+	return resolved_ids
 
 
 def _candidate_value(key: str, raw: Any, definition: PremiseDefinition) -> Any:
