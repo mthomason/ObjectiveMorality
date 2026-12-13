@@ -22,7 +22,7 @@ Call `om_next_question` again with:
 
 - the `document` returned by the previous call,
 - the same engine selection,
-- the returned `skipped_keys`,
+- the returned `skipped` array, passed as `skipped_keys`,
 - exactly one `answer` for the premise the user confirmed.
 
 Use `{"key": "...", "value": ...}` for an exact answer, `{"key": "...", "constraint": ...}` for a

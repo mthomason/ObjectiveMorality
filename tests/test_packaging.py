@@ -58,9 +58,26 @@ def _archive_names(path: Path) -> list[str]:
 		return archive.getnames()
 
 
+def _relative_names(path: Path, names: list[str]) -> list[str]:
+	"""Strip the sdist's single top-level directory before checking paths."""
+	if path.suffix == ".whl" or not names:
+		return names
+	prefix = names[0].split("/", 1)[0] + "/"
+	return [name[len(prefix) :] if name.startswith(prefix) else name for name in names]
+
+
+def test_sdist_leak_detection_sees_paths_below_the_top_level() -> None:
+	names = [
+		"objective_morality-0.10.0/morals/__init__.py",
+		"objective_morality-0.10.0/integrations/mcp/pyproject.toml",
+	]
+	relative = _relative_names(Path("objective_morality-0.10.0.tar.gz"), names)
+	assert any(name.startswith("integrations/") for name in relative)
+
+
 def test_core_distributions_exclude_the_agent_integrations(tmp_path: Path) -> None:
 	"""The core wheel and sdist stay independent of the MCP server package."""
-	pytest.importorskip("build")
+	pytest.importorskip("build.__main__")
 	completed = subprocess.run(
 		[
 			sys.executable,
@@ -84,7 +101,7 @@ def test_core_distributions_exclude_the_agent_integrations(tmp_path: Path) -> No
 	assert len(sdists) == 1
 	assert len(wheels) == 1
 	for artifact in (sdists[0], wheels[0]):
-		names = _archive_names(artifact)
+		names = _relative_names(artifact, _archive_names(artifact))
 		assert not any(name.startswith(("integrations/", "plugins/")) for name in names)
 		assert not any(name.endswith("server.json") for name in names)
 		assert not any(".claude-plugin" in name or ".vscode" in name for name in names)

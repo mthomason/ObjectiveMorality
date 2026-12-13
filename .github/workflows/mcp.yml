@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-14, windows-2022]
+        os: [ubuntu-24.04, macos-15, windows-2022]
         python-version: ["3.11", "3.13"]
     steps:
       - name: Checkout
@@ -58,8 +58,8 @@ jobs:
       - name: Install the core and the server with locked CI constraints
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -c integrations/mcp/constraints-ci.txt -e ".[dev,interactive]"
-          python -m pip install -c integrations/mcp/constraints-ci.txt -e "./integrations/mcp[dev]"
+          python -m pip install -c integrations/mcp/constraints-ci.txt -c integrations/mcp/constraints-runtime-ci.txt -e ".[dev,interactive]"
+          python -m pip install -c integrations/mcp/constraints-ci.txt -c integrations/mcp/constraints-runtime-ci.txt -e "./integrations/mcp[dev]"
 
       - name: Run the MCP server tests
         run: python -m pytest integrations/mcp/tests -q
@@ -75,6 +75,12 @@ jobs:
           python -m ruff check src tests
           python -m ruff format --check src tests
           python -m mypy src tests
+
+      - name: Exercise the built server wheel on this platform
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist-wheel integrations/mcp
+          python -c "import glob, subprocess, sys; wheel = glob.glob('dist-wheel/*.whl')[0]; subprocess.run([sys.executable, '-m', 'pip', 'install', '--quiet', '--force-reinstall', '--no-deps', wheel], check=True)"
+          python integrations/mcp/tests/installed_server_smoke.py
 
   distributions:
     name: Isolated distributions
@@ -104,31 +110,72 @@ jobs:
           python -m build --outdir dist-mcp integrations/mcp
           python -m twine check dist-core/* dist-mcp/*
 
-      - name: Keep the core sdist free of integration files
+      - name: Keep both distributions isolated
         run: |
           set -euo pipefail
           python - <<'PY'
           import tarfile, zipfile
           from pathlib import Path
 
+          def members(path, names):
+              if path.suffix == ".whl" or not names:
+                  return names
+              prefix = names[0].split("/", 1)[0] + "/"
+              return [name[len(prefix):] for name in names]
+
+          forbidden = (
+              "integrations/",
+              "plugins/",
+              ".claude-plugin/",
+              ".vscode/",
+              "server.json",
+          )
           for path in sorted(Path("dist-core").iterdir()):
               if path.suffix == ".whl":
                   with zipfile.ZipFile(path) as archive:
-                      names = archive.namelist()
+                      names = members(path, archive.namelist())
+                      metadata = archive.read(
+                          next(name for name in names if name.endswith(".dist-info/METADATA"))
+                      ).decode("utf-8")
+                  required = [
+                      line for line in metadata.splitlines()
+                      if line.startswith("Requires-Dist:") and "extra ==" not in line
+                  ]
+                  assert required == [], required
               else:
                   with tarfile.open(path) as archive:
-                      names = archive.getnames()
-              forbidden = (
-                  "integrations/",
-                  "plugins/",
-                  ".claude-plugin/",
-                  ".vscode/",
-                  "server.json",
-              )
+                      names = members(path, archive.getnames())
               for name in names:
                   assert not name.startswith(forbidden), f"{path.name} contains {name}"
               assert any(name.endswith("morals/data/cases_v2/trolley_switch.json") for name in names)
-          print("Core distributions contain the engine and no integration files.")
+
+          for path in sorted(Path("dist-mcp").iterdir()):
+              if path.suffix == ".whl":
+                  with zipfile.ZipFile(path) as archive:
+                      names = archive.namelist()
+                      metadata = archive.read(
+                          next(name for name in names if name.endswith(".dist-info/METADATA"))
+                      ).decode("utf-8")
+                      entry_points = archive.read(
+                          next(
+                              name for name in names if name.endswith(".dist-info/entry_points.txt")
+                          )
+                      ).decode("utf-8")
+                  assert all(
+                      name.startswith(("objective_morality_mcp/", "objective_morality_mcp-"))
+                      for name in names
+                  ), names
+                  assert "objective_morality_mcp/py.typed" in names
+                  assert "Requires-Dist: objective-morality==0.10.0" in metadata
+                  assert "objective-morality-mcp = objective_morality_mcp.__main__:main" in entry_points
+              else:
+                  with tarfile.open(path) as archive:
+                      names = members(path, archive.getnames())
+                  assert any(name.endswith("src/objective_morality_mcp/__main__.py") for name in names)
+              for name in names:
+                  assert "morals/" not in name, f"{path.name} leaks the core package: {name}"
+                  assert not name.startswith(("integrations/", "plugins/", "docs/")), name
+          print("Core and server distributions contain only their own packages and metadata.")
           PY
 
       - name: Build a local wheelhouse for an offline clean install
@@ -136,7 +183,7 @@ jobs:
           set -euo pipefail
           mkdir -p wheelhouse
           cp dist-core/*.whl dist-mcp/*.whl wheelhouse/
-          python -m pip download --dest wheelhouse "mcp==2.3.0"
+          python -m pip download -c integrations/mcp/constraints-runtime-ci.txt --dest wheelhouse "mcp==2.3.0"
 
       - name: Install and exercise the server outside the checkout
         run: |

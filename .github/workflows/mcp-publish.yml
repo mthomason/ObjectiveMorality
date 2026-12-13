@@ -120,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --quiet "packaging>=23"
-          version="${TAG#mcp-}"
+          version="${TAG#mcp-v}"
           python3 - "$version" <<'PY'
           import sys
           import zipfile
@@ -147,7 +147,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          version="${TAG#mcp-}"
+          version="${TAG#mcp-v}"
           mkdir -p to-publish publish-meta
           python3 -m scripts.select_unpublished \
             --index "$INDEX" \

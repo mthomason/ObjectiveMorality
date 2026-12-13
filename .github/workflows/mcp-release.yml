@@ -48,8 +48,8 @@ jobs:
       - name: Install the core and server with locked CI constraints
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -c integrations/mcp/constraints-ci.txt -e ".[dev,build,interactive]"
-          python -m pip install -c integrations/mcp/constraints-ci.txt -e "./integrations/mcp[dev]"
+          python -m pip install -c integrations/mcp/constraints-ci.txt -c integrations/mcp/constraints-runtime-ci.txt -e ".[dev,build,interactive]"
+          python -m pip install -c integrations/mcp/constraints-ci.txt -c integrations/mcp/constraints-runtime-ci.txt -e "./integrations/mcp[dev]"
 
       - name: Validate the release tag and source versions
         env:

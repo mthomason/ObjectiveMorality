@@ -67,3 +67,34 @@ def test_the_mcp_release_reacts_only_to_its_own_tag_prefix() -> None:
 
 def test_the_mcp_publish_workflow_is_dispatch_only() -> None:
 	assert set(_triggers("mcp-publish.yml")) == {"workflow_dispatch"}
+
+
+def test_the_mcp_publish_workflow_is_disabled_by_default_and_extracts_versions() -> None:
+	text = (WORKFLOWS / "mcp-publish.yml").read_text(encoding="utf-8")
+	assert text.count('version="${TAG#mcp-v}"') == 2
+	assert "vars.MCP_PYPI_PUBLISH_ENABLED == 'true'" in text
+	assert "vars.MCP_TESTPYPI_PUBLISH_ENABLED == 'true'" in text
+	assert '--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/mcp-release.yml"' in text
+
+
+def test_the_mcp_workflows_have_scoped_permissions() -> None:
+	mcp = cast(
+		dict[str, Any],
+		yaml.safe_load((WORKFLOWS / "mcp.yml").read_text(encoding="utf-8")),
+	)
+	assert mcp["permissions"] == {"contents": "read"}
+	release = cast(
+		dict[str, Any],
+		yaml.safe_load((WORKFLOWS / "mcp-release.yml").read_text(encoding="utf-8")),
+	)
+	assert "pull_request" not in _triggers("mcp-release.yml")
+	assert release["permissions"] == {"contents": "read"}
+	publish = cast(
+		dict[str, Any],
+		yaml.safe_load((WORKFLOWS / "mcp-publish.yml").read_text(encoding="utf-8")),
+	)
+	assert publish["permissions"] == {"contents": "read"}
+	for name in ("publish-testpypi", "publish-pypi"):
+		job = cast(dict[str, Any], publish["jobs"][name])
+		assert job["permissions"]["id-token"] == "write"
+		assert "contents" not in job["permissions"]

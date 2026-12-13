@@ -53,17 +53,21 @@ DOCUMENT_CASE_DIRECTORY = "morals/data/cases_v2"
 PACKAGED_DOCUMENT_CASES = BUNDLED_DOCUMENT_CASES + NONPUBLIC_DOCUMENT_CASES
 
 FORBIDDEN_PATH_PARTS = {
+	".claude-plugin",
 	".mypy_cache",
 	".obsidian",
 	".pytest_cache",
 	".ruff_cache",
 	".superpowers",
+	".vscode",
 	"__pycache__",
 	"build",
 	"dist",
+	"integrations",
+	"plugins",
 	"venv",
 }
-FORBIDDEN_PATH_TEXT = ("docs/superpowers",)
+FORBIDDEN_PATH_TEXT = ("docs/superpowers", "server.json")
 FORBIDDEN_SUFFIXES = (".pyc", ".pyo", ".pyd")
 
 
