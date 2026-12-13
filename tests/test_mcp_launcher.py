@@ -14,7 +14,7 @@ import time
 import zipfile
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -62,10 +62,15 @@ def _ready_environment(
 	module: ModuleType,
 	data: Path,
 	config: dict[str, Any],
-	lock_sha256: Optional[str] = None,
+	lock_sha256: str,
 ) -> Path:
-	"""Create a small importable stand-in for a provisioned environment."""
-	digest = lock_sha256 or module._lock_digest(module._lock_file(config))
+	"""Create a small importable stand-in for a provisioned environment.
+
+	The caller supplies the digest of the lock file the launcher under test
+	actually reads. Source checkouts and the bundle may be checked out with
+	different line endings, so recomputing it from the other tree is wrong.
+	"""
+	digest = lock_sha256
 	environment = Path(module._environment_directory(data, config, digest))
 	python = module._venv_python(environment)
 	python.parent.mkdir(parents=True, exist_ok=True)
@@ -131,8 +136,8 @@ def test_a_ready_private_environment_is_reused(tmp_path: Path) -> None:
 	launcher_dir = _extract_bundle(tmp_path / "bundle")
 	config = json.loads((launcher_dir / "config.json").read_text(encoding="utf-8"))
 	data = tmp_path / "plugin data"
-	environment = _ready_environment(module, data, config)
-	digest = module._lock_digest(module._lock_file(config))
+	digest = module._lock_digest(launcher_dir / str(config["lock_file"]))
+	environment = _ready_environment(module, data, config, digest)
 	assert module._environment_is_ready(environment, config, digest)
 	completed = subprocess.run(
 		[sys.executable, str(launcher_dir / "objective_morality_launcher.py"), "--doctor"],
@@ -166,9 +171,9 @@ def test_the_state_records_the_shipped_dependency_lock_digest(tmp_path: Path) ->
 	module = _launcher_module()
 	launcher_dir = _extract_bundle(tmp_path / "bundle")
 	config = json.loads((launcher_dir / "config.json").read_text(encoding="utf-8"))
-	environment = _ready_environment(module, tmp_path / "data", config)
-	state = json.loads((environment / "launcher-state.json").read_text(encoding="utf-8"))
 	digest = module._lock_digest(launcher_dir / str(config["lock_file"]))
+	environment = _ready_environment(module, tmp_path / "data", config, digest)
+	state = json.loads((environment / "launcher-state.json").read_text(encoding="utf-8"))
 	assert state["lock_sha256"] == digest
 	assert len(digest) == 64
 
@@ -204,11 +209,10 @@ def test_a_damaged_environment_is_not_reused(tmp_path: Path) -> None:
 	launcher_dir = _extract_bundle(tmp_path / "bundle")
 	config = json.loads((launcher_dir / "config.json").read_text(encoding="utf-8"))
 	data = tmp_path / "data"
-	environment = _ready_environment(module, data, config)
+	digest = module._lock_digest(launcher_dir / str(config["lock_file"]))
+	environment = _ready_environment(module, data, config, digest)
 	shutil.rmtree(_site_packages(environment) / "morals")
-	assert not module._environment_is_ready(
-		environment, config, module._lock_digest(launcher_dir / str(config["lock_file"]))
-	)
+	assert not module._environment_is_ready(environment, config, digest)
 	completed = subprocess.run(
 		[sys.executable, str(launcher_dir / "objective_morality_launcher.py"), "--doctor"],
 		env={**os.environ, "OBJECTIVE_MORALITY_MCP_DATA": str(data)},
