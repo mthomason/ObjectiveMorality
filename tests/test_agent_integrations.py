@@ -186,7 +186,7 @@ def test_documented_version_pins_match_the_launch_specification() -> None:
 	assert 'version="${TAG#mcp-v}"' in publish_workflow
 
 
-def test_release_notes_and_agent_guide_distinguish_release_states() -> None:
+def test_release_notes_and_agent_guide_record_publication() -> None:
 	launch = _json(ROOT / "integrations" / "launch.json")
 	core_version = launch["server"]["engine_version"]
 	server_version = launch["server"]["version"]
@@ -196,14 +196,21 @@ def test_release_notes_and_agent_guide_distinguish_release_states() -> None:
 	assert f"## {server_version} —" in server_changelog
 	assert "Unreleased" not in core_changelog
 	assert "Unreleased" not in server_changelog
+	assert "releases/tag/v0.10.0" in core_changelog
+	assert "releases/tag/mcp-v0.1.0" in server_changelog
+	assert "659fa9d2b3e0a437a13f334dcccdad641d35edc7706cea5ab93f90096fff4839" in core_changelog
+	assert "a9ec48ec8d0a9227bc5a48e28fc30a3aaa5a5038ae7353a1af85cbc3b1dff0de" in server_changelog
+	assert "not yet published" not in core_changelog
+	assert "not yet published" not in server_changelog
 
 	agent_guide = (ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
-	assert "## Install after publication" in agent_guide
-	assert "## Install before publication (local wheelhouse)" in agent_guide
-	assert "not yet published" in agent_guide
+	assert "## Install" in agent_guide
+	assert "## Install from a local wheelhouse (development)" in agent_guide
+	assert "not yet published" not in agent_guide
 	server_readme = (ROOT / "integrations" / "mcp" / "README.md").read_text(encoding="utf-8")
-	assert "## Install after publication" in server_readme
-	assert "## Install from a local wheelhouse (before publication)" in server_readme
+	assert "## Install" in server_readme
+	assert "## Install from a local wheelhouse (development)" in server_readme
+	assert "not yet published" not in server_readme
 
 
 def test_the_installation_investigation_is_linked_and_present() -> None:
@@ -213,9 +220,8 @@ def test_the_installation_investigation_is_linked_and_present() -> None:
 	assert "permalink: /research/standalone-installation/" in text
 	for marker in ("PyInstaller", "cold", "warm", "offline", "Recommendation"):
 		assert marker.lower() in text.lower()
-	assert "om-standalone-wheelhouse" in text
 	assert "om-standalone-entry.py" in text
-	assert "pip download" in text
+	assert "pip install objective-morality-mcp==0.1.0" in text
 	for guide in (
 		ROOT / "docs" / "agents.md",
 		ROOT / "docs" / "es" / "agents.md",
@@ -278,14 +284,14 @@ def test_the_application_readme_documents_the_authoring_modules() -> None:
 def test_readme_leads_with_try_it_in_your_agent() -> None:
 	english = (ROOT / "README.md").read_text(encoding="utf-8")
 	assert "## Try it in your agent" in english
-	assert "https://om.everydayapps.com/dev/agents/" in english
+	assert "https://om.everydayapps.com/agents/" in english
 	assert "[Try it in your agent](#try-it-in-your-agent)" in english
 	spanish = (ROOT / "translations" / "README.es.md").read_text(encoding="utf-8")
 	assert "## Pruébalo en tu agente" in spanish
-	assert "https://om.everydayapps.com/dev/es/agents/" in spanish
+	assert "https://om.everydayapps.com/es/agents/" in spanish
 	chinese = (ROOT / "translations" / "README.zh-CN.md").read_text(encoding="utf-8")
 	assert "## 在你的智能体中试用" in chinese
-	assert "https://om.everydayapps.com/dev/zh/agents/" in chinese
+	assert "https://om.everydayapps.com/zh/agents/" in chinese
 
 
 def test_the_local_test_tree_keeps_production_manifests_separate() -> None:

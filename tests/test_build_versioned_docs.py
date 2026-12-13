@@ -13,7 +13,17 @@ from scripts import build_versioned_docs as builder
 
 def test_manifest_is_an_explicit_release_allowlist() -> None:
 	refs = {version.ref for version in builder.VERSIONS}
-	assert refs == {"main", "v0.5.0", "v0.6.0", "v0.7.0", "v0.8.0", "v0.8.1", "v0.9.0", "v0.9.1"}
+	assert refs == {
+		"main",
+		"v0.5.0",
+		"v0.6.0",
+		"v0.7.0",
+		"v0.8.0",
+		"v0.8.1",
+		"v0.9.0",
+		"v0.9.1",
+		"v0.10.0",
+	}
 	for version in builder.VERSIONS:
 		assert not version.ref.startswith(("publish-workflow", "milestone", "mcp-"))
 		assert version.ref == "main" or version.ref.startswith("v")
@@ -21,7 +31,7 @@ def test_manifest_is_an_explicit_release_allowlist() -> None:
 	assert len(keys) == len(set(keys))
 	root = builder.VERSIONS[0]
 	assert root.path == ""
-	assert root.ref == "v0.9.1"
+	assert root.ref == "v0.10.0"
 
 
 def test_the_documentation_manifest_never_selects_a_server_release() -> None:
@@ -63,6 +73,22 @@ def test_0_9_publication_overlay_is_registered() -> None:
 		assert any(path == name for path, _, _ in entries), name
 
 
+def test_0_10_0_publication_overlay_is_registered() -> None:
+	entries = builder.PUBLICATION_OVERLAYS["v0.10.0"]
+	assert entries
+	paths = {path for path, _, _ in entries}
+	for name in (
+		"index.md",
+		"getting-started.md",
+		"agents.md",
+		"roadmap.md",
+		"reference.md",
+		"es/index.md",
+		"zh/index.md",
+	):
+		assert name in paths, name
+
+
 def test_0_9_1_publication_overlay_is_registered() -> None:
 	entries = builder.PUBLICATION_OVERLAYS["v0.9.1"]
 	assert entries
@@ -102,7 +128,8 @@ def test_0_8_1_publication_overlay_is_registered() -> None:
 
 def test_duplicate_archive_is_noindexed_by_canonical_policy() -> None:
 	archived = {version.path: version for version in builder.VERSIONS if version.archived}
-	assert archived["/0.9.1"].canonical_root is True
+	assert archived["/0.10.0"].canonical_root is True
+	assert archived["/0.9.1"].canonical_root is False
 	assert archived["/0.9"].canonical_root is False
 	assert archived["/0.8.1"].canonical_root is False
 	assert archived["/0.8"].canonical_root is False
@@ -126,6 +153,7 @@ def test_manifest_statuses_are_stable_localization_keys() -> None:
 	assert statuses == {
 		"": "latest",
 		"/dev": "unreleased",
+		"/0.10.0": "archived",
 		"/0.9.1": "archived",
 		"/0.9": "archived",
 		"/0.8.1": "archived",
@@ -137,18 +165,24 @@ def test_manifest_statuses_are_stable_localization_keys() -> None:
 
 
 def test_archived_overlay_sets_baseurl_menu_and_exclusions() -> None:
-	version = next(version for version in builder.VERSIONS if version.path == "/0.9.1")
+	version = next(version for version in builder.VERSIONS if version.path == "/0.10.0")
 	text = builder.overlay_yaml(version, builder.VERSIONS)
-	assert 'baseurl: "/0.9.1"' in text
-	assert 'canonical_version_path: "/0.9.1"' in text
+	assert 'baseurl: "/0.10.0"' in text
+	assert 'canonical_version_path: "/0.10.0"' in text
 	assert 'version_status: "archived"' in text
-	assert 'version_release: "0.9.1"' in text
+	assert 'version_release: "0.10.0"' in text
 	assert '  - "superpowers"' in text
 	assert '  - "404.html"' in text
 	assert "versions_menu:" in text
 	assert text.count("  - label:") == len(builder.VERSIONS)
 	assert text.count("    status:") == len(builder.VERSIONS)
 	assert text.count("    path:") == len(builder.VERSIONS)
+
+	former = next(version for version in builder.VERSIONS if version.path == "/0.9.1")
+	former_text = builder.overlay_yaml(former, builder.VERSIONS)
+	assert 'baseurl: "/0.9.1"' in former_text
+	assert "canonical_version_path" not in former_text
+	assert 'version_release: "0.9.1"' in former_text
 
 	former = next(version for version in builder.VERSIONS if version.path == "/0.9")
 	former_text = builder.overlay_yaml(former, builder.VERSIONS)
@@ -204,7 +238,7 @@ def test_version_page_map_is_written_for_the_selector(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(  # type: ignore[untyped-decorator]
-	"ref", ["v0.6.0", "v0.7.0", "v0.8.1", "v0.9.0", "v0.9.1"]
+	"ref", ["v0.6.0", "v0.7.0", "v0.8.1", "v0.9.0", "v0.9.1", "v0.10.0"]
 )
 def test_publication_overlay_replaces_status_prose(tmp_path: Path, ref: str) -> None:
 	root = tmp_path / ref
@@ -244,6 +278,7 @@ def test_sitemap_excludes_development_and_duplicate_archive(tmp_path: Path) -> N
 	pages = {
 		"": ["/", "/cases/"],
 		"/dev": ["/"],
+		"/0.10.0": ["/"],
 		"/0.9.1": ["/"],
 		"/0.9": ["/"],
 		"/0.8.1": ["/"],
@@ -258,7 +293,8 @@ def test_sitemap_excludes_development_and_duplicate_archive(tmp_path: Path) -> N
 	assert "https://example.test/0.5/cases/" in text
 	assert "https://example.test/0.6/" in text
 	assert "/dev/" not in text
-	assert "/0.9.1/" not in text
+	assert "/0.10.0/" not in text
+	assert "https://example.test/0.9.1/" in text
 	assert "https://example.test/0.9/" in text
 	assert "https://example.test/0.8.1/" in text
 	assert "https://example.test/0.8/" in text

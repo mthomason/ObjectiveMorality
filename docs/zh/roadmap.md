@@ -35,7 +35,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 | 打包 | PyPI 与 Homebrew 安装、`pip install -e .`、`morals` 控制台脚本以及 `dev` 附加项 |
 | 测试与 CI | pytest、生成文档检查以及 Python 3.11–3.15，并实验性地验证 3.16 |
 | 发布工程 | 变更日志、1.0 之前的版本策略、构建与验证工作流，以及维护者发布流程 |
-| 发布状态 | Objective Morality 0.9.1 于 2026-12-11 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1)，并发布到 TestPyPI 与 PyPI，Homebrew 公式已在 `mthomason/tap` 中验证发布并包含交互额外项。0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性。Objective Morality 0.10.0 和 `objective-morality-mcp` 0.1.0 已准备发布，但尚未发布 |
+| 发布状态 | Objective Morality 0.10.0 与 `objective-morality-mcp` 0.1.0 于 2026-12-13 发布为不可变的 [GitHub Releases](https://github.com/mthomason/ObjectiveMorality/releases)，并发布到 TestPyPI 与 PyPI；核心 Homebrew 公式已发布到 `mthomason/tap`。0.9.1、0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取；不可变的 0.5.0 发布保留其历史 Python 3.9 兼容性 |
 | 护栏与重放 | 授权策略、审计记录、引擎修订以及严格/语义重放 |
 | 前提契约与类型化视图 | 28 个引擎契约中的 175 个不同前提定义与 176 个绑定、类型化引擎前提视图与画像组合 |
 | 键控案例文档与报告 | `objective-morality-case` 版本 1、捆绑键控文档库、`evaluation-report` 文本/Markdown/JSON 文档，以及键控比较/扫描/批量适配器 |
@@ -57,7 +57,7 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 
 ## 后续
 
-0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 于 2026-12-10 发布，新增交互式案例编写。0.9.0 于 2026-12-11 发布，统一案例选择，区分计算确定性与道德判断，并使默认人类可读输出更简洁。0.9.1 于 2026-12-11 发布，是对验证诊断、写入保护与部分依据呈现的补丁级维护修正。0.10.0 版本准备新增公共引导创作助手，以及带 Claude Code、OpenAI Codex 与 VS Code 集成的本地只读 MCP 服务器。目前尚不存在 0.10.0 标签、包、Homebrew 公式或注册表条目；网页集成仍是后续工作。
+0.6.0 版本实现了前提、评估、选择、适配器与重放层。0.7.0 于 2026-12-09 发布，实现了充分性产品界面。0.8.0 于 2026-12-10 发布，完成了规范哲学基础。0.8.1 于 2026-12-10 发布，新增交互式案例编写。0.9.0 于 2026-12-11 发布，统一案例选择，区分计算确定性与道德判断，并使默认人类可读输出更简洁。0.9.1 于 2026-12-11 发布，是对验证诊断、写入保护与部分依据呈现的补丁级维护修正。0.10.0 版本于 2026-12-13 发布，新增公共引导创作助手，以及带 Claude Code、OpenAI Codex 与 VS Code 集成的本地只读 MCP 服务器，并包含独立的 `mcp-v0.1.0` 版本和 Homebrew 公式。网页集成仍是后续工作。
 
 ### 0.7 — 充分性、相关性与自适应获取
 
@@ -152,18 +152,18 @@ Objective Morality 有两个目标：让伦理传统之间的趋同与分歧变�
 - 充分性文档为 schema `"2"`；`satisfied` 是哲学门，`computational_satisfied` 保留先前的
   计算含义。
 
-### 版本准备 — 本地智能体集成
+### 0.10.0 — 本地智能体集成（已发布）
 
 #### 本地 MCP 服务器与智能体技能
 
-**0.10.0 中已准备发布；尚未发布。** `integrations/mcp/` 中独立版本化的 `objective-morality-mcp` 包通过
+**0.10.0 中已于 2026-12-13 发布。** `integrations/mcp/` 中独立版本化的 `objective-morality-mcp` 包通过
 stdio 提供四个只读工具：`om_catalog`、`om_evaluate`、`om_compare` 与 `om_next_question`。它复用
 公共 runner 与评估报告，从不平均判决，也不需要账户、API 密钥、遥测或监听端口。Claude Code、
 OpenAI Codex 与 VS Code 的清单以及共享的 `demo`、`interview` 与 `what-if` 技能都由同一份启动规范
 生成。请参阅[智能体指南]({{ '/zh/agents/' | relative_url }})。
 
-发布仍在等待核心 0.10.0 版本。服务器 wheel 与 MCP Registry 元数据已为独立的 `mcp-v0.1.0` 发布
-做好准备；PyPI、注册表条目与 Homebrew 公式尚未发布。
+服务器在核心版本之后作为独立的 `mcp-v0.1.0` 发布；其 wheel、PyPI 工件与元数据均已公开。MCP
+注册表条目需要维护者单独完成认证发布。
 
 ### 稍后 — 网页集成
 

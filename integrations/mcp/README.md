@@ -20,12 +20,12 @@ not the server's.
 
 ## Status
 
-This is the first server release candidate, prepared for release but **not yet published** to
-PyPI, TestPyPI, or the MCP Registry. It pins the tested engine version in `pyproject.toml`
+`objective-morality-mcp` 0.1.0 was published on 2026-12-13 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/mcp-v0.1.0), on
+TestPyPI, and on PyPI. It pins the tested engine version in `pyproject.toml`
 (`objective-morality==0.10.0`). The server distribution is independent of the core package;
 installing it never adds a runtime dependency to `objective-morality`. The repository's
-[agent guide](https://om.everydayapps.com/dev/agents/) separates the post-publication install
-commands from the local-wheelhouse route available now.
+[agent guide](https://om.everydayapps.com/agents/) documents the published client setup.
 
 The server was exercised locally on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and
 Python 3.13.9 on macOS. The CI workflow is configured to validate Linux, macOS, and Windows on
@@ -35,7 +35,7 @@ the portable plugin from a local marketplace; its agent session requires a login
 VS Code 1.149.1 accepted the stdio definition through `code --add-mcp` and replaced a same-name
 definition rather than stacking a duplicate; its Copilot agent session was not authenticated, so no
 chat tool call was run. The
-[standalone installation investigation](https://om.everydayapps.com/dev/research/standalone-installation/)
+[standalone installation investigation](https://om.everydayapps.com/research/standalone-installation/)
 records the measured tradeoff between the Python package and a self-contained executable.
 
 ## Requirements
@@ -49,19 +49,16 @@ records the measured tradeoff between the Python package and a self-contained ex
 The Python MCP SDK brings its own dependencies (Pydantic, AnyIO, HTTP transport libraries, and
 cryptography). They belong to the server distribution, not the core engine.
 
-## Install after publication
-
-Once `objective-morality` 0.10.0 and `objective-morality-mcp` 0.1.0 are published, install the
-server in an isolated environment:
+## Install
 
 ```sh
 python3 -m pip install objective-morality-mcp==0.1.0
 ```
 
 `uvx objective-morality-mcp==0.1.0` is the equivalent one-shot launcher and is the command used by
-the generated client manifests. Neither command is usable before publication.
+the generated client manifests.
 
-## Install from a local wheelhouse (before publication)
+## Install from a local wheelhouse (development)
 
 ```sh
 python3 -m venv .venv

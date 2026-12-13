@@ -15,10 +15,9 @@ Objective Morality 可以作为本地、只读的
 服务器不监听端口、不需要账户或 API 密钥、不读取智能体给出的文件路径、不写文件，也不发送遥测。
 不过，你所选的 AI 客户端仍可能把工具输入和结果发送给它的提供商。
 
-**版本准备（2026-12-13）。** 服务器发行版（`objective-morality-mcp` 0.1.0）和引擎
-（`objective-morality` 0.10.0）已准备发布，但**尚未发布**到 PyPI、TestPyPI 或 MCP 注册表。当前已
-发布的核心版本仍为 0.9.1。下面的客户端命令使用发布后的 `uvx` 包；在发布之前，请使用
-[发布前安装](#发布前安装本地-wheelhouse)中的本地 wheelhouse 方式。
+**已于 2026-12-13 发布。** 引擎（`objective-morality` 0.10.0）和独立的服务器
+（`objective-morality-mcp` 0.1.0）已发布到 PyPI 与 TestPyPI。下面的客户端命令使用已发布的包；
+贡献者可在本指南末尾构建本地 wheelhouse。
 
 ## 安装前应该看到什么
 
@@ -64,7 +63,7 @@ Objective Morality 可以作为本地、只读的
 
 ## 选择你的客户端
 
-| 客户端 | 启动方式 | 本次版本准备中的状态 |
+| 客户端 | 启动方式 | 验证状态 |
 | --- | --- | --- |
 | Claude Code | 项目自有的插件市场与插件 | 已在干净配置中本地验证并实际运行 |
 | OpenAI Codex | 直接 stdio 注册；可移植本地插件 | 已用 Codex CLI 0.177.4 验证注册及插件的安装/列出/删除；未运行智能体会话（需要登录） |
@@ -72,7 +71,7 @@ Objective Morality 可以作为本地、只读的
 
 ### Claude Code
 
-服务器包发布后：
+安装插件：
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
@@ -109,8 +108,7 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 
 Codex 会把它保存在 `~/.codex/config.toml` 的 `[mcp_servers.objective-morality]` 表中。仓库还在
 `plugins/objective-morality-codex` 提供了可移植插件布局，包含根目录的 `plugin.json`、`mcp.json` 和共享的
-`skills/` 目录。Codex CLI 0.177.4 已从本地市场安装、列出并删除此插件；在服务器发布之前，`uvx`
-启动仍为预览。同名的直接 `codex mcp add` 注册会在存在期间遮蔽插件提供的服务器；请只使用一种方式。
+`skills/` 目录。Codex CLI 0.177.4 已从本地市场安装、列出并删除此插件。同名的直接 `codex mcp add` 注册会在存在期间遮蔽插件提供的服务器；请只使用一种方式。
 
 ### VS Code
 
@@ -262,9 +260,7 @@ Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入
 和已安装包内的公开案例文件。标签、行动、引用和解释都是不可信文本；服务器从不执行它们。客户端侧的
 工作区信任和工具批准仍然适用，且所选的 AI 客户端可能把输入和结果发送给它的提供商。
 
-## 发布后安装
-
-只有在 `objective-morality` 0.10.0 和 `objective-morality-mcp` 0.1.0 发布之后，这些命令才可用：
+## 安装
 
 ```sh
 python3 -m pip install objective-morality-mcp==0.1.0
@@ -272,18 +268,18 @@ python3 -m pip install objective-morality-mcp==0.1.0
 uvx objective-morality-mcp==0.1.0
 ```
 
-对于 Claude Code 插件方式，在服务器包发布后添加仓库市场并安装插件：
+对于 Claude Code 插件方式，添加仓库市场并安装插件：
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
 claude plugin install objective-morality@objective-morality-tools
 ```
 
-Codex 直接注册和 VS Code 配置使用相同的 `uvx` 命令。在发布之前，它们必须指向下面描述的本地解释器。
+Codex 直接注册和 VS Code 配置使用相同的 `uvx` 命令。
 
-## 发布前安装（本地 wheelhouse）
+## 从本地 wheelhouse 安装（开发）
 
-服务器尚未发布到 PyPI。请从本仓库构建 wheelhouse，并安装到 checkout 之外的隔离环境中。
+要测试本地构建，请从本仓库构建 wheelhouse，并安装到 checkout 之外的隔离环境中。
 
 **macOS 或 Linux（POSIX shell），从仓库根目录运行：**
 
@@ -383,8 +379,8 @@ VS Code：从工作区或配置文件的 MCP 配置中删除 `objective-morality
 
 | 项目 | 值 |
 | --- | --- |
-| 服务器发行版 | `objective-morality-mcp` 0.1.0（版本准备；尚未发布） |
-| 已测试引擎 | `objective-morality` 0.10.0（版本准备；尚未发布） |
+| 服务器发行版 | `objective-morality-mcp` 0.1.0（2026-12-13 发布） |
+| 已测试引擎 | `objective-morality` 0.10.0（2026-12-13 发布） |
 | MCP SDK 范围 | `mcp>=2.3,<3` |
 | Python | 3.11 或更高 |
 | 传输 | 仅 stdio |

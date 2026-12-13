@@ -17,12 +17,10 @@ abre ningún puerto, no necesita cuenta ni clave de API, no lee rutas de archivo
 escribe archivos y no envía telemetría. Aun así, el cliente de IA que elijas puede transmitir las
 entradas y los resultados a su proveedor.
 
-**Preparación de la versión (2026-12-13).** La distribución del servidor
-(`objective-morality-mcp` 0.1.0) y el motor (`objective-morality` 0.10.0) están preparados para
-publicación, pero **aún no se han publicado** en PyPI, TestPyPI ni el registro MCP. La versión
-publicada actual del núcleo sigue siendo 0.9.1. Los comandos de cliente de abajo usan el paquete
-`uvx` posterior a la publicación; hasta entonces, usa la ruta local de
-[Instalar antes de la publicación](#instalar-antes-de-la-publicación-wheelhouse-local).
+**Publicado el 2026-12-13.** El motor (`objective-morality` 0.10.0) y el servidor separado
+(`objective-morality-mcp` 0.1.0) están publicados en PyPI y TestPyPI. Los comandos de cliente de
+abajo usan los paquetes publicados; los contribuyentes pueden construir un wheelhouse local al final
+de esta guía.
 
 ## Lo que deberías ver antes de instalar
 
@@ -74,7 +72,7 @@ paquete central del motor sigue sin dependencias de ejecución obligatorias.
 
 ## Elige tu cliente
 
-| Cliente | Ruta de lanzamiento | Estado en esta preparación de versión |
+| Cliente | Ruta de lanzamiento | Estado de verificación |
 | --- | --- | --- |
 | Claude Code | Mercado de plugins del proyecto y plugin | Validado y ejercitado localmente con un perfil limpio |
 | OpenAI Codex | Registro directo por stdio; plugin local portátil | Registro e instalación/lista/eliminación del plugin validados con Codex CLI 0.177.4; sesión de agente no ejecutada (requiere inicio de sesión) |
@@ -82,7 +80,7 @@ paquete central del motor sigue sin dependencias de ejecución obligatorias.
 
 ### Claude Code
 
-Cuando el paquete del servidor esté publicado:
+Instala el plugin:
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
@@ -122,8 +120,7 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 Codex guarda esto en `~/.codex/config.toml` como una tabla `[mcp_servers.objective-morality]`. El
 repositorio también incluye un plugin portátil en `plugins/objective-morality-codex` con `plugin.json`,
 `mcp.json` y el directorio compartido `skills/`. Codex CLI 0.177.4 instaló, listó y eliminó este
-árbol desde un mercado local; el lanzamiento con `uvx` sigue siendo una vista previa hasta que se
-publique el servidor. Un registro directo de `codex mcp add` con el mismo nombre oculta el servidor
+árbol desde un mercado local. Un registro directo de `codex mcp add` con el mismo nombre oculta el servidor
 del plugin mientras exista; usa una sola ruta.
 
 ### VS Code
@@ -311,10 +308,7 @@ servidor nunca las ejecuta. La confianza del espacio de trabajo y la aprobación
 cliente siguen aplicándose, y el cliente de IA elegido puede enviar las entradas y los resultados a
 su proveedor.
 
-## Instalar después de la publicación
-
-Estos comandos solo estarán disponibles después de publicar `objective-morality` 0.10.0 y
-`objective-morality-mcp` 0.1.0:
+## Instalar
 
 ```sh
 python3 -m pip install objective-morality-mcp==0.1.0
@@ -322,20 +316,18 @@ python3 -m pip install objective-morality-mcp==0.1.0
 uvx objective-morality-mcp==0.1.0
 ```
 
-Para la ruta del plugin de Claude Code, añade el mercado del repositorio e instala el plugin después
-de publicar el paquete del servidor:
+Para la ruta del plugin de Claude Code, añade el mercado del repositorio e instala el plugin:
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
 claude plugin install objective-morality@objective-morality-tools
 ```
 
-El registro directo de Codex y las configuraciones de VS Code usan el mismo comando `uvx`. Antes de
-la publicación, deben apuntar al intérprete local descrito abajo.
+El registro directo de Codex y las configuraciones de VS Code usan el mismo comando `uvx`.
 
-## Instalar antes de la publicación (wheelhouse local)
+## Instalar desde un wheelhouse local (desarrollo)
 
-El servidor aún no está en PyPI. Construye un wheelhouse desde este repositorio e instálalo en un
+Para probar una compilación local, construye un wheelhouse desde este repositorio e instálalo en un
 entorno aislado fuera del checkout.
 
 **macOS o Linux (shell POSIX), desde la raíz del repositorio:**
@@ -439,8 +431,8 @@ perfil.
 
 | Elemento | Valor |
 | --- | --- |
-| Distribución del servidor | `objective-morality-mcp` 0.1.0 (preparación de versión; aún no publicada) |
-| Motor probado | `objective-morality` 0.10.0 (preparación de versión; aún no publicado) |
+| Distribución del servidor | `objective-morality-mcp` 0.1.0 (publicado el 2026-12-13) |
+| Motor probado | `objective-morality` 0.10.0 (publicado el 2026-12-13) |
 | Rango del SDK de MCP | `mcp>=2.3,<3` |
 | Python | 3.11 o posterior |
 | Transportes | solo stdio |

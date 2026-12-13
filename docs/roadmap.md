@@ -33,7 +33,7 @@ The developer checklist lives in [TODO.md](https://github.com/mthomason/Objectiv
 | Packaging | PyPI and Homebrew installation, `pip install -e .`, a `morals` console script, and `dev` and `interactive` extras |
 | Tests and CI | pytest, generated-doc checks, the optional interactive extra, and Python 3.11–3.15, with experimental 3.16 |
 | Release engineering | A changelog, a pre-1.0 versioning policy, a build-and-verify workflow, and a maintainer release procedure |
-| Release status | Objective Morality 0.9.1 was published on 2026-12-11 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), on TestPyPI, and on PyPI, with a verified Homebrew formula in `mthomason/tap` that includes the interactive extra. The 0.9.0, 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility. Objective Morality 0.10.0 and `objective-morality-mcp` 0.1.0 are prepared for release but are not yet published |
+| Release status | Objective Morality 0.10.0 and `objective-morality-mcp` 0.1.0 were published on 2026-12-13 as immutable [GitHub Releases](https://github.com/mthomason/ObjectiveMorality/releases), on TestPyPI, and on PyPI; the core Homebrew formula is published in `mthomason/tap`. The 0.9.1, 0.9.0, 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available, and the immutable 0.5.0 release retains its historical Python 3.9 compatibility |
 | Guardrail and replay | Authorization policy, audit records, engine revision, and strict/semantic replay |
 | Interactive authoring | Twenty Questions: typed questions generated from the premise contracts, adaptive re-evaluation, review and revision, canonical case save/resume, and a dependency-free numbered fallback |
 | Premise contracts and typed views | 175 distinct premise definitions across 176 bindings in 28 engine contracts, typed engine premise views, and profile composition |
@@ -63,9 +63,9 @@ release, published on 2026-12-10, adds interactive case authoring. The 0.9.0 rel
 2026-12-11, unifies case selection, separates computational determination from moral judgment, and
 makes the default human output concise. The 0.9.1 release, published on 2026-12-11, is a
 patch-level maintenance correction to validation diagnostics, write protection, and partial-basis
-presentation. The 0.10.0 release preparation adds public guided-authoring helpers and a local,
-read-only MCP server with Claude Code, OpenAI Codex, and VS Code integrations. No 0.10.0 tag,
-package, Homebrew formula, or registry entry exists yet; web integration remains later work.
+presentation. The 0.10.0 release, published on 2026-12-13, adds public guided-authoring helpers and
+a local, read-only MCP server with Claude Code, OpenAI Codex, and VS Code integrations, plus a
+separate `mcp-v0.1.0` server release and Homebrew formula. Web integration remains later work.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -182,11 +182,11 @@ records the immutable artifacts.
 - The sufficiency document is schema `"2"`; `satisfied` is the philosophical gate and
   `computational_satisfied` preserves the earlier computational meaning.
 
-### Release preparation — local agent integration
+### 0.10.0 — local agent integration (published)
 
 #### A local MCP server and agent skills
 
-**Prepared for release in 0.10.0; not yet published.** The separately versioned
+**Published 2026-12-13 in 0.10.0.** The separately versioned
 `objective-morality-mcp` package in `integrations/mcp/` exposes four read-only stdio tools:
 `om_catalog`, `om_evaluate`, `om_compare`, and `om_next_question`. It reuses the public runner and
 evaluation report, never averages verdicts, and needs no account, API key, telemetry, or listening
@@ -194,9 +194,9 @@ port. Claude Code, OpenAI Codex, and VS Code manifests and the shared `demo`, `i
 `what-if` skills are generated from one launch specification. See the
 [agent guide]({{ '/agents/' | relative_url }}).
 
-Publication is pending the core 0.10.0 release. The server wheel and MCP Registry metadata are
-prepared for a separate `mcp-v0.1.0` release; PyPI, the registry entry, and the Homebrew formula are
-not yet published.
+The server was released separately as `mcp-v0.1.0` after the core release; its wheel, PyPI
+artifacts, and metadata are public. The MCP Registry entry requires a separate authenticated
+maintainer publication.
 
 ### Later — web integration
 

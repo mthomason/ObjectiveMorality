@@ -4,7 +4,16 @@ All notable changes to Objective Morality are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses the
 pre-1.0 versioning policy in [RELEASING.md](RELEASING.md).
 
-**Publication status.** Objective Morality 0.9.1 was published on 2026-12-11 as an immutable
+**Publication status.** Objective Morality 0.10.0 was published on 2026-12-13 as an immutable
+[GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.10.0), on
+[TestPyPI](https://test.pypi.org/project/objective-morality/0.10.0/), and on
+[PyPI](https://pypi.org/project/objective-morality/0.10.0/). The published wheel has SHA-256
+`659fa9d2b3e0a437a13f334dcccdad641d35edc7706cea5ab93f90096fff4839`; the sdist has SHA-256
+`9b743317242780f1f81acc7235813d201c9ffc2181ee3ed3d3a17becaa52a50f`. The verified Homebrew formula
+is in `mthomason/homebrew-tap` at commit `92d50d9`. The 0.9.1 release remains available as the
+previous published core.
+
+Objective Morality 0.9.1 was published on 2026-12-11 as an immutable
 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), to
 [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/), and to
 [PyPI](https://pypi.org/project/objective-morality/0.9.1/). The published wheel has SHA-256
@@ -17,13 +26,10 @@ surface. The entries below **0.5.0** are development milestones reconstructed fr
 history; they were never tagged or published at the time, and they now carry retrospective
 `milestone-*` tags that are not releases.
 
-**0.10.0 release preparation (2026-12-13).** Objective Morality 0.10.0 and the separate
-`objective-morality-mcp` 0.1.0 distribution are prepared for release but have not been published.
-No tag, GitHub Release, package-index upload, MCP Registry entry, or Homebrew formula for 0.10.0
-exists yet. The 0.10.0 source tree is the release candidate documented here; 0.9.1 remains the
-current published core package.
+## 0.10.0 — Agent Integrations — 2026-12-13
 
-## 0.10.0 — Agent Integrations
+**Published 2026-12-13.** The separate `objective-morality-mcp` 0.1.0 distribution was published
+after this core release and is versioned independently.
 
 This is a MINOR increment under the 0.x policy: it adds a public guided-authoring protocol and
 small public helpers. No philosophical rule, premise definition, canonical verdict, case
