@@ -15,10 +15,11 @@ no listener, needs no account or API key, reads no file path from the agent, wri
 sends no telemetry. Your chosen AI client may still transmit the tool inputs and results to its
 provider.
 
-**Preview.** The server distribution (`objective-morality-mcp` 0.1.0) and the public install
-commands below are prepared for review. They become usable after the engine release and the server
-package are published. Until then, use the local wheelhouse route in
-[Install before publication](#install-before-publication).
+**Release preparation (2026-12-13).** The server distribution (`objective-morality-mcp` 0.1.0) and
+the engine (`objective-morality` 0.10.0) are prepared for release but are **not yet published** on
+PyPI, TestPyPI, or the MCP Registry. The current published core release remains 0.9.1. The client
+setup sections below assume the post-publication packages; until publication, use the local
+wheelhouse route in [Install before publication](#install-before-publication-local-wheelhouse).
 
 ## What you should see before installing
 
@@ -70,7 +71,7 @@ package remains free of required runtime dependencies.
 
 ## Choose your client
 
-| Client | Launch route | Status in this review |
+| Client | Launch route | Status in this release preparation |
 | --- | --- | --- |
 | Claude Code | Project-owned plugin marketplace and plugin | Validated and exercised locally in a clean profile |
 | OpenAI Codex | Direct stdio registration; portable local plugin | Registration and plugin install/list/remove validated with Codex CLI 0.177.4; agent session not run (login required) |
@@ -301,7 +302,29 @@ package. Labels, actions, citations, and explanations are untrusted text; the se
 them. Client-side workspace trust and tool approval still apply, and the chosen AI client may send
 the inputs and results to its provider.
 
-## Install before publication
+## Install after publication
+
+These commands become usable only after both `objective-morality` 0.10.0 and
+`objective-morality-mcp` 0.1.0 are published:
+
+```sh
+python3 -m pip install objective-morality-mcp==0.1.0
+# or use the isolated launcher:
+uvx objective-morality-mcp==0.1.0
+```
+
+For the Claude Code plugin route, add the repository marketplace and install the plugin after the
+server package is published:
+
+```sh
+claude plugin marketplace add mthomason/ObjectiveMorality
+claude plugin install objective-morality@objective-morality-tools
+```
+
+Codex direct registration and the VS Code configurations later in this guide use the same `uvx`
+command. Before publication, they must point at the local interpreter described below.
+
+## Install before publication (local wheelhouse)
 
 The server is not yet on PyPI. Build a wheelhouse from this repository and install it into an
 isolated environment outside the checkout.
@@ -405,8 +428,8 @@ VS Code: remove the `objective-morality` entry from the workspace or profile MCP
 
 | Item | Value |
 | --- | --- |
-| Server distribution | `objective-morality-mcp` 0.1.0 (prepared for publication) |
-| Tested engine | `objective-morality` 0.10.0 (prepared for release) |
+| Server distribution | `objective-morality-mcp` 0.1.0 (release preparation; not yet published) |
+| Tested engine | `objective-morality` 0.10.0 (release preparation; not yet published) |
 | MCP SDK range | `mcp>=2.3,<3` |
 | Python | 3.11 or later |
 | Transports | stdio only |
@@ -415,6 +438,7 @@ VS Code: remove the `objective-morality` entry from the workspace or profile MCP
 The server package has its own tests for a real stdio client, semantic parity with the Python and
 CLI surfaces, malformed protocol requests, invalid domain input, budgets, and isolated packaging.
 The Claude Code plugin was installed from a local marketplace in a clean profile, and its demo,
-interview, and what-if skills were exercised in separate client processes. The Codex and VS Code
-client sessions remain unverified here; their manifests and configurations were validated
-statically.
+interview, and what-if skills were exercised in separate client processes. Codex direct
+registration and the portable-plugin install/list/remove lifecycle were exercised with Codex CLI
+0.177.4; VS Code accepted the stdio definition through `code --add-mcp`. Their authenticated agent
+sessions remain unverified, so no chat tool call was run in those clients.

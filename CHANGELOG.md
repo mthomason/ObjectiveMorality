@@ -17,7 +17,13 @@ surface. The entries below **0.5.0** are development milestones reconstructed fr
 history; they were never tagged or published at the time, and they now carry retrospective
 `milestone-*` tags that are not releases.
 
-## 0.10.0 — Agent Integrations — Unreleased
+**0.10.0 release preparation (2026-12-13).** Objective Morality 0.10.0 and the separate
+`objective-morality-mcp` 0.1.0 distribution are prepared for release but have not been published.
+No tag, GitHub Release, package-index upload, MCP Registry entry, or Homebrew formula for 0.10.0
+exists yet. The 0.10.0 source tree is the release candidate documented here; 0.9.1 remains the
+current published core package.
+
+## 0.10.0 — Agent Integrations
 
 This is a MINOR increment under the 0.x policy: it adds a public guided-authoring protocol and
 small public helpers. No philosophical rule, premise definition, canonical verdict, case

@@ -186,6 +186,26 @@ def test_documented_version_pins_match_the_launch_specification() -> None:
 	assert 'version="${TAG#mcp-v}"' in publish_workflow
 
 
+def test_release_notes_and_agent_guide_distinguish_release_states() -> None:
+	launch = _json(ROOT / "integrations" / "launch.json")
+	core_version = launch["server"]["engine_version"]
+	server_version = launch["server"]["version"]
+	core_changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+	server_changelog = (ROOT / "integrations" / "mcp" / "CHANGELOG.md").read_text(encoding="utf-8")
+	assert f"## {core_version} —" in core_changelog
+	assert f"## {server_version} —" in server_changelog
+	assert "Unreleased" not in core_changelog
+	assert "Unreleased" not in server_changelog
+
+	agent_guide = (ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
+	assert "## Install after publication" in agent_guide
+	assert "## Install before publication (local wheelhouse)" in agent_guide
+	assert "not yet published" in agent_guide
+	server_readme = (ROOT / "integrations" / "mcp" / "README.md").read_text(encoding="utf-8")
+	assert "## Install after publication" in server_readme
+	assert "## Install from a local wheelhouse (before publication)" in server_readme
+
+
 def test_the_installation_investigation_is_linked_and_present() -> None:
 	page = ROOT / "docs" / "research" / "standalone-installation.md"
 	assert page.is_file()

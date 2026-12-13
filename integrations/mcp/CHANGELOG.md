@@ -3,11 +3,15 @@
 The MCP server is independently versioned and released. Its engine dependency is pinned to the
 tested core release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.1.0 — First server release — Unreleased
+**Release preparation (2026-12-13).** The server release candidate is prepared for a `mcp-v0.1.0`
+tag and a GitHub Release after the pinned core release (`objective-morality` 0.10.0) is published.
+It has not been published to PyPI or TestPyPI and the MCP Registry entry has not been submitted.
 
-First review candidate. The package is prepared for a `mcp-v0.1.0` tag and a GitHub Release after
-the pinned core release (`objective-morality` 0.10.0) is published. Publishing the package to PyPI
-or TestPyPI is a separate, manually authorized step.
+## 0.1.0 — First server release
+
+This is the first server release. It is distributed separately from the core engine and pins the
+tested core release. Publishing to PyPI or TestPyPI and submitting the MCP Registry entry are
+separate, manually authorized maintainer steps.
 
 ### Added
 
@@ -62,8 +66,10 @@ or TestPyPI is a separate, manually authorized step.
 
 ### Known limitations
 
-- Codex and VS Code client sessions were not exercised live in this review; their manifests and
-  configurations were validated statically.
+- Codex and VS Code agent sessions require logins that were unavailable during verification. Codex
+  direct registration and the portable-plugin install/list/remove lifecycle were exercised with
+  Codex CLI 0.177.4; VS Code accepted the stdio definition through `code --add-mcp`. Their chat tool
+  calls remain unverified.
 - The MCP SDK transport ignores unparseable JSON lines rather than returning a JSON-RPC `-32700`
   parse error. Valid but malformed requests return the expected protocol errors (`-32601`,
   `-32602`). The SDK parser also silently drops a request nested beyond its recursion limit

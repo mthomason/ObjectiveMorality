@@ -24,6 +24,13 @@ desarrollo. Las versiones 0.9.0, 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles.
 Python 3.11 o posterior; el motor y los comandos no interactivos existentes no tienen dependencias
 de ejecución.
 
+**Preparación de la versión 0.10.0 (2026-12-13).** El motor 0.10.0 y `objective-morality-mcp` 0.1.0
+están preparados para publicación, pero aún no se han publicado. Hasta la publicación, la
+instalación 0.9.1 de arriba es la versión actual del índice de paquetes; esta guía y el clon del
+árbol describen la superficie preparada de 0.10.0. Después de la publicación, instala
+`python3 -m pip install objective-morality==0.10.0`; la instalación separada del servidor está en la
+[guía para agentes]({{ '/es/agents/' | relative_url }}).
+
 **¿Prefieres responder preguntas en lugar de editar JSON?** El flujo interactivo formula preguntas
 sencillas a partir de los contratos de premisas y guarda un documento de caso con claves normal.
 Instala el extra opcional y ejecuta:

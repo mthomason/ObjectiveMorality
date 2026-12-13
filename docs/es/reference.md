@@ -746,7 +746,7 @@ El informe lleva la etiqueta del caso, la acción, las premisas aportadas con su
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.9.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.10.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -797,7 +797,7 @@ El comando `morals` es una interfaz de una sola ejecución al mismo motor. El sc
 
 ```sh
 morals --help
-morals --version          # 0.8.1
+morals --version          # 0.10.0
 ```
 
 Sin argumentos, `morals` imprime su ayuda y sale con 0. No ejecuta la demostración; usa `morals demo` para eso.
@@ -874,6 +874,13 @@ CI ejecuta pytest y `generate_docs --check` en Python 3.11, 3.12, 3.13, 3.14 y 3
 ## Empaquetado y API de Python {#packaging-and-python-api}
 
 Objective Morality 0.9.1 se publicó el 2026-12-11 como una GitHub Release inmutable, en TestPyPI y en PyPI. Es una corrección de mantenimiento de los diagnósticos de evaluación, la protección ante fallos de escritura y la presentación de resúmenes de base parcial; no cambió ninguna regla filosófica ni veredicto canónico. La versión 0.9.0 retiró la ruta de selección de casos completos incluidos y conservó la entrada y la repetición de casos completos archivados. El paquete requiere Python 3.11 o posterior y no tiene dependencias en tiempo de ejecución; la fórmula de Homebrew instala por defecto el extra opcional de creación interactiva. Las versiones 0.9.0, 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles, y la fórmula está publicada en el tap público `mthomason/tap`.
+
+**Preparación de la versión 0.10.0 (2026-12-13).** El motor 0.10.0 y el servidor separado
+`objective-morality-mcp` 0.1.0 están preparados para publicación, pero aún no se han publicado. La
+versión publicada actual del núcleo sigue siendo 0.9.1. Después de la publicación, instala la versión
+exacta con `python3 -m pip install objective-morality==0.10.0`; el servidor se describe en la
+[guía para agentes]({{ '/es/agents/' | relative_url }}). Todavía no existe un artefacto 0.10.0 en el
+índice de paquetes, una fórmula de Homebrew ni una entrada del registro MCP.
 
 ```sh
 python3 -m pip install objective-morality

@@ -15,9 +15,10 @@ Objective Morality 可以作为本地、只读的
 服务器不监听端口、不需要账户或 API 密钥、不读取智能体给出的文件路径、不写文件，也不发送遥测。
 不过，你所选的 AI 客户端仍可能把工具输入和结果发送给它的提供商。
 
-**预览。** 服务器发行版（`objective-morality-mcp` 0.1.0）和下面的公开安装命令已准备好接受审查。
-在引擎版本和服务器包发布之后才可使用。在此之前，请使用
-[发布前安装](#发布前安装)中的本地 wheelhouse 方式。
+**版本准备（2026-12-13）。** 服务器发行版（`objective-morality-mcp` 0.1.0）和引擎
+（`objective-morality` 0.10.0）已准备发布，但**尚未发布**到 PyPI、TestPyPI 或 MCP 注册表。当前已
+发布的核心版本仍为 0.9.1。下面的客户端命令使用发布后的 `uvx` 包；在发布之前，请使用
+[发布前安装](#发布前安装本地-wheelhouse)中的本地 wheelhouse 方式。
 
 ## 安装前应该看到什么
 
@@ -63,7 +64,7 @@ Objective Morality 可以作为本地、只读的
 
 ## 选择你的客户端
 
-| 客户端 | 启动方式 | 本次审查中的状态 |
+| 客户端 | 启动方式 | 本次版本准备中的状态 |
 | --- | --- | --- |
 | Claude Code | 项目自有的插件市场与插件 | 已在干净配置中本地验证并实际运行 |
 | OpenAI Codex | 直接 stdio 注册；可移植本地插件 | 已用 Codex CLI 0.177.4 验证注册及插件的安装/列出/删除；未运行智能体会话（需要登录） |
@@ -261,7 +262,26 @@ Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入
 和已安装包内的公开案例文件。标签、行动、引用和解释都是不可信文本；服务器从不执行它们。客户端侧的
 工作区信任和工具批准仍然适用，且所选的 AI 客户端可能把输入和结果发送给它的提供商。
 
-## 发布前安装
+## 发布后安装
+
+只有在 `objective-morality` 0.10.0 和 `objective-morality-mcp` 0.1.0 发布之后，这些命令才可用：
+
+```sh
+python3 -m pip install objective-morality-mcp==0.1.0
+# 或使用隔离启动器：
+uvx objective-morality-mcp==0.1.0
+```
+
+对于 Claude Code 插件方式，在服务器包发布后添加仓库市场并安装插件：
+
+```sh
+claude plugin marketplace add mthomason/ObjectiveMorality
+claude plugin install objective-morality@objective-morality-tools
+```
+
+Codex 直接注册和 VS Code 配置使用相同的 `uvx` 命令。在发布之前，它们必须指向下面描述的本地解释器。
+
+## 发布前安装（本地 wheelhouse）
 
 服务器尚未发布到 PyPI。请从本仓库构建 wheelhouse，并安装到 checkout 之外的隔离环境中。
 
@@ -363,8 +383,8 @@ VS Code：从工作区或配置文件的 MCP 配置中删除 `objective-morality
 
 | 项目 | 值 |
 | --- | --- |
-| 服务器发行版 | `objective-morality-mcp` 0.1.0（已准备发布） |
-| 已测试引擎 | `objective-morality` 0.10.0（已准备发布） |
+| 服务器发行版 | `objective-morality-mcp` 0.1.0（版本准备；尚未发布） |
+| 已测试引擎 | `objective-morality` 0.10.0（版本准备；尚未发布） |
 | MCP SDK 范围 | `mcp>=2.3,<3` |
 | Python | 3.11 或更高 |
 | 传输 | 仅 stdio |
@@ -372,5 +392,6 @@ VS Code：从工作区或配置文件的 MCP 配置中删除 `objective-morality
 
 服务器包有自己的测试：真实 stdio 客户端、与 Python 和 CLI 表面的语义一致性、畸形协议请求、无效领域
 输入、预算和隔离打包。Claude Code 插件已从本地市场安装到干净配置中，其 demo、interview 和 what-if
-技能已在独立的客户端进程中运行。Codex 和 VS Code 的客户端会话在此仍未验证；它们的清单和配置已做
-静态验证。
+技能已在独立的客户端进程中运行。Codex 直接注册及其可移植插件的安装/列出/删除生命周期已用 Codex CLI
+0.177.4 验证；VS Code 通过 `code --add-mcp` 接受了 stdio 定义。它们的已认证智能体会话仍未验证，
+因此未在这些客户端中运行聊天工具调用。
