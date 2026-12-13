@@ -85,9 +85,9 @@ def _engine_row(engine: Any, detail: str) -> dict[str, Any]:
 		if verdict is None:  # Defensive; EngineReport validates this.
 			raise DomainError("invalid_report", "A determined engine has no verdict.")
 		row["native_verdict"] = verdict.label
-		row["verdict_member"] = verdict.member
 		row["core_projection"] = verdict.core_projection
 		if detail in ("standard", "verbose"):
+			row["verdict_member"] = verdict.member
 			row["quality"] = verdict.quality
 	else:
 		row["outcome"] = _undetermined_outcome(engine)

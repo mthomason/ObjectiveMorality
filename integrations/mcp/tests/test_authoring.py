@@ -371,6 +371,18 @@ def test_answer_and_finish_together_are_rejected() -> None:
 	assert error_payload(result)["error"]["code"] == "ambiguous_request"
 
 
+def test_omitting_skipped_keys_is_disclosed() -> None:
+	payload = _start(["utilitarian"])
+	result = call_tool(
+		"om_next_question",
+		{"document": payload["document"], "engines": ["utilitarian"]},
+	)
+	assert not result.is_error
+	assert any(
+		"skipped_keys was omitted" in warning for warning in result.structured_content["warnings"]
+	)
+
+
 def test_answers_remain_separate_from_agent_suggestions() -> None:
 	payload = _start(["kantian"])
 	document = payload["document"]

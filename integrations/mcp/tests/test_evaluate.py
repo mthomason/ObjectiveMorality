@@ -39,7 +39,6 @@ def test_three_trolley_verdicts_are_independent_and_native() -> None:
 	kantian = engine_row(result, "kantian")
 	assert kantian["status"] == "determined"
 	assert kantian["native_verdict"] == "Permissible From Inclination"
-	assert kantian["verdict_member"] == "PERMISSIBLE_FROM_INCLINATION"
 	assert kantian["core_projection"] == "NEUTRAL"
 	assert kantian["counts_as_determinate"] is True
 

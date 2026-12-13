@@ -179,6 +179,11 @@ def next_question_document(
 		)
 	except AgentAuthoringError as error:
 		raise DomainError(error.code, str(error), error.field, error.details) from None
+	if skipped_keys is None:
+		payload["warnings"].append(
+			"skipped_keys was omitted; any premises skipped on an earlier turn are not "
+			"restored. Pass the skipped_keys array returned by the previous call."
+		)
 	payload["text"] = _turn_text(
 		payload,
 		created=False,

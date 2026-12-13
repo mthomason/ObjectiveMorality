@@ -12,8 +12,12 @@ the 28-engine selection is compared row by row in the compact summary.
 import io
 import json
 from contextlib import redirect_stdout
+from typing import Any, cast
+
+from mcp.types import CallToolResult
 
 import morals
+from conftest import call_tools
 from morals import (
 	BUNDLED_DOCUMENT_CASES,
 	MoralEngineRunner,
@@ -24,19 +28,17 @@ from morals import (
 )
 from morals.cli.main import main as cli_main
 
-from conftest import call_tools
-
 _PARITY_ENGINES = ["kantian", "utilitarian", "rawlsian"]
 
 
-def _python_report(case_name: str, engine_ids: list[str] | None) -> dict:
+def _python_report(case_name: str, engine_ids: list[str] | None) -> dict[str, Any]:
 	loaded = load_public_document_case(case_name)
 	runner = MoralEngineRunner() if engine_ids is None else MoralEngineRunner(select=engine_ids)
 	result = runner.run_case(loaded.action, loaded.case)
 	return report_document(build_evaluation_report(result))
 
 
-def _cli_report(case_name: str, engine_ids: list[str] | None) -> dict:
+def _cli_report(case_name: str, engine_ids: list[str] | None) -> dict[str, Any]:
 	arguments = ["run", "--case", case_name, "-f", "json"]
 	if engine_ids is not None:
 		for engine_id in engine_ids:
@@ -45,17 +47,17 @@ def _cli_report(case_name: str, engine_ids: list[str] | None) -> dict:
 	with redirect_stdout(buffer):
 		status = cli_main(arguments)
 	assert status == 0
-	return json.loads(buffer.getvalue())
+	return cast(dict[str, Any], json.loads(buffer.getvalue()))
 
 
-def _python_comparison(left_name: str, right_name: str, engine_ids: list[str]) -> dict:
+def _python_comparison(left_name: str, right_name: str, engine_ids: list[str]) -> dict[str, Any]:
 	left = load_public_document_case(left_name)
 	right = load_public_document_case(right_name)
 	runner = MoralEngineRunner(select=engine_ids)
 	return build_keyed_comparison_document(left, right, runner)
 
 
-def _cli_comparison(left_name: str, right_name: str, engine_ids: list[str]) -> dict:
+def _cli_comparison(left_name: str, right_name: str, engine_ids: list[str]) -> dict[str, Any]:
 	arguments = [
 		"compare",
 		"--case",
@@ -71,17 +73,17 @@ def _cli_comparison(left_name: str, right_name: str, engine_ids: list[str]) -> d
 	with redirect_stdout(buffer):
 		status = cli_main(arguments)
 	assert status == 0
-	return json.loads(buffer.getvalue())
+	return cast(dict[str, Any], json.loads(buffer.getvalue()))
 
 
-def _summary_rows(result: object) -> dict[str, dict]:
+def _summary_rows(result: CallToolResult) -> dict[str, dict[str, Any]]:
 	payload = result.structured_content
 	assert payload is not None
-	return {row["engine_id"]: row for row in payload["engines"]}
+	return {cast(str, row["engine_id"]): cast(dict[str, Any], row) for row in payload["engines"]}
 
 
 def test_every_public_case_matches_python_and_cli_in_the_28_engine_summary() -> None:
-	calls = [
+	calls: list[tuple[str, dict[str, Any]]] = [
 		("om_evaluate", {"case": {"name": name}, "detail": "summary"})
 		for name in BUNDLED_DOCUMENT_CASES
 	]
@@ -118,10 +120,6 @@ def test_every_public_case_matches_python_and_cli_in_the_28_engine_summary() -> 
 					name,
 					engine["engine_id"],
 				)
-				assert row["verdict_member"] == engine["verdict"]["member"], (
-					name,
-					engine["engine_id"],
-				)
 				assert row["core_projection"] == engine["core_projection"], (
 					name,
 					engine["engine_id"],
@@ -129,7 +127,7 @@ def test_every_public_case_matches_python_and_cli_in_the_28_engine_summary() -> 
 
 
 def test_every_public_case_matches_the_complete_cli_report_for_three_engines() -> None:
-	calls = [
+	calls: list[tuple[str, dict[str, Any]]] = [
 		(
 			"om_evaluate",
 			{
@@ -153,7 +151,7 @@ def test_every_public_case_matches_the_complete_cli_report_for_three_engines() -
 
 def test_every_public_case_compares_like_the_python_and_cli_surfaces() -> None:
 	right_name = "trolley_multitradition"
-	calls = [
+	calls: list[tuple[str, dict[str, Any]]] = [
 		(
 			"om_compare",
 			{
@@ -187,9 +185,10 @@ def test_every_public_case_compares_like_the_python_and_cli_surfaces() -> None:
 					name,
 					engine_id,
 				)
-				assert row[side]["missing_count"] == len(
-					expected_row[side].get("missing", ())
-				), (name, engine_id)
+				assert row[side]["missing_count"] == len(expected_row[side].get("missing", ())), (
+					name,
+					engine_id,
+				)
 				assert row[side]["constrained_count"] == len(
 					expected_row[side].get("constrained", ())
 				), (name, engine_id)
