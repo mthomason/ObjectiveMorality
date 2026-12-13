@@ -11,13 +11,9 @@ Imagine being asked to explain a consequential answer your company's AI gave som
 
 Objective Morality is a Python ethics engine an AI provider can consult before its assistant replies. Given a proposed action and explicit premises, it returns judgments from twenty-eight models of ethical reasoning. A provider could build that check into its product and keep a record of the premises, the judgments, and how it handled disagreement. That gives the person responsible for the product something specific to explain and others something they can examine. The engine does not average the verdicts into one answer; the GOOD/BAD/NEUTRAL value shown for comparison is a lossy projection.
 
-Install the package with `python3 -m pip install objective-morality`, or with `brew install mthomason/tap/objective-morality`. Objective Morality 0.9.1 was published on 2026-12-11 as a maintenance correction to diagnostics, write protection, and partial-basis summaries. The package requires Python 3.11 or later and has no runtime dependencies; the interactive authoring extra is optional, and the Homebrew formula installs it by default. The 0.9.0, 0.8.1, 0.8.0, 0.7.0, and 0.6.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.
+Install the package with `python3 -m pip install objective-morality==0.10.0`, or with `brew install mthomason/tap/objective-morality`. Objective Morality 0.10.0 was published on 2026-12-13 as an immutable [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.10.0), on TestPyPI, and on PyPI. It adds the public guided-authoring helpers and the separately versioned MCP server. The package requires Python 3.11 or later and has no runtime dependencies; the interactive authoring extra is optional, and the Homebrew formula installs it by default. The 0.9.1, 0.9.0, 0.8.1, 0.8.0, 0.7.0, and 0.6.0 artifacts remain available; 0.5.0 retains its historical Python 3.9 compatibility.
 
-**0.10.0 release preparation (2026-12-13).** Objective Morality 0.10.0 and the separate
-`objective-morality-mcp` 0.1.0 server are prepared for release but are not yet published. The
-current published core remains 0.9.1. After publication, install the exact release with
-`python3 -m pip install objective-morality==0.10.0`; the server is a separate install described in
-the [agent guide]({{ '/agents/' | relative_url }}).
+The MCP server `objective-morality-mcp` 0.1.0 was published on 2026-12-13 and is a separate install, described in the [agent guide]({{ '/agents/' | relative_url }}).
 
 <p class="badge-row">
   <a href="https://github.com/mthomason/ObjectiveMorality/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>

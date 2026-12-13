@@ -8,13 +8,12 @@ reference for future releases and recovery.
 
 ## Status and scope
 
-- **0.10.0 and `objective-morality-mcp` 0.1.0 (release preparation, 2026-12-13).** The core
-  release candidate and the separate server release candidate are prepared but have **not** been
-  tagged, released, uploaded to PyPI/TestPyPI, submitted to the MCP Registry, or published as a
-  Homebrew formula. Core 0.9.1 remains the current package-index release. The required manual
-  actions are the server PyPI Trusted Publisher, the publication switches, the two tags and
-  releases in sequence, the registry entry, and the Homebrew formula; see
-  **Independent MCP server release** and the **0.10.0 release-preparation sequence** below.
+- **0.10.0 and `objective-morality-mcp` 0.1.0 (published 2026-12-13).** Core `v0.10.0` and server
+  `mcp-v0.1.0` are immutable GitHub Releases, published to TestPyPI and PyPI, with the 0.10.0
+  Homebrew formula published in `mthomason/homebrew-tap` at commit `92d50d9`. The MCP Registry listing
+  `io.github.mthomason/objective-morality` is active. The versioned-documentation root promotion
+  remains a separate maintainer-reviewed PR. All four publication switches are `false`. See the
+  publication record below.
 
 - **0.9.1** is published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), on
@@ -107,23 +106,23 @@ reference for future releases and recovery.
   `TESTPYPI_PUBLISH_ENABLED` are `false` until a maintainer enables them for an authorized
   publication, then returns them to `false`.
 
-## Current repository state (verified 2026-12-11)
+## Current repository state (verified 2026-12-13)
 
 | Item | Current state |
 | --- | --- |
 | Repository | Public, default branch `main`, maintainer has admin |
 | Default `GITHUB_TOKEN` permissions | Read-only |
-| Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and a `v*` tag deployment policy; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
-| Trusted Publishers | PyPI `pypi` and TestPyPI `testpypi` environment restrictions added; both former unrestricted publishers removed (maintainer-confirmed 2026-12-08) |
-| Repository variables | `PYPI_PUBLISH_ENABLED=false` and `TESTPYPI_PUBLISH_ENABLED=false` (both returned to false after the 0.9.1 publication), `PAGES_DEPLOY_ENABLED=true` |
-| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.9.1 maintenance change promotes the root to `v0.9.1`, adds `/0.9.1/`, makes `/0.9/` self-canonical, and preserves every earlier archive; deployment occurs when that change merges |
-| Tags | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, `v0.9.0`, and `v0.9.1` (releases); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
-| GitHub Releases | `v0.5.0`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.1`, `v0.9.0`, and `v0.9.1`, published and immutable |
+| Environments | `pypi` and `testpypi`, each with required reviewer `mthomason`, self-review allowed, and `v*` + `mcp-v*` tag deployment policies; `github-pages` with a `main` branch policy (the Pages source is GitHub Actions) |
+| Trusted Publishers | `objective-morality` uses `publish.yml`; the separately versioned `objective-morality-mcp` pending publishers were configured by the maintainer for `mcp-publish.yml` with `pypi`/`testpypi` environments |
+| Repository variables | `PYPI_PUBLISH_ENABLED=false`, `TESTPYPI_PUBLISH_ENABLED=false`, `MCP_PYPI_PUBLISH_ENABLED=false`, and `MCP_TESTPYPI_PUBLISH_ENABLED=false` (all returned to false after the 0.10.0/MCP publications), `PAGES_DEPLOY_ENABLED=true` |
+| Documentation deployment | GitHub Actions (`pages.yml`); Pages source is **GitHub Actions**. The 0.10.0 promotion PR moves the root to `v0.10.0`, adds `/0.10.0/`, makes `/0.9.1/` self-canonical, and preserves every earlier archive; deployment occurs only after the maintainer merges that PR |
+| Tags | `v0.5.0` through `v0.10.0` (core releases), `mcp-v0.1.0` (server release); `publish-workflow-0.5.0` (historical recovery tag); `milestone-0.1.0` through `milestone-0.4.0` (retrospective history, not releases) |
+| GitHub Releases | `v0.5.0` through `v0.10.0`, plus `mcp-v0.1.0`, published and immutable; `v0.10.0` remains Latest |
 | Immutable releases | `enabled: true` |
-| PyPI / TestPyPI project | `objective-morality` 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.8.1, 0.9.0, and 0.9.1 published on both |
+| PyPI / TestPyPI projects | `objective-morality` 0.5.0–0.10.0 and `objective-morality-mcp` 0.1.0 published on both |
 | Support-tag policy | Removed after publication; the exact `publish-workflow-0.5.0` tag remains as a historical record |
 | Branch protection | None existed before the release; unchanged |
-| Next release | Agent and web integration remains future work. |
+| Next release | Web integration remains future work. |
 
 ## First-release record (completed 2026-12-07)
 
@@ -210,6 +209,38 @@ Verified after publication without rebuilding, moving, or recreating anything:
     Deployment occurs when that maintenance change merges.
 11. The 0.7.0 release shipped through PyPI, TestPyPI, and GitHub Releases only. No Homebrew
     formula was part of 0.7.0; Homebrew preparation begins with 0.8.0.
+
+## 0.10.0 and MCP 0.1.0 publication record (completed 2026-12-13)
+
+1. `main` merged PR #64 at `0ca839c`; post-merge Tests, Release, and documentation deployment
+   succeeded. `pyproject.toml`/`morals/_version.py` declare 0.10.0; the server declares 0.1.0 and
+   pins `objective-morality==0.10.0`.
+2. Annotated tag `v0.10.0` points at `0ca839c`; release workflow `49059053611` built, verified,
+   attested, and published the immutable GitHub Release
+   <https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.10.0> on 2026-12-13. Wheel SHA-256
+   `659fa9d2b3e0a437a13f334dcccdad641d35edc7706cea5ab93f90096fff4839`; sdist SHA-256
+   `9b743317242780f1f81acc7235813d201c9ffc2181ee3ed3d3a17becaa52a50f`.
+3. TestPyPI publication run `49059601925` and PyPI publication run `49060520601` succeeded through
+   the `testpypi` and `pypi` environments. Fresh installs reported 0.10.0, 28 engines, and
+   Questionary 2.1.1 for the interactive extra. `TESTPYPI_PUBLISH_ENABLED` and
+   `PYPI_PUBLISH_ENABLED` returned to `false`.
+4. Annotated tag `mcp-v0.1.0` points at `0ca839c`; release workflow `49060739279` verified the
+   public core pin, built, attested, and published the immutable server GitHub Release
+   <https://github.com/mthomason/ObjectiveMorality/releases/tag/mcp-v0.1.0> without changing the
+   repository's Latest release (still `v0.10.0`). Wheel SHA-256
+   `a9ec48ec8d0a9227bc5a48e28fc30a3aaa5a5038ae7353a1af85cbc3b1dff0de`; sdist SHA-256
+   `19d6d132b671d5d0ea7ff1333f8f305f0be564ecf515eba6266c0acdcdaeeb8f`.
+5. MCP TestPyPI publication run `49061094976` and PyPI publication run `49061425730` succeeded.
+   Cold-cache `uvx objective-morality-mcp==0.1.0` exercised all four tools and reported core
+   0.10.0. `MCP_TESTPYPI_PUBLISH_ENABLED` and `MCP_PYPI_PUBLISH_ENABLED` returned to `false`.
+6. The 0.10.0 Homebrew formula installs the verified sdist, passed `brew audit --strict`, upgrade
+   from source, clean reinstall, and `brew test`, and is published in `mthomason/homebrew-tap` at
+   commit `92d50d9`. The MAD Designer cask was unchanged.
+7. The MCP Registry entry was validated and published with `mcp-publisher` as
+   `io.github.mthomason/objective-morality` version 0.1.0. The listing is active; its `publishedAt`
+   timestamp is `2026-12-13T03:54:56Z`.
+8. The versioned-documentation promotion to `v0.10.0` and the public publication-status updates are
+   prepared in documentation PR #65 for maintainer review.
 
 ## 0.9.1 publication record (completed 2026-12-11)
 
@@ -581,7 +612,7 @@ an engineering objective, not a CI timing assertion. The recorded maintainer han
 the separate independent agent screening remain mandatory; this review alone does not authorize
 release.
 
-### 0.10.0 release-preparation sequence
+### 0.10.0 release sequence
 
 This is the prepared order for the release after the release-preparation PR is reviewed and
 merged. It does not itself authorize a tag, publication, or deployment.

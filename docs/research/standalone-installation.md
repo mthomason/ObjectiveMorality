@@ -38,8 +38,7 @@ controlled benchmark.
 | Python virtual environment from the wheelhouse | 57 MiB (packages and metadata; the base interpreter is separate) | 0.487 s | 0.324–0.332 s | 0.495 s cold; 0.333–0.340 s warm | 0.346–0.355 s |
 | PyInstaller one-file executable | 22,057,712 bytes (21.0 MiB) | 0.465–0.491 s | 0.464–0.491 s | 0.473–0.500 s | 0.473–0.478 s |
 
-A fresh user following the documented “install before publication” instructions, from a new virtual
-environment, completed the environment, wheel build, dependency download, and offline install in
+A fresh user following the documented install instructions, from a new virtual environment, completed the environment, wheel build, dependency download, and offline install in
 under a minute on the same machine. That walkthrough’s first comparison took 0.333 s once the
 installation was complete. The wheelhouse itself is 9.4 MiB; the server-only environment measured
 57 MiB, and the documented walkthrough environment measured 63 MiB because it also contains the
@@ -90,22 +89,15 @@ The Python route is the documented install path in the
 [agent guide]({{ '/agents/' | relative_url }}). The standalone
 measurement used:
 
-The server is not yet on PyPI, so the recipe builds the same local wheelhouse the agent guide uses.
-Run it from the repository root. The measurement used Python 3.13.9; PyInstaller 6.16.0 supports
-Python before 3.15, so use a 3.11–3.14 interpreter for this build even though the server itself
-supports 3.11 or later:
+The published server can be installed directly. The original measurement used the same release
+built from a local wheelhouse before publication; the installed version and dependency set are
+identical. The measurement used Python 3.13.9; PyInstaller 6.16.0 supports Python before 3.15, so
+use a 3.11–3.14 interpreter for this build even though the server itself supports 3.11 or later:
 
 ```sh
 python3.13 -m venv /tmp/om-standalone-build
-BUILD=/tmp/om-standalone-build
-WHEELHOUSE=/tmp/om-standalone-wheelhouse
-mkdir -p "$WHEELHOUSE"
-"$BUILD/bin/python" -m pip install --upgrade pip build "pyinstaller==6.16.0"
-"$BUILD/bin/python" -m pip wheel --no-deps --wheel-dir "$WHEELHOUSE" .
-"$BUILD/bin/python" -m pip wheel --no-deps --wheel-dir "$WHEELHOUSE" integrations/mcp
-"$BUILD/bin/python" -m pip download --dest "$WHEELHOUSE" "mcp==2.3.0"
-"$BUILD/bin/python" -m pip install --no-index --find-links "$WHEELHOUSE" \
-  objective-morality-mcp==0.1.0
+/tmp/om-standalone-build/bin/python -m pip install --upgrade pip "pyinstaller==6.16.0"
+/tmp/om-standalone-build/bin/python -m pip install objective-morality-mcp==0.1.0
 ```
 
 Create the entry point with the exact contents the investigation used:
@@ -134,6 +126,6 @@ cd "/tmp/om-standalone work"
 Launch the resulting binary from an MCP client; it waits for protocol input on stdin like the
 Python module. This is a build recipe for the investigation, not a supported distribution command. The resulting
 binary was launched by a separate MCP client process; startup and comparison times were measured
-around the client’s `initialize`/`list_tools` and `om_compare` calls. The wheelhouse and PyInstaller
-build above use the network to fetch build tools and the pinned MCP SDK once; the installed server
-itself then runs without network access, including under the network-denying sandbox described above.
+around the client’s `initialize`/`list_tools` and `om_compare` calls. The PyInstaller build above uses the network to fetch the build tool and the published package
+once; the installed server itself then runs without network access, including under the
+network-denying sandbox described above.

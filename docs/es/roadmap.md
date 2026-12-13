@@ -35,7 +35,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 | Empaquetado | Instalación por PyPI y Homebrew, `pip install -e .`, un script de consola `morals` y un extra `dev` |
 | Pruebas y CI | pytest, comprobaciones de documentos generados y Python 3.11–3.15, con 3.16 experimental |
 | Ingeniería de publicación | Un changelog, una política de versiones pre-1.0, un flujo de construcción y verificación, y un procedimiento de publicación para el mantenedor |
-| Estado de publicación | Objective Morality 0.9.1 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1) inmutable, en TestPyPI y en PyPI, con una fórmula de Homebrew verificada en `mthomason/tap` que incluye el extra interactivo. Las versiones 0.9.0, 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9. Objective Morality 0.10.0 y `objective-morality-mcp` 0.1.0 están preparados para publicación, pero aún no se han publicado |
+| Estado de publicación | Objective Morality 0.10.0 y `objective-morality-mcp` 0.1.0 se publicaron el 2026-12-13 como [GitHub Releases](https://github.com/mthomason/ObjectiveMorality/releases) inmutables, en TestPyPI y en PyPI; la fórmula de Homebrew del núcleo está publicada en `mthomason/tap`. Las versiones 0.9.1, 0.9.0, 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; la versión inmutable 0.5.0 conserva su compatibilidad histórica con Python 3.9 |
 | Barrera y reproducción | Política de autorización, registros de auditoría, revisión del motor y reproducción estricta/semántica |
 | Contratos de premisa y vistas tipadas | 175 definiciones de premisa distintas en 176 vinculaciones dentro de 28 contratos de motor, vistas de premisa tipadas y composición de perfil |
 | Documentos de caso e informes con claves | `objective-morality-case` versión 1, la galería de documentos incluidos con claves, el documento `evaluation-report` texto/Markdown/JSON y los adaptadores de comparación/barrido/lote con claves |
@@ -57,7 +57,7 @@ La lista de tareas para desarrolladores está en [TODO.md](https://github.com/mt
 
 ## Próximos pasos
 
-La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos. La versión 0.9.0, publicada el 2026-12-11, unifica la selección de casos, separa la determinación computacional del juicio moral y hace más concisa la salida humana predeterminada. La versión 0.9.1, publicada el 2026-12-11, es una corrección de mantenimiento de nivel parche de los diagnósticos de validación, la protección de escritura y la presentación de base parcial. La preparación de la versión 0.10.0 añade ayudantes públicos de creación guiada y un servidor MCP local de solo lectura con integraciones para Claude Code, OpenAI Codex y VS Code. Todavía no existe una etiqueta, paquete, fórmula de Homebrew ni entrada del registro de 0.10.0; la integración web sigue siendo trabajo posterior.
+La versión 0.6.0 implementó la capa de premisas, evaluación, selección, adaptadores y reproducción. La versión 0.7.0, publicada el 2026-12-09, implementó la superficie de producto de suficiencia. La versión 0.8.0, publicada el 2026-12-10, completa la base filosófica canónica. La versión 0.8.1, publicada el 2026-12-10, añade la autoría interactiva de casos. La versión 0.9.0, publicada el 2026-12-11, unifica la selección de casos, separa la determinación computacional del juicio moral y hace más concisa la salida humana predeterminada. La versión 0.9.1, publicada el 2026-12-11, es una corrección de mantenimiento de nivel parche de los diagnósticos de validación, la protección de escritura y la presentación de base parcial. La versión 0.10.0, publicada el 2026-12-13, añade ayudantes públicos de creación guiada y un servidor MCP local de solo lectura con integraciones para Claude Code, OpenAI Codex y VS Code, además de una versión separada `mcp-v0.1.0` y una fórmula de Homebrew. La integración web sigue siendo trabajo posterior.
 
 ### 0.7 — suficiencia, relevancia y adquisición adaptativa
 
@@ -151,11 +151,11 @@ registra los artefactos inmutables.
 - El documento de suficiencia es schema `"2"`; `satisfied` es la puerta filosófica y
   `computational_satisfied` conserva el significado computacional anterior.
 
-### Preparación de versión — integración local con agentes
+### 0.10.0 — integración local con agentes (publicada)
 
 #### Un servidor MCP local y habilidades para agentes
 
-**Preparado para publicación en 0.10.0; aún no publicado.** El paquete `objective-morality-mcp`, versionado por
+**Publicado el 2026-12-13 en 0.10.0.** El paquete `objective-morality-mcp`, versionado por
 separado en `integrations/mcp/`, expone cuatro herramientas stdio de solo lectura: `om_catalog`,
 `om_evaluate`, `om_compare` y `om_next_question`. Reutiliza el runner público y el informe de
 evaluación, nunca promedia veredictos y no necesita cuenta, clave de API, telemetría ni puerto de
@@ -163,9 +163,10 @@ escucha. Los manifiestos de Claude Code, OpenAI Codex y VS Code y las habilidade
 `demo`, `interview` y `what-if` se generan desde una sola especificación de lanzamiento. Consulta la
 [guía para agentes]({{ '/es/agents/' | relative_url }}).
 
-La publicación está pendiente de la versión 0.10.0 del motor. La rueda del servidor y los metadatos
-del registro MCP están preparados para una versión separada `mcp-v0.1.0`; PyPI, la entrada del
-registro y la fórmula de Homebrew aún no se han publicado.
+El servidor se publicó por separado como `mcp-v0.1.0` después de la versión del núcleo; su rueda, sus
+artefactos de PyPI y sus metadatos son públicos. Su
+[listado en el registro MCP](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)
+está activo.
 
 ### Más adelante — integración web
 

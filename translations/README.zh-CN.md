@@ -24,7 +24,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="try-agent"></a>
 ## 在你的智能体中试用
 
-**[将 Claude Code、OpenAI Codex 或 VS Code](https://om.everydayapps.com/dev/zh/agents/)** 连接到本地、
+**[将 Claude Code、OpenAI Codex 或 VS Code](https://om.everydayapps.com/zh/agents/)** 连接到本地、
 只读的 Model Context Protocol 服务器。它通过 stdio 提供四个工具——目录、评估、比较和逐题创建
 案例。它不需要账户、API 密钥、遥测或监听端口；你的 AI 客户端仍可能把输入和结果发送给它的提供商。
 
@@ -33,15 +33,17 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 > 用 Objective Morality 比较拉动拉杆与把桥上的男人推下去。展示康德、功利主义和罗尔斯。
 > 哪些判断改变了？案例作者提供了哪些假设？
 
-[智能体指南](https://om.everydayapps.com/dev/zh/agents/)（0.10.0 文档晋升前的开发指南）包含客户端选择、前提条件、可复制的配置、
+[智能体指南](https://om.everydayapps.com/zh/agents/)包含客户端选择、前提条件、可复制的配置、
 已验证的结果、单前提假设实验、退款访谈以及删除说明。服务器（`objective-morality-mcp` 0.1.0）
-已准备发布，但尚未发布；指南把发布后的命令与本地 wheelhouse 路径分开说明。发布后，服务器可这样安装：
+已于 2026-12-13 发布。安装方式：
 
 ```sh
 python3 -m pip install objective-morality-mcp==0.1.0
 # 或不进行持久安装：
 uvx objective-morality-mcp==0.1.0
 ```
+
+服务器的 [MCP Registry 条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)已激活，版本为 0.1.0。
 
 ## 目录
 
@@ -85,15 +87,13 @@ uvx objective-morality-mcp==0.1.0
 <a id="install"></a>
 ## 安装
 
-Objective Morality 0.9.1 于 2026-12-11 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1)，并发布到 [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/) 和 [PyPI](https://pypi.org/project/objective-morality/0.9.1/)。这是一个维护版本：它修正评估诊断与写入失败时的文件系统保护，并在简洁摘要中标注部分依据判断。没有改变任何哲学规则、前提定义或规范判断。该包要求 Python 3.11 或更高版本；引擎和现有的非交互命令没有运行时依赖。交互额外项是可选的，Homebrew 公式默认安装它。0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
-
-**0.10.0 版本准备（2026-12-13）。** Objective Morality 0.10.0 和独立的 `objective-morality-mcp` 0.1.0 服务器已准备发布，但**尚未发布**。在新版本发布之前，以下命令安装当前的 0.9.1 包。发布后，可用 `python3 -m pip install objective-morality==0.10.0` 安装精确的 0.10.0 版本；MCP 服务器是单独的安装项。
+Objective Morality 0.10.0 于 2026-12-13 发布为不可变的 [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.10.0)，并发布到 [TestPyPI](https://test.pypi.org/project/objective-morality/0.10.0/) 和 [PyPI](https://pypi.org/project/objective-morality/0.10.0/)。它新增公共引导创作助手和独立版本化的 MCP 服务器。没有改变任何哲学规则、前提定义或规范判断。该包要求 Python 3.11 或更高版本；引擎和现有的非交互命令没有运行时依赖。交互额外项是可选的，Homebrew 公式默认安装它。0.9.1、0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 工件仍可获取；0.5.0 保留其历史 Python 3.9 兼容性。
 
 ```sh
-python3 -m pip install objective-morality
+python3 -m pip install objective-morality==0.10.0
 
 # 增强交互体验（可选）：
-python3 -m pip install 'objective-morality[interactive]'
+python3 -m pip install 'objective-morality[interactive]==0.10.0'
 ```
 
 Homebrew 用户可以从公共 tap 安装同一发布版；公式包含交互额外项：
@@ -137,7 +137,7 @@ morals new --interactive --engine kantian --engine rossian --report my_case.repo
 python3 -m morals demo
 ```
 
-该演示加载两个捆绑的按前提键电车案例文档，并通过 13 个选定传统打印各自的权威评估报告。包捆绑了 35 个公开的按前提键案例，用于兼容性、测试和历史画廊，以及当前工作流使用的按前提键案例文档。完整演示是可选的；下面更短的路径只制作一个案例。规范 28 引擎画像和按前提键案例文档是 0.9.1 的评估界面。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
+该演示加载两个捆绑的按前提键电车案例文档，并通过 13 个选定传统打印各自的权威评估报告。包捆绑了 35 个公开的按前提键案例，用于兼容性、测试和历史画廊，以及当前工作流使用的按前提键案例文档。完整演示是可选的；下面更短的路径只制作一个案例。规范 28 引擎画像和按前提键案例文档是 0.10.0 的评估界面。从克隆副本运行 `python3 -m morals demo` 也无需安装；[参与贡献](https://om.everydayapps.com/zh/contributing/)介绍了可编辑环境设置。
 
 同一个 `morals` 命令可以评估单个案例，并提供机器可读接口。运行 `python3 -m morals --help` 查看命令列表，或试用：
 
@@ -153,7 +153,7 @@ python3 -m morals schema
 
 `morals new` 写出一个有效、可编辑的按前提键案例文档：空白模板，或捆绑的键控或完整案例的副本。除非用 `--engine` 选择子集，`morals run` 会评估所有规范引擎。文本和 Markdown 支持 `--detail summary`、`--detail summary`（默认）和 `--detail verbose`；`full` 是 `verbose` 的别名。JSON 是完整的带版本 `evaluation-report` 文档。`morals compare` 评估两个案例，报告哪些前提不同、哪些判断发生了变化，以及每个引擎是已确定还是未确定。`morals sweep` 在一个测试域内改变一个精确标量前提，报告状态或判断在哪些值发生变化、在哪些值保持稳定；`morals batch` 评估多个案例，报告描述性的分布与一致计数，不合并无关案例。三者都接受 `--engine`。不利的道德判断是结果，不是错误：无论引擎说行为是允许还是不允许，`run` 都退出 0。未确定的引擎不是中性判断。[CLI 指南](https://om.everydayapps.com/zh/guides/cli/)涵盖案例编写、比较、敏感性分析、批量评估、报告格式、输入模式和退出码。
 
-0.7.0 发布增加了独立的充分性报告，0.8.0、0.8.1、0.9.0、0.9.1 和 0.10.0 准备版继续提供该报告。使用 0.9.1 或 0.10.0 安装后：
+0.7.0 发布增加了独立的充分性报告，0.10.0 及更早版本继续提供该报告。使用 0.10.0 安装后：
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
@@ -345,7 +345,7 @@ morals replay report_audit.json
 - [探索案例](https://om.everydayapps.com/zh/cases/)——带有可检查前提的精选比较。
 - [路线图](https://om.everydayapps.com/zh/roadmap/)——已完成的工作、下一步，以及本项目不会做的事。
 - [PyPI 包](https://pypi.org/project/objective-morality/)——安装已发布的包并查看其元数据。
-- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.10.0 版本准备及更早发布记录。
+- [变更日志](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md)——0.10.0 发布记录及更早版本。
 - [参与贡献](https://om.everydayapps.com/zh/contributing/)——环境设置、标准和如何添加案例或引擎。
 
 <a id="authorship"></a>

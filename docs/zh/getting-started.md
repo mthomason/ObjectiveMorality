@@ -12,17 +12,16 @@ permalink: /zh/guides/getting-started/
 本教程使用规范的 0.8 架构：键控前提案例文档、28 引擎画像、确定与未确定的判断、一份权威评估
 报告，以及独立的充分性报告。案例只提供它评估过的前提；缺失的前提是未知。
 
-**版本说明。** Objective Morality 0.9.1 已于 2026-12-11 发布。规范 28 引擎画像、键控案例文档
-与交互式编写流程是当前工作流。用 `python3 -m pip install objective-morality` 安装已发布的包；
-用 `python3 -m pip install 'objective-morality[interactive]'` 添加可选的交互额外项。Homebrew
+**版本说明。** Objective Morality 0.10.0 已于 2026-12-13 发布。规范 28 引擎画像、键控案例文档
+与交互式编写流程是当前工作流。用 `python3 -m pip install objective-morality==0.10.0` 安装已发布的包；
+用 `python3 -m pip install 'objective-morality[interactive]==0.10.0'` 添加可选的交互额外项。Homebrew
 公式 `brew install mthomason/tap/objective-morality` 默认安装交互额外项。下面的克隆路径面向
 需要源代码树和开发工具的贡献者。0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取。Objective Morality 要求
 Python 3.11 或更高版本；引擎和现有的非交互命令没有运行时依赖。
 
-**0.10.0 版本准备（2026-12-13）。** 0.10.0 引擎和 `objective-morality-mcp` 0.1.0 已准备发布，但
-尚未发布。在发布之前，上面的 0.9.1 安装是包索引中的当前版本；本指南和源代码树克隆描述的是已准备的
-0.10.0 表面。发布后，可用 `python3 -m pip install objective-morality==0.10.0` 安装；服务器是单独
-安装项，详见[智能体指南]({{ '/zh/agents/' | relative_url }})。
+独立的 `objective-morality-mcp` 0.1.0 服务器已于 2026-12-13 发布；安装方式详见
+[智能体指南]({{ '/zh/agents/' | relative_url }})。0.9.1、0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 发布
+仍可获取，并保留各自的工作流。
 
 **更喜欢回答问题而不是编辑 JSON？** 交互流程会根据前提契约生成通俗问题，并保存普通的键控案例
 文档。安装可选额外项并运行：

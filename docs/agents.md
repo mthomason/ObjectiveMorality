@@ -15,11 +15,10 @@ no listener, needs no account or API key, reads no file path from the agent, wri
 sends no telemetry. Your chosen AI client may still transmit the tool inputs and results to its
 provider.
 
-**Release preparation (2026-12-13).** The server distribution (`objective-morality-mcp` 0.1.0) and
-the engine (`objective-morality` 0.10.0) are prepared for release but are **not yet published** on
-PyPI, TestPyPI, or the MCP Registry. The current published core release remains 0.9.1. The client
-setup sections below assume the post-publication packages; until publication, use the local
-wheelhouse route in [Install before publication](#install-before-publication-local-wheelhouse).
+**Published 2026-12-13.** The engine (`objective-morality` 0.10.0) and the separate server
+(`objective-morality-mcp` 0.1.0) are published on PyPI and TestPyPI. The client setup sections below
+use the published packages; contributors can build a local wheelhouse as described at the end of
+this guide.
 
 ## What you should see before installing
 
@@ -71,7 +70,7 @@ package remains free of required runtime dependencies.
 
 ## Choose your client
 
-| Client | Launch route | Status in this release preparation |
+| Client | Launch route | Verification status |
 | --- | --- | --- |
 | Claude Code | Project-owned plugin marketplace and plugin | Validated and exercised locally in a clean profile |
 | OpenAI Codex | Direct stdio registration; portable local plugin | Registration and plugin install/list/remove validated with Codex CLI 0.177.4; agent session not run (login required) |
@@ -79,7 +78,7 @@ package remains free of required runtime dependencies.
 
 ### Claude Code
 
-Once the server package is published:
+Install the plugin:
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
@@ -119,8 +118,7 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 Codex stores this in `~/.codex/config.toml` as a `[mcp_servers.objective-morality]` table. The
 repository also ships a portable plugin layout at `plugins/objective-morality-codex` with root
 `plugin.json`, `mcp.json`, and the shared `skills/` directory. Codex CLI 0.177.4 installed, listed,
-and removed this tree from a local marketplace; the `uvx` launch remains a preview until the server
-is published. A direct `codex mcp add` registration with the same name shadows the plugin-provided
+and removed this tree from a local marketplace. A direct `codex mcp add` registration with the same name shadows the plugin-provided
 server while it exists; use one route, not both.
 
 ### VS Code
@@ -302,10 +300,7 @@ package. Labels, actions, citations, and explanations are untrusted text; the se
 them. Client-side workspace trust and tool approval still apply, and the chosen AI client may send
 the inputs and results to its provider.
 
-## Install after publication
-
-These commands become usable only after both `objective-morality` 0.10.0 and
-`objective-morality-mcp` 0.1.0 are published:
+## Install
 
 ```sh
 python3 -m pip install objective-morality-mcp==0.1.0
@@ -313,8 +308,7 @@ python3 -m pip install objective-morality-mcp==0.1.0
 uvx objective-morality-mcp==0.1.0
 ```
 
-For the Claude Code plugin route, add the repository marketplace and install the plugin after the
-server package is published:
+For the Claude Code plugin route, add the repository marketplace and install the plugin:
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
@@ -322,12 +316,12 @@ claude plugin install objective-morality@objective-morality-tools
 ```
 
 Codex direct registration and the VS Code configurations later in this guide use the same `uvx`
-command. Before publication, they must point at the local interpreter described below.
+command.
 
-## Install before publication (local wheelhouse)
+## Install from a local wheelhouse (development)
 
-The server is not yet on PyPI. Build a wheelhouse from this repository and install it into an
-isolated environment outside the checkout.
+To test a local build, construct a wheelhouse from this repository and install it into an isolated
+environment outside the checkout.
 
 **macOS or Linux (POSIX shell), from the repository root:**
 
@@ -428,12 +422,13 @@ VS Code: remove the `objective-morality` entry from the workspace or profile MCP
 
 | Item | Value |
 | --- | --- |
-| Server distribution | `objective-morality-mcp` 0.1.0 (release preparation; not yet published) |
-| Tested engine | `objective-morality` 0.10.0 (release preparation; not yet published) |
+| Server distribution | `objective-morality-mcp` 0.1.0 (published 2026-12-13) |
+| Tested engine | `objective-morality` 0.10.0 (published 2026-12-13) |
 | MCP SDK range | `mcp>=2.3,<3` |
 | Python | 3.11 or later |
 | Transports | stdio only |
 | Network | None at runtime; `uvx` may download packages on first launch |
+| MCP Registry | [Active listing](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) for `io.github.mthomason/objective-morality` 0.1.0 |
 
 The server package has its own tests for a real stdio client, semantic parity with the Python and
 CLI surfaces, malformed protocol requests, invalid domain input, budgets, and isolated packaging.
