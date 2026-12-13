@@ -30,6 +30,7 @@ classifiers = [
 dependencies = [
 	"objective-morality==0.10.0",
 	"mcp>=2.3,<3",
+	"pydantic>=2,<3",
 ]
 
 [project.optional-dependencies]

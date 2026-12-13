@@ -10,7 +10,7 @@ A local, read-only [Model Context Protocol](https://modelcontextprotocol.io/) se
 | `om_catalog` | Public case names, canonical engine IDs, and scoped premise definitions with allowed answers. |
 | `om_evaluate` | One case under an explicit engine selection; independent statuses and native verdicts. |
 | `om_compare` | Two cases, or one case with typed premise edits, with every engine row. |
-| `om_next_question` | One guided premise question at a time, with portable case state across calls. |
+| `om_next_question` | One guided premise question at a time, with portable case state across calls; a skip defers only an unanswered question, and confirmed answers require an explicit revision or removal. |
 
 The server runs on your machine. It starts no listener, reads no source file path or URL, writes no
 file, and sends no telemetry. Replay, sweep, batch, and symbolic sufficiency analysis are available
@@ -27,15 +27,20 @@ package; installing it never adds a runtime dependency to `objective-morality`.
 The server was exercised locally on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and
 Python 3.13.9 on macOS. The CI workflow is configured to validate Linux, macOS, and Windows on
 Python 3.11 and 3.13; local and CI evidence are reported separately. The Claude Code plugin was
-exercised live. The Codex direct-registration command was accepted by Codex CLI 0.177.4, but its
-agent session requires a login and was not run. The VS Code configuration was validated statically;
-no Copilot agent session was available.
+exercised live. Codex CLI 0.177.4 accepted the direct registration and installed, listed, and removed
+the portable plugin from a local marketplace; its agent session requires a login and was not run.
+VS Code 1.149.1 accepted the stdio definition through `code --add-mcp` and replaced a same-name
+definition rather than stacking a duplicate; its Copilot agent session was not authenticated, so no
+chat tool call was run. The
+[standalone installation investigation](https://om.everydayapps.com/dev/research/standalone-installation/)
+records the measured tradeoff between the Python package and a self-contained executable.
 
 ## Requirements
 
 - Python 3.11 or later.
 - The pinned `objective-morality` release.
-- The tested MCP Python SDK range, `mcp>=2.3,<3`.
+- The tested MCP Python SDK range, `mcp>=2.3,<3`, and Pydantic 2.x for its tool-argument
+  validation.
 - An MCP client that supports stdio tool calls.
 
 The Python MCP SDK brings its own dependencies (Pydantic, AnyIO, HTTP transport libraries, and
@@ -140,7 +145,9 @@ python3 -m pytest
 ```
 
 The suite includes a real stdio client session, semantic parity with the Python and CLI surfaces,
-malformed protocol requests, invalid domain input, budgets, and isolated packaging checks.
+malformed protocol requests, invalid domain input, budgets, and isolated packaging checks. Every
+tool error is serialized through one bounded path: reflected input is compacted, and an error that
+had to have details or text shortened carries `truncated: true` with the affected fields.
 
 ## License
 

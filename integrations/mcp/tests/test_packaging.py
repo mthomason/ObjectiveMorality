@@ -25,6 +25,9 @@ def test_the_distribution_metadata_pins_the_tested_engine_and_sdk_range() -> Non
 	assert mcp_specifier.contains("2.3.0")
 	assert mcp_specifier.contains("2.99.0")
 	assert not mcp_specifier.contains("3.0.0")
+	pydantic_specifier = by_name["pydantic"].specifier
+	assert pydantic_specifier.contains("2.0.0")
+	assert not pydantic_specifier.contains("3.0.0")
 	entry_points = {
 		entry.name: entry.value
 		for entry in distribution.entry_points

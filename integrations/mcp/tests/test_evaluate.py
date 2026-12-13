@@ -16,7 +16,6 @@ from conftest import (
 	engine_row,
 	error_payload,
 	result_size,
-	result_text,
 )
 from morals import (
 	MoralEngineRunner,
@@ -225,11 +224,13 @@ def test_ambiguous_or_non_object_sources_are_rejected() -> None:
 	neither = call_tool("om_evaluate", {"case": {"label": "not a source"}})
 	assert error_payload(neither)["error"]["code"] == "ambiguous_case_source"
 
-	# A bare string fails the tool's declared argument schema before the
-	# server sees it. That is protocol/argument validation, not a domain error.
+	# A bare string fails the tool's declared argument schema. The server wraps
+	# that SDK validation failure in the same bounded domain-error envelope.
 	a_string = call_tool("om_evaluate", {"case": "trolley_switch"})
 	assert a_string.is_error
-	assert "om_error: " not in result_text(a_string)
+	a_string_payload = error_payload(a_string)
+	assert a_string_payload["error"]["code"] == "invalid_arguments"
+	assert a_string_payload["error"]["field"].startswith("arguments.")
 
 	bad_document = call_tool("om_evaluate", {"case": {"document": "case.json"}})
 	assert error_payload(bad_document)["error"]["code"] == "invalid_document"

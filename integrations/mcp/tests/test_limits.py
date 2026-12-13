@@ -3,6 +3,7 @@
 
 """Input/output budgets and the no-silent-drop rule."""
 
+import json
 from typing import Any
 
 from conftest import call_tool, error_payload, result_size, result_text
@@ -11,6 +12,8 @@ from morals import (
 	load_public_document_case,
 	normalize_keyed_case,
 )
+from objective_morality_mcp.error_response import MAX_ERROR_RESPONSE_BYTES, bounded_error_text
+from objective_morality_mcp.errors import DomainError
 
 
 def _deep_object(depth: int) -> dict[str, Any]:
@@ -228,3 +231,197 @@ def test_every_result_carries_versions_and_a_text_equivalent() -> None:
 		assert payload["tool"] == name
 		assert isinstance(payload["text"], str) and payload["text"]
 		assert result_text(result) == payload["text"]
+
+
+def _oversized_document_with_unknown_entry() -> dict[str, Any]:
+	"""Return a valid keyed document whose entry reflects many unknown fields."""
+	document = case_document_from_input(
+		normalize_keyed_case(load_public_document_case("trolley_switch"))
+	)
+	premises = dict(document["premises"])
+	key = next(iter(premises))
+	entry = dict(premises[key])
+	for index in range(1500):
+		entry[f"unknown_field_{index:04d}"] = "reflected"
+	premises[key] = entry
+	document["premises"] = premises
+	return document
+
+
+def test_error_serialization_is_bounded_for_every_tool() -> None:
+	oversized_unknown_arguments = {f"unknown_argument_{index:04d}": "x" for index in range(1500)}
+	oversized_document = _oversized_document_with_unknown_entry()
+
+	calls: list[tuple[str, dict[str, Any], str]] = [
+		("om_catalog", oversized_unknown_arguments, "unknown_argument"),
+		(
+			"om_evaluate",
+			{"case": {"document": oversized_document}, "engines": ["kantian"]},
+			"invalid_document",
+		),
+		(
+			"om_compare",
+			{
+				"left": {"document": oversized_document},
+				"right": {"name": "trolley_fat_man"},
+				"engines": ["kantian"],
+			},
+			"invalid_document",
+		),
+		(
+			"om_next_question",
+			{"document": oversized_document, "engines": ["utilitarian"]},
+			"invalid_document",
+		),
+	]
+	for tool, arguments, expected_code in calls:
+		request_size = len(
+			json.dumps(arguments, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+		)
+		assert request_size <= 64 * 1024, (tool, request_size)
+		result = call_tool(tool, arguments)
+		payload = error_payload(result)
+		text = result_text(result)
+		envelope_text = text[text.index("om_error: ") + len("om_error: ") :]
+		assert payload["error"]["code"] == expected_code, tool
+		assert len(envelope_text.encode("utf-8")) <= MAX_ERROR_RESPONSE_BYTES, tool
+		assert "reflected" not in text or len(text) < 4096, tool
+		if expected_code == "invalid_document":
+			assert payload["error"]["truncated"] is True, tool
+			assert "message" in payload["error"]["truncation"], tool
+		if expected_code == "unknown_argument":
+			assert payload["error"]["details"]["truncated"] is True, tool
+			assert payload["error"]["details"]["unknown_count"] == 1500, tool
+
+
+def test_a_malformed_case_source_cannot_expand_the_error_budget() -> None:
+	keys = {f"malformed_key_{index:04d}": "reflected" for index in range(1400)}
+	arguments = {"case": keys}
+	request_size = len(
+		json.dumps(arguments, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+	)
+	assert 30_000 < request_size <= 64 * 1024
+	result = call_tool("om_evaluate", arguments)
+	payload = error_payload(result)
+	text = result_text(result)
+	envelope_text = text[text.index("om_error: ") + len("om_error: ") :]
+	assert payload["error"]["code"] == "ambiguous_case_source"
+	assert len(envelope_text.encode("utf-8")) <= MAX_ERROR_RESPONSE_BYTES
+	assert "malformed_key_1399" not in text
+	assert payload["error"]["details"]["key_count"] == len(keys)
+	assert payload["error"]["details"]["truncated"] is True
+
+
+def test_sdk_argument_validation_errors_are_bounded() -> None:
+	invalid_engines = [None] * 12500
+	calls: list[tuple[str, dict[str, Any]]] = [
+		("om_catalog", {"section": "engines", "engines": invalid_engines}),
+		(
+			"om_evaluate",
+			{"case": {"name": "trolley_switch"}, "engines": invalid_engines},
+		),
+		(
+			"om_compare",
+			{
+				"left": {"name": "trolley_switch"},
+				"right": {"name": "trolley_fat_man"},
+				"engines": invalid_engines,
+			},
+		),
+		(
+			"om_next_question",
+			{"action": "A promised refund.", "skipped_keys": invalid_engines},
+		),
+	]
+	for tool, arguments in calls:
+		request_size = len(
+			json.dumps(arguments, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+		)
+		assert 50_000 < request_size <= 64 * 1024, (tool, request_size)
+		result = call_tool(tool, arguments)
+		payload = error_payload(result)
+		text = result_text(result)
+		envelope_text = text[text.index("om_error: ") + len("om_error: ") :]
+		assert payload["error"]["code"] == "invalid_arguments", tool
+		assert payload["error"]["field"].startswith("arguments."), tool
+		assert payload["error"]["details"]["error_count"] == 12500, tool
+		assert payload["error"]["details"]["truncated"] is True, tool
+		assert "input_value" not in text, tool
+		assert len(envelope_text.encode("utf-8")) <= MAX_ERROR_RESPONSE_BYTES, tool
+
+
+def test_sdk_marker_text_cannot_bypass_the_error_budget() -> None:
+	marked_value = {"x": "om_error:"}
+	invalid_engines = [marked_value] + [None] * 500
+	calls: list[tuple[str, dict[str, Any]]] = [
+		("om_catalog", {"section": "engines", "engines": invalid_engines}),
+		(
+			"om_evaluate",
+			{"case": {"name": "trolley_switch"}, "engines": invalid_engines},
+		),
+		(
+			"om_compare",
+			{
+				"left": {"name": "trolley_switch"},
+				"right": {"name": "trolley_fat_man"},
+				"engines": invalid_engines,
+			},
+		),
+		(
+			"om_next_question",
+			{"action": "A promised refund.", "skipped_keys": invalid_engines},
+		),
+	]
+	for tool, arguments in calls:
+		result = call_tool(tool, arguments)
+		payload = error_payload(result)
+		text = result_text(result)
+		envelope_text = text[text.index("om_error: ") + len("om_error: ") :]
+		assert payload["error"]["code"] == "invalid_arguments", tool
+		assert "input_value" not in text, tool
+		assert len(envelope_text.encode("utf-8")) <= MAX_ERROR_RESPONSE_BYTES, tool
+
+
+def test_error_serializer_preserves_code_and_marks_reflected_truncation() -> None:
+	error = DomainError(
+		"response_too_large",
+		"diagnostic " + ("x" * (80 * 1024)),
+		"field." + ("y" * 10_000),
+		{
+			"echo": "z" * (80 * 1024),
+			"suggestions": [f"suggestion {index} " + ("w" * 2000) for index in range(50)],
+		},
+	)
+	text = bounded_error_text("om_evaluate", error, {}, "1")
+	assert text.startswith("om_error: ")
+	assert len(text.encode("utf-8")) <= MAX_ERROR_RESPONSE_BYTES + len("om_error: ")
+	payload = json.loads(text[len("om_error: ") :])
+	bounded = payload["error"]
+	assert bounded["code"] == "response_too_large"
+	assert bounded["truncated"] is True
+	assert "message" in bounded["truncation"]
+	assert len(bounded["message"]) <= 1200
+	assert bounded["truncation_note"]
+	assert "x" * 1201 not in text
+	assert "z" * 1201 not in text
+
+
+def test_a_lone_surrogate_does_not_break_error_serialization() -> None:
+	error = DomainError("invalid_text", "bad value: \ud800", "field", {"echo": "\ud800"})
+	text = bounded_error_text("om_evaluate", error, {}, "1")
+	payload = json.loads(text[len("om_error: ") :])
+	assert payload["error"]["code"] == "invalid_text"
+	assert "\ud800" not in text
+
+
+def test_small_error_serialization_is_not_marked_truncated() -> None:
+	error = DomainError("unknown_engine", "Unknown engine 'nope'.", "engines", {"n": 1})
+	text = bounded_error_text("om_catalog", error, {}, "1")
+	payload = json.loads(text[len("om_error: ") :])
+	assert payload["error"] == {
+		"code": "unknown_engine",
+		"message": "Unknown engine 'nope'.",
+		"field": "engines",
+		"details": {"n": 1},
+	}
+	assert "truncated" not in payload["error"]

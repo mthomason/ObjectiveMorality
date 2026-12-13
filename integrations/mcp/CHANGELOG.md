@@ -19,8 +19,9 @@ or TestPyPI is a separate, manually authorized step.
   from the source document.
 - A guided authoring protocol that rehydrates from a portable keyed document, carries skipped keys
   separately, and records only explicit answers.
-- Input and response budgets, read-only tool annotations, no telemetry, and no file, network, or
-  process access.
+- Input and response budgets, read-only tool annotations, no telemetry, no caller-supplied file
+  path or URL access, no file writes, and no network or process access. Named public cases are read
+  from the bundled package data.
 - Claude Code marketplace and plugin manifests, Codex portable plugin manifests, a VS Code fallback
   configuration, three shared skills, and a generated MCP Registry `server.json`.
 
@@ -38,6 +39,17 @@ or TestPyPI is a separate, manually authorized step.
   so a client that reads both manifest families cannot register the server twice.
 - Compact results truncate long labels and actions, and error messages truncate long caller-supplied
   names, keeping error envelopes bounded.
+- Every tool error now passes through one bounded serializer. Reflected message text, field names,
+  details, and suggestion lists are compacted; if details must be dropped or a message shortened to
+  fit the 16 KiB error budget, the error carries `truncated: true` with the affected paths. Stable
+  error codes and fields are preserved, and unknown-argument and ambiguous-source messages summarize
+  large lists instead of echoing every name.
+- A missing or wrong-typed tool argument is returned as a bounded `invalid_arguments` domain error
+  with field paths and short messages, rather than the SDK's potentially very large Pydantic
+  validation text. Malformed JSON-RPC requests remain SDK protocol errors.
+- A guided-authoring `skip` answer cannot remove a confirmed assessment. A skip that names a
+  recorded premise returns `skip_conflicts_with_answer` and leaves the document unchanged; revising
+  or removing an answer must be explicit.
 
 ### Testing
 

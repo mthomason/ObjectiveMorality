@@ -153,6 +153,48 @@ def test_skip_is_separate_and_can_be_revisited() -> None:
 	assert question["key"] not in revisited_payload["skipped"]
 
 
+def test_a_skip_cannot_remove_a_confirmed_answer() -> None:
+	payload = _start(["utilitarian"])
+	question = payload["question"]
+	assert question is not None
+	answered = call_tool(
+		"om_next_question",
+		{
+			"document": payload["document"],
+			"engines": ["utilitarian"],
+			"skipped_keys": payload["skipped"],
+			"answer": _answer_for(question),
+		},
+	).structured_content
+	assert question["key"] in answered["document"]["premises"]
+
+	blocked = call_tool(
+		"om_next_question",
+		{
+			"document": answered["document"],
+			"engines": ["utilitarian"],
+			"skipped_keys": answered["skipped"],
+			"answer": {"key": question["key"], "skip": True},
+		},
+	)
+	blocked_payload = error_payload(blocked)
+	assert blocked_payload["error"]["code"] == "skip_conflicts_with_answer"
+	assert blocked_payload["error"]["field"] == "answer.key"
+	assert blocked_payload["error"]["details"]["actions"] == ["revise", "remove"]
+
+	continued = call_tool(
+		"om_next_question",
+		{
+			"document": answered["document"],
+			"engines": ["utilitarian"],
+			"skipped_keys": answered["skipped"],
+		},
+	).structured_content
+	assert question["key"] in continued["document"]["premises"]
+	assert question["key"] not in continued["skipped"]
+	assert continued["progress"]["answered"] == 1
+
+
 def test_constraint_and_inapplicable_answers_are_recorded() -> None:
 	turn = _start(["utilitarian"])
 	document = turn["document"]

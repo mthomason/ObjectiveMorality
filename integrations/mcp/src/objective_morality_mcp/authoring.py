@@ -9,7 +9,8 @@ The tool is a thin JSON wrapper around the public guided-authoring protocol in
 explicit answer, skip, or revision and returns the updated keyed document, the
 separate skip rotation, progress, and at most one next question. An answer is
 recorded only when the caller supplies it; the agent cannot mark a premise as
-known by silence.
+known by silence. A skip defers only an unanswered question; revising or
+removing a confirmed answer requires an explicit revision or removal.
 """
 
 from typing import Any, Mapping, Optional, Sequence, cast

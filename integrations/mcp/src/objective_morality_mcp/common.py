@@ -218,10 +218,17 @@ def resolve_case_source(
 				f"{field}.document",
 			) from None
 		return loaded, {"kind": "document"}
+	names = sorted(str(key) for key in keys)
+	shown = names[:10]
+	more = len(names) - len(shown)
+	description = ", ".join(repr(name) for name in shown)
+	if more:
+		description += f", and {more} more"
 	raise DomainError(
 		"ambiguous_case_source",
-		f"{field} must contain exactly one of 'name' or 'document'; got {sorted(keys)}.",
+		f"{field} must contain exactly one of 'name' or 'document'; got {description}.",
 		field,
+		{"keys": shown, "key_count": len(names), "truncated": more > 0},
 	)
 
 

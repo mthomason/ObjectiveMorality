@@ -16,8 +16,9 @@ from typing import Any, Callable, Optional
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from pydantic import ValidationError
 
 import morals
 
@@ -25,6 +26,7 @@ from ._version import __version__
 from .authoring import next_question_document
 from .catalog import catalog_document, catalog_text
 from .comparison import compare_document
+from .error_response import bounded_error_text
 from .errors import DomainError
 from .evaluation import evaluate_document
 from .limits import (
@@ -64,21 +66,15 @@ def _envelope(tool: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _error_text(tool: str, error: DomainError) -> str:
-	"""Return a machine-readable tool error message.
+	"""Return a bounded, machine-readable tool error message.
 
 	The MCP SDK prefixes this text with ``Error executing tool <name>:``. The
 	``om_error:`` marker lets a client find the JSON object without relying on
-	the prefix.
+	the prefix. Every error, including an SDK argument-validation failure, an
+	unknown-argument error, or an input-budget error, passes through one
+	serializer so reflected request text cannot escape the error budget.
 	"""
-	document = _envelope(
-		tool,
-		{
-			"error": error.to_document(),
-			"text": f"Objective Morality tool error ({error.code}): {error}",
-			"is_error": True,
-		},
-	)
-	return "om_error: " + json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+	return bounded_error_text(tool, error, _server_metadata(), PROTOCOL_SCHEMA_VERSION)
 
 
 _TOOL_ARGUMENTS: dict[str, frozenset[str]] = {
@@ -114,14 +110,24 @@ def _reject_unknown_arguments(ctx: Optional[Context], tool: str) -> None:
 	if not isinstance(raw, Mapping):
 		return
 	allowed = _TOOL_ARGUMENTS[tool]
-	unknown = sorted(str(name) for name in set(raw) - allowed)
-	if unknown:
+	unknown_all = sorted(str(name) for name in set(raw) - allowed)
+	if unknown_all:
+		unknown = unknown_all[:10]
+		more = len(unknown_all) - len(unknown)
+		description = ", ".join(unknown)
+		if more:
+			description += f", and {more} more"
 		raise DomainError(
 			"unknown_argument",
-			f"{tool} does not accept {', '.join(unknown)}; allowed arguments are "
+			f"{tool} does not accept {description}; allowed arguments are "
 			f"{', '.join(sorted(allowed))}.",
 			f"arguments.{unknown[0]}",
-			{"unknown": unknown, "allowed": sorted(allowed)},
+			{
+				"unknown": unknown,
+				"unknown_count": len(unknown_all),
+				"allowed": sorted(allowed),
+				"truncated": more > 0,
+			},
 		)
 
 
@@ -187,6 +193,81 @@ def _run_tool(
 	)
 
 
+def _validation_error_text(tool: str, error: ValidationError) -> str:
+	"""Return a bounded domain error for an SDK argument-validation failure.
+
+	The SDK validates the typed tool signature before the tool body runs, so
+	these failures never reach ``_run_tool``. They still belong to the same
+	error budget. Only field paths and Pydantic's short messages are reflected;
+	the rejected input values are not included.
+	"""
+	entries = error.errors()
+	shown: list[dict[str, str]] = []
+	for entry in entries[:10]:
+		location = ".".join(str(part) for part in entry.get("loc", ()))
+		shown.append(
+			{
+				"field": location or "arguments",
+				"message": str(entry.get("msg", "invalid value")),
+			}
+		)
+	first_field = shown[0]["field"] if shown else "arguments"
+	document = DomainError(
+		"invalid_arguments",
+		f"{tool} received arguments that do not match its input schema; "
+		"see the field paths and messages in details.",
+		f"arguments.{first_field}" if first_field != "arguments" else "arguments",
+		{
+			"errors": shown,
+			"error_count": len(entries),
+			"truncated": len(entries) > 10,
+			"allowed": sorted(_TOOL_ARGUMENTS.get(tool, ())),
+		},
+	)
+	return _error_text(tool, document)
+
+
+class _BoundedMCPServer(MCPServer):
+	"""An MCP server that also bounds SDK argument-validation failures."""
+
+	async def call_tool(
+		self,
+		name: str,
+		arguments: dict[str, Any],
+		context: Optional[Context] = None,
+	) -> Any:
+		"""Call a tool, converting unbounded SDK errors into domain errors."""
+		try:
+			return await super().call_tool(name, arguments, context)
+		except DomainError as error:
+			raise ToolError(_error_text(name, error)) from None
+		except ToolError as error:
+			cause = error.__cause__
+			if isinstance(cause, ValidationError):
+				raise ToolError(_validation_error_text(name, cause)) from None
+			# Only the server's own envelope has this exact prefix. A
+			# caller-supplied value inside a Pydantic message cannot reach it.
+			expected_envelope = f"Error executing tool {name}: om_error: "
+			if str(error).startswith(expected_envelope):
+				raise
+			if isinstance(error, UnexpectedToolError):
+				_LOGGER.exception("Unexpected failure in %s", name)
+				domain = DomainError(
+					"internal_error",
+					"The server could not complete the request. Check the server's stderr log.",
+				)
+				raise ToolError(_error_text(name, domain)) from None
+			message = str(error)
+			if message.startswith("Unknown tool"):
+				domain = DomainError("unknown_tool", message, "tool")
+			else:
+				domain = DomainError(
+					"tool_error",
+					"The tool request could not be completed.",
+				)
+			raise ToolError(_error_text(name, domain)) from None
+
+
 _READ_ONLY_ANNOTATIONS = ToolAnnotations(
 	read_only_hint=True,
 	destructive_hint=False,
@@ -197,7 +278,7 @@ _READ_ONLY_ANNOTATIONS = ToolAnnotations(
 
 def create_server() -> MCPServer:
 	"""Build one MCP server instance with the four read-only tools."""
-	server = MCPServer(
+	server = _BoundedMCPServer(
 		name=SERVER_NAME,
 		title=SERVER_TITLE,
 		description=(
@@ -310,8 +391,10 @@ def create_server() -> MCPServer:
 		description=(
 			"Start a guided case with action and optional engines, or continue from a "
 			"returned keyed document with skipped_keys. Apply at most one explicit "
-			"answer, skip, revision, or finish per call. Unknown premises stay "
-			"unknown; only answers the user confirms are recorded."
+			"answer, skip, revision, or finish per call. A skip defers only an "
+			"unanswered question; revising or removing a confirmed answer requires an "
+			"explicit revision or removal. Unknown premises stay unknown; only answers "
+			"the user confirms are recorded."
 		),
 		annotations=_READ_ONLY_ANNOTATIONS,
 	)
