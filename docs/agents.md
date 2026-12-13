@@ -313,7 +313,9 @@ launcher found Python 3.11+, created a private environment under the plugin data
 installed the hash-pinned server. The first launch connected in about 5.4 seconds; a restart in the
 same profile connected in about 0.4 seconds and did not reinstall. The live MCP session listed
 `om_catalog`, `om_evaluate`, `om_compare`, and `om_next_question`, and an `om_evaluate` call on
-`trolley_switch` returned the engine version and the expected Kantian row.
+`trolley_switch` returned the engine version and the expected Kantian row. CI repeats the
+provisioning and all four tool calls on Ubuntu, macOS, and Windows, including a cold concurrent
+launch and a path containing spaces.
 
 The model side of that acceptance run used a local scripted Anthropic endpoint so the owner's login
 was not used. The plugin loader, MCP client, launcher, package installation, and tool execution were

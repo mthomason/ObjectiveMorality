@@ -277,7 +277,8 @@ Python 环境或脚本、安装开发依赖，或重建引擎来回答普通的�
 没有 `uv` 或 `uvx`。插件加载了 MCP 包，启动器找到 Python 3.11+，在插件数据目录中创建私有环境，
 并安装了带哈希锁定的服务器。首次启动约 5.4 秒连接；同一配置重启约 0.4 秒连接，且没有重新安装。
 真实 MCP 会话列出了 `om_catalog`、`om_evaluate`、`om_compare` 和 `om_next_question`，对
-`trolley_switch` 的 `om_evaluate` 调用返回了引擎版本和预期的康德行。
+`trolley_switch` 的 `om_evaluate` 调用返回了引擎版本和预期的康德行。CI 在 Ubuntu、macOS 和
+Windows 上重复预置和全部四个工具调用，包括冷启动并发和包含空格的路径。
 
 该验收运行的模型部分使用本地脚本化的 Anthropic 端点，未使用所有者登录。插件加载器、MCP 客户端、
 启动器、包安装和工具执行都是真实的 Claude Code 进程；只有生成的模型文本和工具选择是脚本化的。

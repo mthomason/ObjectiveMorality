@@ -320,7 +320,9 @@ encontró Python 3.11+, creó un entorno privado en el directorio de datos del p
 servidor fijado con hashes. El primer lanzamiento conectó en unos 5,4 segundos; un reinicio en el
 mismo perfil conectó en unos 0,4 segundos y no reinstaló. La sesión MCP real listó `om_catalog`,
 `om_evaluate`, `om_compare` y `om_next_question`, y una llamada a `om_evaluate` sobre
-`trolley_switch` devolvió la versión del motor y la fila kantiana esperada.
+`trolley_switch` devolvió la versión del motor y la fila kantiana esperada. La CI repite el
+aprovisionamiento y las cuatro llamadas de herramienta en Ubuntu, macOS y Windows, incluido un
+lanzamiento concurrente en frío y una ruta con espacios.
 
 La parte del modelo en esa prueba de aceptación usó un endpoint local guionizado de Anthropic para no
 usar el inicio de sesión del propietario. El cargador de plugins, el cliente MCP, el lanzador, la
