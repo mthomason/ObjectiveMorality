@@ -1131,6 +1131,56 @@ def apply_publication_overlay(docs: Path, ref: str) -> None:
 		path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
+def check_stable_agent_guide(docs: Path, version: Version, repo: Path) -> None:
+	"""Refuse to publish a stable guide for an obsolete plugin mechanism.
+
+	The root documentation comes from the latest stable core tag, but the
+	Claude Code plugin is versioned independently. Its current installation
+	guidance is supplied by a publication overlay. When the plugin version is
+	advanced without updating that overlay, the stable guide would keep
+	describing the previous mechanism. Fail the build instead.
+	"""
+	if version.key != "latest":
+		return
+	launch = json.loads((repo / "integrations" / "launch.json").read_text(encoding="utf-8"))
+	plugin_version = str(launch["plugin"]["version"])
+	expectations = (
+		("agents.md", "| Plugin | " + plugin_version + " (current) |"),
+		("es/agents.md", "| Plugin | " + plugin_version + " (actual) |"),
+		("zh/agents.md", "| 插件 | " + plugin_version + "（当前） |"),
+	)
+	obsolete = (
+		"`.claude-plugin/plugin.json`, `.mcp.json`",
+		"`.claude-plugin/plugin.json`、`.mcp.json`",
+	)
+	problems = []
+	for relative_path, version_row in expectations:
+		path = docs / relative_path
+		text = path.read_text(encoding="utf-8")
+		if version_row not in text:
+			problems.append(
+				relative_path
+				+ " does not identify plugin "
+				+ plugin_version
+				+ " in its compatibility table; update scripts/publication_overlays_v0100.json."
+			)
+		if "mcp/objective-morality.mcpb" not in text:
+			problems.append(
+				relative_path
+				+ " does not describe the MCP bundle installation; update the publication overlay."
+			)
+		for phrase in obsolete:
+			if phrase in text:
+				problems.append(
+					relative_path
+					+ " still describes the obsolete .mcp.json plugin layout: "
+					+ phrase
+					+ "."
+				)
+	if problems:
+		raise SystemExit("Stable agent guide check failed:\n" + "\n".join(problems))
+
+
 def write_version_pages(docs: Path, mapping: dict[str, list[str]]) -> None:
 	"""Write the page-existence map the selector uses for safe fallbacks."""
 	data_dir = docs / "_data"
@@ -1587,6 +1637,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 		docs_by_ref[ref] = materialize(ROOT, ref, work, args.dev_source)
 		rewrite_research_links(docs_by_ref[ref])
 		apply_publication_overlay(docs_by_ref[ref], ref)
+
+	for version in versions:
+		check_stable_agent_guide(docs_by_ref[version.ref], version, ROOT)
 
 	pages = {version.path: discover_page_urls(docs_by_ref[version.ref]) for version in VERSIONS}
 	for docs in docs_by_ref.values():

@@ -89,6 +89,39 @@ def test_0_10_0_publication_overlay_is_registered() -> None:
 		assert name in paths, name
 
 
+def test_stable_agent_guide_check_rejects_an_obsolete_plugin_layout(tmp_path: Path) -> None:
+	root = Path(__file__).resolve().parents[1]
+	repo = tmp_path / "repo"
+	(repo / "integrations").mkdir(parents=True)
+	launch_text = (root / "integrations" / "launch.json").read_text(encoding="utf-8")
+	(repo / "integrations" / "launch.json").write_text(launch_text, encoding="utf-8")
+	plugin_version = str(json.loads(launch_text)["plugin"]["version"])
+	docs = tmp_path / "docs"
+	(docs / "es").mkdir(parents=True)
+	(docs / "zh").mkdir(parents=True)
+	(docs / "agents.md").write_text(
+		"| Plugin | " + plugin_version + " (current) |\n`mcp/objective-morality.mcpb`\n",
+		encoding="utf-8",
+	)
+	(docs / "es" / "agents.md").write_text(
+		"| Plugin | " + plugin_version + " (actual) |\n`mcp/objective-morality.mcpb`\n",
+		encoding="utf-8",
+	)
+	(docs / "zh" / "agents.md").write_text(
+		"| 插件 | " + plugin_version + "（当前） |\n`mcp/objective-morality.mcpb`\n",
+		encoding="utf-8",
+	)
+	builder.check_stable_agent_guide(docs, builder.VERSIONS[0], repo)
+	(docs / "agents.md").write_text(
+		"| Plugin | " + plugin_version + " (current) |\n"
+		"The plugin contains `.claude-plugin/plugin.json`, `.mcp.json`, and "
+		"`mcp/objective-morality.mcpb`.\n",
+		encoding="utf-8",
+	)
+	with pytest.raises(SystemExit):
+		builder.check_stable_agent_guide(docs, builder.VERSIONS[0], repo)
+
+
 def test_0_9_1_publication_overlay_is_registered() -> None:
 	entries = builder.PUBLICATION_OVERLAYS["v0.9.1"]
 	assert entries
