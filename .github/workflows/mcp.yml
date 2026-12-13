@@ -22,7 +22,10 @@ on:
       - "scripts/check.py"
       - "tests/test_agent_integrations.py"
       - "tests/test_packaging.py"
+      - "tests/test_workflow_tag_safety.py"
       - ".github/workflows/mcp.yml"
+      - ".github/workflows/mcp-release.yml"
+      - ".github/workflows/mcp-publish.yml"
   workflow_dispatch:
 
 permissions:
