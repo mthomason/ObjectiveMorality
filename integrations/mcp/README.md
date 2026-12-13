@@ -13,7 +13,8 @@ A local, read-only [Model Context Protocol](https://modelcontextprotocol.io/) se
 | `om_next_question` | One guided premise question at a time, with portable case state across calls. |
 
 The server runs on your machine. It starts no listener, reads no source file path or URL, writes no
-file, and sends no telemetry. Objective Morality itself needs no account or API key. Your chosen AI
+file, and sends no telemetry. Replay, sweep, batch, and symbolic sufficiency analysis are available
+in the `morals` CLI and Python API but are not exposed as MCP tools in this release. Objective Morality itself needs no account or API key. Your chosen AI
 client may still send the tool inputs and results to its provider; that is the client's data flow,
 not the server's.
 

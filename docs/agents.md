@@ -227,6 +227,10 @@ A case source is exactly one of `{"name": "public_case_name"}` or `{"document": 
 paths, URLs, private case selectors, and arbitrary commands are rejected. The server evaluates
 through the public Python API and returns the same statuses and native verdicts as the CLI.
 
+Replay, sweep, batch, and symbolic sufficiency analysis are not MCP tools in this release. Use the
+`morals replay`, `morals sweep`, `morals batch`, and `morals analyze` commands, or the Python API,
+for those workflows.
+
 ## Limits and errors
 
 - Requests are limited to 64 KiB of JSON and 32 nested containers.

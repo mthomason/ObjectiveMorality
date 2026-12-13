@@ -278,6 +278,21 @@ def test_invalid_and_stale_answers_are_rejected_with_codes() -> None:
 	assert both.value.code == "ambiguous_request"
 
 
+def test_non_string_engine_and_skip_keys_raise_authoring_errors() -> None:
+	with pytest.raises(AgentAuthoringError) as engines:
+		start_agent_authoring("A promised refund.", engine_ids=[["not", "a", "string"]])
+	assert engines.value.code == "invalid_engines"
+
+	turn = start_agent_authoring("A promised refund.", engine_ids=["utilitarian"])
+	with pytest.raises(AgentAuthoringError) as skipped:
+		advance_agent_authoring(
+			turn["document"],
+			engine_ids=["utilitarian"],
+			skipped_keys=[["not", "a", "string"]],
+		)
+	assert skipped.value.code == "invalid_skipped_keys"
+
+
 def test_continuation_requires_a_compatible_selection() -> None:
 	turn = start_agent_authoring("A promised refund.", engine_ids=["utilitarian"])
 

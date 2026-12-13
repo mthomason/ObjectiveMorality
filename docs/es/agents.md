@@ -229,6 +229,10 @@ rechazan rutas de archivo, URL, selectores de casos privados y comandos arbitrar
 evalúa mediante la API pública de Python y devuelve los mismos estados y veredictos nativos que la
 CLI.
 
+La repetición, el barrido, el lote y el análisis simbólico de suficiencia no son herramientas MCP en
+esta versión. Usa `morals replay`, `morals sweep`, `morals batch` y `morals analyze`, o la API de
+Python, para esos flujos.
+
 ## Límites y errores
 
 - Las solicitudes se limitan a 64 KiB de JSON y 32 contenedores anidados.

@@ -122,12 +122,13 @@ def _validate_engine_ids(engine_ids: Sequence[str]) -> tuple[str, ...]:
 			"engine_ids must contain at least one engine ID.",
 			"engines",
 		)
-	if any(not isinstance(engine_id, str) or not engine_id for engine_id in ids):
-		raise AgentAuthoringError(
-			"invalid_engines",
-			"Every engine ID must be a non-empty string.",
-			"engines",
-		)
+	for engine_id in ids:
+		if not isinstance(engine_id, str) or not engine_id:
+			raise AgentAuthoringError(
+				"invalid_engines",
+				"Every engine ID must be a non-empty string.",
+				"engines",
+			)
 	if len(set(ids)) != len(ids):
 		raise AgentAuthoringError(
 			"invalid_engines",
@@ -158,6 +159,13 @@ def _validate_skipped_keys(
 			"skipped_keys",
 		)
 	keys = tuple(skipped_keys)
+	for key in keys:
+		if not isinstance(key, str) or not key:
+			raise AgentAuthoringError(
+				"invalid_skipped_keys",
+				"Every skipped key must be a non-empty string.",
+				"skipped_keys",
+			)
 	if len(set(keys)) != len(keys):
 		raise AgentAuthoringError(
 			"invalid_skipped_keys",
@@ -166,12 +174,6 @@ def _validate_skipped_keys(
 		)
 	selected = _selected_premise_keys(runner)
 	for key in keys:
-		if not isinstance(key, str) or not key:
-			raise AgentAuthoringError(
-				"invalid_skipped_keys",
-				"Every skipped key must be a non-empty string.",
-				"skipped_keys",
-			)
 		if key not in selected:
 			raise AgentAuthoringError(
 				"premise_not_in_selection",

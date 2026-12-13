@@ -204,6 +204,9 @@ Optimal 变为 Suboptimal。康德行不变。返回的 `edited_case` 是产生�
 私有案例选择器和任意命令都会被拒绝。服务器通过公共 Python API 评估，并返回与 CLI 相同的状态和
 原生判决。
 
+重放、扫描、批处理和符号充分性分析在本版本中不是 MCP 工具。请使用 `morals replay`、
+`morals sweep`、`morals batch` 和 `morals analyze` 命令，或 Python API，来完成这些工作流。
+
 ## 限制与错误
 
 - 请求限制为 64 KiB JSON 和 32 层嵌套容器。
