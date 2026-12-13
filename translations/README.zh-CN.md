@@ -24,7 +24,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 <a id="try-agent"></a>
 ## 在你的智能体中试用
 
-**[将 Claude Code、OpenAI Codex 或 VS Code](https://om.everydayapps.com/zh/agents/)** 连接到本地、
+**[将 Claude Code、OpenAI Codex 或 VS Code](https://om.everydayapps.com/dev/zh/agents/)** 连接到本地、
 只读的 Model Context Protocol 服务器。它通过 stdio 提供四个工具——目录、评估、比较和逐题创建
 案例。它不需要账户、API 密钥、遥测或监听端口；你的 AI 客户端仍可能把输入和结果发送给它的提供商。
 
@@ -33,7 +33,7 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 > 用 Objective Morality 比较拉动拉杆与把桥上的男人推下去。展示康德、功利主义和罗尔斯。
 > 哪些判断改变了？案例作者提供了哪些假设？
 
-[智能体指南](https://om.everydayapps.com/zh/agents/)包含客户端选择、前提条件、可复制的配置、
+[智能体指南](https://om.everydayapps.com/dev/zh/agents/)（0.10.0 文档晋升前的开发指南）包含客户端选择、前提条件、可复制的配置、
 已验证的结果、单前提假设实验、退款访谈以及删除说明。服务器（`objective-morality-mcp` 0.1.0）
 已准备好接受审查；指南会把尚未发布的安装命令标记为预览。
 

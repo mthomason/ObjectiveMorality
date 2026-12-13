@@ -25,7 +25,7 @@ Also: [Cases](https://om.everydayapps.com/cases/) · [Full reference](https://om
 
 ## Try it in your agent
 
-**[Connect Claude Code, OpenAI Codex, or VS Code](https://om.everydayapps.com/agents/)** to a
+**[Connect Claude Code, OpenAI Codex, or VS Code](https://om.everydayapps.com/dev/agents/)** to a
 local, read-only Model Context Protocol server. It exposes four tools — catalog, evaluate, compare,
 and one-question-at-a-time authoring — over stdio. It needs no account, API key, telemetry, or
 listening port; your AI client may still send the inputs and results to its provider.
@@ -36,7 +36,7 @@ Once the server is installed and connected, ask:
 > Kant, utilitarianism and Rawls. Which judgments changed? Which assumptions did the case author
 > supply?
 
-The [agent guide](https://om.everydayapps.com/agents/) has the client selector, prerequisites,
+The [agent guide](https://om.everydayapps.com/dev/agents/) (the development guide until the 0.10.0 documentation promotion) has the client selector, prerequisites,
 copyable setup, the tested result, a one-premise what-if, the refund interview, and removal
 instructions. The server (`objective-morality-mcp` 0.1.0) is prepared for review; the guide marks
 unpublished install commands as previews.

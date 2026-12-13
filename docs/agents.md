@@ -39,11 +39,17 @@ One `om_compare` call is enough. The tested reading is:
 The Rawlsian row is **not a verdict**. It is not neutral and it is not a hidden "permissible". The
 GOOD/BAD/NEUTRAL projection is lossy; the authoritative result is each tradition's own verdict.
 
-The two cases differ in several premises. To run a controlled experiment, keep the lever case fixed
-and change only `consequences.net_utility` from `4` to `-1`. The tested result is that the
-utilitarian verdict moves from **Optimal** to **Suboptimal**, while the Kantian verdict does not
-change. The utilitarian engine's own explanation names `consequences.net_utility`; that is the
-engine's reported reason, not proof that the edit caused the change.
+The two cases differ in 17 premises, including `kantian.humanity_used_merely_as_means` (`false` on
+the lever, `true` on the bridge), `natural_law.harm_relation` (`SIDE_EFFECT` → `MEANS`), and
+`buddhist.act_intention` (`FORESEEN_SIDE_EFFECT` → `DELIBERATE`). The comparison returns every
+difference, so a reader can inspect them.
+
+To run a controlled experiment, keep the lever case fixed and change only
+`consequences.net_utility` from `4` to `-1`. The tested result is that the utilitarian verdict moves
+from **Optimal** to **Suboptimal**, while the Kantian verdict does not change. The supplied
+alternative has utility `0`: with the edited net utility of `-1`, the alternative is better, and the
+utilitarian explanation says so. The engine's own explanation names `consequences.net_utility`; that
+is the engine's reported reason, not proof that the edit caused the change.
 
 The case documents are
 [trolley_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_multitradition.json)
@@ -110,7 +116,7 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 ```
 
 Codex stores this in `~/.codex/config.toml` as a `[mcp_servers.objective-morality]` table. The
-repository also ships a portable plugin layout at `plugins/objective-morality` with root
+repository also ships a portable plugin layout at `plugins/objective-morality-codex` with root
 `plugin.json`, `mcp.json`, and the shared `skills/` directory. Local plugin installation and the
 portable stdio entry were prepared from the official plugin layout but were not live-tested in this
 review.
@@ -132,10 +138,27 @@ file, using the legacy `servers` key):
 }
 ```
 
-VS Code's Copilot-native workspace format uses a workspace-root `.mcp.json` with an `mcpServers`
-key instead. The Claude-format plugin contains `.claude-plugin/plugin.json`, `.mcp.json`, and the
-same skills; whether your VS Code build loads Claude-format agent plugins should be checked in the
-client. The standalone MCP configuration is the fallback.
+VS Code's Copilot-native workspace format uses a workspace-root `.mcp.json` with `mcpServers` and
+a `type` field (a complete file):
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+Do not put this file at the repository root when the same checkout is also opened with the Claude
+Code plugin; that would register the server twice. Use a separate workspace or profile for the
+native VS Code route. The legacy `.vscode/mcp.json` remains a fallback until VS Code removes that
+format. The Claude-format plugin contains `.claude-plugin/plugin.json`, `.mcp.json`, and the same
+skills; whether your VS Code build loads Claude-format agent plugins should be checked in the
+client.
 
 ## First prompt
 
@@ -178,9 +201,10 @@ The agent should call `om_compare` with exactly one edit:
 }
 ```
 
-The result should list the edited premise with its before and after values, every engine row
-(including unchanged rows), and the engines' explanations. The utilitarian row changes from Optimal
-to Suboptimal. The Kantian row does not change. The returned `edited_case` is the exact input that
+The result should list the edited premise with its before and after values and every engine row
+(including unchanged rows). It includes explanations for rows whose verdict or status changed; an
+unchanged row has no explanation in the compact text. The utilitarian row changes from Optimal to
+Suboptimal. The Kantian row does not change. The returned `edited_case` is the exact input that
 produced the comparison.
 
 ## Interview a case
@@ -236,18 +260,27 @@ for those workflows.
 
 ## Limits and errors
 
-- Requests are limited to 64 KiB of JSON and 32 nested containers.
+- Requests are limited to 64 KiB of JSON and 32 nested containers. Requests nested beyond the MCP
+  SDK's own parser limit (roughly 198 containers) may be dropped before the server sees them;
+  keep case documents shallow.
 - A default evaluation summary targets 16 KiB. Standard, verbose, full-report, and guided-state
   results may use 64 KiB. A full 28-engine report can exceed that; the server returns
   `response_too_large` with a suggestion to select fewer engines. It never drops an engine row
   silently.
-- Invalid domain input produces a tool error (`isError: true`) whose text contains the `om_error:`
-  marker. The MCP SDK prefixes the text block with `Error executing tool <name>:`, so clients should
-  find the marker rather than require it at the start. The JSON after the marker contains a stable
-  `code`, a `field`, and actionable `details`. Protocol errors are separate JSON-RPC errors
-  (`-32601` for an unknown method, `-32602` for invalid request parameters).
-- A missing prerequisite is reported the same way: `command not found: uvx` means `uv` is not on the
-  client's PATH. Use an absolute path to `uvx` or to an installed Python interpreter.
+- A **domain error** is a tool error (`isError: true`) whose text contains the `om_error:` marker.
+  The MCP SDK prefixes the text block with `Error executing tool <name>:`, so clients should find
+  the marker rather than require it at the start. The JSON after the marker contains a stable `code`
+  and actionable `details`; it includes a `field` when a specific input is at fault. Input-size,
+  depth, response-size, and internal errors have no single input field.
+- **SDK argument validation** is also an `isError: true` tool result, but it carries the SDK's
+  validation text and no `om_error:` marker. A missing required argument such as `engines` on
+  `om_compare` is reported this way.
+- **MCP envelope errors** are separate JSON-RPC errors: `-32601` for an unknown method and `-32602`
+  for invalid request parameters.
+- A **missing prerequisite** is a client spawn or connection failure, not a tool result. A desktop
+  client may not inherit your shell PATH. Find the executable with `command -v uvx` on macOS/Linux
+  or `where uvx` on Windows, and use its absolute path, or use an absolute Python interpreter that
+  has the server installed.
 - If a tool is disabled in the client, the agent must say the check is unavailable. It must not
   invent a result.
 
@@ -262,7 +295,9 @@ the inputs and results to its provider.
 ## Install before publication
 
 The server is not yet on PyPI. Build a wheelhouse from this repository and install it into an
-isolated environment outside the checkout. From the repository root (a complete shell sequence):
+isolated environment outside the checkout.
+
+**macOS or Linux (POSIX shell), from the repository root:**
 
 ```sh
 python3 -m venv /tmp/om-mcp-venv
@@ -274,11 +309,27 @@ python3 -m pip download --dest /tmp/om-wheelhouse "mcp==2.3.0"
 python3 -m pip install --no-index --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
 ```
 
+**Windows PowerShell, from the repository root:**
+
+```powershell
+$Venv = Join-Path $env:TEMP "om-mcp-venv"
+$Wheelhouse = Join-Path $env:TEMP "om-wheelhouse"
+python -m venv $Venv
+& "$Venv\Scripts\python.exe" -m pip install --upgrade pip build
+& "$Venv\Scripts\python.exe" -m pip wheel --no-deps --wheel-dir $Wheelhouse .
+& "$Venv\Scripts\python.exe" -m pip wheel --no-deps --wheel-dir $Wheelhouse integrations/mcp
+& "$Venv\Scripts\python.exe" -m pip download --dest $Wheelhouse "mcp==2.3.0"
+& "$Venv\Scripts\python.exe" -m pip install --no-index --find-links $Wheelhouse objective-morality-mcp==0.1.0
+```
+
 The download step brings the MCP SDK and its transitive dependencies into the same wheelhouse, so the
 install needs no index and no network. The engine version is exact; the SDK major/minor is pinned and
 its transitive versions are resolved once at download time.
 
-Then point the client at `/tmp/om-mcp-venv/bin/python`:
+Then point the client at the installed interpreter. The following blocks are complete files for each
+client; use the Windows `Scripts\python.exe` path in place of `bin/python` on Windows.
+
+Claude Code project `.mcp.json`:
 
 ```json
 {
@@ -291,10 +342,32 @@ Then point the client at `/tmp/om-mcp-venv/bin/python`:
 }
 ```
 
-For a repository-local test, generate the separate test tree with an absolute interpreter:
+Codex `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.objective-morality]
+command = "/tmp/om-mcp-venv/bin/python"
+args = ["-m", "objective_morality_mcp"]
+```
+
+VS Code workspace `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "/tmp/om-mcp-venv/bin/python",
+      "args": ["-m", "objective_morality_mcp"]
+    }
+  }
+}
+```
+
+For a repository-local test, generate the separate test tree with the interpreter you just installed:
 
 ```sh
-python3 -m scripts.generate_agent_integrations --local-python "$PWD/integrations/mcp/.venv/bin/python"
+python3 -m scripts.generate_agent_integrations --local-python /tmp/om-mcp-venv/bin/python
 claude plugin marketplace add "$PWD/build/agent-integrations"
 claude plugin install objective-morality@objective-morality-tools-local
 ```

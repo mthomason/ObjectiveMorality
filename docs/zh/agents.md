@@ -37,10 +37,14 @@ Objective Morality 可以作为本地、只读的
 罗尔斯那一行**不是判决**。它不是中立，也不是隐藏的“允许”。GOOD/BAD/NEUTRAL 投影是有损的；
 权威结果是每个传统自己的判决。
 
-两个案例在若干前提上不同。要做受控实验，请保持拉杆案例不变，只把
-`consequences.net_utility` 从 `4` 改为 `-1`。已验证的结果是：功利主义判决从 **Optimal** 变为
-**Suboptimal**，而康德判决不变。功利主义引擎自己的解释提到了 `consequences.net_utility`；
-这是引擎报告的理由，不是该编辑导致变化的证明。
+两个案例在 17 个前提上不同，包括 `kantian.humanity_used_merely_as_means`（拉杆为 `false`，天桥为
+`true`）、`natural_law.harm_relation`（`SIDE_EFFECT` → `MEANS`）和 `buddhist.act_intention`
+（`FORESEEN_SIDE_EFFECT` → `DELIBERATE`）。比较会返回每一项差异，读者可以检查它们。
+
+要做受控实验，请保持拉杆案例不变，只把 `consequences.net_utility` 从 `4` 改为 `-1`。已验证的
+结果是：功利主义判决从 **Optimal** 变为 **Suboptimal**，而康德判决不变。所提供的替代方案效用为
+`0`：在编辑后的净效用为 `-1` 时，替代方案更好，功利主义解释也这样说明。功利主义引擎自己的解释
+提到了 `consequences.net_utility`；这是引擎报告的理由，不是该编辑导致变化的证明。
 
 案例文档是
 [trolley_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_multitradition.json)
@@ -103,7 +107,7 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 ```
 
 Codex 会把它保存在 `~/.codex/config.toml` 的 `[mcp_servers.objective-morality]` 表中。仓库还在
-`plugins/objective-morality` 提供了可移植插件布局，包含根目录的 `plugin.json`、`mcp.json` 和共享的
+`plugins/objective-morality-codex` 提供了可移植插件布局，包含根目录的 `plugin.json`、`mcp.json` 和共享的
 `skills/` 目录。本地插件安装和可移植 stdio 条目是按照官方插件布局准备的，但本次审查未进行实机测试。
 
 ### VS Code
@@ -122,9 +126,25 @@ Codex 会把它保存在 `~/.codex/config.toml` 的 `[mcp_servers.objective-mora
 }
 ```
 
-VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`，并使用 `mcpServers` 键。
-Claude 格式插件包含 `.claude-plugin/plugin.json`、`.mcp.json` 和相同的技能；请在你的 VS Code
-版本中确认它是否加载 Claude 格式的智能体插件。独立的 MCP 配置是备选方案。
+VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`，包含 `mcpServers` 和 `type`
+字段（完整文件）：
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+如果同一 checkout 也使用 Claude Code 插件打开，请不要把这个文件放在仓库根目录；那会重复注册
+服务器。请为 VS Code 原生方式使用单独的工作区或配置文件。旧的 `.vscode/mcp.json` 在 VS Code
+移除该格式之前仍可作为备选。Claude 格式插件包含 `.claude-plugin/plugin.json`、`.mcp.json` 和
+相同的技能；请在你的 VS Code 版本中确认它是否加载 Claude 格式的智能体插件。
 
 ## 第一个提示
 
@@ -164,8 +184,9 @@ Claude 格式插件包含 `.claude-plugin/plugin.json`、`.mcp.json` 和相同�
 }
 ```
 
-结果应列出被编辑的前提及其前后值、每个引擎行（包括未变化的行）以及引擎的解释。功利主义行从
-Optimal 变为 Suboptimal。康德行不变。返回的 `edited_case` 是产生该比较的精确输入。
+结果应列出被编辑的前提及其前后值，以及每个引擎行（包括未变化的行）。结果包含判决或状态发生变化
+的行的解释；未变化的行在紧凑文本中没有解释。功利主义行从 Optimal 变为 Suboptimal。康德行不变。
+返回的 `edited_case` 是产生该比较的精确输入。
 
 ## 访谈一个案例
 
@@ -211,15 +232,20 @@ Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入
 
 ## 限制与错误
 
-- 请求限制为 64 KiB JSON 和 32 层嵌套容器。
+- 请求限制为 64 KiB JSON 和 32 层嵌套容器。超过 MCP SDK 自身解析器限制（约 198 层容器）的请求
+  可能在服务器看到之前被丢弃；请保持案例文档较浅。
 - 默认评估摘要目标为 16 KiB。标准、详细、完整报告和引导状态结果最多可使用 64 KiB。28 引擎的完整
   报告可能超出；服务器返回 `response_too_large` 并建议选择更少的引擎。它绝不会静默丢弃任何引擎行。
-- 无效的领域输入会产生工具错误（`isError: true`），其文本包含 `om_error:` 标记。MCP SDK 会在文本块
-  前加上 `Error executing tool <name>:`，因此客户端应查找该标记，而不是要求它出现在开头。标记之后的
-  JSON 包含稳定的 `code`、`field` 和可操作的 `details`。协议错误是单独的 JSON-RPC 错误（未知方法为
-  `-32601`，请求参数无效为 `-32602`）。
-- 缺少前提条件也以同样方式报告：`command not found: uvx` 表示客户端的 PATH 中没有 `uv`。请使用
-  `uvx` 或已安装 Python 解释器的绝对路径。
+- **领域错误**是工具错误（`isError: true`），其文本包含 `om_error:` 标记。MCP SDK 会在文本块前加上
+  `Error executing tool <name>:`，因此客户端应查找该标记，而不是要求它出现在开头。标记之后的 JSON
+  包含稳定的 `code` 和可操作的 `details`；当特定输入有问题时会包含 `field`。输入大小、深度、响应
+  大小和内部错误没有单一输入字段。
+- **SDK 参数验证**也是 `isError: true` 的工具结果，但携带 SDK 的验证文本，没有 `om_error:` 标记。
+  例如 `om_compare` 缺少必需的 `engines` 时就是这样报告。
+- **MCP 封装错误**是单独的 JSON-RPC 错误：未知方法为 `-32601`，请求参数无效为 `-32602`。
+- **缺少前提条件**是客户端的启动或连接失败，不是工具结果。桌面客户端可能不会继承 shell 的 PATH。
+  在 macOS/Linux 上用 `command -v uvx`、在 Windows 上用 `where uvx` 查找可执行文件，并使用其绝对
+  路径，或使用已安装服务器的 Python 解释器绝对路径。
 - 如果某个工具在客户端中被禁用，智能体必须说明检查不可用。它不得编造结果。
 
 ## 隐私与信任
@@ -230,8 +256,9 @@ Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入
 
 ## 发布前安装
 
-服务器尚未发布到 PyPI。请从本仓库构建 wheelhouse，并安装到 checkout 之外的隔离环境中。从仓库根目录
-运行（完整 shell 序列）：
+服务器尚未发布到 PyPI。请从本仓库构建 wheelhouse，并安装到 checkout 之外的隔离环境中。
+
+**macOS 或 Linux（POSIX shell），从仓库根目录运行：**
 
 ```sh
 python3 -m venv /tmp/om-mcp-venv
@@ -243,10 +270,26 @@ python3 -m pip download --dest /tmp/om-wheelhouse "mcp==2.3.0"
 python3 -m pip install --no-index --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
 ```
 
+**Windows PowerShell，从仓库根目录运行：**
+
+```powershell
+$Venv = Join-Path $env:TEMP "om-mcp-venv"
+$Wheelhouse = Join-Path $env:TEMP "om-wheelhouse"
+python -m venv $Venv
+& "$Venv\Scripts\python.exe" -m pip install --upgrade pip build
+& "$Venv\Scripts\python.exe" -m pip wheel --no-deps --wheel-dir $Wheelhouse .
+& "$Venv\Scripts\python.exe" -m pip wheel --no-deps --wheel-dir $Wheelhouse integrations/mcp
+& "$Venv\Scripts\python.exe" -m pip download --dest $Wheelhouse "mcp==2.3.0"
+& "$Venv\Scripts\python.exe" -m pip install --no-index --find-links $Wheelhouse objective-morality-mcp==0.1.0
+```
+
 下载步骤会把 MCP SDK 及其传递依赖放入同一个 wheelhouse，因此安装不需要索引或网络。引擎版本是精确
 的；SDK 的主次版本是固定的，其传递依赖在下载时解析一次。
 
-然后把客户端指向 `/tmp/om-mcp-venv/bin/python`：
+然后把客户端指向已安装的解释器。以下是每个客户端的完整文件；在 Windows 上请用
+`Scripts\python.exe` 代替 `bin/python`。
+
+Claude Code 项目 `.mcp.json`：
 
 ```json
 {
@@ -259,10 +302,32 @@ python3 -m pip install --no-index --find-links /tmp/om-wheelhouse objective-mora
 }
 ```
 
-要做仓库本地测试，请用绝对解释器生成单独的测试树：
+Codex `~/.codex/config.toml`：
+
+```toml
+[mcp_servers.objective-morality]
+command = "/tmp/om-mcp-venv/bin/python"
+args = ["-m", "objective_morality_mcp"]
+```
+
+VS Code 工作区 `.vscode/mcp.json`：
+
+```json
+{
+  "servers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "/tmp/om-mcp-venv/bin/python",
+      "args": ["-m", "objective_morality_mcp"]
+    }
+  }
+}
+```
+
+要做仓库本地测试，请用刚安装的解释器生成单独的测试树：
 
 ```sh
-python3 -m scripts.generate_agent_integrations --local-python "$PWD/integrations/mcp/.venv/bin/python"
+python3 -m scripts.generate_agent_integrations --local-python /tmp/om-mcp-venv/bin/python
 claude plugin marketplace add "$PWD/build/agent-integrations"
 claude plugin install objective-morality@objective-morality-tools-local
 ```

@@ -41,11 +41,17 @@ Una llamada a `om_compare` basta. La lectura verificada es:
 La fila rawlsiana **no es un veredicto**. No es neutral ni un "permisible" oculto. La proyección
 GOOD/BAD/NEUTRAL es con pérdida; el resultado autoritativo es el veredicto propio de cada tradición.
 
-Los dos casos difieren en varias premisas. Para un experimento controlado, mantén fijo el caso de la
-palanca y cambia solo `consequences.net_utility` de `4` a `-1`. El resultado verificado es que el
-veredicto utilitarista pasa de **Optimal** a **Suboptimal**, mientras que el kantiano no cambia. La
-explicación del motor utilitarista nombra `consequences.net_utility`; esa es la razón declarada por
-el motor, no una prueba de que la edición causó el cambio.
+Los dos casos difieren en 17 premisas, entre ellas `kantian.humanity_used_merely_as_means` (`false`
+en la palanca, `true` en el puente), `natural_law.harm_relation` (`SIDE_EFFECT` → `MEANS`) y
+`buddhist.act_intention` (`FORESEEN_SIDE_EFFECT` → `DELIBERATE`). La comparación devuelve todas las
+diferencias, así que el lector puede examinarlas.
+
+Para un experimento controlado, mantén fijo el caso de la palanca y cambia solo
+`consequences.net_utility` de `4` a `-1`. El resultado verificado es que el veredicto utilitarista
+pasa de **Optimal** a **Suboptimal**, mientras que el kantiano no cambia. La alternativa aportada
+tiene utilidad `0`: con la utilidad neta editada de `-1`, la alternativa es mejor, y la explicación
+utilitarista lo dice. La explicación del motor utilitarista nombra `consequences.net_utility`; esa es
+la razón declarada por el motor, no una prueba de que la edición causó el cambio.
 
 Los documentos son
 [trolley_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_multitradition.json)
@@ -112,7 +118,7 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 ```
 
 Codex guarda esto en `~/.codex/config.toml` como una tabla `[mcp_servers.objective-morality]`. El
-repositorio también incluye un plugin portátil en `plugins/objective-morality` con `plugin.json`,
+repositorio también incluye un plugin portátil en `plugins/objective-morality-codex` con `plugin.json`,
 `mcp.json` y el directorio compartido `skills/`. La instalación local del plugin y la entrada
 portátil stdio se prepararon según el formato oficial, pero no se probaron en vivo en esta revisión.
 
@@ -133,10 +139,27 @@ El repositorio incluye una configuración de espacio de trabajo independiente en
 }
 ```
 
-El formato nativo de Copilot en VS Code usa un `.mcp.json` en la raíz del espacio de trabajo con la
-clave `mcpServers`. El plugin en formato Claude contiene `.claude-plugin/plugin.json`, `.mcp.json` y
-las mismas habilidades; comprueba en tu versión de VS Code si carga plugins de agente en formato
-Claude. La configuración MCP independiente es la alternativa.
+El formato nativo de Copilot en VS Code usa un `.mcp.json` en la raíz del espacio de trabajo con
+`mcpServers` y un campo `type` (archivo completo):
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+No pongas este archivo en la raíz del repositorio cuando el mismo checkout también se abra con el
+plugin de Claude Code; eso registraría el servidor dos veces. Usa un espacio de trabajo o perfil
+separado para la ruta nativa de VS Code. El `.vscode/mcp.json` heredado sigue siendo una alternativa
+hasta que VS Code elimine ese formato. El plugin en formato Claude contiene
+`.claude-plugin/plugin.json`, `.mcp.json` y las mismas habilidades; comprueba en tu versión de VS Code
+si carga plugins de agente en formato Claude.
 
 ## Primer enunciado
 
@@ -179,8 +202,9 @@ El agente debería llamar a `om_compare` con exactamente una edición:
 }
 ```
 
-El resultado debe listar la premisa editada con sus valores antes y después, todas las filas de
-motor (incluidas las que no cambian) y las explicaciones de los motores. La fila utilitarista pasa de
+El resultado debe listar la premisa editada con sus valores antes y después y todas las filas de
+motor (incluidas las que no cambian). Incluye explicaciones para las filas cuyo veredicto o estado
+cambió; una fila sin cambios no tiene explicación en el texto compacto. La fila utilitarista pasa de
 Optimal a Suboptimal. La kantiana no cambia. El `edited_case` devuelto es la entrada exacta que
 produjo la comparación.
 
@@ -238,19 +262,28 @@ Python, para esos flujos.
 
 ## Límites y errores
 
-- Las solicitudes se limitan a 64 KiB de JSON y 32 contenedores anidados.
+- Las solicitudes se limitan a 64 KiB de JSON y 32 contenedores anidados. Las solicitudes anidadas
+  más allá del límite del propio analizador del SDK de MCP (aproximadamente 198 contenedores) pueden
+  descartarse antes de que el servidor las vea; mantén los documentos de caso poco profundos.
 - Un resumen de evaluación por defecto apunta a 16 KiB. Los resultados estándar, verbosos, de
   informe completo y de estado guiado pueden usar 64 KiB. Un informe completo de 28 motores puede
   superarlo; el servidor devuelve `response_too_large` con la sugerencia de elegir menos motores.
   Nunca elimina una fila de motor en silencio.
-- Una entrada de dominio inválida produce un error de herramienta (`isError: true`) cuyo texto
-  contiene el marcador `om_error:`. El SDK de MCP antepone al bloque de texto
-  `Error executing tool <name>:`, así que los clientes deben buscar el marcador y no exigirlo al
-  principio. El JSON que sigue al marcador contiene un `code` estable, un `field` y `details`
-  accionables. Los errores de protocolo son errores JSON-RPC separados (`-32601` para un método
-  desconocido, `-32602` para parámetros de solicitud inválidos).
-- Un requisito faltante se informa igual: `command not found: uvx` significa que `uv` no está en el
-  PATH del cliente. Usa una ruta absoluta a `uvx` o a un intérprete de Python instalado.
+- Un **error de dominio** es un error de herramienta (`isError: true`) cuyo texto contiene el
+  marcador `om_error:`. El SDK de MCP antepone al bloque de texto `Error executing tool <name>:`,
+  así que los clientes deben buscar el marcador y no exigirlo al principio. El JSON que sigue al
+  marcador contiene un `code` estable y `details` accionables; incluye un `field` cuando un input
+  concreto es el problema. Los errores de tamaño de entrada, profundidad, tamaño de respuesta e
+  internos no tienen un único campo de entrada.
+- La **validación de argumentos del SDK** también es un resultado `isError: true`, pero lleva el
+  texto de validación del SDK y ningún marcador `om_error:`. Un argumento obligatorio ausente, como
+  `engines` en `om_compare`, se informa así.
+- Los **errores de envoltura MCP** son errores JSON-RPC separados: `-32601` para un método
+  desconocido y `-32602` para parámetros de solicitud inválidos.
+- Un **requisito faltante** es un fallo de arranque o conexión del cliente, no un resultado de
+  herramienta. Un cliente de escritorio puede no heredar el PATH de tu shell. Encuentra el ejecutable
+  con `command -v uvx` en macOS/Linux o `where uvx` en Windows, y usa su ruta absoluta, o usa un
+  intérprete de Python absoluto que tenga el servidor instalado.
 - Si una herramienta está desactivada en el cliente, el agente debe decir que la comprobación no
   está disponible. No debe inventar un resultado.
 
@@ -266,7 +299,9 @@ su proveedor.
 ## Instalar antes de la publicación
 
 El servidor aún no está en PyPI. Construye un wheelhouse desde este repositorio e instálalo en un
-entorno aislado fuera del checkout. Desde la raíz del repositorio (secuencia de shell completa):
+entorno aislado fuera del checkout.
+
+**macOS o Linux (shell POSIX), desde la raíz del repositorio:**
 
 ```sh
 python3 -m venv /tmp/om-mcp-venv
@@ -278,11 +313,27 @@ python3 -m pip download --dest /tmp/om-wheelhouse "mcp==2.3.0"
 python3 -m pip install --no-index --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
 ```
 
+**Windows PowerShell, desde la raíz del repositorio:**
+
+```powershell
+$Venv = Join-Path $env:TEMP "om-mcp-venv"
+$Wheelhouse = Join-Path $env:TEMP "om-wheelhouse"
+python -m venv $Venv
+& "$Venv\Scripts\python.exe" -m pip install --upgrade pip build
+& "$Venv\Scripts\python.exe" -m pip wheel --no-deps --wheel-dir $Wheelhouse .
+& "$Venv\Scripts\python.exe" -m pip wheel --no-deps --wheel-dir $Wheelhouse integrations/mcp
+& "$Venv\Scripts\python.exe" -m pip download --dest $Wheelhouse "mcp==2.3.0"
+& "$Venv\Scripts\python.exe" -m pip install --no-index --find-links $Wheelhouse objective-morality-mcp==0.1.0
+```
+
 El paso de descarga trae el SDK de MCP y sus dependencias transitivas al mismo wheelhouse, de modo
 que la instalación no necesita índice ni red. La versión del motor es exacta; la del SDK está fijada
 en su versión principal/menor y sus dependencias transitivas se resuelven una vez al descargar.
 
-Luego apunta el cliente a `/tmp/om-mcp-venv/bin/python`:
+Luego apunta el cliente al intérprete instalado. Los siguientes bloques son archivos completos para
+cada cliente; en Windows usa la ruta `Scripts\python.exe` en lugar de `bin/python`.
+
+Claude Code, `.mcp.json` del proyecto:
 
 ```json
 {
@@ -295,11 +346,33 @@ Luego apunta el cliente a `/tmp/om-mcp-venv/bin/python`:
 }
 ```
 
-Para una prueba local del repositorio, genera el árbol de prueba separado con un intérprete
-absoluto:
+Codex, `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.objective-morality]
+command = "/tmp/om-mcp-venv/bin/python"
+args = ["-m", "objective_morality_mcp"]
+```
+
+VS Code, `.vscode/mcp.json` del espacio de trabajo:
+
+```json
+{
+  "servers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "/tmp/om-mcp-venv/bin/python",
+      "args": ["-m", "objective_morality_mcp"]
+    }
+  }
+}
+```
+
+Para una prueba local del repositorio, genera el árbol de prueba separado con el intérprete que
+acabas de instalar:
 
 ```sh
-python3 -m scripts.generate_agent_integrations --local-python "$PWD/integrations/mcp/.venv/bin/python"
+python3 -m scripts.generate_agent_integrations --local-python /tmp/om-mcp-venv/bin/python
 claude plugin marketplace add "$PWD/build/agent-integrations"
 claude plugin install objective-morality@objective-morality-tools-local
 ```

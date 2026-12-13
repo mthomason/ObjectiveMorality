@@ -24,7 +24,7 @@ También: [Casos](https://om.everydayapps.com/es/cases/) · [Referencia completa
 <a id="try-agent"></a>
 ## Pruébalo en tu agente
 
-**[Conecta Claude Code, OpenAI Codex o VS Code](https://om.everydayapps.com/es/agents/)** a un
+**[Conecta Claude Code, OpenAI Codex o VS Code](https://om.everydayapps.com/dev/es/agents/)** a un
 servidor local de solo lectura del Model Context Protocol. Expone cuatro herramientas —catálogo,
 evaluación, comparación y creación de casos pregunta por pregunta— por stdio. No necesita cuenta,
 clave de API, telemetría ni puerto de escucha; tu cliente de IA puede transmitir las entradas y los
@@ -36,7 +36,7 @@ Una vez instalado y conectado el servidor, pide:
 > Muestra a Kant, al utilitarismo y a Rawls. ¿Qué juicios cambiaron? ¿Qué supuestos aportó quien
 > escribió el caso?
 
-La [guía para agentes](https://om.everydayapps.com/es/agents/) incluye el selector de cliente, los
+La [guía para agentes](https://om.everydayapps.com/dev/es/agents/) (la guía de desarrollo hasta la promoción de la documentación 0.10.0) incluye el selector de cliente, los
 requisitos, la configuración copiable, el resultado verificado, un experimento de una sola premisa,
 la entrevista del reembolso y las instrucciones de eliminación. El servidor
 (`objective-morality-mcp` 0.1.0) está preparado para revisión; la guía marca como vista previa los

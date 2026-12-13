@@ -63,7 +63,8 @@ release, published on 2026-12-10, adds interactive case authoring. The 0.9.0 rel
 2026-12-11, unifies case selection, separates computational determination from moral judgment, and
 makes the default human output concise. The 0.9.1 release, published on 2026-12-11, is a
 patch-level maintenance correction to validation diagnostics, write protection, and partial-basis
-presentation; later work is agent and web integration.
+presentation. The 0.10.0 development line prepares a local, read-only MCP server and Claude Code,
+OpenAI Codex, and VS Code integrations for review; web integration remains later work.
 
 ### 0.7 — sufficiency, relevance, and adaptive acquisition
 
@@ -180,13 +181,21 @@ records the immutable artifacts.
 - The sufficiency document is schema `"2"`; `satisfied` is the philosophical gate and
   `computational_satisfied` preserves the earlier computational meaning.
 
-### Later — agent and web integration
+### Preview — local agent integration
 
-#### An MCP server or tool definition
+#### A local MCP server and agent skills
 
-**What it would take:** a small MCP server that exposes `run_engines` and `replay_audit` as tools, plus a tool schema and an example agent configuration.
+**Implemented for review in 0.10.0.** The separately versioned `objective-morality-mcp` package in
+`integrations/mcp/` exposes four read-only stdio tools: `om_catalog`, `om_evaluate`, `om_compare`,
+and `om_next_question`. It reuses the public runner and evaluation report, never averages verdicts,
+and needs no account, API key, telemetry, or listening port. Claude Code, OpenAI Codex, and VS Code
+manifests and the shared `demo`, `interview`, and `what-if` skills are generated from one launch
+specification. See the [agent guide]({{ '/agents/' | relative_url }}).
 
-**Why it matters:** an agent framework can call the engine without a custom integration.
+Publication is pending the next core release. The server wheel, PyPI publication, and MCP Registry
+entry are prepared but not yet published.
+
+### Later — web integration
 
 #### A web playground
 

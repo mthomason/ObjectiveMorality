@@ -72,6 +72,9 @@ ObjectiveMorality/
 │   │   └── traditions/            每个伦理传统一个文件
 │   ├── application/
 │   │   ├── evaluation_report.py   一份权威报告及其文本/Markdown/JSON 形式
+│   │   ├── agent_authoring.py     面向非终端客户端的 JSON 兼容引导创作协议
+│   │   ├── authoring.py           交互式会话、问题规划与案例组装
+│   │   ├── guidance.py            前提与枚举的通俗标签和描述
 │   │   └── guardrail.py           授权策略、审计记录、重放
 │   ├── adapters/
 │   │   ├── case_document.py       键控前提案例文档解析器与 schema
@@ -89,6 +92,13 @@ ObjectiveMorality/
 │   ├── cli/                      一次性 CLI、呈现与演示
 │   ├── __main__.py                `python3 -m morals`
 │   └── py.typed                   类型化包标记
+├── integrations/                  智能体启动规范、共享技能与 MCP 服务器
+│   ├── mcp/                       独立的 objective-morality-mcp 发行版
+│   └── workflows/skills/          共享的 demo、interview 与 what-if 技能
+├── plugins/                       生成的本地插件目录
+├── .claude-plugin/                Claude Code 插件市场索引
+├── .vscode/mcp.json               独立的 VS Code MCP 备选配置
+├── server.json                    准备好的 MCP Registry 元数据
 ├── scripts/                       生成器、检查与重放 CLI
 ├── docs/                          Jekyll 站点
 ├── tests/                         pytest 套件与回归夹具
@@ -880,6 +890,8 @@ morals --help     # 控制台脚本，与 python3 -m morals 相同
 - `build_evaluation_report`、`EvaluationReport`、`render_text`、`render_markdown`、`report_document`、`REPORT_SCHEMA_VERSION`、`REPORT_DOCUMENT_KIND`、`REPORT_DETAIL_LEVELS` 与 `PROJECTION_CAVEAT`。
 - 键控适配器：`build_keyed_comparison_document`、`compare_keyed_assessments`、`build_keyed_sweep_document`、`keyed_sweep_support`、`keyed_sweep_premise_kind`、`build_keyed_batch_document` 与 `*_KEYED_SCHEMA_VERSION` 常量；`status_verdicts`、`evaluation_document`、`normalize_keyed_case`、`KeyedCaseInput` 与 `case_document_from_input`。
 - 键控审计界面：`KeyedAuditRecord`、`build_keyed_audit_record`、`replay_keyed_audit`、`replay_keyed_audit_file`、`KeyedReplayReport` 与 `AUDIT_KEYED_SCHEMA_VERSION`。
+
+0.10 界面新增本地 MCP 服务器使用的公共引导创作与解析助手：`start_agent_authoring`、`advance_agent_authoring`、`AUTHORING_PROTOCOL_VERSION`、`AgentAuthoringError`、`STARTER_ENGINE_IDS`、`load_public_document_case`、`document_case_kind` 与 `parse_premise_constraint`。这些是增量的；没有改变任何哲学规则、前提定义、规范判决或现有文档 schema。独立版本化的 MCP 服务器位于 `integrations/mcp/`，并在[智能体指南]({{ '/zh/agents/' | relative_url }})中说明。
 
 0.7 充分性界面保留：`analyze_sufficiency`、`build_sufficiency_document`、`SufficiencyAnalysis`、`EngineSufficiency`、分析记录与状态类型、预算类型，以及显式先验/成本模型。这些名称在首次访问时惰性解析，因此 `import morals` 不会加载计算或分析适配器。
 
