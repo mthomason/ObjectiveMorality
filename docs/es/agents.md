@@ -107,12 +107,22 @@ En el primer lanzamiento, el lanzador MCP incluido en el plugin:
 2. Con Python, crea un entorno privado en el directorio de datos de plugins de Claude Code e instala
    desde PyPI `objective-morality-mcp==0.1.0` y sus dependencias, fijadas con hashes. Con uv, usa el
    entorno aislado de uv.
-3. Verifica las versiones del servidor y del motor y arranca el servidor.
+3. Verifica que los paquetes instalados se importen e informen las versiones fijadas del servidor y
+   del motor, y arranca el servidor.
 
 No instala en el Python del sistema, no pide permisos de administrador, no edita perfiles de shell y
 no se ejecuta cuando el plugin está desactivado. El entorno privado ocupa unos 62 MiB en esta
-máquina. Desinstalar el plugin lo elimina de forma predeterminada. El primer lanzamiento en esta máquina tardó unos 5,4 segundos, incluida la
-descarga; los siguientes tardaron unos 0,4 segundos. Una red lenta puede hacer que el primer
+máquina. Desinstalar el plugin lo elimina de forma predeterminada.
+
+Un plugin actualizado cuyo conjunto de dependencias fijado haya cambiado crea un entorno privado
+nuevo en su siguiente primer lanzamiento. El nombre del entorno incluye la versión del servidor y el
+SHA-256 del archivo de dependencias incluido, de modo que una actualización de seguridad que solo
+cambia dependencias no se instala sobre el entorno que usa una sesión existente. Los entornos
+reemplazados se conservan durante 30 días.
+
+El primer lanzamiento en esta máquina tardó unos 5,1 segundos, incluida la descarga; los siguientes
+tardaron alrededor de un segundo, incluida la comprobación de integridad. Una red lenta puede hacer
+que el primer
 lanzamiento supere el tiempo de conexión del cliente; inicia una sesión nueva y se reutilizará el
 entorno ya completo.
 
@@ -307,22 +317,25 @@ Las causas comunes son:
   (cuando uv proporciona Python) en el primer lanzamiento.
 - Un cliente anterior a 2.1.328, que no admite los campos que usa este plugin.
 
-Desinstala y reinstala el plugin para descartar un entorno privado dañado. Si pides explícitamente a
-un agente que solucione la instalación, puede inspeccionar el error de conexión y `provision.log`;
-ese permiso no le autoriza a inventar un veredicto moral ni a sustituir un resultado de herramienta
-por un informe hecho a mano.
+El lanzador detecta un entorno privado ausente o dañado y lo vuelve a aprovisionar en el siguiente
+lanzamiento. Si el servidor sigue sin conectarse, desinstala y reinstala el plugin para descartar el
+entorno. Si pides explícitamente a un agente que solucione la instalación, puede inspeccionar el
+error de conexión y `provision.log`; ese permiso no le autoriza a inventar un veredicto moral ni a
+sustituir un resultado de herramienta por un informe hecho a mano.
 
 ## Qué se verificó localmente
 
 El 2026-12-13, el plugin 0.2.0 se instaló desde un mercado local en un perfil aislado de Claude Code
 2.1.346. La máquina no tenía `uv` ni `uvx` en `PATH`. El plugin cargó su paquete MCP, el lanzador
 encontró Python 3.11+, creó un entorno privado en el directorio de datos del plugin e instaló el
-servidor fijado con hashes. El primer lanzamiento conectó en unos 5,4 segundos; un reinicio en el
-mismo perfil conectó en unos 0,4 segundos y no reinstaló. La sesión MCP real listó `om_catalog`,
-`om_evaluate`, `om_compare` y `om_next_question`, y una llamada a `om_evaluate` sobre
-`trolley_switch` devolvió la versión del motor y la fila kantiana esperada. La CI repite el
-aprovisionamiento y las cuatro llamadas de herramienta en Ubuntu, macOS y Windows, incluido un
-lanzamiento concurrente en frío y una ruta con espacios.
+servidor fijado con hashes. El primer lanzamiento conectó en unos 5,1 segundos; un reinicio en el
+mismo perfil conectó en alrededor de un segundo y no reinstaló. Al eliminar los paquetes instalados
+del motor, el siguiente lanzamiento detectó el daño y volvió a aprovisionar el entorno antes de
+servir las herramientas. La sesión MCP real listó `om_catalog`, `om_evaluate`, `om_compare` y
+`om_next_question`, y una llamada a `om_evaluate` sobre `trolley_switch` devolvió la versión del
+motor y la fila kantiana esperada. La CI repite el aprovisionamiento y las cuatro llamadas de
+herramienta en Ubuntu, macOS y Windows, incluido un lanzamiento concurrente en frío y una ruta con
+espacios.
 
 La parte del modelo en esa prueba de aceptación usó un endpoint local guionizado de Anthropic para no
 usar el inicio de sesión del propietario. El cargador de plugins, el cliente MCP, el lanzador, la

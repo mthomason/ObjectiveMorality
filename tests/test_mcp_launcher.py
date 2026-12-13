@@ -14,7 +14,7 @@ import time
 import zipfile
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Optional
 
 import pytest
 
@@ -51,18 +51,47 @@ def _extract_bundle(destination: Path) -> Path:
 	return destination / "launcher"
 
 
-def _ready_environment(module: ModuleType, data: Path, config: dict[str, Any]) -> Path:
-	environment = Path(module._environment_directory(data, config))
+def _site_packages(environment: Path) -> Path:
+	if os.name == "nt":
+		return environment / "Lib" / "site-packages"
+	version = "python%d.%d" % sys.version_info[:2]
+	return environment / "lib" / version / "site-packages"
+
+
+def _ready_environment(
+	module: ModuleType,
+	data: Path,
+	config: dict[str, Any],
+	lock_sha256: Optional[str] = None,
+) -> Path:
+	"""Create a small importable stand-in for a provisioned environment."""
+	digest = lock_sha256 or module._lock_digest(module._lock_file(config))
+	environment = Path(module._environment_directory(data, config, digest))
 	python = module._venv_python(environment)
 	python.parent.mkdir(parents=True, exist_ok=True)
+	(environment / "pyvenv.cfg").write_text(
+		"home = " + str(Path(sys.executable).parent) + "\ninclude-system-site-packages = false\n",
+		encoding="utf-8",
+	)
 	if os.name == "nt":
 		shutil.copyfile(sys.executable, python)
 	else:
 		python.symlink_to(Path(sys.executable))
-	(python.parent / "dummy").write_text("", encoding="utf-8")
+	site_packages = _site_packages(environment)
+	for name, version in (
+		("objective_morality_mcp", config["server_version"]),
+		("morals", config["engine_version"]),
+	):
+		package = site_packages / name
+		package.mkdir(parents=True, exist_ok=True)
+		(package / "__init__.py").write_text(
+			"__version__ = " + repr(version) + "\n",
+			encoding="utf-8",
+		)
 	state = {
 		"server_version": config["server_version"],
 		"engine_version": config["engine_version"],
+		"lock_sha256": digest,
 		"python": str(python),
 		"created": "2026-12-13T00:00:00Z",
 	}
@@ -103,7 +132,8 @@ def test_a_ready_private_environment_is_reused(tmp_path: Path) -> None:
 	config = json.loads((launcher_dir / "config.json").read_text(encoding="utf-8"))
 	data = tmp_path / "plugin data"
 	environment = _ready_environment(module, data, config)
-	assert module._environment_is_ready(environment, config)
+	digest = module._lock_digest(module._lock_file(config))
+	assert module._environment_is_ready(environment, config, digest)
 	completed = subprocess.run(
 		[sys.executable, str(launcher_dir / "objective_morality_launcher.py"), "--doctor"],
 		env={**os.environ, "OBJECTIVE_MORALITY_MCP_DATA": str(data)},
@@ -113,6 +143,7 @@ def test_a_ready_private_environment_is_reused(tmp_path: Path) -> None:
 	)
 	assert completed.returncode == 0, completed.stderr
 	assert "environment ready: yes" in completed.stdout
+	assert "lock SHA-256: " + digest in completed.stdout
 	assert str(data) in completed.stdout
 	assert "uvx:" in completed.stdout
 
@@ -129,6 +160,129 @@ def test_a_missing_environment_is_reported_by_the_doctor(tmp_path: Path) -> None
 	)
 	assert completed.returncode == 0
 	assert "environment ready: no" in completed.stdout
+
+
+def test_the_state_records_the_shipped_dependency_lock_digest(tmp_path: Path) -> None:
+	module = _launcher_module()
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	config = json.loads((launcher_dir / "config.json").read_text(encoding="utf-8"))
+	environment = _ready_environment(module, tmp_path / "data", config)
+	state = json.loads((environment / "launcher-state.json").read_text(encoding="utf-8"))
+	digest = module._lock_digest(launcher_dir / str(config["lock_file"]))
+	assert state["lock_sha256"] == digest
+	assert len(digest) == 64
+
+
+def test_a_changed_dependency_lock_selects_a_new_environment(tmp_path: Path) -> None:
+	module = _launcher_module()
+	config = {"server_version": "0.1.0", "engine_version": "0.10.0"}
+	data = tmp_path / "data"
+	first = "1" * 64
+	second = "2" * 64
+	environment = _ready_environment(module, data, config, first)
+	assert module._environment_is_ready(environment, config, first)
+	assert not module._environment_is_ready(environment, config, second)
+	assert module._environment_directory(data, config, first) != module._environment_directory(
+		data, config, second
+	)
+
+
+def test_a_legacy_state_without_a_dependency_digest_is_not_reused(tmp_path: Path) -> None:
+	module = _launcher_module()
+	config = {"server_version": "0.1.0", "engine_version": "0.10.0"}
+	digest = "3" * 64
+	environment = _ready_environment(module, tmp_path / "data", config, digest)
+	state_path = environment / "launcher-state.json"
+	state = json.loads(state_path.read_text(encoding="utf-8"))
+	del state["lock_sha256"]
+	state_path.write_text(json.dumps(state), encoding="utf-8")
+	assert not module._environment_is_ready(environment, config, digest)
+
+
+def test_a_damaged_environment_is_not_reused(tmp_path: Path) -> None:
+	module = _launcher_module()
+	launcher_dir = _extract_bundle(tmp_path / "bundle")
+	config = json.loads((launcher_dir / "config.json").read_text(encoding="utf-8"))
+	data = tmp_path / "data"
+	environment = _ready_environment(module, data, config)
+	shutil.rmtree(_site_packages(environment) / "morals")
+	assert not module._environment_is_ready(
+		environment, config, module._lock_digest(launcher_dir / str(config["lock_file"]))
+	)
+	completed = subprocess.run(
+		[sys.executable, str(launcher_dir / "objective_morality_launcher.py"), "--doctor"],
+		env={**os.environ, "OBJECTIVE_MORALITY_MCP_DATA": str(data)},
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	assert completed.returncode == 0, completed.stderr
+	assert "environment ready: no" in completed.stdout
+
+
+def test_a_missing_interpreter_is_not_ready(tmp_path: Path) -> None:
+	module = _launcher_module()
+	config = {"server_version": "0.1.0", "engine_version": "0.10.0"}
+	digest = "4" * 64
+	environment = _ready_environment(module, tmp_path / "data", config, digest)
+	module._venv_python(environment).unlink()
+	assert not module._environment_is_ready(environment, config, digest)
+
+
+def test_an_interrupted_replacement_is_recovered(tmp_path: Path) -> None:
+	module = _launcher_module()
+	config = {"server_version": "0.1.0", "engine_version": "0.10.0"}
+	digest = "5" * 64
+	data = tmp_path / "data"
+	environment = _ready_environment(module, data, config, digest)
+	target = Path(module._environment_directory(data, config, digest))
+	previous = data / (module.PREVIOUS_PREFIX + target.name + "-123")
+	environment.rename(previous)
+	assert not target.exists()
+	module._recover_previous_environment(data, target)
+	assert target.is_dir()
+	assert module._environment_is_ready(target, config, digest)
+
+
+def test_activation_replaces_the_environment_non_destructively(tmp_path: Path) -> None:
+	module = _launcher_module()
+	data = tmp_path / "data"
+	target = data / "venv-new"
+	target.mkdir(parents=True)
+	(target / "old").write_text("old", encoding="utf-8")
+	staging = data / (module.PROVISION_PREFIX + "test") / "venv"
+	staging.mkdir(parents=True)
+	(staging / "new").write_text("new", encoding="utf-8")
+	module._activate_environment(staging, target, data)
+	assert (target / "new").is_file()
+	assert not (target / "old").exists()
+	assert not list(data.glob(module.PREVIOUS_PREFIX + "*"))
+
+
+def test_a_failed_activation_restores_the_previous_environment(
+	tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+	module = _launcher_module()
+	data = tmp_path / "data"
+	target = data / "venv-new"
+	target.mkdir(parents=True)
+	(target / "old").write_text("old", encoding="utf-8")
+	staging = data / (module.PROVISION_PREFIX + "test") / "venv"
+	staging.mkdir(parents=True)
+	(staging / "new").write_text("new", encoding="utf-8")
+	real_replace = os.replace
+	calls = {"count": 0}
+
+	def fail_second_replace(source: str, destination: str) -> None:
+		calls["count"] += 1
+		if calls["count"] == 2:
+			raise OSError("simulated rename failure")
+		real_replace(source, destination)
+
+	monkeypatch.setattr(module.os, "replace", fail_second_replace)
+	with pytest.raises(module.LauncherError):
+		module._activate_environment(staging, target, data)
+	assert (target / "old").is_file()
 
 
 @pytest.mark.skipif(  # type: ignore[untyped-decorator]
@@ -180,18 +334,22 @@ def test_abandoned_workspaces_are_removed(tmp_path: Path) -> None:
 def test_old_environments_age_out_but_the_current_one_stays(tmp_path: Path) -> None:
 	module = _launcher_module()
 	config = {"server_version": "0.1.0"}
+	digest = "6" * 64
 	data = tmp_path / "data"
 	data.mkdir()
-	current = data / "venv-0.1.0"
-	current.mkdir()
+	current = Path(module._environment_directory(data, config, digest))
+	current.mkdir(parents=True)
 	old = data / "venv-0.0.9"
 	old.mkdir()
-	current.touch()
+	stale_previous = data / (module.PREVIOUS_PREFIX + "venv-0.0.8-1")
+	stale_previous.mkdir()
 	old_time = time.time() - 31 * 24 * 60 * 60
 	os.utime(old, (old_time, old_time))
-	module._prepare_data_directory(data, config)
+	os.utime(stale_previous, (old_time, old_time))
+	module._prepare_data_directory(data, config, digest)
 	assert current.is_dir()
 	assert not old.exists()
+	assert not stale_previous.exists()
 
 
 @pytest.mark.skipif(  # type: ignore[untyped-decorator]

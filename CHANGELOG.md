@@ -53,6 +53,17 @@ are untouched.
 - **Contextual interviewing.** The interview skill now asks the agent to explain tradition choices,
   ground premise questions in the user's scenario, confirm interpretive judgments, separate
   user-supplied facts from agent interpretations, and preserve unanswered premises.
+- **Dependency-refresh integrity.** The launcher records the SHA-256 of the complete hash-pinned
+  dependency lock in `launcher-state.json` and names each private environment from the server
+  version and that digest. A dependency-only correction therefore provisions a fresh environment
+  even when the server and engine versions are unchanged. State written by an earlier launcher, a
+  missing installation, or an environment whose packages fail their import probe is replaced; the
+  previous environment is kept aside until the verified replacement is active and restored if
+  activation fails.
+- **Stable installation guide corrected.** The publication overlay for the published 0.10.0
+  documentation now describes the MCP bundle, the private environment, the plugin's independent
+  version, and the interview contract in English, Spanish, and Simplified Chinese instead of the
+  obsolete `uvx`-in-`.mcp.json` plugin layout.
 
 ### Changed
 

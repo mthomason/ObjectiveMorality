@@ -17,6 +17,7 @@ diagnostic goes to standard error or to ``provision.log`` in the plugin data
 directory.
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -32,6 +33,13 @@ LOCK_FILE_NAME = ".install.lock"
 LOCK_STATUS_FILE_NAME = ".install.lock.json"
 LOG_FILE_NAME = "provision.log"
 MARKER_PREFIX = "objective-morality: "
+PREVIOUS_PREFIX = ".previous-"
+PROVISION_PREFIX = ".provision-"
+PROBE_TIMEOUT_SECONDS = 20
+PROBE_SOURCE = (
+	"import json, objective_morality_mcp, morals;"
+	" print(json.dumps([objective_morality_mcp.__version__, morals.__version__]))"
+)
 
 
 class LauncherError(Exception):
@@ -121,9 +129,31 @@ def _venv_python(venv_directory: Path) -> Path:
 	return venv_directory / "bin" / "python"
 
 
-def _environment_directory(data: Path, config: Dict[str, Any]) -> Path:
-	"""Return the versioned environment path for the pinned server."""
-	return data / ("venv-" + str(config["server_version"]))
+def _lock_file(config: Dict[str, Any]) -> Path:
+	"""Return the hash-pinned requirement file shipped beside this launcher."""
+	return Path(__file__).resolve().with_name(str(config["lock_file"]))
+
+
+def _lock_digest(lock_file: Path) -> str:
+	"""Return the SHA-256 of the complete dependency lock.
+
+	The digest is part of an environment's identity. A corrected or
+	security-updated lock therefore provisions a new environment even when
+	the server and engine versions are unchanged.
+	"""
+	digest = hashlib.sha256()
+	try:
+		with lock_file.open("rb") as lock:
+			for block in iter(lambda: lock.read(1024 * 1024), b""):
+				digest.update(block)
+	except OSError as error:
+		raise LauncherError("The pinned requirement file cannot be read: " + str(error)) from None
+	return digest.hexdigest()
+
+
+def _environment_directory(data: Path, config: Dict[str, Any], lock_sha256: str) -> Path:
+	"""Return the environment path for this server and dependency lock."""
+	return data / ("venv-" + str(config["server_version"]) + "-" + lock_sha256[:16])
 
 
 def _read_state(environment: Path) -> Optional[Dict[str, Any]]:
@@ -138,18 +168,84 @@ def _read_state(environment: Path) -> Optional[Dict[str, Any]]:
 	return document
 
 
-def _environment_is_ready(environment: Path, config: Dict[str, Any]) -> bool:
-	"""Return whether a complete, version-matching environment exists."""
+def _probe_versions(
+	python: Path,
+	log_path: Optional[Path],
+	timeout_seconds: int,
+) -> Optional[List[str]]:
+	"""Import the installed server and return the two reported versions.
+
+	The probe is also the integrity check for a reused environment: a
+	partial, missing, or incompatible installation fails here instead of
+	failing later inside the MCP session. Output goes to the provisioning
+	log, never to the caller's standard error.
+	"""
+	log = None
+	if log_path is not None:
+		try:
+			log = log_path.open("a", encoding="utf-8")
+			log.write("$ " + str(python) + " -c " + PROBE_SOURCE + "\n")
+			log.flush()
+		except OSError:
+			log = None
+	try:
+		completed = subprocess.run(
+			[str(python), "-c", PROBE_SOURCE],
+			stdin=subprocess.DEVNULL,
+			stdout=subprocess.PIPE,
+			stderr=log if log is not None else subprocess.DEVNULL,
+			env=_installer_environment(),
+			timeout=timeout_seconds,
+			text=True,
+		)
+	except (OSError, subprocess.TimeoutExpired):
+		return None
+	finally:
+		if log is not None:
+			log.close()
+	if completed.returncode != 0:
+		return None
+	try:
+		versions = json.loads(completed.stdout.strip())
+	except ValueError:
+		return None
+	if not isinstance(versions, list) or not all(isinstance(part, str) for part in versions):
+		return None
+	return versions
+
+
+def _expected_versions(config: Dict[str, Any]) -> List[str]:
+	"""Return the server and engine versions an environment must report."""
+	return [str(config["server_version"]), str(config["engine_version"])]
+
+
+def _environment_is_ready(
+	environment: Path,
+	config: Dict[str, Any],
+	lock_sha256: str,
+	log_path: Optional[Path] = None,
+) -> bool:
+	"""Return whether a complete, matching, and importable environment exists.
+
+	Readiness requires three independent signals: the interpreter exists,
+	the recorded state names this server, engine, and dependency lock, and
+	the installed packages import and report the pinned versions. A state
+	file written by an older launcher has no dependency digest and is
+	therefore not reused.
+	"""
 	python = _venv_python(environment)
 	if not python.is_file() or not os.access(str(python), os.X_OK):
 		return False
 	state = _read_state(environment)
 	if state is None:
 		return False
-	return bool(
-		state.get("server_version") == config["server_version"]
-		and state.get("engine_version") == config["engine_version"]
-	)
+	if state.get("server_version") != config["server_version"]:
+		return False
+	if state.get("engine_version") != config["engine_version"]:
+		return False
+	if state.get("lock_sha256") != lock_sha256:
+		return False
+	return _probe_versions(python, log_path, PROBE_TIMEOUT_SECONDS) == _expected_versions(config)
 
 
 def _verify_data_directory(data: Path) -> None:
@@ -171,20 +267,26 @@ def _verify_data_directory(data: Path) -> None:
 		)
 
 
-def _prepare_data_directory(data: Path, config: Dict[str, Any]) -> None:
+def _prepare_data_directory(
+	data: Path,
+	config: Dict[str, Any],
+	lock_sha256: str,
+) -> None:
 	"""Create the data directory and remove abandoned temporary installs.
 
-	Environments for older server versions are kept for 30 days so a session
-	that is still running an older plugin version is not broken by cleanup.
+	Environments for older server versions or older dependency locks are kept
+	for 30 days so a session that is still running an older plugin version is
+	not broken by cleanup. A completed replacement is removed immediately by
+	the installer; this age limit covers interrupted replacements.
 	"""
 	try:
 		data.mkdir(parents=True, exist_ok=True, mode=0o700)
 	except OSError as error:
 		raise LauncherError("The plugin data directory cannot be created: " + str(error)) from None
 	_verify_data_directory(data)
-	current_name = _environment_directory(data, config).name
+	current_name = _environment_directory(data, config, lock_sha256).name
 	for entry in data.iterdir():
-		is_temporary = entry.name.startswith(".provision-")
+		is_temporary = entry.name.startswith((PROVISION_PREFIX, PREVIOUS_PREFIX))
 		is_old_environment = entry.name.startswith("venv-") and entry.name != current_name
 		if not is_temporary and not is_old_environment:
 			continue
@@ -258,41 +360,50 @@ def _verify_environment(
 	log_path: Path,
 ) -> None:
 	"""Import the installed packages and confirm both pinned versions."""
-	probe = (
-		"import json, objective_morality_mcp, morals;"
-		" print(json.dumps([objective_morality_mcp.__version__, morals.__version__]))"
-	)
-	with log_path.open("a", encoding="utf-8") as log:
-		log.write("$ " + str(python) + " -c " + probe + "\n")
-		log.flush()
-		try:
-			completed = subprocess.run(
-				[str(python), "-c", probe],
-				stdin=subprocess.DEVNULL,
-				stdout=subprocess.PIPE,
-				stderr=log,
-				env=_installer_environment(),
-				timeout=60,
-				text=True,
-			)
-		except (OSError, subprocess.TimeoutExpired) as error:
-			raise LauncherError(
-				"The installed server could not be verified: " + str(error)
-			) from None
-	if completed.returncode != 0:
+	versions = _probe_versions(python, log_path, 60)
+	if versions is None:
 		raise LauncherError("The installed server could not be imported.")
-	try:
-		versions = json.loads(completed.stdout.strip())
-	except ValueError:
-		raise LauncherError("The installed server did not report its version.") from None
-	if versions != [config["server_version"], config["engine_version"]]:
+	if versions != _expected_versions(config):
 		raise LauncherError(
 			"The installed versions are "
 			+ repr(versions)
 			+ ", expected "
-			+ repr([config["server_version"], config["engine_version"]])
+			+ repr(_expected_versions(config))
 			+ "."
 		)
+
+
+def _activate_environment(environment: Path, target: Path, data: Path) -> None:
+	"""Move a verified environment into place without discarding the old one.
+
+	The previous environment is renamed aside rather than deleted. If the
+	final rename fails, it is restored, so a failed replacement never leaves
+	the plugin without a working installation.
+	"""
+	previous: Optional[Path] = None
+	if target.exists():
+		previous = data / (
+			PREVIOUS_PREFIX + target.name + "-" + str(os.getpid()) + "-" + str(int(time.time()))
+		)
+		try:
+			os.replace(str(target), str(previous))
+		except OSError as error:
+			raise LauncherError(
+				"The existing private environment could not be moved aside: " + str(error)
+			) from None
+	try:
+		os.replace(str(environment), str(target))
+	except OSError as error:
+		if previous is not None:
+			try:
+				os.replace(str(previous), str(target))
+			except OSError:
+				pass
+		raise LauncherError(
+			"The verified private environment could not be activated: " + str(error)
+		) from None
+	if previous is not None:
+		shutil.rmtree(previous, ignore_errors=True)
 
 
 def _install(
@@ -300,14 +411,15 @@ def _install(
 	config: Dict[str, Any],
 	target: Path,
 	log_path: Path,
+	lock_file: Path,
+	lock_sha256: str,
 ) -> None:
 	"""Create one verified environment atomically under the data directory."""
-	lock_file = Path(__file__).resolve().with_name(str(config["lock_file"]))
 	if not lock_file.is_file():
 		raise LauncherError("The pinned requirement file is missing: " + str(lock_file))
-	_record_progress(log_path, "First launch: creating a private Python environment.")
+	_record_progress(log_path, "Creating a private Python environment.")
 	data.mkdir(parents=True, exist_ok=True)
-	workspace = Path(tempfile.mkdtemp(prefix=".provision-", dir=str(data)))
+	workspace = Path(tempfile.mkdtemp(prefix=PROVISION_PREFIX, dir=str(data)))
 	environment = workspace / "venv"
 	try:
 		_run_installer(
@@ -339,6 +451,7 @@ def _install(
 		state = {
 			"server_version": config["server_version"],
 			"engine_version": config["engine_version"],
+			"lock_sha256": lock_sha256,
 			# Record the final path: the workspace is renamed into place.
 			"python": str(_venv_python(target)),
 			"created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -347,9 +460,7 @@ def _install(
 			json.dumps(state, indent=2, sort_keys=True) + "\n",
 			encoding="utf-8",
 		)
-		if target.exists():
-			shutil.rmtree(target, ignore_errors=True)
-		os.replace(str(environment), str(target))
+		_activate_environment(environment, target, data)
 	finally:
 		shutil.rmtree(workspace, ignore_errors=True)
 
@@ -437,14 +548,39 @@ def _release_lock(handle: Optional[BinaryIO]) -> None:
 		pass
 
 
+def _recover_previous_environment(data: Path, target: Path) -> None:
+	"""Restore an environment left aside by an interrupted replacement.
+
+	The installer renames the old environment aside only after the new one is
+	verified, then renames the new one into place. A process killed between
+	those two steps leaves the old environment under ``.previous-*``. Restore
+	the newest candidate so the next readiness check can reuse it.
+	"""
+	if target.exists():
+		return
+	candidates = list(data.glob(PREVIOUS_PREFIX + target.name + "-*"))
+	if not candidates:
+		return
+	try:
+		candidates.sort(key=lambda entry: entry.stat().st_mtime, reverse=True)
+	except OSError:
+		return
+	try:
+		os.replace(str(candidates[0]), str(target))
+	except OSError:
+		pass
+
+
 def _cleanup_abandoned_workspaces(data: Path) -> None:
 	"""Remove temporary installs left by an earlier failed attempt.
 
 	This runs only while this process owns the install lock, so every
-	``.provision-*`` directory present at this point is abandoned.
+	``.provision-*`` directory present at this point is abandoned. Moved-aside
+	environments are kept: one may be the only working installation after an
+	interrupted replacement, and ``_prepare_data_directory`` ages it out.
 	"""
 	for entry in data.iterdir():
-		if entry.name.startswith(".provision-"):
+		if entry.name.startswith(PROVISION_PREFIX):
 			shutil.rmtree(entry, ignore_errors=True)
 
 
@@ -489,18 +625,28 @@ def _failure_help(data: Path) -> str:
 def _doctor(config: Dict[str, Any]) -> int:
 	"""Print the launcher state for an explicit troubleshooting request."""
 	data = _data_directory()
-	environment = _environment_directory(data, config)
-	state = _read_state(environment)
+	lock_file = _lock_file(config)
 	print("objective-morality launcher")
 	print("python: " + sys.version.replace("\n", " "))
 	print("executable: " + sys.executable)
 	print("data directory: " + str(data))
-	print("environment: " + str(environment))
-	print("environment ready: " + ("yes" if _environment_is_ready(environment, config) else "no"))
-	if state is None:
-		print("state: unavailable")
+	print("lock file: " + str(lock_file))
+	if lock_file.is_file():
+		lock_sha256 = _lock_digest(lock_file)
+		environment = _environment_directory(data, config, lock_sha256)
+		state = _read_state(environment)
+		print("lock SHA-256: " + lock_sha256)
+		print("environment: " + str(environment))
+		print(
+			"environment ready: "
+			+ ("yes" if _environment_is_ready(environment, config, lock_sha256) else "no")
+		)
+		if state is None:
+			print("state: unavailable")
+		else:
+			print("state: " + json.dumps(state, sort_keys=True))
 	else:
-		print("state: " + json.dumps(state, sort_keys=True))
+		print("lock SHA-256: unavailable; the pinned requirement file is missing")
 	if not data.exists():
 		print("install lock: data directory not created")
 	else:
@@ -537,12 +683,18 @@ def main(argv: Optional[List[str]] = None) -> int:
 				+ "."
 			)
 		data = _data_directory()
-		_prepare_data_directory(data, config)
-		target = _environment_directory(data, config)
-		if _environment_is_ready(target, config):
+		lock_file = _lock_file(config)
+		if not lock_file.is_file():
+			raise LauncherError("The pinned requirement file is missing: " + str(lock_file))
+		lock_sha256 = _lock_digest(lock_file)
+		_prepare_data_directory(data, config, lock_sha256)
+		target = _environment_directory(data, config, lock_sha256)
+		log_path = data / LOG_FILE_NAME
+		# A successful warm check stays silent and does not grow the log. If it
+		# fails, the check repeated under the install lock records the diagnostic.
+		if _environment_is_ready(target, config, lock_sha256):
 			_exec_server(target)
 			return 0
-		log_path = data / LOG_FILE_NAME
 		wait_seconds = float(config["startup_wait_seconds"])
 		lock_handle = _acquire_lock(data, wait_seconds)
 		if lock_handle is None:
@@ -554,9 +706,15 @@ def main(argv: Optional[List[str]] = None) -> int:
 			)
 			return 1
 		try:
-			if not _environment_is_ready(target, config):
+			_recover_previous_environment(data, target)
+			if not _environment_is_ready(target, config, lock_sha256, log_path):
+				_record_progress(
+					log_path,
+					"The existing environment is missing, incomplete, or keyed to a "
+					"different dependency lock; provisioning a replacement.",
+				)
 				_cleanup_abandoned_workspaces(data)
-				_install(data, config, target, log_path)
+				_install(data, config, target, log_path, lock_file, lock_sha256)
 		finally:
 			_release_lock(lock_handle)
 		# Exec only after the lock is released: os.execve replaces this process,

@@ -12,6 +12,7 @@ plugin declares it. It never imports the MCP SDK or the engine; the only
 client is the JSON-RPC loop below.
 """
 
+import hashlib
 import json
 import os
 import queue
@@ -77,8 +78,10 @@ def _start(bundle_directory: Path, data: Path) -> tuple[subprocess.Popen[str], _
 	"""Start the server from the bundle manifest with a private data directory."""
 	environment = dict(os.environ)
 	environment["CLAUDE_PLUGIN_DATA"] = str(data)
-	# Use the CI matrix interpreter directly; wrapper discovery is unit-tested.
-	environment["OBJECTIVE_MORALITY_PYTHON"] = sys.executable
+	# Exercise the wrapper's ordinary discovery path. A developer machine may
+	# have the override exported for an unrelated run; do not let it bypass the
+	# behavior this smoke test exists to verify.
+	environment.pop("OBJECTIVE_MORALITY_PYTHON", None)
 	process = subprocess.Popen(
 		_launch_command(bundle_directory),
 		stdin=subprocess.PIPE,
@@ -322,11 +325,23 @@ def main() -> int:
 		_concurrent_check(extracted, workspace_path / "concurrent data")
 		data = workspace_path / "plugin data"
 		cold_seconds = _exercise(extracted, data)
-		environment = Path(data).resolve() / ("venv-" + SERVER_VERSION)
+		lock_file = extracted / "launcher" / "requirements.lock"
+		lock_digest = hashlib.sha256(lock_file.read_bytes()).hexdigest()
+		environments = sorted(
+			Path(data).resolve().glob("venv-" + SERVER_VERSION + "-" + lock_digest[:16])
+		)
+		if len(environments) != 1:
+			raise SmokeError(
+				"The launcher did not create exactly one environment for the shipped lock: "
+				+ repr([path.name for path in environments])
+			)
+		environment = environments[0]
 		state = environment / "launcher-state.json"
 		if not state.is_file():
 			raise SmokeError("The launcher did not record a complete environment.")
 		recorded = json.loads(state.read_text(encoding="utf-8"))
+		if recorded.get("lock_sha256") != lock_digest:
+			raise SmokeError("The launcher recorded the wrong dependency lock digest.")
 		expected_python = (
 			environment / "Scripts" / "python.exe"
 			if os.name == "nt"

@@ -105,13 +105,21 @@ On first launch, the plugin's bundled MCP launcher:
 2. With Python, creates a private environment under Claude Code's plugin data directory and installs
    the hash-pinned `objective-morality-mcp==0.1.0` and its dependencies from PyPI. With uv, uses
    uv's isolated environment.
-3. Verifies the server and engine versions and starts the server.
+3. Verifies that the installed packages import and report the pinned server and engine versions,
+   then starts the server.
 
 It does not install into the system Python, request administrator rights, edit a shell profile, or
 run when the plugin is disabled. The private environment is about 62 MiB on this machine.
 Uninstalling the plugin removes it by default.
-The first launch on this machine took about 5.4 seconds including the download; later launches took
-about 0.4 seconds. A slow network can make the first launch exceed the client's connection timeout;
+
+An updated plugin whose pinned dependency closure changed provisions a new private environment on
+its next first launch. The environment is named for the server version and the SHA-256 of the
+bundled dependency lock, so a dependency-only security update does not install over the environment
+an existing session is using. Superseded environments are kept for 30 days.
+
+The first launch on this machine took about 5.1 seconds including the download; later launches took
+about one second, including the integrity check. A slow network can make the first launch exceed the
+client's connection timeout;
 start a new session and the completed environment is reused.
 
 If you prefer a project configuration instead of the plugin, add this to the project's `.mcp.json`
@@ -301,21 +309,24 @@ Common causes are:
   provides Python) on first launch.
 - A client older than 2.1.328, which does not support the fields this plugin uses.
 
-Uninstall and reinstall the plugin to discard a damaged private environment. If you explicitly ask
-an agent to troubleshoot, it may inspect the connection error and `provision.log`; that permission
-does not let it invent a moral verdict or substitute a hand-built report for a tool result.
+The launcher detects a missing or damaged private environment and reprovisions it on the next
+launch. If the server still does not connect, uninstall and reinstall the plugin to discard the
+environment. If you explicitly ask an agent to troubleshoot, it may inspect the connection error
+and `provision.log`; that permission does not let it invent a moral verdict or substitute a
+hand-built report for a tool result.
 
 ## What was verified locally
 
 On 2026-12-13, plugin 0.2.0 was installed from a local marketplace in an isolated Claude Code
 2.1.346 profile. The machine had no `uv` or `uvx` on `PATH`. The plugin loaded its MCP bundle, the
 launcher found Python 3.11+, created a private environment under the plugin data directory, and
-installed the hash-pinned server. The first launch connected in about 5.4 seconds; a restart in the
-same profile connected in about 0.4 seconds and did not reinstall. The live MCP session listed
-`om_catalog`, `om_evaluate`, `om_compare`, and `om_next_question`, and an `om_evaluate` call on
-`trolley_switch` returned the engine version and the expected Kantian row. CI repeats the
-provisioning and all four tool calls on Ubuntu, macOS, and Windows, including a cold concurrent
-launch and a path containing spaces.
+installed the hash-pinned server. The first launch connected in about 5.1 seconds; a restart in the
+same profile connected in about one second and did not reinstall. Removing the installed engine
+packages made the next launch detect the damage and reprovision the environment before serving
+tools. The live MCP session listed `om_catalog`, `om_evaluate`, `om_compare`, and
+`om_next_question`, and an `om_evaluate` call on `trolley_switch` returned the engine version and
+the expected Kantian row. CI repeats the provisioning and all four tool calls on Ubuntu, macOS, and
+Windows, including a cold concurrent launch and a path containing spaces.
 
 The model side of that acceptance run used a local scripted Anthropic endpoint so the owner's login
 was not used. The plugin loader, MCP client, launcher, package installation, and tool execution were

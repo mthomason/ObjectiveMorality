@@ -1207,15 +1207,26 @@ the plugin itself. Its version is independent of both the core engine and the se
 1. Bump `plugin.version` in `integrations/launch.json`.
 2. Run `python3 -m scripts.generate_agent_integrations`. If the launcher's server or SDK pins changed,
    also run `python3 -m scripts.generate_plugin_lock` and verify with `--check`.
-3. Run `python3 -m scripts.check`, `python3 -m scripts.generate_docs --check`, and
+3. If installation behavior or the plugin version described in the published guide changed, update
+   the stable release's entries in `scripts/publication_overlays_v0100.json` and run the complete
+   versioned documentation build, including its link and localization checks.
+4. Run `python3 -m scripts.check`, `python3 -m scripts.generate_docs --check`, and
    `claude plugin validate plugins/objective-morality --strict`.
-4. Record the change in `CHANGELOG.md` under an `Agent plugin <version>` heading. Do not bump
+5. Record the change in `CHANGELOG.md` under an `Agent plugin <version>` heading. Do not bump
    `pyproject.toml`, `morals/_version.py`, `integrations/mcp/pyproject.toml`, or `server.json`.
-5. Merge the reviewed pull request. The marketplace reads `main`; no tag, GitHub Release, PyPI
+6. Merge the reviewed pull request. The marketplace reads `main`; no tag, GitHub Release, PyPI
    publication, or registry update is required for a plugin-only correction.
-6. Verify from a clean Claude Code profile without uv: install from the marketplace, confirm the
+7. Verify from a clean Claude Code profile without uv: install from the marketplace, confirm the
    bundle extracts, the launcher provisions the pinned server, the four tools answer, and
    update/disable/enable/uninstall/reinstall behave. Test macOS, Windows, and Linux where available.
+
+**Dependency-only update.** A correction to a transitive pin, a withdrawn wheel, or a security update
+can change `integrations/mcp_launcher/requirements.lock` without changing the server or engine
+version. Regenerate the lock with `python3 -m scripts.generate_plugin_lock`, regenerate the bundle,
+and follow the plugin-only steps. The launcher names each private environment from the server
+version and the lock's SHA-256, so the next launch provisions a fresh environment and does not
+install over the environment an existing session is using. Never edit the lock or a recorded
+`launcher-state.json` by hand.
 
 **Server pin change.** Release and verify the new server first. Then change `server.version` in
 `integrations/launch.json`, regenerate the launcher lock and bundle, bump `plugin.version`, and follow
