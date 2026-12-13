@@ -437,6 +437,7 @@ perfil.
 | Python | 3.11 o posterior |
 | Transportes | solo stdio |
 | Red | Ninguna en ejecución; `uvx` puede descargar paquetes en el primer lanzamiento |
+| Registro MCP | [Listado activo](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) de `io.github.mthomason/objective-morality` 0.1.0 |
 
 El paquete del servidor tiene sus propias pruebas para un cliente stdio real, paridad semántica con
 las superficies de Python y CLI, solicitudes de protocolo mal formadas, entrada de dominio inválida,

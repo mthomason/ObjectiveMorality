@@ -43,6 +43,8 @@ python3 -m pip install objective-morality-mcp==0.1.0
 uvx objective-morality-mcp==0.1.0
 ```
 
+服务器的 [MCP Registry 条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)已激活，版本为 0.1.0。
+
 ## 目录
 
 - [你会拉动拉杆吗？你会推下那个胖子吗？](#trolley)

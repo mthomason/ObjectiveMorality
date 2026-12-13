@@ -96,7 +96,7 @@ ObjectiveMorality/
 ├── plugins/                       Generated native plugin directories
 ├── .claude-plugin/                Claude Code marketplace index
 ├── .vscode/mcp.json               Standalone VS Code MCP fallback
-├── server.json                    Prepared MCP Registry metadata
+├── server.json                    Published MCP Registry metadata
 ├── scripts/                       Generators, checks, and the replay CLI
 ├── docs/                          Jekyll site
 ├── tests/                         Pytest suite and regression fixtures
@@ -875,8 +875,9 @@ CI runs pytest and `generate_docs --check` on Python 3.11, 3.12, 3.13, 3.14, and
 Objective Morality 0.10.0 was published on 2026-12-13 as an immutable GitHub Release, on TestPyPI, and on PyPI. It adds the public guided-authoring helpers and the separately versioned MCP server; no philosophical rule or canonical verdict changed. The package requires Python 3.11 or later and has no runtime dependencies; the optional interactive authoring extra is installed by default by the Homebrew formula. The 0.9.1, 0.9.0, 0.8.1, 0.8.0, 0.7.0, and 0.6.0 releases remain available.
 
 The separate `objective-morality-mcp` 0.1.0 server was published on 2026-12-13 and is described in
-the [agent guide]({{ '/agents/' | relative_url }}). Its MCP Registry entry is a separate authenticated
-maintainer publication.
+the [agent guide]({{ '/agents/' | relative_url }}). Its
+[MCP Registry listing](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)
+is active with version 0.1.0.
 
 ```sh
 python3 -m pip install objective-morality

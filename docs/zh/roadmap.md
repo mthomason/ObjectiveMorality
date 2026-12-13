@@ -162,8 +162,9 @@ stdio 提供四个只读工具：`om_catalog`、`om_evaluate`、`om_compare` 与
 OpenAI Codex 与 VS Code 的清单以及共享的 `demo`、`interview` 与 `what-if` 技能都由同一份启动规范
 生成。请参阅[智能体指南]({{ '/zh/agents/' | relative_url }})。
 
-服务器在核心版本之后作为独立的 `mcp-v0.1.0` 发布；其 wheel、PyPI 工件与元数据均已公开。MCP
-注册表条目需要维护者单独完成认证发布。
+服务器在核心版本之后作为独立的 `mcp-v0.1.0` 发布；其 wheel、PyPI 工件与元数据均已公开。其
+[MCP Registry 条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)
+已激活。
 
 ### 稍后 — 网页集成
 

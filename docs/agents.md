@@ -428,6 +428,7 @@ VS Code: remove the `objective-morality` entry from the workspace or profile MCP
 | Python | 3.11 or later |
 | Transports | stdio only |
 | Network | None at runtime; `uvx` may download packages on first launch |
+| MCP Registry | [Active listing](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) for `io.github.mthomason/objective-morality` 0.1.0 |
 
 The server package has its own tests for a real stdio client, semantic parity with the Python and
 CLI surfaces, malformed protocol requests, invalid domain input, budgets, and isolated packaging.

@@ -27,6 +27,9 @@ TestPyPI, and on PyPI. It pins the tested engine version in `pyproject.toml`
 installing it never adds a runtime dependency to `objective-morality`. The repository's
 [agent guide](https://om.everydayapps.com/agents/) documents the published client setup.
 
+The [MCP Registry listing](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)
+is active with version 0.1.0.
+
 The server was exercised locally on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and
 Python 3.13.9 on macOS. The CI workflow is configured to validate Linux, macOS, and Windows on
 Python 3.11 and 3.13; local and CI evidence are reported separately. The Claude Code plugin was

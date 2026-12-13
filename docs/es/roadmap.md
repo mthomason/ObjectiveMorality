@@ -164,8 +164,9 @@ escucha. Los manifiestos de Claude Code, OpenAI Codex y VS Code y las habilidade
 [guía para agentes]({{ '/es/agents/' | relative_url }}).
 
 El servidor se publicó por separado como `mcp-v0.1.0` después de la versión del núcleo; su rueda, sus
-artefactos de PyPI y sus metadatos son públicos. La entrada del registro MCP requiere una publicación
-separada autenticada por el mantenedor.
+artefactos de PyPI y sus metadatos son públicos. Su
+[listado en el registro MCP](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)
+está activo.
 
 ### Más adelante — integración web
 

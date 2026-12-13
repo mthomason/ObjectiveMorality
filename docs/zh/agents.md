@@ -385,6 +385,7 @@ VS Code：从工作区或配置文件的 MCP 配置中删除 `objective-morality
 | Python | 3.11 或更高 |
 | 传输 | 仅 stdio |
 | 网络 | 运行时无网络；`uvx` 可能在首次启动时下载包 |
+| MCP Registry | [`io.github.mthomason/objective-morality` 0.1.0 的活动条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) |
 
 服务器包有自己的测试：真实 stdio 客户端、与 Python 和 CLI 表面的语义一致性、畸形协议请求、无效领域
 输入、预算和隔离打包。Claude Code 插件已从本地市场安装到干净配置中，其 demo、interview 和 what-if

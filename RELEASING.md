@@ -10,9 +10,10 @@ reference for future releases and recovery.
 
 - **0.10.0 and `objective-morality-mcp` 0.1.0 (published 2026-12-13).** Core `v0.10.0` and server
   `mcp-v0.1.0` are immutable GitHub Releases, published to TestPyPI and PyPI, with the 0.10.0
-  Homebrew formula published in `mthomason/homebrew-tap` at commit `92d50d9`. The MCP Registry entry
-  and the versioned-documentation root promotion remain separate authenticated maintainer actions.
-  All four publication switches are `false`. See the publication record below.
+  Homebrew formula published in `mthomason/homebrew-tap` at commit `92d50d9`. The MCP Registry listing
+  `io.github.mthomason/objective-morality` is active. The versioned-documentation root promotion
+  remains a separate maintainer-reviewed PR. All four publication switches are `false`. See the
+  publication record below.
 
 - **0.9.1** is published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), on
@@ -235,10 +236,11 @@ Verified after publication without rebuilding, moving, or recreating anything:
 6. The 0.10.0 Homebrew formula installs the verified sdist, passed `brew audit --strict`, upgrade
    from source, clean reinstall, and `brew test`, and is published in `mthomason/homebrew-tap` at
    commit `92d50d9`. The MAD Designer cask was unchanged.
-7. The MCP Registry entry was validated with `mcp-publisher` but remains unpublished pending
-   interactive GitHub authentication of the maintainer identity.
+7. The MCP Registry entry was validated and published with `mcp-publisher` as
+   `io.github.mthomason/objective-morality` version 0.1.0. The listing is active; its `publishedAt`
+   timestamp is `2026-12-13T03:54:56Z`.
 8. The versioned-documentation promotion to `v0.10.0` and the public publication-status updates are
-   prepared in a separate documentation PR for maintainer review.
+   prepared in documentation PR #65 for maintainer review.
 
 ## 0.9.1 publication record (completed 2026-12-11)
 

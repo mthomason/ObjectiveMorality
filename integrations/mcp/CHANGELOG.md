@@ -8,8 +8,9 @@ tested core release. The format follows [Keep a Changelog](https://keepachangelo
 [TestPyPI](https://test.pypi.org/project/objective-morality-mcp/0.1.0/), and on
 [PyPI](https://pypi.org/project/objective-morality-mcp/0.1.0/). The published wheel has SHA-256
 `a9ec48ec8d0a9227bc5a48e28fc30a3aaa5a5038ae7353a1af85cbc3b1dff0de`; the sdist has SHA-256
-`19d6d132b671d5d0ea7ff1333f8f305f0be564ecf515eba6266c0acdcdaeeb8f`. The MCP Registry entry is a
-separate authenticated maintainer publication.
+`19d6d132b671d5d0ea7ff1333f8f305f0be564ecf515eba6266c0acdcdaeeb8f`. The
+[MCP Registry listing](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)
+is active with status `active` and version 0.1.0, published 2026-12-13.
 
 ## 0.1.0 — First server release — 2026-12-13
 
@@ -81,5 +82,3 @@ tested core release.
 - The MCP SDK pre-parses JSON-looking strings before argument validation. An action or label whose
   entire value is valid JSON (for example `{"refund": true}`) may be coerced and rejected; pass
   prose or quote it as part of a larger text value.
-- The MCP Registry metadata in `server.json` is validated; publishing it as
-  `io.github.mthomason/objective-morality` requires a separate authenticated maintainer step.

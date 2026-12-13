@@ -98,7 +98,7 @@ ObjectiveMorality/
 ├── plugins/                       生成的本地插件目录
 ├── .claude-plugin/                Claude Code 插件市场索引
 ├── .vscode/mcp.json               独立的 VS Code MCP 备选配置
-├── server.json                    准备好的 MCP Registry 元数据
+├── server.json                    已发布的 MCP Registry 元数据
 ├── scripts/                       生成器、检查与重放 CLI
 ├── docs/                          Jekyll 站点
 ├── tests/                         pytest 套件与回归夹具
@@ -876,7 +876,9 @@ CI 在 Python 3.11、3.12、3.13、3.14 与 3.15 上运行 pytest 与 `generate_
 Objective Morality 0.10.0 已于 2026-12-13 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。它新增公共引导创作助手和独立版本化的 MCP 服务器；没有改变哲学规则或规范判断。该包要求 Python 3.11 或更高版本，且没有运行时依赖；可选的交互式编写额外项由 Homebrew 公式默认安装。0.9.1、0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取，公式已在公共 `mthomason/tap` 中发布。
 
 独立的 `objective-morality-mcp` 0.1.0 服务器已于 2026-12-13 发布，详见
-[智能体指南]({{ '/zh/agents/' | relative_url }})。其 MCP 注册表条目需要维护者单独完成认证发布。
+[智能体指南]({{ '/zh/agents/' | relative_url }})。其
+[MCP Registry 条目](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality)
+已激活，版本为 0.1.0。
 
 ```sh
 python3 -m pip install objective-morality

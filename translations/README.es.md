@@ -46,6 +46,8 @@ python3 -m pip install objective-morality-mcp==0.1.0
 uvx objective-morality-mcp==0.1.0
 ```
 
+El [listado del servidor en el registro MCP](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) está activo con la versión 0.1.0.
+
 ## Contenido
 
 - [¿Tirarías de la palanca? ¿Empujarías al hombre obeso?](#trolley)

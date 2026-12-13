@@ -195,8 +195,8 @@ port. Claude Code, OpenAI Codex, and VS Code manifests and the shared `demo`, `i
 [agent guide]({{ '/agents/' | relative_url }}).
 
 The server was released separately as `mcp-v0.1.0` after the core release; its wheel, PyPI
-artifacts, and metadata are public. The MCP Registry entry requires a separate authenticated
-maintainer publication.
+artifacts, and metadata are public. Its MCP Registry listing is active at
+[registry.modelcontextprotocol.io](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality).
 
 ### Later — web integration
 
