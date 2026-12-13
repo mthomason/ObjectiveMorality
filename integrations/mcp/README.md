@@ -26,8 +26,9 @@ package; installing it never adds a runtime dependency to `objective-morality`.
 
 The server was tested on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and Python
 3.11/3.13 on macOS. CI validates Linux, macOS, and Windows on Python 3.11 and 3.13. The Claude Code
-plugin was exercised live; the OpenAI Codex and VS Code configurations were validated statically but
-not exercised in a live client session here.
+plugin was exercised live. The Codex direct-registration command was accepted by Codex CLI 0.177.4,
+but its agent session requires a login and was not run. The VS Code configuration was validated
+statically; no Copilot agent session was available.
 
 ## Requirements
 
