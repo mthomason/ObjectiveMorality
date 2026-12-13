@@ -200,6 +200,20 @@ one or finish. The returned keyed case document is portable: the application can
 Authorization to issue a refund stays with the application. The engine compares judgments; it does
 not act, approve, or enforce anything.
 
+## What was verified locally
+
+On 2026-12-12, the plugin was installed from a local marketplace in a clean Claude Code 2.1.346
+profile. The demo prompt called `om_compare` once and reported the expected three verdicts. The
+interview skill asked one question, recorded a confirmed answer in a second process, and asked the
+next question; it did not answer for the user. The what-if skill changed only
+`consequences.net_utility` from `4` to `-1`, reported Utilitarian Optimal → Suboptimal and an
+unchanged Kantian verdict, and repeated the non-causation caveat. Update, disable, enable, uninstall,
+and marketplace removal all succeeded. These are live client observations, distinct from the
+protocol tests that run without a model.
+
+The Codex and VS Code sessions were not live-tested here. Their manifests and configurations were
+validated statically, and their routes are marked as prepared rather than verified.
+
 ## The four tools
 
 | Tool | Inputs | Result |
@@ -247,16 +261,13 @@ python3 -m venv /tmp/om-mcp-venv
 python3 -m pip install --upgrade pip build
 python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse .
 python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse integrations/mcp
-python3 -m pip install --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
+python3 -m pip download --dest /tmp/om-wheelhouse "mcp==2.3.0"
+python3 -m pip install --no-index --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
 ```
 
-The server has third-party dependencies; this pre-publication wheelhouse omits them, so install them
-first or use `--find-links` with an index:
-
-```sh
-python3 -m pip install --find-links /tmp/om-wheelhouse --index-url https://pypi.org/simple \
-  objective-morality-mcp==0.1.0
-```
+The download step brings the MCP SDK and its transitive dependencies into the same wheelhouse, so the
+install needs no index and no network. The engine version is exact; the SDK major/minor is pinned and
+its transitive versions are resolved once at download time.
 
 Then point the client at `/tmp/om-mcp-venv/bin/python`:
 

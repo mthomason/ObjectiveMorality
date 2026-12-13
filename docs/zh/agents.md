@@ -180,6 +180,17 @@ Optimal 变为 Suboptimal。康德行不变。返回的 `edited_case` 是产生�
 
 发出退款的授权仍属于应用。引擎比较判断；它不行动、不批准、也不强制执行任何事。
 
+## 本地验证了什么
+
+2026-12-12，插件从本地市场安装到干净的 Claude Code 2.1.346 配置中。演示提示调用了一次
+`om_compare`，并报告了预期的三个判决。访谈技能提出了一个问题，在第二个进程中记录了一个已确认的
+回答，然后提出下一个问题；它没有替用户回答。what-if 技能只把 `consequences.net_utility` 从 `4`
+改为 `-1`，报告 Utilitarian Optimal → Suboptimal 和不变的康德判决，并重复了非因果性提示。更新、
+禁用、启用、卸载和删除市场均成功。这些是真实的客户端观察，不同于不涉及模型的协议测试。
+
+此处未对 Codex 和 VS Code 会话进行实机测试。它们的清单和配置已做静态验证，其方式标记为已准备而非
+已验证。
+
 ## 四个工具
 
 | 工具 | 输入 | 结果 |
@@ -222,16 +233,12 @@ python3 -m venv /tmp/om-mcp-venv
 python3 -m pip install --upgrade pip build
 python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse .
 python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse integrations/mcp
-python3 -m pip install --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
+python3 -m pip download --dest /tmp/om-wheelhouse "mcp==2.3.0"
+python3 -m pip install --no-index --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
 ```
 
-服务器有第三方依赖；这个发布前的 wheelhouse 省略了它们，因此请先安装这些依赖，或使用带索引的
-`--find-links`：
-
-```sh
-python3 -m pip install --find-links /tmp/om-wheelhouse --index-url https://pypi.org/simple \
-  objective-morality-mcp==0.1.0
-```
+下载步骤会把 MCP SDK 及其传递依赖放入同一个 wheelhouse，因此安装不需要索引或网络。引擎版本是精确
+的；SDK 的主次版本是固定的，其传递依赖在下载时解析一次。
 
 然后把客户端指向 `/tmp/om-mcp-venv/bin/python`：
 

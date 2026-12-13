@@ -1072,6 +1072,39 @@ mechanism. If nothing has been published, increment the version, correct the sou
 publish a new patch version. The original tag and its GitHub Release remain as a historical
 record.
 
+## Independent MCP server release
+
+The MCP server (`objective-morality-mcp`) is a separate distribution in
+`integrations/mcp/`. It is versioned and released independently, but it pins the tested core release
+(`objective-morality==0.10.0` for server 0.1.0). A server release therefore follows, and never
+precedes, the matching core release.
+
+- **Candidate versions.** Core 0.10.0, server 0.1.0.
+- **Server tag.** `mcp-v0.1.0`. The core workflow reacts only to `v*`; the server release workflow
+  reacts only to `mcp-v*`; the two tag spaces are disjoint.
+- **Workflows.** `.github/workflows/mcp.yml` is PR/dispatch validation only.
+  `.github/workflows/mcp-release.yml` builds, checks, attests, and creates the server GitHub Release
+  from an `mcp-v*` tag. `.github/workflows/mcp-publish.yml` is a separate manual publication step.
+- **Required manual configuration.** Register a PyPI Trusted Publisher for
+  `objective-morality-mcp` in the existing `pypi` and `testpypi` environments, with workflow
+  `mcp-publish.yml`. Keep `MCP_PYPI_PUBLISH_ENABLED` and `MCP_TESTPYPI_PUBLISH_ENABLED` unset or
+  `false` except during an authorized publication. The `pypi`/`testpypi` environments must allow
+  the `mcp-v*` tag policy used by the release.
+- **Release sequence.** Merge the reviewed changes; release and verify core 0.10.0; confirm the
+  core wheel and the dependency-free headless CLI; push `mcp-v0.1.0`; confirm the release workflow
+  verifies the public core, runs both test suites, builds and attests the server artifacts, and
+  creates the GitHub Release. Then dispatch `mcp-publish.yml` from the `mcp-v0.1.0` tag, TestPyPI
+  first, verify the selected artifacts, and publish to PyPI only after the maintainer authorizes it.
+- **Post-publication checks.** Verify `uvx objective-morality-mcp==0.1.0` from a cold cache on
+  macOS and Windows, including a GUI PATH; test the GitHub marketplace install, plugin update, and
+  removal; and confirm the pinned engine version. The server README already carries the
+  `mcp-name: io.github.mthomason/objective-morality` ownership marker for the MCP Registry.
+- **Registry.** After the PyPI publication, validate `server.json` with the MCP Registry schema and
+  publish it with `mcp-publisher` from an authenticated maintainer session. Do not reserve or
+  publish the namespace before the package exists.
+- **Agent limits.** Agents prepare these workflows and artifacts but never create the tag, the
+  GitHub Release, the PyPI publication, or the registry entry.
+
 ## Supply-chain notes
 
 - **Provenance and immutable releases.** `release.yml` attests that the artifacts were built

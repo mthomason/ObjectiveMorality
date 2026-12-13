@@ -201,6 +201,20 @@ puede guardarlo, ejecutar `om_evaluate` o reproducirlo con la CLI.
 La autorización para emitir un reembolso sigue siendo de la aplicación. El motor compara juicios; no
 actúa, no aprueba y no impone nada.
 
+## Qué se verificó localmente
+
+El 2026-12-12, el plugin se instaló desde un mercado local en un perfil limpio de Claude Code
+2.1.346. El enunciado de demostración llamó a `om_compare` una vez y reportó los tres veredictos
+esperados. La habilidad de entrevista hizo una pregunta, registró una respuesta confirmada en un
+segundo proceso y pidió la siguiente; no respondió por el usuario. La habilidad what-if cambió solo
+`consequences.net_utility` de `4` a `-1`, reportó Utilitarian Optimal → Suboptimal y un veredicto
+kantiano sin cambios, y repitió la advertencia de no causalidad. Actualizar, desactivar, activar,
+desinstalar y eliminar el mercado funcionaron. Son observaciones reales del cliente, distintas de las
+pruebas de protocolo que se ejecutan sin un modelo.
+
+Las sesiones de Codex y VS Code no se probaron en vivo aquí. Sus manifiestos y configuraciones se
+validaron estáticamente, y sus rutas se marcan como preparadas, no verificadas.
+
 ## Las cuatro herramientas
 
 | Herramienta | Entradas | Resultado |
@@ -251,16 +265,13 @@ python3 -m venv /tmp/om-mcp-venv
 python3 -m pip install --upgrade pip build
 python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse .
 python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse integrations/mcp
-python3 -m pip install --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
+python3 -m pip download --dest /tmp/om-wheelhouse "mcp==2.3.0"
+python3 -m pip install --no-index --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
 ```
 
-El servidor tiene dependencias de terceros; este wheelhouse previo a la publicación las omite, así
-que instálalas primero o usa `--find-links` con un índice:
-
-```sh
-python3 -m pip install --find-links /tmp/om-wheelhouse --index-url https://pypi.org/simple \
-  objective-morality-mcp==0.1.0
-```
+El paso de descarga trae el SDK de MCP y sus dependencias transitivas al mismo wheelhouse, de modo
+que la instalación no necesita índice ni red. La versión del motor es exacta; la del SDK está fijada
+en su versión principal/menor y sus dependencias transitivas se resuelven una vez al descargar.
 
 Luego apunta el cliente a `/tmp/om-mcp-venv/bin/python`:
 
