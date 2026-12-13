@@ -332,13 +332,9 @@ def _check(outputs: dict[Path, str]) -> int:
 		if not destination.is_file() or destination.read_bytes() != source.read_bytes():
 			stale.append(f"stale: {destination.relative_to(ROOT)}")
 	expected_skills = {
-		(PLUGIN_DIR / "skills" / name / "SKILL.md").relative_to(ROOT)
-		for name in SKILL_NAMES
+		(PLUGIN_DIR / "skills" / name / "SKILL.md").relative_to(ROOT) for name in SKILL_NAMES
 	}
-	actual_skills = {
-		path.relative_to(ROOT)
-		for path in (PLUGIN_DIR / "skills").glob("*/SKILL.md")
-	}
+	actual_skills = {path.relative_to(ROOT) for path in (PLUGIN_DIR / "skills").glob("*/SKILL.md")}
 	for extra in sorted(actual_skills - expected_skills):
 		stale.append(f"unexpected: {extra}")
 	if stale:

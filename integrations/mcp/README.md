@@ -24,6 +24,11 @@ This is the first server release, prepared for review. It pins the tested engine
 `pyproject.toml` (`objective-morality==0.10.0`). The server distribution is independent of the core
 package; installing it never adds a runtime dependency to `objective-morality`.
 
+The server was tested on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and Python
+3.11/3.13 on macOS. CI validates Linux, macOS, and Windows on Python 3.11 and 3.13. The Claude Code
+plugin was exercised live; the OpenAI Codex and VS Code configurations were validated statically but
+not exercised in a live client session here.
+
 ## Requirements
 
 - Python 3.11 or later.
