@@ -151,6 +151,24 @@ def test_an_inline_document_round_trips_and_is_not_mutated() -> None:
 	assert document == original
 
 
+def test_interleaved_cases_do_not_leak_state() -> None:
+	first = call_tool(
+		"om_evaluate",
+		{"case": {"name": "trolley_switch"}, "engines": ["kantian"]},
+	)
+	other = call_tool(
+		"om_evaluate",
+		{"case": {"name": "trolley_fat_man"}, "engines": ["kantian"]},
+	)
+	again = call_tool(
+		"om_evaluate",
+		{"case": {"name": "trolley_switch"}, "engines": ["kantian"]},
+	)
+	assert not first.is_error and not other.is_error and not again.is_error
+	assert first.structured_content == again.structured_content
+	assert first.structured_content["case"]["label"] != other.structured_content["case"]["label"]
+
+
 def test_labels_actions_and_citations_are_returned_as_untrusted_text() -> None:
 	loaded = load_public_document_case("trolley_switch")
 	document = case_document_from_input(normalize_keyed_case(loaded))

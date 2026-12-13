@@ -92,7 +92,9 @@ def _apply_edits(
 			raise _edit_error(position, "Each edit must be an object.")
 		unknown = set(raw) - _EDIT_KEYS
 		if unknown:
-			raise _edit_error(position, f"Unknown edit fields {sorted(unknown)}.")
+			raise _edit_error(
+				position, f"Unknown edit fields {sorted(str(name) for name in unknown)}."
+			)
 		key = raw.get("key")
 		if not isinstance(key, str) or not key:
 			raise _edit_error(position, "Each edit needs a non-empty premise key.", "key")
@@ -352,10 +354,13 @@ def compare_text(payload: dict[str, Any]) -> str:
 				f"- {edit['key']}: {_entry_text(edit['before'])} → {_entry_text(edit['after'])}"
 			)
 	else:
-		lines.append(
-			f"Premise differences: {len(payload['premise_diff'])} "
-			f"(see the structured premise_diff for each assessment)."
-		)
+		lines.append(f"Premise differences ({len(payload['premise_diff'])}):")
+		for difference in payload["premise_diff"][:12]:
+			lines.append(f"- {difference['key']} ({difference['op']})")
+		if len(payload["premise_diff"]) > 12:
+			lines.append(
+				f"- ... {len(payload['premise_diff']) - 12} more in the structured premise_diff"
+			)
 	lines.append("Verdicts:")
 	for row in payload["engines"]:
 		left_text = _side_text(row["left"])

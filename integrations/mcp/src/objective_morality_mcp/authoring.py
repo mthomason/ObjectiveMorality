@@ -64,6 +64,10 @@ def _answer_action(
 		return f"Recorded the explicit skip for {answered_key}."
 	if answer is not None and answer.get("remove") is True:
 		return f"Removed the recorded answer for {answered_key}."
+	if answer is not None and "inapplicable" in answer:
+		return f"Recorded {answered_key} as inapplicable."
+	if answer is not None and "constraint" in answer:
+		return f"Recorded the constraint for {answered_key}."
 	return f"Recorded the explicit answer for {answered_key}."
 
 

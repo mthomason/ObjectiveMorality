@@ -469,7 +469,7 @@ def _apply_answer(
 	if unknown:
 		raise AgentAuthoringError(
 			"invalid_answer",
-			f"Unknown answer fields {sorted(unknown)}; use one of {sorted(ANSWER_FORMS)}.",
+			f"Unknown answer fields {sorted(str(name) for name in unknown)}; use one of {sorted(ANSWER_FORMS)}.",
 			"answer",
 		)
 	key = answer.get("key")
