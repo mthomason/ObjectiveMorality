@@ -131,6 +131,10 @@ def test_a_missing_environment_is_reported_by_the_doctor(tmp_path: Path) -> None
 	assert "environment ready: no" in completed.stdout
 
 
+@pytest.mark.skipif(  # type: ignore[untyped-decorator]
+	os.name == "nt",
+	reason="Windows byte-range locks are process-scoped; the cross-process smoke test covers this",
+)
 def test_the_install_lock_excludes_a_second_launcher(tmp_path: Path) -> None:
 	module = _launcher_module()
 	data = tmp_path / "data"
