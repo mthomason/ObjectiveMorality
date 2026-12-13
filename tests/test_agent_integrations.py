@@ -123,6 +123,9 @@ def test_the_claude_marketplace_and_plugin_are_consistent() -> None:
 	with zipfile.ZipFile(bundle) as archive:
 		batch = archive.read("launcher/launch.cmd")
 		shell = archive.read("launcher/launch.sh")
+		for entry in archive.infolist():
+			assert entry.create_system == 3
+			assert entry.compress_type == zipfile.ZIP_STORED
 	assert b"\r\n" in batch
 	assert b"\r" not in shell
 

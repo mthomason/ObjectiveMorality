@@ -330,12 +330,19 @@ def _launcher_config(launch: dict[str, Any]) -> dict[str, Any]:
 
 
 def _zip_bytes(files: dict[str, bytes]) -> bytes:
-	"""Return a deterministic zip archive for the given named files."""
+	"""Return a platform-independent zip archive for the named files.
+
+	Stored entries avoid zlib implementation differences between platforms,
+	and a fixed Unix creator system avoids the ``create_system`` byte that
+	``ZipInfo`` otherwise derives from the running platform. The archive is
+	only about 35 KiB larger and remains a valid MCP bundle.
+	"""
 	buffer = io.BytesIO()
-	with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+	with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
 		for name in sorted(files):
 			entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-			entry.compress_type = zipfile.ZIP_DEFLATED
+			entry.compress_type = zipfile.ZIP_STORED
+			entry.create_system = 3
 			entry.external_attr = 0o644 << 16
 			archive.writestr(entry, files[name])
 	return buffer.getvalue()
