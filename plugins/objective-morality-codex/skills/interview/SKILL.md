@@ -26,9 +26,10 @@ Call `om_next_question` again with:
 - exactly one `answer` for the premise the user confirmed.
 
 Use `{"key": "...", "value": ...}` for an exact answer, `{"key": "...", "constraint": ...}` for a
-range or set, `{"key": "...", "inapplicable": "reason"}` when the premise does not apply,
-`{"key": "...", "skip": true}` when the user declines, and `{"key": "...", "remove": true}` to revise
-an earlier answer.
+range or set, and `{"key": "...", "inapplicable": "reason"}` when the premise does not apply. Use
+`{"key": "...", "skip": true}` only for a question that has not been answered. A skip cannot remove
+a confirmed answer; to revise one, send a new value, constraint, or inapplicable answer, or use
+`{"key": "...", "remove": true}` when the user explicitly asks to remove it.
 
 When the response says `all_remaining_questions_skipped`, ask whether to revisit a skipped premise or
 finish. Never fill a skipped premise with a guess. When the user is done, call with `finish: true`

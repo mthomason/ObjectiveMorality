@@ -894,7 +894,9 @@ The 0.10 surface adds the public guided-authoring and resolver helpers used by t
 `start_agent_authoring`, `advance_agent_authoring`, `AUTHORING_PROTOCOL_VERSION`, `AgentAuthoringError`,
 `STARTER_ENGINE_IDS`, `load_public_document_case`, `document_case_kind`, and
 `parse_premise_constraint`. These are additive; no philosophical rule, premise definition, canonical
-verdict, or existing document schema changed. The separately versioned MCP server lives in
+verdict, or existing document schema changed. In the guided protocol, a `skip` only defers an
+unanswered question; changing a confirmed answer requires an explicit revision or `remove`, and a
+misdirected skip returns `skip_conflicts_with_answer`. The separately versioned MCP server lives in
 `integrations/mcp/` and is documented in the [agent guide]({{ '/agents/' | relative_url }}).
 
 The 0.7 sufficiency surface remains: `analyze_sufficiency`, `build_sufficiency_document`, `SufficiencyAnalysis`, `EngineSufficiency`, the analysis record and status types, the budget types, and the explicit prior/cost models. These names are resolved lazily on first access so `import morals` does not load the computation or analysis adapters.

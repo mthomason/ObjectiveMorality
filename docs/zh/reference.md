@@ -891,7 +891,7 @@ morals --help     # 控制台脚本，与 python3 -m morals 相同
 - 键控适配器：`build_keyed_comparison_document`、`compare_keyed_assessments`、`build_keyed_sweep_document`、`keyed_sweep_support`、`keyed_sweep_premise_kind`、`build_keyed_batch_document` 与 `*_KEYED_SCHEMA_VERSION` 常量；`status_verdicts`、`evaluation_document`、`normalize_keyed_case`、`KeyedCaseInput` 与 `case_document_from_input`。
 - 键控审计界面：`KeyedAuditRecord`、`build_keyed_audit_record`、`replay_keyed_audit`、`replay_keyed_audit_file`、`KeyedReplayReport` 与 `AUDIT_KEYED_SCHEMA_VERSION`。
 
-0.10 界面新增本地 MCP 服务器使用的公共引导创作与解析助手：`start_agent_authoring`、`advance_agent_authoring`、`AUTHORING_PROTOCOL_VERSION`、`AgentAuthoringError`、`STARTER_ENGINE_IDS`、`load_public_document_case`、`document_case_kind` 与 `parse_premise_constraint`。这些是增量的；没有改变任何哲学规则、前提定义、规范判决或现有文档 schema。独立版本化的 MCP 服务器位于 `integrations/mcp/`，并在[智能体指南]({{ '/zh/agents/' | relative_url }})中说明。
+0.10 界面新增本地 MCP 服务器使用的公共引导创作与解析助手：`start_agent_authoring`、`advance_agent_authoring`、`AUTHORING_PROTOCOL_VERSION`、`AgentAuthoringError`、`STARTER_ENGINE_IDS`、`load_public_document_case`、`document_case_kind` 与 `parse_premise_constraint`。这些是增量的；没有改变任何哲学规则、前提定义、规范判决或现有文档 schema。在引导协议中，`skip` 只会推迟尚未回答的问题；修改已确认的回答需要显式修订或 `remove`，指向错误前提的 skip 会返回 `skip_conflicts_with_answer`。独立版本化的 MCP 服务器位于 `integrations/mcp/`，并在[智能体指南]({{ '/zh/agents/' | relative_url }})中说明。
 
 0.7 充分性界面保留：`analyze_sufficiency`、`build_sufficiency_document`、`SufficiencyAnalysis`、`EngineSufficiency`、分析记录与状态类型、预算类型，以及显式先验/成本模型。这些名称在首次访问时惰性解析，因此 `import morals` 不会加载计算或分析适配器。
 

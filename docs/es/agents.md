@@ -75,8 +75,8 @@ paquete central del motor sigue sin dependencias de ejecución obligatorias.
 | Cliente | Ruta de lanzamiento | Estado en esta revisión |
 | --- | --- | --- |
 | Claude Code | Mercado de plugins del proyecto y plugin | Validado y ejercitado localmente con un perfil limpio |
-| OpenAI Codex | Registro directo por stdio; plugin local portátil preparado | Registro validado con Codex CLI 0.177.4; sesión de agente no ejecutada (requiere inicio de sesión) |
-| VS Code (GitHub Copilot) | Configuración MCP independiente; plugin en formato Claude como plugin de agente | Configuración documentada; sesión de agente de Copilot no disponible aquí |
+| OpenAI Codex | Registro directo por stdio; plugin local portátil | Registro e instalación/lista/eliminación del plugin validados con Codex CLI 0.177.4; sesión de agente no ejecutada (requiere inicio de sesión) |
+| VS Code (GitHub Copilot) | Configuración MCP independiente; plugin en formato Claude como plugin de agente | `code --add-mcp` aceptó y reemplazó un registro con el mismo nombre; sesión de agente de Copilot no disponible aquí |
 
 ### Claude Code
 
@@ -119,8 +119,10 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 
 Codex guarda esto en `~/.codex/config.toml` como una tabla `[mcp_servers.objective-morality]`. El
 repositorio también incluye un plugin portátil en `plugins/objective-morality-codex` con `plugin.json`,
-`mcp.json` y el directorio compartido `skills/`. La instalación local del plugin y la entrada
-portátil stdio se prepararon según el formato oficial, pero no se probaron en vivo en esta revisión.
+`mcp.json` y el directorio compartido `skills/`. Codex CLI 0.177.4 instaló, listó y eliminó este
+árbol desde un mercado local; el lanzamiento con `uvx` sigue siendo una vista previa hasta que se
+publique el servidor. Un registro directo de `codex mcp add` con el mismo nombre oculta el servidor
+del plugin mientras exista; usa una sola ruta.
 
 ### VS Code
 
@@ -217,10 +219,12 @@ Pide:
 
 El agente debería iniciar `om_next_question` con la acción propuesta y una selección de motores
 declarada, y luego hacer una pregunta en lenguaje sencillo. No debe responder por ti. Si rechazas
-una premisa, el agente registra un skip; la premisa sigue desconocida. Si revisas una respuesta
-anterior, la elimina o la reemplaza. Cuando solo quedan preguntas omitidas, el servidor pregunta si
-quieres revisar una o terminar. El documento de caso con claves devuelto es portátil: la aplicación
-puede guardarlo, ejecutar `om_evaluate` o reproducirlo con la CLI.
+una pregunta que aún no tiene respuesta, el agente registra un skip; la premisa sigue desconocida. Un
+skip no puede eliminar una respuesta confirmada: para revisarla, el agente debe enviar un valor, una
+restricción o una respuesta de inaplicabilidad nuevos, o una eliminación explícita. Cuando solo
+quedan preguntas omitidas, el servidor pregunta si quieres revisar una o terminar. El documento de
+caso con claves devuelto es portátil: la aplicación puede guardarlo, ejecutar `om_evaluate` o
+reproducirlo con la CLI.
 
 La autorización para emitir un reembolso sigue siendo de la aplicación. El motor compara juicios; no
 actúa, no aprueba y no impone nada.
@@ -233,14 +237,21 @@ esperados. La habilidad de entrevista hizo una pregunta, registró una respuesta
 segundo proceso y pidió la siguiente; no respondió por el usuario. La habilidad what-if cambió solo
 `consequences.net_utility` de `4` a `-1`, reportó Utilitarian Optimal → Suboptimal y un veredicto
 kantiano sin cambios, y repitió la advertencia de no causalidad. Actualizar, desactivar, activar,
-desinstalar y eliminar el mercado funcionaron. Son observaciones reales del cliente, distintas de las
-pruebas de protocolo que se ejecutan sin un modelo.
+desinstalar, eliminar el mercado y reinstalar funcionaron; la desinstalación no dejó ningún registro
+MCP activo. Un `.mcp.json` de proyecto con el mismo nombre ocultó el registro del plugin mientras
+existía, y eliminarlo restauró el plugin; no hubo ejecución duplicada de herramientas. Son
+observaciones reales del cliente, distintas de las pruebas de protocolo que se ejecutan sin un
+modelo.
 
 El comando de registro directo de Codex se validó con Codex CLI 0.177.4: `codex mcp add` escribió la
-entrada esperada `[mcp_servers.objective-morality]` y `codex mcp list` la mostró habilitada. Una
-sesión de agente de Codex no pudo ejecutarse sin inicio de sesión, así que sus llamadas a
-herramientas siguen sin verificar. VS Code no tenía aquí una extensión de Copilot ni una sesión de
-agente autenticada; sus manifiestos y su configuración independiente se validaron estáticamente.
+entrada esperada `[mcp_servers.objective-morality]` y `codex mcp list` la mostró habilitada. La misma
+CLI instaló, listó y eliminó el plugin portátil desde un mercado local, y un registro directo con el
+mismo nombre ocultó el servidor del plugin hasta eliminarlo. Una sesión de agente de Codex no pudo
+ejecutarse sin inicio de sesión, así que sus llamadas a herramientas siguen sin verificar. VS Code
+1.149.1 con Copilot Chat integrado estaba presente. Su CLI aceptó la definición stdio mediante
+`code --add-mcp` y reemplazó una definición con el mismo nombre en lugar de apilar un duplicado; no
+había una sesión de agente de Copilot autenticada, así que no se ejecutó ninguna llamada de chat. Sus
+manifiestos y su configuración independiente se validaron contra sus formatos documentados.
 
 ## Las cuatro herramientas
 
@@ -275,9 +286,11 @@ Python, para esos flujos.
   marcador contiene un `code` estable y `details` accionables; incluye un `field` cuando un input
   concreto es el problema. Los errores de tamaño de entrada, profundidad, tamaño de respuesta e
   internos no tienen un único campo de entrada.
-- La **validación de argumentos del SDK** también es un resultado `isError: true`, pero lleva el
-  texto de validación del SDK y ningún marcador `om_error:`. Un argumento obligatorio ausente, como
-  `engines` en `om_compare`, se informa así.
+- La **validación de argumentos** también es un error de dominio. Un argumento ausente o de tipo
+  incorrecto, como un array `engines` con elementos que no son cadenas o un `engines` ausente en
+  `om_compare`, se informa como `invalid_arguments` con rutas de campo y mensajes breves bajo
+  `om_error:`. El SDK sigue siendo responsable de las solicitudes JSON-RPC mal formadas y las
+  informa como errores de protocolo.
 - Los **errores de envoltura MCP** son errores JSON-RPC separados: `-32601` para un método
   desconocido y `-32602` para parámetros de solicitud inválidos.
 - Un **requisito faltante** es un fallo de arranque o conexión del cliente, no un resultado de
@@ -329,6 +342,9 @@ python -m venv $Venv
 El paso de descarga trae el SDK de MCP y sus dependencias transitivas al mismo wheelhouse, de modo
 que la instalación no necesita índice ni red. La versión del motor es exacta; la del SDK está fijada
 en su versión principal/menor y sus dependencias transitivas se resuelven una vez al descargar.
+
+Por qué el proyecto distribuye un paquete de Python en lugar de un ejecutable autónomo, con medidas
+de arranque, tamaño y comportamiento sin conexión: [investigación de instalación autónoma](/research/standalone-installation/).
 
 Luego apunta el cliente al intérprete instalado. Los siguientes bloques son archivos completos para
 cada cliente; en Windows usa la ruta `Scripts\python.exe` en lugar de `bin/python`.

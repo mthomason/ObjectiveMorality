@@ -53,6 +53,7 @@ def test_one_launch_specification_agrees_with_every_distribution() -> None:
 	assert f'version = "{server["version"]}"' in server_pyproject
 	assert f'"objective-morality=={server["engine_version"]}"' in server_pyproject
 	assert '"mcp>=2.3,<3"' in server_pyproject
+	assert '"pydantic>=2,<3"' in server_pyproject
 	published = launch["launch"]["published"]
 	assert published["command"] == "uvx"
 	assert published["args"] == [f"objective-morality-mcp=={server['version']}"]
@@ -183,6 +184,24 @@ def test_documented_version_pins_match_the_launch_specification() -> None:
 		encoding="utf-8"
 	)
 	assert 'version="${TAG#mcp-v}"' in publish_workflow
+
+
+def test_the_installation_investigation_is_linked_and_present() -> None:
+	page = ROOT / "docs" / "research" / "standalone-installation.md"
+	assert page.is_file()
+	text = page.read_text(encoding="utf-8")
+	assert "permalink: /research/standalone-installation/" in text
+	for marker in ("PyInstaller", "cold", "warm", "offline", "Recommendation"):
+		assert marker.lower() in text.lower()
+	assert "om-standalone-wheelhouse" in text
+	assert "om-standalone-entry.py" in text
+	assert "pip download" in text
+	for guide in (
+		ROOT / "docs" / "agents.md",
+		ROOT / "docs" / "es" / "agents.md",
+		ROOT / "docs" / "zh" / "agents.md",
+	):
+		assert "/research/standalone-installation/" in guide.read_text(encoding="utf-8")
 
 
 def test_the_agent_guide_exists_in_three_languages_with_the_same_case_ids() -> None:

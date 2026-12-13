@@ -66,8 +66,8 @@ Objective Morality 可以作为本地、只读的
 | 客户端 | 启动方式 | 本次审查中的状态 |
 | --- | --- | --- |
 | Claude Code | 项目自有的插件市场与插件 | 已在干净配置中本地验证并实际运行 |
-| OpenAI Codex | 直接 stdio 注册；已准备可移植本地插件 | 已用 Codex CLI 0.177.4 验证注册；未运行智能体会话（需要登录） |
-| VS Code（GitHub Copilot） | 独立 MCP 配置；Claude 格式插件作为智能体插件 | 已记录配置；此处没有可用的 Copilot 智能体会话 |
+| OpenAI Codex | 直接 stdio 注册；可移植本地插件 | 已用 Codex CLI 0.177.4 验证注册及插件的安装/列出/删除；未运行智能体会话（需要登录） |
+| VS Code（GitHub Copilot） | 独立 MCP 配置；Claude 格式插件作为智能体插件 | `code --add-mcp` 已接受并替换同名注册；此处没有已认证的 Copilot 智能体会话 |
 
 ### Claude Code
 
@@ -108,7 +108,8 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 
 Codex 会把它保存在 `~/.codex/config.toml` 的 `[mcp_servers.objective-morality]` 表中。仓库还在
 `plugins/objective-morality-codex` 提供了可移植插件布局，包含根目录的 `plugin.json`、`mcp.json` 和共享的
-`skills/` 目录。本地插件安装和可移植 stdio 条目是按照官方插件布局准备的，但本次审查未进行实机测试。
+`skills/` 目录。Codex CLI 0.177.4 已从本地市场安装、列出并删除此插件；在服务器发布之前，`uvx`
+启动仍为预览。同名的直接 `codex mcp add` 注册会在存在期间遮蔽插件提供的服务器；请只使用一种方式。
 
 ### VS Code
 
@@ -195,9 +196,10 @@ VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`
 > 我们的助手在核对订单之前就承诺了退款。帮我评估这个承诺。一次问我一个问题。
 
 智能体应使用拟议行为和已披露的引擎选择启动 `om_next_question`，然后提出一个通俗语言问题。
-它不得替你回答。如果你拒绝某个前提，智能体会记录一次跳过；该前提保持未知。如果你修改先前的回答，
-它会删除或替换该回答。当只剩被跳过的提问时，服务器会问你是要重访其中一个还是结束。返回的键控
-案例文档是可移植的：应用可以保存它、运行 `om_evaluate`，或用 CLI 复现它。
+它不得替你回答。如果你拒绝一个尚未回答的提问，智能体会记录一次跳过；该前提保持未知。跳过不能
+删除已确认的回答：要修改它，智能体必须发送新的值、约束或不适用回答，或显式删除。当只剩被跳过的
+提问时，服务器会问你是要重访其中一个还是结束。返回的键控案例文档是可移植的：应用可以保存它、
+运行 `om_evaluate`，或用 CLI 复现它。
 
 发出退款的授权仍属于应用。引擎比较判断；它不行动、不批准、也不强制执行任何事。
 
@@ -207,12 +209,16 @@ VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`
 `om_compare`，并报告了预期的三个判决。访谈技能提出了一个问题，在第二个进程中记录了一个已确认的
 回答，然后提出下一个问题；它没有替用户回答。what-if 技能只把 `consequences.net_utility` 从 `4`
 改为 `-1`，报告 Utilitarian Optimal → Suboptimal 和不变的康德判决，并重复了非因果性提示。更新、
-禁用、启用、卸载和删除市场均成功。这些是真实的客户端观察，不同于不涉及模型的协议测试。
+禁用、启用、卸载、删除市场和重新安装均成功；卸载后没有留下活动的 MCP 注册。同名的项目
+`.mcp.json` 在存在期间遮蔽了插件注册，删除后插件恢复；没有发生重复的工具执行。这些是真实的
+客户端观察，不同于不涉及模型的协议测试。
 
 Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入了预期的
-`[mcp_servers.objective-morality]` 条目，`codex mcp list` 显示其已启用。Codex 智能体会话需要登录，
-因此未能运行，其工具调用仍未验证。此处 VS Code 没有 Copilot 扩展或已认证的智能体会话；其清单和
-独立配置已做静态验证。
+`[mcp_servers.objective-morality]` 条目，`codex mcp list` 显示其已启用。同一 CLI 已从本地市场安装、
+列出并删除可移植插件；同名的直接注册会遮蔽插件服务器，直到该注册被删除。Codex 智能体会话需要登录，
+因此未能运行，其工具调用仍未验证。此处有 VS Code 1.149.1 及内置 Copilot Chat。其 CLI 通过
+`code --add-mcp` 接受了 stdio 定义，并以同名定义替换而不是叠加重复项；但没有已认证的 Copilot
+智能体会话，因此未运行聊天工具调用。其清单和独立配置已按其文档格式验证。
 
 ## 四个工具
 
@@ -240,8 +246,9 @@ Codex 直接注册命令已用 Codex CLI 0.177.4 验证：`codex mcp add` 写入
   `Error executing tool <name>:`，因此客户端应查找该标记，而不是要求它出现在开头。标记之后的 JSON
   包含稳定的 `code` 和可操作的 `details`；当特定输入有问题时会包含 `field`。输入大小、深度、响应
   大小和内部错误没有单一输入字段。
-- **SDK 参数验证**也是 `isError: true` 的工具结果，但携带 SDK 的验证文本，没有 `om_error:` 标记。
-  例如 `om_compare` 缺少必需的 `engines` 时就是这样报告。
+- **参数验证**也是域错误。缺少参数或参数类型错误（例如 `engines` 数组包含非字符串，或
+  `om_compare` 缺少 `engines`）会以 `invalid_arguments` 报告，并在 `om_error:` 下给出有限的字段路径和
+  简短消息。格式错误的 JSON-RPC 请求仍由 SDK 负责，并作为协议错误报告。
 - **MCP 封装错误**是单独的 JSON-RPC 错误：未知方法为 `-32601`，请求参数无效为 `-32602`。
 - **缺少前提条件**是客户端的启动或连接失败，不是工具结果。桌面客户端可能不会继承 shell 的 PATH。
   在 macOS/Linux 上用 `command -v uvx`、在 Windows 上用 `where uvx` 查找可执行文件，并使用其绝对
@@ -285,6 +292,9 @@ python -m venv $Venv
 
 下载步骤会把 MCP SDK 及其传递依赖放入同一个 wheelhouse，因此安装不需要索引或网络。引擎版本是精确
 的；SDK 的主次版本是固定的，其传递依赖在下载时解析一次。
+
+项目为何选择 Python 包而不是独立可执行文件，以及启动、体积和离线行为的测量结果：
+[独立安装调查](/research/standalone-installation/)。
 
 然后把客户端指向已安装的解释器。以下是每个客户端的完整文件；在 Windows 上请用
 `Scripts\python.exe` 代替 `bin/python`。

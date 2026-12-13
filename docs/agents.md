@@ -73,8 +73,8 @@ package remains free of required runtime dependencies.
 | Client | Launch route | Status in this review |
 | --- | --- | --- |
 | Claude Code | Project-owned plugin marketplace and plugin | Validated and exercised locally in a clean profile |
-| OpenAI Codex | Direct stdio registration; portable local plugin prepared | Registration validated with Codex CLI 0.177.4; agent session not run (login required) |
-| VS Code (GitHub Copilot) | Standalone MCP configuration; Claude-format plugin as an agent plugin | Configuration documented; Copilot agent session unavailable here |
+| OpenAI Codex | Direct stdio registration; portable local plugin | Registration and plugin install/list/remove validated with Codex CLI 0.177.4; agent session not run (login required) |
+| VS Code (GitHub Copilot) | Standalone MCP configuration; Claude-format plugin as an agent plugin | `code --add-mcp` accepted and replaced a same-name registration; no authenticated Copilot agent session here |
 
 ### Claude Code
 
@@ -117,9 +117,10 @@ codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
 
 Codex stores this in `~/.codex/config.toml` as a `[mcp_servers.objective-morality]` table. The
 repository also ships a portable plugin layout at `plugins/objective-morality-codex` with root
-`plugin.json`, `mcp.json`, and the shared `skills/` directory. Local plugin installation and the
-portable stdio entry were prepared from the official plugin layout but were not live-tested in this
-review.
+`plugin.json`, `mcp.json`, and the shared `skills/` directory. Codex CLI 0.177.4 installed, listed,
+and removed this tree from a local marketplace; the `uvx` launch remains a preview until the server
+is published. A direct `codex mcp add` registration with the same name shadows the plugin-provided
+server while it exists; use one route, not both.
 
 ### VS Code
 
@@ -215,9 +216,10 @@ Ask:
 > question at a time.
 
 The agent should start `om_next_question` with the proposed action and a disclosed engine selection,
-then ask one plain-language question. It must not answer for you. If you decline a premise, the
-agent records a skip; the premise remains unknown. If you revise an earlier answer, it removes or
-replaces that answer. When every remaining question is skipped, the server asks whether to revisit
+then ask one plain-language question. It must not answer for you. If you decline a question that
+has not been answered, the agent records a skip; the premise remains unknown. A skip cannot remove a
+confirmed answer: to revise one, the agent must send a new value, constraint, or inapplicable answer,
+or an explicit removal. When every remaining question is skipped, the server asks whether to revisit
 one or finish. The returned keyed case document is portable: the application can save it, run
 `om_evaluate`, or reproduce it with the CLI.
 
@@ -232,14 +234,20 @@ interview skill asked one question, recorded a confirmed answer in a second proc
 next question; it did not answer for the user. The what-if skill changed only
 `consequences.net_utility` from `4` to `-1`, reported Utilitarian Optimal → Suboptimal and an
 unchanged Kantian verdict, and repeated the non-causation caveat. Update, disable, enable, uninstall,
-and marketplace removal all succeeded. These are live client observations, distinct from the
-protocol tests that run without a model.
+marketplace removal, and reinstallation all succeeded; uninstalling left no active MCP
+registration. A project `.mcp.json` with the same server name shadowed the plugin registration
+while it existed, and removing it restored the plugin; no duplicate tool execution occurred. These
+are live client observations, distinct from the protocol tests that run without a model.
 
 The Codex direct-registration command was validated with Codex CLI 0.177.4: `codex mcp add` wrote
-the expected `[mcp_servers.objective-morality]` entry and `codex mcp list` reported it enabled. A
-Codex agent session could not run without a login, so its tool calls remain unverified. VS Code had
-no Copilot extension or authenticated agent session available here; its manifests and standalone
-configuration were validated statically.
+the expected `[mcp_servers.objective-morality]` entry and `codex mcp list` reported it enabled. The
+same CLI installed, listed, and removed the portable plugin from a local marketplace, and a
+same-name direct registration shadowed the plugin server until it was removed. A Codex agent session
+could not run without a login, so its tool calls remain unverified. VS Code 1.149.1 with bundled
+Copilot Chat was present. Its CLI accepted the stdio definition through `code --add-mcp` and replaced a
+same-name definition rather than stacking a duplicate; no authenticated Copilot agent session was
+available, so no chat tool call was run. Its manifests and standalone configuration were validated
+against their documented shapes.
 
 ## The four tools
 
@@ -272,9 +280,10 @@ for those workflows.
   the marker rather than require it at the start. The JSON after the marker contains a stable `code`
   and actionable `details`; it includes a `field` when a specific input is at fault. Input-size,
   depth, response-size, and internal errors have no single input field.
-- **SDK argument validation** is also an `isError: true` tool result, but it carries the SDK's
-  validation text and no `om_error:` marker. A missing required argument such as `engines` on
-  `om_compare` is reported this way.
+- **Argument validation** is also a domain error. A missing or wrong-typed argument, such as an
+  `engines` array containing non-strings or a missing `engines` on `om_compare`, is reported as
+  `invalid_arguments` with bounded field paths and short messages under `om_error:`. The SDK still
+  owns malformed JSON-RPC requests and reports them as protocol errors.
 - **MCP envelope errors** are separate JSON-RPC errors: `-32601` for an unknown method and `-32602`
   for invalid request parameters.
 - A **missing prerequisite** is a client spawn or connection failure, not a tool result. A desktop
@@ -325,6 +334,9 @@ python -m venv $Venv
 The download step brings the MCP SDK and its transitive dependencies into the same wheelhouse, so the
 install needs no index and no network. The engine version is exact; the SDK major/minor is pinned and
 its transitive versions are resolved once at download time.
+
+Why the project ships a Python package rather than a standalone executable, with measured startup,
+size, and offline behavior: [standalone installation investigation](/research/standalone-installation/).
 
 Then point the client at the installed interpreter. The following blocks are complete files for each
 client; use the Windows `Scripts\python.exe` path in place of `bin/python` on Windows.
