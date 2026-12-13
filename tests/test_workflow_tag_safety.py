@@ -77,6 +77,49 @@ def test_the_mcp_publish_workflow_is_disabled_by_default_and_extracts_versions()
 	assert '--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/mcp-release.yml"' in text
 
 
+def test_only_the_core_release_can_be_marked_as_latest() -> None:
+	core = cast(
+		dict[str, Any],
+		yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8")),
+	)
+	core_steps = cast(list[dict[str, Any]], core["jobs"]["github-release"]["steps"])
+	core_action = next(
+		step for step in core_steps if str(step.get("uses", "")).startswith("softprops/")
+	)
+	# A draft cannot be the latest release. The latest flag is set when the
+	# draft is published, not while it is created. The action must create a
+	# draft first; otherwise it would finalize and publish with the API default
+	# before the explicit publish step can set the designation.
+	assert core_action["with"]["draft"] is True
+	assert "make_latest" not in core_action["with"]
+	core_publish = next(
+		step for step in core_steps if "gh release edit" in str(step.get("run", ""))
+	)
+	assert "--draft=false" in core_publish["run"]
+	assert "--latest=true" in core_publish["run"]
+
+	server = cast(
+		dict[str, Any],
+		yaml.safe_load((WORKFLOWS / "mcp-release.yml").read_text(encoding="utf-8")),
+	)
+	server_steps = cast(list[dict[str, Any]], server["jobs"]["github-release"]["steps"])
+	server_action = next(
+		step for step in server_steps if str(step.get("uses", "")).startswith("softprops/")
+	)
+	assert server_action["with"]["draft"] is True
+	assert "make_latest" not in server_action["with"]
+	server_publish = next(
+		step for step in server_steps if "gh release edit" in str(step.get("run", ""))
+	)
+	assert "--draft=false" in server_publish["run"]
+	assert "--latest=false" in server_publish["run"]
+	assert "--latest=true" not in server_publish["run"]
+
+	publish_text = (WORKFLOWS / "mcp-publish.yml").read_text(encoding="utf-8")
+	assert "--latest" not in publish_text
+	assert "make_latest" not in publish_text
+
+
 def test_the_mcp_workflows_have_scoped_permissions() -> None:
 	mcp = cast(
 		dict[str, Any],

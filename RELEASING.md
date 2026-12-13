@@ -1082,6 +1082,12 @@ precedes, the matching core release.
 - **Candidate versions.** Core 0.10.0, server 0.1.0.
 - **Server tag.** `mcp-v0.1.0`. The core workflow reacts only to `v*`; the server release workflow
   reacts only to `mcp-v*`; the two tag spaces are disjoint.
+- **Latest-release designation.** Both workflows create a draft without a `make_latest` value,
+  because GitHub does not allow a draft to be the latest release. When the draft is published,
+  `release.yml` explicitly requests `--latest=true` and `mcp-release.yml` explicitly requests
+  `--latest=false`. Publishing a server release therefore cannot replace the core release as the
+  repository's “Latest” release or change the documentation version selection, whose allowlist
+  accepts only `main` and core `v*` tags.
 - **Workflows.** `.github/workflows/mcp.yml` is PR/dispatch validation only.
   `.github/workflows/mcp-release.yml` builds, checks, attests, and creates the server GitHub Release
   from an `mcp-v*` tag. `.github/workflows/mcp-publish.yml` is a separate manual publication step.

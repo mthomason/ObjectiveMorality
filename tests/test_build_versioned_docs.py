@@ -15,12 +15,22 @@ def test_manifest_is_an_explicit_release_allowlist() -> None:
 	refs = {version.ref for version in builder.VERSIONS}
 	assert refs == {"main", "v0.5.0", "v0.6.0", "v0.7.0", "v0.8.0", "v0.8.1", "v0.9.0", "v0.9.1"}
 	for version in builder.VERSIONS:
-		assert not version.ref.startswith(("publish-workflow", "milestone"))
+		assert not version.ref.startswith(("publish-workflow", "milestone", "mcp-"))
+		assert version.ref == "main" or version.ref.startswith("v")
 	keys = [version.key for version in builder.VERSIONS]
 	assert len(keys) == len(set(keys))
 	root = builder.VERSIONS[0]
 	assert root.path == ""
 	assert root.ref == "v0.9.1"
+
+
+def test_the_documentation_manifest_never_selects_a_server_release() -> None:
+	# The MCP server uses its own `mcp-v*` tag space. Documentation versions
+	# come only from the core `v*` releases and the development branch.
+	for version in builder.VERSIONS:
+		assert not version.ref.startswith("mcp-"), version.key
+		assert not version.key.startswith("mcp-"), version.key
+		assert version.release == "" or not version.release.startswith("mcp-"), version.key
 
 
 def test_0_8_publication_overlay_is_registered() -> None:

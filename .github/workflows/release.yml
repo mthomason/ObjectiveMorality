@@ -543,6 +543,7 @@ jobs:
 
       # Create a draft first so the assets are attached while the release is
       # still mutable. This is required when immutable releases are enabled.
+      # A draft cannot be the latest release; the publish step sets that flag.
       - name: Create the GitHub Release draft
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
@@ -558,4 +559,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.ref_name }}
-        run: gh release edit "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+        run: gh release edit "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest=true

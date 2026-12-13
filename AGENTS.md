@@ -266,6 +266,7 @@ The full procedure and the versioning policy live in `RELEASING.md`. What every 
 - Record the change in `CHANGELOG.md`. A change that intentionally alters evaluation behavior for any valid case (not only the bundled fixtures) must say so, update `tests/fixtures/canonical_keyed_profile.json` when a current keyed verdict changes (and `canonical_bundled_profile.json` when archived complete-case conversion coverage changes), add a test, and carry an appropriate version increment. Leave the historical `tests/fixtures/bundled_verdicts_before.json` unchanged.
 - During 0.x, intentional evaluation-behavior changes and additive or breaking contract changes are **MINOR** increments; corrections with no verdict change are **PATCH**. A philosophical correction does not by itself justify 1.0.
 - `release.yml` builds, verifies, attests, and creates the GitHub Release. Publishing an existing release is the separate, manually dispatched `publish.yml`; it never rebuilds or moves the tag.
+- The MCP server has its own `mcp-v*` release workflow. It publishes with `--latest=false`, and the versioned documentation allowlist never selects an `mcp-v*` tag, so a server release cannot displace the core release as GitHub's “Latest” or change the documentation version selection.
 - Agents never create tags, GitHub Releases, or publish to PyPI/TestPyPI. The maintainer authorizes releases and publication after review.
 
 ## Definition of done
