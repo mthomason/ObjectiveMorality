@@ -35,6 +35,10 @@ Install the package with `python3 -m pip install objective-morality`, or with `b
     <strong>Integrate the engine</strong>
     <span>Check a consequential action, apply a release policy, and keep a replayable audit record.</span>
   </a>
+  <a href="{{ '/agents/' | relative_url }}">
+    <strong>Try it in your agent</strong>
+    <span>Connect a local, read-only MCP server to Claude Code, Codex, or VS Code and compare the trolley cases in one prompt.</span>
+  </a>
 </div>
 
 ## Who it is for

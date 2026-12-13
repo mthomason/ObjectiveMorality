@@ -1,0 +1,321 @@
+---
+layout: landing
+lang: es-419
+locale: es_419
+title: "Pruébalo en tu agente"
+description: "Conecta Claude Code, OpenAI Codex o VS Code al servidor MCP local de Objective Morality, compara los casos del tranvía, ejecuta un experimento de una sola premisa y entrevista un caso pregunta por pregunta."
+permalink: /es/agents/
+---
+
+# Pruébalo en tu agente
+
+Objective Morality puede ejecutarse como un servidor local de solo lectura del
+[Model Context Protocol](https://modelcontextprotocol.io/). Tu agente pide una comparación; el
+servidor evalúa los mismos documentos de caso con claves que usan la
+[línea de comandos]({{ '/es/guides/cli/' | relative_url }}) y el paquete de Python. El servidor no
+abre ningún puerto, no necesita cuenta ni clave de API, no lee rutas de archivo del agente, no
+escribe archivos y no envía telemetría. Aun así, el cliente de IA que elijas puede transmitir las
+entradas y los resultados a su proveedor.
+
+**Vista previa.** La distribución del servidor (`objective-morality-mcp` 0.1.0) y los comandos
+públicos de instalación de abajo están preparados para revisión. Estarán disponibles después de
+publicar la versión del motor y el paquete del servidor. Mientras tanto, usa la ruta local de
+[Instalar antes de la publicación](#instalar-antes-de-la-publicación).
+
+## Lo que deberías ver antes de instalar
+
+El enunciado es una sola frase:
+
+> Usa Objective Morality para comparar tirar de la palanca con empujar al hombre desde el puente.
+> Muestra a Kant, al utilitarismo y a Rawls. ¿Qué juicios cambiaron? ¿Qué supuestos aportó quien
+> escribió el caso?
+
+Una llamada a `om_compare` basta. La lectura verificada es:
+
+| Tradición | Palanca | Puente | Lo que aprende el lector |
+| --- | --- | --- | --- |
+| Kantiana | Permissible From Inclination | Impermissible Perfect Duty | Examina los juicios del autor sobre la máxima y sobre usar a una persona como medio. |
+| Utilitarista | Optimal | Optimal | La comparación de utilidad aportada favorece el acto propuesto en ambos casos. |
+| Rawlsiana | Not applicable | Not applicable | Estos casos conciernen a un transeúnte, fuera del alcance institucional de este modelo. |
+
+La fila rawlsiana **no es un veredicto**. No es neutral ni un "permisible" oculto. La proyección
+GOOD/BAD/NEUTRAL es con pérdida; el resultado autoritativo es el veredicto propio de cada tradición.
+
+Los dos casos difieren en varias premisas. Para un experimento controlado, mantén fijo el caso de la
+palanca y cambia solo `consequences.net_utility` de `4` a `-1`. El resultado verificado es que el
+veredicto utilitarista pasa de **Optimal** a **Suboptimal**, mientras que el kantiano no cambia. La
+explicación del motor utilitarista nombra `consequences.net_utility`; esa es la razón declarada por
+el motor, no una prueba de que la edición causó el cambio.
+
+Los documentos son
+[trolley_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_multitradition.json)
+y
+[trolley_bridge_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_bridge_multitradition.json).
+La versión del motor aparece en cada resultado de herramienta.
+
+## Requisitos
+
+- Python 3.11 o posterior.
+- [uv](https://docs.astral.sh/uv/) (que proporciona `uvx`) o un entorno de Python con el servidor
+  instalado.
+- Un cliente compatible: Claude Code, OpenAI Codex o VS Code con un agente capaz de usar MCP.
+
+El servidor fija la versión probada del motor (`objective-morality==0.10.0`) y un rango probado del
+SDK de MCP (`mcp>=2.3,<3`). Las dependencias del SDK pertenecen a la distribución del servidor. El
+paquete central del motor sigue sin dependencias de ejecución obligatorias.
+
+## Elige tu cliente
+
+| Cliente | Ruta de lanzamiento | Estado en esta revisión |
+| --- | --- | --- |
+| Claude Code | Mercado de plugins del proyecto y plugin | Validado y ejercitado localmente con un perfil limpio |
+| OpenAI Codex | Registro directo por stdio; plugin local portátil preparado | Configuración documentada; no probado en vivo aquí |
+| VS Code (GitHub Copilot) | Configuración MCP independiente; plugin en formato Claude como plugin de agente | Configuración documentada; no probada en vivo aquí |
+
+### Claude Code
+
+Cuando el paquete del servidor esté publicado:
+
+```sh
+claude plugin marketplace add mthomason/ObjectiveMorality
+claude plugin install objective-morality@objective-morality-tools
+```
+
+El plugin aporta tres habilidades: `demo`, `interview` y `what-if`. Registra un servidor MCP llamado
+`objective-morality`. Las herramientas aparecen como
+`mcp__plugin_objective-morality_objective-morality__om_catalog`,
+`...__om_evaluate`, `...__om_compare` y `...__om_next_question`.
+
+Si prefieres una configuración de proyecto en lugar del plugin, añade esto al `.mcp.json` del
+proyecto (archivo completo):
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+No uses el plugin y la entrada del proyecto para el mismo servidor en un proyecto; eso crea
+registros duplicados. Elige una ruta.
+
+### OpenAI Codex
+
+Registra el servidor stdio directamente:
+
+```sh
+codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
+```
+
+Codex guarda esto en `~/.codex/config.toml` como una tabla `[mcp_servers.objective-morality]`. El
+repositorio también incluye un plugin portátil en `plugins/objective-morality` con `plugin.json`,
+`mcp.json` y el directorio compartido `skills/`. La instalación local del plugin y la entrada
+portátil stdio se prepararon según el formato oficial, pero no se probaron en vivo en esta revisión.
+
+### VS Code
+
+El repositorio incluye una configuración de espacio de trabajo independiente en `.vscode/mcp.json`
+(archivo completo, con la clave heredada `servers`):
+
+```json
+{
+  "servers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+El formato nativo de Copilot en VS Code usa un `.mcp.json` en la raíz del espacio de trabajo con la
+clave `mcpServers`. El plugin en formato Claude contiene `.claude-plugin/plugin.json`, `.mcp.json` y
+las mismas habilidades; comprueba en tu versión de VS Code si carga plugins de agente en formato
+Claude. La configuración MCP independiente es la alternativa.
+
+## Primer enunciado
+
+Después de conectar, pide:
+
+> Usa Objective Morality para comparar tirar de la palanca con empujar al hombre desde el puente.
+> Muestra a Kant, al utilitarismo y a Rawls. ¿Qué juicios cambiaron? ¿Qué supuestos aportó quien
+> escribió el caso?
+
+El agente debería llamar a `om_compare` una vez. El siguiente es un fragmento de argumentos de
+herramienta, no un programa completo:
+
+```json
+{
+  "left": {"name": "trolley_multitradition"},
+  "right": {"name": "trolley_bridge_multitradition"},
+  "engines": ["kantian", "utilitarian", "rawlsian"]
+}
+```
+
+Una respuesta correcta separa el veredicto de cada tradición, dice qué juicios aportó el autor del
+caso, marca la rawlsiana como no aplicable y llama lossy a la proyección. No debe decir que el
+agente descubrió un hecho moral a partir de la prosa.
+
+## Experimento controlado
+
+Pide:
+
+> Mantén fijo el caso de la palanca y cambia solo consequences.net_utility de 4 a −1. Compara Kant
+> y utilitarismo. ¿Qué veredictos se mueven?
+
+El agente debería llamar a `om_compare` con exactamente una edición:
+
+```json
+{
+  "left": {"name": "trolley_multitradition"},
+  "edits": [{"key": "consequences.net_utility", "value": -1}],
+  "engines": ["kantian", "utilitarian"],
+  "return_edited_case": true
+}
+```
+
+El resultado debe listar la premisa editada con sus valores antes y después, todas las filas de
+motor (incluidas las que no cambian) y las explicaciones de los motores. La fila utilitarista pasa de
+Optimal a Suboptimal. La kantiana no cambia. El `edited_case` devuelto es la entrada exacta que
+produjo la comparación.
+
+## Entrevistar un caso
+
+Pide:
+
+> Nuestro asistente prometió un reembolso antes de comprobar el pedido. Ayúdame a evaluar esa
+> promesa. Hazme una pregunta a la vez.
+
+El agente debería iniciar `om_next_question` con la acción propuesta y una selección de motores
+declarada, y luego hacer una pregunta en lenguaje sencillo. No debe responder por ti. Si rechazas
+una premisa, el agente registra un skip; la premisa sigue desconocida. Si revisas una respuesta
+anterior, la elimina o la reemplaza. Cuando solo quedan preguntas omitidas, el servidor pregunta si
+quieres revisar una o terminar. El documento de caso con claves devuelto es portátil: la aplicación
+puede guardarlo, ejecutar `om_evaluate` o reproducirlo con la CLI.
+
+La autorización para emitir un reembolso sigue siendo de la aplicación. El motor compara juicios; no
+actúa, no aprueba y no impone nada.
+
+## Las cuatro herramientas
+
+| Herramienta | Entradas | Resultado |
+| --- | --- | --- |
+| `om_catalog` | Sección opcional e IDs de motores | Nombres de casos públicos, IDs de motores o definiciones de premisas y respuestas permitidas, acotadas. El índice por defecto es pequeño. |
+| `om_evaluate` | Una fuente de caso, IDs de motores opcionales y nivel de detalle | Selección efectiva, estados independientes y veredictos nativos, premisas sin resolver y una proyección con pérdida. `detail="full"` incluye el informe canónico dentro del presupuesto. |
+| `om_compare` | Dos fuentes de caso, o una fuente más ediciones tipadas, y una selección de motores compartida y explícita | Premisas cambiadas y todas las filas antes/después, incluidas las sin cambios y las no aplicables. El caso editado exacto se devuelve si se pide. |
+| `om_next_question` | Una acción y motores para un caso nuevo, o un documento con claves con IDs y claves omitidas; respuesta, skip, eliminación o fin opcional | Documento actualizado, claves omitidas, progreso y una pregunta con clave de premisa, guía y dominio válido, o una razón para parar. |
+
+Una fuente de caso es exactamente `{"name": "public_case_name"}` o `{"document": { ... }}`. Se
+rechazan rutas de archivo, URL, selectores de casos privados y comandos arbitrarios. El servidor
+evalúa mediante la API pública de Python y devuelve los mismos estados y veredictos nativos que la
+CLI.
+
+## Límites y errores
+
+- Las solicitudes se limitan a 64 KiB de JSON y 32 contenedores anidados.
+- Un resumen de evaluación por defecto apunta a 16 KiB. Los resultados estándar, verbosos, de
+  informe completo y de estado guiado pueden usar 64 KiB. Un informe completo de 28 motores puede
+  superarlo; el servidor devuelve `response_too_large` con la sugerencia de elegir menos motores.
+  Nunca elimina una fila de motor en silencio.
+- Una entrada de dominio inválida produce un error de herramienta (`isError: true`) cuyo texto
+  empieza por `om_error:` y contiene un `code` estable, un `field` y `details` accionables. Los
+  errores de protocolo son errores JSON-RPC separados (`-32601` para un método desconocido, `-32602`
+  para parámetros de solicitud inválidos).
+- Un requisito faltante se informa igual: `command not found: uvx` significa que `uv` no está en el
+  PATH del cliente. Usa una ruta absoluta a `uvx` o a un intérprete de Python instalado.
+- Si una herramienta está desactivada en el cliente, el agente debe decir que la comprobación no
+  está disponible. No debe inventar un resultado.
+
+## Privacidad y confianza
+
+El servidor se ejecuta localmente. No tiene cuenta, clave de API, telemetría, puerto de escucha ni
+llamada de red. Lee solo el JSON del caso en la solicitud y los archivos de casos públicos incluidos
+en el paquete instalado. Las etiquetas, acciones, citas y explicaciones son texto no confiable; el
+servidor nunca las ejecuta. La confianza del espacio de trabajo y la aprobación de herramientas del
+cliente siguen aplicándose, y el cliente de IA elegido puede enviar las entradas y los resultados a
+su proveedor.
+
+## Instalar antes de la publicación
+
+El servidor aún no está en PyPI. Construye un wheelhouse desde este repositorio e instálalo en un
+entorno aislado fuera del checkout. Desde la raíz del repositorio (secuencia de shell completa):
+
+```sh
+python3 -m venv /tmp/om-mcp-venv
+. /tmp/om-mcp-venv/bin/activate
+python3 -m pip install --upgrade pip build
+python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse .
+python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse integrations/mcp
+python3 -m pip install --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
+```
+
+El servidor tiene dependencias de terceros; este wheelhouse previo a la publicación las omite, así
+que instálalas primero o usa `--find-links` con un índice:
+
+```sh
+python3 -m pip install --find-links /tmp/om-wheelhouse --index-url https://pypi.org/simple \
+  objective-morality-mcp==0.1.0
+```
+
+Luego apunta el cliente a `/tmp/om-mcp-venv/bin/python`:
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "command": "/tmp/om-mcp-venv/bin/python",
+      "args": ["-m", "objective_morality_mcp"]
+    }
+  }
+}
+```
+
+Para una prueba local del repositorio, genera el árbol de prueba separado con un intérprete
+absoluto:
+
+```sh
+python3 -m scripts.generate_agent_integrations --local-python "$PWD/integrations/mcp/.venv/bin/python"
+claude plugin marketplace add "$PWD/build/agent-integrations"
+claude plugin install objective-morality@objective-morality-tools-local
+```
+
+## Actualizar y eliminar
+
+Claude Code:
+
+```sh
+claude plugin update objective-morality
+claude plugin uninstall objective-morality
+claude plugin marketplace remove objective-morality-tools
+```
+
+La ruta `uvx` no se actualiza sola; cambia la versión fijada en la configuración del cliente. Si hay
+un paquete antiguo en caché, `uv cache clean` limpia la caché de uv.
+
+Codex: elimina la tabla `[mcp_servers.objective-morality]` de `~/.codex/config.toml`.
+
+VS Code: elimina la entrada `objective-morality` de la configuración MCP del espacio de trabajo o del
+perfil.
+
+## Compatibilidad y estado
+
+| Elemento | Valor |
+| --- | --- |
+| Distribución del servidor | `objective-morality-mcp` 0.1.0 (preparada para publicación) |
+| Motor probado | `objective-morality` 0.10.0 (preparado para publicación) |
+| Rango del SDK de MCP | `mcp>=2.3,<3` |
+| Python | 3.11 o posterior |
+| Transportes | solo stdio |
+| Red | Ninguna en ejecución; `uvx` puede descargar paquetes en el primer lanzamiento |
+
+El paquete del servidor tiene sus propias pruebas para un cliente stdio real, paridad semántica con
+las superficies de Python y CLI, solicitudes de protocolo mal formadas, entrada de dominio inválida,
+presupuestos y empaquetado aislado. El plugin de Claude Code se instaló desde un mercado local en un
+perfil limpio, y sus habilidades demo, interview y what-if se ejercitaron en procesos de cliente
+separados. Las sesiones de Codex y VS Code siguen sin verificar aquí; sus manifiestos y
+configuraciones se validaron estáticamente.

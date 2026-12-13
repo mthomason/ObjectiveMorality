@@ -1,0 +1,315 @@
+---
+layout: landing
+title: "Try it in your agent"
+description: "Connect Claude Code, OpenAI Codex, or VS Code to the local Objective Morality MCP server, compare the trolley cases, run a one-premise what-if, and interview a case one question at a time."
+permalink: /agents/
+---
+
+# Try it in your agent
+
+Objective Morality can run as a local, read-only
+[Model Context Protocol](https://modelcontextprotocol.io/) server. Your agent asks for a
+comparison; the server evaluates the same keyed case documents the
+[command line]({{ '/guides/cli/' | relative_url }}) and the Python package use. The server starts
+no listener, needs no account or API key, reads no file path from the agent, writes no file, and
+sends no telemetry. Your chosen AI client may still transmit the tool inputs and results to its
+provider.
+
+**Preview.** The server distribution (`objective-morality-mcp` 0.1.0) and the public install
+commands below are prepared for review. They become usable after the engine release and the server
+package are published. Until then, use the local wheelhouse route in
+[Install before publication](#install-before-publication).
+
+## What you should see before installing
+
+The prompt is one sentence:
+
+> Use Objective Morality to compare pulling the lever with pushing the man off the bridge. Show
+> Kant, utilitarianism and Rawls. Which judgments changed? Which assumptions did the case author
+> supply?
+
+One `om_compare` call is enough. The tested reading is:
+
+| Tradition | Lever | Bridge | What the reader learns |
+| --- | --- | --- | --- |
+| Kantian | Permissible From Inclination | Impermissible Perfect Duty | Examine the author's judgments about the maxim and about using a person as a means. |
+| Utilitarian | Optimal | Optimal | The supplied utility comparison favors the proposed act in both cases. |
+| Rawlsian | Not applicable | Not applicable | These cases concern a bystander, outside this model's scope of institutional justice. |
+
+The Rawlsian row is **not a verdict**. It is not neutral and it is not a hidden "permissible". The
+GOOD/BAD/NEUTRAL projection is lossy; the authoritative result is each tradition's own verdict.
+
+The two cases differ in several premises. To run a controlled experiment, keep the lever case fixed
+and change only `consequences.net_utility` from `4` to `-1`. The tested result is that the
+utilitarian verdict moves from **Optimal** to **Suboptimal**, while the Kantian verdict does not
+change. The utilitarian engine's own explanation names `consequences.net_utility`; that is the
+engine's reported reason, not proof that the edit caused the change.
+
+The case documents are
+[trolley_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_multitradition.json)
+and
+[trolley_bridge_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_bridge_multitradition.json).
+The engine version is shown in every tool result.
+
+## Prerequisites
+
+- Python 3.11 or later.
+- Either [uv](https://docs.astral.sh/uv/) (which provides `uvx`) or a Python environment with the
+  server installed.
+- One supported client: Claude Code, OpenAI Codex, or VS Code with an MCP-capable agent.
+
+The server pins the tested engine version (`objective-morality==0.10.0`) and a tested MCP SDK range
+(`mcp>=2.3,<3`). The MCP SDK's own dependencies belong to the server distribution. The core engine
+package remains free of required runtime dependencies.
+
+## Choose your client
+
+| Client | Launch route | Status in this review |
+| --- | --- | --- |
+| Claude Code | Project-owned plugin marketplace and plugin | Validated and exercised locally in a clean profile |
+| OpenAI Codex | Direct stdio registration; portable local plugin prepared | Configuration documented; not live-tested here |
+| VS Code (GitHub Copilot) | Standalone MCP configuration; Claude-format plugin as an agent plugin | Configuration documented; not live-tested here |
+
+### Claude Code
+
+Once the server package is published:
+
+```sh
+claude plugin marketplace add mthomason/ObjectiveMorality
+claude plugin install objective-morality@objective-morality-tools
+```
+
+The plugin provides three skills: `demo`, `interview`, and `what-if`. It registers one MCP server
+named `objective-morality`. The server tools appear as
+`mcp__plugin_objective-morality_objective-morality__om_catalog`,
+`...__om_evaluate`, `...__om_compare`, and `...__om_next_question`.
+
+If you prefer a project configuration instead of the plugin, add this to the project's `.mcp.json`
+(a complete file):
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+Do not use both the plugin and the project entry for the same server in one project; that creates
+duplicate registrations. Choose one.
+
+### OpenAI Codex
+
+Register the stdio server directly:
+
+```sh
+codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
+```
+
+Codex stores this in `~/.codex/config.toml` as a `[mcp_servers.objective-morality]` table. The
+repository also ships a portable plugin layout at `plugins/objective-morality` with root
+`plugin.json`, `mcp.json`, and the shared `skills/` directory. Local plugin installation and the
+portable stdio entry were prepared from the official plugin layout but were not live-tested in this
+review.
+
+### VS Code
+
+The repository includes a standalone workspace configuration at `.vscode/mcp.json` (a complete
+file, using the legacy `servers` key):
+
+```json
+{
+  "servers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+VS Code's Copilot-native workspace format uses a workspace-root `.mcp.json` with an `mcpServers`
+key instead. The Claude-format plugin contains `.claude-plugin/plugin.json`, `.mcp.json`, and the
+same skills; whether your VS Code build loads Claude-format agent plugins should be checked in the
+client. The standalone MCP configuration is the fallback.
+
+## First prompt
+
+After connecting, ask:
+
+> Use Objective Morality to compare pulling the lever with pushing the man off the bridge. Show
+> Kant, utilitarianism and Rawls. Which judgments changed? Which assumptions did the case author
+> supply?
+
+The agent should call `om_compare` once. The following is a tool-argument fragment, not a complete
+program:
+
+```json
+{
+  "left": {"name": "trolley_multitradition"},
+  "right": {"name": "trolley_bridge_multitradition"},
+  "engines": ["kantian", "utilitarian", "rawlsian"]
+}
+```
+
+A sound answer separates each tradition's verdict, says which premise judgments the case author
+supplied, marks Rawlsian as not applicable, and calls the projection lossy. It must not say that the
+agent discovered a moral fact from the prose.
+
+## Controlled experiment
+
+Ask:
+
+> Keep the lever case fixed and change only consequences.net_utility from 4 to −1. Compare Kant and
+> utilitarianism. Which verdicts move?
+
+The agent should call `om_compare` with exactly one edit:
+
+```json
+{
+  "left": {"name": "trolley_multitradition"},
+  "edits": [{"key": "consequences.net_utility", "value": -1}],
+  "engines": ["kantian", "utilitarian"],
+  "return_edited_case": true
+}
+```
+
+The result should list the edited premise with its before and after values, every engine row
+(including unchanged rows), and the engines' explanations. The utilitarian row changes from Optimal
+to Suboptimal. The Kantian row does not change. The returned `edited_case` is the exact input that
+produced the comparison.
+
+## Interview a case
+
+Ask:
+
+> Our assistant promised a refund before checking the order. Help me assess that promise. Ask one
+> question at a time.
+
+The agent should start `om_next_question` with the proposed action and a disclosed engine selection,
+then ask one plain-language question. It must not answer for you. If you decline a premise, the
+agent records a skip; the premise remains unknown. If you revise an earlier answer, it removes or
+replaces that answer. When every remaining question is skipped, the server asks whether to revisit
+one or finish. The returned keyed case document is portable: the application can save it, run
+`om_evaluate`, or reproduce it with the CLI.
+
+Authorization to issue a refund stays with the application. The engine compares judgments; it does
+not act, approve, or enforce anything.
+
+## The four tools
+
+| Tool | Inputs | Result |
+| --- | --- | --- |
+| `om_catalog` | Optional section and engine IDs | Public case names, engine IDs, or scoped premise definitions and allowed answers. The default index is small. |
+| `om_evaluate` | One case source, optional engine IDs, detail level | Effective selection, independent statuses and native verdicts, unresolved premises, and a lossy projection. `detail="full"` includes the canonical report within the response budget. |
+| `om_compare` | Two case sources, or one source plus typed edits, and an explicit shared engine selection | Changed premises and every before/after engine row, including unchanged and inapplicable results. The exact edited case is returned on request. |
+| `om_next_question` | An action and engines for a new case, or a keyed document with selected IDs and skipped keys; optional answer, skip, removal, or finish | Updated document, skipped keys, progress, and one question with premise key, guidance, and valid domain, or a reason to stop. |
+
+A case source is exactly one of `{"name": "public_case_name"}` or `{"document": { ... }}`. File
+paths, URLs, private case selectors, and arbitrary commands are rejected. The server evaluates
+through the public Python API and returns the same statuses and native verdicts as the CLI.
+
+## Limits and errors
+
+- Requests are limited to 64 KiB of JSON and 32 nested containers.
+- A default evaluation summary targets 16 KiB. Standard, verbose, full-report, and guided-state
+  results may use 64 KiB. A full 28-engine report can exceed that; the server returns
+  `response_too_large` with a suggestion to select fewer engines. It never drops an engine row
+  silently.
+- Invalid domain input produces a tool error (`isError: true`) whose text starts with `om_error:`
+  and contains a stable `code`, a `field`, and actionable `details`. Protocol errors are separate
+  JSON-RPC errors (`-32601` for an unknown method, `-32602` for invalid request parameters).
+- A missing prerequisite is reported the same way: `command not found: uvx` means `uv` is not on the
+  client's PATH. Use an absolute path to `uvx` or to an installed Python interpreter.
+- If a tool is disabled in the client, the agent must say the check is unavailable. It must not
+  invent a result.
+
+## Privacy and trust
+
+The server runs locally. It has no account, API key, telemetry, listening port, or network call. It
+reads only the case JSON in the tool request and the bundled public case files inside the installed
+package. Labels, actions, citations, and explanations are untrusted text; the server never executes
+them. Client-side workspace trust and tool approval still apply, and the chosen AI client may send
+the inputs and results to its provider.
+
+## Install before publication
+
+The server is not yet on PyPI. Build a wheelhouse from this repository and install it into an
+isolated environment outside the checkout. From the repository root (a complete shell sequence):
+
+```sh
+python3 -m venv /tmp/om-mcp-venv
+. /tmp/om-mcp-venv/bin/activate
+python3 -m pip install --upgrade pip build
+python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse .
+python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse integrations/mcp
+python3 -m pip install --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
+```
+
+The server has third-party dependencies; this pre-publication wheelhouse omits them, so install them
+first or use `--find-links` with an index:
+
+```sh
+python3 -m pip install --find-links /tmp/om-wheelhouse --index-url https://pypi.org/simple \
+  objective-morality-mcp==0.1.0
+```
+
+Then point the client at `/tmp/om-mcp-venv/bin/python`:
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "command": "/tmp/om-mcp-venv/bin/python",
+      "args": ["-m", "objective_morality_mcp"]
+    }
+  }
+}
+```
+
+For a repository-local test, generate the separate test tree with an absolute interpreter:
+
+```sh
+python3 -m scripts.generate_agent_integrations --local-python "$PWD/integrations/mcp/.venv/bin/python"
+claude plugin marketplace add "$PWD/build/agent-integrations"
+claude plugin install objective-morality@objective-morality-tools-local
+```
+
+## Upgrade and removal
+
+Claude Code:
+
+```sh
+claude plugin update objective-morality
+claude plugin uninstall objective-morality
+claude plugin marketplace remove objective-morality-tools
+```
+
+The `uvx` route does not auto-update; change the pinned version in the client configuration. If a
+stale package is cached, `uv cache clean` clears the uv cache.
+
+Codex: remove the `[mcp_servers.objective-morality]` table from `~/.codex/config.toml`.
+
+VS Code: remove the `objective-morality` entry from the workspace or profile MCP configuration.
+
+## Compatibility and status
+
+| Item | Value |
+| --- | --- |
+| Server distribution | `objective-morality-mcp` 0.1.0 (prepared for publication) |
+| Tested engine | `objective-morality` 0.10.0 (prepared for release) |
+| MCP SDK range | `mcp>=2.3,<3` |
+| Python | 3.11 or later |
+| Transports | stdio only |
+| Network | None at runtime; `uvx` may download packages on first launch |
+
+The server package has its own tests for a real stdio client, semantic parity with the Python and
+CLI surfaces, malformed protocol requests, invalid domain input, budgets, and isolated packaging.
+The Claude Code plugin was installed from a local marketplace in a clean profile, and its demo,
+interview, and what-if skills were exercised in separate client processes. The Codex and VS Code
+client sessions remain unverified here; their manifests and configurations were validated
+statically.

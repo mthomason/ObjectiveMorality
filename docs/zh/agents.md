@@ -1,0 +1,288 @@
+---
+layout: landing
+lang: zh-CN
+locale: zh_CN
+title: "在你的智能体中试用"
+description: "将 Claude Code、OpenAI Codex 或 VS Code 连接到本地 Objective Morality MCP 服务器，比较电车案例、运行单前提假设实验，并逐题访谈一个案例。"
+permalink: /zh/agents/
+---
+
+# 在你的智能体中试用
+
+Objective Morality 可以作为本地、只读的
+[Model Context Protocol](https://modelcontextprotocol.io/) 服务器运行。你的智能体请求一次比较；
+服务器评估的正是[命令行]({{ '/zh/guides/cli/' | relative_url }})和 Python 包使用的那套键控案例文档。
+服务器不监听端口、不需要账户或 API 密钥、不读取智能体给出的文件路径、不写文件，也不发送遥测。
+不过，你所选的 AI 客户端仍可能把工具输入和结果发送给它的提供商。
+
+**预览。** 服务器发行版（`objective-morality-mcp` 0.1.0）和下面的公开安装命令已准备好接受审查。
+在引擎版本和服务器包发布之后才可使用。在此之前，请使用
+[发布前安装](#发布前安装)中的本地 wheelhouse 方式。
+
+## 安装前应该看到什么
+
+提示只有一句话：
+
+> 用 Objective Morality 比较拉动拉杆与把桥上的男人推下去。展示康德、功利主义和罗尔斯。
+> 哪些判断改变了？案例作者提供了哪些假设？
+
+一次 `om_compare` 调用就够了。已验证的读数是：
+
+| 传统 | 拉杆 | 桥 | 读者学到什么 |
+| --- | --- | --- | --- |
+| 康德 | Permissible From Inclination | Impermissible Perfect Duty | 检查作者关于准则以及把人仅仅当作手段的判断。 |
+| 功利主义 | Optimal | Optimal | 所提供的效用比较在两个案例中都支持拟议行为。 |
+| 罗尔斯 | Not applicable | Not applicable | 这些案例涉及旁观者，超出该模型的制度正义范围。 |
+
+罗尔斯那一行**不是判决**。它不是中立，也不是隐藏的“允许”。GOOD/BAD/NEUTRAL 投影是有损的；
+权威结果是每个传统自己的判决。
+
+两个案例在若干前提上不同。要做受控实验，请保持拉杆案例不变，只把
+`consequences.net_utility` 从 `4` 改为 `-1`。已验证的结果是：功利主义判决从 **Optimal** 变为
+**Suboptimal**，而康德判决不变。功利主义引擎自己的解释提到了 `consequences.net_utility`；
+这是引擎报告的理由，不是该编辑导致变化的证明。
+
+案例文档是
+[trolley_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_multitradition.json)
+和
+[trolley_bridge_multitradition.json](https://github.com/mthomason/ObjectiveMorality/blob/main/morals/data/cases_v2/trolley_bridge_multitradition.json)。
+每个工具结果都会显示引擎版本。
+
+## 前提条件
+
+- Python 3.11 或更高版本。
+- [uv](https://docs.astral.sh/uv/)（提供 `uvx`），或已安装服务器的 Python 环境。
+- 一个受支持的客户端：Claude Code、OpenAI Codex，或具备 MCP 智能体的 VS Code。
+
+服务器固定了经过测试的引擎版本（`objective-morality==0.10.0`）和经过测试的 MCP SDK 范围
+（`mcp>=2.3,<3`）。MCP SDK 自身的依赖属于服务器发行版。核心引擎包仍然没有必需的运行时依赖。
+
+## 选择你的客户端
+
+| 客户端 | 启动方式 | 本次审查中的状态 |
+| --- | --- | --- |
+| Claude Code | 项目自有的插件市场与插件 | 已在干净配置中本地验证并实际运行 |
+| OpenAI Codex | 直接 stdio 注册；已准备可移植本地插件 | 已记录配置；此处未进行实机测试 |
+| VS Code（GitHub Copilot） | 独立 MCP 配置；Claude 格式插件作为智能体插件 | 已记录配置；此处未进行实机测试 |
+
+### Claude Code
+
+服务器包发布后：
+
+```sh
+claude plugin marketplace add mthomason/ObjectiveMorality
+claude plugin install objective-morality@objective-morality-tools
+```
+
+插件提供三项技能：`demo`、`interview` 和 `what-if`。它注册一个名为 `objective-morality` 的
+MCP 服务器。工具显示为
+`mcp__plugin_objective-morality_objective-morality__om_catalog`、
+`...__om_evaluate`、`...__om_compare` 和 `...__om_next_question`。
+
+如果你更愿意使用项目配置而不是插件，请把下面的内容加入项目的 `.mcp.json`（完整文件）：
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+不要在同一项目中既使用插件又使用项目条目注册同一个服务器；那会造成重复注册。请选择一种方式。
+
+### OpenAI Codex
+
+直接注册 stdio 服务器：
+
+```sh
+codex mcp add objective-morality -- uvx objective-morality-mcp==0.1.0
+```
+
+Codex 会把它保存在 `~/.codex/config.toml` 的 `[mcp_servers.objective-morality]` 表中。仓库还在
+`plugins/objective-morality` 提供了可移植插件布局，包含根目录的 `plugin.json`、`mcp.json` 和共享的
+`skills/` 目录。本地插件安装和可移植 stdio 条目是按照官方插件布局准备的，但本次审查未进行实机测试。
+
+### VS Code
+
+仓库包含一个独立的workspace配置 `.vscode/mcp.json`（完整文件，使用旧版 `servers` 键）：
+
+```json
+{
+  "servers": {
+    "objective-morality": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["objective-morality-mcp==0.1.0"]
+    }
+  }
+}
+```
+
+VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`，并使用 `mcpServers` 键。
+Claude 格式插件包含 `.claude-plugin/plugin.json`、`.mcp.json` 和相同的技能；请在你的 VS Code
+版本中确认它是否加载 Claude 格式的智能体插件。独立的 MCP 配置是备选方案。
+
+## 第一个提示
+
+连接后，请这样问：
+
+> 用 Objective Morality 比较拉动拉杆与把桥上的男人推下去。展示康德、功利主义和罗尔斯。
+> 哪些判断改变了？案例作者提供了哪些假设？
+
+智能体应调用一次 `om_compare`。下面是工具参数片段，不是完整程序：
+
+```json
+{
+  "left": {"name": "trolley_multitradition"},
+  "right": {"name": "trolley_bridge_multitradition"},
+  "engines": ["kantian", "utilitarian", "rawlsian"]
+}
+```
+
+正确的回答会分开每个传统的判决，说明案例作者提供了哪些前提判断，把罗尔斯标记为不适用，并称该投影
+为有损。它不得声称智能体从文字中发现了道德事实。
+
+## 受控实验
+
+请这样问：
+
+> 保持拉杆案例不变，只把 consequences.net_utility 从 4 改为 −1。比较康德和功利主义。
+> 哪些判决会移动？
+
+智能体应只带一项编辑调用 `om_compare`：
+
+```json
+{
+  "left": {"name": "trolley_multitradition"},
+  "edits": [{"key": "consequences.net_utility", "value": -1}],
+  "engines": ["kantian", "utilitarian"],
+  "return_edited_case": true
+}
+```
+
+结果应列出被编辑的前提及其前后值、每个引擎行（包括未变化的行）以及引擎的解释。功利主义行从
+Optimal 变为 Suboptimal。康德行不变。返回的 `edited_case` 是产生该比较的精确输入。
+
+## 访谈一个案例
+
+请这样问：
+
+> 我们的助手在核对订单之前就承诺了退款。帮我评估这个承诺。一次问我一个问题。
+
+智能体应使用拟议行为和已披露的引擎选择启动 `om_next_question`，然后提出一个通俗语言问题。
+它不得替你回答。如果你拒绝某个前提，智能体会记录一次跳过；该前提保持未知。如果你修改先前的回答，
+它会删除或替换该回答。当只剩被跳过的提问时，服务器会问你是要重访其中一个还是结束。返回的键控
+案例文档是可移植的：应用可以保存它、运行 `om_evaluate`，或用 CLI 复现它。
+
+发出退款的授权仍属于应用。引擎比较判断；它不行动、不批准、也不强制执行任何事。
+
+## 四个工具
+
+| 工具 | 输入 | 结果 |
+| --- | --- | --- |
+| `om_catalog` | 可选的部分和引擎 ID | 公开案例名称、引擎 ID，或限定范围的 premise 定义和允许答案。默认索引很小。 |
+| `om_evaluate` | 一个案例来源、可选引擎 ID、详细级别 | 有效选择、独立状态和原生判决、未解决前提以及有损投影。`detail="full"` 在预算内包含规范报告。 |
+| `om_compare` | 两个案例来源，或一个来源加显式类型化编辑，以及一个显式共享引擎选择 | 变化的前提和每个引擎的前后行，包括未变化和不适用结果。请求时返回精确编辑后的案例。 |
+| `om_next_question` | 新案例的 action 和引擎，或带键的文档、选定 ID 和跳过键；可选答案、跳过、删除或结束 | 更新后的文档、跳过键、进度，以及一个带前提键、指导与有效域的问题，或停止原因。 |
+
+案例来源只能是 `{"name": "public_case_name"}` 或 `{"document": { ... }}` 之一。文件路径、URL、
+私有案例选择器和任意命令都会被拒绝。服务器通过公共 Python API 评估，并返回与 CLI 相同的状态和
+原生判决。
+
+## 限制与错误
+
+- 请求限制为 64 KiB JSON 和 32 层嵌套容器。
+- 默认评估摘要目标为 16 KiB。标准、详细、完整报告和引导状态结果最多可使用 64 KiB。28 引擎的完整
+  报告可能超出；服务器返回 `response_too_large` 并建议选择更少的引擎。它绝不会静默丢弃任何引擎行。
+- 无效的领域输入会产生工具错误（`isError: true`），其文本以 `om_error:` 开头，包含稳定的 `code`、
+  `field` 和可操作的 `details`。协议错误是单独的 JSON-RPC 错误（未知方法为 `-32601`，请求参数
+  无效为 `-32602`）。
+- 缺少前提条件也以同样方式报告：`command not found: uvx` 表示客户端的 PATH 中没有 `uv`。请使用
+  `uvx` 或已安装 Python 解释器的绝对路径。
+- 如果某个工具在客户端中被禁用，智能体必须说明检查不可用。它不得编造结果。
+
+## 隐私与信任
+
+服务器在本地运行。它没有账户、API 密钥、遥测、监听端口或网络调用。它只读取工具请求中的案例 JSON
+和已安装包内的公开案例文件。标签、行动、引用和解释都是不可信文本；服务器从不执行它们。客户端侧的
+工作区信任和工具批准仍然适用，且所选的 AI 客户端可能把输入和结果发送给它的提供商。
+
+## 发布前安装
+
+服务器尚未发布到 PyPI。请从本仓库构建 wheelhouse，并安装到 checkout 之外的隔离环境中。从仓库根目录
+运行（完整 shell 序列）：
+
+```sh
+python3 -m venv /tmp/om-mcp-venv
+. /tmp/om-mcp-venv/bin/activate
+python3 -m pip install --upgrade pip build
+python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse .
+python3 -m pip wheel --no-deps --wheel-dir /tmp/om-wheelhouse integrations/mcp
+python3 -m pip install --find-links /tmp/om-wheelhouse objective-morality-mcp==0.1.0
+```
+
+服务器有第三方依赖；这个发布前的 wheelhouse 省略了它们，因此请先安装这些依赖，或使用带索引的
+`--find-links`：
+
+```sh
+python3 -m pip install --find-links /tmp/om-wheelhouse --index-url https://pypi.org/simple \
+  objective-morality-mcp==0.1.0
+```
+
+然后把客户端指向 `/tmp/om-mcp-venv/bin/python`：
+
+```json
+{
+  "mcpServers": {
+    "objective-morality": {
+      "command": "/tmp/om-mcp-venv/bin/python",
+      "args": ["-m", "objective_morality_mcp"]
+    }
+  }
+}
+```
+
+要做仓库本地测试，请用绝对解释器生成单独的测试树：
+
+```sh
+python3 -m scripts.generate_agent_integrations --local-python "$PWD/integrations/mcp/.venv/bin/python"
+claude plugin marketplace add "$PWD/build/agent-integrations"
+claude plugin install objective-morality@objective-morality-tools-local
+```
+
+## 升级与删除
+
+Claude Code：
+
+```sh
+claude plugin update objective-morality
+claude plugin uninstall objective-morality
+claude plugin marketplace remove objective-morality-tools
+```
+
+`uvx` 方式不会自动更新；请修改客户端配置中固定的版本。如果缓存了旧包，`uv cache clean` 会清理
+uv 缓存。
+
+Codex：从 `~/.codex/config.toml` 删除 `[mcp_servers.objective-morality]` 表。
+
+VS Code：从工作区或配置文件的 MCP 配置中删除 `objective-morality` 条目。
+
+## 兼容性与状态
+
+| 项目 | 值 |
+| --- | --- |
+| 服务器发行版 | `objective-morality-mcp` 0.1.0（已准备发布） |
+| 已测试引擎 | `objective-morality` 0.10.0（已准备发布） |
+| MCP SDK 范围 | `mcp>=2.3,<3` |
+| Python | 3.11 或更高 |
+| 传输 | 仅 stdio |
+| 网络 | 运行时无网络；`uvx` 可能在首次启动时下载包 |
+
+服务器包有自己的测试：真实 stdio 客户端、与 Python 和 CLI 表面的语义一致性、畸形协议请求、无效领域
+输入、预算和隔离打包。Claude Code 插件已从本地市场安装到干净配置中，其 demo、interview 和 what-if
+技能已在独立的客户端进程中运行。Codex 和 VS Code 的客户端会话在此仍未验证；它们的清单和配置已做
+静态验证。
