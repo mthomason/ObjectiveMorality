@@ -94,8 +94,10 @@ ObjectiveMorality/
 │   └── py.typed                   Marcador de paquete tipado
 ├── integrations/                  Especificación de lanzamiento, habilidades compartidas y el servidor MCP
 │   ├── mcp/                       La distribución independiente objective-morality-mcp
+│   ├── mcp_launcher/              Lanzador de entorno privado y bloqueo con hashes
 │   └── workflows/skills/          Habilidades compartidas demo, interview y what-if
 ├── plugins/                       Directorios de plugins nativos generados
+│   └── objective-morality/mcp/    Paquete MCP generado para el plugin de Claude Code
 ├── .claude-plugin/                Índice del mercado de plugins de Claude Code
 ├── .vscode/mcp.json               Alternativa MCP independiente para VS Code
 ├── server.json                    Metadatos publicados del registro MCP
@@ -896,7 +898,7 @@ La superficie 0.8 añade:
 - Los adaptadores con claves: `build_keyed_comparison_document`, `compare_keyed_assessments`, `build_keyed_sweep_document`, `keyed_sweep_support`, `keyed_sweep_premise_kind`, `build_keyed_batch_document` y las constantes `*_KEYED_SCHEMA_VERSION`; `status_verdicts`, `evaluation_document`, `normalize_keyed_case`, `KeyedCaseInput` y `case_document_from_input`.
 - La superficie de auditoría con claves: `KeyedAuditRecord`, `build_keyed_audit_record`, `replay_keyed_audit`, `replay_keyed_audit_file`, `KeyedReplayReport` y `AUDIT_KEYED_SCHEMA_VERSION`.
 
-La superficie 0.10 añade los ayudantes públicos de creación guiada y resolución que usa el servidor MCP local: `start_agent_authoring`, `advance_agent_authoring`, `AUTHORING_PROTOCOL_VERSION`, `AgentAuthoringError`, `STARTER_ENGINE_IDS`, `load_public_document_case`, `document_case_kind` y `parse_premise_constraint`. Son aditivos; ninguna regla filosófica, definición de premisa, veredicto canónico ni esquema de documento existente cambió. En el protocolo guiado, un `skip` solo aplaza una pregunta sin responder; cambiar una respuesta confirmada requiere una revisión explícita o `remove`, y un skip mal dirigido devuelve `skip_conflicts_with_answer`. El servidor MCP, versionado por separado, vive en `integrations/mcp/` y se documenta en la [guía para agentes]({{ '/es/agents/' | relative_url }}).
+La superficie 0.10 añade los ayudantes públicos de creación guiada y resolución que usa el servidor MCP local: `start_agent_authoring`, `advance_agent_authoring`, `AUTHORING_PROTOCOL_VERSION`, `AgentAuthoringError`, `STARTER_ENGINE_IDS`, `load_public_document_case`, `document_case_kind` y `parse_premise_constraint`. Son aditivos; ninguna regla filosófica, definición de premisa, veredicto canónico ni esquema de documento existente cambió. En el protocolo guiado, un `skip` solo aplaza una pregunta sin responder; cambiar una respuesta confirmada requiere una revisión explícita o `remove`, y un skip mal dirigido devuelve `skip_conflicts_with_answer`. El servidor MCP, versionado por separado, vive en `integrations/mcp/`. El lanzador de aprovisionamiento local del plugin de Claude Code vive en `integrations/mcp_launcher/`; `scripts/generate_agent_integrations.py` lo empaqueta en el paquete MCP generado, y `scripts/generate_plugin_lock.py` mantiene su bloqueo de dependencias con hashes. Las rutas para agentes se documentan en la [guía para agentes]({{ '/es/agents/' | relative_url }}).
 
 La superficie de suficiencia 0.7 permanece: `analyze_sufficiency`, `build_sufficiency_document`, `SufficiencyAnalysis`, `EngineSufficiency`, los tipos de registro y estado del análisis, los tipos de presupuesto y los modelos explícitos de prior/costo. Estos nombres se resuelven de forma perezosa en el primer acceso para que `import morals` no cargue los adaptadores de cómputo o análisis.
 

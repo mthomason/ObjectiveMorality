@@ -18,20 +18,24 @@ rewrites the production manifests.
 """
 
 import argparse
+import io
 import json
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCH_PATH = ROOT / "integrations" / "launch.json"
 SKILLS_SOURCE_DIR = ROOT / "integrations" / "workflows" / "skills"
+LAUNCHER_SOURCE_DIR = ROOT / "integrations" / "mcp_launcher"
 PLUGIN_DIR = ROOT / "plugins" / "objective-morality"
 CODEX_PLUGIN_DIR = ROOT / "plugins" / "objective-morality-codex"
 LOCAL_BUILD_DIR = ROOT / "build" / "agent-integrations"
 LOCAL_MARKER = ".objective-morality-generated"
+BUNDLE_DIRECTORY = PLUGIN_DIR / "mcp"
 
 SKILL_NAMES: tuple[str, ...] = ("demo", "interview", "what-if")
 
@@ -102,10 +106,8 @@ def _validate_versions(launch: dict[str, Any]) -> None:
 		problems.append(
 			f"server pyproject is {server_pyproject_version}, launch.json says {server['version']}"
 		)
-	if plugin["version"] != server["version"]:
-		problems.append(
-			f"plugin version is {plugin['version']}, server version is {server['version']}"
-		)
+	if not isinstance(plugin.get("version"), str) or not plugin["version"]:
+		problems.append("plugin version must be a non-empty string")
 	if engine_version != server["engine_version"]:
 		problems.append(
 			f"core _version.py is {engine_version}, launch.json says {server['engine_version']}"
@@ -124,8 +126,60 @@ def _validate_versions(launch: dict[str, Any]) -> None:
 			f"integrations/mcp/README.md must contain the registry marker "
 			f"{SERVER_README_MARKER!r} for PyPI ownership verification"
 		)
+	launcher = launch.get("launcher", {})
+	if not isinstance(launcher.get("minimum_python"), list):
+		problems.append("launcher.minimum_python must be a list")
+	if not isinstance(launcher.get("startup_wait_seconds"), int):
+		problems.append("launcher.startup_wait_seconds must be an integer")
+	bundle_name = launcher.get("bundle_name")
+	if not isinstance(bundle_name, str) or not bundle_name.endswith(".mcpb"):
+		problems.append("launcher.bundle_name must end with .mcpb")
+	for name in (
+		"check_python.py",
+		"objective_morality_launcher.py",
+		"launch.sh",
+		"launch.cmd",
+		"requirements.lock",
+	):
+		if not (LAUNCHER_SOURCE_DIR / name).is_file():
+			problems.append(f"launcher source is missing: integrations/mcp_launcher/{name}")
+	lock_pins = _read_lock_pins(LAUNCHER_SOURCE_DIR / "requirements.lock")
+	for name, expected_version in (
+		("objective-morality-mcp", server["version"]),
+		("objective-morality", engine_version),
+	):
+		if lock_pins.get(name) != expected_version:
+			problems.append(
+				f"launcher lock pins {name}=={lock_pins.get(name)}, expected {expected_version}"
+			)
+	constraint_pins = _read_lock_pins(ROOT / "integrations" / "mcp" / "constraints-runtime-ci.txt")
+	for name, constrained_version in sorted(constraint_pins.items()):
+		locked_version = lock_pins.get(name)
+		if locked_version is None:
+			problems.append(f"launcher lock is missing the CI-constrained {name}")
+		elif locked_version != constrained_version:
+			problems.append(
+				f"launcher lock has {name}=={locked_version}, "
+				f"CI constraints say {constrained_version}"
+			)
 	if problems:
 		raise SystemExit("Version mismatch:\n- " + "\n- ".join(problems))
+
+
+def _read_lock_pins(path: Path) -> dict[str, str]:
+	"""Return the exact pins in a requirements or constraints file."""
+	pins: dict[str, str] = {}
+	if not path.is_file():
+		return pins
+	for line in path.read_text(encoding="utf-8").splitlines():
+		stripped = line.strip()
+		if not stripped or stripped.startswith("#"):
+			continue
+		match = re.match(r"([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+-]+)", stripped)
+		if match is None:
+			continue
+		pins[match.group(1).lower().replace("_", "-")] = match.group(2)
+	return pins
 
 
 def _launch_command(launch: dict[str, Any], local_python: Optional[Path]) -> dict[str, Any]:
@@ -173,7 +227,12 @@ def _vscode_mcp_document(launch: dict[str, Any], local_python: Optional[Path]) -
 	}
 
 
-def _plugin_manifest(launch: dict[str, Any], *, codex: bool) -> dict[str, Any]:
+def _plugin_manifest(
+	launch: dict[str, Any],
+	*,
+	codex: bool,
+	with_bundle: bool = False,
+) -> dict[str, Any]:
 	"""Return the Claude or Codex plugin identity manifest."""
 	plugin = launch["plugin"]
 	manifest: dict[str, Any] = {}
@@ -192,14 +251,139 @@ def _plugin_manifest(launch: dict[str, Any], *, codex: bool) -> dict[str, Any]:
 		}
 	)
 	if not codex:
-		# Claude Code reads displayName and network; Codex's portable schema does not.
+		# Claude Code reads displayName, network, engines, and mcpServers;
+		# Codex's portable schema does not.
 		manifest = {
 			"name": manifest["name"],
 			"displayName": plugin["display_name"],
 			**{key: value for key, value in manifest.items() if key != "name"},
-			"network": {"hosts": ["pypi.org", "files.pythonhosted.org"]},
+			"engines": {"claude-code": ">=2.1.328"},
+			"network": {
+				"hosts": [
+					"pypi.org",
+					"files.pythonhosted.org",
+					"github.com",
+					"objects.githubusercontent.com",
+					"release-assets.githubusercontent.com",
+				]
+			},
 		}
+		if with_bundle:
+			manifest["mcpServers"] = "./mcp/" + launch["launcher"]["bundle_name"]
 	return manifest
+
+
+def _bundle_manifest(launch: dict[str, Any]) -> dict[str, Any]:
+	"""Return the MCPB manifest for the Claude Code plugin bundle."""
+	plugin = launch["plugin"]
+	return {
+		"$schema": (
+			"https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/"
+			"schemas/mcpb-manifest-v0.4.schema.json"
+		),
+		"manifest_version": "0.4",
+		"name": launch["server"]["name"],
+		"display_name": plugin["display_name"],
+		"version": plugin["version"],
+		"description": launch["registry"]["description"],
+		"author": {"name": "Michael Thomason"},
+		"homepage": GUIDE_URL,
+		"repository": {"type": "git", "url": REPOSITORY_URL},
+		"license": "MIT",
+		"server": {
+			# MCPB's type is informational: the launch always comes from
+			# mcp_config. Claude Code 2.1.346 rejects the MCPB 0.4 "uv" type,
+			# so the bundle supplies a platform wrapper instead.
+			"type": "python",
+			"entry_point": "launcher/objective_morality_launcher.py",
+			"mcp_config": {
+				"command": "/bin/sh",
+				"args": ["${__dirname}/launcher/launch.sh"],
+				"platform_overrides": {
+					"win32": {
+						"command": "cmd",
+						# /s strips the outer quotes that the host adds around a
+						# path containing spaces. Keep /c and prefix call so cmd
+						# resolves the quoted batch path itself.
+						"args": ["/d", "/c", "call", "${__dirname}/launcher/launch.cmd"],
+					}
+				},
+			},
+		},
+		"compatibility": {"platforms": ["darwin", "win32", "linux"]},
+	}
+
+
+def _launcher_config(launch: dict[str, Any]) -> dict[str, Any]:
+	"""Return the configuration read by the provisioning launcher."""
+	server = launch["server"]
+	launcher = launch["launcher"]
+	return {
+		"server_distribution": server["distribution"],
+		"server_version": server["version"],
+		"engine_distribution": server["engine_distribution"],
+		"engine_version": server["engine_version"],
+		"lock_file": "requirements.lock",
+		"minimum_python": launcher["minimum_python"],
+		"startup_wait_seconds": launcher["startup_wait_seconds"],
+	}
+
+
+def _zip_bytes(files: dict[str, bytes]) -> bytes:
+	"""Return a platform-independent zip archive for the named files.
+
+	Stored entries avoid zlib implementation differences between platforms,
+	and a fixed Unix creator system avoids the ``create_system`` byte that
+	``ZipInfo`` otherwise derives from the running platform. The archive is
+	only about 35 KiB larger and remains a valid MCP bundle.
+	"""
+	buffer = io.BytesIO()
+	with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+		for name in sorted(files):
+			entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+			entry.compress_type = zipfile.ZIP_STORED
+			entry.create_system = 3
+			entry.external_attr = 0o644 << 16
+			archive.writestr(entry, files[name])
+	return buffer.getvalue()
+
+
+def _canonical_text(path: Path, *, crlf: bool = False) -> bytes:
+	"""Return text encoded with one platform-independent line ending.
+
+	Git may check out a text file with CRLF on Windows. The bundle must not
+	depend on the checkout's line endings, and a Windows batch file must ship
+	with CRLF because cmd.exe is unreliable with LF-only batch files.
+	"""
+	text = path.read_text(encoding="utf-8")
+	if crlf:
+		return text.replace("\n", "\r\n").encode("utf-8")
+	return text.encode("utf-8")
+
+
+def _bundle_bytes(
+	launch: dict[str, Any],
+	launcher_source_dir: Optional[Path] = None,
+) -> bytes:
+	"""Return the complete MCP bundle for the Claude Code plugin."""
+	source_dir = launcher_source_dir or LAUNCHER_SOURCE_DIR
+	files: dict[str, bytes] = {
+		"manifest.json": _json_text(_bundle_manifest(launch)).encode("utf-8"),
+		"LICENSE": _canonical_text(ROOT / "LICENSE"),
+		"launcher/config.json": _json_text(_launcher_config(launch)).encode("utf-8"),
+		"launcher/server-spec.txt": (
+			f"{launch['server']['distribution']}=={launch['server']['version']}\n"
+		).encode("utf-8"),
+	}
+	for name in (
+		"check_python.py",
+		"objective_morality_launcher.py",
+		"launch.sh",
+		"requirements.lock",
+	):
+		files["launcher/" + name] = _canonical_text(source_dir / name)
+	files["launcher/launch.cmd"] = _canonical_text(source_dir / "launch.cmd", crlf=True)
+	return _zip_bytes(files)
 
 
 def _marketplace_document(
@@ -228,19 +412,24 @@ def _vscode_readme(launch: dict[str, Any], local_python: Optional[Path]) -> str:
 	local = local_python is not None
 	command = _launch_command(launch, local_python)
 	if local:
-		preview = "This tree points at the local interpreter used to generate it.\n\n"
+		requirements = "This tree points at the local interpreter used to generate it.\n\n"
 	else:
-		preview = (
-			"**Preview.** `mcp.json` uses `uvx objective-morality-mcp==0.1.0`. Until the server "
-			"is published, replace `command` and `args` with an absolute Python interpreter and "
-			"`['-m', 'objective_morality_mcp']`, or install the candidate wheels from a local "
-			"wheelhouse.\n\n"
+		requirements = (
+			"The published server is `"
+			+ launch["server"]["distribution"]
+			+ "=="
+			+ launch["server"]["version"]
+			+ "`. This configuration launches it with `uvx`, so VS Code needs `uv` on its `PATH`; "
+			"uv can provide a compatible Python if none is installed. If `uv` is unavailable, "
+			"replace `command` and `args` with an absolute Python interpreter that has "
+			"`objective-morality-mcp` installed. No account, API key, or Objective Morality service "
+			"is used.\n\n"
 		)
 	return (
 		"# VS Code MCP configuration\n\n"
 		"This directory is generated by `python3 -m scripts.generate_agent_integrations`. "
 		"Do not edit `mcp.json` by hand.\n\n"
-		f"{preview}"
+		f"{requirements}"
 		"The file uses the legacy workspace `servers` key. The Copilot-native workspace format "
 		"uses a workspace-root `.mcp.json` with `mcpServers`.\n\n"
 		"```json\n"
@@ -253,30 +442,31 @@ def _codex_plugin_readme(launch: dict[str, Any], local: bool) -> str:
 	"""Return the generated Codex plugin README."""
 	plugin = launch["plugin"]
 	server = launch["server"]
-	preview = ""
-	if not local:
-		preview = (
-			"**Preview.** The server distribution is prepared for publication. Until it is "
-			"available on the package index, the portable `uvx` launch will fail; use the "
-			"direct absolute-path registration below with a local wheelhouse install.\n\n"
-		)
+	local_note = ""
+	if local:
+		local_note = "This tree points at the local interpreter used to generate it.\n\n"
 	return (
 		f"# {plugin['display_name']} Codex plugin\n\n"
 		"This directory is generated by `python3 -m scripts.generate_agent_integrations`. "
 		"Do not edit it by hand.\n\n"
-		f"{preview}"
+		f"{local_note}"
+		"## Requirements\n\n"
+		f"The published server is `{server['distribution']}=={server['version']}`. The portable "
+		"launch uses `uvx`, so Codex needs `uv` on its `PATH`; uv can provide a compatible Python "
+		"if none is installed. The plugin does not install uv. Alternatively, install the server "
+		"into a Python environment and register that interpreter directly.\n\n"
 		"## Direct stdio registration (validated)\n\n"
 		"```sh\n"
+		f"python3 -m pip install {server['distribution']}=={server['version']}\n"
 		f"codex mcp add {plugin['name']} -- /absolute/path/to/python -m objective_morality_mcp\n"
 		"```\n\n"
 		"## Portable plugin layout (validated)\n\n"
 		"`plugin.json`, `mcp.json`, and `skills/` follow the official local plugin layout. Codex CLI "
-		"0.177.4 installed, listed, and removed this tree from a local marketplace. The `uvx` launch "
-		"remains a preview until the server is published. A direct registration with the same name "
-		"shadows the plugin-provided server while it exists; remove one of the two rather than "
-		"running both.\n\n"
+		"0.177.4 installed, listed, and removed this tree from a local marketplace. A direct "
+		"registration with the same name shadows the plugin-provided server while it exists; "
+		"remove one of the two rather than running both.\n\n"
 		"## Versions\n\n"
-		f"Server {server['version']}; engine {server['engine_version']}.\n\n"
+		f"Plugin {plugin['version']}; server {server['version']}; engine {server['engine_version']}.\n\n"
 		"## License\n\n"
 		"MIT. Copyright (c) 2025-2026 Michael Thomason.\n"
 	)
@@ -286,38 +476,64 @@ def _plugin_readme(launch: dict[str, Any], local: bool) -> str:
 	"""Return the generated plugin README."""
 	plugin = launch["plugin"]
 	server = launch["server"]
+	launcher = launch["launcher"]
 	if local:
 		install = (
 			"claude plugin marketplace add ./build/agent-integrations\n"
 			f"claude plugin install {plugin['name']}@objective-morality-tools-local"
+		)
+		setup = (
+			"This test tree points at the local interpreter used to generate it. It does not "
+			"use the published bundle launcher.\n\n"
 		)
 	else:
 		install = (
 			"claude plugin marketplace add mthomason/ObjectiveMorality\n"
 			f"claude plugin install {plugin['name']}@{plugin['marketplace_name']}"
 		)
-	preview = ""
-	if not local:
-		preview = (
-			"**Preview.** The server distribution is prepared for publication. Until it is "
-			"available on the package index, the `uvx` launch will fail; install the candidate "
-			"wheels from a local wheelhouse or use the generated local test tree.\n\n"
+		setup = (
+			"Claude Code 2.1.328 or later is required. The plugin bundles a local MCP launcher, so "
+			"a separate `uv` installation is optional. On first launch the launcher looks for Python "
+			+ ".".join(str(part) for part in launcher["minimum_python"])
+			+ "+ or an existing `uv`/`uvx`. With Python it creates a private environment under "
+			"Claude Code's plugin data directory and installs the hash-pinned `"
+			+ server["distribution"]
+			+ "=="
+			+ server["version"]
+			+ "` from PyPI. With uv it uses uv's isolated environment; uv may provision its own "
+			"managed Python under the plugin data directory. It never installs into the system "
+			"Python, uses administrator rights, or edits a shell profile. After the first launch "
+			"the server works offline. An updated plugin whose pinned dependencies changed "
+			"provisions a new private environment on its next launch; an existing session keeps "
+			"using the environment it started with.\n\n"
+			"If neither Python 3.11+ nor uv is available, the server cannot start. Install Python "
+			"from <https://www.python.org/downloads/> or uv from "
+			"<https://docs.astral.sh/uv/>, then start a new session.\n\n"
+			"## If the server does not connect\n\n"
+			"Run `/mcp` and read the `objective-morality` entry. Common causes are a first launch "
+			"that has not finished (wait a few seconds and reconnect), no Python 3.11+ or uv, or "
+			"a blocked network connection to `pypi.org`, `files.pythonhosted.org`, or GitHub's release "
+			"hosts (when uv provides Python). The launcher "
+			"writes diagnostics to `provision.log` under `~/.claude/plugins/data/<plugin-id>/` "
+			"(`%USERPROFILE%\\.claude\\plugins\\data\\<plugin-id>\\` on Windows). The skills tell "
+			"the agent to stop rather than reconstruct a verdict when the tools are missing.\n\n"
 		)
 	return (
 		f"# {plugin['display_name']} agent plugin\n\n"
 		"This directory is generated by `python3 -m scripts.generate_agent_integrations`. "
 		"Do not edit it by hand.\n\n"
-		f"{preview}"
 		"## Install (Claude Code)\n\n"
 		"```sh\n"
 		f"{install}\n"
 		"```\n\n"
+		"## First use\n\n"
+		f"{setup}"
 		"## Tools\n\n"
 		"`om_catalog`, `om_evaluate`, `om_compare`, and `om_next_question`, served over "
 		"stdio by the read-only Objective Morality MCP server. The plugin skills are "
 		"`demo`, `interview`, and `what-if`.\n\n"
 		"## Versions\n\n"
-		f"Server {server['version']}; engine {server['engine_version']}.\n\n"
+		f"Plugin {plugin['version']}; server {server['version']}; engine {server['engine_version']}.\n\n"
 		"## License\n\n"
 		"MIT. Copyright (c) 2025-2026 Michael Thomason.\n"
 	)
@@ -361,9 +577,8 @@ def _production_outputs(launch: dict[str, Any]) -> dict[Path, str]:
 	outputs: dict[Path, str] = {
 		ROOT / ".claude-plugin" / "marketplace.json": _json_text(_marketplace_document(launch)),
 		PLUGIN_DIR / ".claude-plugin" / "plugin.json": _json_text(
-			_plugin_manifest(launch, codex=False)
+			_plugin_manifest(launch, codex=False, with_bundle=True)
 		),
-		PLUGIN_DIR / ".mcp.json": _json_text(_claude_mcp_document(launch, None)),
 		PLUGIN_DIR / "README.md": _plugin_readme(launch, local=False),
 		CODEX_PLUGIN_DIR / "plugin.json": _json_text(_plugin_manifest(launch, codex=True)),
 		CODEX_PLUGIN_DIR / "mcp.json": _json_text(_codex_mcp_document(launch, None)),
@@ -378,8 +593,15 @@ def _production_outputs(launch: dict[str, Any]) -> dict[Path, str]:
 	return outputs
 
 
-def _binary_outputs(root: Path) -> dict[Path, Path]:
-	"""Return generated binary files as destination-to-source pairs."""
+def _production_binaries(launch: dict[str, Any]) -> dict[Path, bytes]:
+	"""Return every generated production binary file."""
+	return {
+		BUNDLE_DIRECTORY / launch["launcher"]["bundle_name"]: _bundle_bytes(launch),
+	}
+
+
+def _icon_outputs(root: Path) -> dict[Path, Path]:
+	"""Return copied binary files as destination-to-source pairs."""
 	return {root / ".claude-plugin" / "icon.png": PLUGIN_ICON_SOURCE}
 
 
@@ -389,19 +611,32 @@ def _write(path: Path, text: str) -> None:
 	path.write_text(text, encoding="utf-8")
 
 
-def _check(outputs: dict[Path, str]) -> int:
+def _write_bytes(path: Path, data: bytes) -> None:
+	"""Write one generated binary file, creating parents as needed."""
+	path.parent.mkdir(parents=True, exist_ok=True)
+	path.write_bytes(data)
+
+
+def _check(launch: dict[str, Any]) -> int:
 	"""Report stale or missing generated files."""
 	stale: list[str] = []
-	for path, expected in sorted(outputs.items()):
+	for path, expected in sorted(_production_outputs(launch).items()):
 		if not path.is_file():
 			stale.append(f"missing: {path.relative_to(ROOT)}")
 			continue
 		actual = path.read_text(encoding="utf-8")
 		if actual != expected:
 			stale.append(f"stale: {path.relative_to(ROOT)}")
-	for destination, source in _binary_outputs(PLUGIN_DIR).items():
+	for destination, expected_bytes in sorted(_production_binaries(launch).items()):
+		if not destination.is_file() or destination.read_bytes() != expected_bytes:
+			stale.append(f"stale: {destination.relative_to(ROOT)}")
+	for destination, source in _icon_outputs(PLUGIN_DIR).items():
 		if not destination.is_file() or destination.read_bytes() != source.read_bytes():
 			stale.append(f"stale: {destination.relative_to(ROOT)}")
+	# The pre-bundle production plugin used a uvx .mcp.json. A leftover copy
+	# would register a second server beside the bundle.
+	if (PLUGIN_DIR / ".mcp.json").exists():
+		stale.append("unexpected: plugins/objective-morality/.mcp.json")
 	expected_skills = {
 		(directory / "skills" / name / "SKILL.md").relative_to(ROOT)
 		for directory in (PLUGIN_DIR, CODEX_PLUGIN_DIR)
@@ -430,9 +665,14 @@ def _write_production(launch: dict[str, Any]) -> None:
 	"""Write every production manifest and shared skill."""
 	for path, text in _production_outputs(launch).items():
 		_write(path, text)
-	for destination, source in _binary_outputs(PLUGIN_DIR).items():
+	for path, data in _production_binaries(launch).items():
+		_write_bytes(path, data)
+	for destination, source in _icon_outputs(PLUGIN_DIR).items():
 		destination.parent.mkdir(parents=True, exist_ok=True)
 		shutil.copyfile(source, destination)
+	legacy_mcp = PLUGIN_DIR / ".mcp.json"
+	if legacy_mcp.exists():
+		legacy_mcp.unlink()
 	print("Generated agent integration files are current.")
 
 
@@ -488,7 +728,7 @@ def _write_local(launch: dict[str, Any], local_python: Path) -> None:
 		outputs[
 			LOCAL_BUILD_DIR / "plugins" / "objective-morality-codex" / "skills" / name / "SKILL.md"
 		] = text
-	binary_outputs = _binary_outputs(plugin_root)
+	binary_outputs = _icon_outputs(plugin_root)
 	outputs[LOCAL_BUILD_DIR / "README.txt"] = (
 		"Local Objective Morality agent integration test tree.\n\n"
 		"Claude Code:\n"
@@ -531,7 +771,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 		_write_local(launch, Path(args.local_python))
 		return 0
 	if args.check:
-		return _check(_production_outputs(launch))
+		return _check(launch)
 	_write_production(launch)
 	return 0
 

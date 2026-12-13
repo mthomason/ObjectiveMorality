@@ -22,7 +22,12 @@
     "marketplace_name": "objective-morality-tools",
     "display_name": "Objective Morality",
     "description": "Compare the canonical ethical traditions on explicit premises, evaluate one case, or ask one guided premise question at a time.",
-    "version": "0.1.0"
+    "version": "0.2.0"
+  },
+  "launcher": {
+    "minimum_python": [3, 11],
+    "startup_wait_seconds": 28,
+    "bundle_name": "objective-morality.mcpb"
   },
   "registry": {
     "namespace": "io.github.mthomason/objective-morality",

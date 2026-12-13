@@ -106,11 +106,20 @@ def _turn_text(
 	question = payload["question"]
 	if question is not None:
 		lines.append(_question_text(question))
+		lines.append(
+			"Continue with document (returned above), engines (from selection.engine_ids), "
+			"skipped_keys (from skipped), and at most one answer (or finish=true). The request "
+			"field is engines, never engine_ids."
+		)
 	stop = payload["stop"]
 	if stop is not None:
 		lines.append("Stop: " + stop["message"])
 		if stop.get("skipped"):
 			lines.append("Skipped premises: " + ", ".join(stop["skipped"]))
+		if stop.get("reason") != "finished_by_client":
+			lines.append(
+				"To finish instead, send document, engines, skipped_keys, and finish=true."
+			)
 	for warning in payload.get("warnings", []):
 		lines.append("Note: " + warning)
 	return "\n".join(lines)

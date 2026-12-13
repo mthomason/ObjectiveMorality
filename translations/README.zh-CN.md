@@ -35,7 +35,15 @@ Objective Morality（客观道德）是一个 Python 伦理引擎，应用可以
 
 [智能体指南](https://om.everydayapps.com/zh/agents/)包含客户端选择、前提条件、可复制的配置、
 已验证的结果、单前提假设实验、退款访谈以及删除说明。服务器（`objective-morality-mcp` 0.1.0）
-已于 2026-12-13 发布。安装方式：
+已于 2026-12-13 发布。Claude Code 用户可以安装插件；插件会自动配置服务器，只需要 Python 3.11+
+或已有的 uv：
+
+```sh
+claude plugin marketplace add mthomason/ObjectiveMorality
+claude plugin install objective-morality@objective-morality-tools
+```
+
+对于其他客户端，请直接安装服务器：
 
 ```sh
 python3 -m pip install objective-morality-mcp==0.1.0

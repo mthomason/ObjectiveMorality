@@ -32,8 +32,10 @@ is active with version 0.1.0.
 
 The server was exercised locally on 2026-12-12 with MCP Python SDK 2.3.0, Claude Code 2.1.346, and
 Python 3.13.9 on macOS. The CI workflow is configured to validate Linux, macOS, and Windows on
-Python 3.11 and 3.13; local and CI evidence are reported separately. The Claude Code plugin was
-exercised live. Codex CLI 0.177.4 accepted the direct registration and installed, listed, and removed
+Python 3.11 and 3.13; local and CI evidence are reported separately. Claude Code plugin 0.2.0 was
+installed from a local marketplace in an isolated 2.1.346 profile with no uv on `PATH`; its launcher
+created a private environment, installed this pinned server, and connected in about 5.4 seconds. Codex
+CLI 0.177.4 accepted the direct registration and installed, listed, and removed
 the portable plugin from a local marketplace; its agent session requires a login and was not run.
 VS Code 1.149.1 accepted the stdio definition through `code --add-mcp` and replaced a same-name
 definition rather than stacking a duplicate; its Copilot agent session was not authenticated, so no
@@ -59,7 +61,9 @@ python3 -m pip install objective-morality-mcp==0.1.0
 ```
 
 `uvx objective-morality-mcp==0.1.0` is the equivalent one-shot launcher and is the command used by
-the generated client manifests.
+the generated Codex and VS Code manifests. The Claude Code plugin does not require a separate uv
+installation: its generated MCP bundle ships a launcher that creates a private environment and
+installs the same pinned package.
 
 ## Install from a local wheelhouse (development)
 
@@ -111,8 +115,9 @@ VS Code `.vscode/mcp.json`:
 }
 ```
 
-After publication, an isolated `uvx objective-morality-mcp==0.1.0` launch is the simplest route.
-Until then, use the absolute path to the installed executable or Python interpreter.
+For a client that launches the server directly, an isolated `uvx objective-morality-mcp==0.1.0`
+launch is the simplest route. Otherwise use the absolute path to the installed executable or Python
+interpreter.
 
 ## First calls
 

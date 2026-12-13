@@ -420,6 +420,13 @@ The package is on 0.x, so the policy differs from a post-1.0 project.
 A philosophical correction is a MINOR during 0.x; it does **not** by itself justify
 promoting the project to 1.0.
 
+**Agent plugin versions are independent.** The Claude Code plugin version lives in
+`integrations/launch.json` under `plugin.version`. A plugin-only distribution correction bumps that
+version, regenerates the bundle and manifests, and ships through the GitHub marketplace; it does not
+require a core or server release. If the plugin begins pinning a different server version, release
+the server first, update the launcher's pin, regenerate `integrations/mcp_launcher/requirements.lock`
+and the plugin bundle, then bump the plugin version.
+
 **Release-specific exception (0.8.1).** The maintainer explicitly authorized 0.8.1 for the
 additive Twenty Questions feature, notwithstanding the MINOR convention above. The exception
 applies to 0.8.1 only and does not change the general policy or the version table.
@@ -1188,6 +1195,46 @@ precedes, the matching core release.
   publish the namespace before the package exists.
 - **Agent limits.** Agents prepare these workflows and artifacts but never create the tag, the
   GitHub Release, the PyPI publication, or the registry entry.
+
+## Claude Code plugin release (independent)
+
+The generated Claude Code plugin is distributed through the GitHub marketplace at
+`.claude-plugin/marketplace.json`; installing or updating the plugin does not use a PyPI release of
+the plugin itself. Its version is independent of both the core engine and the server.
+
+**Plugin-only correction (no server change).**
+
+1. Bump `plugin.version` in `integrations/launch.json`.
+2. Run `python3 -m scripts.generate_agent_integrations`. If the launcher's server or SDK pins changed,
+   also run `python3 -m scripts.generate_plugin_lock` and verify with `--check`.
+3. If installation behavior or the plugin version described in the published guide changed, update
+   the stable release's entries in `scripts/publication_overlays_v0100.json` and run the complete
+   versioned documentation build, including its link and localization checks.
+4. Run `python3 -m scripts.check`, `python3 -m scripts.generate_docs --check`, and
+   `claude plugin validate plugins/objective-morality --strict`.
+5. Record the change in `CHANGELOG.md` under an `Agent plugin <version>` heading. Do not bump
+   `pyproject.toml`, `morals/_version.py`, `integrations/mcp/pyproject.toml`, or `server.json`.
+6. Merge the reviewed pull request. The marketplace reads `main`; no tag, GitHub Release, PyPI
+   publication, or registry update is required for a plugin-only correction.
+7. Verify from a clean Claude Code profile without uv: install from the marketplace, confirm the
+   bundle extracts, the launcher provisions the pinned server, the four tools answer, and
+   update/disable/enable/uninstall/reinstall behave. Test macOS, Windows, and Linux where available.
+
+**Dependency-only update.** A correction to a transitive pin, a withdrawn wheel, or a security update
+can change `integrations/mcp_launcher/requirements.lock` without changing the server or engine
+version. Regenerate the lock with `python3 -m scripts.generate_plugin_lock`, regenerate the bundle,
+and follow the plugin-only steps. The launcher names each private environment from the server
+version and the lock's SHA-256, so the next launch provisions a fresh environment and does not
+install over the environment an existing session is using. Never edit the lock or a recorded
+`launcher-state.json` by hand.
+
+**Server pin change.** Release and verify the new server first. Then change `server.version` in
+`integrations/launch.json`, regenerate the launcher lock and bundle, bump `plugin.version`, and follow
+the plugin-only steps. The plugin's launcher installs the exact server version from PyPI with hashes;
+an unpublished pin will fail at first launch.
+
+**Agent limits.** Agents update the version, bundle, lock, tests, and documentation. They never merge,
+publish a marketplace release, create tags, or alter an already published plugin version.
 
 ## Supply-chain notes
 

@@ -509,3 +509,65 @@ def test_answers_remain_separate_from_agent_suggestions() -> None:
 	assert not read.is_error
 	assert read.structured_content["document"] == document
 	assert read.structured_content["progress"]["answered"] == 0
+
+
+def test_a_response_names_the_exact_continuation_fields() -> None:
+	# The starter set leaves another engine undetermined, so the response
+	# carries a next question rather than only a stop reason.
+	payload = _start()
+	result = call_tool(
+		"om_next_question",
+		{
+			"document": payload["document"],
+			"engines": payload["selection"]["engine_ids"],
+			"skipped_keys": payload["skipped"],
+			"answer": _answer_for(payload["question"]),
+		},
+	)
+	assert not result.is_error
+	payload = result.structured_content
+	assert payload["question"] is not None
+	text = payload["text"]
+	assert "engines (from selection.engine_ids)" in text
+	assert "never engine_ids" in text
+	assert payload["answered_key"]
+
+
+def test_engine_ids_is_rejected_with_the_expected_argument_name() -> None:
+	payload = _start(["kantian"])
+	result = call_tool(
+		"om_next_question",
+		{
+			"document": payload["document"],
+			"engine_ids": payload["selection"]["engine_ids"],
+			"skipped_keys": payload["skipped"],
+		},
+	)
+	error = error_payload(result)
+	assert error["error"]["code"] == "unknown_argument"
+	assert "engine_ids" in error["error"]["message"]
+	assert "engines" in error["error"]["details"]["allowed"]
+	assert error["error"]["details"]["unknown"] == ["engine_ids"]
+
+
+def test_the_tool_schema_explains_the_continuation_mapping() -> None:
+	async def _tools() -> Any:
+		from mcp import Client
+
+		from objective_morality_mcp import create_server
+
+		async with Client(create_server()) as client:
+			return await client.list_tools()
+
+	import asyncio
+
+	tools = asyncio.run(_tools())
+	next_question = next(tool for tool in tools.tools if tool.name == "om_next_question")
+	schema = next_question.input_schema
+	engines = schema["properties"]["engines"]
+	assert "selection.engine_ids" in engines["description"]
+	assert "engine_ids is not accepted" in engines["description"]
+	assert (
+		"document returned by the previous call" in schema["properties"]["document"]["description"]
+	)
+	assert "skipped array" in schema["properties"]["skipped_keys"]["description"]

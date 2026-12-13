@@ -18,9 +18,10 @@ escribe archivos y no envía telemetría. Aun así, el cliente de IA que elijas 
 entradas y los resultados a su proveedor.
 
 **Publicado el 2026-12-13.** El motor (`objective-morality` 0.10.0) y el servidor separado
-(`objective-morality-mcp` 0.1.0) están publicados en PyPI y TestPyPI. Los comandos de cliente de
-abajo usan los paquetes publicados; los contribuyentes pueden construir un wheelhouse local al final
-de esta guía.
+(`objective-morality-mcp` 0.1.0) están publicados en PyPI y TestPyPI. El plugin de Claude Code está en
+la versión 0.2.0: incluye un lanzador, así que instalar el plugin no exige una instalación separada
+de `uv`. Los comandos de cliente de abajo usan los paquetes publicados; los contribuyentes pueden
+construir un wheelhouse local al final de esta guía.
 
 ## Lo que deberías ver antes de instalar
 
@@ -61,10 +62,18 @@ La versión del motor aparece en cada resultado de herramienta.
 
 ## Requisitos
 
-- Python 3.11 o posterior.
-- [uv](https://docs.astral.sh/uv/) (que proporciona `uvx`) o un entorno de Python con el servidor
-  instalado.
-- Un cliente compatible: Claude Code, OpenAI Codex o VS Code con un agente capaz de usar MCP.
+Para el plugin de Claude Code:
+
+- Claude Code 2.1.328 o posterior, que admite los campos del manifiesto que usa este plugin.
+- **O bien** Python 3.11 o posterior, **o bien** una instalación existente de
+  [uv](https://docs.astral.sh/uv/). No necesitas ambas. El lanzador del plugin usa Python cuando
+  encuentra un intérprete compatible y, si no, usa el entorno aislado de uv.
+- Conexión de red en el primer lanzamiento para descargar los paquetes fijados del servidor desde
+  PyPI. Después, el servidor funciona sin conexión.
+
+Las rutas directas con `uvx` para Codex y VS Code necesitan `uv` en `PATH`; uv puede proporcionar
+un Python compatible si no hay ninguno instalado. Esos clientes lanzan el servidor por su cuenta en
+lugar de usar el paquete del plugin.
 
 El servidor fija la versión probada del motor (`objective-morality==0.10.0`) y un rango probado del
 SDK de MCP (`mcp>=2.3,<3`). Las dependencias del SDK pertenecen a la distribución del servidor. El
@@ -92,8 +101,34 @@ El plugin aporta tres habilidades: `demo`, `interview` y `what-if`. Registra un 
 `mcp__plugin_objective-morality_objective-morality__om_catalog`,
 `...__om_evaluate`, `...__om_compare` y `...__om_next_question`.
 
+En el primer lanzamiento, el lanzador MCP incluido en el plugin:
+
+1. Busca Python 3.11+ y, si no lo encuentra, un `uv`/`uvx` existente.
+2. Con Python, crea un entorno privado en el directorio de datos de plugins de Claude Code e instala
+   desde PyPI `objective-morality-mcp==0.1.0` y sus dependencias, fijadas con hashes. Con uv, usa el
+   entorno aislado de uv.
+3. Verifica que los paquetes instalados se importen e informen las versiones fijadas del servidor y
+   del motor, y arranca el servidor.
+
+No instala en el Python del sistema, no pide permisos de administrador, no edita perfiles de shell y
+no se ejecuta cuando el plugin está desactivado. El entorno privado ocupa unos 62 MiB en esta
+máquina. Desinstalar el plugin lo elimina de forma predeterminada.
+
+Un plugin actualizado cuyo conjunto de dependencias fijado haya cambiado crea un entorno privado
+nuevo en su siguiente primer lanzamiento. El nombre del entorno incluye la versión del servidor y el
+SHA-256 del archivo de dependencias incluido, de modo que una actualización de seguridad que solo
+cambia dependencias no se instala sobre el entorno que usa una sesión existente. Los entornos
+reemplazados se conservan durante 30 días.
+
+El primer lanzamiento en esta máquina tardó unos 5,1 segundos, incluida la descarga; los siguientes
+tardaron alrededor de un segundo, incluida la comprobación de integridad. Una red lenta puede hacer
+que el primer
+lanzamiento supere el tiempo de conexión del cliente; inicia una sesión nueva y se reutilizará el
+entorno ya completo.
+
 Si prefieres una configuración de proyecto en lugar del plugin, añade esto al `.mcp.json` del
-proyecto (archivo completo):
+proyecto (archivo completo). Esta ruta usa `uvx`, así que necesita uv en `PATH` (uv puede
+proporcionar Python):
 
 ```json
 {
@@ -159,7 +194,8 @@ No pongas este archivo en la raíz del repositorio cuando el mismo checkout tamb
 plugin de Claude Code; eso registraría el servidor dos veces. Usa un espacio de trabajo o perfil
 separado para la ruta nativa de VS Code. El `.vscode/mcp.json` heredado sigue siendo una alternativa
 hasta que VS Code elimine ese formato. El plugin en formato Claude contiene
-`.claude-plugin/plugin.json`, `.mcp.json` y las mismas habilidades; comprueba en tu versión de VS Code
+`.claude-plugin/plugin.json`, su paquete generado `mcp/objective-morality.mcpb` y las mismas
+habilidades; comprueba en tu versión de VS Code
 si carga plugins de agente en formato Claude.
 
 ## Primer enunciado
@@ -217,30 +253,112 @@ Pide:
 > promesa. Hazme una pregunta a la vez.
 
 El agente debería iniciar `om_next_question` con la acción propuesta y una selección de motores
-declarada, y luego hacer una pregunta en lenguaje sencillo. No debe responder por ti. Si rechazas
-una pregunta que aún no tiene respuesta, el agente registra un skip; la premisa sigue desconocida. Un
-skip no puede eliminar una respuesta confirmada: para revisarla, el agente debe enviar un valor, una
-restricción o una respuesta de inaplicabilidad nuevos, o una eliminación explícita. Cuando solo
-quedan preguntas omitidas, el servidor pregunta si quieres revisar una o terminar. El documento de
-caso con claves devuelto es portátil: la aplicación puede guardarlo, ejecutar `om_evaluate` o
-reproducirlo con la CLI.
+declarada, y luego hacer una pregunta en lenguaje sencillo. No debe responder por ti. Debe explicar
+qué tradiciones eligió y por qué, traducir cada premisa abstracta a una pregunta sobre tu escenario y
+pedirte que confirmes todo juicio interpretativo antes de registrarlo. Un dato que aportaste y una
+interpretación que propone el agente son entradas distintas; una entrevista correcta las mantiene
+separadas.
+
+La respuesta contiene los campos que el agente necesita. Los nombres de los campos de la solicitud no
+siempre coinciden con los de la respuesta:
+
+| Respuesta anterior | Solicitud siguiente |
+| --- | --- |
+| `document` | `document` |
+| `selection.engine_ids` | `engines` |
+| `skipped` | `skipped_keys` |
+| tu respuesta confirmada | `answer` |
+
+El argumento de la solicitud es `engines`; `engine_ids` se rechaza como argumento desconocido. Una
+llamada de continuación probada es así (el documento es el de la respuesta anterior, sin cambios):
+
+```json
+{
+  "document": { "...": "el documento de la respuesta anterior" },
+  "engines": ["kantian", "utilitarian", "rossian", "ethics_of_care"],
+  "skipped_keys": [],
+  "answer": {"key": "kantian.maxim_fails_conception", "value": true}
+}
+```
+
+Para terminar, envía el mismo `document`, `engines` y `skipped_keys` con `"finish": true` en lugar de
+una respuesta. Una respuesta también puede llevar `constraint`, `inapplicable`, `skip: true` o
+`remove: true`. Un objeto de restricción incluye un `kind` de `integer_range` o `value_set`.
+
+Si rechazas una pregunta que aún no tiene respuesta, el agente registra un skip; la premisa sigue
+desconocida. Un skip no puede eliminar una respuesta confirmada: para revisarla, el agente debe
+enviar un valor, una restricción o una respuesta de inaplicabilidad nuevos, o una eliminación
+explícita. Cuando solo quedan preguntas omitidas, la respuesta ofrece las acciones `revisit` y
+`finish`; pregunta al usuario cuál quiere. El documento de caso con claves devuelto es portátil.
+Para evaluarlo con el mismo resultado, pasa su `selection.engine_ids` registrado como `engines` de
+`om_evaluate`; sin eso, `om_evaluate` usa el perfil canónico completo. Para reproducirlo con la CLI,
+usa `morals run FILE --use-case-profile`. Las premisas sin responder siguen sin responder, así que el
+resultado puede ser no determinante o insuficiente. Eso no es un error.
 
 La autorización para emitir un reembolso sigue siendo de la aplicación. El motor compara juicios; no
 actúa, no aprueba y no impone nada.
 
+## Si el servidor no se conecta
+
+Un servidor MCP ausente es un fallo de conexión, no un resultado de herramienta. Las habilidades del
+plugin indican al agente que se detenga: no debe buscar en este repositorio, crear entornos o scripts
+temporales de Python, instalar dependencias de desarrollo ni reconstruir el motor para responder una
+solicitud ordinaria de evaluación.
+
+Revisa `/mcp` y lee la entrada `objective-morality`. El lanzador escribe `provision.log` en
+`~/.claude/plugins/data/<plugin-id>/` (`%USERPROFILE%\.claude\plugins\data\<plugin-id>\` en Windows).
+Las causas comunes son:
+
+- No hay Python 3.11+ ni uv. Instala uno y empieza una sesión nueva.
+- El primer lanzamiento aún no ha terminado. Espera unos segundos y vuelve a conectar; el entorno
+  privado se reutiliza cuando termina. En una ejecución única con `claude -p`, la primera solicitud
+  puede llegar al modelo antes de que termine la configuración; ejecuta el comando otra vez.
+- Una conexión bloqueada a `pypi.org`, `files.pythonhosted.org` o los hosts de publicación de GitHub
+  (cuando uv proporciona Python) en el primer lanzamiento.
+- Un cliente anterior a 2.1.328, que no admite los campos que usa este plugin.
+
+El lanzador detecta un entorno privado ausente o dañado y lo vuelve a aprovisionar en el siguiente
+lanzamiento. Si el servidor sigue sin conectarse, desinstala y reinstala el plugin para descartar el
+entorno. Si pides explícitamente a un agente que solucione la instalación, puede inspeccionar el
+error de conexión y `provision.log`; ese permiso no le autoriza a inventar un veredicto moral ni a
+sustituir un resultado de herramienta por un informe hecho a mano.
+
 ## Qué se verificó localmente
 
-El 2026-12-12, el plugin se instaló desde un mercado local en un perfil limpio de Claude Code
-2.1.346. El enunciado de demostración llamó a `om_compare` una vez y reportó los tres veredictos
-esperados. La habilidad de entrevista hizo una pregunta, registró una respuesta confirmada en un
-segundo proceso y pidió la siguiente; no respondió por el usuario. La habilidad what-if cambió solo
-`consequences.net_utility` de `4` a `-1`, reportó Utilitarian Optimal → Suboptimal y un veredicto
-kantiano sin cambios, y repitió la advertencia de no causalidad. Actualizar, desactivar, activar,
-desinstalar, eliminar el mercado y reinstalar funcionaron; la desinstalación no dejó ningún registro
-MCP activo. Un `.mcp.json` de proyecto con el mismo nombre ocultó el registro del plugin mientras
-existía, y eliminarlo restauró el plugin; no hubo ejecución duplicada de herramientas. Son
-observaciones reales del cliente, distintas de las pruebas de protocolo que se ejecutan sin un
-modelo.
+El 2026-12-13, el plugin 0.2.0 se instaló desde un mercado local en un perfil aislado de Claude Code
+2.1.346. La máquina no tenía `uv` ni `uvx` en `PATH`. El plugin cargó su paquete MCP, el lanzador
+encontró Python 3.11+, creó un entorno privado en el directorio de datos del plugin e instaló el
+servidor fijado con hashes. El primer lanzamiento conectó en unos 5,1 segundos; un reinicio en el
+mismo perfil conectó en alrededor de un segundo y no reinstaló. Al eliminar los paquetes instalados
+del motor, el siguiente lanzamiento detectó el daño y volvió a aprovisionar el entorno antes de
+servir las herramientas. La sesión MCP real listó `om_catalog`, `om_evaluate`, `om_compare` y
+`om_next_question`, y una llamada a `om_evaluate` sobre `trolley_switch` devolvió la versión del
+motor y la fila kantiana esperada. La CI repite el aprovisionamiento y las cuatro llamadas de
+herramienta en Ubuntu, macOS y Windows, incluido un lanzamiento concurrente en frío y una ruta con
+espacios.
+
+La parte del modelo en esa prueba de aceptación usó un endpoint local guionizado de Anthropic para no
+usar el inicio de sesión del propietario. El cargador de plugins, el cliente MCP, el lanzador, la
+instalación de paquetes y la ejecución de herramientas fueron procesos reales de Claude Code; solo se
+guionizaron el texto generado y las elecciones de herramientas. En esa sesión Claude Code ejecutó
+`om_catalog`, `om_evaluate`, `om_compare` y una entrevista `om_next_question` de tres turnos (inicio,
+una respuesta confirmada, fin) contra el servidor del plugin. El campo de respuesta
+`selection.engine_ids` se devolvió como el campo de solicitud `engines`, y la llamada de fin conservó
+la premisa respondida. Esa ejecución ejercitó la secuencia de llamadas con elecciones guionizadas; no
+ejercitó el texto actual de las habilidades con un modelo de producción. Las observaciones del
+2026-12-12 con un modelo real usaron la revisión de las habilidades que estaba entonces en el árbol:
+la demostración llamó a `om_compare` una vez, la entrevista registró una respuesta confirmada por
+turno y el what-if cambió una premisa y repitió la advertencia de no causalidad. El texto de las
+habilidades se ha reescrito desde entonces. También se ejercitaron actualizar, desactivar, activar,
+desinstalar, eliminar el mercado y reinstalar. Un perfil aislado con el plugin 0.1.0 publicado reprodujo el fallo
+original (`Executable not found in $PATH: "uvx"`); reemplazarlo por 0.2.0 en el mismo mercado mostró
+la versión 0.2.0, aprovisionó el entorno privado y ejecutó `om_catalog` en la sesión siguiente. Con
+`PATH` restringido a una instalación de Python 3.9 y sin uv, el plugin falló al conectar con el
+mensaje accionable «no Python 3.11+ or uv» y no produjo ninguna traza. Con una instalación aislada
+de uv 0.13.15 en `PATH` y sin Python, el envoltorio usó `uvx`, mantuvo la caché, las herramientas y
+el Python gestionado por uv bajo el directorio de datos del plugin, y conectó en unos 3,6 segundos.
+Un lanzamiento posterior con uv y PyPI inaccesible reutilizó el entorno en caché y conectó en unos
+0,8 segundos.
 
 El comando de registro directo de Codex se validó con Codex CLI 0.177.4: `codex mcp add` escribió la
 entrada esperada `[mcp_servers.objective-morality]` y `codex mcp list` la mostró habilitada. La misma
@@ -293,9 +411,11 @@ Python, para esos flujos.
 - Los **errores de envoltura MCP** son errores JSON-RPC separados: `-32601` para un método
   desconocido y `-32602` para parámetros de solicitud inválidos.
 - Un **requisito faltante** es un fallo de arranque o conexión del cliente, no un resultado de
-  herramienta. Un cliente de escritorio puede no heredar el PATH de tu shell. Encuentra el ejecutable
-  con `command -v uvx` en macOS/Linux o `where uvx` en Windows, y usa su ruta absoluta, o usa un
-  intérprete de Python absoluto que tenga el servidor instalado.
+  herramienta. El plugin de Claude Code lo informa en `/mcp`; ejecuta `/mcp` y lee la entrada
+  `objective-morality`. El lanzador del plugin necesita Python 3.11+ o un `uv` existente. Para una
+  ruta directa con `uvx`, un cliente de escritorio puede no heredar el PATH de tu shell: encuentra el
+  ejecutable con `command -v uvx` en macOS/Linux o `where uvx` en Windows y usa su ruta absoluta, o
+  usa un intérprete de Python absoluto que tenga el servidor instalado.
 - Si una herramienta está desactivada en el cliente, el agente debe decir que la comprobación no
   está disponible. No debe inventar un resultado.
 
@@ -310,20 +430,25 @@ su proveedor.
 
 ## Instalar
 
-```sh
-python3 -m pip install objective-morality-mcp==0.1.0
-# o usa el lanzador aislado:
-uvx objective-morality-mcp==0.1.0
-```
-
-Para la ruta del plugin de Claude Code, añade el mercado del repositorio e instala el plugin:
+Para Claude Code, instala el plugin. Incluye su propio lanzador y no necesita una instalación
+separada de `uv`:
 
 ```sh
 claude plugin marketplace add mthomason/ObjectiveMorality
 claude plugin install objective-morality@objective-morality-tools
 ```
 
-El registro directo de Codex y las configuraciones de VS Code usan el mismo comando `uvx`.
+Para otro cliente, o para un registro directo, instala el paquete del servidor:
+
+```sh
+python3 -m pip install objective-morality-mcp==0.1.0
+# o usa el lanzador aislado:
+uvx objective-morality-mcp==0.1.0
+```
+
+El registro directo de Codex y las configuraciones de VS Code usan el mismo comando `uvx`. Necesitan
+`uv` en `PATH` (uv puede proporcionar Python), porque esos clientes lanzan el servidor directamente
+y no a través del paquete del plugin.
 
 ## Instalar desde un wheelhouse local (desarrollo)
 
@@ -419,8 +544,11 @@ claude plugin uninstall objective-morality
 claude plugin marketplace remove objective-morality-tools
 ```
 
-La ruta `uvx` no se actualiza sola; cambia la versión fijada en la configuración del cliente. Si hay
-un paquete antiguo en caché, `uv cache clean` limpia la caché de uv.
+El entorno privado del plugin vive en el directorio de datos de plugins de Claude Code. Desinstalar
+el plugin de su último ámbito elimina ese directorio de forma predeterminada, así que una
+reinstalación posterior empieza limpia. La ruta `uvx` no se actualiza sola; cambia la versión fijada
+en la configuración del cliente. Si hay un paquete antiguo en caché, `uv cache clean` limpia la caché
+de uv.
 
 Codex: elimina la tabla `[mcp_servers.objective-morality]` de `~/.codex/config.toml`.
 
@@ -431,12 +559,14 @@ perfil.
 
 | Elemento | Valor |
 | --- | --- |
+| Plugin | 0.2.0 (actual) |
 | Distribución del servidor | `objective-morality-mcp` 0.1.0 (publicado el 2026-12-13) |
 | Motor probado | `objective-morality` 0.10.0 (publicado el 2026-12-13) |
+| Claude Code | 2.1.328 o posterior, para los campos del manifiesto |
 | Rango del SDK de MCP | `mcp>=2.3,<3` |
-| Python | 3.11 o posterior |
+| Python | 3.11 o posterior, o una instalación existente de uv para la ruta del plugin |
 | Transportes | solo stdio |
-| Red | Ninguna en ejecución; `uvx` puede descargar paquetes en el primer lanzamiento |
+| Red | Ninguna en ejecución; el plugin descarga paquetes fijados desde PyPI en el primer lanzamiento, y `uvx` puede descargar en el primer lanzamiento |
 | Registro MCP | [Listado activo](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.mthomason/objective-morality) de `io.github.mthomason/objective-morality` 0.1.0 |
 
 El paquete del servidor tiene sus propias pruebas para un cliente stdio real, paridad semántica con

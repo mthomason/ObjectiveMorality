@@ -21,6 +21,7 @@ COMMANDS: tuple[tuple[str, tuple[str, ...]], ...] = (
 			"scripts",
 			"tests",
 			"docs/assets/examples",
+			"integrations/mcp_launcher",
 		),
 	),
 	("pytest", (sys.executable, "-m", "pytest")),

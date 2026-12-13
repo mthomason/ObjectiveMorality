@@ -11,6 +11,11 @@ untranslated: true
 > **Scope.** This is an investigation for the 0.1.0 MCP server, not a shipped artifact. The server
 > remains a Python package. A one-file PyInstaller build was produced only to measure the
 > alternative; it is not attached to a release and is not supported.
+>
+> **Update 2026-12-13.** The Claude Code plugin now ships a launcher that installs the published
+> server into a plugin-private Python environment. That route needs Python 3.11+ or an existing uv,
+> but not a separate uvx launcher for every user; it remains a Python-package installation, not a
+> standalone executable. This note does not change the measurements or recommendation below.
 
 ## Question
 

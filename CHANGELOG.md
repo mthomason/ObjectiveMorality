@@ -26,6 +26,52 @@ surface. The entries below **0.5.0** are development milestones reconstructed fr
 history; they were never tagged or published at the time, and they now carry retrospective
 `milestone-*` tags that are not releases.
 
+## Agent plugin 0.2.0 — 2026-12-13
+
+**Plugin-only release.** Core `objective-morality` 0.10.0 and server `objective-morality-mcp` 0.1.0
+are unchanged. Their canonical verdicts, premise definitions, philosophical rules, and public APIs
+are untouched.
+
+### Fixed
+
+- **Installation no longer requires uv.** The generated Claude Code plugin ships an MCP bundle whose
+  platform wrappers start a stdlib-only launcher. On first launch it reuses a verified private
+  environment or creates one under Claude Code's plugin data directory, installs the hash-pinned
+  `objective-morality-mcp==0.1.0` closure from PyPI, verifies the server and engine versions, and
+  starts the server. It never installs into the system Python, needs no administrator rights, and
+  does not edit shell profiles. A machine with Python 3.11+ works without uv; a machine with uv works
+  without a separate Python installation. A machine with neither fails with an actionable message.
+- **No obsolete publication language.** The generated plugin, Codex, and VS Code READMEs now describe
+  the published server instead of a preview and a local wheelhouse. Tests reject prepublication
+  wording.
+- **Missing-server behavior is explicit.** The `demo`, `interview`, and `what-if` skills tell the
+  agent to stop, diagnose, and point to the guide instead of searching the source checkout, creating
+  temporary environments or scripts, or reconstructing verdicts.
+- **Interview continuation names are consistent.** The response field `selection.engine_ids` maps to
+  the request field `engines`; tool descriptions, response text, skill examples, and regression tests
+  state the mapping. Sending `engine_ids` is rejected with the expected argument name.
+- **Contextual interviewing.** The interview skill now asks the agent to explain tradition choices,
+  ground premise questions in the user's scenario, confirm interpretive judgments, separate
+  user-supplied facts from agent interpretations, and preserve unanswered premises.
+- **Dependency-refresh integrity.** The launcher records the SHA-256 of the complete hash-pinned
+  dependency lock in `launcher-state.json` and names each private environment from the server
+  version and that digest. A dependency-only correction therefore provisions a fresh environment
+  even when the server and engine versions are unchanged. State written by an earlier launcher, a
+  missing installation, or an environment whose packages fail their import probe is replaced; the
+  previous environment is kept aside until the verified replacement is active and restored if
+  activation fails.
+- **Stable installation guide corrected.** The publication overlay for the published 0.10.0
+  documentation now describes the MCP bundle, the private environment, the plugin's independent
+  version, and the interview contract in English, Spanish, and Simplified Chinese instead of the
+  obsolete `uvx`-in-`.mcp.json` plugin layout.
+
+### Changed
+
+- The Claude Code plugin version is independent of the server version. Plugin 0.2.0 launches server
+  0.1.0; a later plugin correction does not require a PyPI release.
+- The generated Claude Code plugin manifest requires Claude Code 2.1.328 or later, which supports the
+  plugin manifest fields this plugin uses.
+
 ## 0.10.0 — Agent Integrations — 2026-12-13
 
 **Published 2026-12-13.** The separate `objective-morality-mcp` 0.1.0 distribution was published

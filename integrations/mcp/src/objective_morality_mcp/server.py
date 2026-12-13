@@ -12,13 +12,13 @@ for protocol traffic; diagnostics go to stderr.
 import json
 import logging
 from collections.abc import Mapping
-from typing import Any, Callable, Optional
+from typing import Annotated, Any, Callable, Optional
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 import morals
 
@@ -390,22 +390,69 @@ def create_server() -> MCPServer:
 		title="Ask one guided premise question",
 		description=(
 			"Start a guided case with action and optional engines, or continue from a "
-			"returned keyed document with skipped_keys. Apply at most one explicit "
-			"answer, skip, revision, or finish per call. A skip defers only an "
-			"unanswered question; revising or removing a confirmed answer requires an "
-			"explicit revision or removal. Unknown premises stay unknown; only answers "
-			"the user confirms are recorded."
+			"returned keyed document. On every continuation pass the previous response's "
+			"document, its selection.engine_ids as engines, its skipped array as "
+			"skipped_keys, and at most one answer (or finish=true); a continuation with "
+			"neither records nothing. The request field is engines, never engine_ids. Apply "
+			"at most one explicit answer, skip, revision, or finish per call. A skip defers "
+			"only an unanswered question; revising or "
+			"removing a confirmed answer requires an explicit revision or removal. Unknown "
+			"premises stay unknown; only answers the user confirms are recorded."
 		),
 		annotations=_READ_ONLY_ANNOTATIONS,
 	)
 	def om_next_question(
-		action: Optional[str] = None,
-		label: Optional[str] = None,
-		document: Optional[dict[str, Any]] = None,
-		engines: Optional[list[str]] = None,
-		skipped_keys: Optional[list[str]] = None,
-		answer: Optional[dict[str, Any]] = None,
-		finish: bool = False,
+		action: Annotated[
+			Optional[str],
+			Field(
+				description=(
+					"Start a new case with the proposed action in plain language. "
+					"Do not combine action with document, answer, skipped_keys, or finish."
+				)
+			),
+		] = None,
+		label: Annotated[
+			Optional[str],
+			Field(description="Optional short label for a new case; start only."),
+		] = None,
+		document: Annotated[
+			Optional[dict[str, Any]],
+			Field(
+				description=(
+					"Continue a case: pass the document returned by the previous call unchanged."
+				)
+			),
+		] = None,
+		engines: Annotated[
+			Optional[list[str]],
+			Field(
+				description=(
+					"Selected engine IDs. On continuation, pass the previous response's "
+					"selection.engine_ids here. The argument is named engines; engine_ids "
+					"is not accepted."
+				)
+			),
+		] = None,
+		skipped_keys: Annotated[
+			Optional[list[str]],
+			Field(
+				description=("Continue a case: pass the previous response's skipped array here.")
+			),
+		] = None,
+		answer: Annotated[
+			Optional[dict[str, Any]],
+			Field(
+				description=(
+					"One confirmed answer: {key, value}, {key, constraint} where constraint "
+					"has kind integer_range or value_set, {key, inapplicable}, "
+					"{key, skip: true}, or {key, remove: true}."
+				)
+			),
+		] = None,
+		finish: Annotated[
+			bool,
+			Field(description="Finish the interview and return the keyed case document."),
+		] = False,
 		ctx: Optional[Context] = None,
 	) -> CallToolResult:
 		"""Start or continue one guided premise interview."""
