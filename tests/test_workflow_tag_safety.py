@@ -3,6 +3,7 @@
 
 """Push-safety checks: historical tags must not trigger release or publishing."""
 
+import fnmatch
 from pathlib import Path
 from typing import Any, cast
 
@@ -48,3 +49,21 @@ def test_only_the_test_workflow_may_run_on_any_push() -> None:
 	triggers = _triggers("tests.yml")
 	assert "push" in triggers
 	assert triggers["push"] is None
+
+
+def test_the_mcp_server_workflow_is_pr_and_dispatch_only() -> None:
+	triggers = _triggers("mcp.yml")
+	assert set(triggers) == {"pull_request", "workflow_dispatch"}
+	assert "tags" not in triggers["pull_request"]
+
+
+def test_the_mcp_release_reacts_only_to_its_own_tag_prefix() -> None:
+	push = cast(dict[str, Any], _triggers("mcp-release.yml")["push"])
+	assert push["tags"] == ["mcp-v*"]
+	for tag in ("v0.10.0", "v0.9.1", "milestone-0.1.0"):
+		assert not any(fnmatch.fnmatch(tag, pattern) for pattern in push["tags"]), tag
+	assert fnmatch.fnmatch("mcp-v0.1.0", push["tags"][0])
+
+
+def test_the_mcp_publish_workflow_is_dispatch_only() -> None:
+	assert set(_triggers("mcp-publish.yml")) == {"workflow_dispatch"}

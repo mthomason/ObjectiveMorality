@@ -1,0 +1,220 @@
+name: MCP server
+
+# Validate the independently versioned MCP server, the generated native agent
+# manifests, and the dependency-free core distribution. This workflow never
+# publishes anything and never reacts to a tag push. The core test matrix in
+# tests.yml continues to run without the MCP SDK or Questionary installed.
+
+on:
+  pull_request:
+    paths:
+      - "integrations/**"
+      - "plugins/**"
+      - ".claude-plugin/**"
+      - ".vscode/mcp.json"
+      - "server.json"
+      - "docs/agents.md"
+      - "docs/es/agents.md"
+      - "docs/zh/agents.md"
+      - "morals/**"
+      - "pyproject.toml"
+      - "scripts/generate_agent_integrations.py"
+      - "scripts/check.py"
+      - "tests/test_agent_integrations.py"
+      - "tests/test_packaging.py"
+      - ".github/workflows/mcp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-14, windows-2022]
+        python-version: ["3.11", "3.13"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install the core and the server with locked CI constraints
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c integrations/mcp/constraints-ci.txt -e ".[dev]"
+          python -m pip install -c integrations/mcp/constraints-ci.txt -e "./integrations/mcp[dev]"
+
+      - name: Run the MCP server tests
+        run: python -m pytest integrations/mcp/tests -q
+
+      - name: Check the native agent manifests and generated files
+        run: |
+          python -m scripts.generate_agent_integrations --check
+          python -m pytest tests/test_agent_integrations.py -q
+
+      - name: Check the server types and style
+        working-directory: integrations/mcp
+        run: |
+          python -m ruff check src tests
+          python -m ruff format --check src tests
+          python -m mypy src tests
+
+  distributions:
+    name: Isolated distributions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c integrations/mcp/constraints-ci.txt build twine
+
+      - name: Build both distributions
+        run: |
+          set -euo pipefail
+          rm -rf dist-core dist-mcp wheelhouse
+          python -m build --outdir dist-core .
+          python -m build --outdir dist-mcp integrations/mcp
+          python -m twine check dist-core/* dist-mcp/*
+
+      - name: Keep the core sdist free of integration files
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import tarfile, zipfile
+          from pathlib import Path
+
+          for path in sorted(Path("dist-core").iterdir()):
+              if path.suffix == ".whl":
+                  with zipfile.ZipFile(path) as archive:
+                      names = archive.namelist()
+              else:
+                  with tarfile.open(path) as archive:
+                      names = archive.getnames()
+              forbidden = (
+                  "integrations/",
+                  "plugins/",
+                  ".claude-plugin/",
+                  ".vscode/",
+                  "server.json",
+              )
+              for name in names:
+                  assert not name.startswith(forbidden), f"{path.name} contains {name}"
+              assert any(name.endswith("morals/data/cases_v2/trolley_switch.json") for name in names)
+          print("Core distributions contain the engine and no integration files.")
+          PY
+
+      - name: Build a local wheelhouse for an offline clean install
+        run: |
+          set -euo pipefail
+          mkdir -p wheelhouse
+          cp dist-core/*.whl dist-mcp/*.whl wheelhouse/
+          python -m pip download --dest wheelhouse "mcp==2.3.0"
+
+      - name: Install and exercise the server outside the checkout
+        run: |
+          set -euo pipefail
+          venv_dir="$(mktemp -d "$RUNNER_TEMP/om mcp venv.XXXXXX")"
+          work_dir="$(mktemp -d "$RUNNER_TEMP/om mcp work.XXXXXX")"
+          python -m venv "$venv_dir"
+          "$venv_dir/bin/python" -m pip install --upgrade pip
+          "$venv_dir/bin/python" -m pip install \
+            --no-index --find-links wheelhouse objective-morality-mcp==0.1.0
+          "$venv_dir/bin/python" - "$venv_dir/bin/objective-morality-mcp" "$work_dir" <<'PY'
+          import asyncio
+          import json
+          import sys
+
+          from mcp import Client
+          from mcp.client.stdio import StdioServerParameters
+
+          command, work_dir = sys.argv[1], sys.argv[2]
+
+          async def main() -> None:
+              parameters = StdioServerParameters(command=command, args=[], cwd=work_dir)
+              async with Client(parameters) as client:
+                  tools = await client.list_tools()
+                  assert {tool.name for tool in tools.tools} == {
+                      "om_catalog",
+                      "om_evaluate",
+                      "om_compare",
+                      "om_next_question",
+                  }
+                  result = await client.call_tool(
+                      "om_compare",
+                      {
+                          "left": {"name": "trolley_multitradition"},
+                          "right": {"name": "trolley_bridge_multitradition"},
+                          "engines": ["kantian", "utilitarian", "rawlsian"],
+                      },
+                  )
+                  assert result.is_error is False
+                  assert len(result.structured_content["engines"]) == 3
+                  assert (
+                      result.structured_content["server"]["engine_version"] == "0.10.0"
+                  )
+                  print("Installed server, stdio transport, and pinned engine agree.")
+
+          asyncio.run(main())
+          PY
+          rm -rf "$venv_dir" "$work_dir"
+
+      - name: Prove the core wheel installs without MCP or Questionary
+        run: |
+          set -euo pipefail
+          venv_dir="$(mktemp -d "$RUNNER_TEMP/om core venv.XXXXXX")"
+          work_dir="$(mktemp -d "$RUNNER_TEMP/om core work.XXXXXX")"
+          python -m venv "$venv_dir"
+          "$venv_dir/bin/python" -m pip install --upgrade pip
+          "$venv_dir/bin/python" -m pip install --no-index --find-links dist-core objective-morality==0.10.0
+          "$venv_dir/bin/python" - <<'PY'
+          import importlib.metadata as metadata
+          import importlib.util
+
+          required = [
+              item
+              for item in (metadata.requires("objective-morality") or [])
+              if "extra ==" not in item
+          ]
+          assert required == [], required
+          assert importlib.util.find_spec("mcp") is None
+          assert importlib.util.find_spec("questionary") is None
+          print("Core wheel has no required runtime dependency and no MCP/Questionary.")
+          PY
+          "$venv_dir/bin/morals" --version
+          "$venv_dir/bin/morals" --help > /dev/null
+          "$venv_dir/bin/morals" run --case trolley_switch -f json > "$work_dir/report.json"
+          "$venv_dir/bin/python" - "$work_dir/report.json" <<'PY'
+          import json
+          import sys
+
+          report = json.loads(open(sys.argv[1], encoding="utf-8").read())
+          assert report["document"] == "evaluation-report"
+          assert len(report["engines"]) == 28
+          print("Headless core commands work with MCP and Questionary absent.")
+          PY
+          rm -rf "$venv_dir" "$work_dir"
