@@ -8,6 +8,14 @@ reference for future releases and recovery.
 
 ## Status and scope
 
+- **0.10.0 and `objective-morality-mcp` 0.1.0 (release preparation, 2026-12-13).** The core
+  release candidate and the separate server release candidate are prepared but have **not** been
+  tagged, released, uploaded to PyPI/TestPyPI, submitted to the MCP Registry, or published as a
+  Homebrew formula. Core 0.9.1 remains the current package-index release. The required manual
+  actions are the server PyPI Trusted Publisher, the publication switches, the two tags and
+  releases in sequence, the registry entry, and the Homebrew formula; see
+  **Independent MCP server release** and the **0.10.0 release-preparation sequence** below.
+
 - **0.9.1** is published as an immutable
   [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1), on
   [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/), and on
@@ -572,6 +580,45 @@ case measurements are in `research/benchmarks/2026-12-07-performance-review.md`.
 an engineering objective, not a CI timing assertion. The recorded maintainer hands-on testing and
 the separate independent agent screening remain mandatory; this review alone does not authorize
 release.
+
+### 0.10.0 release-preparation sequence
+
+This is the prepared order for the release after the release-preparation PR is reviewed and
+merged. It does not itself authorize a tag, publication, or deployment.
+
+1. Merge the release-preparation PR; confirm `main` is green on the merged revision.
+2. Maintainer accepts the candidate and tags core `v0.10.0` on `main`. `release.yml` builds,
+   verifies, attests, and creates the core GitHub Release.
+3. Publish the verified core release from the existing tag through `publish.yml`: TestPyPI first
+   if desired, then PyPI. Verify `objective-morality==0.10.0` and the interactive extra from fresh
+   environments. Return the publication switches to `false`.
+4. Confirm the core 0.10.0 release is public. Only then tag server `mcp-v0.1.0`. `mcp-release.yml`
+   verifies the pinned public core, runs both suites, builds and inspects the server artifacts,
+   attests them, and creates the server GitHub Release with `--latest=false`.
+5. Configure the server PyPI Trusted Publisher before its publication: project
+   `objective-morality-mcp`, owner `mthomason`, repository `ObjectiveMorality`, workflow
+   `mcp-publish.yml`, environments `pypi` and `testpypi`; restrict the environments to the
+   `mcp-v*` tag policy. Keep `MCP_PYPI_PUBLISH_ENABLED` and `MCP_TESTPYPI_PUBLISH_ENABLED` false
+   except during the authorized publication.
+6. Dispatch `mcp-publish.yml` from the `mcp-v0.1.0` tag for TestPyPI, verify the selected artifacts,
+   then publish to PyPI and return the switches to `false`. Verify `uvx
+   objective-morality-mcp==0.1.0` from a cold cache and the plugin installation.
+7. After the PyPI publication, validate `server.json` with the MCP Registry schema and publish it
+   as `io.github.mthomason/objective-morality` from an authenticated maintainer session.
+8. After the immutable core release and verified sdist digest exist, finalize and publish the
+   Homebrew formula in `mthomason/homebrew-tap`; run `brew audit --strict`, install from source,
+   clean reinstall, and `brew test`. Do not advertise the 0.10.0 formula before those checks pass.
+   The MCP server has no Homebrew formula.
+9. After the release artifacts and publication records exist, prepare the documentation promotion:
+   move the root to `v0.10.0`, add the numbered archive, make the former root self-canonical, update
+   publication-status prose and links, and run the versioned site and link checks. Deploy only after
+   maintainer review.
+10. Verify the published Claude Code plugin, portable Codex plugin, and VS Code configuration
+    against the published artifacts. Record the publication status in `CHANGELOG.md`, README,
+    translations, and the roadmap.
+
+The maintainer-only decisions remain acceptance, merge, tags, GitHub Releases, publication
+enablement and approval, registry publication, Homebrew publication, and deployment.
 
 ## Release procedure
 

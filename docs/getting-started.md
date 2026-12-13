@@ -22,6 +22,12 @@ clone below is for contributors who want the source tree and development tools. 
 Python 3.11 or later; the engine and the existing noninteractive commands have no runtime
 dependencies.
 
+**0.10.0 release preparation (2026-12-13).** The 0.10.0 engine and `objective-morality-mcp` 0.1.0
+are prepared for release but are not yet published. Until publication, the 0.9.1 install above is
+the current package-index release; this guide and the source-tree clone describe the prepared 0.10.0
+surface. After publication, install `python3 -m pip install objective-morality==0.10.0`; the
+separate server install is in the [agent guide]({{ '/agents/' | relative_url }}).
+
 **Prefer questions to JSON?** The interactive flow asks plain-language questions generated from the
 premise contracts and saves a normal keyed case document. Install the optional extra and run:
 

@@ -39,8 +39,15 @@ Una vez instalado y conectado el servidor, pide:
 La [guía para agentes](https://om.everydayapps.com/dev/es/agents/) (la guía de desarrollo hasta la promoción de la documentación 0.10.0) incluye el selector de cliente, los
 requisitos, la configuración copiable, el resultado verificado, un experimento de una sola premisa,
 la entrevista del reembolso y las instrucciones de eliminación. El servidor
-(`objective-morality-mcp` 0.1.0) está preparado para revisión; la guía marca como vista previa los
-comandos de instalación aún no publicados.
+(`objective-morality-mcp` 0.1.0) está preparado para publicación, pero aún no se ha publicado; la
+guía separa los comandos posteriores a la publicación de la ruta local con wheelhouse. Una vez
+publicado, el servidor se instala con:
+
+```sh
+python3 -m pip install objective-morality-mcp==0.1.0
+# o sin instalación persistente:
+uvx objective-morality-mcp==0.1.0
+```
 
 ## Contenido
 
@@ -85,6 +92,8 @@ El veredicto utilitarista se mantiene porque ambos escenarios asignan el mismo b
 ## Instalación
 
 Objective Morality 0.9.1 se publicó el 2026-12-11 como una [GitHub Release](https://github.com/mthomason/ObjectiveMorality/releases/tag/v0.9.1) inmutable, y en [TestPyPI](https://test.pypi.org/project/objective-morality/0.9.1/) y [PyPI](https://pypi.org/project/objective-morality/0.9.1/). Es una versión de mantenimiento: corrige los diagnósticos de evaluación y la protección del sistema de archivos ante fallos de escritura, y anota los juicios de base parcial en los resúmenes concisos. No cambió ninguna regla filosófica, definición de premisa ni veredicto canónico. El paquete requiere Python 3.11 o posterior; el motor y los comandos no interactivos existentes no tienen dependencias de ejecución. El extra interactivo es opcional y la fórmula de Homebrew lo instala por defecto. Los artefactos 0.9.0, 0.8.1, 0.8.0, 0.7.0 y 0.6.0 siguen disponibles; 0.5.0 conserva su compatibilidad histórica con Python 3.9.
+
+**Preparación de la versión 0.10.0 (2026-12-13).** Objective Morality 0.10.0 y el servidor separado `objective-morality-mcp` 0.1.0 están preparados para publicación, pero **aún no se han publicado**. Los comandos siguientes instalan el paquete actual 0.9.1 hasta que se publique la nueva versión. Después de la publicación, la versión exacta 0.10.0 se instalará con `python3 -m pip install objective-morality==0.10.0`; el servidor MCP es una instalación separada.
 
 ```sh
 python3 -m pip install objective-morality
@@ -150,7 +159,7 @@ python3 -m morals schema
 
 `morals new` escribe un documento de caso con premisas por clave válido y editable: una plantilla vacía o una copia de un caso incluido, con claves o completo. Salvo que `--engine` seleccione un subconjunto, `morals run` evalúa todos los motores canónicos. El texto y Markdown admiten `--detail summary`, `--detail summary` (predeterminado) y `--detail verbose`; `full` es un alias de `verbose`. JSON es el documento completo y versionado `evaluation-report`. `morals compare` evalúa dos casos e informa qué premisas difieren, qué veredictos cambiaron y si cada motor está determinado o indeterminado. `morals sweep` varía una premisa escalar exacta dentro de un dominio probado e informa dónde cambian los estados o veredictos y dónde se mantienen estables; `morals batch` evalúa muchos casos e informa distribuciones descriptivas sin agrupar casos no relacionados. Los tres aceptan `--engine`. Un veredicto moral desfavorable es un resultado, no un error: `run` sale con 0 tanto si un motor dice que la acción es permisible como si dice que es impermisible. Un motor indeterminado no es un veredicto neutral. La [guía de la CLI](https://om.everydayapps.com/es/guides/cli/) cubre la autoría de casos, la comparación, el análisis de sensibilidad, la evaluación por lotes, los formatos de informe, el esquema de entrada y los códigos de salida.
 
-La versión 0.7.0 añadió el informe de suficiencia separado, que se mantiene en 0.8.0, 0.8.1, 0.9.0 y 0.9.1. Con el paquete publicado:
+La versión 0.7.0 añadió el informe de suficiencia separado, que se mantiene en 0.8.0, 0.8.1, 0.9.0, 0.9.1 y la preparación de 0.10.0. Con una instalación 0.9.1 o 0.10.0:
 
 ```sh
 python3 -m morals analyze partial.json --engine kantian --reason
@@ -341,7 +350,7 @@ Comparar estos juicios permite a los estudiantes preguntar dónde convergen trad
 - [Explora los casos](https://om.everydayapps.com/es/cases/) — comparaciones curadas con premisas que puedes inspeccionar.
 - [Hoja de ruta](https://om.everydayapps.com/es/roadmap/) — lo hecho, lo próximo y lo que el proyecto no hará.
 - [Paquete en PyPI](https://pypi.org/project/objective-morality/) — instala el paquete publicado e inspecciona sus metadatos.
-- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — el registro de las versiones 0.9.1, 0.9.0 y anteriores.
+- [Registro de cambios](https://github.com/mthomason/ObjectiveMorality/blob/main/CHANGELOG.md) — la preparación de 0.10.0 y los registros de versiones anteriores.
 - [Contribuir](https://om.everydayapps.com/es/contributing/) — configuración, estándares y cómo añadir un caso o un motor.
 
 <a id="authorship"></a>

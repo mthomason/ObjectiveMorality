@@ -25,6 +25,26 @@ inventory, keyed evaluation, the corrected requirements and analyze summaries, t
 import from the formula virtualenv, and a scripted `morals new --interactive` fallback session. The
 MAD Designer cask was not modified.
 
+## 0.10.0 preparation (pending publication)
+
+The checked-in formula remains the published 0.9.1 formula; do not point it at a 0.10.0 artifact
+until that artifact exists and is immutable. After the core 0.10.0 release:
+
+1. Download the release sdist and confirm its SHA-256 against the GitHub Release `SHA256SUMS`,
+   `gh release verify`, `gh release verify-asset`, and the PyPI/TestPyPI records.
+2. Update the formula `url` and `sha256` to the verified 0.10.0 source distribution. Keep the
+   three interactive-extra resources unless the core `interactive` extra's resolved versions
+   change; if they do, update each resource URL and digest and rerun the formula test block.
+3. Keep `depends_on "python@3.15"` unless the supported Homebrew Python policy changes. Run
+   `brew audit --strict --formula`, `brew install --build-from-source`, a clean uninstall/reinstall,
+   and `brew test`. The test block must report `morals --version` as 0.10.0 and must still list 28
+   engines, evaluate a one-engine keyed case, import Questionary, and complete the scripted
+   interactive fallback.
+4. Publish the tap commit only after the release is immutable. Do not modify or remove the MAD
+   Designer cask, and do not submit the formula to `homebrew/core`.
+
+The MCP server is a separate distribution and has no Homebrew formula in this release preparation.
+
 ## Historical formulas
 
 The 0.9.0 formula was published at tap commit `5478032` and installs the verified 0.9.0 source

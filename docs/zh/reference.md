@@ -746,7 +746,7 @@ profile = runner.run_case("partial", case)
   },
   "divergence_notes": ["Only one engine is determined; no cross-engine projection comparison is available."],
   "consistency": {"checks_run": [], "checks_skipped": [], "notes": []},
-  "engine": {"version": "0.9.1", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
+  "engine": {"version": "0.10.0", "revision": "...", "revision_scope": "builtin_engine_sources_only", "revision_authentication": false, "premise_contract_version": "1"}
 }
 ```
 
@@ -797,7 +797,7 @@ Python API 有键控适配器（`build_keyed_comparison_document`、`build_keyed
 
 ```sh
 morals --help
-morals --version          # 0.8.1
+morals --version          # 0.10.0
 ```
 
 不带参数时，`morals` 打印帮助并以 0 退出。它不运行演示；请使用 `morals demo`。
@@ -874,6 +874,12 @@ CI 在 Python 3.11、3.12、3.13、3.14 与 3.15 上运行 pytest 与 `generate_
 ## 打包与 Python API {#packaging-and-python-api}
 
 Objective Morality 0.9.1 已于 2026-12-11 发布为不可变的 GitHub Release，并发布到 TestPyPI 与 PyPI。这是对评估诊断、写入失败保护与部分依据摘要呈现的维护修正；没有改变哲学规则或规范判断。0.9.0 版本退役了捆绑的完整案例选择路径，同时保留归档的完整案例输入与重放。该包要求 Python 3.11 或更高版本，且没有运行时依赖；可选的交互式编写额外项由 Homebrew 公式默认安装。0.9.0、0.8.1、0.8.0、0.7.0 与 0.6.0 发布仍可获取，公式已在公共 `mthomason/tap` 中发布。
+
+**0.10.0 版本准备（2026-12-13）。** 0.10.0 引擎和独立的 `objective-morality-mcp` 0.1.0 服务器已
+准备发布，但尚未发布。当前已发布的核心版本仍为 0.9.1。发布后，可用
+`python3 -m pip install objective-morality==0.10.0` 安装精确版本；服务器详见
+[智能体指南]({{ '/zh/agents/' | relative_url }})。目前尚不存在 0.10.0 的包索引工件、Homebrew 公式或
+MCP 注册表条目。
 
 ```sh
 python3 -m pip install objective-morality
