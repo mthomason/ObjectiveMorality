@@ -62,7 +62,7 @@ The engine version is shown in every tool result.
 
 For the Claude Code plugin:
 
-- Claude Code 2.1.324 or later, which loads a plugin's MCP bundle.
+- Claude Code 2.1.328 or later, which supports the plugin manifest fields this plugin uses.
 - **Either** Python 3.11 or later **or** an existing [uv](https://docs.astral.sh/uv/) installation.
   You do not need both. The plugin's launcher uses Python when it finds a supported interpreter and
   otherwise uses uv's isolated environment.
@@ -180,9 +180,9 @@ a `type` field (a complete file):
 Do not put this file at the repository root when the same checkout is also opened with the Claude
 Code plugin; that would register the server twice. Use a separate workspace or profile for the
 native VS Code route. The legacy `.vscode/mcp.json` remains a fallback until VS Code removes that
-format. The Claude-format plugin contains `.claude-plugin/plugin.json`, `.mcp.json`, and the same
-skills; whether your VS Code build loads Claude-format agent plugins should be checked in the
-client.
+format. The Claude-format plugin contains `.claude-plugin/plugin.json`, its generated
+`mcp/objective-morality.mcpb` bundle, and the same skills; whether your VS Code build loads
+Claude-format agent plugins should be checked in the client.
 
 ## First prompt
 
@@ -267,14 +267,18 @@ continuation call looks like this (the document is the previous response's docum
 ```
 
 To finish, send the same `document`, `engines`, and `skipped_keys` with `"finish": true` instead of
-an answer. An answer can also carry `constraint`, `inapplicable`, `skip: true`, or `remove: true`.
+an answer. An answer can also carry `constraint`, `inapplicable`, `skip: true`, or `remove: true`. A
+constraint object includes a `kind` of `integer_range` or `value_set`.
 
 If you decline a question that has not been answered, the agent records a skip; the premise remains
 unknown. A skip cannot remove a confirmed answer: to revise one, the agent must send a new value,
 constraint, or inapplicable answer, or an explicit removal. When every remaining question is skipped,
-the server asks whether to revisit one or finish. The returned keyed case document is portable: the
-application can save it, run `om_evaluate`, or reproduce it with the CLI. Unanswered premises remain
-unanswered, so the result may be non-determinate or insufficient. That is not an error.
+the response offers `revisit` and `finish` actions; ask the user which one they want. The returned
+keyed case document is portable. To evaluate it with the same result, pass its recorded
+`selection.engine_ids` as `om_evaluate`'s `engines`; without that, `om_evaluate` uses the full
+canonical profile. To reproduce it with the CLI, use `morals run FILE --use-case-profile`.
+Unanswered premises remain unanswered, so the result may be non-determinate or insufficient. That is
+not an error.
 
 Authorization to issue a refund stays with the application. The engine compares judgments; it does
 not act, approve, or enforce anything.
@@ -295,7 +299,7 @@ Common causes are:
   before setup finishes; run the command again.
 - A blocked connection to `pypi.org`, `files.pythonhosted.org`, or GitHub's release hosts (when uv
   provides Python) on first launch.
-- A client older than 2.1.324, which does not load MCP bundles.
+- A client older than 2.1.328, which does not support the fields this plugin uses.
 
 Uninstall and reinstall the plugin to discard a damaged private environment. If you explicitly ask
 an agent to troubleshoot, it may inspect the connection error and `provision.log`; that permission
@@ -317,11 +321,11 @@ the real Claude Code processes; only the generated model text and tool choices w
 session Claude Code executed `om_catalog`, `om_evaluate`, `om_compare`, and a three-turn
 `om_next_question` interview (start, one confirmed answer, finish) against the plugin's server. The
 interview's response field `selection.engine_ids` was passed back as the request field `engines`, and
-the finish call retained the answered premise. Interactive skill prompts were exercised against the
-real MCP tools in this way, not against a production model. Earlier 2026-12-12 observations with a
-live model remain valid for the skills themselves: the demo called `om_compare` once, the interview
-recorded one confirmed answer per turn, and the what-if changed one premise and repeated the
-non-causation caveat. Update, disable, enable, uninstall, marketplace removal, and reinstallation
+the finish call retained the answered premise. That run exercised the tool-call sequence with
+scripted choices; it did not exercise the current skill text with a production model. Earlier
+2026-12-12 observations with a live model used the skill revision then in the tree: the demo called
+`om_compare` once, the interview recorded one confirmed answer per turn, and the what-if changed one
+premise and repeated the non-causation caveat. The skill text has since been rewritten. Update, disable, enable, uninstall, marketplace removal, and reinstallation
 were also exercised. An isolated profile with the published 0.1.0 plugin reproduced the original
 failure (`Executable not found in $PATH: "uvx"`); replacing it with 0.2.0 in the same marketplace
 showed version 0.2.0, provisioned the private environment, and executed `om_catalog` on the next
@@ -527,7 +531,7 @@ VS Code: remove the `objective-morality` entry from the workspace or profile MCP
 | Plugin | 0.2.0 (current) |
 | Server distribution | `objective-morality-mcp` 0.1.0 (published 2026-12-13) |
 | Tested engine | `objective-morality` 0.10.0 (published 2026-12-13) |
-| Claude Code | 2.1.324 or later, for MCP bundle loading |
+| Claude Code | 2.1.328 or later, for the manifest fields |
 | MCP SDK range | `mcp>=2.3,<3` |
 | Python | 3.11 or later, or an existing uv installation for the plugin route |
 | Transports | stdio only |

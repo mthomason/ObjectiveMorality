@@ -108,8 +108,8 @@ def _turn_text(
 		lines.append(_question_text(question))
 		lines.append(
 			"Continue with document (returned above), engines (from selection.engine_ids), "
-			"skipped_keys (from skipped), and one answer. The request field is engines, "
-			"never engine_ids."
+			"skipped_keys (from skipped), and at most one answer (or finish=true). The request "
+			"field is engines, never engine_ids."
 		)
 	stop = payload["stop"]
 	if stop is not None:

@@ -32,19 +32,21 @@ Use the `om_compare` tool once with exactly these arguments:
 
 ## If the tool is unavailable
 
-Stop. Say that Objective Morality is installed but its local server is not connected, and that you
-cannot report its result. Do not search the source checkout, inspect repository files, create a
-temporary Python environment or script, install development dependencies, or reconstruct the
-engine or its verdicts. Do not present a CLI run or a hand-built document as a successful MCP call.
+Stop. Say that the Objective Morality tool is unavailable (the local server is not connected, or the
+tool is disabled in the client), and that you cannot report its result. Do not search the source
+checkout, inspect repository files, create a temporary Python environment or script, install
+development dependencies, or reconstruct the engine or its verdicts. Do not present a CLI run or a
+hand-built document as a successful MCP call.
 
 If this is the first request immediately after installation, the one-time setup may still be
-running. Ask the user to wait a few seconds and send the request again before treating it as a
-failure.
+running. Ask the user to wait a few seconds and start a new session (or rerun the one-shot command)
+before treating it as a failure.
 
 Otherwise, give one concise diagnosis and one next step: in Claude Code, run `/mcp` and read the
 `objective-morality` entry; in another client, check its MCP server status. Point to the guide at
-`https://om.everydayapps.com/agents/#if-the-server-does-not-connect`. The server needs Python 3.11+
-or an existing uv installation and a network connection on first launch.
+`https://om.everydayapps.com/agents/#if-the-server-does-not-connect`. Check the prerequisite for the
+user's client: the Claude Code plugin needs Python 3.11+ or uv; a direct `uvx` route needs uv. The
+first launch also needs a network connection.
 
 If the user explicitly asks you to troubleshoot the installation, you may inspect the connection
 error and the plugin's `provision.log`. Troubleshooting permission does not authorize inventing a

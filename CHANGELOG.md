@@ -58,8 +58,8 @@ are untouched.
 
 - The Claude Code plugin version is independent of the server version. Plugin 0.2.0 launches server
   0.1.0; a later plugin correction does not require a PyPI release.
-- The generated Claude Code plugin manifest requires Claude Code 2.1.324 or later, the first tested
-  line that loads plugin MCP bundles.
+- The generated Claude Code plugin manifest requires Claude Code 2.1.328 or later, which supports the
+  plugin manifest fields this plugin uses.
 
 ## 0.10.0 — Agent Integrations — 2026-12-13
 

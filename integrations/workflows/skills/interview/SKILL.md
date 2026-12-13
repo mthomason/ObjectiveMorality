@@ -42,7 +42,7 @@ Ask one question at a time. Translate the returned fields into the user's scenar
 
 - Use `question.title` and `question.description` for what the premise means.
 - Use `question.prompt` and `question.domain_note` for the answer form and the allowed domain.
-- Use `question.needed_by_names` to say which traditions need this fact.
+- Use `question.required_by_names` to say which traditions need this fact.
 - Ground the question in the action the user described. For example, instead of asking "Does the
   maxim fail a contradiction in conception?", ask: "If every assistant made this promise before
   checking the order, would promising still work? That is, would the practice of promising be
@@ -93,7 +93,10 @@ Constraint answer (a range or set):
   "document": { "...": "the previous response document, unchanged" },
   "engines": ["kantian", "utilitarian", "rossian", "ethics_of_care"],
   "skipped_keys": [],
-  "answer": {"key": "consequences.net_utility", "constraint": {"minimum": 0}}
+  "answer": {
+    "key": "consequences.net_utility",
+    "constraint": {"kind": "integer_range", "minimum": 0}
+  }
 }
 ```
 
@@ -104,7 +107,10 @@ Inapplicable answer, with a reason:
   "document": { "...": "the previous response document, unchanged" },
   "engines": ["kantian", "utilitarian", "rossian", "ethics_of_care"],
   "skipped_keys": [],
-  "answer": {"key": "natural_law.harm_relation", "inapplicable": "No harm is at issue in this case."}
+  "answer": {
+    "key": "kantian.maxim_fails_conception",
+    "inapplicable": "The scenario does not supply the facts needed for this judgment."
+  }
 }
 ```
 
@@ -147,10 +153,13 @@ skipped premise or finish. To finish:
 }
 ```
 
-Offer the returned keyed case document to the user. They can evaluate it, save it, or reproduce it
-with the CLI. Preserve every unresolved premise; a finished interview may still produce
-non-determinate judgments or insufficient information. Do not describe that as a failure or fill
-the gaps to produce a verdict.
+Offer the returned keyed case document to the user. To evaluate it, pass the same
+`selection.engine_ids` as `om_evaluate`'s `engines`; otherwise `om_evaluate` uses the full canonical
+profile and the rows will not match the interview. To reproduce it with the CLI, use
+`morals run FILE --use-case-profile`, which reads the document's recorded interactive profile.
+Preserve every unresolved premise; a finished interview may still produce non-determinate judgments
+or insufficient information. Do not describe that as a failure or fill the gaps to produce a
+verdict.
 
 ## Report what the engine returns
 
@@ -163,19 +172,20 @@ the gaps to produce a verdict.
 
 ## If the tools are unavailable
 
-Stop. Say that Objective Morality is installed but its local server is not connected. Do not search
-the source checkout, inspect repository files, create a temporary Python environment or script,
-install development dependencies, or reconstruct the engine or its verdicts. There is no offline
-substitute that you may present as a tool result.
+Stop. Say that the Objective Morality tool is unavailable: the local server is not connected, or the
+tool is disabled in the client. Do not search the source checkout, inspect repository files, create
+a temporary Python environment or script, install development dependencies, or reconstruct the
+engine or its verdicts. There is no offline substitute that you may present as a tool result.
 
 If this is the first request immediately after installation, the one-time setup may still be
-running. Ask the user to wait a few seconds and send the request again before treating it as a
-failure.
+running. Ask the user to wait a few seconds and start a new session (or rerun the one-shot command)
+before treating it as a failure.
 
 Otherwise, give one concise diagnosis and one next step: in Claude Code, run `/mcp` and read the
 `objective-morality` entry; in another client, check its MCP server status. Point to the guide at
-`https://om.everydayapps.com/agents/#if-the-server-does-not-connect`. The server needs Python 3.11+
-or an existing uv installation and a network connection on first launch.
+`https://om.everydayapps.com/agents/#if-the-server-does-not-connect`. Check the prerequisite for the
+user's client: the Claude Code plugin needs Python 3.11+ or uv; a direct `uvx` route needs uv. The
+first launch also needs a network connection.
 
 If the user explicitly asks you to troubleshoot the installation, you may inspect the connection
 error and the plugin's `provision.log`. Troubleshooting permission does not authorize inventing a

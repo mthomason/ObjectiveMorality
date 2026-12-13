@@ -57,7 +57,7 @@ Objective Morality 可以作为本地、只读的
 
 对于 Claude Code 插件：
 
-- Claude Code 2.1.324 或更高版本，才能加载插件的 MCP 包。
+- Claude Code 2.1.328 或更高版本，才能支持本插件使用的清单字段。
 - **要么** Python 3.11 或更高版本，**要么** 已安装的 [uv](https://docs.astral.sh/uv/)。两者不需要
   同时具备。插件启动器找到受支持的 Python 时使用 Python，否则使用 uv 的隔离环境。
 - 首次启动时需要网络连接，从 PyPI 下载固定版本的服务器包。此后服务器可离线运行。
@@ -162,8 +162,9 @@ VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`
 
 如果同一 checkout 也使用 Claude Code 插件打开，请不要把这个文件放在仓库根目录；那会重复注册
 服务器。请为 VS Code 原生方式使用单独的工作区或配置文件。旧的 `.vscode/mcp.json` 在 VS Code
-移除该格式之前仍可作为备选。Claude 格式插件包含 `.claude-plugin/plugin.json`、`.mcp.json` 和
-相同的技能；请在你的 VS Code 版本中确认它是否加载 Claude 格式的智能体插件。
+移除该格式之前仍可作为备选。Claude 格式插件包含 `.claude-plugin/plugin.json`、生成的
+`mcp/objective-morality.mcpb` 包和相同的技能；请在你的 VS Code 版本中确认它是否加载 Claude 格式的
+智能体插件。
 
 ## 第一个提示
 
@@ -239,12 +240,15 @@ VS Code 的 Copilot 原生工作区格式使用工作区根目录的 `.mcp.json`
 ```
 
 要结束，请发送相同的 `document`、`engines` 和 `skipped_keys`，并用 `"finish": true` 代替回答。
-回答也可以携带 `constraint`、`inapplicable`、`skip: true` 或 `remove: true`。
+回答也可以携带 `constraint`、`inapplicable`、`skip: true` 或 `remove: true`。约束对象包含
+`kind`，其值为 `integer_range` 或 `value_set`。
 
 如果你拒绝一个尚未回答的提问，智能体会记录一次跳过；该前提保持未知。跳过不能删除已确认的回答：
-要修改它，智能体必须发送新的值、约束或不适用回答，或显式删除。当只剩被跳过的提问时，服务器会问
-你是要重访其中一个还是结束。返回的键控案例文档是可移植的：应用可以保存它、运行 `om_evaluate`，
-或用 CLI 复现它。未回答的前提仍然未回答，因此结果可能是非确定的或信息不足的。这不是错误。
+要修改它，智能体必须发送新的值、约束或不适用回答，或显式删除。当只剩被跳过的提问时，响应会提供 `revisit` 和
+`finish` 两个动作；请询问用户想要哪一个。返回的键控案例文档是可移植的。要用相同结果评估它，请把
+其记录的 `selection.engine_ids` 作为 `om_evaluate` 的 `engines` 传入；否则 `om_evaluate` 会使用
+完整的规范配置。要用 CLI 复现，请使用 `morals run FILE --use-case-profile`。未回答的前提仍然
+未回答，因此结果可能是非确定的或信息不足的。这不是错误。
 
 发出退款的授权仍属于应用。引擎比较判断；它不行动、不批准、也不强制执行任何事。
 
@@ -262,7 +266,7 @@ Python 环境或脚本、安装开发依赖，或重建引擎来回答普通的�
   第一个请求可能在配置完成前到达模型；请再次运行命令。
 - 首次启动时连接 `pypi.org`、`files.pythonhosted.org` 或 GitHub 发布主机（当 uv 提供 Python 时）
   被阻止。
-- 客户端低于 2.1.324，无法加载 MCP 包。
+- 客户端低于 2.1.328，不支持本插件使用的清单字段。
 
 卸载并重新安装插件可以丢弃损坏的私有环境。如果你明确要求智能体排查安装问题，它可以查看连接错误
 和 `provision.log`；该许可不允许它编造道德判决，或用手工构建的报告替代工具结果。
@@ -279,10 +283,11 @@ Python 环境或脚本、安装开发依赖，或重建引擎来回答普通的�
 启动器、包安装和工具执行都是真实的 Claude Code 进程；只有生成的模型文本和工具选择是脚本化的。
 在该会话中，Claude Code 针对插件的服务器执行了 `om_catalog`、`om_evaluate`、`om_compare`，以及
 一次三回合的 `om_next_question` 访谈（开始、一个已确认回答、结束）。访谈把响应字段
-`selection.engine_ids` 作为请求字段 `engines` 传回，结束调用保留了已回答的前提。技能提示是以
-这种方式针对真实 MCP 工具演练的，而不是针对生产模型。2026-12-12 使用真实模型的观察对技能本身
-仍然有效：演示只调用一次 `om_compare`，访谈每轮记录一个已确认回答，what-if 只改变一个前提并
-重复非因果性提示。更新、禁用、启用、卸载、删除市场和重新安装也已演练。一个隔离配置安装了已发布的
+`selection.engine_ids` 作为请求字段 `engines` 传回，结束调用保留了已回答的前提。该运行以脚本化
+选择演练了工具调用序列；它没有用生产模型演练当前的技能文本。2026-12-12 使用真实模型的观察使用的
+是当时树中的技能修订：演示只调用一次 `om_compare`，访谈每轮记录一个已确认回答，what-if 只改变
+一个前提并重复非因果性提示。技能文本此后已重写。更新、禁用、启用、卸载、删除市场和重新安装也已
+演练。一个隔离配置安装了已发布的
 0.1.0 插件，重现了原始失败（`Executable not found in $PATH: "uvx"`）；在同一市场替换为 0.2.0 后，
 版本显示为 0.2.0，预置了私有环境，并在下一次会话中执行了 `om_catalog`。当 `PATH` 仅限 Python 3.9
 且没有 uv 时，插件在连接时以可操作的“no Python 3.11+ or uv”消息失败，且没有产生堆栈跟踪。
@@ -466,7 +471,7 @@ VS Code：从工作区或配置文件的 MCP 配置中删除 `objective-morality
 | 插件 | 0.2.0（当前） |
 | 服务器发行版 | `objective-morality-mcp` 0.1.0（2026-12-13 发布） |
 | 已测试引擎 | `objective-morality` 0.10.0（2026-12-13 发布） |
-| Claude Code | 2.1.324 或更高，才能加载 MCP 包 |
+| Claude Code | 2.1.328 或更高，以支持清单字段 |
 | MCP SDK 范围 | `mcp>=2.3,<3` |
 | Python | 3.11 或更高；插件方式也可使用已有 uv |
 | 传输 | 仅 stdio |

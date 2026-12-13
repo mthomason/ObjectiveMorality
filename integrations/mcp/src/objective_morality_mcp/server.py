@@ -392,9 +392,10 @@ def create_server() -> MCPServer:
 			"Start a guided case with action and optional engines, or continue from a "
 			"returned keyed document. On every continuation pass the previous response's "
 			"document, its selection.engine_ids as engines, its skipped array as "
-			"skipped_keys, and exactly one answer (or finish=true). The request field is "
-			"engines, never engine_ids. Apply at most one explicit answer, skip, revision, "
-			"or finish per call. A skip defers only an unanswered question; revising or "
+			"skipped_keys, and at most one answer (or finish=true); a continuation with "
+			"neither records nothing. The request field is engines, never engine_ids. Apply "
+			"at most one explicit answer, skip, revision, or finish per call. A skip defers "
+			"only an unanswered question; revising or "
 			"removing a confirmed answer requires an explicit revision or removal. Unknown "
 			"premises stay unknown; only answers the user confirms are recorded."
 		),
@@ -442,8 +443,9 @@ def create_server() -> MCPServer:
 			Optional[dict[str, Any]],
 			Field(
 				description=(
-					"One confirmed answer: {key, value}, {key, constraint}, "
-					"{key, inapplicable}, {key, skip: true}, or {key, remove: true}."
+					"One confirmed answer: {key, value}, {key, constraint} where constraint "
+					"has kind integer_range or value_set, {key, inapplicable}, "
+					"{key, skip: true}, or {key, remove: true}."
 				)
 			),
 		] = None,

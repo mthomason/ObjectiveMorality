@@ -64,7 +64,7 @@ La versión del motor aparece en cada resultado de herramienta.
 
 Para el plugin de Claude Code:
 
-- Claude Code 2.1.324 o posterior, que carga el paquete MCP de un plugin.
+- Claude Code 2.1.328 o posterior, que admite los campos del manifiesto que usa este plugin.
 - **O bien** Python 3.11 o posterior, **o bien** una instalación existente de
   [uv](https://docs.astral.sh/uv/). No necesitas ambas. El lanzador del plugin usa Python cuando
   encuentra un intérprete compatible y, si no, usa el entorno aislado de uv.
@@ -184,7 +184,8 @@ No pongas este archivo en la raíz del repositorio cuando el mismo checkout tamb
 plugin de Claude Code; eso registraría el servidor dos veces. Usa un espacio de trabajo o perfil
 separado para la ruta nativa de VS Code. El `.vscode/mcp.json` heredado sigue siendo una alternativa
 hasta que VS Code elimine ese formato. El plugin en formato Claude contiene
-`.claude-plugin/plugin.json`, `.mcp.json` y las mismas habilidades; comprueba en tu versión de VS Code
+`.claude-plugin/plugin.json`, su paquete generado `mcp/objective-morality.mcpb` y las mismas
+habilidades; comprueba en tu versión de VS Code
 si carga plugins de agente en formato Claude.
 
 ## Primer enunciado
@@ -272,15 +273,17 @@ llamada de continuación probada es así (el documento es el de la respuesta ant
 
 Para terminar, envía el mismo `document`, `engines` y `skipped_keys` con `"finish": true` en lugar de
 una respuesta. Una respuesta también puede llevar `constraint`, `inapplicable`, `skip: true` o
-`remove: true`.
+`remove: true`. Un objeto de restricción incluye un `kind` de `integer_range` o `value_set`.
 
 Si rechazas una pregunta que aún no tiene respuesta, el agente registra un skip; la premisa sigue
 desconocida. Un skip no puede eliminar una respuesta confirmada: para revisarla, el agente debe
 enviar un valor, una restricción o una respuesta de inaplicabilidad nuevos, o una eliminación
-explícita. Cuando solo quedan preguntas omitidas, el servidor pregunta si quieres revisar una o
-terminar. El documento de caso con claves devuelto es portátil: la aplicación puede guardarlo,
-ejecutar `om_evaluate` o reproducirlo con la CLI. Las premisas sin responder siguen sin responder,
-así que el resultado puede ser no determinante o insuficiente. Eso no es un error.
+explícita. Cuando solo quedan preguntas omitidas, la respuesta ofrece las acciones `revisit` y
+`finish`; pregunta al usuario cuál quiere. El documento de caso con claves devuelto es portátil.
+Para evaluarlo con el mismo resultado, pasa su `selection.engine_ids` registrado como `engines` de
+`om_evaluate`; sin eso, `om_evaluate` usa el perfil canónico completo. Para reproducirlo con la CLI,
+usa `morals run FILE --use-case-profile`. Las premisas sin responder siguen sin responder, así que el
+resultado puede ser no determinante o insuficiente. Eso no es un error.
 
 La autorización para emitir un reembolso sigue siendo de la aplicación. El motor compara juicios; no
 actúa, no aprueba y no impone nada.
@@ -302,7 +305,7 @@ Las causas comunes son:
   puede llegar al modelo antes de que termine la configuración; ejecuta el comando otra vez.
 - Una conexión bloqueada a `pypi.org`, `files.pythonhosted.org` o los hosts de publicación de GitHub
   (cuando uv proporciona Python) en el primer lanzamiento.
-- Un cliente anterior a 2.1.324, que no carga paquetes MCP.
+- Un cliente anterior a 2.1.328, que no admite los campos que usa este plugin.
 
 Desinstala y reinstala el plugin para descartar un entorno privado dañado. Si pides explícitamente a
 un agente que solucione la instalación, puede inspeccionar el error de conexión y `provision.log`;
@@ -326,12 +329,13 @@ guionizaron el texto generado y las elecciones de herramientas. En esa sesión C
 `om_catalog`, `om_evaluate`, `om_compare` y una entrevista `om_next_question` de tres turnos (inicio,
 una respuesta confirmada, fin) contra el servidor del plugin. El campo de respuesta
 `selection.engine_ids` se devolvió como el campo de solicitud `engines`, y la llamada de fin conservó
-la premisa respondida. Las indicaciones de las habilidades se ejercitaron contra las herramientas MCP
-reales de esta forma, no contra un modelo de producción. Las observaciones del 2026-12-12 con un
-modelo real siguen siendo válidas para las habilidades: la demostración llamó a `om_compare` una vez,
-la entrevista registró una respuesta confirmada por turno y el what-if cambió una premisa y repitió la
-advertencia de no causalidad. También se ejercitaron actualizar, desactivar, activar, desinstalar,
-eliminar el mercado y reinstalar. Un perfil aislado con el plugin 0.1.0 publicado reprodujo el fallo
+la premisa respondida. Esa ejecución ejercitó la secuencia de llamadas con elecciones guionizadas; no
+ejercitó el texto actual de las habilidades con un modelo de producción. Las observaciones del
+2026-12-12 con un modelo real usaron la revisión de las habilidades que estaba entonces en el árbol:
+la demostración llamó a `om_compare` una vez, la entrevista registró una respuesta confirmada por
+turno y el what-if cambió una premisa y repitió la advertencia de no causalidad. El texto de las
+habilidades se ha reescrito desde entonces. También se ejercitaron actualizar, desactivar, activar,
+desinstalar, eliminar el mercado y reinstalar. Un perfil aislado con el plugin 0.1.0 publicado reprodujo el fallo
 original (`Executable not found in $PATH: "uvx"`); reemplazarlo por 0.2.0 en el mismo mercado mostró
 la versión 0.2.0, aprovisionó el entorno privado y ejecutó `om_catalog` en la sesión siguiente. Con
 `PATH` restringido a una instalación de Python 3.9 y sin uv, el plugin falló al conectar con el
@@ -543,7 +547,7 @@ perfil.
 | Plugin | 0.2.0 (actual) |
 | Distribución del servidor | `objective-morality-mcp` 0.1.0 (publicado el 2026-12-13) |
 | Motor probado | `objective-morality` 0.10.0 (publicado el 2026-12-13) |
-| Claude Code | 2.1.324 o posterior, para cargar paquetes MCP |
+| Claude Code | 2.1.328 o posterior, para los campos del manifiesto |
 | Rango del SDK de MCP | `mcp>=2.3,<3` |
 | Python | 3.11 o posterior, o una instalación existente de uv para la ruta del plugin |
 | Transportes | solo stdio |
